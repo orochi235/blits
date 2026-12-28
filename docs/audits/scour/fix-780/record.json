@@ -1,0 +1,391 @@
+{
+ "run": 780,
+ "areas": [
+  {
+   "area": "site.src.live.loop",
+   "ledgerCommit": "51dfb75dc393061f4b07430e44fed97000374e93",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+     "defects": [
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "site/src/live/loop.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "site/src/live/loop.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "site/src/live/loop.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "site/src/live/loop.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "site/src/live/loop.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "site/src/live/settle.ts",
+        "site/src/live/loop.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/light-board.ts",
+        "site/src/live/examples/stack-order.ts",
+        "site/src/live/examples/white-balance.ts",
+        "site/src/live/examples/threshold-wipe.ts",
+        "site/src/live/examples/blend-modes.ts",
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "site/src/live/play.ts",
+        "site/src/live/examples/threshold-wipe.ts",
+        "site/src/live/examples/number-rules.ts",
+        "site/src/live/examples/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "site/src/live/play.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "site/src/live/start-canvas.ts",
+        "site/src/live/start/field.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": true,
+       "files": [
+        "site/src/live/start/field.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/sequence.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D84",
+       "verdict": "not a defect",
+       "line": "[D84] Inert mix interrupts the focus rise (scour) | not a defect (no longer applies). An unfinished rise keeps requesting frames even when the mix is inert.",
+       "sha": null
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Unfocused startup stays at full gain (scour) | fixed `86c2a0ac9`",
+       "sha": null
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Releasing a hold while blurred skips settling (scour) | fixed `86c2a0ac9`",
+       "sha": null
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Blur advances a sleeping clock through its idle gap (scour) | fixed `86c2a0ac9`",
+       "sha": null
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Pausing before the first frame leaves a blank stage (scour) | fixed `86c2a0ac9`",
+       "sha": null
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] A parked preview returns dimmed (scour) | fixed `cee52c736`",
+       "sha": null
+      },
+      {
+       "id": "D89",
+       "verdict": "not a defect",
+       "line": "[D89] Playback clicks queue duplicate pauses during a debugger hold (scour) | not a defect (no longer applies). The shared toggle disables the button and rejects clicks while the debugger holds its clock.",
+       "sha": null
+      },
+      {
+       "id": "D87",
+       "verdict": "not a defect",
+       "line": "[D87] A sweep seeks immediately while its pause is deferred (scour) | not a defect (no longer applies). The shared scrubber rejects input while the debugger holds its clock.",
+       "sha": null
+      },
+      {
+       "id": "D86",
+       "verdict": "not a defect",
+       "line": "[D86] An unfocused scrub leaves playback held (scour) | not a defect (no longer applies). The `change` handler releases the hold when neither a pointer nor slider focus owns it.",
+       "sha": null
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Starter canvas pointer input bypasses demo repainting (scour) | fixed `980ace594`",
+       "sha": null
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Canvas resize leaves the swell at stale coordinates (scour) | fixed `980ace594`",
+       "sha": null
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Freeing the debugger restarts a paused sequence (scour) | fixed `258faeedc`",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour780-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 29,
+       "total": 29
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.75014745,
+     "minutes": 6.5868833333333345
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.examples.number-rules",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/white-balance.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "site/src/live/play.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/retheme.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/white-balance.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/retheme.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Heatmap and legend round halfway colors differently (scour) | fixed `2cb3a4957`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Number Rules starts partway through its sweep (scour) | fixed `575780f2f`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] White Balance can open under cool light (scour) | fixed `575780f2f`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Partial GPU startup leaks earlier grids (scour) | fixed `49f4b1730`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "[D45] A panel seek discards an accepted sweep edit (scour) | not a defect (no longer applies). The shared scrubber blocks sweep edits throughout the debugger hold, including behind recorded calls.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] An unrecorded pick discards retained selection state (scour) | fixed `3ceba0490`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Retheme accepts edits a panel seek can erase (scour) | fixed `3ceba0490`",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] White Balance accepts weight edits it cannot replay (scour) | fixed `3ceba0490`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Thumbnail clicks are lost during GPU startup (scour) | fixed `5dc166fae`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A historical preview bypasses the focus fade (scour) | fixed `cee52c736`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A restored preview keeps its mid-rise gain (scour) | fixed `cee52c736`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] An incoming Cycle can jump across hues (scour) | fixed `4396ad8b7`",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour780-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 29,
+       "total": 29
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.75014745,
+     "minutes": 6.5868833333333345
+    }
+   ]
+  }
+ ],
+ "commit": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T07:00:59.983Z"
+}

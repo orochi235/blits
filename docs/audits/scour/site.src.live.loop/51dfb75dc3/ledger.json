@@ -2,16 +2,15 @@
  "area": "site.src.live.loop",
  "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
  "files": [
-  "site/src/live/demo.ts",
-  "site/src/live/logo.ts",
+  "site/src/live/handoff.ts",
   "site/src/live/loop.ts",
   "site/src/live/play.ts",
   "site/src/live/settle.ts",
-  "site/src/live/sign.ts",
   "site/src/live/start-canvas.ts",
   "site/src/live/start-dom.ts",
   "site/src/live/start/field.ts",
-  "site/src/live/start/row.ts"
+  "site/src/live/start/row.ts",
+  "site/src/live/test-clock.ts"
  ],
  "occasions": [
   {
@@ -68,6 +67,66 @@
    "at": "2026-12-11T17:49:45.647Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3901515,
+   "minutes": 2.4247,
+   "at": "2026-12-27T10:34:10.872Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3951452999999999,
+   "minutes": 2.3167500000000003,
+   "at": "2026-12-27T10:36:33.319Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.42001579999999994,
+   "minutes": 2.5050666666666666,
+   "at": "2026-12-27T10:39:06.401Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.376478,
+   "minutes": 2.518133333333333,
+   "at": "2026-12-27T10:41:39.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.43723950000000006,
+   "minutes": 2.9488166666666666,
+   "at": "2026-12-27T10:44:39.798Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -153,6 +212,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D1"
    }
   },
   {
@@ -180,6 +243,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D2"
    }
   },
   {
@@ -207,6 +274,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D3"
    }
   },
   {
@@ -235,6 +306,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D4"
    }
   },
   {
@@ -263,6 +338,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D5"
    }
   },
   {
@@ -315,7 +394,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D6"
+   }
   },
   {
    "id": "D9",
@@ -327,13 +410,11 @@
    "cause": "the settle cutoff is checked after advancing the clock past it",
    "confidence": "sure",
    "sightings": [
-    1,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     3
+     1
     ]
    },
    "carried": {
@@ -356,6 +437,9 @@
    "firstOccasion": 1,
    "fix": [
     "site/src/live/loop.ts"
+   ],
+   "late": [
+    3
    ]
   },
   {
@@ -534,7 +618,11 @@
      ]
     }
    },
-   "firstOccasion": 4
+   "firstOccasion": 4,
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D7"
+   }
   },
   {
    "id": "D15",
@@ -691,7 +779,11 @@
      ]
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D8"
+   }
   },
   {
    "id": "D20",
@@ -737,7 +829,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D9"
+   }
   },
   {
    "id": "D21",
@@ -773,7 +869,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D10"
+   }
   },
   {
    "id": "D22",
@@ -1043,7 +1143,11 @@
    "firstOccasion": 1,
    "fix": [
     "site/src/live/logo.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D11"
+   }
   },
   {
    "id": "D31",
@@ -1126,6 +1230,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D12"
    }
   },
   {
@@ -1152,6 +1260,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D13"
    }
   },
   {
@@ -1169,16 +1281,20 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    4,
-    5
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     4,
-     5
+     2
     ]
+   },
+   "late": [
+    4,
+    5
+   ],
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D14"
    }
   },
   {
@@ -1290,6 +1406,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D15"
    }
   },
   {
@@ -1309,6 +1429,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D16"
    }
   },
   {
@@ -1354,6 +1478,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D36"
    }
   },
   {
@@ -1365,8 +1493,14 @@
    "size": "design",
    "cause": "a single subject's contribution stands in for the entire subject list",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
    "carried": {
     "area": "site.src.live.gpu-grid",
     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
@@ -1376,7 +1510,12 @@
      2,
      3
     ]
-   }
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D37"
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D45",
@@ -1398,6 +1537,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D38"
    }
   },
   {
@@ -1418,6 +1561,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D39"
    }
   },
   {
@@ -1438,6 +1585,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D40"
    }
   },
   {
@@ -1458,6 +1609,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D41"
    }
   },
   {
@@ -1478,6 +1633,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D42"
    }
   },
   {
@@ -1498,6 +1657,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D43"
    }
   },
   {
@@ -1517,13 +1680,24 @@
     "site/src/live/examples/sequence.test.ts",
     "site/src/live/examples/handoffs.test.ts",
     "site/src/live/guides/frame-loop.test.ts",
-    "site/src/live/guides/scrubbing.test.ts"
+    "site/src/live/guides/scrubbing.test.ts",
+    "site/src/live/test-clock.ts"
    ],
    "size": "function",
    "cause": "clock undo clears the entire document body",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   },
    "carried": {
     "area": "site.src.live.gpu-grid",
     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
@@ -1532,7 +1706,12 @@
      2,
      3
     ]
-   }
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D44"
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D52",
@@ -1551,6 +1730,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D17"
    }
   },
   {
@@ -1576,6 +1759,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D18"
    }
   },
   {
@@ -1688,6 +1875,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D19"
    }
   },
   {
@@ -1710,6 +1901,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D20"
    }
   },
   {
@@ -1733,6 +1928,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D21"
    }
   },
   {
@@ -1773,6 +1972,850 @@
    "sources": {
     "codex": [
      5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.logo",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A later change can be discarded by a draw earlier in the same browser frame",
+   "where": "site/src/live/guides/redraw.ts:14 (request)",
+   "severity": "medium",
+   "scenario": "Queue a normal draw, then a frame callback that seeks, then a redraw request, in that callback order. The normal draw paints the old pose. The seek's notification sees that the redraw callback is already queued and returns. That callback's timeout then submits the same animation-frame timestamp as the old draw and is skipped. If playback is held after the seek, the old pose can remain on screen until another change.",
+   "size": "function",
+   "cause": "redraw deduplication tracks frame timestamps without tracking changes after a paint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D134",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D5",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The scrubber jumps from its rightmost value to its leftmost value while paused",
+   "where": "site/src/live/play.ts:60 (scrubbed)",
+   "severity": "low",
+   "scenario": "Use End on the threshold-wipe range input to choose its declared maximum of 6000 ms → the handler pauses and seeks to 6000, but the next frame writes 6000 modulo 6000 back to the input, making it jump to 0. While paused at the endpoint the thumb should remain at the selected end.",
+   "size": "function",
+   "cause": "unconditional modulo maps the inclusive slider endpoint to zero",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/play.ts"
+   ],
+   "late": [
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D1",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.loop",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D11",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Play discards the speed the clock had before pause",
+   "where": "site/src/live/play.ts:26 (playPause)",
+   "severity": "low",
+   "scenario": "Set a demo clock to half speed in the debugger, then pause and play using the demo button → the clock resumes at 1 instead of 0.5. Dragging a scrubbed demo's slider also loses the previously selected speed.",
+   "size": "function",
+   "cause": "resume hardcodes the default rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.loop",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D17",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The play button can restore a stale speed after a debug-panel pause.",
+   "where": "site/src/live/play.ts:25 (toggle)",
+   "severity": "medium",
+   "scenario": "Start at rate 1, set the clock to 2 in the debug panel, then pause there and resume from the demo button. The button writes 1 because it only saves a new speed when its own pause handler ran, even though relabel observed the clock playing at 2.",
+   "size": "design",
+   "cause": "the saved speed ignores externally observed rate changes",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/play.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/examples/light-board.ts"
+   ],
+   "late": [
+    8
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D6",
+    "sightings": [
+     7
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D25",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "site.src.live",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D34",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Dragging the threshold-wipe slider while the outer demo is paused does not redraw, so the picture stays stale",
+   "where": "site/src/live/play.ts:65 (scrubbed)",
+   "severity": "medium",
+   "scenario": "Use the enclosing Live pause control while threshold-wipe is running, then drag its Sweep slider. scrubbed seeks the sweep handle and moves the thumb, but threshold-wipe supplies no changed callback. Its held loop draws no frames and its transport seek listener does not run for a voice seek, so the picture stays at the old position until the outer demo resumes. Scrubbing should repaint the selected pose while held.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "function",
+   "cause": "slider repaint depends on a running frame loop when changed is omitted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D33",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Fake clock leaves the document timeline overridden after undo",
+   "where": "site/src/live/test-clock.ts:18 (fakeClock)",
+   "severity": "medium",
+   "scenario": "A test installs the clock and calls its undo, then a later test reads document.timeline → it still sees the helper's synthetic object rather than the original property, even though performance and the focus spy have been restored.",
+   "size": "function",
+   "cause": "manually defined property is outside Vitest mock restoration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D11",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Handoff copies the first subject's effective weight to every subject",
+   "where": "site/src/live/handoff.ts:15 (handoff)",
+   "severity": "medium",
+   "scenario": "An outgoing scene has a subject-dependent weight of 0 for the first subject and 1 for the second → the helper discards it completely and starts the incoming scene at full weight, so the second subject jumps instead of fading. With the weights reversed, the outgoing scene also appears on the previously unaffected subject.",
+   "size": "design",
+   "cause": "a single subject's contribution stands in for the entire subject list",
+   "confidence": "sure",
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D13",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "firstOccasion": 6
+  },
+  {
+   "id": "D70",
+   "claim": "Handoff resets the outgoing voice's playback rate",
+   "where": "site/src/live/handoff.ts:28 (handoff)",
+   "severity": "low",
+   "scenario": "An outgoing loop is frozen with handle.rate = 0 or plays at half speed when a handoff starts → its replacement takes the current elapsed position but advances from it at the default rate during the fade. The outgoing motion should continue with its current playback behavior.",
+   "size": "function",
+   "cause": "recreation snapshots position without playback rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D14",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "An invalid handoff duration can silence the outgoing scene before throwing",
+   "where": "site/src/live/handoff.ts:22 (handoff)",
+   "severity": "low",
+   "scenario": "Pass a negative duration while an outgoing scene is visible → the helper first silences and fades the original voice out at zero duration, then cues a replacement and throws when it tries to fade that replacement with the negative duration. The mix has already changed and can retain the replacement indefinitely instead of rejecting the transition before mutation.",
+   "size": "line",
+   "cause": "duration validation occurs after mutating the mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D15",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Re-cuing an outgoing scene moves it above intervening layers",
+   "where": "site/src/live/handoff.ts:27 (handoff)",
+   "severity": "medium",
+   "scenario": "Cue a scene into an ordered color stack, then cue an independent overlay on the same subjects. Hand off the first scene while leaving the overlay alone → its outgoing copy is appended after the overlay and immediately composites on top of it, even at the start of the fade when the incoming scene has zero weight.",
+   "size": "design",
+   "cause": "outgoing contributions are recreated at the end of the cue order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D16",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "An outgoing stateful patch loses its accumulated state at handoff",
+   "where": "site/src/live/handoff.ts:28 (handoff)",
+   "severity": "low",
+   "scenario": "An outgoing patch accumulates pointer-driven state in its subject record and a switch starts while that state is visible → the helper retires or silences the old voice and cues a new voice at the same elapsed time. The new record cannot recover the accumulated input-dependent state from time alone, so the visible outgoing result can jump when its fade starts.",
+   "size": "design",
+   "cause": "recreating the voice discards its subject records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D17",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Handoff applies the first subject's membership to every subject.",
+   "where": "site/src/live/handoff.ts:15 (handoff)",
+   "severity": "medium",
+   "scenario": "Hand off subjects A and B from a voice that has faded out only A. The first subject reads zero and the helper drops the voice at once for B, which was still fully covered. Reversing the subject order makes the replacement voice contribute to A again.",
+   "size": "design",
+   "cause": "one subject's effective weight is reused for the full list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D19",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Rapid handoffs accumulate outgoing voices.",
+   "where": "site/src/live/handoff.ts:27 (handoff)",
+   "severity": "medium",
+   "scenario": "Press the crossfade switch repeatedly with a frame between presses and each press less than 1200 ms apart. Every still-positive outgoing voice is cloned and given another full fade, and each new choice adds another voice. Even the first scene can still be folded after many fade durations, with growing probe and cue work until the clicks stop or the old weights reach numerical zero.",
+   "size": "design",
+   "cause": "every handoff renews every positive contribution's lifetime",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D20",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Fake clock teardown removes fixtures it did not create.",
+   "where": "site/src/live/test-clock.ts:29 (fakeClock)",
+   "severity": "low",
+   "scenario": "A test creates a shared container before installing fakeClock, then undoes the clock after the demo stops. Undo deletes the container and every other node in the body, including fixtures owned by the caller.",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts",
+    "site/src/live/logo.test.ts",
+    "site/src/live/examples/threshold-wipe.test.ts",
+    "site/src/live/examples/reveal.test.ts",
+    "site/src/live/guides/in-order.test.ts",
+    "site/src/live/examples/burst.test.ts",
+    "site/src/live/examples/glow.test.ts",
+    "site/src/live/examples/sequence.test.ts",
+    "site/src/live/examples/handoffs.test.ts",
+    "site/src/live/guides/frame-loop.test.ts",
+    "site/src/live/guides/scrubbing.test.ts"
+   ],
+   "size": "function",
+   "cause": "clock undo clears the entire document body",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.demo",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+      "id": "D21",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The starter DOM demo bypasses the demo input wrapper",
+   "where": "site/src/live/start-dom.ts:56 (run)",
+   "severity": "medium",
+   "scenario": "The Getting Started listing installs its click listener directly on the root. An ordinary dot click therefore bypasses the input and repaint path the repository requires demos and examples to demonstrate through `d.on`.",
+   "size": "function",
+   "cause": "manually registered demo input",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "The starter canvas demo bypasses the demo input wrapper",
+   "where": "site/src/live/start/field.ts:68 (field)",
+   "severity": "low",
+   "scenario": "Moving a pointer over the Getting Started canvas or scrolling the page changes the demo's pointer signal through listeners attached directly to the canvas and window. This bypasses the required `d.on` input path and its repaint after input, including while the live stage is paused.",
+   "fix": [
+    "site/src/live/start-canvas.ts",
+    "site/src/live/start/field.ts"
+   ],
+   "size": "function",
+   "cause": "manually registered demo input",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Resizing leaves the canvas swell at the old pointer position",
+   "where": "site/src/live/start/field.ts:88 (clear)",
+   "severity": "medium",
+   "scenario": "With the pointer over a dot, resize the window or dock DevTools so the canvas width changes while the pointer stays still. The next frame draws dots at their new positions but the swell still uses pointer coordinates normalized against the old rectangle until a pointer or scroll event runs `place`.",
+   "size": "function",
+   "cause": "pointer projection and draw geometry update on different events",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/live/start/field.ts"
+   ]
+  },
+  {
+   "id": "D80",
+   "claim": "A demo opened in an unfocused window freezes at full gain",
+   "where": "site/src/live/loop.ts:164 (loop)",
+   "severity": "medium",
+   "scenario": "Load a live example such as Getting Started in a visible, unfocused browser window. The setup fallback paints once, leaves the mix at full gain, and requests no further frames. The mix should settle to rest before the blur pause. The fall is only started by a transition from going to away, which never occurs on this startup path.",
+   "size": "function",
+   "cause": "initial blur bypasses the focus settle",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Blurring a sleeping loop advances the clock through its idle gap",
+   "where": "site/src/live/loop.ts:175 (change)",
+   "severity": "medium",
+   "scenario": "Leave a demo on an inert pose for several seconds and then change window focus. The blur path clears `asleep` and requests a settle frame without rebasing. The sync on that frame advances the mix through the entire sleep gap. A history-enabled demo then shows a jump on its time controls and can lose the history the reader was about to inspect.",
+   "size": "line",
+   "cause": "the blur path resumes a sleeping clock outside the wake path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Pausing before the first frame can leave a blank demo",
+   "where": "site/src/live/loop.ts:180 (change)",
+   "severity": "low",
+   "scenario": "Press the Live stage's Pause button after an example mounts and before its queued first frame runs. The hold handler cancels that frame and never replaces it. With the canvas starter this leaves the canvas blank until Play, whereas starting with the hold already set paints the setup pose.",
+   "size": "function",
+   "cause": "a hold cancels the initial draw without scheduling the held setup draw",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A debugger-held timeline still submits seeks from input events",
+   "where": "site/src/live/play.ts:129 (timeline)",
+   "severity": "low",
+   "scenario": "While the sequence demo's debug panel holds its mix, dispatch the range input event with a different value, as the demo's tests do to drive the slider. The listener calls `mix.seek` even though `locked()` reports true and the timeline contract says to defer seeks until release. This also leaves the handler relying on a previous paint to disable the control.",
+   "size": "line",
+   "cause": "the input handler omits the debugger hold check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Focus recovery can stop after the first step of the rise",
+   "where": "site/src/live/loop.ts:160 (tick)",
+   "severity": "medium",
+   "scenario": "Let the In Order guide reach its frozen final pose, then blur long enough for its gain to reach zero. On focus the loop requests a rise frame, but once sync consumes the gain write the frozen mix can still report inert. The loop sleeps with the gain at the first frame's value and never finishes bringing the pose back without another wake. The pending host-side rise needs frames even when the mix itself is inert.",
+   "size": "line",
+   "cause": "sleep check ignores an unfinished rise",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "site/src/live/loop.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "A mix parked during a focus fade can keep its dimmed gain after focus returns",
+   "where": "site/src/live/settle.ts:39 (fadeToRest)",
+   "severity": "medium",
+   "scenario": "In the threshold wipe demo, change maps and seek to just before the change. Resume playback and blur so the tape replays the change during the fade to rest. The first map receives reduced gain before its mix parks. Focus the window and let the second map's gain rise. Seeking back to the first map now shows it dimmed because its parked mix missed the rise. Either map should draw at full gain once the focus fade has finished.",
+   "fix": [
+    "site/src/live/settle.ts",
+    "site/src/live/loop.ts"
+   ],
+   "size": "design",
+   "cause": "gain changes are left on mixes removed from the current selection",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A scrubber input without a pointer or DOM focus can leave playback held",
+   "where": "site/src/live/play.ts:130 (timeline)",
+   "severity": "low",
+   "scenario": "Use an assistive-technology range adjustment on the Scrubbing guide's slider without giving it DOM focus. An input followed by change seeks and sets held, but the default timeline has no change handler. With no pointer to release and no slider focus to lose, the demo keeps skipping sync even after the adjustment is complete. A completed adjustment with no active pointer or focused keyboard interaction should release the clock.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "every input acquires a hold regardless of its release path",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "The sweep control defers its pause but applies the seek immediately while the debugger holds the clock",
+   "where": "site/src/live/play.ts:68 (scrubbed)",
+   "severity": "medium",
+   "scenario": "In Threshold Wipe, hold the transport in the panel and seek to a point with recorded calls ahead. The demo slider remains enabled. Dragging it queues the transport's rate-zero write until the panel frees the hold, but applies the voice seek immediately and off the tape. A subsequent panel seek loses the slider edit, and freeing the hold still pauses the demo. The control should avoid this split operation while the panel owns the clock.",
+   "fix": [
+    "site/src/live/play.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "design",
+   "cause": "sweep controls ignore the debugger hold",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Resuming a held demo while the window is blurred skips its settle",
+   "where": "site/src/live/loop.ts:171 (loop)",
+   "severity": "low",
+   "scenario": "Pause an example with the Live control, blur the window, then resume programmatically while it is still blurred. In both transitions going() stays false, so the blur settle never starts and the example remains at full gain until focus returns. The same transition leaves a partly faded gain stranded if the example is held during the fade and released before focus returns.",
+   "size": "function",
+   "cause": "settle transitions depend on the combined running flag",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Playback buttons accept duplicate pause commands while the debugger holds the clock",
+   "where": "site/src/live/play.ts:41 (toggle)",
+   "severity": "medium",
+   "scenario": "Hold the running Light Board demo in the debug panel and click its playback button twice. The debugger queues rate writes until release, so the first click leaves the rate and Pause label unchanged. The second click reads the same running rate and queues another pause. Releasing the hold leaves playback paused after two toggles.",
+   "fix": [
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts"
+   ],
+   "size": "design",
+   "cause": "toggle reads the applied rate while writes are deferred",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Freeing the panel hold can restart a sequence whose stage is still paused",
+   "where": "site/src/live/loop.ts:141 (stand)",
+   "severity": "medium",
+   "scenario": "Pause the Sequence stage, hold it in the debug panel, step past the end of the sequence, then free the panel hold while leaving the stage paused. Freeing wakes the mix and the loop calls the playback callback at its old timestamp. That callback still executes its end-of-sequence seek, jumping the paused stage back to the start. The panel's final position should stay visible until the stage resumes.",
+   "fix": [
+    "site/src/live/examples/sequence.ts"
+   ],
+   "size": "function",
+   "cause": "a repaint on wake invokes playback control while held",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
@@ -1815,10 +2858,51 @@
     "findings": 14
    }
   ],
-  "after": 0
+  "after": 0,
+  "earlier": [
+   {
+    "area": "site.src.live.loop",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.2398132,
+      "minutes": 1.8661666666666668,
+      "at": "2026-12-07T05:37:16.680Z",
+      "findings": 15
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2273368,
+      "minutes": 2.34035,
+      "at": "2026-12-07T05:39:37.915Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 16
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.26465,
+      "minutes": 1.9898166666666666,
+      "at": "2026-12-07T05:41:38.213Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 13
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
  "lines": 919,
- "reviewAt": "6fa957cd490870440a908a266adf83f90286eb51",
+ "reviewAt": "e713d4c8f30c11e198cf8204587e170660bb8eba",
  "fixMoves": [
   {
    "run": 77,
@@ -1840,6 +2924,13 @@
    "from": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
    "to": "6fa957cd490870440a908a266adf83f90286eb51",
    "changed": true
+  },
+  {
+   "run": 369,
+   "after": 5,
+   "from": "6fa957cd490870440a908a266adf83f90286eb51",
+   "to": "d6f99218be1e6361ef97e939748b955607fe5632",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1851,6 +2942,16 @@
    "from": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
    "to": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d6f99218be1e6361ef97e939748b955607fe5632",
+   "to": "e713d4c8f30c11e198cf8204587e170660bb8eba",
+   "kept": 0.792,
+   "gained": 2,
+   "lost": 3
   }
  ]
 }
