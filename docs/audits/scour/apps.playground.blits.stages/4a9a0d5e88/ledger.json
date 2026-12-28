@@ -115,6 +115,66 @@
    "at": "2026-12-22T01:10:13.591Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.17893789999999998,
+   "minutes": 1.3522333333333334,
+   "at": "2026-12-27T15:12:27.209Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.1765245,
+   "minutes": 1.4076833333333334,
+   "at": "2026-12-27T15:14:10.622Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.20140950000000002,
+   "minutes": 1.6742333333333332,
+   "at": "2026-12-27T15:16:10.122Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.20690170000000002,
+   "minutes": 1.6484999999999999,
+   "at": "2026-12-27T15:18:08.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.1854905,
+   "minutes": 1.6318166666666667,
+   "at": "2026-12-27T15:19:55.859Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -456,16 +516,198 @@
      10
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Clicking a scaled letter can miss its visible glyph",
+   "where": "apps/playground/src/blits/stages/draw.ts:235 (pickAt)",
+   "severity": "medium",
+   "scenario": "On the letters stage, put a wide glyph such as `漢` at scale 2 in a cell with a 40 px resting radius. Its 144 px font draws ink near the corners outside the 80 px hit circle. Click that ink outside the 60 px resting fallback → the inspector clears or picks a neighbor instead of picking the visible letter. This also applies with zero offset.",
+   "size": "function",
+   "cause": "letter hit test uses the dot radius",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/stages/Stage.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A dot's notch can intercept clicks on the dot visible beneath it",
+   "where": "apps/playground/src/blits/stages/draw.ts:236 (pickAt)",
+   "severity": "medium",
+   "scenario": "Use `place` to stack two same-size dots, set their turns to 180° and 0° respectively, and click just right of their shared center inside the top dot's notch. The lower dot shows through, but the higher-index dot wins the circular hit test → the inspector picks the dot whose ink is absent there.",
+   "size": "function",
+   "cause": "hit test ignores the cutout and rotation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A tap can pick against a pointer-driven pose that has never been painted",
+   "where": "apps/playground/src/blits/stages/Stage.tsx:123 (Stage)",
+   "severity": "medium",
+   "scenario": "On a touch screen, stack two dots with `place` and use an `around`-weighted voice to hide the top one when the pointer reaches their shared center. With the pointer away, the top dot is visible. Tap that dot without a prior move event → the pointer-down handler runs `onPoint`, and App's `player.point` synchronously pulls the updated opacity into the same columns. Picking then skips the top dot and selects the lower one even though the top dot was the one shown at tap time.",
+   "size": "function",
+   "cause": "pointer input mutates the columns before hit testing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Resizing the stage leaves pointer weights centered at the old dot coordinate",
+   "where": "apps/playground/src/blits/stages/Stage.tsx:63 (Stage)",
+   "severity": "medium",
+   "scenario": "In Bounded Glow, park the pointer over the canvas, then resize the browser so the stage width changes while the pointer stays still. The resize observer redraws the grid at the new pitch, but only a pointer event calls onPoint. Player keeps the old dot coordinate, so the highlight moves away from the pointer until the next pointer event.",
+   "size": "function",
+   "cause": "pointer coordinates are converted only on pointer events",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A space drawn over a visible letter takes its click",
+   "where": "apps/playground/src/blits/stages/draw.ts:236 (pickAt)",
+   "severity": "medium",
+   "scenario": "Set a letters stage to \"A B\" and use place to give A and the space the same cell, with B elsewhere. Click the visible A inside its nominal radius. The later space paints no glyph, but pickAt treats its full radius as a painted hit and selects the space for the inspector.",
+   "size": "function",
+   "cause": "glyph hit testing treats every letter as a filled disk",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Keyboard users cannot pick a stage subject for the inspector",
+   "where": "apps/playground/src/blits/stages/Stage.tsx:117 (Stage)",
+   "severity": "medium",
+   "scenario": "Open a multi-subject composition and navigate with Tab. The canvas has no focus target or keyboard selection control, so a keyboard user cannot change the inspector from the initial subject to another one.",
+   "size": "function",
+   "cause": "pointer-only subject selection on a non-focusable canvas",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Resting dots cover neighboring centers on a dense grid",
+   "where": "apps/playground/src/blits/stages/draw.ts:53 (frameOf)",
+   "severity": "medium",
+   "scenario": "Set the stage to 64 columns and use the width seam to make it 240 px wide. Adjacent centers are about 2.54 px apart while the resting radius is 3 px. At the first dot's center the next dot paints over it and wins the click. Resting dots should fit their grid cells and be individually pickable at their centers.",
+   "size": "line",
+   "cause": "minimum radius exceeds half the grid step",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A touch scroll that starts on the stage changes the inspector selection",
+   "where": "apps/playground/src/blits/stages/Stage.tsx:122 (Stage)",
+   "severity": "low",
+   "scenario": "On a touch device, start a scroll gesture over a dot. The initial contact runs onPick immediately, then the browser takes over the pan and cancels the pointer sequence. The inspector remains on the new dot even though the gesture never completed a tap. A canceled press should preserve the selection.",
+   "size": "line",
+   "cause": "selection commits on pointer down before the browser resolves the gesture",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 309,
- "reviewAt": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+ "reviewAt": "c0e62cbbcb79a10fc3313755284b11d4bd9017ec",
  "fixMoves": [
   {
    "run": 169,
    "after": 5,
    "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
    "to": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+   "changed": true
+  },
+  {
+   "run": 425,
+   "after": 10,
+   "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "to": "ecee43370a68b242ae6c5350450564a7a086bfa1",
    "changed": true
   }
  ],
@@ -478,6 +720,24 @@
    "from": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
    "to": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
    "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "to": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "to": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "changed": false
   }
  ],
  "drifts": [
@@ -486,6 +746,12 @@
    "from": "f7d460151d9bdb212ebd6fbab8f0e1c2b6173222",
    "to": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
    "kept": 0.862
+  },
+  {
+   "after": 10,
+   "from": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "to": "c0e62cbbcb79a10fc3313755284b11d4bd9017ec",
+   "kept": 0.968
   }
  ]
 }

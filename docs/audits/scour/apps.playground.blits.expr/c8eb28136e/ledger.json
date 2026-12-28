@@ -53,6 +53,66 @@
    "at": "2026-12-23T05:23:09.116Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.41983249999999994,
+   "minutes": 2.479033333333333,
+   "at": "2026-12-27T10:18:33.832Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.29702459999999997,
+   "minutes": 1.71825,
+   "at": "2026-12-27T10:20:21.682Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.35587290000000005,
+   "minutes": 2.2678666666666665,
+   "at": "2026-12-27T10:22:40.267Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3781543,
+   "minutes": 2.6751500000000004,
+   "at": "2026-12-27T10:25:22.401Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3995849,
+   "minutes": 2.9722166666666667,
+   "at": "2026-12-27T10:28:24.283Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1527,6 +1587,220 @@
      4
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "A place expression can animate subjects outside the mix's voices",
+   "where": "apps/playground/src/blits/place.ts:28 (writePlaces)",
+   "severity": "medium",
+   "scenario": "Enter the README's place example `(s, t) => [s.col + Math.sin(t / 500), s.row]` and use a pointer-weighted voice. Live playback rewrites the subject's plotting coordinates each frame. The Read Back panel's ahead trace uses the currently staged coordinates across the trace, so it misses the change in pointer weight as the subject moves. The motion should come from voices the engine can read at each score time, as CLAUDE.md requires for demos.",
+   "fix": [
+    "apps/playground/src/blits/staging.ts",
+    "apps/playground/src/blits/compile.ts",
+    "apps/playground/README.md"
+   ],
+   "size": "design",
+   "cause": "frame-driven position expressions bypass voices",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Giving a direct pointer weight an easing function removes its spatial bound",
+   "where": "apps/playground/src/blits/pointer.ts:115 (Pointer.aroundIn)",
+   "severity": "medium",
+   "scenario": "Change a voice's direct weight from `around(3)` to `around(3, { ease: u => u * u })`. The custom signal is left out of `bare`, so compilation hands blits a wrapper. The engine's `carried` lookup recognizes only the original signal, and subjects outside the circle lose the automatic voice bound. The playground README promises that a direct `around` weight keeps its bound, and the existing custom-ease test also requires thrown easing errors to be counted.",
+   "fix": [
+    "apps/playground/src/blits/expr.ts",
+    "src/engine/mix/signals/around.ts"
+   ],
+   "size": "design",
+   "cause": "fault wrapper loses spatial signal identity",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The stagger stamp puts right-to-left letters in the wrong columns",
+   "where": "apps/playground/src/blits/stamps.ts:91 (delaysOf)",
+   "severity": "medium",
+   "scenario": "Set the stage text to Hebrew `אבג` and stagger by `s => s.col * 100`. The second step's grid renderer draws values left to right, but delaysOf supplies them in reading order, giving the cells 200, 100, 0 ms from left to right when the stage's cells have 0, 100, 200 ms.",
+   "size": "function",
+   "cause": "reading-order values passed to a screen-order grid",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An empty letter stage produces a stagger stamp with infinite height",
+   "where": "apps/playground/src/blits/stamps.ts:89 (delaysOf)",
+   "severity": "medium",
+   "scenario": "Clear the text of a letter stage with a staggered voice. The stamp receives a grid with zero columns and one row. The grid renderer divides rows by columns and emits an SVG with infinite height and an invalid viewBox instead of leaving the stamp empty.",
+   "size": "line",
+   "cause": "zero-column grid",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A weight that combines a level and a pointer replays the old pointer position",
+   "where": "apps/playground/src/blits/expr.ts:210 (readsBy)",
+   "severity": "medium",
+   "scenario": "Play with `s => level(\"strength\")(s) * around(3)(s)` at a constant nonzero strength, move the pointer, then seek back to a frame with a saved weight. The engine reuses the recorded product for that subject, including the old distance factor. The documented pointer behavior on a scrub is to read the current circle position, while the level can replay its historical value.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "history records the combined signal output instead of its level input",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Delay stamps keep a stale grid after a voice is removed",
+   "where": "apps/playground/src/blits/stamps.ts:109 (stampDelays)",
+   "severity": "low",
+   "scenario": "Stamp a flow with the stagger-wave preset, then restamp that flow against a composition with the staggered voice removed → the old stagger node retains its delay grid and spread. A surviving voice whose stagger was removed has those annotations cleared. An absent voice also has no delays to show.",
+   "size": "line",
+   "cause": "early return bypasses annotation cleanup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A throwing coordinate accessor aborts placement of the whole stage",
+   "where": "apps/playground/src/blits/place.ts:30 (writePlaces)",
+   "severity": "medium",
+   "scenario": "Use the lazy-output pattern covered by the function-patch getter test in apps/playground/test/compile.test.ts for a place expression, for example `s => s.index === 1 ? Object.defineProperty([s.col, s.row], '0', { get() { throw Error('missing column'); } }) : [s.col + 1, s.row]` → the second subject throws while its returned pair is read, after the first subject has moved. A sync or Flow preview aborts with later subjects unprocessed. The second subject should keep its grid position and the remaining subjects should still move.",
+   "size": "function",
+   "cause": "result validation reads coordinates outside the per-call fault handler",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The stagger stamp and player capture different initial levels",
+   "where": "apps/playground/src/blits/stamps.ts:60 (previewScopeOf)",
+   "severity": "medium",
+   "scenario": "Give level `gap` an initial value of 10 and a recorded move to 30 at 0 ms. Use stagger `(() => { const gap = level(\"gap\")(); return s => s.index * gap; })()` on a three-dot stage. The stamp evaluates the factory against 30 and shows 0–60 ms. The player's compile evaluates that same factory against 10 before its first staging call, so the voice uses 0–20 ms even after the level is set to 30. Both compilations should capture the same starting value.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts",
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "preview and player stage initial levels on opposite sides of expression compilation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Reusing a steps options object can poison the pointer curve cache",
+   "where": "apps/playground/src/blits/pointer.ts:114 (Pointer.aroundIn)",
+   "severity": "low",
+   "scenario": "A pointer expression keeps a writable `{ steps: 2 }` shape in its closure, calls `around(3, { ease: shape })`, then changes the step count to 4 and calls again. Both shapes typecheck as easings. The cache builds a key for four steps, but the engine looks up the same shape object by identity and returns the previously built two-step curve. A later expression using a freshly created `{ steps: 4 }` on that same mix now gets two steps too. A fresh four-step shape should produce four steps regardless of previous options objects.",
+   "size": "function",
+   "cause": "value-keyed cache filled by an identity-keyed curve builder",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "carried": {
@@ -1569,15 +1843,175 @@
    }
   ],
   "after": 3,
-  "lines": 874
+  "lines": 874,
+  "earlier": [
+   {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.45781879999999997,
+      "minutes": 3.7350166666666667,
+      "at": "2026-12-08T00:01:15.985Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 8
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.3585232,
+      "minutes": 2.4011666666666667,
+      "at": "2026-12-08T00:03:41.289Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.456132,
+      "minutes": 3.30595,
+      "at": "2026-12-08T00:07:01.798Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 7
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.6464478,
+      "minutes": 4.2284500000000005,
+      "at": "2026-12-08T18:16:01.462Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 8
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.9008722,
+      "minutes": 4.800233333333334,
+      "at": "2026-12-08T18:20:50.023Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 10
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.6400578,
+      "minutes": 3.5679666666666665,
+      "at": "2026-12-08T18:24:24.800Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 7,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/07-codex.md",
+      "costUsd": 0.620248,
+      "minutes": 3.051083333333333,
+      "at": "2026-12-08T18:27:28.387Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 7
+     },
+     {
+      "n": 8,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/08-codex.md",
+      "costUsd": 0.6192902,
+      "minutes": 3.5524999999999998,
+      "at": "2026-12-08T18:31:02.356Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 7
+     },
+     {
+      "n": 9,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/09-codex.md",
+      "costUsd": 0.7193622,
+      "minutes": 3.9772499999999997,
+      "at": "2026-12-09T01:23:57.659Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 10,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/10-codex.md",
+      "costUsd": 0.8065086000000001,
+      "minutes": 4.5861,
+      "at": "2026-12-09T01:28:36.210Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 8
+     },
+     {
+      "n": 11,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/11-codex.md",
+      "costUsd": 0.623135,
+      "minutes": 3.5157333333333334,
+      "at": "2026-12-09T01:32:07.966Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 12,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/12-codex.md",
+      "costUsd": 0.5646673999999999,
+      "minutes": 3.2596,
+      "at": "2026-12-09T01:35:24.404Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 13,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/13-codex.md",
+      "costUsd": 0.5841422000000001,
+      "minutes": 3.19245,
+      "at": "2026-12-09T01:38:36.916Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 7
+     }
+    ],
+    "after": 13,
+    "lines": 999
+   }
+  ]
  },
- "reviewAt": "92156c71634993f1421533d2fcc1c1210c683f6d",
+ "reviewAt": "4155a4e15aa17fec48b8ba652f7b5adaa1e8fe83",
  "fixMoves": [
   {
    "run": 425,
    "after": 0,
    "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
    "to": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "changed": true
+  },
+  {
+   "run": 497,
+   "after": 4,
+   "from": "92156c71634993f1421533d2fcc1c1210c683f6d",
+   "to": "2cba9d5aead23f9c42d4e08e73d7aaede12dc519",
    "changed": true
   }
  ],
@@ -1586,6 +2020,12 @@
    "after": 0,
    "from": "ecee43370a68b242ae6c5350450564a7a086bfa1",
    "to": "92156c71634993f1421533d2fcc1c1210c683f6d",
+   "kept": 1
+  },
+  {
+   "after": 4,
+   "from": "2cba9d5aead23f9c42d4e08e73d7aaede12dc519",
+   "to": "4155a4e15aa17fec48b8ba652f7b5adaa1e8fe83",
    "kept": 1
   }
  ],

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.blits.expr` (6 files, 764 li
 `c8eb28136e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.98). The next defect should cost about $0.35. `skulkr scour report apps.playground.blits.expr` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D50 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr ledger report apps.playground.blits.expr` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -19,6 +19,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   2 | codex  |        4 |   1 |        7 |   4 |   3 |        8.3 |    1.3 |    16.0% | $0.32 |    $0.09 |     2.0 |
 |   3 | codex  |        1 |   0 |        7 |   4 |   2 |        9.7 |    2.7 |    24.2% | $0.36 |    $0.14 |     2.6 |
 |   4 | codex  |        5 |   1 |        8 |   4 |   1 |       10.3 |    2.3 |    21.4% | $0.34 |    $0.17 |     2.0 |
+|   5 | codex  |        4 |   4 |       12 |   8 |   1 |       23.2 |   11.2 |    37.6% | $0.42 |    $0.15 |     2.5 |
+|   6 | codex  |        4 |   0 |       12 |   4 |   5 |       13.3 |    1.3 |    11.1% | $0.30 |    $0.17 |     1.7 |
+|   7 | codex  |        4 |   1 |       13 |   5 |   2 |       18.4 |    5.4 |    15.8% | $0.36 |    $0.19 |     2.3 |
+|   8 | codex  |        4 |   2 |       15 |   7 |   1 |       24.2 |    9.2 |    21.0% | $0.38 |    $0.19 |     2.7 |
+|   9 | codex  |        5 |   2 |       17 |   9 |   1 |       33.0 |   16.0 |    23.7% | $0.40 |    $0.19 |     3.0 |
 
 ## Estimates
 
@@ -27,8 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       10 |       14.3 |    4.3 |    23.4% |       – |
-| all sources | Chao2     |         7 |       10 |        4.0 |    4.3 |    23.4% |       – |
+| codex       | Chao2     |         5 |        9 |       17.0 |    8.0 |    21.2% |       – |
+| all sources | Chao2     |        25 |       23 |        9.0 |   37.4 |    26.4% |       – |
 
 ## Defects
 
@@ -84,3 +89,12 @@ Each source's column counts the occasions that found the defect.
 | D46 | Stamp weights round some exact decimal midpoints down                                                                  | apps/playground/src/blits/stamps.ts:32 (stampWeights)                                              |     1 |     3 | low      |
 | D47 | Cached pointer easings can bypass rejection of mixed easing forms                                                      | apps/playground/src/blits/pointer.ts:65 (Pointer.aroundIn)                                         |     2 |     1 | low      |
 | D48 | Scrubbing can replay an old pointer weight after the pointer moves                                                     | apps/playground/src/blits/pointer.ts:77 (Pointer.aroundIn)                                         |     4 |     1 | medium   |
+| D49 | A place expression can animate subjects outside the mix's voices                                                       | apps/playground/src/blits/place.ts:28 (writePlaces)                                                |     5 |     3 | medium   |
+| D50 | Giving a direct pointer weight an easing function removes its spatial bound                                            | apps/playground/src/blits/pointer.ts:115 (Pointer.aroundIn)                                        |     5 |     5 | medium   |
+| D51 | The stagger stamp puts right-to-left letters in the wrong columns                                                      | apps/playground/src/blits/stamps.ts:91 (delaysOf)                                                  |     5 |     4 | medium   |
+| D52 | An empty letter stage produces a stagger stamp with infinite height                                                    | apps/playground/src/blits/stamps.ts:89 (delaysOf)                                                  |     5 |     4 | medium   |
+| D53 | A weight that combines a level and a pointer replays the old pointer position                                          | apps/playground/src/blits/expr.ts:210 (readsBy)                                                    |     7 |     1 | medium   |
+| D54 | Delay stamps keep a stale grid after a voice is removed                                                                | apps/playground/src/blits/stamps.ts:109 (stampDelays)                                              |     8 |     1 | low      |
+| D55 | A throwing coordinate accessor aborts placement of the whole stage                                                     | apps/playground/src/blits/place.ts:30 (writePlaces)                                                |     8 |     1 | medium   |
+| D56 | The stagger stamp and player capture different initial levels                                                          | apps/playground/src/blits/stamps.ts:60 (previewScopeOf)                                            |     9 |     1 | medium   |
+| D57 | Reusing a steps options object can poison the pointer curve cache                                                      | apps/playground/src/blits/pointer.ts:114 (Pointer.aroundIn)                                        |     9 |     1 | low      |
