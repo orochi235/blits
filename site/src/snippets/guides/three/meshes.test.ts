@@ -91,3 +91,23 @@ it('leaves the time a tab spent hidden out of the scene', async () => {
     finish();
   }
 });
+
+it('glows the part whose mesh a raycast hit, until the pointer leaves', async () => {
+  const { hover, frame, meshes, finish } = await scene();
+  const hexes = () => meshes.map((m) => m.material.hex);
+  try {
+    frame(1016);
+    const [first, second] = meshes as [(typeof meshes)[0], (typeof meshes)[0]];
+    expect(hexes()).toEqual([0x8899aa, 0x8899aa]);
+    const leave = hover(second);
+    for (let now = 1032; now < 1400; now += 16) frame(now);
+    expect(hexes()).toEqual([0x8899aa, 0xff8a3d]);
+    leave();
+    for (let now = 1400; now < 2000; now += 16) frame(now);
+    expect(hexes()).toEqual([0x8899aa, 0x8899aa]);
+    // Another object in the host's scene is no part.
+    expect(hover({ ...first })).not.toThrow();
+  } finally {
+    finish();
+  }
+});

@@ -119,8 +119,11 @@ let id = requestAnimationFrame(frame);
 const shown = () => document.hidden || show.rebase();
 document.addEventListener('visibilitychange', shown);
 
-// Glow while the pointer is over a part: cue on enter, fade on leave.
-export function hover(part: Part): () => void {
+// Glow while the pointer is over a part's mesh: cue on enter with the mesh a raycast hit, fade on
+// leave. The voices play on the part `frame` probes, so the mesh is looked up.
+export function hover(mesh: Mesh): () => void {
+  const part = parts.find((p) => p.mesh === mesh);
+  if (part === undefined) return () => {};
   const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 } });
   return () => h.fade();
 }
