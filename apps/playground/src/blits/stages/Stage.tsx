@@ -137,11 +137,38 @@ export function Stage({
       onPoint(at.x, at.y);
     }
   };
+  const selected = picked === null ? undefined : subjects[picked];
   return (
     <canvas
       ref={canvas}
       className={s.stage}
-      aria-label="stage"
+      role="group"
+      tabIndex={0}
+      aria-label={selected ? `Stage, subject ${selected.index + 1}${selected.char ? `: ${selected.char}` : ''}` : 'Stage'}
+      onKeyDown={(e) => {
+        let next: number | null;
+        switch (e.key) {
+          case 'Escape': next = null; break;
+          case 'Home': next = subjects[0]?.index ?? null; break;
+          case 'End': next = subjects.at(-1)?.index ?? null; break;
+          case 'ArrowLeft':
+          case 'ArrowRight':
+          case 'ArrowUp':
+          case 'ArrowDown': {
+            if (!selected) {
+              next = subjects[0]?.index ?? null;
+              break;
+            }
+            const col = selected.col + (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
+            const row = selected.row + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0);
+            next = subjects.find((subject) => subject.col === col && subject.row === row)?.index ?? picked;
+            break;
+          }
+          default: return;
+        }
+        e.preventDefault();
+        if (next !== picked) onPick(next);
+      }}
       onPointerMove={(e) => point(e)}
       onPointerDown={(e) => {
         if (e.isPrimary && e.button === 0) point(e, true);

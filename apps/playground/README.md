@@ -26,7 +26,8 @@ each field.
 ## The screen
 
 The stage is top left, with a dots/letters switch above it and, beside the switch, the columns and
-rows or the text; clicking a subject picks it for the inspector. Beside the stage are the diagrams,
+rows or the text; clicking a subject picks it for the inspector. Tab to the stage and use the arrow keys to move
+between subjects, Home or End to pick the first or last, or Escape to clear the pick. Beside the stage are the diagrams,
 on four tabs: **Flow**, **Timing**, **Both**, and **Desk**. The right column runs the full height and
 has three tabs: **Plots**, the inspector; **Voice**, which holds the selected voice's or group's
 panels and below them the composition's levels, mix, and fold rules; and **Events**, what the score
