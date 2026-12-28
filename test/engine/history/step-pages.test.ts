@@ -1,0 +1,134 @@
+import { createHistory } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, mix, patch, sum } from '../../../src/index.js';
+import { memoryStore } from '../../store.js';
+
+interface X {
+  x: number;
+}
+
+/** Its state shows which steps the cap skipped, as each adds the time it ends at. */
+const times = () =>
+  patch<string, X, { n: number }>(100_000, (_phase, _subject, st) => ({ x: st.state.n }), {
+    writes: ['x'],
+    state: () => ({ n: 0 }),
+    step: (state, _dt, _subject, setting) => {
+      state.n += setting.elapsed;
+    },
+    pack: (state) => ({ ...state }),
+    unpack: (data) => ({ ...(data as { n: number }) }),
+  });
+
+/** Host frames of 10 ms, `a` read only on every fifth or, past 1 s, seventh: 2 of 5 or 7 steps are taken. */
+const reads = (t: number) => (t < 1000 ? t % 50 === 0 : t % 70 === 0);
+
+const playing = (lanes: boolean, every = 200) => {
+  const store = memoryStore();
+  const m = mix<string, X>(kit<X>({ x: sum() }), {
+    name: 'paged',
+    history: { ms: 300, every, tape: createHistory, store },
+    stepMs: 10,
+    maxDt: 20,
+    ...(lanes ? {} : { lanes: false }),
+  });
+  const shown = new Map<number, number>();
+  const play = (from: number, to: number, when = reads) => {
+    for (let t = from; t <= to; t += 10) {
+      m.sync(t);
+      if (when(t)) shown.set(t, m.probe('a').x);
+    }
+  };
+  return { m, store, shown, play };
+};
+
+for (const lanes of [true, false])
+  describe(`capped steps paged out${lanes ? '' : ', without lanes'}`, () => {
+    it('come back as the reads play made took them', async () => {
+      const { m, shown, play } = playing(lanes);
+      m.sync(0);
+      m.cue({ patch: times() });
+      play(0, 2100);
+      for (const t of [1540, 1050, 750, 250]) {
+        await m.prepare(t);
+        m.seek(t);
+        expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
+      }
+    });
+
+    it('come back in a copy older than the one before memory', async () => {
+      const { m, shown, play } = playing(lanes, 450);
+      m.sync(0);
+      m.cue({ patch: times() });
+      play(0, 2100);
+      for (const t of [1190, 850, 400]) {
+        await m.prepare(t);
+        m.seek(t);
+        expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
+      }
+    });
+
+    it('come back for a voice that ended', async () => {
+      const { m, shown, play } = playing(lanes);
+      m.sync(0);
+      const h = m.cue({ patch: times() });
+      play(0, 900);
+      h.fade({ over: 0 });
+      play(910, 2100, () => false);
+      for (const t of [850, 650, 300]) {
+        await m.prepare(t);
+        m.seek(t);
+        expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
+      }
+    });
+
+    it('come back for a subject dropped and read again', async () => {
+      const { m, shown, play } = playing(lanes);
+      m.sync(0);
+      m.cue({ patch: times() });
+      play(0, 900);
+      m.drop('a');
+      play(910, 2100);
+      for (const t of [1330, 850, 650]) {
+        await m.prepare(t);
+        m.seek(t);
+        expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
+      }
+    });
+
+    it('follow the reads made after a seek back, not those it discarded', async () => {
+      const { m, shown, play } = playing(lanes);
+      m.sync(0);
+      m.cue({ patch: times() });
+      play(0, 1500);
+      await m.prepare(750);
+      m.seek(750);
+      shown.clear();
+      const host = 1500;
+      const again = (t: number) => t % 40 === 0;
+      for (let t = 10; t <= 1200; t += 10) {
+        m.sync(host + t);
+        if (again(m.now)) shown.set(m.now, m.probe('a').x);
+      }
+      for (const t of [1200, 960, 800]) {
+        await m.prepare(t);
+        m.seek(t);
+        expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
+      }
+    });
+
+    it('plays on from there as it did', async () => {
+      const { m, shown, play } = playing(lanes);
+      m.sync(0);
+      m.cue({ patch: times() });
+      play(0, 2100);
+      await m.prepare(700);
+      m.seek(700);
+      m.probe('a');
+      const first = m.seq;
+      for (let t = 710; t <= 900; t += 10) {
+        m.sync(2100 + t - 700);
+        if (reads(m.now)) expect([m.now, m.probe('a').x]).toEqual([m.now, shown.get(m.now)]);
+      }
+      expect(m.seq).toBeGreaterThan(first);
+    });
+  });

@@ -3,7 +3,7 @@ import { sentRows } from '../fold/step-sends.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
-import { packHeld } from './pack.js';
+import { packWhole } from './pack.js';
 import { PagedLives, page, pageOut } from './paging.js';
 import type { Paused } from './seek/leavings.js';
 import { Restored } from './seek/restored.js';
@@ -37,7 +37,12 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
             voice.id,
             key,
             [e],
-            (x) => [x.held === null ? null : packHeld(voice, x.held), x.sync, x.ramp, x.parted],
+            (x) => [
+              x.held === null ? null : packWhole(mix, voice, x.held),
+              x.sync,
+              x.ramp,
+              x.parted,
+            ],
             reach,
             e.order,
             pages.add,

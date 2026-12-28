@@ -80,6 +80,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
   span that does not freeze.
+- **A seek into paged history takes the fixed steps play took under `maxDt`.** For a subject not read every frame, it stepped at each
+  transport frame instead, so a stepped patch came back in a state play never reached. A store now holds the frames each capped step was
+  read in; one written before this keeps the old answer.
+
 - **A debugger sees reads made through a method bound before it began watching.** `Watched.watch` swapped `probe`, `pull` and `drain` on
   the mix, so `const probe = mix.probe.bind(mix)` went unrecorded, and a wrapper of the host's own was put aside while watched.
 

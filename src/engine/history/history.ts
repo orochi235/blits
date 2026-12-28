@@ -1,4 +1,5 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
+import { packBatchesAfter } from '../fold/step-batches.js';
 import { scoreTouched } from '../marks/scored.js';
 import { clone, cloneApart } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -537,38 +538,47 @@ export function remember<I, O>(
   const end =
     first === undefined ? start : lastIndex(snaps, first.at, (e) => e.seq < first.seq, start);
   if (end > start) {
-    if (mix.transport.pager !== null)
-      pageOut(
-        mix,
-        'snap',
-        voice.id,
-        mix.keys?.key(subject),
-        snaps.slice(start, end),
-        (e) => packHeld(voice, e.held, true),
-        reach,
-        held.lifeOrder,
-      );
+    if (mix.transport.pager !== null) pageSnaps(mix, voice, subject, held, start, end, reach);
     snaps.splice(start, end - start);
   }
   let gone: Snap<unknown> | undefined;
   if (n > 0) {
-    if (mix.transport.pager !== null)
-      pageOut(
-        mix,
-        'snap',
-        voice.id,
-        mix.keys?.key(subject),
-        snaps.slice(0, n),
-        (e) => packHeld(voice, e.held, true),
-        reach,
-        held.lifeOrder,
-      );
+    if (mix.transport.pager !== null) pageSnaps(mix, voice, subject, held, 0, n, reach);
     gone = reusable(snaps, n);
     // `shift` moves the list's start where `splice` copies what it keeps and allocates what it cuts.
     if (n === 1) snaps.shift();
     else snaps.splice(0, n);
   }
   snaps.push(snapOf(mix, voice, held, gone));
+}
+
+/** Pages a record's copies from `start` to before `end`, each with the reads made up to the next. */
+function pageSnaps<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  start: number,
+  end: number,
+  reach: number,
+): void {
+  const snaps = held.snaps as Snap<unknown>[];
+  pageOut(
+    mix,
+    'snap',
+    voice.id,
+    mix.keys?.key(subject),
+    snaps.slice(start, end),
+    (e) => {
+      const p = packHeld(voice, e.held, true);
+      const to = snaps[snaps.indexOf(e) + 1]?.seq ?? Number.POSITIVE_INFINITY;
+      const batches = packBatchesAfter(mix, held, e.held, e.seq, to);
+      if (batches !== undefined) p.batches = batches;
+      return p;
+    },
+    reach,
+    held.lifeOrder,
+  );
 }
 
 /** The first of a list's first `n` copies no other record's list holds, made ready to be written over. */

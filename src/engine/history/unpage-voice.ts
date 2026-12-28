@@ -1,6 +1,7 @@
 import type { Paged } from '../../types.js';
 import type { Run } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
+import { rejoinBatches } from '../fold/step-batches.js';
 import type { SendLog, SentCount } from '../fold/step-sends.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -59,7 +60,7 @@ export function stageMix(
       const held = (
         r.stream === 'left' ? (data as [PackedRecord | null])[0] : data
       ) as PackedRecord | null;
-      if (held !== null) packed.set(r, unpackHeld(voice, held));
+      if (held !== null) packed.set(r, unpackHeld(voice, held, mix));
     }
     staged.push(() => unpageVoice(mix, voice, list, left, keys, packed));
   }
@@ -135,15 +136,19 @@ function unpageVoice(
   }
   for (const [key, list] of bySubject(of('snap'))) {
     const subject = keys.subject(key);
-    for (const [held, snaps] of lives(voice, subject, list, false))
-      held.snaps = before(
-        snaps.map((r) => ({
-          at: r.at,
-          seq: r.seq,
-          held: packed.get(r) as Subject<unknown>,
-        })),
-        held.snaps ?? [],
+    for (const [held, snaps] of lives(voice, subject, list, false)) {
+      const copies = snaps.map((r) => ({
+        at: r.at,
+        seq: r.seq,
+        held: packed.get(r) as Subject<unknown>,
+      }));
+      held.snaps = before(copies, held.snaps ?? []);
+      rejoinBatches(
+        mix,
+        held,
+        copies.map((c) => c.held),
       );
+    }
   }
   for (const [key, list] of bySubject(of('input'))) {
     const subject = keys.subject(key);

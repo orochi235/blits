@@ -830,9 +830,12 @@ Two f32s hold about 48 bits, so a clock closer to an edge than that counts as on
 ## Capped fixed steps on seek
 
 A seek reconstructs each subject from the capped step batches taken when that subject was read.
-A seek between reads takes any remaining due steps as one new capped batch. The batch history stays
-in memory. When it cannot reach the restored state, including history loaded from a store, the mix
-falls back to transport frames and retains the existing warning for missing frame times.
+A seek between reads takes any remaining due steps as one new capped batch. With a store, each copy
+of a record is paged with the reads made up to the next copy, and a record paged whole with all of
+its own (2026-12-27, scour `core.fold.step-sends` D10). They used to stay in memory, so a subject read
+only now and then came back stepped at every transport frame, in another state. When the reads do
+not reach the restored state, as from a store written before that, the mix falls back to transport
+frames and retains the existing warning for missing frame times.
 
 ## Stress demos
 

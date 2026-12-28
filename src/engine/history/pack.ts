@@ -1,4 +1,6 @@
+import { type PackedBatches, packBatches, unpackBatches } from '../fold/step-batches.js';
 import { clone } from '../mix/debug/clone.js';
+import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import { isRested, wholeRecord } from '../voice/records/record.js';
 import type { Voice } from '../voice/voice.js';
@@ -72,6 +74,23 @@ export interface PackedRecord {
   inputs?: { at: number; seq: number; value: number }[];
   /** Its band state as each frame since memory's reach left it; absent from an older store. */
   bandLog?: [at: number, seq: number, bands: number[] | null, role: number[] | null][];
+  /**
+   * The reads its capped steps were taken in, for a copy those up to the next one; absent where
+   * no cap applied, and from an older store.
+   */
+  batches?: PackedBatches;
+}
+
+/** A record as a voice or a leaving pages it whole, with the reads its capped steps were taken in. */
+export function packWhole<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  h: Subject<unknown>,
+): PackedRecord {
+  const p = packHeld(voice, h);
+  const batches = packBatches(mix, h);
+  if (batches !== undefined) p.batches = batches;
+  return p;
 }
 
 /** A voice's record of one subject as plain data, its patch's `pack` taking its state. */
@@ -137,8 +156,12 @@ export function packHeld<I, O>(
   return p;
 }
 
-/** A record made again from `packHeld`'s data, for `voice`. */
-export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<unknown> {
+/** A record made again from `packHeld`'s data, for `voice`; `mix` takes the reads paged with it. */
+export function unpackHeld<I, O>(
+  voice: Voice<I, O>,
+  p: PackedRecord,
+  mix?: Mixer<I, O>,
+): Subject<unknown> {
   const patch = voice.patch;
   const bands = p.bands === null ? null : Uint8Array.from(p.bands);
   const h = wholeRecord(
@@ -170,7 +193,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   if (p.base !== undefined) h.base = clone(p.base);
   if (p.slope !== undefined) h.slope = clone(p.slope);
   if (p.snaps !== undefined)
-    h.snaps = p.snaps.map(([at, seq, held]) => ({ at, seq, held: unpackHeld(voice, held) }));
+    h.snaps = p.snaps.map(([at, seq, held]) => ({ at, seq, held: unpackHeld(voice, held, mix) }));
   if (p.inputs !== undefined) h.inputs = p.inputs.map((e) => ({ ...e }));
   if (p.bandLog !== undefined)
     h.bandLog = p.bandLog.map(([at, seq, bands, role]) => ({
@@ -179,6 +202,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
       bands: bands === null ? null : Uint8Array.from(bands),
       role: role === null ? null : Uint8Array.from(role),
     }));
+  if (p.batches !== undefined && mix !== undefined) unpackBatches(mix, h, p.batches);
   return h;
 }
 

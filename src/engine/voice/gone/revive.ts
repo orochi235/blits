@@ -3,7 +3,7 @@ import type { BorrowedVelocity, Run } from '../../../values/motion/laws/stretch.
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
-import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
+import { type PackedRecord, packWhole, unpackHeld } from '../../history/pack.js';
 import {
   GONE,
   isObjectSubject,
@@ -249,7 +249,7 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   const motion = voice.motion;
   if (motion !== undefined && mix.owner !== null)
     pageVoiceReleases(motion, mix.owner, voice.id, true);
-  const data = packVoice(voice, keys);
+  const data = packVoice(mix, voice, keys);
   pageOut(
     mix,
     'voice',
@@ -271,13 +271,13 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   return true;
 }
 
-function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
+function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): PackedVoice {
   const subjectOf = (key: Key) => keys.subject(key) as I;
   const records: [Key, PackedRecord][] = [];
   let rejected: PackedVoice['rejected'];
   for (const key of voice.keyed ?? []) {
     const held = voice.subjects.get(subjectOf(key));
-    if (held?.reaches) records.push([key, packHeld(voice, held)]);
+    if (held?.reaches) records.push([key, packWhole(mix, voice, held)]);
     else if (held !== undefined) {
       rejected ??= [];
       rejected.push([key, held.metSeq]);
@@ -357,7 +357,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
       keyOf(e.subject),
       e.at,
       e.seq,
-      e.held === null ? null : packHeld(voice, e.held),
+      e.held === null ? null : packWhole(mix, voice, e.held),
       e.sync,
       e.ramp,
       e.parted,
@@ -461,7 +461,7 @@ export function reviveVoice<I, O>(
   }
   for (const [key, p] of entries(d.records)) {
     const subject = subjectOf(key);
-    voice.subjects.set(subject, unpackHeld(voice, p));
+    voice.subjects.set(subject, unpackHeld(voice, p, mix));
     rememberKey(voice, subject, key);
   }
   for (const [key, seq] of entries(d.rejected ?? [])) {
@@ -481,7 +481,7 @@ export function reviveVoice<I, O>(
       seq,
       order,
       sync,
-      held: p === null ? null : unpackHeld(voice, p),
+      held: p === null ? null : unpackHeld(voice, p, mix),
       ramp,
       parted,
     })),
