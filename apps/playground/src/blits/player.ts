@@ -2,11 +2,13 @@ import type { Doubt, Handle, Mix, Patch } from '@msb235/blits';
 import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
+import type { Scope } from './expr';
 import { movedElsewhere } from './follow';
 import { FRAME } from './frame';
 import { COLOR_AXES, type Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
+import { namesAround } from './pointer';
 import type { Subject } from './stage';
 import { Staging } from './staging';
 import { noteClock } from './timingClock';
@@ -658,6 +660,13 @@ export class Player {
   /** Readies the mixes to read score ms `t`, as `Staging.stage` says. */
   private prepare(t: number): void {
     this.staging.stage(this.built, this.subjects, this.slid, t);
+  }
+
+  /** Scope for a live aim, with current custom positions when the expression reads them. */
+  scopeForAim(source: string): Scope {
+    const { mix, place, scope } = this.built;
+    if (place !== null && namesAround(source)) mix.moved();
+    return scope;
   }
 
   /** Each subject's position in dots, column then row, where the composition places them. */
