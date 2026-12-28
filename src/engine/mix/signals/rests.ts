@@ -150,10 +150,26 @@ export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number):
     const since = this.sinceOf(voice, voice.latest);
     if (now - Math.max(since, this.shownOf(voice, since)) < fadeIn) return false;
   }
-  if (voice.holding !== null) return true;
+  if (voice.holding !== null) return !awaitsCoast(voice, now);
   if (voice.state === 'frozen') return !leavesEdge(voice, now);
   if (voice.motion === undefined || !(voice.elapsedAt(now) >= voice.latest)) return false;
   return !runs(voice, now, -1) && landed(this, voice, now);
+}
+
+/**
+ * Whether a span every child of which has played runs on to its own coast. It plays and leaves only at
+ * a frame there, which a ticker sleeping since its last child came to rest would never run.
+ */
+function awaitsCoast<I, O>(voice: Voice<I, O>, now: number): boolean {
+  const h = voice.holding;
+  return (
+    h !== null &&
+    voice.fitting !== null &&
+    voice.settled.played === undefined &&
+    h.kids > 0 &&
+    h.played === h.kids &&
+    runs(voice, now, 1)
+  );
 }
 
 /** Whether a voice frozen at its end runs back off it, or one frozen at its start runs on. */
