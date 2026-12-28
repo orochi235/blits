@@ -30,10 +30,21 @@ interface Run {
 }
 
 /** The recorded frame a seek restored, and the number given to its new landing. */
-const landings = new WeakMap<Transport, { u: number; seq: number; landing: number }>();
+const landings = new WeakMap<
+  Transport,
+  { u: number; seq: number; landing: number; mayReplace: boolean }
+>();
 
 export function restoreJoinOrder(t: Transport, u: number, seq: number): void {
-  landings.set(t, { u, seq, landing: t.seq + 1 });
+  landings.set(t, { u, seq, landing: t.seq + 1, mayReplace: true });
+}
+
+/** The first host call after a seek can replace joins even with no calls ahead on the tape. */
+export function takesJoinBranch(t: Transport): boolean {
+  const at = landings.get(t);
+  if (at?.mayReplace !== true) return false;
+  at.mayReplace = false;
+  return true;
 }
 
 const joins = new WeakMap<Member, Joined>();

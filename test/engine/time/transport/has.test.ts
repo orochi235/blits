@@ -166,18 +166,28 @@ describe.each([undefined, 'made'])('a mix made in a `Mix.call`, named %s', (name
     (m as unknown as { transport: Transport }).transport.drop(m);
 });
 
-it('orders a join between two frames at the same host timestamp', () => {
-  const show = transport({ history: { ms: 1000, tape } });
-  const a = make(show, 1);
-  show.sync(0);
-  show.sync(20);
-  a.probe('a');
-  const before = show.seq;
-  show.sync(20);
-  const b = mix(kit({ x: sum() }), { transport: show });
-  show.sync(60);
-  show.seek({ frame: before });
-  expect(show.has(b)).toBe(false);
-  show.seek(60);
-  expect(show.has(b)).toBe(true);
-});
+it.each(['seek', 'sync', 'branch'])(
+  'orders a join between two frames at one host time, then %s',
+  (onward) => {
+    const show = transport({ history: { ms: 1000, tape } });
+    const a = make(show, 1);
+    show.sync(0);
+    show.sync(20);
+    a.probe('a');
+    const before = show.seq;
+    show.sync(20);
+    const b = mix(kit({ x: sum() }), { transport: show });
+    show.sync(60);
+    show.seek({ frame: before });
+    expect(show.has(b)).toBe(false);
+    if (onward === 'branch') {
+      a.touch('a');
+      show.seek(60);
+      expect(show.has(b)).toBe(false);
+    } else {
+      if (onward === 'seek') show.seek(60);
+      else show.sync(100);
+      expect(show.has(b)).toBe(true);
+    }
+  },
+);
