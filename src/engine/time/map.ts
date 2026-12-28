@@ -49,6 +49,13 @@ export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = fals
   return voice.owner === null ? t : through(voice.owner, t, false, true);
 }
 
+/** The mix time an edge is reached on the opening leg of a ramp that reverses. */
+export function firstLegReach<I, O>(voice: Voice<I, O>, elapsed: number, back: boolean): number {
+  const at = crossingWith(voice, elapsed, back ? -1 : 1);
+  if (!Number.isFinite(at) || at > voice.stopsAt) return Number.POSITIVE_INFINITY;
+  return voice.owner === null ? at : through(voice.owner, at, false, true);
+}
+
 /** `mixTime`, or with `next`, when each owner next reads what the one below it is to. */
 function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boolean): number {
   // A time a clock below never reaches stays out of reach, however this clock runs.

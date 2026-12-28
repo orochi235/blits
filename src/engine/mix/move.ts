@@ -366,7 +366,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
               opening: !back && owned < 0,
               stays: voice.owner !== null && mix.holdsQuiet,
             },
-            Math.max(startOf(voice), Math.min(now, voice.endsAt())),
+            Math.max(startOf(voice), Math.min(now, voice.endsAt(now))),
           );
       }
     } else if (voice.state === 'frozen' && !(atStart && heads === 0)) voice.state = 'live';
@@ -469,7 +469,7 @@ function inTurn<I, O>(mix: Mixer<I, O>, held: Voice<I, O>[], now: number): void 
             ? lapseOf(v)
             : v.out !== null
               ? v.reaches(v.soonest)
-              : v.endsAt();
+              : v.endsAt(now);
       // At one time an end comes first, as a fit from it counts a start there as still to come.
       if (next === undefined || t < when || (t === when && rank(v) < rank(next))) {
         next = v;
@@ -700,7 +700,7 @@ function early<I, O>(mix: Mixer<I, O>, now: number): void {
   for (const v of mix.cued) {
     if (v.owner !== null || v.spec.start !== undefined || v.cuedAt !== Number.NEGATIVE_INFINITY)
       continue;
-    if (v.start !== 0 || v.endsAt() > now) continue;
+    if (v.start !== 0 || v.endsAt(now) > now) continue;
     warnOnce(
       mix,
       `${mix.name ?? 'a mix'}: ${v.spec.name ?? `voice ${v.id}`} was cued before the first sync, so it started at 0 and sync(${now}) finds it already past its end; cue it after the first sync, or give it a start`,

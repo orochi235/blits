@@ -152,7 +152,7 @@ export function markOf<I, O>(
       leaves = true;
     }
   } else if (!freezesAtExit(voice)) {
-    const t = voice.endsAt();
+    const t = voice.endsAt(mix.sampled);
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
   const part = limitOf(mix, voice, uncut);
@@ -263,7 +263,7 @@ function layerMark<I, O>(
  */
 export function outrunsFade<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   if (voice.arc !== null) return leavesAt(mix, voice, voice.hold) < voice.outAt;
-  return !freezesAtExit(voice) && voice.endsAt() < voice.outAt;
+  return !freezesAtExit(voice) && voice.endsAt(mix.sampled) < voice.outAt;
 }
 
 /**
@@ -276,8 +276,13 @@ export function fadeOutMs<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, set: boole
 }
 
 /** Whether a voice freezes at the edge its passes run out at, the way its clock runs now. */
+function backsAtExit<I, O>(voice: Voice<I, O>): boolean {
+  const back = voice.turns ? (voice.ramp?.from ?? voice.rate) < 0 : voice.backs;
+  return back !== turnedBack(voice);
+}
+
 export function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
-  return voice.backs !== turnedBack(voice) ? voice.freezesBefore : voice.freezesAfter;
+  return backsAtExit(voice) ? voice.freezesBefore : voice.freezesAfter;
 }
 
 /** When the fade in finishes, counting the time its climb stood still. */
@@ -316,7 +321,7 @@ function insideOf<I, O>(
   const elapsed = markElapsed(voice, from, marks[name] as number);
   if (elapsed === undefined) return undefined;
   // Its clock runs back by its own rate, or by an odd number of owners running back.
-  const back = voice.backs !== (voice.owner !== null && turnedBack(voice));
+  const back = backsAtExit(voice);
   // One cued running back never ran forward through the mark it stood on.
   if (back && elapsed <= from && nextForward(voice, elapsed, start) === Infinity) return undefined;
   let t = voice.backs && !back ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
@@ -409,12 +414,12 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
       if (t !== undefined) t = Math.max(t, h.coast);
     }
   } else {
-    const back = voice.backs !== (voice.owner !== null && turnedBack(voice));
+    const back = backsAtExit(voice);
     const end = back ? (voice.beginless ? Infinity : voice.soonest) : voice.span + voice.latest;
     const reached = Number.isFinite(end)
       ? crossing(voice, end, -Infinity, mix.sampled, back ? -1 : 1, true)
       : -Infinity;
-    t = Number.isFinite(reached) ? reached : voice.endsAt();
+    t = Number.isFinite(reached) ? reached : voice.endsAt(mix.sampled);
   }
   if (t === undefined || !Number.isFinite(t)) return undefined;
   t = Math.max(start, t);

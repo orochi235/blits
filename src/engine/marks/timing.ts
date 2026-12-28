@@ -318,7 +318,7 @@ function delaysOf<I, O>(
  */
 const ranOut = <I, O>(voice: Voice<I, O>): boolean =>
   voice.out?.ran === true &&
-  voice.out.at === Math.max(startOf(voice), voice.endsAt()) &&
+  voice.out.at === Math.max(startOf(voice), voice.endsAt(voice.out.at)) &&
   voice.out.at !== voice.outAt;
 
 /**

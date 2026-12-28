@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
+
 - A projected rise clears the previous rest fade’s subject flags, so a later rest fade reads those subjects afresh.
 
 - Rewinding keeps a reversing owner live while a quiet child is returning toward its passes.

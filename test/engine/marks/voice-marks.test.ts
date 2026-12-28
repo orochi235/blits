@@ -302,3 +302,28 @@ describe('marks under an owner that leaves first', () => {
     expect(child(m, arc)).toEqual({ start: 0, in: 50, end: 130 });
   });
 });
+
+it.each([
+  [1, -1, 109],
+  [-1, 1, 109],
+  [1, -1, undefined],
+])('lists the exit reached on the first leg of a ramp from %i to %i (%s)', (from, to, expected) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const p = patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  const h = m.cue({ patch: p, name: 'turning', rate: from, fade: { out: 40 } });
+  m.sync(50);
+  h.ramp(to, expected === undefined ? 40 : 400);
+  const exit = m.marks(50, 500).find((mark) => mark.voice === h.id && mark.mark === 'out');
+  const end = m.marks(50, 500).find((mark) => mark.voice === h.id && mark.mark === 'end');
+  if (expected === undefined) {
+    expect(exit).toBeUndefined();
+    expect(end).toBeUndefined();
+  } else {
+    expect(Math.round(exit?.timestamp ?? NaN)).toBe(expected);
+    expect(Math.round(end?.timestamp ?? NaN)).toBe(expected + 40);
+    m.sync(120);
+    expect(h.state).toBe('fading');
+  }
+  m.close();
+});

@@ -15,6 +15,7 @@ import type { Seat } from '../lanes/crowd/seat.js';
 import type { Arc } from '../marks/arcs.js';
 import type { Blend } from '../mix/signals/blend.js';
 import type { Bound } from '../mix/signals/bound.js';
+import { turnExitAt } from '../mix/turn-exit.js';
 import type { Named } from '../subject/named.js';
 import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
@@ -34,8 +35,8 @@ import { hasStarted } from '../time/origin.js';
 import {
   childPlayed,
   Holding,
-  keeps,
   heading,
+  keeps,
   ownedElapsed,
   ownerPatch,
   ownerReading,
@@ -913,11 +914,11 @@ export class Voice<I, O> {
 
   /**
    * The mix time its passes run out by its controls now: its last pass's end running forward, its
-   * first pass's start running back. Infinity where they never do, and while a ramp has yet to
-   * turn it around.
+   * first pass's start running back. A reversing ramp gives the edge its first leg reaches,
+   * or Infinity where it turns before reaching one.
    */
-  endsAt(): number {
-    if (this.turns) return Number.POSITIVE_INFINITY;
+  endsAt(now: number): number {
+    if (this.turns) return turnExitAt(this, now);
     const backward = this.backs !== (this.owner !== null && turnedBack(this));
     const to = this.edge(backward);
     if (!Number.isFinite(to)) return Number.POSITIVE_INFINITY;
