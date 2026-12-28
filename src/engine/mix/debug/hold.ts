@@ -191,6 +191,8 @@ export function hold(t: Transport): Hold {
       if (rate === r) return;
       rate = r;
       t.heldStill = r === 0;
+      // Changing the deadline is itself a wake, even before another host sync.
+      t.woken = false;
       t.woke();
       // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
       for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
