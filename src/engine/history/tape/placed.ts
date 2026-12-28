@@ -66,7 +66,7 @@ function placedCopies(transport: Transport): Copies | null {
 function placed(transport: Transport): Copies {
   const { on, copies } = standingCopies(transport);
   for (const c of on.members) if (c.pins !== null) repin(c);
-  for (const c of on.members) if (c.anchored > 0) place(c, true);
+  for (const c of on.members) if (c.anchored > 0) place(c);
   return copies;
 }
 

@@ -83,12 +83,12 @@ export function startAt<I, O>(
  * Fixes every anchored voice's start and out from what its anchors answer now. A start is fixed
  * while the voice waits and an out until its fade begins; one whose target has no time now waits
  * again, and a target that has left keeps the time it last gave. Repeated so a chain of anchors
- * settles in one sync. `ahead` as `refloor` takes it.
+ * settles in one sync.
  */
-export function place<I, O>(mix: Mixer<I, O>, ahead = false): void {
+export function place<I, O>(mix: Mixer<I, O>): void {
   settle(mix);
   // A span child newly placed by a refit is followed in this same sync.
-  for (let round = 0; round < mix.cued.length && refloor(mix, ahead); round++) settle(mix);
+  for (let round = 0; round < mix.cued.length && refloor(mix); round++) settle(mix);
 }
 
 /**

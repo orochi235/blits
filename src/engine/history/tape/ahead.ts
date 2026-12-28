@@ -4,6 +4,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { place, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
+import { anchoredEarliest } from '../../voice/voice.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, copyMix } from './copy.js';
@@ -78,7 +79,7 @@ export function playAhead(
 
 /**
  * Whether a voice on a read ahead's copies could carry state from one known event to the next: a
- * patch that steps, or a weight given by a signal, which may keep state. Where none could, a read
+ * patch or signal that keeps state, or a cue that needs placement at an event. Where none could, a read
  * crosses the events in one go, as fast as one with none.
  */
 function carries(c: Transport): boolean {
@@ -89,7 +90,7 @@ function carries(c: Transport): boolean {
         (v.patch.step !== undefined ||
           v.keeping ||
           typeof v.spec.weight === 'function' ||
-          (v.state === 'pending' && v.spec.from === 'current'))
+          (v.state === 'pending' && (v.spec.from === 'current' || anchoredEarliest(v.spec))))
       )
         return true;
   return false;

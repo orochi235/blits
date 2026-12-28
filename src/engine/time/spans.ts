@@ -21,7 +21,6 @@ import {
   goingBack,
   inFitFrame,
   initialElapsed,
-  inRehearsal,
   planFit,
   ranBackOver,
 } from './span-plan.js';
@@ -317,13 +316,8 @@ export function misfitted<I, O>(mix: Mixer<I, O>): boolean {
   return (mix.owners ?? []).some((span) => floorMoved(mix, span, false));
 }
 
-/**
- * Fits again each span `floorMoved` finds. Whether it fit any. A read ahead leaves its copies' spans
- * as they were fitted, but for one that asks where the next sync puts them, with `ahead`, or where a
- * cue will.
- */
-export function refloor<I, O>(mix: Mixer<I, O>, ahead = false): boolean {
-  if (mix.projecting && !ahead && !inRehearsal()) return false;
+/** Fits again each span `floorMoved` finds. Whether it fit any. */
+export function refloor<I, O>(mix: Mixer<I, O>): boolean {
   let any = false;
   for (const span of mix.owners ?? [])
     if (floorMoved(mix, span, true)) {

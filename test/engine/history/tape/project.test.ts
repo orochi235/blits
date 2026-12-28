@@ -1736,3 +1736,35 @@ describe('a projection across a cue a seek parked', () => {
     expect(asked).toBe(0);
   });
 });
+
+it.each(['recorded', 'scheduled'])('places a span child after a %s announcement', (mode) => {
+  const subject = { id: 'span child' };
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const child = patch<Part, Pose>(300, (p) => ({ x: p }), { writes: ['x'] });
+  m.sync(0);
+  const owner = m.span({ duration: 1000, score: 's' });
+  m.cue({ patch: patch(100, () => ({ x: 0 }), { writes: ['x'] }), owner });
+  m.cue({
+    patch: child,
+    owner,
+    earliest: { after: { name: 'bell', score: 's' }, by: 30 },
+  });
+  m.sync(100);
+  if (mode === 'scheduled') m.announce('bell', { score: 's', at: 200 });
+  let ahead = mode === 'scheduled' ? m.project(260).probe(subject).x : undefined;
+  m.sync(200);
+  if (mode === 'recorded') {
+    m.probe(subject);
+    m.announce('bell', { score: 's' });
+  }
+  m.sync(220);
+  m.sync(260);
+  const live = m.probe(subject).x;
+  expect(live).toBeGreaterThan(0);
+  if (mode === 'recorded') {
+    expect(m.project(100).probe(subject).x).toBe(0);
+    m.seek(100);
+    ahead = m.project(260).probe(subject).x;
+  }
+  expect(ahead).toBe(live);
+});
