@@ -43,6 +43,8 @@ export interface Stamp {
   earlySlots?: readonly number[];
   /** The slots of those that had been. */
   lateSlots?: readonly number[];
+  /** The mixes read by the end of this frame, on its last recorded call. */
+  readSlots?: readonly number[];
 }
 
 /** The host time before a recorded jump made its held step. */
@@ -91,6 +93,8 @@ export class Stamps {
   /** Whether any call has been kept by its timestamps. */
   private paired = false;
   private byOperation = new WeakMap<object, Made>();
+  /** The last call minted by the live frame, until that frame ends. */
+  frameCall: Stamp | undefined;
   /** Counts eviction notices so a caller can distinguish tapes that report what they discarded. */
   evictions = 0;
 
@@ -104,6 +108,15 @@ export class Stamps {
   private step = 0;
   private rebaseGap: number | undefined;
   private beforeJump: number | undefined;
+
+  /** Records which mixes completed a read after the last call of this frame. */
+  finishFrame(seq: number, mixes: readonly { slot: number; looked: boolean }[]): void {
+    const call = this.frameCall;
+    if (call?.seq !== seq) return;
+    const read: number[] = [];
+    for (const mix of mixes) if (mix.looked) read.push(mix.slot);
+    if (read.length > 0) call.readSlots = read;
+  }
 
   /** Notes that a rebase held the clock a step for frame `seq`. */
   hold(seq: number, step: number, rebaseGap?: number, beforeJump?: number): void {

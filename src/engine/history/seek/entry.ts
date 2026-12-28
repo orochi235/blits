@@ -124,7 +124,9 @@ export function seekUntold(
   transport.hushed++;
   try {
     transport.unheld();
+    transport.stamps.finishFrame(transport.seq, transport.members);
     const sought = seekTo(transport, to);
+    transport.stamps.frameCall = undefined;
     transport.replayRebaseGap = 0;
     transport.replayRebaseSeq = Number.NaN;
     transport.seeks++;

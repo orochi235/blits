@@ -20,6 +20,7 @@ import {
   record,
   replay,
   replayBefore,
+  replayingTape,
   tapeOf,
 } from '../../history/tape/tape.js';
 import type { AheadRuns } from '../../history/then.js';
@@ -971,6 +972,10 @@ export class Transport implements TransportApi {
 
   /** Begins a frame at mix time `at` and the host time the transport stands at. */
   tick(at: number): void {
+    if (this.stamps.frameCall !== undefined && this.seekEffects === null && !replayingTape(this)) {
+      this.stamps.finishFrame(this.seq, this.members);
+      this.stamps.frameCall = undefined;
+    }
     const seq = ++this.seq;
     const history = this.history;
     if (history !== undefined)

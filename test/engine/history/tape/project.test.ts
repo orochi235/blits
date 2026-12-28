@@ -1060,6 +1060,36 @@ describe('reads a resting fade on each of two mixes before its own late call in 
       [0, 1],
     ]);
   });
+
+  it.each([false, true])('does not retire a resting fade in an unread frame (sibling late call %s)', (late) => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const a = mix<Part, Pose>(K, { transport: t, name: 'a' });
+    const b = mix<Part, Pose>(K, { transport: t, name: 'b' });
+    t.sync(0);
+    t.sync(100);
+    t.rate = 0;
+    t.sync(200);
+    a.probe(active);
+    b.probe(active);
+    const left = a.cue({ patch: paused });
+    const right = b.cue({ patch: paused });
+    left.fade({ at: 'rest', deadline: 900 });
+    right.fade({ at: 'rest', deadline: 900 });
+    t.sync(300);
+    b.cue({ patch: patch(10, () => ({ x: 0 }), { writes: ['x'] }), subjects: [active] });
+    if (late) {
+      expect(a.probe(resting).x).toBe(0);
+      left.seek(100);
+    }
+    t.sync(400);
+    right.seek(100);
+    t.rate = 1;
+    t.sync(450);
+    const shown = b.probe(resting).x;
+    expect(shown).toBeGreaterThan(0);
+    t.seek(0);
+    expect(t.project(150).of(b).probe(resting).x).toBe(shown);
+  });
 });
 
 it('reads ahead inside the callback for a taped frame', () => {

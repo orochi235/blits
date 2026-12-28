@@ -166,10 +166,7 @@ export function record(
       const stage = call?.stage ?? live;
       const onto = stage.transport(t);
       if (call?.reads !== undefined)
-        for (const m of mixes) {
-          if (phase.get(m.slot)) call.reads.frame.add(m);
-          else call.reads.late.set(m, call.at);
-        }
+        for (const m of mixes) if (phase.get(m.slot) === false) call.reads.late.set(m, call.at);
       const prior =
         grouped && stage === live ? onto.members.map((m) => [m, m.looked] as const) : undefined;
       if (prior !== undefined) for (const [m] of prior) m.looked = false;
@@ -206,7 +203,10 @@ export function record(
   tape.recordEntry([op], label);
   if (cutting) branchStarted(t);
   const id = tape.idAt?.(tape.undoDepth() - 1);
-  if (made !== undefined) t.stamps.put(made, id);
+  if (made !== undefined) {
+    t.stamps.put(made, id);
+    t.stamps.frameCall = made.s;
+  }
   const oldest = tape.timestampAt(0);
   if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth) {
     let head = second?.k === oldest ? second : made;
@@ -309,9 +309,11 @@ function readStops(transport: Transport, tape: Tape, seq: number): readonly Read
   if (!late) return NO_STOPS;
   // The last call made before each mix's read; -1 for one read as the frame opened.
   const lastEarly = new Map<number, number>();
+  for (const slot of calls.at(-1)?.readSlots ?? []) lastEarly.set(slot, -1);
+  for (const s of calls)
+    for (const slot of s.lateSlots ?? []) lastEarly.set(slot, -1);
   calls.forEach((s, i) => {
-    for (const slot of s.lateSlots ?? []) if (!lastEarly.has(slot)) lastEarly.set(slot, -1);
-    for (const slot of s.earlySlots ?? []) lastEarly.set(slot, i);
+    for (const slot of s.earlySlots ?? []) if (lastEarly.has(slot)) lastEarly.set(slot, i);
   });
   const stops: ReadStop[] = [];
   calls.forEach((s, i) => {
@@ -506,6 +508,9 @@ export function replay(
       try {
         playing.within(call, () => tape.redo());
         if (call.failure !== undefined) throw call.failure.error;
+        if (reads !== undefined && s.readSlots !== undefined)
+          for (const m of transport.members)
+            if (s.readSlots.includes(m.slot) && !reads.late.has(m)) reads.frame.add(m);
       } finally {
         transport.replaying = beforeReplay;
       }

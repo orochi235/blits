@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Read-ahead uses recorded reads when deciding whether a resting fade finished in a paused frame.
+
 - The next sync fits a span child whose replayed cue joined the span before its fit threw.
 
 - Tape stamps follow entries discarded by custom tapes without eviction notices, and the surviving head retains its frame when several entries are removed.
