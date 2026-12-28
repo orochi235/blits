@@ -969,7 +969,8 @@ it('keeps the stagger journal bounded when repeatedly detaching a branch at one 
     if (future !== undefined) journal.rejoin(future);
   }
   expect(journal.next('future')).toBe(20);
-  expect(journal.list.length).toBeLessThan(34);
+  const slots = Reflect.get(journal, 'list') as unknown[];
+  expect(slots.length).toBeLessThan(34);
 });
 
 it('preserves a remade stagger answer before its pending departure when filing history', () => {
