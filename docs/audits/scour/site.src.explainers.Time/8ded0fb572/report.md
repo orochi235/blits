@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.explainers.Time` (3 files, 950 line
 `8ded0fb572`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report site.src.explainers.Time` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D49 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr ledger report site.src.explainers.Time` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,16 +15,21 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |       11 |  11 |       11 |  11 |   0 |          – |      – |        – | $0.19 |    $0.02 |     1.7 |
-|   2 | codex  |       14 |   8 |       19 |  13 |   6 |       26.0 |    7.0 |    27.0% | $0.30 |    $0.03 |     2.7 |
-|   3 | codex  |       12 |   3 |       22 |  11 |   7 |       27.8 |    5.8 |    18.2% | $0.32 |    $0.04 |     2.7 |
-|   4 | codex  |        7 |   7 |       29 |  18 |   7 |       46.4 |   17.4 |    32.5% | $0.42 |    $0.04 |     2.3 |
-|   5 | codex  |        7 |   4 |       33 |  19 |   9 |       49.0 |   16.0 |    29.0% | $0.46 |    $0.05 |     2.0 |
-|   6 | codex  |        8 |   2 |       35 |  18 |   9 |       50.0 |   15.0 |    23.8% | $0.38 |    $0.06 |     1.6 |
-|   7 | codex  |        7 |   4 |       39 |  19 |  12 |       51.9 |   12.9 |    22.4% | $0.41 |    $0.06 |     2.3 |
-|   8 | codex  |        5 |   1 |       40 |  19 |  11 |       54.4 |   14.4 |    21.7% | $0.38 |    $0.07 |     2.5 |
-|   9 | codex  |        6 |   1 |       41 |  19 |  11 |       55.6 |   14.6 |    20.5% | $0.39 |    $0.08 |     2.3 |
-|  10 | codex  |        8 |   3 |       44 |  21 |  11 |       62.0 |   18.0 |    21.1% | $0.44 |    $0.08 |     3.1 |
+|   1 | codex  |       11 |  11 |       10 |  10 |   0 |          – |      – |        – | $0.19 |    $0.02 |     1.7 |
+|   2 | codex  |       14 |   8 |       18 |  13 |   5 |       26.4 |    8.4 |    31.9% | $0.30 |    $0.03 |     2.7 |
+|   3 | codex  |       12 |   3 |       21 |  11 |   7 |       26.8 |    5.8 |    19.8% | $0.32 |    $0.04 |     2.7 |
+|   4 | codex  |        7 |   7 |       28 |  18 |   7 |       45.4 |   17.4 |    34.9% | $0.42 |    $0.04 |     2.3 |
+|   5 | codex  |        7 |   4 |       32 |  19 |   9 |       48.0 |   16.0 |    31.4% | $0.46 |    $0.05 |     2.0 |
+|   6 | codex  |        8 |   2 |       34 |  18 |   9 |       49.0 |   15.0 |    25.9% | $0.38 |    $0.06 |     1.6 |
+|   7 | codex  |        7 |   4 |       38 |  19 |  12 |       50.9 |   12.9 |    24.1% | $0.41 |    $0.07 |     2.3 |
+|   8 | codex  |        5 |   1 |       39 |  19 |  11 |       53.4 |   14.4 |    23.6% | $0.38 |    $0.07 |     2.5 |
+|   9 | codex  |        6 |   1 |       40 |  19 |  11 |       54.6 |   14.6 |    22.4% | $0.39 |    $0.08 |     2.3 |
+|  10 | codex  |        8 |   3 |       43 |  22 |  10 |       64.8 |   21.8 |    25.0% | $0.44 |    $0.09 |     3.1 |
+|  11 | codex  |        5 |   5 |       48 |  27 |  10 |       81.1 |   33.1 |    29.6% | $0.25 |    $0.08 |     1.5 |
+|  12 | codex  |        5 |   2 |       50 |  26 |  13 |       73.8 |   23.8 |    26.5% | $0.30 |    $0.08 |     1.8 |
+|  13 | codex  |        6 |   1 |       51 |  25 |  12 |       75.0 |   24.0 |    24.1% | $0.31 |    $0.09 |     1.9 |
+|  14 | codex  |        5 |   0 |       51 |  24 |  12 |       73.3 |   22.3 |    22.1% | $0.34 |    $0.10 |     2.1 |
+|  15 | codex  |        5 |   3 |       54 |  27 |  11 |       84.9 |   30.9 |    24.1% | $0.34 |    $0.10 |     2.4 |
 
 ## Estimates
 
@@ -33,7 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        10 |       44 |       10.0 |   18.0 |    21.1% |       – |
+| codex       | Chao2     |         5 |       11 |       15.0 |    4.0 |    17.5% |       – |
+| all sources | Chao2     |        15 |       54 |       15.0 |   30.9 |    24.1% |       – |
 
 ## Defects
 
@@ -75,7 +81,7 @@ Each source's column counts the occasions that found the defect.
 | D32 | Patch's function markers move off their curves while the focus fade runs                                      | site/src/explainers/Patch.tsx:342 (Patch)       |     5 |     1 | low      |
 | D33 | CatchUp drives playback from its own clock before it syncs blits                                              | site/src/explainers/Time.tsx:152 (CatchUp)      |     5 |     2 | medium   |
 | D34 | State drives playback from its own clock before it syncs blits                                                | site/src/explainers/State.tsx:177 (State)       |     5 |     2 | medium   |
-| D35 | The longest hide setting cuts off the rebased sweep before it finishes                                        | site/src/explainers/Time.tsx:238 (hideDuration) |     5 |     2 | medium   |
+| D35 | The longest hide setting cuts off the rebased sweep before it finishes                                        | site/src/explainers/Time.tsx:238 (hideDuration) |     5 |     1 | medium   |
 | D36 | Puck trails sample once per screen refresh, so they show refresh history instead of the voice's recent motion | site/src/explainers/Patch.tsx:204 (sampleTrail) |     6 |     3 | medium   |
 | D37 | Patch plots lose their drawing area on ordinary narrow screens                                                | site/src/explainers/Patch.tsx:338 (Patch draw)  |     6 |     5 | medium   |
 | D38 | Configured fades start on the frame that crosses the marker, not at the marker time                           | site/src/explainers/Mix.tsx:184 (scene.events)  |     – |     0 | medium   |
@@ -88,3 +94,14 @@ Each source's column counts the occasions that found the defect.
 | D45 | Patch puck trails stay lit after the explainer settles to rest instead of fading out                          | site/src/explainers/Patch.tsx:266 (rail)        |    10 |     1 | low      |
 | D46 | The spring display's squash pins large rebounds to the end of the scale, hiding their true size               | site/src/explainers/State.tsx:95 (squash)       |    10 |     1 | low      |
 | D47 | Settling the spring view moves the drawn target post away from the spring's actual target                     | site/src/explainers/State.tsx:73 (scene)        |    10 |     1 | low      |
+| D48 | Mix contribution bars invert on narrow screens                                                                | site/src/explainers/Mix.tsx:212 (Mix)           |    11 |     1 | low      |
+| D49 | Catch-up trace draws the resumed counter as a ramp instead of a jump                                          | site/src/explainers/Time.tsx:215 (CatchUp)      |    11 |     5 | low      |
+| D50 | Catch-up caption describes every gridded step as one cell                                                     | site/src/explainers/Time.tsx:165 (CatchUp)      |    11 |     4 | low      |
+| D51 | Hide-tab trace spreads the wake-up jump into the hidden interval                                              | site/src/explainers/Time.tsx:347 (run)          |    11 |     3 | low      |
+| D52 | State's target trace shows intermediate values the spring never uses                                          | site/src/explainers/State.tsx:242 (State)       |    11 |     4 | low      |
+| D53 | Picking a ledger subject rebuilds the mix being inspected                                                     | site/src/explainers/Mix.tsx:200 (Mix)           |    12 |     2 | medium   |
+| D54 | Hide-tab caption promises a delay for voices that already finished                                            | site/src/explainers/Time.tsx:369 (HideTab)      |    12 |     1 | low      |
+| D55 | The mute caption promises that voices leave at mute time even when they have already finished                 | site/src/explainers/Mix.tsx:199 (Mix)           |    13 |     3 | low      |
+| D56 | Reach pips remain visible after their voices have left                                                        | site/src/explainers/Mix.tsx:247 (Mix)           |    15 |     1 | low      |
+| D57 | The lower spring rail clips its subject label                                                                 | site/src/explainers/State.tsx:121 (rails)       |    15 |     1 | low      |
+| D58 | The catch-up caption promises a jump even when the resumed probe falls in the same grid cell                  | site/src/explainers/Time.tsx:164 (CatchUp)      |    15 |     1 | low      |

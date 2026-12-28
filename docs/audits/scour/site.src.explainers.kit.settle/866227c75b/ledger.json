@@ -1,0 +1,739 @@
+{
+ "area": "site.src.explainers.kit.settle",
+ "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+ "files": [
+  "site/src/explainers/kit/settle-ms.ts",
+  "site/src/explainers/kit/settle.ts",
+  "site/src/explainers/kit/space.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3395983,
+   "minutes": 3.1353500000000003,
+   "at": "2026-12-28T03:22:11.101Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2077581,
+   "minutes": 1.9738,
+   "at": "2026-12-28T03:24:41.145Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2090243,
+   "minutes": 2.17755,
+   "at": "2026-12-28T03:27:14.175Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2931008,
+   "minutes": 2.5381833333333335,
+   "at": "2026-12-28T03:30:20.552Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28875660000000003,
+   "minutes": 2.8071833333333336,
+   "at": "2026-12-28T03:33:43.424Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Space can toggle a demo outside the visible viewport after pinch zoom",
+   "where": "site/src/explainers/kit/space.ts:14 (shown)",
+   "severity": "low",
+   "scenario": "On a pinch-zoomed page with an explainer, pan until its figure is outside the visual viewport but still inside the layout viewport, then press Space on a hardware keyboard with focus on the page. The layout-viewport calculation counts the figure as visible and consumes Space to toggle it even though it is offscreen.",
+   "fix": [
+    "site/src/explainers/kit/space.ts"
+   ],
+   "size": "function",
+   "cause": "visibility uses layout viewport bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Releasing a duplicate Space registration disables the surviving registration",
+   "where": "site/src/explainers/kit/space.ts:50 (onSpace)",
+   "severity": "low",
+   "scenario": "Register the same Toggleable object through onSpace in two independent lifecycles. When the first lifecycle disposes, it deletes the shared Set entry. Space skips the still-mounted demo even though the second lifecycle has yet to dispose.",
+   "fix": [
+    "site/src/explainers/kit/space.ts"
+   ],
+   "size": "function",
+   "cause": "registrations keyed by demo identity",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D6",
+    "sightings": [
+     1,
+     3,
+     5
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "Space on a debug panel button toggles a demo instead of pressing the button",
+   "where": "site/src/explainers/kit/space.ts:25 (onKey)",
+   "severity": "medium",
+   "scenario": "Open an explainer page with ?panel, keep a demo visible, focus a debug panel button and press Space. The panel mounts its buttons in a shadow root, so the window listener sees the shadow host as event.target. It misses the button, prevents the browser's activation and toggles the demo. Space should activate the focused panel button.",
+   "size": "function",
+   "cause": "control detection uses the retargeted event target",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D4",
+   "claim": "The settled Channel ledger can display a product that differs from the product of its displayed factors.",
+   "where": "site/src/explainers/kit/settle.ts:148 (settled)",
+   "severity": "medium",
+   "scenario": "On the Channel explainer, choose mul, set A to 0 and B to 2 at full weight, and start playback near the start of B's cycle. When the window loses focus, halfway through the fade the displayed factors are about 0.5 and 1.5, but the folded readout is 0.5 instead of about 0.75. Scaling an already-folded product toward 1 differs from folding two fading voices, so the explainer's multiplication sign and ledger disagree during the fade.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "pose-level scaling bypasses the per-voice fold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D26",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The focus fade scales rendered poses outside the explainer mixes",
+   "where": "site/src/explainers/kit/settle.ts:89 (settled)",
+   "severity": "medium",
+   "scenario": "Blur an explainer while it plays. The settle mix supplies a scalar, and the frame callback transforms each pose after probing, so the panel's explainer mix still shows the unfaded pose while the canvas fades. Channels without scale, such as last(), stay at full contribution even at rest, where fading an actual voice would let the channel drop out.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "focus settling is post-probe pose arithmetic",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D26",
+      "sightings": [
+       8
+      ],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D13",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The settle mix stops updating the display once its animation goes idle",
+   "where": "site/src/explainers/kit/settle.ts:75 (useSettle)",
+   "severity": "low",
+   "scenario": "Let a focus fade finish, then seek the named settle mix in the panel to the middle of that fade. The animation callback has stopped and the hook has no wake or seek listener, so shown remains at its old endpoint and the panel seek does not move the display.",
+   "size": "function",
+   "cause": "render updates only during a focus-triggered animation",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D14",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Settling detaches a channel's scale method from its receiver",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "low",
+   "scenario": "Supply a custom channel whose scale method reads this.rest, and blur the explainer. The engine calls channel.scale with its receiver during folding, but settled calls a detached function, so the focus fade throws when it reads this.rest.",
+   "size": "line",
+   "cause": "channel scale method called without its receiver",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D17",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Settling leaves the solo lamps lit",
+   "where": "site/src/explainers/kit/settle.ts:86 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Channels explainer is playing with both voice lamps lit. The folded output fades, but the A and B lamps still draw the original values from frame.alone after the 400 ms settle.",
+   "size": "function",
+   "cause": "settle weights only the folded poses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D29",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D25",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Signal's lamps never settle on window blur",
+   "where": "site/src/explainers/kit/settle.ts:93 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Signal explainer is playing. Its current lamps read the last history sample, which is passed through unchanged, so the lights stay where they stopped instead of fading to rest.",
+   "fix": [
+    "site/src/explainers/Signal.tsx"
+   ],
+   "size": "function",
+   "cause": "current output is drawn from the historical trace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D30",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D26",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Settling ignores the weight threshold of a last channel",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "medium",
+   "scenario": "Select last in the Channels explainer and blur the window with a lit folded lamp. The last channel has no scale function and drops its contribution below the mix's weight threshold. Settle keeps the value even at zero, leaving the lamp lit.",
+   "size": "design",
+   "cause": "manual pose weighting bypasses the channel fold",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D71",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D27",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Blurring the Role explainer breaks the role's handover for the focused subject",
+   "where": "site/src/explainers/kit/settle.ts:170 (settled)",
+   "severity": "medium",
+   "scenario": "Leave the Role explainer at its default multiply channel and same-role setting, and blur during the middle of the handover. With both voices writing 0.06 at half weight, the role contributes one factor of 0.06. At half fade that factor should move to 0.53. Instead the settled view scales the two solo factors to 0.765 each and multiplies them, showing about 0.5852. The stage jumps as soon as settling starts because the two solos omit the role's joint fold.",
+   "fix": [
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/settle.test.ts"
+   ],
+   "size": "design",
+   "cause": "independently folded solos are treated as the main mix's fold contributions",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D45",
+     "sightings": [
+      4,
+      5,
+      7
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D12",
+   "claim": "Focus settling bypasses the scene mixes' gains",
+   "where": "site/src/explainers/kit/settle.ts:140 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while Home is playing. The swatches fade toward their rest poses, but the listed scene mix still probes at full gain. The kit scales folded snapshots in JavaScript after probing, whereas CLAUDE.md requires focus settling to change each mix's gain so the engine and panel see the result.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "fade applied to render snapshots instead of mix gain",
+   "confidence": "sure",
+   "recurs": "D35",
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D52",
+     "sightings": [
+      6
+     ]
+    }
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D13",
+   "claim": "Equal played values make settling mistake a role for independent multipliers",
+   "where": "site/src/explainers/kit/settle.ts:187 (settled)",
+   "severity": "medium",
+   "scenario": "Use the shared handover role from settle.test.ts with two fully weighted voices that both write gain 0, a normal gain and weight supported by the Role and Channel controls. The role folds to 0 and the two isolated gains are both 0. Their played product happens to match the role's played value. At half settle the role should fade its single folded gain to 0.5. The equality check instead multiplies the two settled solo gains and shows 0.25.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "numeric equality stands in for the actual fold structure",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Space pauses a demo while focus is in the scrollable search results",
+   "where": "site/src/explainers/kit/space.ts:26 (onKey)",
+   "severity": "low",
+   "scenario": "On a built site page with a visible demo, run a search with enough results to overflow the fixed results pane, click the pane's background or scrollbar to focus its tabindex=\"-1\" region, and press Space. The region does not match OWNS_SPACE, so the demo toggles and preventDefault blocks scrolling the focused results.",
+   "size": "line",
+   "cause": "shortcut ignores focused scrollable regions",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The explainer settle mix runs on a separate transport",
+   "where": "site/src/explainers/kit/settle.ts:26 (Settle.constructor)",
+   "severity": "medium",
+   "scenario": "Open an explainer with a replay player and let it lose focus. Its settle mix is created on its own implicit transport and driven separately, although CLAUDE.md requires mixes in one demo to share a transport.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "independent settle transport",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Rest-less contributions survive below their effective off weight when settling",
+   "where": "site/src/explainers/kit/settle.ts:168 (settled)",
+   "severity": "low",
+   "scenario": "Give a ledger scene a last() channel with band on 0.4 and off 0.25. Let a voice establish a tag and fade to weight 0.5 before the window blurs. At settle weight 0.4 its displayed effective weight is 0.2, but the tag remains in both the stage pose and ledger solo because the code compares 0.4 to off. The mix would switch the tag off at that effective weight.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "global fade used in place of effective contribution weight",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A held Space can stop scrolling when a demo enters view",
+   "where": "site/src/explainers/kit/space.ts:37 (onKey)",
+   "severity": "low",
+   "scenario": "With focus on the page body and the next explainer just below the viewport, press and hold Space. The first keydown scrolls the page and exposes the explainer. Repeated keydowns then cancel scrolling because a demo is now visible, even though that press never toggled one.",
+   "size": "function",
+   "cause": "repeat ownership recalculated from current viewport",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The Role comparison lamp settles its product differently from the ledger lamp",
+   "where": "site/src/explainers/kit/settle.ts:174 (settled)",
+   "severity": "medium",
+   "scenario": "In Role.tsx, keep the default Same role setting and gain 0.06, then blur at the midpoint. The independent comparison lamp has two factors of 0.53. At half settle it displays 0.64045 from scaling their product, although settling the two factors to 0.765 and folding them gives 0.585225. Switching which subject is the ledger subject changes the settling rule for the independent handover.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "factor data available only for the ledger subject",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.explainers.kit.prefs",
+  "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.10585539999999999,
+    "minutes": 1.3157833333333333,
+    "at": "2026-12-28T01:53:29.340Z",
+    "findings": 6
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.22838840000000002,
+    "minutes": 1.5482666666666667,
+    "at": "2026-12-28T01:55:07.325Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.18718479999999998,
+    "minutes": 1.5064833333333334,
+    "at": "2026-12-28T01:56:42.270Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.1611407,
+    "minutes": 1.3567666666666667,
+    "at": "2026-12-28T01:58:15.180Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.19532650000000001,
+    "minutes": 1.51355,
+    "at": "2026-12-28T02:00:01.475Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   }
+  ],
+  "after": 0,
+  "lines": 164,
+  "kept": 0.937
+ },
+ "lines": 253
+}
