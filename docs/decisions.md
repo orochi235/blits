@@ -4,6 +4,11 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## GPU subject clocks start afresh after a drop
+
+Seeking between a subject drop and its first accepted GPU fold restores an
+unmet subject. Its next read counts from its own since, including its delay.
+
 ## WebGPU readback waits for bounded staging
 
 A channel without a held copy waits for one of three staging slots. Readers

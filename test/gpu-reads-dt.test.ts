@@ -52,13 +52,13 @@ function both(opts: MixOptions, spec: Partial<VoiceSpec<C, P>> = {}, at = 0) {
     if (probe) for (const c of FOUR) m.probe(c);
     if (!read) {
       reads.read(mixer, [], list, answers);
-      reads.commit([]);
+      reads.commit([], mixer, answers);
       return null;
     }
     side = 'gpu';
     const voices = mixer.cued.includes(voice) ? [voice] : [];
     reads.read(mixer, voices, list, answers);
-    reads.commit(voices);
+    reads.commit(voices, mixer, answers);
     return {
       cpu: FOUR.map((c) => seen.cpu.get(c.x) ?? null),
       gpu: FOUR.map((c) => seen.gpu.get(c.x) ?? null),
@@ -381,7 +381,10 @@ it.each([false, true])('hands GPU samples to an existing CPU record after a seek
     expect(side.channel('y')).not.toBeNull();
   }
   m.sync(80);
-  if (seek) m.seek(75);
+  if (seek) {
+    expect(side.channel('y')).not.toBeNull();
+    m.seek(75);
+  }
   m.cue({ patch: patch<C, P>(1000, () => ({ y: 0 }), { writes: ['y'] }) });
   expect(side.channel('y')).toBeNull();
   m.probe(cell);
@@ -435,4 +438,23 @@ it('restores the sampled GPU clock before a transport seek listener folds', asyn
   m.sync(450);
   side.channel('y');
   expect(dt).toBe(100);
+});
+
+it('counts from since when seeking between a drop and the next GPU read', () => {
+  const { m, frame } = both({ lanes: false, history: { ms: 500, tape } }, {
+    stagger: (c) => c.x * 5,
+  });
+  for (const at of [20, 40]) {
+    m.sync(at);
+    frame(true, false);
+  }
+  m.sync(50);
+  m.drop(FOUR[1] as C);
+  m.sync(55);
+  for (const at of [60, 70]) {
+    m.sync(at);
+    frame(true, false);
+  }
+  m.seek(55);
+  expect(frame(true, false)?.gpu[1]).toBe(50);
 });

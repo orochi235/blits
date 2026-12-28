@@ -180,7 +180,7 @@ describe.each([true, false])('a first read holding a first frame, lanes %s', (la
       side = 'gpu';
       seen.gpu.push([]);
       reads.read(mixer, voices, list, answers);
-      reads.commit(voices);
+      reads.commit(voices, mixer, answers);
       if (t === 60) h.rate = 1;
     }
     expect(seen.cpu[0]?.slice(2)).toEqual([2, 0]);

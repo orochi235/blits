@@ -544,7 +544,7 @@ export class GpuSide<I> {
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list });
     const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
     const met = silent.length === 0 ? folded : [...folded, ...silent];
-    this.reads.commit(met);
+    this.reads.commit(met, mix, this.answers);
     for (const voice of met) this.answers.install(voice);
     this.met.mark(met);
     this.stale = false;
