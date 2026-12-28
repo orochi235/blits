@@ -1,11 +1,11 @@
 # apps.playground.app.EventsPanel: saturation
 
-Repeated blind reviews of the area `apps.playground.app.EventsPanel` (9 files, 937 lines) at the frozen commit
+Repeated blind reviews of the area `apps.playground.app.EventsPanel` (4 files, 937 lines) at the frozen commit
 `20d1678c89`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Stopped: D62 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.34. `skulkr ledger report apps.playground.app.EventsPanel` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.34. `skulkr ledger report apps.playground.app.EventsPanel` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -34,7 +34,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       15 |       18.1 |    3.1 |    15.7% |       – |
 | all sources | Chao2     |        19 |       35 |       11.0 |    5.7 |    11.4% |       – |
 
 ## Defects
@@ -114,3 +113,11 @@ Each source's column counts the occasions that found the defect.
 | D69 | An explicitly selected event tag is lost when filtering is toggled off and on                                                          | apps/playground/src/app/EventsPanel.tsx:219 (EventsPanel)          |    10 |     1 | medium   |
 | D70 | A sent object with a data field named valueOf can lose its entire payload in the sent log                                              | apps/playground/src/app/EventsPanel.tsx:86 (isOpaque)              |    11 |     1 | low      |
 | D71 | Keyboard focus stays on the old slot after moving a fit step instead of following the moved step                                       | apps/playground/src/app/FitSteps.tsx:82 (FitRow)                   |    11 |     1 | low      |
+| D72 | Resuming within one frame of the end jumps to the beginning                                                                            | apps/playground/src/app/usePlayback.ts:44 (play)                   |     – |     0 | medium   |
+| D73 | The global Space shortcut cancels focused buttons                                                                                      | apps/playground/src/app/usePlayback.ts:60 (key)                    |     – |     0 | medium   |
+| D74 | Playback keeps syncing an unfocused playground                                                                                         | apps/playground/src/app/usePlayback.ts:23 (usePlayback)            |     – |     0 | medium   |
+| D75 | An external seek to the endpoint suppresses looping for only one frame                                                                 | apps/playground/src/app/usePlayback.ts:27 (usePlayback)            |     – |     0 | medium   |
+| D76 | Finishing non-looping playback can erase live edits                                                                                    | apps/playground/src/app/usePlayback.ts:29 (usePlayback)            |     – |     0 | medium   |
+| D77 | Modulo-based score looping loses elapsed time across multiple laps                                                                     | apps/playground/src/app/usePlayback.ts:34 (usePlayback)            |     – |     0 | medium   |
+| D78 | Playground playback stops on blur without settling its mixes                                                                           | apps/playground/src/app/usePlayback.ts:53 (usePlayback)            |     – |     0 | medium   |
+| D79 | Normal Pause leaves the transport rate running                                                                                         | apps/playground/src/app/usePlayback.ts:25 (usePlayback)            |     – |     0 | medium   |
