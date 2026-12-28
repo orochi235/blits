@@ -4,7 +4,7 @@ import { lines } from '../src/lines.js';
 /** The points `lines` writes for `f` from 0 to `to`, both ends included. */
 function pointsOf(f: (a: number) => number, to: number): [at: number, value: number][] {
   const points: [number, number][] = [[0, f(0)]];
-  lines(f, 0, f(0), to, f(to), (value, at) => points.push([at, value]));
+  lines(f, 0, f(0), to, f(to), 5, (value, at) => points.push([at, value]));
   points.push([to, f(to)]);
   return points;
 }

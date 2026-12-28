@@ -504,3 +504,24 @@ describe('a mix on a grid of its own', () => {
     expect(a.calls.length).toBeGreaterThan(90);
   });
 });
+
+it.each([
+  ['the default grid', undefined, 0.3, 0.45],
+  ['a finer one', 0.5, 0.335, 0.375],
+])('keeps a bump an easing makes between its probes, at %s', (_, grid, lo, hi) => {
+  const ease = (p: number) =>
+    p > lo && p < hi ? p + 0.01 * Math.sin((Math.PI * (p - lo)) / (hi - lo)) ** 2 : p;
+  const m = mix<string, Level>(kit({ x: sum() }));
+  const curve = keys<string, Level>(40, [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1 }, ease },
+  ]);
+  m.cue({ patch: curve, start: 0, freeze: 'after' });
+  const d = drive(m, { clock: () => 0, ahead: 40, grid });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  m.sync(0);
+  d.write();
+  const worst = Math.max(...a.ramps.map(({ value, time }) => value - time / 0.04));
+  expect(worst).toBeCloseTo(0.01, 3);
+});

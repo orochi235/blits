@@ -79,7 +79,8 @@ jump as `setValueAtTime`. Where a voice's shape is known, the trace gives its ow
 however coarse `grid`. A straight `keys` stretch is one ramp for a linear-unit target under a steady
 clock. A decibel target is subdivided in gain space to follow the decibel curve. An eased stop, a tween's
 stretch, a spring, glide, or fling until it settles, a fade, a sine `wave`, or a stretch whose voice's rate is ramping comes as a curve, which the driver writes as ramps that stand no further off it than
-1/10,000 of the curve's size. Anywhere else the mix is read every `grid` ms. A mix with a `grid` of its own, or its transport's, is written as the
+1/10,000 of the curve's size. That is checked at least every `grid` ms, so a bump in an easing of your own narrower
+than `grid` can be missed. Anywhere else the mix is read every `grid` ms. A mix with a `grid` of its own, or its transport's, is written as the
 steps it shows, whatever the driver's `grid`. The engine's docs
 (the schema page's `mix.trace`) list what counts as known. Mix time is turned into audio time
 through `mix.time` and `mix.when`, so a `mix.ramp` lands where the mix will be. Hits and marks go
@@ -156,7 +157,8 @@ tone.write();
 - **`drive(mix, options?)`** returns the driver. Options, all optional:
   - `kit`: the mix's kit, which `wire` reads.
   - `ahead`, default 150, and `grid`, default 5: how far ahead a curve is written and how far
-    apart its points are where the mix's shape is not known, in ms on the audio clock.
+    apart its points are where the mix's shape is not known, in ms on the audio clock. A curve whose
+    shape is known is checked at least that often.
   - `take(item, time, lateBy)`: called for each mark and hit within `ahead`, with `time` in
     seconds on the audio clock, to hand to Tone as it is. `lateBy` is how many ms past the item was when first seen. `item` is what `mix.book` gives its
     `take`: a hit carries `hit` and its `event`, and a mark has neither. Return a `cancel` to be

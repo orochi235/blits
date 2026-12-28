@@ -53,7 +53,7 @@ export interface DriveOptions<E = unknown, I = unknown, O = unknown> {
   ahead?: number;
   /**
    * The spacing of a curve's points on the audio clock, ms, where the mix's shape is not known
-   * exactly. Default 5.
+   * exactly, and the widest gap a known curve is checked at. Default 5.
    */
   grid?: number;
   /** As `BookOptions.late`: how late an item first seen may be and still play, ms. Default 50. */
@@ -330,9 +330,13 @@ export function drive<I, O, E = unknown>(
                 const gain = (a: number): number => dbToGain(parameter(along(a)));
                 const first = gain(a0);
                 const last = gain(at);
-                lines(gain, a0, first, at, last, (v, a) => ramp(target, gainToDb(v), a / 1000));
+                lines(gain, a0, first, at, last, grid, (v, a) =>
+                  ramp(target, gainToDb(v), a / 1000),
+                );
               } else {
-                lines(along, a0, v0, at, value, (v, a) => ramp(target, parameter(v), a / 1000));
+                lines(along, a0, v0, at, value, grid, (v, a) =>
+                  ramp(target, parameter(v), a / 1000),
+                );
               }
             }
             ramp(target, parameter(value), at / 1000);

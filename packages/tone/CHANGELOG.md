@@ -20,6 +20,8 @@ section here.
   ramps between samples.
 - A curve that bends within microseconds, such as a sine of several kHz, keeps to 1/10,000 of its size, at the cost of
   more ramps. It could stand twelve times that off.
+- A bump in an easing of your own is no longer flattened where it falls between a curve's few checks. A curve is now
+  checked at least every `grid` ms.
 
 ## 0.14.2
 
