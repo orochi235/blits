@@ -192,7 +192,7 @@ export function held<I, O>(
 /** Whether the voice is fading out because its passes ran out by `now`, not by a handle's fade. */
 function leaving<I, O>(voice: Voice<I, O>, now: number): boolean {
   if (voice.state !== 'fading' || voice.out?.stays === true) return false;
-  return voice.endsAt() <= now;
+  return voice.endsAt(now) <= now;
 }
 
 /**

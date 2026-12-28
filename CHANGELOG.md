@@ -87,6 +87,36 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
+
+- A projected rise clears the previous rest fade’s subject flags, so a later rest fade reads those subjects afresh.
+
+- Rewinding keeps a reversing owner live while a quiet child is returning toward its passes.
+
+- Tape replay fits an entire blend together and keeps an arc’s replacement velocities consistent with its original cue.
+
+- Tape replay places an anchored child before starting it, so it respects the current anchor’s mix-time floor.
+
+- A replacement cue leaves its donor and motion unchanged if refitting the donor’s span fails.
+
+- The due queue releases peak heap storage after a temporary burst and sizes timed and every-frame pruning independently.
+
+- A delayed reverse cue with freeze before shows its opening frame while it waits, including after a pending rate flip.
+
+- Before play, changing the rate of an endless loop updates its opening direction, and pausing a reverse cue holds its first frame.
+
+- The scheduler visits finite voices on the sample that reaches their completion edge even when clock inversion rounds to a later time.
+
+- A paused voice frozen at its end can rest until its clock or stagger changes.
+
+- The runtime warning for undeclared patch writes names enumerable symbol keys.
+
+- A frozen voice updates when a grid change moves the mix sample backward.
+
+- A fading child stays hidden until its anchored start even when its owner already reads the local start time.
+
+- Voice and subject fades complete at their recorded deadline even when subtracting the start would round short.
+
 - The `Mix.inert` documentation links directly to the `scale` signal helper.
 - Means keep averaging through a replaced interpolation, and mixes honor merge changes just as standalone folds do.
 

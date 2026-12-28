@@ -405,3 +405,21 @@ describe('grid writes', () => {
     },
   );
 });
+
+it('revisits frozen voices when removing the transport grid moves the sample back', () => {
+  const t = transport();
+  const m = on(t, { grid: 100 });
+  t.sync(0);
+  const h = m.cue({
+    patch: patch<Dot, Pose>(50, () => ({ x: 1 }), { writes: ['x'] }),
+    freeze: 'after',
+  });
+  t.sync(60);
+  t.grid = 100;
+  t.sync(60);
+  expect(h.state).toBe('frozen');
+  t.grid = 0;
+  t.sync(60);
+  expect(h.state).toBe('live');
+  m.close();
+});

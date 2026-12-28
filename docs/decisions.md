@@ -620,7 +620,8 @@ runs at the precision of its runtime.
 - **A cue is refused whole where placing it has another span's `fit` throw** (2026-12-24, the agent's call, scour
   core.voice.due D33): keeping the cue and letting the other span throw at the next sync was the other choice, and gives up
   all or nothing. Where the mix holds a host's `fit` and a child waiting on an anchor, a cue that places by anchors or
-  goes into a span is played out first on copies of the mixes, by the code that then plays it live. Other cues pay a scan of the spans.
+  goes into a span is played out first on copies of the mixes, by the code that then plays it live. A cue also rehearses
+  when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children.
 - **A drop leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
   core.history.tape.copy D24): ending a projection at a drop was the other choice, and hands a host that keeps one a wrong answer
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
@@ -1127,3 +1128,10 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 
 - **The plan shades the time ahead in the mix clock's direction.** An agent reports a backward
   clock even while the debugger holds it. A clock stopped with no ramp uses the forward interval.
+- **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
+  loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
+  the voice. History keeps that opening direction when it restores the controls.
+
+- **A pending voice with freeze before shows the frame it will open on.** A reverse cue's default
+  end position holds as it would with an explicit seek, while a child skipped by its fit retains
+  the fit's held-frame behavior.

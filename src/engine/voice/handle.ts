@@ -287,10 +287,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const was = standing(voice);
         voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
         voice.rate = r;
-        voice.lastWay = Math.sign((over > 0 ? from : r) || from || r) || voice.lastWay;
-        // Nothing has played for a flip to carry on from: it starts at the end its rate there says.
-        if (!voice.pendingSeek && !voice.skipped && Number.isFinite(voice.span))
-          voice.anchorElapsed = (voice.ramp?.from ?? r) < 0 ? voice.span : 0;
+        voice.poseOpening();
         if (voice.stints !== null) entered(voice, was, clockBoundary(voice), this.#host.mixNow());
       } else if (voice.ramp === null && voice.rate === r) {
         // Its clock runs on unchanged, and only a change it would take again goes.

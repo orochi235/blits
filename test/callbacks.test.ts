@@ -381,7 +381,7 @@ describe('a callback that throws', () => {
       });
       // Once refused, and once for the trial its own fit then takes.
       expect(asked).toEqual([2, 2]);
-      // Cued again by the tape, a member at a time, they land where they were.
+      // Replay and projection ask for the same complete blend as the original cue.
       const mixer = m as unknown as Mixer<Part, Pose>;
       const layout = () => [mixer.cued.map((v) => [v.id, v.start, v.rate, v.state]), left(m).ends];
       m.sync(50);
@@ -389,7 +389,11 @@ describe('a callback that throws', () => {
       const [s] = parts(1) as [Part];
       const pose = m.probe(s).a;
       m.seek(0);
+      asked.length = 0;
+      expect(m.project(50).probe(s).a).toBe(pose);
       m.sync(100);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every((n) => n === 2)).toBe(true);
       expect(m.now).toBe(50);
       expect(layout()).toEqual(then);
       expect(m.probe(s).a).toBe(pose);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { DueQueue } from '../../../src/engine/voice/due.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -243,4 +244,82 @@ it('returns the failed visit and the unvisited voices to the queue', () => {
   check = false;
   m.sync(120);
   expect([a.state, b.state]).toEqual(['done', 'done']);
+});
+
+it.each([0, 30])('lets a frozen end leave the due queue after pausing over %i ms', (over) => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    freeze: 'after',
+  });
+  m.sync(120);
+  h.ramp(0, over);
+  m.sync(160);
+  expect(h.state).toBe('frozen');
+  expect(m.due.first()).toBe(Infinity);
+  h.rate = -1;
+  m.sync(210);
+  expect(h.state).toBe('live');
+  m.close();
+});
+
+it('visits a finite voice when the forward clock reaches its edge before the inverse rounds there', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.sync((2 * 1000) / 60);
+  const h = m.cue({
+    patch: patch<Row, Pose>(10, () => ({ x: 1 }), { writes: ['x'] }),
+    rate: 0.2,
+    fade: { out: 0 },
+  });
+  m.sync((5 * 1000) / 60);
+  expect(h.state).toBe('done');
+  m.close();
+});
+
+function populatedQueue() {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  const p = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  for (let i = 0; i < 200; i++) m.cue({ patch: p, start: i + 1000 });
+  return { m, queue: new DueQueue<Row, Pose>() };
+}
+
+function rescheduleOne(queue: DueQueue<Row, Pose>, m: Mixer<Row, Pose>) {
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('missing voice');
+  for (let i = 0; i < 150; i++) queue.push(1000, voice, ++voice.dueToken);
+  expect(queue.size).toBeLessThan(64);
+}
+
+it('keeps the timed heap budget independent of the every-frame list', () => {
+  const { m, queue } = populatedQueue();
+  for (const voice of m.cued) queue.push(-Infinity, voice, ++voice.dueToken);
+  queue.takeEvery();
+  queue.finishEvery();
+  rescheduleOne(queue, m);
+  m.close();
+});
+
+it('returns a drained timed heap to its small-workload budget', () => {
+  const { m, queue } = populatedQueue();
+  for (const voice of m.cued) queue.push(1000, voice, ++voice.dueToken);
+  while (queue.size > 0) queue.pop();
+  queue.finishEvery();
+  rescheduleOne(queue, m);
+  m.close();
+});
+
+it.each(['clear', 'drain'])('releases peak heap buffers after a %s', (kind) => {
+  const { m, queue } = populatedQueue();
+  const buffers = queue as unknown as { at: Float64Array; tokens: Float64Array };
+  for (const voice of m.cued) queue.push(1000, voice, ++voice.dueToken);
+  expect(buffers.at.length).toBeGreaterThan(64);
+  if (kind === 'clear') queue.clear();
+  else {
+    while (queue.size > 0) queue.pop();
+    queue.finishEvery();
+  }
+  expect([buffers.at.length, buffers.tokens.length]).toEqual([64, 64]);
+  m.close();
 });

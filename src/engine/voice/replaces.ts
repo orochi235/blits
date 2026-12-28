@@ -53,12 +53,13 @@ export interface Replacing<I, O> {
 export function replacing<I, O>(
   mix: Mixer<I, O>,
   voices: readonly Voice<I, O>[],
+  loans?: readonly (Map<I, number[]> | undefined)[],
 ): Map<Voice<I, O>, Replacing<I, O>> | undefined {
   let all: Map<Voice<I, O>, Replacing<I, O>> | undefined;
-  for (const voice of voices) {
+  for (const [i, voice] of voices.entries()) {
     if (voice.spec.replaces === undefined) continue;
     // A read of the mix, as `mix.velocity` is: a donor's `velocity`, `at` or signal may not change it.
-    const one = askIn(mix, (v) => takeover(mix, v, voices, all), voice);
+    const one = askIn(mix, (v) => takeover(mix, v, voices, all, loans?.[i]), voice);
     if (one === undefined) continue;
     all ??= new Map();
     all.set(voice, one);
@@ -117,6 +118,7 @@ function takeover<I, O>(
   voice: Voice<I, O>,
   together: readonly Voice<I, O>[],
   before: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
+  loan: Map<I, number[]> | undefined,
 ): Replacing<I, O> | undefined {
   const tag = voice.spec.replaces;
   const named = voice.named;
@@ -129,14 +131,16 @@ function takeover<I, O>(
       for (const other of before.values()) if (other.going.get(v)?.includes(s)) return true;
     return false;
   };
-  const lent = new Map<I, number[]>();
+  const lent = loan ?? new Map<I, number[]>();
   // The sum is per second of mix time and the patch starts in its own: a clock at rate 0 takes it
   // as it would at 1, the speed it carries on at once it moves.
-  const speed = clockSpeed(voice, nowFor(mix, voice));
-  for (const s of subjects) {
-    const under = velocityUnder(mix, s, tag, channel, voice.id, gone);
-    if (under === undefined) continue;
-    lent.set(s, speed === 0 || speed === 1 ? under.sum : under.sum.map((x) => x / speed));
+  if (loan === undefined) {
+    const speed = clockSpeed(voice, nowFor(mix, voice));
+    for (const s of subjects) {
+      const under = velocityUnder(mix, s, tag, channel, voice.id, gone);
+      if (under === undefined) continue;
+      lent.set(s, speed === 0 || speed === 1 ? under.sum : under.sum.map((x) => x / speed));
+    }
   }
   const going = new Map<Voice<I, O>, I[]>();
   const look = (v: Voice<I, O>): void => {

@@ -176,3 +176,20 @@ it('retries a failed sample with the original frame gap and one step', () => {
   expect(gaps.slice(-2)).toEqual([16, 16]);
   expect(steps.filter((dt) => dt === 16)).toHaveLength(1);
 });
+
+it('warns when a patch returns an undeclared enumerable symbol', () => {
+  const stray = Symbol('stray');
+  const m = mix<string, { x: number }>(kit({ x: sum() }));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    m.cue({
+      patch: patch<string, { x: number }>(100, () => ({ x: 1, [stray]: 2 }), { writes: ['x'] }),
+    });
+    m.sync(0);
+    expect(m.probe('subject').x).toBe(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Symbol(stray)'));
+  } finally {
+    warn.mockRestore();
+    m.close();
+  }
+});

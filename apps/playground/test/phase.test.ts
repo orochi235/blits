@@ -105,7 +105,7 @@ describe('seeking within the current keys pass', () => {
 
 it.each([
   { rate: 1, loop: true, freeze: 'before', seek: -250, expected: 0 },
-  { rate: -1, loop: false, freeze: 'before', expected: 0 },
+  { rate: -1, loop: false, freeze: 'before', expected: 1000 },
   { rate: -1, loop: false, freeze: 'before', seek: 250, expected: 250 },
 ] as const)(
   'follows the frame sampled by a pending voice ($rate, $seek)',
@@ -150,8 +150,8 @@ it('follows an inherited pending hold and updates it after a live seek', () => {
   const h = b.handles.get('a');
   if (!h || !subjects[0]) throw new Error('missing voice or subject');
   const shown = () => phaseOf(h.elapsed, 1000, h.rate, false, playheadOf(h));
-  expect(shown()).toBe(0);
-  expect(b.mix.probe(subjects[0]).turn).toBe(0);
+  expect(shown()).toBe(1000);
+  expect(b.mix.probe(subjects[0]).turn).toBe(90);
   h.seek(250);
   expect(shown()).toBe(250);
   expect(b.mix.probe(subjects[0]).turn).toBeCloseTo(22.5);

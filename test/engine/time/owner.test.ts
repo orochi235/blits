@@ -1266,3 +1266,19 @@ it.each([false, true])('refreshes an owner input on an early child read (gap %s)
   expect(early).toBeCloseTo(0.75, 12);
   expect(child.weightOf(a)).toBeCloseTo(0.75, 12);
 });
+
+it('restores a reversing owner live while a quiet child is returning to its passes', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({ freeze: 'before' });
+  m.cue({ patch: ramp, owner, start: -300 });
+  m.cue({ patch: ramp, owner, start: 500 });
+  m.sync(100);
+  owner.rate = -1;
+  m.sync(210);
+  expect(owner.state).toBe('live');
+  m.sync(220);
+  m.seek(210);
+  expect(owner.state).toBe('live');
+  m.close();
+});

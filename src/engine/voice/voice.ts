@@ -15,6 +15,7 @@ import type { Seat } from '../lanes/crowd/seat.js';
 import type { Arc } from '../marks/arcs.js';
 import type { Blend } from '../mix/signals/blend.js';
 import type { Bound } from '../mix/signals/bound.js';
+import { turnExitAt } from '../mix/turn-exit.js';
 import type { Named } from '../subject/named.js';
 import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
@@ -30,10 +31,12 @@ import {
 } from '../time/clock.js';
 import { lastRunBack, nextReach } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
+import { hasStarted } from '../time/origin.js';
 import {
   childPlayed,
   Holding,
   heading,
+  keeps,
   ownedElapsed,
   ownerPatch,
   ownerReading,
@@ -65,6 +68,7 @@ export interface Controls extends Clock {
   rebuiltAt?: number;
   rateWritten?: boolean;
   skipped?: boolean;
+  opensBack?: boolean;
   pendingSeek?: boolean;
   pendingKeep?: boolean;
   at: number;
@@ -360,7 +364,8 @@ export class Voice<I, O> {
    * the pass before, so no time on its clock is before its start. Never a motion, whose stretches
    * begin at 0.
    */
-  readonly beginless: boolean;
+  beginless = false;
+  opensBack = false;
   /** Its `freeze`, for a patch it applies to: motion keeps its target already. */
   readonly freezesBefore: boolean;
   readonly freezesAfter: boolean;
@@ -419,6 +424,8 @@ export class Voice<I, O> {
   /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
   fitStaggers: Bounds | null = null;
   restedCount = 0;
+  /** Counts resets of rest flags within a read ahead, including when no record has been filled yet. */
+  restEpoch = 0;
   restedRecords: Set<Subject<unknown>> | null = null;
   /** Whether a seek back to before its cue has it out of the mix, until the mix plays the cue again. */
   parked = false;
@@ -680,6 +687,8 @@ export class Voice<I, O> {
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
     this.clockRebuilds = c.clockRebuilds ?? c.rebuilds;
     this.anchorElapsed = c.anchorElapsed;
+    this.opensBack = c.opensBack ?? (this.spec.rate ?? 1) < 0;
+    this.beginless = this.opensBack && !Number.isFinite(this.span) && this.motion === undefined;
     this.pendingSeek = c.pendingSeek ?? false;
     this.pendingKeep = c.pendingKeep ?? false;
     this.rate = c.rate;
@@ -856,15 +865,24 @@ export class Voice<I, O> {
     this.freezesAfter = inherits ? owner.freezesAfter : freezes === 'after' || freezes === 'both';
     this.setting = new VoiceSetting(host, send, this);
     this.rate = spec.rate ?? 1;
-    this.lastWay = Math.sign(this.rate) || 1;
     this.weight = typeof spec.weight === 'number' ? spec.weight : 1;
-    const endless = !Number.isFinite(this.span);
-    this.beginless = this.rate < 0 && endless && this.motion === undefined;
     this.anchorNow = start;
-    // Where it starts: a voice cued backward at its end, where it has one.
-    this.anchorElapsed = spec.seek ?? (this.rate < 0 && !endless ? this.span : 0);
+    this.anchorElapsed = spec.seek ?? 0;
     this.pendingSeek = spec.seek !== undefined;
+    this.poseOpening(true);
     if (now >= start) this.state = 'live';
+  }
+
+  /** Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it. */
+  poseOpening(cue = false): void {
+    const rate = this.ramp?.from ?? this.rate;
+    const endless = !Number.isFinite(this.span);
+    this.opensBack = rate < 0;
+    this.beginless = this.opensBack && endless && this.motion === undefined;
+    if (!this.pendingSeek && !this.skipped) {
+      this.anchorElapsed = this.opensBack && !endless ? this.span : 0;
+      this.lastWay = Math.sign(rate) || 1;
+    } else if (cue || rate !== 0) this.lastWay = Math.sign(rate) || 1;
   }
 
   /** A seek at mix time `now` has its records made again. */
@@ -896,11 +914,11 @@ export class Voice<I, O> {
 
   /**
    * The mix time its passes run out by its controls now: its last pass's end running forward, its
-   * first pass's start running back. Infinity where they never do, and while a ramp has yet to
-   * turn it around.
+   * first pass's start running back. A reversing ramp gives the edge its first leg reaches,
+   * or Infinity where it turns before reaching one.
    */
-  endsAt(): number {
-    if (this.turns) return Number.POSITIVE_INFINITY;
+  endsAt(now: number): number {
+    if (this.turns) return turnExitAt(this, now);
     const backward = this.backs !== (this.owner !== null && turnedBack(this));
     const to = this.edge(backward);
     if (!Number.isFinite(to)) return Number.POSITIVE_INFINITY;
@@ -953,7 +971,7 @@ export class Voice<I, O> {
         this.freezesBefore &&
         !this.beginless &&
         elapsed <= this.soonest &&
-        (this.holding === null || !plays(this, t))
+        (this.holding === null || !keeps(this, t))
       )
         return 'frozen';
     } else if (this.freezesAfter && elapsed >= this.span + this.latest) return 'frozen';
@@ -998,7 +1016,7 @@ export class Voice<I, O> {
     const state = this.state;
     if (state === 'pending') return true;
     if (state !== 'fading' || this.begunSeq !== Number.POSITIVE_INFINITY) return false;
-    return !((this.owner === null ? now : ownerReading(this.owner, now)) >= this.start);
+    return !hasStarted(this, this.owner === null ? now : ownerReading(this.owner, now), now);
   }
 
   /**
@@ -1035,9 +1053,16 @@ export class Voice<I, O> {
     return this.freezesBefore || (out !== null && (out.back === true || out.opening === true));
   }
 
-  /** A handle seek while waiting holds the chosen frame; an owner opening holds its last. */
+  /** While waiting, a seek or a reverse opening holds its starting frame. */
   get readsHeldClock(): boolean {
-    return this.pendingSeek || this.out?.opening === true;
+    return (
+      this.pendingSeek ||
+      this.out?.opening === true ||
+      (this.opensBack &&
+        !this.skipped &&
+        (this.state === 'pending' ||
+          (this.state === 'fading' && this.begunSeq === Number.POSITIVE_INFINITY)))
+    );
   }
 
   /**
@@ -1098,6 +1123,7 @@ export class Voice<I, O> {
       anchorNow: this.anchorNow,
       clockSince: this.clockSince,
       lastWay: this.lastWay,
+      opensBack: this.opensBack,
       clockRebuilds: this.clockRebuilds,
       anchorElapsed: this.anchorElapsed,
       rate: this.rate,
@@ -1223,11 +1249,15 @@ export function checkWrites<I, O>(voice: Voice<I, O>, delta: object | null): voi
   voice.unchecked = false;
   if (delta === null || typeof delta !== 'object') return;
   const { writes } = voice.patch;
-  for (const key in delta)
+  const check = (key: PropertyKey): void => {
     if (!writesChannel(writes, key))
       warnOnce(
         voice.patch,
-        `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${key} from at(), which is not in its writes, so the mix drops it`,
+        `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${String(key)} from at(), which is not in its writes, so the mix drops it`,
         'unlisted write',
       );
+  };
+  for (const key in delta) check(key);
+  for (const key of Object.getOwnPropertySymbols(delta))
+    if (Object.prototype.propertyIsEnumerable.call(delta, key)) check(key);
 }
