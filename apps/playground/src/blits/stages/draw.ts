@@ -45,12 +45,13 @@ function frameOf(grid: { cols: number; rows: number } | null, n: number, w: numb
   const x = axis(w, grid.cols);
   const y = axis(h, grid.rows);
   const single = grid.cols === 1 && grid.rows === 1;
+  const pitch = Math.min(grid.cols > 1 ? x.step : Infinity, grid.rows > 1 ? y.step : Infinity);
   return {
     x: x.pad,
     y: y.pad,
     dx: single ? 40 : grid.cols === 1 ? y.step : x.step,
     dy: single ? 40 : grid.rows === 1 ? x.step : y.step,
-    size: Math.min(x.pad, y.pad, Math.max(3, Math.min(x.step || 40, y.step || 40) * 0.28)),
+    size: Math.min(x.pad, y.pad, pitch / 2, Math.max(3, Math.min(x.step || 40, y.step || 40) * 0.28)),
   };
 }
 
