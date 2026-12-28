@@ -269,7 +269,6 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
   if (held !== undefined || departing) leave(mix, voice, subject, held, departing);
   if (held !== undefined) {
-    if (!mix.projecting) voice.bound?.reads?.delete(held);
     const out = voice.out;
     unrecord(mix, voice, subject, held);
     if (voice.out !== out) noteControls(mix, voice);

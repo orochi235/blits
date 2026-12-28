@@ -171,7 +171,7 @@ export function contribution<I, O>(
   if (reading.kept !== keptAtWeigh) stateful(this, voice, subject);
   setting.weight = weight;
   held.weight = weight;
-  if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+  if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
 
   if (
     held.probed === now &&
@@ -877,13 +877,8 @@ export function isRest<I, O>(
   return true;
 }
 
-/** Keeps a record a bounded voice off lanes gave a weight other than 0: see `Bound.reads`. */
-function noteRead<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  subject: I,
-  held: Subject<unknown>,
-): void {
+/** Notes the number of a subject a bounded voice off lanes gave a nonzero weight. */
+function noteRead<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   const b = voice.bound;
   if (b === null || b.reads === null || mix.projecting) return;
   const slot = slotOf(mix, subject);
@@ -895,12 +890,11 @@ function noteRead<I, O>(
   const reads = b.reads;
   const lanes = mix.lanes;
   if (lanes !== null && reads.size >= 2 * b.sweptReads + 64) {
-    for (const [record, number] of reads)
-      if (!trackedRead(lanes, voice, record, number)) reads.delete(record);
+    for (const number of reads) if (!trackedRead(lanes, voice, number)) reads.delete(number);
     b.sweptReads = reads.size;
   }
   // The caller just read a nonzero contribution, even if the record still holds its old weight.
-  reads.set(held, slot);
+  reads.add(slot);
 }
 
 function sameDeltaWeight<I, O>(
@@ -947,7 +941,7 @@ export function read<I, O>(
         ? 0
         : this.weigh(voice, subject, now, held);
       this.w = weight;
-      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
       if (!sameDeltaWeight(voice, held, weight)) {
         if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
         voice.setting.weight = weight;

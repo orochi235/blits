@@ -2,7 +2,6 @@ import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
 import { type Bound, findIn, foundSlot, inBound } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
-import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import type { Lanes } from './lanes.js';
 
@@ -144,9 +143,9 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
       off[slot] = (off[slot] as number) | 2;
       marked.push(slot);
     }
-    for (const [held, slot] of reads) {
-      if (!trackedRead(lanes, v, held, slot)) {
-        reads.delete(held);
+    for (const slot of reads) {
+      if (!trackedRead(lanes, v, slot)) {
+        reads.delete(slot);
         continue;
       }
       if (slot >= cap || (off[slot] as number) & 2) continue;
@@ -156,19 +155,12 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
   }
 }
 
-/** Whether the subject still owns the record and a lane can need its previous contribution. */
-export function trackedRead<I, O>(
-  lanes: Lanes<I, O>,
-  voice: Voice<I, O>,
-  held: Subject<unknown>,
-  slot: number,
-): boolean {
+/** Whether the subject currently at this number can need its previous contribution. */
+export function trackedRead<I, O>(lanes: Lanes<I, O>, voice: Voice<I, O>, slot: number): boolean {
   const subject = lanes.numbers.subject(slot);
-  return (
-    subject !== absent &&
-    voice.subjects.get(subject) === held &&
-    !(Object.is(held.weight, 0) && unbanded(held.bands))
-  );
+  if (subject === absent) return false;
+  const held = voice.subjects.get(subject);
+  return held !== undefined && !(Object.is(held.weight, 0) && unbanded(held.bands));
 }
 
 function unbanded(bands: Uint8Array | null): boolean {

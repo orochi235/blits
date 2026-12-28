@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Bounded voices let abandoned subjects be collected even when their patch state refers to them or a wide voice is active.
+
 - A nested probe that grows the lane table preserves the enclosing tween contribution.
 
 - A failed lane fill releases its temporary references to subjects.
