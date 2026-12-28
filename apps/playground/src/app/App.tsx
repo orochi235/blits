@@ -58,6 +58,11 @@ export function App() {
     player.seekBy = seekBy;
   }, [player, seekBy]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectionOpening, setSelectionOpening] = useState(opened);
+  if (selectionOpening !== opened) {
+    setSelectionOpening(opened);
+    setSelected(null);
+  }
   const [tab, setTab] = useState<PanelTab>('plots');
   const faultKey = JSON.stringify(player.built.errors.flatMap((e) => (e.voice ? [e.voice] : [])));
   const faulted = useMemo(() => new Set<string>(JSON.parse(faultKey)), [faultKey]);
@@ -133,7 +138,6 @@ export function App() {
       const preset = PRESETS.find((x) => x.name === name);
       if (!preset) return;
       open(preset.comp);
-      setSelected(null);
     },
     [open],
   );
