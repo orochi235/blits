@@ -2,6 +2,7 @@ import { compile } from '@pg/blits/compile';
 import type { Composition } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { CHANNELS } from '@pg/blits/kit';
+import { placedAnnouncements } from '@pg/blits/placed';
 import { type Columns, Player, WINDOW } from '@pg/blits/player';
 import { subjectsOf } from '@pg/blits/stage';
 import { describe, expect, it, vi } from 'vitest';
@@ -647,4 +648,41 @@ it('includes all the loops crossed between two frames in plot time', () => {
   expect(p.t).toBeCloseTo(elapsed % 10, 9);
   expect(p.getSnapshot().samples.at(-1)?.t).toBeCloseTo(elapsed, 9);
   p.list(false);
+});
+
+it('grows ordered color buffers through edits and retains capacity on a narrower rule', () => {
+  const colored = Array.from({ length: 6 }, (_, i) =>
+    voice({
+      id: `color-${i}`,
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { color: 0xff0000 + i } }] },
+    }),
+  );
+  let c = compOf(colored.slice(0, 5));
+  const p = new Player(() => compile(c, subjects, { solos: true, listed: false }), subjects);
+  c = { ...c, rules: { color: { rule: 'overlay', type: 'color' } } };
+  p.rebuild();
+  expect(p.columns.color[1]).toBe(5);
+  expect(p.built.errors).toEqual([]);
+  c = { ...c, voices: colored };
+  p.rebuild();
+  expect(p.columns.color[1]).toBe(6);
+  expect(p.built.errors).toEqual([]);
+  const capacity = p.columns.color.length;
+  c = { ...c, rules: {} };
+  p.rebuild();
+  expect(p.colorAxes).toBe(p.built.colorAxes);
+  expect(p.columns.color.length).toBe(capacity);
+  expect(p.built.errors).toEqual([]);
+});
+
+it('keeps an authored mark landing after the engine lets go of the announcement', () => {
+  const c = { ...compOf([]), length: 500, announced: [{ name: 'beat', at: 100 }] };
+  const p = new Player(() => compile(c, subjects, { listed: false }), subjects);
+  p.sync(100);
+  expect([...placedAnnouncements(p.built).values()]).toEqual([{ host: 100, at: 100 }]);
+  for (let host = 200; host <= 3000; host += 100) p.sync(host);
+  expect(p.built.mix.marks(-Infinity, Infinity).some((m) => m.name === 'beat')).toBe(false);
+  expect([...placedAnnouncements(p.built).values()]).toEqual([{ host: 100, at: 100 }]);
+  p.rebuild();
+  expect([...placedAnnouncements(p.built).values()]).toEqual([{ host: 100, at: 100 }]);
 });
