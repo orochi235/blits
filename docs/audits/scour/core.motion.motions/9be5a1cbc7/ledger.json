@@ -102,6 +102,78 @@
    "at": "2026-12-09T03:14:55.929Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.42680260000000003,
+   "minutes": 3.1376999999999997,
+   "at": "2026-12-27T14:26:23.009Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4221066,
+   "minutes": 3.5635833333333333,
+   "at": "2026-12-27T14:30:25.630Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5650978,
+   "minutes": 4.30155,
+   "at": "2026-12-27T14:35:10.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.49477629999999995,
+   "minutes": 3.840716666666667,
+   "at": "2026-12-27T14:39:14.161Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5357469,
+   "minutes": 4.098616666666667,
+   "at": "2026-12-27T14:43:46.596Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3403066,
+   "minutes": 2.9556666666666667,
+   "at": "2026-12-27T14:47:11.595Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -314,17 +386,18 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     5
+     1
     ]
    },
    "fix": [
     "src/engine/trace/trace-plan.ts"
+   ],
+   "late": [
+    5
    ]
   },
   {
@@ -663,10 +736,333 @@
      9
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "Retiring the last-cued mix loses the clock of a motion still playing elsewhere",
+   "where": "src/values/motion/motions.ts:333 (frame)",
+   "severity": "medium",
+   "scenario": "Cue one scalar tween on two mixes with compatible channels. Probe the first mix to number its subject, then retire the second mix's voice while the first voice keeps playing. Retirement clears the patch's clock and only looks for a replacement voice on the second mix. The first subject's untimed read now returns undefined even while the first mix continues to sample its run.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "design",
+   "cause": "one clock pointer with a fallback limited to the retiring mix",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Long-lived patches accumulate owner records for mixes that no longer play them",
+   "where": "src/values/motion/motions.ts:598 (playOn)",
+   "severity": "medium",
+   "scenario": "Reuse a spring as a preset across successive short-lived mixes, retiring each voice before creating the next mix. Only call cue and sample on the patch. Each cue adds an owner record to players, and neither retirement nor a later cue removes it. The weak mix reference lets the mix go, but the patch retains the wrapper and scans an ever-growing list on each cue.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "function",
+   "cause": "stale owner records are removed only on a patch write",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A tween read applies its first jump before the stretch starts",
+   "where": "src/values/motion/motions.ts:817 (read)",
+   "severity": "medium",
+   "scenario": "Probe a tween from 0 to 100 with `ease: { steps: 4, jump: 'start' }`, then read it at explicit voice time -1. The read clamps progress to zero and applies the first step, returning 25. The held position before release should be 0, with the jump to 25 at voice time 0. The earlier-stretch branch also evaluates before checking the release time.",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/easing/tweened.ts"
+   ],
+   "size": "function",
+   "cause": "progress before release is treated as progress at release",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Patch and handle reads disagree at an easing corner on a reversing voice",
+   "where": "src/values/motion/motions.ts:810 (read)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms tween from 0 to 100 with `ease: { linear: [0, [0.25, 0.5], 1] }` and read at voice time 50 while the voice is running backward. The handle picks the slope of the segment it will traverse next, 500 units per second in voice time. A direct patch read at the same voice time uses the default forward side and returns 1500. If a callback makes the direct read inside another handle's read, it instead inherits that other voice's side.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts",
+    "src/engine/voice/stagger/strays.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "easing side is supplied only by the handle's ambient context",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A GPU-prepared angle tween keeps its wrapped target when reused on a plain numeric channel",
+   "where": "src/values/motion/motions.ts:391 (firstRun)",
+   "severity": "medium",
+   "scenario": "GPU-sample a degree-angle tween from 350 to 10 without CPU-sampling its subject, then retire the voice while its subject remains registered. Cue the same patch on a plain sum channel in another mix and sample that subject. There are no numbered runs to prevent the change of channel, but the cached first stretch still targets 370. The plain numeric tween should head toward 10.",
+   "size": "design",
+   "cause": "cached first stretch stores an adjusted target with no way to restore the original",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Scheduling a push before cueing can suppress a hue drift's starting velocity",
+   "where": "src/values/motion/motions.ts:278 (cuedOn)",
+   "severity": "medium",
+   "scenario": "Create a spring with stiffness and damping both 0, settle 0.05, an OKLab color starting near chroma 0.1, and an initial tangential velocity of 0.02 along the second chroma axis. Schedule a push for voice time 1000 before cueing it on ink. The push numbers the subject before the channel is installed, so the raw-axis settle test zeros the velocity. Before the scheduled push it stays still, while cueing before scheduling the same push preserves an initial hue rate of about 0.2 radians per second and rotates immediately.",
+   "size": "design",
+   "cause": "channel-dependent drift settling discards the original velocity before cue",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A tween easing can change its mix during a direct motion read",
+   "where": "src/values/motion/motions.ts:798 (read)",
+   "severity": "medium",
+   "scenario": "Cue and probe a tween with a custom easing that calls the owning mix's sync only when armed. Arm it from host code, then call the patch's read at an interior time the easing has not sampled. The easing advances the mix during read because that path enters slope mode without marking the owning mix as being read. The same callback during a probe is refused, as required for easing callbacks in a read.",
+   "fix": [
+    "src/values/motion/laws/stretch.ts",
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "design",
+   "cause": "direct motion evaluation bypasses the mix's read guard",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An ordinary projection starts a motion in the live patch",
+   "where": "src/values/motion/motions.ts:370 (slot)",
+   "severity": "medium",
+   "scenario": "Sync a mix with a linear tween, then call `mix.project(50).probe(subject)` for a subject the live mix has never probed or changed. The forward copy shares the motion patch and takes the ordinary `MotionPatch.at` path. It calls `slot` before the non-live sample, so the live patch's `read(subject, 50)` now returns a value. The projection should use a temporary first run and leave the live subject uninitialized.",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "size": "function",
+   "cause": "projection enters the shared slot allocator before checking whether the read is live",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A historical projection can give a dependent patch a future motion value",
+   "where": "src/values/motion/motions.ts:798 (read)",
+   "severity": "medium",
+   "scenario": "Use one motion on x and another voice that reads the motion patch at the callback's elapsed time to write y. With history, probe both at 50 ms, then at 100 ms book a set on x for voice time 40 ms and probe again. Project the recorded 50 ms frame. The x sample excludes the later write using the history cut, but the direct read for y sees the committed 40 ms stretch and includes it. Both channels should use the motion as it stood at the recorded frame.",
+   "fix": [
+    "src/engine/history/then.ts"
+   ],
+   "size": "design",
+   "cause": "direct motion reads ignore the active history cut",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A run prepared by a duration callback can miss the angle channel's short path",
+   "where": "src/values/motion/motions.ts:409 (fresh)",
+   "severity": "medium",
+   "scenario": "Prepare a 350° → 10° linear tween with an explicit future `to` before cueing it. Its per-subject `ms` callback cues the tween on a 360° angle channel while initializing that first run. At 50 ms of a 100 ms stretch, the tween gives 180° instead of 0°. The first target has already been aimed as a straight line when the cue installs the turn, and the cue finds no numbered run to re-aim.",
+   "size": "function",
+   "cause": "duration callback runs after channel-dependent aiming",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Released vector runs can permanently block cueing on a different motion space",
+   "where": "src/values/motion/motions.ts:238 (checkChannel)",
+   "severity": "medium",
+   "scenario": "Play a per-subject vector spring on an optional `last<number[]>()` channel, using two axes for its first subjects. In a mix without history, drop those subjects and retire the voice. Cue the spring on an `ink()` channel for new subjects whose callbacks return four-component OKLab values. The cue rejects the old two-axis count, although the behavior decision allows changing channel arithmetic once both the runs and voices are gone.",
+   "size": "design",
+   "cause": "historical axis count survives the last run",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A cue for different subjects steals the direct read clock",
+   "where": "src/values/motion/motions.ts:333 (frame)",
+   "severity": "medium",
+   "scenario": "Cue the same scalar tween in two compatible mixes with disjoint named subject lists. Probe subject A on the first mix, then cue the other mix for B. The first mix still advances A's stretch, but `patch.read(A)` asks only B's voice and returns undefined. An untimed edit to A also misses A's actual frame and is stamped on a later read instead.",
+   "fix": [
+    "src/values/motion/laws/stretch.ts",
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/voice/stagger/strays.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "a shared patch stores one latest cue as its clock",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A history-free mix can discard stretches still needed by a history-enabled mix playing the same patch",
+   "where": "src/values/motion/motions.ts:696 (advance)",
+   "severity": "medium",
+   "scenario": "Cue a tween in a mix with seek history and then cue the same patch on a compatible history-free mix. Probe the same subject in both, retarget it, and sample through the change in the history-free mix first. The infinite horizon lets commit overwrite the previous stretch immediately, or lets prune discard it if a chain already exists. Seeking the history-enabled mix back before the retarget can no longer recover the stretch it originally sampled. Retention should account for every mix still playing the shared run.",
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/engine/voice/gone/lives.ts",
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "design",
+   "cause": "shared stretch retention follows one reader and owner",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 919,
- "reviewAt": "90fe74cdc2d77d0c3fd8e5ad1a96bb21a394ba75",
+ "reviewAt": "2adb51625bcfdf7bf09faf10979ed36641730d20",
  "fixMoves": [
   {
    "run": 91,
@@ -674,6 +1070,21 @@
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "90fe74cdc2d77d0c3fd8e5ad1a96bb21a394ba75",
    "changed": true
+  },
+  {
+   "run": 260,
+   "after": 9,
+   "from": "90fe74cdc2d77d0c3fd8e5ad1a96bb21a394ba75",
+   "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "to": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+   "kept": 0.853
   }
  ]
 }
