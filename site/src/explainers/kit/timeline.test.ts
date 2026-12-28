@@ -113,11 +113,12 @@ it('passes non-slot colors through even if they name an inherited property', () 
   expect(ink.voice('__proto__')).toBe('__proto__');
 });
 
-function touch(el: HTMLElement, type: string, clientX: number, clientY: number) {
+function touch(el: HTMLElement, type: string, clientX: number, clientY: number, pointerId = 1) {
   act(() => {
     el.dispatchEvent(
       new PointerEvent(type, {
-        pointerId: 1,
+        pointerId,
+        isPrimary: pointerId === 1,
         pointerType: 'touch',
         clientX,
         clientY,
@@ -170,6 +171,15 @@ it('seeks on a diagonal touch tap inside both slop bounds', () => {
   touch(el, 'pointermove', 16, 26);
   touch(el, 'pointerup', 16, 26);
   expect(sought).toEqual([160]);
+});
+
+it('leaves a two-finger gesture to the browser', () => {
+  const { el, sought } = mount();
+  touch(el, 'pointerdown', 20, 40);
+  touch(el, 'pointerdown', 40, 40, 2);
+  touch(el, 'pointerup', 20, 40);
+  touch(el, 'pointerup', 40, 40, 2);
+  expect(sought).toEqual([]);
 });
 
 it.each([

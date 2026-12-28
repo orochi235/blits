@@ -42,7 +42,13 @@ export function Timeline({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const firstTrack = useRef<HTMLDivElement>(null);
-  const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
+  const pointer = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    touch: boolean;
+    dragging: boolean;
+  } | null>(null);
   const paths = useMemo(
     () =>
       tracks.map((tr) => ({
@@ -103,9 +109,14 @@ export function Timeline({
           seek(to);
         }}
         onPointerDown={(e) => {
+          const touch = e.pointerType === 'touch';
+          if (touch && !e.isPrimary) {
+            if (pointer.current?.touch) pointer.current = null;
+            return;
+          }
           if (e.button !== 0 || pointer.current !== null) return;
-          const dragging = e.pointerType !== 'touch';
-          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging };
+          const dragging = !touch;
+          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, touch, dragging };
           if (dragging) {
             e.currentTarget.setPointerCapture(e.pointerId);
             const ms = msAt(e);
