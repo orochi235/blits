@@ -3,6 +3,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
+import { owned } from '../blank.js';
 import { markAxial, resolve, together } from '../vec/axes.js';
 import { checkWidth, memberValue } from '../vec/member-value.js';
 import { isWide } from '../vec/members.js';
@@ -179,12 +180,17 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       const was = k.values[slot];
       const lerp = this.lerpsInto[slot];
       const ordered = this.roleTravels[slot]?.travel;
-      k.values[slot] =
+      const result =
         ordered !== undefined
           ? ordered(was as number[], value as number[], weight / total)
           : lerp !== undefined && was === k.owned[slot]
             ? lerp(was as unknown[], was, value, weight / total)
             : channel.lerp(was, value, weight / total);
+      k.values[slot] =
+        ordered === undefined && lerp === undefined &&
+        result !== null && (typeof result === 'object' || typeof result === 'function')
+          ? owned(channel, result)
+          : result;
     }
   }
   for (let t = 0; t < k.touched.length; t++) {
