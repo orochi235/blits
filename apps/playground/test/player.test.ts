@@ -180,6 +180,8 @@ describe('Player', () => {
     expect(p.built.handles.get('sp')?.weight).toBe(0);
     p.seek(20 * FRAME);
     expect(p.built.handles.get('sp')?.weight).toBe(1);
+    expect(p.livened).toBe(false);
+    expect(p.liveAhead).toBe(true);
     p.seek(40 * FRAME);
     expect(p.built.handles.get('sp')?.weight).toBe(0);
     expect(p.livened).toBe(true);

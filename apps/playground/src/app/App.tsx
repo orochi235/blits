@@ -265,6 +265,7 @@ export function App() {
                 live={live}
                 onLive={setLive}
                 livened={player.livened}
+                liveAhead={player.liveAhead}
                 seekBy={seekBy}
                 onSeekBy={setSeekBy}
                 onStep={(n) => scrub(player.t + n * FRAME)}

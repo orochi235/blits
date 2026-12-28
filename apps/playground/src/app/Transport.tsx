@@ -37,6 +37,7 @@ export interface TransportProps {
   onMute(over: number | undefined): void;
   /** Whether a live change is in force; the next edit drops it, and a replay back does too. */
   livened: boolean;
+  liveAhead?: boolean;
   levels: readonly Level[];
   /** What a level plays at now, where that is not the composition's value. */
   levelOf(name: string): number | undefined;
@@ -133,13 +134,15 @@ export function Transport(p: TransportProps) {
           ) : null}
         </span>
       ))}
-      {(p.live || p.livened) && (
+      {(p.live || p.livened || p.liveAhead) && (
         <span className={s.badge} role="status">
           {p.livened
             ? p.seekBy === 'seek'
               ? 'live changes in force: the next edit drops them; transport.seek replays them within retained history'
               : 'live changes in force: the next edit or scrub back drops them'
-            : 'live: changes are temporary'}
+            : p.liveAhead
+              ? 'live changes ahead: playing or seeking forward replays them'
+              : 'live: changes are temporary'}
         </span>
       )}
     </div>

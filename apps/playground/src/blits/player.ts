@@ -62,7 +62,7 @@ export class Player {
   private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
   private readonly staging = new Staging();
-  private isLive = false;
+  private liveTimes: number[] = [];
   // Where the stage's pointer last was, in dots, which a rebuild's `around` circles start at.
   private at: { x: number; y: number } | null = null;
   private picked: number | null = null;
@@ -291,14 +291,14 @@ export class Player {
     ) => void,
   ): void {
     const handle = this.handleOf(id);
-    if (!handle) return;
+    if (!handle || handle.state === 'done') return;
     const group = this.built.groupHandles.has(id);
     act(handle, this.built.patches.get(id), true, true);
     for (const [solo, cued] of this.built.soloVoices) {
       const h = cued.handles.get(id) ?? cued.groupHandles.get(id);
-      if (h) act(h, cued.patches.get(id), group || solo === id, false);
+      if (h && h.state !== 'done') act(h, cued.patches.get(id), group || solo === id, false);
     }
-    this.isLive = true;
+    this.noteLive();
     this.shown();
     this.emit();
   }
@@ -317,7 +317,7 @@ export class Player {
   liveMix(act: (mix: Mix<Subject, Mixed>) => void): void {
     act(this.built.mix);
     for (const m of this.built.solos.values()) act(m);
-    this.isLive = true;
+    this.noteLive();
     this.shown();
     this.emit();
   }
@@ -329,7 +329,20 @@ export class Player {
 
   /** Whether a live change is in force, which the next rebuild drops. */
   get livened(): boolean {
-    return this.isLive;
+    const first = this.liveTimes[0];
+    return first !== undefined && first <= this.built.transport.now;
+  }
+
+  /** Whether retained live changes will replay ahead of the playhead. */
+  get liveAhead(): boolean {
+    const last = this.liveTimes.at(-1);
+    return last !== undefined && last > this.built.transport.now;
+  }
+
+  private noteLive(): void {
+    const { now } = this.built.transport;
+    while ((this.liveTimes.at(-1) ?? -Infinity) > now) this.liveTimes.pop();
+    if (this.liveTimes.at(-1) !== now) this.liveTimes.push(now);
   }
 
   /**
@@ -572,7 +585,7 @@ export class Player {
     this.lastNow = null;
     this.follows = false;
     this.rebased = false;
-    this.isLive = false;
+    this.liveTimes = [];
     this.samples = [];
     this.t = 0;
     this.events.attach(built, () => this.lastHost);
