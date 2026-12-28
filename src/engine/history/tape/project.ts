@@ -7,10 +7,9 @@ import type {
   TransportProjection,
 } from '../../../types.js';
 import type { Change } from '../../../values/motion/laws/stretch.js';
-import { owned } from '../../fold/blank.js';
 import { recount } from '../../fold/roles/roster.js';
 import { clone } from '../../mix/debug/clone.js';
-import { copyHeld as copyKept } from '../../mix/held-poses.js';
+import { copyHeld as copyKept, keepValue } from '../../mix/held-poses.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
 import { reading } from '../../mix/signals/reading.js';
@@ -277,10 +276,9 @@ export function projectAll(
       try {
         const p = projection.of(mix);
         const pose = p.probe(subject) as Record<string, unknown>;
-        const kept = copy.names.map((name, i) => {
-          const v = pose[name];
-          return v === undefined ? undefined : owned(copy.channels[i] as Channel<unknown>, v);
-        });
+        const kept = copy.names.map((name, i) =>
+          keepValue(copy.channels[i] as Channel<unknown>, pose, name),
+        );
         answer = { kept, doubts: p.assess(subject) as Record<string, Doubt> };
       } catch (threw) {
         // The host's to meet where it asks, not in its drop.

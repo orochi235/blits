@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Held probes and projections preserve own properties whose channel merge produced undefined.
+
 - Booker registration and gain changes on rest-based channels preserve exact past projections without history.
 
 - History replays cues made by a pull iterator before sampling its rows.

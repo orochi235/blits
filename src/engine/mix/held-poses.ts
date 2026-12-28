@@ -12,6 +12,26 @@ import { heard } from './signals/signals.js';
  * instead of folding again. Lanes keep their own last fill; this covers the general path.
  */
 /** Numbers every mix's epochs apart, so a record never takes another mix's epoch for its own. */
+const presentUndefined = Symbol('present undefined');
+
+export function keepValue(
+  channel: Channel<unknown>,
+  pose: Record<string, unknown>,
+  key: string,
+): unknown {
+  return encodeValue(channel, pose, key, pose[key]);
+}
+
+function encodeValue(
+  channel: Channel<unknown>,
+  pose: Record<string, unknown>,
+  key: string,
+  value: unknown,
+): unknown {
+  if (value !== undefined) return owned(channel, value);
+  return Object.hasOwn(pose, key) ? presentUndefined : undefined;
+}
+
 let epochs = 0;
 
 export class HeldPoses {
@@ -51,7 +71,8 @@ export class HeldPoses {
     }
     const names = mix.names;
     for (let i = 0; i < names.length; i++) {
-      const v = pose[names[i] as string];
+      const key = names[i] as string;
+      const v = pose[key];
       const was = kept[i];
       if (
         mix.reuses[i] &&
@@ -62,7 +83,7 @@ export class HeldPoses {
       )
         continue;
       const channel = mix.channels[i] as Channel<unknown>;
-      kept[i] = v === undefined ? undefined : owned(channel, v);
+      kept[i] = encodeValue(channel, pose, key, v);
     }
     head.heldEpoch = epoch;
   }
@@ -127,6 +148,10 @@ export function copyHeld<I, O>(mix: Mixer<I, O>, kept: unknown[], out: O): O {
   for (let i = 0; i < names.length; i++) {
     const key = names[i] as string;
     const v = kept[i];
+    if (v === presentUndefined) {
+      pose[key] = undefined;
+      continue;
+    }
     if (v !== undefined) {
       const held = mix.reuses[i] ? pose[key] : undefined;
       if (
