@@ -66,6 +66,20 @@ export interface Change {
   asked?: Asked;
 }
 
+/**
+ * The clock a change's `made` and `seq` are on, by `MotionOwner.clock`, where it is not the first its
+ * patch was played on: another mix's times and frames do not compare. Kept off the change, whose copy
+ * a store holds past the clock.
+ */
+export const madeOnClock = new WeakMap<Change, object>();
+
+/** `copy` of `change`, made on the same clock. */
+export function sameClock(change: Change, copy: Change): Change {
+  const on = madeOnClock.get(change);
+  if (on !== undefined) madeOnClock.set(copy, on);
+  return copy;
+}
+
 /** A change's wait in a sleep, kept past its wake for a seek back to between the two. */
 export interface Slept {
   /** The voice that slept, and its elapsed then. */
@@ -138,6 +152,12 @@ export const FORMS = 24;
 export interface MotionOwner {
   /** The subject's voice time at the mix's latest frame; NaN where no frame of the voice met it. */
   frame(id: number, subject: unknown): number;
+  /** Whether the voice's clock runs back at the latest frame, for a subject it plays its patch on. */
+  back(id: number, subject: unknown): boolean;
+  /** Whether the voice still plays its patch on the subject, met or not. */
+  reaches(id: number, subject: unknown): boolean;
+  /** Whether the subject faded out of the voice, which `revive` brings it back to. */
+  parted(id: number, subject: unknown): boolean;
   /** The subject’s clock at creation, even before the voice first meets it. */
   firstTime(id: number, subject: unknown): { at: number; unclamped?: number } | undefined;
   /**
@@ -145,6 +165,13 @@ export interface MotionOwner {
    * voice time now, which a change bringing it back is made at; NaN for any other subject.
    */
   revive(id: number, subject: unknown): number;
+  /** What stands for the clock `now` and `seq` are on, one for every mix of a transport; undefined once it is gone. */
+  clock(): object | undefined;
+  /**
+   * The earliest voice time the voice may yet read the subject at, playing or in history; Infinity where
+   * it never reaches it, or has left with no history to read it from.
+   */
+  least(id: number, subject: unknown): number;
   /** The mix clock at its latest frame; NaN before the first. */
   now(): number;
   /** The earliest mix time a read may still ask for: Infinity where the mix keeps no history. */
@@ -171,10 +198,15 @@ export interface MotionOwner {
   /** History leaving memory for a subject, which a mix with a history store pages out. */
   page(id: number, stream: 'released' | 'stretch', subject: unknown, out: Paging[]): void;
   /**
-   * Throws where the mix is being read and plays `motion`, which a change to it would change;
-   * false where the mix no longer plays it, or is gone.
+   * Throws where the mix is being read and plays `motion`, which a change to it would change.
    */
-  writable(motion: object, what: string): boolean;
+  writable(motion: object, what: string): void;
+  /**
+   * Begins a read of the mix, which no callback may change it inside, where it plays `motion`; false,
+   * beginning none, where it does not. `endRead` ends one.
+   */
+  beginRead(motion: object): boolean;
+  endRead(): void;
   /** How many voices of the mix play `motion`. */
   playing(motion: object): number;
   /** Whether a voice of the mix cued with `replaces` plays `motion` on `subject`. */

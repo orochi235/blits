@@ -6,10 +6,12 @@ import { reading } from '../mix/signals/reading.js';
 import { type Cut, within } from './seek/cut.js';
 
 /** Whether `c` counted by frame `cut`, one made in a sleep from its wake; one made with no mix playing its patch did. */
-export const madeBy = (c: Change, cut: Cut): boolean =>
-  c.wokeSeq !== undefined
+export const madeBy = <I>(motions: Motions<I>, c: Change, cut: Cut): boolean =>
+  // One made on another clock is placed by its voice time alone.
+  motions.madeApart(c, cut.clock) ||
+  (c.wokeSeq !== undefined
     ? within(cut, c.wokeSeq, true)
-    : c.seq === undefined || Number.isNaN(c.seq) || within(cut, c.seq, c.early === true);
+    : c.seq === undefined || Number.isNaN(c.seq) || within(cut, c.seq, c.early === true));
 
 /**
  * Reads the run with only the changes made by `cut`. An unstamped change takes the read's time,
@@ -28,7 +30,7 @@ export function sampleThen<I>(
     loan === undefined
       ? (motions.runThen(subject, cut) ?? motions.freshRun(subject, false))
       : motions.freshRun(subject, false, loan);
-  const by = (change: Change) => madeBy(change, cut);
+  const by = (change: Change) => madeBy(motions, change, cut);
   // Each committed stretch already contains the law and bounds in force when it was made.
   const chain = run.stretches
     .map((seg) => stretchThen(seg, by))
@@ -42,7 +44,7 @@ export function sampleThen<I>(
       : (reading.ahead?.get(motions)?.get(subject) as readonly Change[] | undefined);
   for (const change of changes ?? []) {
     const a = change.at ?? t;
-    if (a <= t && change.dozing !== true && madeBy(change, cut)) due.push({ a, change });
+    if (a <= t && change.dozing !== true && by(change)) due.push({ a, change });
   }
   const seg =
     due.length === 0

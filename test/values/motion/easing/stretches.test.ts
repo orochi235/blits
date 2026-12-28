@@ -39,6 +39,24 @@ describe('remapStretches', () => {
     ]);
   });
 
+  it('keeps a jump back at no length when the curve goes on its way or holds after it', () => {
+    expect(plain({ linear: [0, [1, 0.5], [0.6, 0.5], 0] })).toEqual([
+      [0, 50, 0, 1000],
+      [50, 50, 1000, 600],
+      [50, 100, 600, 0],
+    ]);
+    expect(plain({ linear: [0, [1, 0.25, 0.5], [0, 0.5, 0.75], 1] })).toEqual([
+      [0, 50, 0, 1000],
+      [50, 50, 1000, 0],
+      [50, 100, 0, 1000],
+    ]);
+    expect(plain({ linear: [0, [1, 0.5], [0.8, 0.5], [0.6, 0.5], 0.6] })).toEqual([
+      [0, 50, 0, 1000],
+      [50, 50, 1000, 600],
+      [50, 100, 600, 600],
+    ]);
+  });
+
   it('runs a window that plays backward the other way', () => {
     expect(plain({ linear: [0, 1, 0] }, [800, 200])).toEqual([
       [0, 50, 800, 200],
@@ -71,6 +89,66 @@ describe('remapStretches', () => {
     ['elastic', 'easeOutElastic'],
   ] as [string, Easing][])('splits %s where it turns', (_, curve) => {
     check(curve, over(curve));
+  });
+
+  /** The stretches of a function, against those of the `linear` easing it draws. */
+  it.each([
+    [
+      'a peak narrower than two readings, on one',
+      (u) => Math.max(0, 1 - 8192 * Math.abs(u - 0.5)),
+      { linear: [0, [0, 0.5 - 1 / 8192], [1, 0.5], [0, 0.5 + 1 / 8192], 0] },
+    ],
+    [
+      'a hold ending on a reading',
+      (u) => Math.min(1, 4 * u, 4 * (1 - u)),
+      { linear: [0, [1, 0.25, 0.75], 0] },
+    ],
+    [
+      'a hold ending off one',
+      (u) => Math.min(1, 4 * u, (1 - u) / 0.3),
+      { linear: [0, [1, 0.25, 0.7], 0] },
+    ],
+    [
+      'a jump back on a reading, between two holds',
+      (u) => (u < 0.5 ? Math.min(1, 4 * u) : Math.max(0, 4 * u - 3)),
+      { linear: [0, [1, 0.25, 0.5], [0, 0.5, 0.75], 1] },
+    ],
+    [
+      'a jump back off one, going on down',
+      (u) => (u < 0.3 ? u / 0.3 : (0.6 * (1 - u)) / 0.7),
+      { linear: [0, [1, 0.3], [0.6, 0.3], 0] },
+    ],
+    [
+      'a jump back off one, climbing again at once',
+      (u) => (u < 0.3 ? u / 0.3 : (u - 0.3) / 0.7),
+      { linear: [0, [1, 0.3], [0, 0.3], 1] },
+    ],
+    [
+      'a jump up while falling, taken just past a reading',
+      (u) => (u <= 0.5 ? 1 - u : 1.5 - u),
+      { linear: [1, [0.5, 0.5], [1, 0.5], 0.5] },
+    ],
+    [
+      'a jump up on its way',
+      (u) => (u < 0.3 ? u : (0.8 * (1 - u)) / 0.7),
+      { linear: [0, [0.3, 0.3], [0.8, 0.3], 0] },
+    ],
+  ] as [string, (u: number) => number, Easing][])('finds %s in a function', (_, f, packed) => {
+    for (const window of [undefined, [800, 200]] as ([number, number] | undefined)[]) {
+      const found = plain(f, window);
+      const want = plain(packed, window);
+      expect(found).toHaveLength(want.length);
+      for (const [i, row] of want.entries())
+        for (const [j, v] of row.entries()) expect(found[i]?.[j], `${i} ${j}`).toBeCloseTo(v, 6);
+      for (const [i, [from, to]] of want.entries())
+        if (from === to) expect(found[i]?.[0]).toBe(found[i]?.[1]);
+    }
+  });
+
+  it('does not take a steep turn for a jump', () => {
+    const cusp = (u: number) => 1 - Math.cbrt(Math.abs(u - 0.3));
+    expect(over(cusp)).toHaveLength(2);
+    expect(over((u) => 1 - Math.sqrt(Math.abs(u - 0.5)))).toHaveLength(2);
   });
 
   /** Each stretch joins the next, runs one way, and reads what `sourceAt` does at its ends. */

@@ -26,7 +26,7 @@ import { type Coverage, cover } from '../color/coverage.js';
 import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
 import type { Curve } from './easing/easing.js';
-import { slope } from './easing/tweened.js';
+import { backward, slope } from './easing/tweened.js';
 import {
   applied,
   change,
@@ -47,6 +47,7 @@ import {
   type Bounds,
   type Change,
   type MotionOwner,
+  madeOnClock,
   numbers,
   type Paging,
   type Run,
@@ -120,6 +121,12 @@ function unwrapped(
   });
 }
 
+/** A voice playing a patch: what stands for its mix, and its id there. */
+export interface Player {
+  readonly owner: MotionOwner;
+  readonly id: number;
+}
+
 export interface Loan<I> {
   velocities: ReadonlyMap<I, number[]>;
   rotations: readonly number[];
@@ -177,19 +184,29 @@ export class Motions<I> {
   causes: (Change | undefined)[] | null = null;
   prior: (Segment['prior'] | undefined)[] | null = null;
   /**
-   * The mix playing the patch and its voice's id, which an untimed change and a `read` with no time
-   * ask for the latest frame. Set by the mix that cues the patch, and cleared when its voice retires.
+   * The latest cued of the voices playing the patch, by its mix and id; null where none plays it. The id
+   * stays once it retires, for `pagedBy`. Written only by `playOn`, `playAgain` and `playOff`.
    */
   owner: MotionOwner | null = null;
   ownerId = -1;
   /**
-   * The mixes that have cued the patch, any of which may still play it: a change to it is a change
-   * to each, refused while one is being read. Those that no longer play it leave as `writable` finds them.
+   * The other voices playing it, on any mix, the latest cued last: null while one voice at most does,
+   * as most patches have. A voice is added as it is cued or a seek brings it back, and leaves as it
+   * retires or is parked. One whose mix was let go of leaves as a later cue finds it.
    */
-  players: MotionOwner[] | null = null;
+  private others: Player[] | null = null;
+  /** The clock of the first mix to play it, by `MotionOwner.clock`: a change made on any other is marked. */
+  home: object | undefined = undefined;
   /**
-   * The mix that last cued the patch, kept once its voice retires: what leaves memory after that is
-   * still paged under `ownerId`, where it would otherwise be lost.
+   * Voices that left whose mix still has them in history, which a read or seek back can ask for
+   * stretches on: null while there is none.
+   */
+  private past: Player[] | null = null;
+  /** How many `others` there may be before a cue looks for those whose mix is gone. */
+  private crowded = 8;
+  /**
+   * The mix of the voice that last played the patch, kept once it retires: what leaves memory after
+   * that is still paged under `ownerId`, where it would otherwise be lost.
    */
   pagedBy: MotionOwner | null = null;
   /**
@@ -264,16 +281,99 @@ export class Motions<I> {
     }
   }
 
+  /** Whether one voice at most plays the patch and none that left can still be read back. */
+  get alone(): boolean {
+    return this.others === null && this.past === null;
+  }
+
+  /** Notes a voice that left and that its mix's history still holds. */
+  leftBehind(owner: MotionOwner, id: number): void {
+    this.past ??= [];
+    this.past.push({ owner, id });
+  }
+
+  /** Notes that history let go of a voice that left, or a seek took it back. */
+  passOut(owner: MotionOwner, id: number): void {
+    const past = this.past;
+    const at = past?.findIndex((p) => p.owner === owner && p.id === id) ?? -1;
+    if (at >= 0) past?.splice(at, 1);
+    if (past?.length === 0) this.past = null;
+  }
+
+  /** The clock `change` was made on, as `MotionOwner.clock` gives it; one not marked was made on `home`. */
+  clockFor(change: Change): object | undefined {
+    return madeOnClock.get(change) ?? this.home;
+  }
+
+  /** Whether `change` is known to be made on another clock than `clock`, whose frames do not place it. */
+  madeApart(change: Change, clock: object | undefined): boolean {
+    const on = this.clockFor(change);
+    return on !== undefined && clock !== undefined && on !== clock;
+  }
+
+  /** The mix whose clock `change` was made on, of those that play the patch or can be read back to it. */
+  madeOn(change: Change): MotionOwner | null {
+    const latest = this.owner;
+    if (this.alone) return latest;
+    const on = this.clockFor(change);
+    if (latest?.clock() === on) return latest;
+    for (const list of [this.others, this.past])
+      for (const { owner } of list ?? []) if (owner.clock() === on) return owner;
+    return null;
+  }
+
+  /**
+   * Whether every voice that may ask for subject `s` is past voice time `at`, where `change` took over
+   * from the stretch before. Where the clocks stand at it, only one on the change's own clock is.
+   */
+  passed(s: number, at: number, change: Change | undefined): boolean {
+    const subject = this.numbers.subject(s);
+    const timed = change?.made !== undefined && !Number.isNaN(change.made);
+    const by = ({ owner, id }: Player) => {
+      const least = owner.least(id, subject);
+      return (
+        at < least ||
+        (at === least &&
+          (change === undefined || !timed || owner.clock() === this.clockFor(change)))
+      );
+    };
+    const latest = this.owner;
+    if (latest !== null && !by({ owner: latest, id: this.ownerId })) return false;
+    // The latest first, whose clocks are the furthest behind where a patch is cued over and over.
+    for (const list of [this.others, this.past])
+      for (let i = (list?.length ?? 0) - 1; i >= 0; i--) if (!by(list?.[i] as Player)) return false;
+    return true;
+  }
+
+  /** Whether no read can still ask for how a stretch was before `change` rebuilt it. */
+  outdated(change: Change): boolean {
+    const { made } = change;
+    if (made === undefined || Number.isNaN(made)) return true;
+    const owner = this.alone ? (this.owner ?? this.pagedBy) : this.madeOn(change);
+    // Made on a clock that cannot answer for the others, it goes with its stretch.
+    const from = owner?.versionsFrom() ?? (this.alone ? Number.POSITIVE_INFINITY : Number.NaN);
+    if (from === Number.POSITIVE_INFINITY && !this.alone) return !this.recalled();
+    return made < from;
+  }
+
+  /** Whether a mix that plays the patch, or played it, keeps history. */
+  private recalled(): boolean {
+    if (this.past !== null || (this.owner?.versionsFrom() ?? Infinity) < Infinity) return true;
+    return this.others?.some((p) => p.owner.versionsFrom() < Infinity) === true;
+  }
+
   /** How many voices play the patch, on every mix. */
   private voices(): number {
-    let n = 0;
-    for (const player of this.players ?? []) n += player.playing(this);
+    let n = this.owner !== null && this.owner.playing(this) > 0 ? 1 : 0;
+    for (const { owner } of this.others ?? []) if (owner.playing(this) > 0) n++;
     return n;
   }
 
   /** Whether a voice cued with `replaces` plays the patch on `subject`, on any mix but `owner`'s. */
   replacedElsewhere(subject: I, owner: MotionOwner | null): boolean {
-    return this.players?.some((p) => p !== owner && p.replaced(this, subject)) === true;
+    const latest = this.owner;
+    if (latest !== null && latest !== owner && latest.replaced(this, subject)) return true;
+    return this.others?.some((p) => p.owner !== owner && p.owner.replaced(this, subject)) === true;
   }
 
   /** Applies the channel configuration once its cue has passed validation. */
@@ -334,8 +434,62 @@ export class Motions<I> {
     return this.shortenTargets() ? unwrapped(x, to, turns) : to;
   }
 
+  /**
+   * The subject's voice time at the latest frame, by the latest cued voice playing the patch that has
+   * met it, on any mix; NaN where none has.
+   */
   frame(subject: I): number {
-    return this.owner === null ? Number.NaN : this.owner.frame(this.ownerId, subject);
+    if (this.owner === null) return Number.NaN;
+    const at = this.owner.frame(this.ownerId, subject);
+    const others = this.others;
+    if (others === null || !Number.isNaN(at)) return at;
+    for (let i = others.length - 1; i >= 0; i--) {
+      const { owner, id } = others[i] as Player;
+      const t = owner.frame(id, subject);
+      if (!Number.isNaN(t)) return t;
+    }
+    return Number.NaN;
+  }
+
+  /**
+   * The voice whose clock `subject` is on: the one `frame` answers from, else the latest cued that
+   * plays the patch on it, if yet to meet it. Undefined where none does.
+   */
+  playerOf(subject: I): Player | undefined {
+    if (this.owner === null) return undefined;
+    const latest: Player = { owner: this.owner, id: this.ownerId };
+    const others = this.others;
+    if (others !== null && Number.isNaN(latest.owner.frame(latest.id, subject)))
+      for (let i = others.length - 1; i >= 0; i--) {
+        const p = others[i] as Player;
+        if (!Number.isNaN(p.owner.frame(p.id, subject))) return p;
+      }
+    if (latest.owner.reaches(latest.id, subject)) return latest;
+    if (others !== null)
+      for (let i = others.length - 1; i >= 0; i--) {
+        const p = others[i] as Player;
+        if (p.owner.reaches(p.id, subject)) return p;
+      }
+    return undefined;
+  }
+
+  /**
+   * The voice a change to `subject` is made on: the latest where the subject faded out of it, which the
+   * change brings back, else the one the subject is on. Where none plays it, one it faded out of, else
+   * the latest, whose mix notes the change. Undefined where no voice plays the patch.
+   */
+  changedOn(subject: I): Player | undefined {
+    if (this.owner === null) return undefined;
+    const latest: Player = { owner: this.owner, id: this.ownerId };
+    const others = this.others;
+    if (others === null || latest.owner.parted(latest.id, subject)) return latest;
+    const on = this.playerOf(subject);
+    if (on !== undefined) return on;
+    for (let i = others.length - 1; i >= 0; i--) {
+      const p = others[i] as Player;
+      if (p.owner.parted(p.id, subject)) return p;
+    }
+    return latest;
   }
 
   constructor(readonly shape: Shape<I>) {}
@@ -599,19 +753,68 @@ export class Motions<I> {
     this.firstForgotten = listener === null ? null : (forgotten ?? null);
   }
 
-  /** Notes a mix that cues the patch, which a change to it changes too. */
-  playOn(owner: MotionOwner): void {
-    const players = this.players;
-    if (players === null) this.players = [owner];
-    else if (!players.includes(owner)) players.push(owner);
+  /** Notes a voice cued with the patch, the latest there is. */
+  playOn(owner: MotionOwner, id: number): void {
+    if (this.owner !== null) {
+      this.others ??= [];
+      if (this.others.length >= this.crowded) {
+        this.others = this.others.filter((p) => p.owner.playing(this) > 0);
+        this.crowded = Math.max(8, 2 * this.others.length);
+      }
+      if (this.owner.playing(this) > 0) this.others.push({ owner: this.owner, id: this.ownerId });
+      if (this.others.length === 0) this.others = null;
+    }
+    this.home ??= owner.clock();
+    this.owner = owner;
+    this.pagedBy = owner;
+    this.ownerId = id;
+  }
+
+  /** Notes a voice a seek has playing, in its place among its mix's where it had left. */
+  playAgain(owner: MotionOwner, id: number): void {
+    this.passOut(owner, id);
+    if (this.owner === null || (this.owner === owner && this.ownerId < id)) {
+      this.playOn(owner, id);
+      return;
+    }
+    if (this.owner === owner && this.ownerId === id) return;
+    const others = this.others ?? [];
+    if (others.some((p) => p.owner === owner && p.id === id)) return;
+    const after = others.findIndex((p) => p.owner === owner && p.id > id);
+    if (after >= 0) others.splice(after, 0, { owner, id });
+    else if (this.owner === owner) others.push({ owner, id });
+    else {
+      this.playOn(owner, id);
+      return;
+    }
+    this.others = others;
+  }
+
+  /** Notes a voice that no longer plays the patch, leaving its clock to the latest cued of the rest. */
+  playOff(owner: MotionOwner, id: number): void {
+    const others = this.others;
+    if (this.owner !== owner || this.ownerId !== id) {
+      const at = others?.findIndex((p) => p.owner === owner && p.id === id) ?? -1;
+      if (at >= 0) others?.splice(at, 1);
+    } else {
+      let next = others?.pop();
+      while (next !== undefined && next.owner.playing(this) === 0) next = others?.pop();
+      this.owner = next?.owner ?? null;
+      if (next !== undefined) {
+        this.pagedBy = next.owner;
+        this.ownerId = next.id;
+      }
+    }
+    if (others?.length === 0) this.others = null;
   }
 
   /** Throws where a mix playing the patch is being read: a host's set, retarget or push changes it. */
   writable(what: string): void {
-    const players = this.players;
-    if (players === null) return;
-    for (let i = players.length - 1; i >= 0; i--)
-      if (!(players[i] as MotionOwner).writable(this, what)) players.splice(i, 1);
+    const latest = this.owner;
+    latest?.writable(this, what);
+    const others = this.others;
+    if (others === null) return;
+    for (const { owner } of others) if (owner !== latest) owner.writable(this, what);
   }
 
   /** The easing a tween's stretches follow; undefined for every other shape. */
@@ -724,11 +927,8 @@ export class Motions<I> {
     if ((this.runs[i] as number) & PENDING) this.commit(s, t);
     if ((this.runs[i] as number) & OLDER) this.prune(s);
     const versions = this.prior?.[s];
-    if (versions !== undefined) {
-      const reach = (this.owner ?? this.pagedBy)?.versionsFrom() ?? Number.POSITIVE_INFINITY;
-      if (reach > Number.NEGATIVE_INFINITY)
-        (this.prior as NonNullable<typeof this.prior>)[s] = pruneVersions(versions, reach);
-    }
+    if (versions !== undefined)
+      (this.prior as NonNullable<typeof this.prior>)[s] = pruneVersions(this, versions);
   }
 
   /**
@@ -778,8 +978,8 @@ export class Motions<I> {
       const next = list.length > 1 ? (list[1] as Segment) : undefined;
       if (
         next === undefined
-          ? outlived(this, runs[b + RunField.AT] as number, this.causes?.[s])
-          : outlived(this, next.at, next.change)
+          ? outlived(this, s, runs[b + RunField.AT] as number, this.causes?.[s])
+          : outlived(this, s, next.at, next.change)
       )
         return false;
       const owner = this.owner ?? this.pagedBy;
@@ -790,11 +990,13 @@ export class Motions<I> {
         list.some((seg, i) => {
           const after = list[i + 1];
           return pausedStretch(
+            this,
             seg,
             after?.at ?? (runs[b + RunField.AT] as number),
             after === undefined ? this.causes?.[s] : after.change,
             now,
             first,
+            owner?.clock(),
           );
         })
       )
@@ -810,7 +1012,8 @@ export class Motions<I> {
    */
   settles(s: number): boolean {
     const flags = this.runs[this.base(s) + RunField.FLAGS] as number;
-    if ((flags & OLDER) !== 0 && reading.horizon !== Number.POSITIVE_INFINITY) return false;
+    if ((flags & OLDER) !== 0 && (!this.alone || reading.horizon !== Number.POSITIVE_INFINITY))
+      return false;
     if ((flags & PENDING) === 0) return true;
     if (this.shape.calls) return false;
     const list = (this.pending as Change[][])[s] as Change[];
@@ -819,11 +1022,15 @@ export class Motions<I> {
 
   /**
    * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
-   * A subject playing its latest stretch with nothing waiting is read from its run.
+   * A subject playing its latest stretch with nothing waiting is read from its run. Every mix playing
+   * the patch counts as being read meanwhile, so an easing it asks may not change one. `back` is
+   * whether the clock it is read for runs back, which picks a side of an easing's corner: by default
+   * the way the voice the subject is on runs.
    */
   read(
     subject: I,
     at?: number,
+    back = this.runsBack(subject),
   ): { value: number | number[]; velocity: number | number[] } | undefined {
     const s = this.known(subject);
     if (s === undefined) return undefined;
@@ -834,6 +1041,11 @@ export class Motions<I> {
     const at0 = this.runs[b + RunField.AT] as number;
     const { x, v } = readScratch.take(this.n);
     const sloped = slope.enter(true);
+    // A read made inside another's easing takes its own side, not that read's.
+    const side = backward.enter(back);
+    const mixed = this.owner;
+    const held = mixed?.beginRead(this) === true;
+    const also = this.beginOthers();
     try {
       if (
         (flags & PENDING) === 0 &&
@@ -850,8 +1062,28 @@ export class Motions<I> {
       return { value: this.value(s, x), velocity: this.value(s, v) };
     } finally {
       slope.now = sloped;
+      backward.now = side;
       readScratch.give();
+      if (held) mixed.endRead();
+      if (also !== null) for (const owner of also) owner.endRead();
     }
+  }
+
+  /** Whether the voice `subject` is on runs back, which only an easing's slope depends on. */
+  private runsBack(subject: I): boolean {
+    if (this.shape.ease === undefined || this.owner === null) return false;
+    if (this.others === null) return this.owner.back(this.ownerId, subject);
+    const on = this.playerOf(subject);
+    return on?.owner.back(on.id, subject) === true;
+  }
+
+  /** Begins a read of each mix playing the patch besides the latest voice's; null where there is none. */
+  private beginOthers(): MotionOwner[] | null {
+    if (this.others === null) return null;
+    const begun: MotionOwner[] = [];
+    for (const { owner } of this.others)
+      if (owner !== this.owner && owner.beginRead(this)) begun.push(owner);
+    return begun;
   }
 
   check(a: readonly number[] | undefined, n: number): void {
@@ -1175,9 +1407,7 @@ const methods = {
   runThen,
   restretch,
   made,
-  outlived,
   prune,
-  pruneVersions,
   change,
   queue,
   peekStretch,

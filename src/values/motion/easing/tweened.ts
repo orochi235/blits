@@ -11,16 +11,16 @@ export const backward = new Ambient(false);
 /** The last tween sample's progress and curve, and the share of the way it had left to go. */
 const memo = { u: Number.NaN, ease: undefined as Curve | undefined, left: 0 };
 
-/** How far through a stretch released at `at` and lasting `ms` voice time `t` is, from 0. */
+/** How far through a stretch released at `at` and lasting `ms` voice time `t` is, from 0; below 0 before it. */
 export function progress(t: number, at: number, ms: number): number {
-  return Math.max(0, t - at) / ms;
+  return t < at ? -1 : (t - at) / ms;
 }
 
-/** The share of a tween's way left to go at `u`, 0 once it has arrived. */
+/** The share of a tween's way left to go at `u`: 0 once it has arrived, all of it before it starts. */
 export function left(ease: Curve, u: number): number {
   // Subjects released together share `u`, so a frame reads a bezier once, not once each.
   if (u !== memo.u || ease !== memo.ease) {
-    const sample = u >= 1 ? 0 : 1 - ease(u);
+    const sample = u >= 1 ? 0 : u < 0 ? 1 : 1 - ease(u);
     memo.u = u;
     memo.ease = ease;
     memo.left = sample;
@@ -49,7 +49,7 @@ export function eased(
   const share = left(ease, u);
   // Running back from its very end, it is on its way already.
   const moves = slope.now && (u < 1 || (u === 1 && backward.now));
-  const rate = moves ? slopeAt(ease, u, backward.now) * (1000 / ms) : 0;
+  const rate = moves ? slopeAt(ease, Math.max(0, u), backward.now) * (1000 / ms) : 0;
   for (let i = 0; i < n; i++) {
     const a = x0[x + i] as number;
     const goal = to[g + i] as number;

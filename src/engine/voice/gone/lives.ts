@@ -7,6 +7,7 @@ import {
   type Run,
   RunFlag,
   type Segment,
+  sameClock,
 } from '../../../values/motion/laws/stretch.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
 import type { Frames } from '../../history/frames.js';
@@ -262,7 +263,7 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
     if (this.pending === null) this.pending = [undefined];
     this.pending[s] = run.pending.map((change) => {
       const { taped, asked } = change;
-      const own = { ...change };
+      const own = sameClock(change, { ...change });
       if (asked !== undefined && Object.isFrozen(asked)) own.asked = { ...asked };
       if (taped !== undefined && Object.isFrozen(taped)) own.taped = { ...taped, asked: own.asked };
       return own;
@@ -373,34 +374,47 @@ export function made<I>(this: Motions<I>, c: Change | undefined): { at: number; 
  * Whether no read reaches the stretch before one starting at `at`, released by `change`: that one
  * is in force by `reading.horizon`, and was made before the earliest frame a read asks for. A
  * voice whose clock stood still has many frames at one voice time, the earlier ones read before it.
+ * Where other voices play subject `s`, or left and can be read back, each has to be past it too.
  */
-export function outlived<I>(motions: Motions<I>, at: number, change: Change | undefined): boolean {
+export function outlived<I>(
+  motions: Motions<I>,
+  s: number,
+  at: number,
+  change: Change | undefined,
+): boolean {
   if (!(at <= reading.horizon)) return false;
   const made = change?.made;
   // One made at the earliest frame a read asks for came after that frame's read.
-  return (
-    made === undefined ||
-    Number.isNaN(made) ||
-    made < (motions.owner?.since() ?? Number.POSITIVE_INFINITY)
-  );
+  if (
+    change !== undefined &&
+    made !== undefined &&
+    !Number.isNaN(made) &&
+    !(made < (motions.madeOn(change)?.since() ?? Number.POSITIVE_INFINITY))
+  )
+    return false;
+  return motions.alone || motions.passed(s, at, change);
 }
 
 /**
  * Stretches started and superseded during a pause no longer show once the superseding frame is
- * outside memory. Keep the stretch that came into the pause for reads at earlier mix times.
+ * outside memory. Keep the stretch that came into the pause for reads at earlier mix times. `on` is the
+ * clock `now` and `first` are on, which another mix's changes are not.
  */
-export function pausedStretch(
+export function pausedStretch<I>(
+  motions: Motions<I>,
   was: Segment,
   nextAt: number,
   next: Change | undefined,
   now: number,
   first: number,
+  on: object | undefined,
 ): boolean {
   return (
     was.at === nextAt &&
     was.change?.made === now &&
     next?.made === now &&
-    (next.seq ?? Number.POSITIVE_INFINITY) < first
+    (next.seq ?? Number.POSITIVE_INFINITY) < first &&
+    (motions.alone || (motions.clockFor(was.change) === on && motions.clockFor(next) === on))
   );
 }
 
@@ -424,11 +438,10 @@ function byFrame<I>(
 }
 
 /** Removes versions made obsolete by changes older than the last readable frame. */
-export function pruneVersions(prior: Segment['prior'], reach: number): Segment['prior'] {
+export function pruneVersions<I>(motions: Motions<I>, prior: Segment['prior']): Segment['prior'] {
   let previous: Segment['prior'];
   for (let link = prior; link !== undefined; link = link.segment.prior) {
-    const made = link.by.made;
-    if (made === undefined || Number.isNaN(made) || made < reach) {
+    if (motions.outdated(link.by)) {
       if (previous === undefined) return undefined;
       delete previous.segment.prior;
       break;
@@ -446,8 +459,8 @@ export function prune<I>(this: Motions<I>, s: number): void {
   while (
     n < list.length &&
     (n + 1 < list.length
-      ? outlived(this, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change)
-      : outlived(this, this.runs[this.base(s) + RunField.AT] as number, this.causes?.[s]))
+      ? outlived(this, s, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change)
+      : outlived(this, s, this.runs[this.base(s) + RunField.AT] as number, this.causes?.[s]))
   )
     n++;
   const owner = this.owner ?? this.pagedBy;
@@ -460,22 +473,22 @@ export function prune<I>(this: Motions<I>, s: number): void {
       const nextAt = next?.at ?? (this.runs[this.base(s) + RunField.AT] as number);
       if (
         pausedStretch(
+          this,
           list[i] as Segment,
           nextAt,
           next === undefined ? this.causes?.[s] : next.change,
           now,
           first,
+          owner?.clock(),
         )
       )
         paused.push(i);
     }
-  const versionsFrom = owner?.versionsFrom() ?? Number.POSITIVE_INFINITY;
-  if (versionsFrom > Number.NEGATIVE_INFINITY)
-    for (let i = n; i < list.length; i++) {
-      const stretch = list[i] as Segment;
-      const kept = pruneVersions(stretch.prior, versionsFrom);
-      if (kept === undefined) delete stretch.prior;
-    }
+  for (let i = n; i < list.length; i++) {
+    const stretch = list[i] as Segment;
+    if (stretch.prior !== undefined && pruneVersions(this, stretch.prior) === undefined)
+      delete stretch.prior;
+  }
   if (n === 0 && paused.length === 0) return;
   const removed = new Set(paused);
   for (const i of paused) {
@@ -483,7 +496,7 @@ export function prune<I>(this: Motions<I>, s: number): void {
     const following = list[i + 1];
     const change = following === undefined ? this.causes?.[s] : following.change;
     if (change === undefined || change.pausedBase) continue;
-    const base = { ...change, pausedBase: true as const };
+    const base = sameClock(change, { ...change, pausedBase: true as const });
     if (following !== undefined) list[i + 1] = { ...following, change: base };
     else if (this.causes !== null) this.causes[s] = base;
   }

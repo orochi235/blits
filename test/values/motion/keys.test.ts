@@ -363,6 +363,30 @@ describe('a retarget from the current pose under an easing with no starting slop
   });
 });
 
+it('retargets a subject at rest toward its target from the first frame, under an easing that starts at rest', () => {
+  type P = { x: number };
+  const s = { id: 1 };
+  const m = mix<typeof s, P>(kit<P>({ x: sum() }), {});
+  m.cue({ patch: patch<typeof s, P>(0, () => ({ x: 0 }), { writes: ['x'] }), role: 'r' });
+  m.sync(0);
+  m.probe(s);
+  m.sync(16);
+  m.probe(s);
+  m.cue({
+    patch: keys<typeof s, P>(1000, [{ at: 1, delta: { x: 1000 } }], { ease: (u) => u ** 1.1 }),
+    from: 'current',
+    role: 'r',
+    loop: false,
+  });
+  let last = 0;
+  for (const dt of [0.01, 0.1, 1, 10, 100]) {
+    m.sync(16 + dt);
+    const { x } = m.probe(s);
+    expect(x).toBeGreaterThan(last);
+    last = x;
+  }
+});
+
 describe.each([true, false])('a retarget under an easing that dives, lanes %s', (lanes) => {
   type P = { x: number };
   const s = { id: 1 };

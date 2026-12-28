@@ -3,13 +3,14 @@ import type { Change, MotionOwner } from '../../../values/motion/laws/stretch.js
 import type { Motions } from '../../../values/motion/motions.js';
 import { releasing } from '../../history/history.js';
 import { pageOut } from '../../history/paging.js';
-import { beforeRead } from '../../history/seek/cut.js';
+import { beforeRead, clockOf } from '../../history/seek/cut.js';
 import { forkEnded } from '../../history/tape/stagger-branches.js';
 import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { refuseInRead } from '../../mix/refuse.js';
 import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
+import { nowFor } from '../../time/now.js';
 import { dozing } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
@@ -88,10 +89,44 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const v = m === undefined ? undefined : cuedById(m, id);
       return m === undefined || v === undefined ? Number.NaN : frameOf(m, v, subject as I);
     },
+    back(id, subject) {
+      const m = mix.deref();
+      const v = m === undefined ? undefined : cuedById(m, id);
+      if (m === undefined || v === undefined || v.state === 'done') return false;
+      return v.directionAt(nowFor(m, v)) < 0 && m.aims(v, subject as I);
+    },
+    reaches(id, subject) {
+      const m = mix.deref();
+      const v = m === undefined ? undefined : cuedById(m, id);
+      return m !== undefined && v !== undefined && v.state !== 'done' && m.aims(v, subject as I);
+    },
+    parted(id, subject) {
+      const m = mix.deref();
+      return m !== undefined && cuedById(m, id)?.parted?.has(subject as I) === true;
+    },
     firstTime(id, subject) {
       const m = mix.deref();
       const v = m === undefined ? undefined : cuedById(m, id);
       return m === undefined || v === undefined ? undefined : firstTime(m, v, subject as I);
+    },
+    clock() {
+      const m = mix.deref();
+      return m === undefined ? undefined : clockOf(m.transport);
+    },
+    least(id, subject) {
+      const m = mix.deref();
+      if (m === undefined) return Number.POSITIVE_INFINITY;
+      let v = cuedById(m, id);
+      // Asked of the last to leave first, so from the end.
+      for (let i = m.gone.length - 1; v === undefined && i >= 0; i--)
+        if (m.gone[i]?.id === id) v = m.gone[i];
+      const held = v?.subjects.get(subject as I);
+      if (v === undefined || held?.reaches === false || v.named?.has(subject as I) === false)
+        return Number.POSITIVE_INFINITY;
+      // The most a subject not met may be delayed is the most its stagger has given any.
+      const delay = held?.delay ?? v.latest;
+      if (m.opts.history !== undefined) return m.horizonFor(v, delay, m.sampled);
+      return v.state === 'done' ? Number.POSITIVE_INFINITY : v.elapsedAt(m.sampled) - delay;
     },
     now() {
       return mix.deref()?.now ?? Number.NaN;
@@ -151,9 +186,16 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     },
     writable(motion, what) {
       const m = mix.deref();
+      if (m?.playing.has(motion as Motions<I>)) refuseInRead(m, what);
+    },
+    beginRead(motion) {
+      const m = mix.deref();
       if (m === undefined || !m.playing.has(motion as Motions<I>)) return false;
-      refuseInRead(m, what);
+      m.readDepth++;
       return true;
+    },
+    endRead() {
+      mix.deref()?.endRead();
     },
     playing(motion) {
       return mix.deref()?.playing.get(motion as Motions<I>) ?? 0;

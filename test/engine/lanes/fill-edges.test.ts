@@ -182,7 +182,8 @@ it('refreshes both named voices sharing a tween after retargeting the first', ()
   read(10);
   expect(read(20)).toEqual([16, 16, 16]);
   glide.set(parts[0] as Part, 90);
-  expect(read(30)).toEqual([90, 19, 19]);
+  // Set at 20 on its own voice's clock, though a later voice plays the patch elsewhere.
+  expect(read(30)).toEqual([85, 19, 19]);
 });
 
 it.each([false, true])('keeps crowd motion signal dt at the probe interval, lanes %s', (lanes) => {

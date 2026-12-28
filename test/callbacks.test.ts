@@ -766,6 +766,51 @@ describe('a callback inside a read', () => {
     });
 });
 
+describe('an easing asked by a motion patch’s own read', () => {
+  it.each(['cue', 'seek', 'rate', 'to'])('may not change a mix that plays it: %s', (call) => {
+    for (const mixes of [1, 2]) {
+      const [s] = parts(1) as [Part];
+      let act: (() => void) | undefined;
+      const p = tween<Part, Pose>('a', {
+        from: 0,
+        to: 100,
+        ms: 100,
+        ease: (u) => {
+          const now = act;
+          act = undefined;
+          now?.();
+          return u;
+        },
+      });
+      const all = Array.from({ length: mixes }, () => mix<Part, Pose>(K(), past));
+      for (const m of all) {
+        m.sync(0);
+        m.cue({ patch: p });
+        m.sync(10);
+        m.probe(s);
+      }
+      for (const m of all) {
+        const change = {
+          cue: () => void m.cue({ patch: line(100) }),
+          seek: () => void m.seek(0),
+          rate: () => {
+            m.rate = 2;
+          },
+          to: () => p.to(s, 5),
+        }[call] as () => void;
+        act = change;
+        expect(() => p.read(s, 33)).toThrow('inside a patch, easing or signal');
+        // Reading one is as free as in any other read.
+        act = () => void m.probe(s);
+        expect(p.read(s, 44)).toBeDefined();
+        change();
+        m.sync(20);
+        m.probe(s);
+      }
+    }
+  });
+});
+
 describe('a callback that reads the mix', () => {
   /** What `frames` reads with the read made and without, on both paths. */
   function same(run: (lanes: boolean, reads: boolean) => unknown): void {

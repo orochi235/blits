@@ -12,7 +12,7 @@ import {
   stretchThen,
   wakeOrder,
 } from './chain.js';
-import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
+import { type Change, madeOnClock, numbers, RunFlag, type Segment, sameClock } from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
 const OLDER = RunFlag.OLDER;
@@ -56,19 +56,25 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   this.check(c.x, this.n);
   this.check(c.v, this.n);
   // Brought back only once the change is known good: a refused one leaves it faded out.
-  const back = this.owner === null ? Number.NaN : this.owner.revive(this.ownerId, subject);
-  c.made = this.owner === null ? Number.NaN : this.owner.now();
-  c.seq = this.owner === null ? Number.NaN : this.owner.seq();
-  c.early = this.owner?.early() === true;
+  // One voice gives it its time, its stamps and its place on a tape.
+  const player = this.changedOn(subject);
+  const owner = player?.owner ?? null;
+  const id = player?.id ?? -1;
+  const back = owner === null ? Number.NaN : owner.revive(id, subject);
+  c.made = owner === null ? Number.NaN : owner.now();
+  c.seq = owner === null ? Number.NaN : owner.seq();
+  const on = owner?.clock();
+  if (on !== undefined && on !== this.home) madeOnClock.set(c, on);
+  c.early = owner?.early() === true;
   c.ord = ordOf(this, c.seq);
   if (this.shape.calls) c.asked ??= {};
   const timeless = c.at === undefined;
   if (c.at === undefined) {
-    const at = this.frame(subject);
+    const at = owner === null ? Number.NaN : owner.frame(id, subject);
     if (!Number.isNaN(at)) c.at = at;
     else if (!Number.isNaN(back)) c.at = back;
     else if (c.firstAt === undefined) {
-      const first = this.owner?.firstTime(this.ownerId, subject);
+      const first = owner?.firstTime(id, subject);
       if (first !== undefined && !Number.isNaN(first.at)) {
         c.firstAt = first.at;
         c.firstUnclamped = first.unclamped;
@@ -95,11 +101,11 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   };
   if (c.asked !== undefined) made.asked = c.asked;
   if (c.at === undefined) c.taped ??= made;
-  if (timeless && this.owner?.doze(this.ownerId, this, subject, c)) {
+  if (timeless && owner?.doze(id, this, subject, c)) {
     c.taped = made;
     c.dozing = true;
   }
-  this.owner?.changed(this.ownerId, this, subject, made);
+  owner?.changed(id, this, subject, made);
 }
 
 /** Files a change with a time after every one due by then, ahead of those still waiting for one. */
@@ -176,11 +182,15 @@ export function dueTo<I>(this: Motions<I>, s: number): readonly Change[] | undef
 }
 
 /**
- * Takes back every change made after frame `seq`: each subject plays from its earliest stretch
+ * Takes back every change made after frame `seq` of `clock`: each subject plays from its earliest stretch
  * kept, with the changes made by then queued to be applied again. One made by then in a sleep that
  * ended later waits as it did, and is answered, for its mix to wake again.
  */
-export function rewind<I>(this: Motions<I>, seq: number): { subject: I; change: Change }[] {
+export function rewind<I>(
+  this: Motions<I>,
+  seq: number,
+  clock?: object,
+): { subject: I; change: Change }[] {
   const asleep: { subject: I; change: Change }[] = [];
   // The store forgets what came after the frame, and what is paged next is from a new future.
   this.paged = null;
@@ -188,7 +198,7 @@ export function rewind<I>(this: Motions<I>, seq: number): { subject: I; change: 
   for (let s = 0; s < this.numbers.size; s++) {
     const subject = this.numbers.subject(s);
     if (subject === absent) continue;
-    for (const change of this.cut(s, seq)) asleep.push({ subject, change });
+    for (const change of this.cut(s, seq, clock)) asleep.push({ subject, change });
   }
   return asleep;
 }
@@ -219,13 +229,18 @@ export function retime<I>(this: Motions<I>, subject: I, c: Change, at: number): 
 }
 
 /** Takes back subject `s`'s changes made or woken after frame `seq`; answers those left asleep. */
-export function cut<I>(this: Motions<I>, s: number, seq: number): readonly Change[] {
+export function cut<I>(
+  this: Motions<I>,
+  s: number,
+  seq: number,
+  clock?: object,
+): readonly Change[] {
   const older = this.older?.[s];
   const pending = this.pending?.[s];
   const current = this.latest(s);
   const currentChain = older === undefined ? [current] : [...older, current];
-  const at = { seq, strict: false };
-  const by = (c: Change | undefined): boolean => c === undefined || madeBy(c, at);
+  const at = { seq, strict: false, clock };
+  const by = (c: Change | undefined): boolean => c === undefined || madeBy(this, c, at);
   const stretches = currentChain.map((seg) => stretchThen(seg, by));
   const kept = stretches.filter((seg) => by(seg.change));
   const previous = pending?.filter(by);
@@ -235,7 +250,7 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): readonly Chang
     const slept = c?.slept;
     if (c === undefined || slept === undefined || by(c) || (c.seq as number) > seq) return;
     const { wokeSeq, ...was } = c;
-    asleep.push({ ...was, at: slept.at, dozing: true });
+    asleep.push(sameClock(c, { ...was, at: slept.at, dozing: true }));
   };
   for (const seg of currentChain) sleeps(seg.change);
   for (const c of pending ?? []) sleeps(c);
@@ -406,6 +421,7 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     after &&
     list === undefined &&
     !this.shape.calls &&
+    this.alone &&
     reading.horizon === Number.POSITIVE_INFINITY
   ) {
     this.write(s, seg);
@@ -424,7 +440,7 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     this.numbers.subject(s),
     chain,
     seg,
-    reading.horizon !== Number.POSITIVE_INFINITY,
+    !this.alone || reading.horizon !== Number.POSITIVE_INFINITY,
   );
   const last = chain.pop() as Segment;
   if (chain.length > 0) {

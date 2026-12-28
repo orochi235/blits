@@ -165,7 +165,8 @@ const easedLaw = (n: number) => {
     body: [
       'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
       'var eased = 1.0;',
-      `if (u < 1.0) { eased = blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
+      // Before its release it stands at its start, whatever the easing gives at 0.
+      `if (t < persub[r]) { eased = 0.0; } else if (u < 1.0) { eased = blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
       `for (var a = 0u; a < ${n}u; a++) {`,
       `  let goal = ${to}; let origin = ${x0};`,
       '  if (eased == 0.0) { x[a] = origin; }',

@@ -193,6 +193,14 @@ DevTools extension's are in their READMEs.
   Its voices share one set of stretches, so a cue on a channel of other turns, space or known kind is refused
   from the first cue, on any mix, not from the first read, and the last cue does not win. A channel with no rest is a line of a kind
   it does not say. Once its voices have left and it holds no run, the patch may move to another channel.
+- **A subject in a motion patch several voices play is on the clock of the latest cued that has met it, on any mix** (2026-12-28, scour
+  `core.motion.motions` D25, D26, D36). `read` with no time, an untimed change, its stamps and its place on a tape all go by that voice,
+  so one change belongs to one mix. Where none has met it, the latest cued that reaches it stands in. A subject faded out of the latest
+  cued voice is brought back there, as `to` promises, over one an earlier voice still plays.
+- **A motion patch keeps a stretch until every voice that may read it is past it** (2026-12-28, scour `core.motion.motions` D37): those
+  playing it on any mix, and those a mix's history still holds. Each mix's frames and times count only for changes made on its own
+  clock; a change from another is placed by voice time alone, in a projection and a seek back too. A patch two mixes play keeps
+  what the slower of them has yet to reach, however long the other runs ahead.
 - **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
   `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
   earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused
@@ -647,6 +655,8 @@ DevTools extension's are in their READMEs.
   not carried through the frames, and a read back over one still says `'stepped'`.
 - **`remapStretches` gives a hold to the stretch before it** (2026-12-27, the agent's call), so a curve that never turns back has one
   stretch, and gives a jump against its way a stretch of no length, so every source time between is passed by one of them.
+  A hold right after such a jump goes to the stretch after it (2026-12-28, scour `core.motion.easing.easing` D65): the source took
+  no time to cross the marks the jump passed. So two stretches in a row can run the same way.
 - **blits-tone checks a known curve at least every `grid` ms** (2026-12-27, scour `tone~b1` D46). A `Bend` can run a host's own easing,
   and a few checks a piece flattened a bump that fell between them. `grid` is already the spacing promised where a shape is not known,
   so no second number is needed. The cost is reads of the bend, not of the mix.

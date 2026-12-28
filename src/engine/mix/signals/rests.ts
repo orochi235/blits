@@ -11,7 +11,7 @@ import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
 import { localAt } from '../../time/origin.js';
 import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
-import { unmet } from '../../voice/stagger/strays.js';
+import { frameOf, unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave, saveRead } from '../aside.js';
 import type { Mixer } from '../mixer.js';
@@ -224,7 +224,7 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
       if (isUnread(h)) {
         // A subject the motion numbered plays its run, which `motionLanded` asks after.
         if (motion.known(subject) !== undefined) continue;
-        if (freshLanded(motion, subject, motion.frame(subject))) continue;
+        if (freshLanded(motion, subject, frameOf(mix, voice, subject))) continue;
         waiting = true;
         break;
       }
@@ -234,7 +234,11 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
     if (met.size === 0) voice.met = null;
     if (waiting) return false;
   }
-  return motionLanded(motion, (subject) => mix.aims(voice, subject));
+  return motionLanded(
+    motion,
+    (subject) => frameOf(mix, voice, subject),
+    (subject) => mix.aims(voice, subject),
+  );
 }
 
 /**
@@ -254,11 +258,15 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
       if (!h?.reaches || unmet(h)) continue;
       if (h.since > now) return 0;
       if (!isUnread(h) || motion.known(subject) !== undefined) continue;
-      const left = freshLandsIn(motion, subject, motion.frame(subject));
+      const left = freshLandsIn(motion, subject, frameOf(mix, voice, subject));
       if (left === 0) return 0;
       most = Math.max(most, left);
     }
-  const rest = motionLandsIn(motion, (subject) => mix.aims(voice, subject));
+  const rest = motionLandsIn(
+    motion,
+    (subject) => frameOf(mix, voice, subject),
+    (subject) => mix.aims(voice, subject),
+  );
   return rest === 0 && most === 0 ? 0 : Math.max(most, rest);
 }
 

@@ -1,6 +1,6 @@
 import { passesOf, phaseOf } from '../../../engine/time/clock.js';
 import type { Remap } from '../../../types.js';
-import { CURVES, type Curve, curve, curveData, NEAREST, slopeAt } from './easing.js';
+import { CURVES, type Curve, curve, curveData, slopeAt } from './easing.js';
 import { forwardCurve } from './monotone.js';
 
 /** A `Remap` checked and filled in: its window's ends, a pass's length, and its curve, null for straight. */
@@ -98,12 +98,14 @@ function slope(r: Remapped): number {
 
 /**
  * What an owner's children read when its own clock reads `t`: along the curve within the window,
- * and on at its average speed before it starts and after it ends.
+ * and on at its average speed before it starts and after it ends. A curve let end a rounding off 0 or
+ * 1 is held to the window, or the clock would turn back where it goes on.
  */
 export function childTime(r: Remapped, t: number): number {
   if (t <= 0) return t === 0 ? r.from : r.from + t * slope(r);
   if (t >= r.length) return r.to + (t - r.length) * slope(r);
-  return sourceOf(r, t / r.length);
+  const s = sourceOf(r, t / r.length);
+  return s < r.from ? r.from : s > r.to ? r.to : s;
 }
 
 /**
@@ -150,6 +152,19 @@ export function childSpeed(r: Remapped, t: number, back = false): number {
 }
 
 /**
+ * Whether a curve flat beside `u` leaves it by a jump at `u` itself. A packed one holds from each jump on,
+ * so it leaves by one only going back. A function is read at the next phase there is, so one that
+ * jumps just there is taken to jump at `u`: nothing between tells the two apart.
+ */
+function leavesByJump(c: Curve, u: number, back: boolean): boolean {
+  if (!back && curveData(c) !== undefined) return false;
+  // Over half a step between doubles and under one and a half, so it rounds to the next one.
+  const step = 0.6 * Number.EPSILON * u || Number.MIN_VALUE;
+  const next = back ? Math.max(0, u - step) : Math.min(1, u + step);
+  return c(u) !== c(next);
+}
+
+/**
  * Whether an owner's children's clock stands still from its own time `t` on: along a flat stretch of
  * its curve, not where a bezier only comes to rest at an end, nor at a jump it takes as it leaves `t`.
  */
@@ -157,8 +172,7 @@ export function childStands(r: Remapped, t: number, back: boolean): boolean {
   const c = r.curve;
   if (c === null || curveData(c)?.[0] === CURVES.bezier || childSpeed(r, t, back) !== 0)
     return false;
-  const u = t / r.length;
-  return c(u) === c(u + (back ? -NEAREST : NEAREST));
+  return !leavesByJump(c, t / r.length, back);
 }
 
 /**

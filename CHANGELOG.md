@@ -192,6 +192,44 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   lost the inherited methods.
 
 - `checkPatch` refuses a `clone` that copies an array into an ordinary object with an array's prototype. The copy has no `length`.
+- **A tween read before its release stands at its start.** Under an easing that jumps at 0, as `jump: 'start'` does, it read as already
+  past the jump. The GPU's copy does the same.
+
+- **A motion patch's own `read` gives the velocity on the side its clock runs on to.** At an easing's corner on a voice running back, it
+  gave the slope of the segment just left, where the handle's `read` gave the one ahead.
+
+- **An easing asked by a motion patch's own `read` may not change a mix that plays the patch.** A `cue`, `seek`, `rate` or `to` there
+  throws, as in any other read. The mix could move on halfway through the value it was asked for.
+
+- **A motion patch two voices play keeps the stretches either may still read.** One in a mix without history, or on a clock further on,
+  let go of what the other still had to play, seek back to, or project.
+
+- **A motion patch several voices play reads and retargets each subject on the clock of a voice that plays it.** It asked only the voice
+  cued last. So `read(subject)` gave undefined, and `to`, `set` and `push` landed a frame late, where that voice played other subjects
+  or had ended while another mix played on. `handle.landed` could wait on a subject its voice does not play. A patch also no longer
+  keeps a record of every mix it was ever cued on.
+
+- **An owner stands still up to a jump in its remap, not from just before it.** A stepped owner read as moving 1e-7 ms short of the
+  step, and a function curve was called past 1 there, or below 0, though its pass was not over.
+
+- **An owner's children never step back at the end of a remap whose curve ends a rounding off 0 or 1.** Over a long window the overshoot
+  could reach a child that starts just past it.
+
+- **An owner remapped by a smooth function stands still to the end of a hold.** Just before the release its children's clock read as
+  running back, so `describe` and a child waiting on it said it moved.
+
+- **A voice remapped by a Bézier reads the speed it leaves a vertical point at.** Where the curve turned back there, its velocity had
+  one sign both ways, wrong for one of them.
+
+- **A retarget under a function easing that starts at rest no longer steps back first.** For one like `u => u ** 1.1`, which settles to
+  a speed of 0 slowly, blits took it to start at a speed and bent the way against it.
+
+- **`remapStretches` finds a function easing's turns where they are.** It lost a peak it had read, ended a hold up to 4 ms early in a
+  1000 ms pass, and spread a jump back over the hold after it. A jump back in a function now has a stretch of no length, as the
+  same jump in a `linear` easing does.
+
+- **`remapStretches` keeps a jump back at no length whatever the curve does next.** One that went on the same way, or held,
+  stretched the jump over that time, so a host crossing marks met those the jump passed late.
 
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a

@@ -48,6 +48,7 @@ import { watchLeavings } from '../leave-expiry.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
+import { clockOf } from './cut.js';
 import { SeekEffects } from './effects.js';
 import { carryLeaps, leapBack } from './leaps.js';
 import { Leavings } from './leavings.js';
@@ -234,8 +235,10 @@ function park<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     if (voice.passed) owner.holding.played--;
   }
   const motion = voice.motion;
-  if (motion !== undefined && motion.owner === mix.owner && motion.ownerId === voice.id)
-    motion.owner = null;
+  if (motion !== undefined && mix.owner !== null) {
+    motion.playOff(mix.owner, voice.id);
+    motion.passOut(mix.owner, voice.id);
+  }
   parkVoice(mix.transport, voice);
 }
 
@@ -620,20 +623,21 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   rejoin(kept, gone);
   if (mix.places !== null) mix.placeRevision++;
 
-  // A motion patch is asked for its time by the latest voice playing it.
+  // Each motion patch hears of the voices that play it again.
   mix.playing.clear();
   for (const voice of kept) {
     const motion = voice.motion;
     if (motion === undefined) continue;
     unarchiveRuns(voice);
     mix.playing.set(motion, (mix.playing.get(motion) ?? 0) + 1);
-    if (mix.owner !== null) {
-      motion.owner = mix.owner;
-      motion.pagedBy = mix.owner;
-      motion.ownerId = voice.id;
-      motion.playOn(mix.owner);
-    }
+    if (mix.owner !== null) motion.playAgain(mix.owner, voice.id);
   }
+  // One a store gave back as it had left is read back at from here on.
+  if (mix.owner !== null)
+    for (const voice of gone) {
+      voice.motion?.passOut(mix.owner, voice.id);
+      voice.motion?.leftBehind(mix.owner, voice.id);
+    }
   for (const motion of mix.strayAll) if (!mix.playing.has(motion)) clearStrays(mix, motion);
   for (const motion of mix.straySubjects.keys())
     if (!mix.playing.has(motion)) clearStrays(mix, motion);
@@ -641,7 +645,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   const woken: Dozed<I>[] = [];
   for (const motion of motions) {
     if (oldLanes !== null) motion.unwatchLanes(oldLanes);
-    for (const { subject, change } of motion.rewind(seq)) {
+    for (const { subject, change } of motion.rewind(seq, clockOf(mix.transport))) {
       const { id, elapsed } = change.slept as Slept;
       woken.push({ id, motion, subject, change, elapsed });
     }
