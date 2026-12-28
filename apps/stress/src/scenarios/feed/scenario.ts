@@ -46,6 +46,9 @@ const HISTORY_MS = 10_000;
 const STEADY_EXTRA = 1;
 const SLACK = 2;
 
+/** Room for a count that varies about `mean` as arrivals at random do. */
+const room = (mean: number) => Math.ceil(mean + 3 * Math.sqrt(mean) + 4);
+
 const entrance = keys<Item, Pose>(
   300,
   [
@@ -61,7 +64,11 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   const rand: Rng = rng(seed);
   const perFrame = (size * PER_SIZE * FRAME_MS) / 1000;
   const target = Math.max(1, Math.round(TARGET * Math.min(1, size)));
-  const rows = target + Math.ceil((2 * perFrame * FADE_MS) / FRAME_MS) + 1;
+  /** The most items on the feed at once, which is also the height it is laid out at. */
+  const maxLive = room(target);
+  /** The most still fading out. They reuse rows of the list, so they need room only in the columns. */
+  const maxLeaving = room((perFrame * FADE_MS) / FRAME_MS);
+  const rows = maxLive + maxLeaving;
   const m = mix<Item, Pose>(ITEM, {
     name: 'feed',
     lanes,
@@ -83,6 +90,8 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   const alpha = new Float64Array(rows);
   const share = new Float64Array(rows);
   let nextId = 0;
+  /** Arrivals not on the feed yet, because it was full when they came. */
+  let waiting = 0;
   let events = 0;
   let frame = -1;
   let lastDrop = -1;
@@ -209,12 +218,13 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     frame = f;
     if (churn) {
       const population = all.length;
-      const arrivals = poisson(rand, perFrame);
-      for (let k = 0; k < arrivals && all.length < rows - leaving.length; k++) arrive();
+      waiting += poisson(rand, perFrame);
+      for (; waiting > 0 && all.length < maxLive; waiting--) arrive();
       if (all.length >= target) filled = true;
       if (filled) {
         const due = Math.max(0, perFrame + (population - target) * 0.05);
-        const out = Math.min(poisson(rand, due), all.length);
+        // One with no room to fade leaves on a later frame, as the population over target raises `due`.
+        const out = Math.min(poisson(rand, due), all.length, maxLeaving - leaving.length);
         for (let k = 0; k < out; k++) depart();
       }
       if (f > 0 && f % EVENT_FRAMES === 0) reshuffle();
@@ -323,6 +333,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     stats: () => ({
       voices: m.voices().length,
       items: list.length,
+      waiting,
       pending: leaving.length,
       resolved,
       departures,
@@ -335,7 +346,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     draw: (ctx, w, h) => {
       pullVisible();
       for (let i = 0; i < pulled.length; i++) share[i] = (((pulled[i] as Item).id * 37) % 97) / 97;
-      draw(ctx, w, h, pulled.length, { y, alpha, share }, ROW_PX, list.length, rows);
+      draw(ctx, w, h, pulled.length, { y, alpha, share }, ROW_PX, list.length, maxLive);
     },
     close: () => m.close(),
   };

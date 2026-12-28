@@ -196,7 +196,7 @@ test('a duplicate completion is reported at the frame it was seen, however often
 test('size ten keeps room for about 400 live items while more than 100 depart', async () => {
   const s = feed({ seed: 1, size: 10 });
   try {
-    expect(s.width).toBe(1602);
+    expect(s.width).toBe(1422);
     for (let f = 0; f < 240; f++) {
       s.step(f);
       await null;
@@ -205,6 +205,58 @@ test('size ten keeps room for about 400 live items while more than 100 depart', 
     expect(stats.departures).toBeGreaterThan(3300);
     expect(stats.pending).toBeGreaterThan(100);
     expect(stats.items).toBeGreaterThan(350);
+  } finally {
+    s.close();
+  }
+});
+
+test('a burst the feed has no room for is carried until every arrival is cued', async () => {
+  const real = sampler.poisson;
+  let sampled = 0;
+  /** Whether the next sample is a frame's first, its arrivals; one after it is its departures. */
+  let arriving = true;
+  const s = feed({ seed: 1, size: 0.05 });
+  const mix = watched()
+    .entries()
+    .find((entry) => entry.name === 'feed')?.mix;
+  if (!mix) throw new Error('expected a watched feed');
+  const cue = vi.spyOn(mix, 'cue');
+  vi.spyOn(sampler, 'poisson').mockImplementation((rand, mean) => {
+    const n = sampled === 0 ? 100 : real(rand, mean);
+    if (arriving) sampled += n;
+    arriving = false;
+    return n;
+  });
+  try {
+    s.step(0);
+    expect(s.stats().waiting).toBeGreaterThan(0);
+    for (let f = 1; f < 900; f++) {
+      arriving = true;
+      s.step(f);
+      await null;
+    }
+    expect(s.stats().waiting).toBe(0);
+    expect(sampled).toBeGreaterThan(100);
+    expect(cue).toHaveBeenCalledTimes(sampled);
+    expect(await s.check()).toEqual([]);
+  } finally {
+    s.close();
+  }
+});
+
+test.each([1, 100])('at size %i the settled list fills most of the canvas', async (size) => {
+  const s = feed({ seed: 1, size });
+  try {
+    for (let f = 0; f < 300; f++) {
+      s.step(f);
+      await null;
+    }
+    const fillRect = vi.fn<(x: number, y: number, w: number, h: number) => void>();
+    s.draw?.({ fillRect } as unknown as CanvasRenderingContext2D, 400, 400);
+    let lowest = 0;
+    for (const [, y, , h] of fillRect.mock.calls) lowest = Math.max(lowest, y + h);
+    expect(lowest).toBeGreaterThan(280);
+    expect(lowest).toBeLessThanOrEqual(400);
   } finally {
     s.close();
   }
