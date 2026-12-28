@@ -35,7 +35,7 @@ export interface SpanHints {
   priority?: Strength;
   /**
    * The soonest it may start, as a time on the span's clock or an anchor. The fit never places it
-   * sooner during play, and the children after it are laid out from where it starts. An instant spill
+   * sooner during play, and under `queue` or `stagger` the children after it are laid out from where it starts. An instant spill
    * can jump to the end immediately when the earliest time lies outside the remaining budget. One already past when it is
    * cued places it there, partway through. One whose anchor has no answer yet waits, and under `queue` or
    * `stagger` so does every child after it. Its span waits with it, past the budget too, until the

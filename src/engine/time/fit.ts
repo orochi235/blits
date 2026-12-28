@@ -156,7 +156,10 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
         ? 0
         : jump === 'floor'
           ? Math.max(0, k.floor ?? 0)
-          : Math.max(placed ? after : Number.NEGATIVE_INFINITY, k.floor ?? 0);
+          : Math.max(
+              placed && span.order !== 'together' ? after : Number.NEGATIVE_INFINITY,
+              k.floor ?? 0,
+            );
     at.push(t);
     length = Math.max(length, t + len);
     if (jump === undefined) {

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Children in a `together` span start independently of the other children’s earliest times.
+
 - A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
 
 - A projected rise clears the previous rest fade’s subject flags, so a later rest fade reads those subjects afresh.

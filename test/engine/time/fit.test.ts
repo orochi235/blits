@@ -39,6 +39,12 @@ const length = (s: SpanClaim, kids: Claim[], fit = defaultFit) =>
   layout(s, kids, fit(s, kids, plain(s, kids))).length;
 
 describe('layout', () => {
+  it('places together children by their own floors', () => {
+    const s = span(1000, { order: 'together' });
+    const kids = [kid(100, { floor: 200 }), kid(100), kid(100, { floor: -20 })];
+    expect(layout(s, kids, plain(s, kids)).at).toEqual([200, 0, -20]);
+  });
+
   it('queues, staggers and runs together', () => {
     const kids = [kid(100), kid(100), kid(100)];
     expect(layout(span(1000), kids, plain(span(1000), kids)).at).toEqual([0, 100, 200]);
