@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
 import flash from './hit-flash';
 import board from './light-board';
@@ -224,4 +225,27 @@ it('does not cut recorded light-board looks on blur while rewound', async () => 
   } finally {
     check.free();
   }
+});
+
+it.each([
+  [stack, 'stack-order-cued'],
+  [board, 'light-board'],
+] as const)('turns the play button off while a debugger holds the clock', async (demo, name) => {
+  const { root, button } = await start(demo);
+  vi.advanceTimersByTime(64);
+  const play = button('Pause');
+  for (const paused of [false, true]) {
+    setHeld(root, paused);
+    const hold = entry(name)?.hold();
+    vi.advanceTimersByTime(32);
+    expect(play.disabled).toBe(true);
+    play.dispatchEvent(new Event('click'));
+    hold?.free();
+    vi.advanceTimersByTime(32);
+    expect(play.disabled).toBe(false);
+    expect(play.textContent).toBe('Pause');
+  }
+  setHeld(root, false);
+  play.click();
+  expect(play.textContent).toBe('Play');
 });

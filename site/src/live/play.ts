@@ -1,4 +1,4 @@
-import { type Mix, watched } from '@msb235/blits';
+import { type Mix, type Transport, type Watched, watched } from '@msb235/blits';
 import type { Demo } from './demo';
 import { hasFuture } from './loop';
 
@@ -8,21 +8,39 @@ export function showPlay(button: HTMLElement, paused: boolean): void {
   button.dataset.glyph = paused ? 'play' : 'pause';
 }
 
+/** A mix or transport whose `rate` a control writes, with a transport's own word of what is on it. */
+type Rated = { rate: number } & Partial<Pick<Transport, 'has'>>;
+
+/**
+ * Whether a debugger holds `clock`, which puts a write of its rate off until it is freed. A hold
+ * takes the whole clock, so any mix on it answers for the rest, and one is looked for only until found.
+ */
+function heldBy(clock: Rated): () => boolean {
+  let entry: Watched | undefined;
+  const on = ({ mix }: Watched) => Object.is(mix, clock) || clock.has?.(mix) === true;
+  return () => {
+    if (entry === undefined || !on(entry)) entry = watched().entries().find(on) ?? entry;
+    return entry?.held === true;
+  };
+}
+
 /**
  * Has `button` pause and play `clock` through its `rate`, until demo `d` stops. Returns the
  * relabel, for the demo's paint to call: a seek back restores the rate then, and playing on replays
- * the rate writes made since, with no event to tell of either.
+ * the rate writes made since, with no event to tell of either. It also turns the button off while a
+ * debugger holds the clock, whose playback is then the debugger's.
  */
 export function playPause(
   d: Pick<Demo, 'on'>,
-  clock: { rate: number },
-  button: HTMLElement,
+  clock: Rated,
+  button: HTMLButtonElement,
 ): () => void {
   return toggle(d, clock, button).label;
 }
 
 /** `playPause`'s button, and a pause that, like the button's, keeps the speed to play on at. */
-function toggle(d: Pick<Demo, 'on'>, clock: { rate: number }, button: HTMLElement) {
+function toggle(d: Pick<Demo, 'on'>, clock: Rated, button: HTMLButtonElement) {
+  const locked = heldBy(clock);
   let shown: boolean | undefined;
   let speed = clock.rate === 0 ? 1 : clock.rate;
   const label = () => {
@@ -31,6 +49,8 @@ function toggle(d: Pick<Demo, 'on'>, clock: { rate: number }, button: HTMLElemen
     if (!paused) speed = rate;
     if (paused !== shown) showPlay(button, paused);
     shown = paused;
+    const off = locked();
+    if (button.disabled !== off) button.disabled = off;
   };
   const pause = () => {
     if (clock.rate === 0) return;
@@ -39,37 +59,40 @@ function toggle(d: Pick<Demo, 'on'>, clock: { rate: number }, button: HTMLElemen
     label();
   };
   d.on(button, 'click', () => {
+    if (locked()) return;
     if (clock.rate === 0) {
       clock.rate = speed;
       label();
     } else pause();
   });
   label();
-  return { label, pause };
+  return { label, pause, locked };
 }
 
 /**
  * A play button and a slider over sweeps that loop every `period`, until demo `d` stops: dragging
  * pauses `clock` and seeks each of `sweeps()` there. Returns where the first of them is in its
  * pass, for the slider, which the demo's paint calls, and which relabels the button as `playPause`'s
- * does.
+ * does, and turns the slider off with it.
  */
 export function scrubbed(
   d: Pick<Demo, 'on'>,
-  clock: { rate: number },
-  button: HTMLElement,
+  clock: Rated,
+  button: HTMLButtonElement,
   slider: HTMLInputElement,
   period: number,
   sweeps: () => Iterable<{ readonly elapsed: number; seek(elapsed: number): unknown } | undefined>,
 ): () => number {
-  const { label, pause } = toggle(d, clock, button);
+  const { label, pause, locked } = toggle(d, clock, button);
   d.on(slider, 'input', () => {
+    if (locked()) return;
     pause();
     const to = Number(slider.value);
     for (const s of sweeps()) s?.seek(to);
   });
   return () => {
     label();
+    if (slider.disabled !== button.disabled) slider.disabled = button.disabled;
     for (const s of sweeps())
       if (s !== undefined && Number.isFinite(s.elapsed)) {
         const at = ((s.elapsed % period) + period) % period;
