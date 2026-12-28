@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.blits.flowSignals` (4 files,
 `5fd0d7d5d0`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D46 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report apps.playground.blits.flowSignals` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D81 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr ledger report apps.playground.blits.flowSignals` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,7 +22,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        6 |   4 |       26 |  16 |   4 |       51.6 |   25.6 |    33.9% | $0.52 |    $0.07 |     2.9 |
 |   6 | codex  |        5 |   4 |       30 |  20 |   3 |       85.6 |   55.6 |    40.1% | $0.50 |    $0.08 |     2.9 |
 |   7 | codex  |        8 |   2 |       33 |  20 |   5 |       67.3 |   34.3 |    33.6% | $0.52 |    $0.09 |     3.3 |
-|   8 | codex  |        7 |   1 |       35 |  20 |   6 |       64.2 |   29.2 |    29.7% | $0.47 |    $0.09 |     2.5 |
+|   8 | codex  |        7 |   1 |       35 |  21 |   5 |       73.6 |   38.6 |    32.2% | $0.47 |    $0.09 |     2.5 |
+|   9 | codex  |        4 |   4 |       39 |  25 |   5 |       94.6 |   55.6 |    36.6% | $0.41 |    $0.09 |     2.5 |
+|  10 | codex  |        4 |   2 |       41 |  25 |   7 |       81.2 |   40.2 |    34.1% | $0.42 |    $0.10 |     2.4 |
+|  11 | codex  |        6 |   3 |       44 |  26 |   8 |       82.4 |   38.4 |    32.7% | $0.49 |    $0.10 |     3.4 |
+|  12 | codex  |        5 |   2 |       46 |  27 |   8 |       87.8 |   41.8 |    32.0% | $0.36 |    $0.11 |     2.3 |
+|  13 | codex  |        4 |   2 |       48 |  29 |   7 |      103.5 |   55.5 |    33.2% | $0.32 |    $0.11 |     1.9 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       19 |       33.4 |   14.4 |    32.1% |       – |
-| all sources | Chao2     |         8 |       35 |        8.0 |   29.2 |    29.7% |       – |
+| codex       | Chao2     |         5 |       13 |       25.8 |   12.8 |    30.9% |       – |
+| all sources | Chao2     |        13 |       48 |       13.0 |   55.5 |    33.2% |       – |
 
 ## Defects
 
@@ -73,7 +78,7 @@ Each source's column counts the occasions that found the defect.
 | D31 | Strict-mode syntax errors can still produce wireable weight nodes                                         | apps/playground/src/blits/flowSignals.ts:47 (parse)                                                |     – |     0 | low      |
 | D32 | A nested share signal cannot be wired from the flow                                                       | apps/playground/src/blits/flowSignals.ts:8 (OPS)                                                   |     – |     0 | low      |
 | D33 | Parenthesizing a literal level argument hides its dependency in the flow diagram.                         | apps/playground/src/blits/flowSignals.ts:29 (levelNameOf)                                          |     – |     0 | low      |
-| D34 | Signal calls that use standard JavaScript globals cannot be wired to another weight.                      | apps/playground/src/blits/flowSignals.ts:123 (Builder.signal)                                      |     7 |     2 | medium   |
+| D34 | Signal calls that use standard JavaScript globals cannot be wired to another weight.                      | apps/playground/src/blits/flowSignals.ts:123 (Builder.signal)                                      |     7 |     1 | medium   |
 | D35 | Flow diagrams omit signal dependencies beneath ordinary expression nodes                                  | apps/playground/src/blits/flowSignals.ts:141 (Builder.inputs)                                      |     – |     0 | medium   |
 | D36 | A level named by a template literal disappears from its fold                                              | apps/playground/src/blits/flowSignals.ts:86 (levelNameOf)                                          |     8 |     1 | low      |
 | D37 | A signal built with input cannot be reused from a stagger in Both                                         | apps/playground/src/blits/flowSignals.ts:64 (OPS)                                                  |     – |     0 | low      |
@@ -101,3 +106,35 @@ Each source's column counts the occasions that found the defect.
 | D59 | A nested span shows two priority settings in the flow even though one overwrites the other                | apps/playground/src/blits/params.ts:149 (groupParams)                                              |     7 |     1 | medium   |
 | D60 | Level nodes label the configured start value as if it were the live value                                 | apps/playground/src/blits/params.ts:159 (levelParams)                                              |     7 |     1 | low      |
 | D61 | Clipping a label can cut a surrogate pair in half, so an emoji shows as an invalid character              | apps/playground/src/blits/params.ts:20 (clip)                                                      |     8 |     1 | low      |
+| D62 | Group parameters omit authored marks                                                                      | apps/playground/src/blits/params.ts:113 (groupParams)                                              |     – |     0 | low      |
+| D63 | A span's fit summary hides an explicit overrun cap                                                        | apps/playground/src/blits/params.ts:96 (spanParams)                                                |     – |     0 | low      |
+| D64 | A blend strip displays a member's discarded numeric weight.                                               | apps/playground/src/blits/params.ts:101 (voiceParams)                                              |     – |     0 | medium   |
+| D65 | Flow and desk parameters omit a function patch's step callback.                                           | apps/playground/src/blits/params.ts:33 (patchParams)                                               |     – |     0 | low      |
+| D66 | Blended voices display a weight the engine discards.                                                      | apps/playground/src/blits/flow.ts:81 (flowOf)                                                      |     – |     0 | low      |
+| D67 | Valid expressions with trailing comments or redundant grouping are marked faulted                         | apps/playground/src/blits/flow.ts:51 (parse)                                                       |     – |     0 | medium   |
+| D68 | A recognized signal call hides level dependencies inside its arguments                                    | apps/playground/src/blits/flow.ts:120 (Builder.signal)                                             |     – |     0 | medium   |
+| D69 | The combined diagram loses flow parameters when a group gains children                                    | apps/playground/src/blits/both.ts:35 (bothOf)                                                      |     – |     0 | medium   |
+| D70 | An inherited property can cause a plain role to be classified as a blend.                                 | apps/playground/src/blits/flow.ts:228 (flowOf)                                                     |     – |     0 | medium   |
+| D71 | Flow dependency extraction misses signals inside expression bodies.                                       | apps/playground/src/blits/flow.ts:146 (Builder.inputs)                                             |     – |     0 | medium   |
+| D72 | Rewiring a nested operator can copy references to out-of-scope variables.                                 | apps/playground/src/blits/flow.ts:129 (Builder.signal)                                             |     – |     0 | medium   |
+| D73 | A blend expression can overwrite another voice's signal flow.                                             | apps/playground/src/blits/flow.ts:242 (flowOf)                                                     |     – |     0 | low      |
+| D74 | Both sends a boxed group's weight to a port the box does not have                                         | apps/playground/src/blits/both.ts:54 (bothOf)                                                      |     – |     0 | medium   |
+| D75 | Boxing a group can erase its fault indicator.                                                             | apps/playground/src/blits/both.ts:25 (bothOf)                                                      |     – |     0 | low      |
+| D76 | Patch expressions do not contribute their signal dependencies to the flow.                                | apps/playground/src/blits/flow.ts:86 (flowOf)                                                      |     – |     0 | medium   |
+| D77 | Blend steps show the selector as each member's weight                                                     | apps/playground/src/blits/flow.ts:88 (flowOf)                                                      |     – |     0 | medium   |
+| D78 | Both leaves a grouped voice's processing steps outside its group                                          | apps/playground/src/blits/both.ts:25 (bothOf)                                                      |     – |     0 | low      |
+| D79 | Flow stamps show unbounded folds for channels with authored bounds.                                       | apps/playground/src/blits/flow.ts:132 (flowOf)                                                     |     – |     0 | medium   |
+| D80 | The signal diagram puts staggering before the target that guards it.                                      | apps/playground/src/blits/flow.ts:103 (flowOf)                                                     |     – |     0 | low      |
+| D81 | Signals used in motion options are absent from their channel folds in the flow                            | apps/playground/src/blits/flow.ts:96 (flowOf)                                                      |     9 |     5 | medium   |
+| D82 | Wiring an outer signal can freeze a nested pointer radius into a constant                                 | apps/playground/src/blits/flowSignals.ts:235 (Builder.signal)                                      |     9 |     3 | medium   |
+| D83 | A channel fold can show the default rest for a composition that has a different rule                      | apps/playground/src/blits/flow.ts:157 (foldOf)                                                     |     9 |     2 | medium   |
+| D84 | A blend selector that was never checked can be wired as a weight                                          | apps/playground/src/blits/flow.ts:113 (flowOf)                                                     |     9 |     1 | low      |
+| D85 | The color fold can display a rest with the wrong number of layers                                         | apps/playground/src/blits/flow.ts:172 (foldOf)                                                     |    10 |     3 | low      |
+| D86 | A nested span displays two different priorities under the same label                                      | apps/playground/src/blits/params.ts:158 (groupParams)                                              |    10 |     2 | low      |
+| D87 | A valid whole weight can lose its source port when drawn as a signal                                      | apps/playground/src/blits/flowSignals.ts:308 (Builder.field)                                       |    11 |     1 | medium   |
+| D88 | A span diagram shows an old stagger share after switching to queue order                                  | apps/playground/src/blits/params.ts:134 (spanParams)                                               |    11 |     1 | low      |
+| D89 | Removing a patch's step leaves stepping settings visible in the diagrams                                  | apps/playground/src/blits/params.ts:145 (voiceParams)                                              |    11 |     1 | low      |
+| D90 | The flow shows a voice's start time even though its parent span ignores it                                | apps/playground/src/blits/params.ts:83 (clockParams)                                               |    12 |     1 | low      |
+| D91 | The README gives the displayed target and stagger steps in the reverse of the order the flow shows        | apps/playground/src/blits/flowSignals.ts:75 (STEPS)                                                |    12 |     1 | low      |
+| D92 | A reusable signal loses its wiring port when it uses the browser console                                  | apps/playground/src/blits/flowSignals.ts:241 (Builder.signal)                                      |    13 |     1 | low      |
+| D93 | Clipping a label can change the last visible character                                                    | apps/playground/src/blits/params.ts:22 (clipLabel)                                                 |    13 |     1 | low      |

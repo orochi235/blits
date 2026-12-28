@@ -2,9 +2,8 @@
  "area": "apps.playground.blits.blend",
  "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
  "files": [
+  "apps/playground/src/blits/anchor.ts",
   "apps/playground/src/blits/blend.ts",
-  "apps/playground/src/blits/cueGroups.ts",
-  "apps/playground/src/blits/fit.ts",
   "apps/playground/src/blits/same.ts",
   "apps/playground/src/blits/wire.ts"
  ],
@@ -106,6 +105,66 @@
    "minutes": 2.9087666666666667,
    "at": "2026-12-08T23:26:45.823Z",
    "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4845603,
+   "minutes": 2.911433333333333,
+   "at": "2026-12-27T10:05:00.906Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.43234249999999996,
+   "minutes": 2.47415,
+   "at": "2026-12-27T10:07:31.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4265719,
+   "minutes": 2.7144500000000003,
+   "at": "2026-12-27T10:10:17.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.45845,
+   "minutes": 2.81435,
+   "at": "2026-12-27T10:13:08.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.42383679999999996,
+   "minutes": 2.6516,
+   "at": "2026-12-27T10:15:49.627Z",
+   "matcher": "claude-opus-5-6",
    "findings": 5
   }
  ],
@@ -1149,6 +1208,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D98"
    }
   },
   {
@@ -1179,6 +1242,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D99"
    }
   },
   {
@@ -1209,6 +1276,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D100"
    }
   },
   {
@@ -1239,6 +1310,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D101"
    }
   },
   {
@@ -1269,6 +1344,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D102"
    }
   },
   {
@@ -1299,6 +1378,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D103"
    }
   },
   {
@@ -1337,6 +1420,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D104"
    }
   },
   {
@@ -1372,6 +1459,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D105"
    }
   },
   {
@@ -1404,6 +1495,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D106"
    }
   },
   {
@@ -1440,6 +1535,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D107"
    }
   },
   {
@@ -1473,6 +1572,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D108"
    }
   },
   {
@@ -1506,6 +1609,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D109"
    }
   },
   {
@@ -1541,6 +1648,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D110"
    }
   },
   {
@@ -1565,6 +1676,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D111"
    }
   },
   {
@@ -1585,6 +1700,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D112"
    }
   },
   {
@@ -2121,6 +2240,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D113"
    }
   },
   {
@@ -2149,6 +2272,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D114"
    }
   },
   {
@@ -2169,6 +2296,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D115"
    }
   },
   {
@@ -2193,6 +2324,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D116"
    }
   },
   {
@@ -2213,6 +2348,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D117"
    }
   },
   {
@@ -2323,6 +2462,473 @@
      9
     ]
    }
+  },
+  {
+   "id": "D81",
+   "claim": "The placement editor refuses valid anchors nested five levels deep",
+   "where": "apps/playground/src/blits/anchor.ts:52 (anchorFault)",
+   "severity": "low",
+   "scenario": "Paste a start anchor with five nested all or any joins over named voices → the playground rejects the fifth join although blits resolves those joins recursively and the anchor type allows them. This also prevents loading a composition containing that placement.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "line",
+   "cause": "playground-only nesting cap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D7",
+      "sightings": [
+       1,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "The beat preset waits forever inside an owner",
+   "where": "apps/playground/src/blits/anchor.ts:124 (PLACEMENTS)",
+   "severity": "medium",
+   "scenario": "Announce an unscored beat and select “start with the mark beat” for a voice inside an owner that also has another voice → the generated unqualified query cannot see announcements from an owned voice, so it never starts unless a sibling also happens to be named beat. The preset should target a reachable announcement or be unavailable in that context.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "the preset ignores named-mark scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D13",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "The anchor writer can generate a name that its parser rejects.",
+   "where": "apps/playground/src/blits/anchor.ts:36 (queryFault)",
+   "severity": "low",
+   "scenario": "Import a voice named \"\" and use it as the target of a generated start link. waitOn emits `{start:{with:\"\"}}`, which blits can resolve as a name. The playground's placement parser and composition loader reject that same link on edit or reload. A query object with name \"\" passes the same validation and selects the same voice.",
+   "size": "line",
+   "cause": "empty shorthand names are validated differently from equivalent queries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D19",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A middle announcement cannot be wired as the last occurrence of its tag",
+   "where": "apps/playground/src/blits/wire.ts:89 (queryForMark)",
+   "severity": "medium",
+   "scenario": "Announce beat at 100, 300, and 500 ms in that order and tag the first two accent. Drag the 300 ms mark to an unrelated voice's start. The wire is refused because the tag occurs earlier and 300 ms is neither time extreme. A query for beat tagged accent with resolver last selects exactly the requested occurrence.",
+   "size": "function",
+   "cause": "tag disambiguation only tries first",
+   "confidence": "sure",
+   "recurs": "D78",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Turning on a blend can strand a follower waiting for a member's end",
+   "where": "apps/playground/src/blits/anchor.ts:133 (losesAnchor)",
+   "severity": "medium",
+   "scenario": "Give an endlessly repeating lead and a finite one-pass accent the same role. Set a third voice to start after the accent ends. Before blending, the follower starts after the accent's pass. Enable the role's blend in BlendField. The accent inherits the endless loop, but the guard counts its built-in end as available and accepts the blend. On the rebuilt mix the follower never starts. Activation should flag the lost end.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "design",
+   "cause": "built-in mark availability is assumed regardless of timing",
+   "confidence": "sure",
+   "recurs": "D65",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "An omitted voice can hide the loss of the actual target of a custom-mark anchor",
+   "where": "apps/playground/src/blits/anchor.ts:132 (losesAnchor)",
+   "severity": "medium",
+   "scenario": "A finite voice tagged lead places peak. The next voice is also tagged lead, has no peak, and is omitted because its function patch expression fails to compile. A top-level follower uses a default-last query for peak on lead and starts at the valid voice's peak. Move that voice under a group using the owner picker. The guard uses the omitted voice as the old last match and concludes the anchor already had no target. The move succeeds and the follower cannot start because the valid target is no longer its sibling.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/blend.ts",
+    "apps/playground/src/app/BlendField.tsx",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "design",
+   "cause": "target-loss checks count authored items left out of the mix",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A voice without the requested custom mark can mask a blend's anchor cycle",
+   "where": "apps/playground/src/blits/anchor.ts:206 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "In cue order, make an independent lead-tagged voice with no peak, then Intro, Accent, and Pulse. Give Intro and Accent the same role. Intro starts at the earliest peak of a lead-tagged voice. Pulse is also tagged lead, places peak, and starts with Accent. Before blending, Accent starts independently and Pulse supplies Intro's peak. Enable the blend and Accent inherits Intro's anchor, so Pulse now waits on Accent while Accent waits for Pulse's peak. The guard treats the first tagged voice as an independent answer and accepts the cycle, leaving the voices pending.",
+   "fix": [
+    "src/engine/time/check.ts"
+   ],
+   "size": "function",
+   "cause": "time-based cycle checks count candidates lacking the requested mark",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "An item wire can anchor to a live announcement instead of its source",
+   "where": "apps/playground/src/blits/anchor.ts:58 (findsOnly)",
+   "severity": "medium",
+   "scenario": "Wire a top-level voice called beat, ending at 3000 ms, to a sibling's start by dragging from its end port. Before the source ends, use Events → announce now to announce beat at 1000 ms. The generated name-only query uses last, so the newer announcement can start the sibling at 1000 ms instead of following the source's end at 3000 ms.",
+   "size": "function",
+   "cause": "item query uniqueness ignores host announcements",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Anchor presets offer voices that failed to cue as their targets",
+   "where": "apps/playground/src/blits/anchor.ts:255 (waitableOf)",
+   "severity": "medium",
+   "scenario": "With two sibling voices, leave the first voice's patch expression syntactically invalid and edit the second voice. The anchor menu still offers “start after it ends” and inserts the failed voice's name. The engine has no cue by that name, so the second voice stays pending. The unavailable source should be omitted and the preset disabled if no other voice can answer.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "preset source selection includes uncued voices",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "The first-voice-by-tag preset can start from a host announcement instead of a voice",
+   "where": "apps/playground/src/blits/anchor.ts:393 (PLACEMENTS)",
+   "severity": "medium",
+   "scenario": "Give a finite voice the lead tag and author an announcement with the lead tag at a different time. On a top-level sibling, insert “start after the first voice tagged lead.” The announcement is entered before the voice cues and wins the first resolver. The preset starts at the announcement timestamp instead of after the tagged voice ends.",
+   "size": "design",
+   "cause": "tag-only query includes announcements",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A wire to the only authored announcement can switch to a later live announcement",
+   "where": "apps/playground/src/blits/wire.ts:86 (queryForMark)",
+   "severity": "medium",
+   "scenario": "Author a beat at 3000 ms and drag its mark node to a voice's start. With no item named beat, the wire creates a default last query even though first can select the authored occurrence. Before 3000 ms, use Events → announce now to announce beat at 1000 ms. The newer announcement takes over the query, so the voice can start at 1000 ms instead of at the occurrence selected in the diagram.",
+   "size": "line",
+   "cause": "last-resolver shortcut precedes the stable first-occurrence case",
+   "confidence": "sure",
+   "recurs": "D57",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Renaming an ordinary voice can strand a follower's start anchor",
+   "where": "apps/playground/src/blits/blend.ts:192 (withVoice)",
+   "severity": "medium",
+   "scenario": "Wire a follower's start to the end of a finite voice called intro, then rename intro to opening in the voice panel. The rename succeeds and leaves the follower waiting for intro. The corresponding group rename is refused while an unchanged anchor uses its old name, and a voice rename receives that protection only if the voice belongs to a blend.",
+   "size": "line",
+   "cause": "anchor protection gated on blend membership",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "The last-pass anchor preset can wait forever on a newly added voice",
+   "where": "apps/playground/src/blits/anchor.ts:421 (presetFault)",
+   "severity": "low",
+   "scenario": "Add two fresh voices and select “start when its last pass ends” for the second. The menu offers the preset because another voice exists. Fresh voices repeat forever, so the first has no coast mark and the second never starts. The preset should be unavailable for a source that never finishes its passes.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "preset availability ignores the selected source's playback",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A same-name voice blocks wiring to the last announcement even when a tag excludes the voice",
+   "where": "apps/playground/src/blits/wire.ts:89 (queryForMark)",
+   "severity": "medium",
+   "scenario": "Announce `beat` three times, with tags `accent`, `accent`, and `accent`, then cue a voice called `beat` without that tag. Drag the third announcement to a different top-level voice's start. The same-name voice defeats the unfiltered last-match query, and the earlier announcements defeat the first-match tag test, so the drag is refused. A query for `beat` tagged `accent` with the default last resolver picks the dragged announcement.",
+   "size": "function",
+   "cause": "tags are tried only with the first resolver",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Anchor presets insert a wait on a custom mark that the suggested voice does not have",
+   "where": "apps/playground/src/blits/anchor.ts:380 (PLACEMENTS)",
+   "severity": "medium",
+   "scenario": "Give the selected voice a sibling named `intro` without custom marks or announcements. The insert menu enables “start at the mark \"peak\" it places inside itself.” Selecting it anchors the start to `intro`'s nonexistent `peak` and the selected voice fails to start. The menu should require that the suggested source supply the named mark.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "preset eligibility checks the sibling name without checking its marks",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Blend activation offers an endless child as the lead of a together-span blend",
+   "where": "apps/playground/src/blits/blend.ts:125 (blendSpanFault)",
+   "severity": "medium",
+   "scenario": "Open a composition JSON with two finite keys voices in a together span, sharing an unblended role, with the first saved as `loop: true` and the second playing once. Load accepts the composition and the inspector offers to blend the role. Activating it copies the endless loop from the invalid first voice to the previously playable second voice, so both are omitted. Activation should be disabled while the shared options make the span's children endless.",
+   "size": "line",
+   "cause": "span validation checks patch period without checking the shared loop",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Switching a blend to repeat forever drops an existing coast anchor without tripping the edit guard",
+   "where": "apps/playground/src/blits/anchor.ts:133 (losesAnchor)",
+   "severity": "medium",
+   "scenario": "Outside a span, cue a finite blend and anchor another voice's start to a member's `coast`, using the provided last-pass preset. Turn on Repeat for a blend member. The edit spreads `loop: true` to the blend and the dependent voice never starts, although the blend edit is supposed to reject loss of its anchor target. The check treats every built-in mark as available even when the edit removes the last pass that supplies `coast`.",
+   "size": "function",
+   "cause": "built-in mark names are treated as proof of availability",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "The anchor preset suggests a blend sibling even when the shared anchor would make that sibling wait on itself",
+   "where": "apps/playground/src/blits/anchor.ts:255 (waitableOf)",
+   "severity": "low",
+   "scenario": "Open the blend preset and edit a member whose first same-owner, same-score sibling is another member of the blend. The anchor menu offers “start with it” and names that sibling. Choosing it does nothing because the anchor would be copied to the sibling itself and the blend edit refuses it. The menu should pick an eligible source outside the blend or disable the preset when it has none.",
+   "size": "function",
+   "cause": "source selection ignores the blend that shares the resulting anchor",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "The cycle check still treats an owner with an explicit end as depending on its children's coast",
+   "where": "apps/playground/src/blits/anchor.ts:198 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "Give an owner on score A an explicit end at 5000 ms and two finite children in a blend. Edit the shared placement so the children start at the owner's coast with an explicit score query. The blend edit accepts the placement because it traces the owner's coast through the explicit end, but blits calculates the owner's coast from its children's coast and neither child can start.",
+   "size": "function",
+   "cause": "child-dependent coast treated as the owner's out side",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "The cycle check lets an owner be wired to start at its own child's start",
+   "where": "apps/playground/src/blits/anchor.ts:208 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "Put an owner and its child on the same named score, with the child starting 200 ms into the owner's clock. In Both, wire the child's start port to the owner's start port. The explicit score query can see the child and the check sees no anchor on the child, so it accepts the wire. The child's mix-time start depends on the owner's start, and neither start can be placed.",
+   "size": "function",
+   "cause": "the dependency walk omits the owner's start from the child's start",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "carried": {
@@ -2365,7 +2971,7 @@
   ]
  },
  "lines": 528,
- "reviewAt": "81a7b96e5fbab57c7f318d435e4e439a5496e77a",
+ "reviewAt": "25f2750d3f05b723cbc6241b04d2382dc4653e95",
  "fixMoves": [
   {
    "run": 67,
@@ -2387,6 +2993,13 @@
    "from": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "to": "6c1e0be15cf2701d62f541fc4f0f45b52cc64d57",
    "changed": true
+  },
+  {
+   "run": 264,
+   "after": 9,
+   "from": "81a7b96e5fbab57c7f318d435e4e439a5496e77a",
+   "to": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -2407,6 +3020,16 @@
    "from": "6c1e0be15cf2701d62f541fc4f0f45b52cc64d57",
    "to": "81a7b96e5fbab57c7f318d435e4e439a5496e77a",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "to": "25f2750d3f05b723cbc6241b04d2382dc4653e95",
+   "kept": 0.99,
+   "gained": 1,
+   "lost": 2
   }
  ]
 }

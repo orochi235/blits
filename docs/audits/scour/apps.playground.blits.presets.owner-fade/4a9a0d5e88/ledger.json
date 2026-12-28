@@ -62,6 +62,54 @@
    "at": "2026-12-07T01:58:23.031Z",
    "matcher": "gpt-6.2-sol",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.23900349999999998,
+   "minutes": 1.5039833333333334,
+   "at": "2026-12-27T04:39:08.761Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2520538,
+   "minutes": 1.3736666666666668,
+   "at": "2026-12-27T04:40:35.547Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1938207,
+   "minutes": 1.0000333333333333,
+   "at": "2026-12-27T04:41:40.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2258388,
+   "minutes": 1.2212500000000002,
+   "at": "2026-12-27T04:42:59.553Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -181,7 +229,105 @@
      5
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "Stagger wave snaps to rest on every default playback lap",
+   "where": "apps/playground/src/blits/presets/stagger-wave.ts:7 (composition)",
+   "severity": "medium",
+   "scenario": "Play the default preset with looping enabled. Just before the 4,000 ms wrap, the first dot is about 400 ms into its 1,200 ms pass, lifted and enlarged. When playback seeks back to the start, it jumps to its neutral offset and scale. The repeating wave should return continuously to its starting pose at the lap boundary.",
+   "size": "function",
+   "cause": "score wraps while staggered pulses are still in flight",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/presets/stagger-wave.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Pointer Glow responds to the stage pointer even when the documented mouse input is at zero",
+   "where": "apps/playground/src/blits/presets/pointer-glow.ts:20 (glow weight)",
+   "severity": "low",
+   "scenario": "Load Pointer Glow, leave the mouse level at 0, and point at a dot. The dot lights up after the slew rises because the weight takes the maximum of the pointer's local signal and the slider. Evaluating the preset's documented `slew(level('mouse'))` would leave every dot at zero for the same input. The preset documentation should show both inputs so a reader copying the weight gets the pointer-following effect.",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "size": "line",
+   "cause": "preset documentation omits the pointer signal and the maximum",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Spring Retarget starts the top row outside the stage",
+   "where": "apps/playground/src/blits/presets/spring-retarget.ts:22 (spring patch)",
+   "severity": "low",
+   "scenario": "Load Spring Retarget at the start of the score. The renderer puts the top row no more than 40 px below the top of the canvas and adds the spring's initial -60 px Y offset. Its centers start at least 20 px above the canvas, so the top row is clipped or entirely missing until the spring moves it into view. The preset should start the subjects on the stage so their initial motion is visible.",
+   "size": "line",
+   "cause": "initial upward offset exceeds the stage's top padding",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 219
+ "lines": 219,
+ "reviewAt": "15c207f8a736523f9fc914e4507170012b68d629",
+ "fixMoves": [
+  {
+   "run": 153,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "8462e4f7878485d88dddd51cd92dbac3fbef75e8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "8462e4f7878485d88dddd51cd92dbac3fbef75e8",
+   "to": "33b4064a855ca503ef39c2a48d3cb7c017c47ca7",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "33b4064a855ca503ef39c2a48d3cb7c017c47ca7",
+   "to": "15c207f8a736523f9fc914e4507170012b68d629",
+   "kept": 1
+  }
+ ]
 }

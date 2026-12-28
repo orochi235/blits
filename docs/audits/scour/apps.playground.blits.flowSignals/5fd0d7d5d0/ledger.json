@@ -2,8 +2,8 @@
  "area": "apps.playground.blits.flowSignals",
  "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
  "files": [
-  "apps/playground/src/blits/ast.ts",
-  "apps/playground/src/blits/expr.ts",
+  "apps/playground/src/blits/both.ts",
+  "apps/playground/src/blits/flow.ts",
   "apps/playground/src/blits/flowSignals.ts",
   "apps/playground/src/blits/params.ts"
  ],
@@ -94,6 +94,66 @@
    "at": "2026-12-11T19:39:30.523Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4067998,
+   "minutes": 2.5458833333333333,
+   "at": "2026-12-27T15:44:55.510Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4177942,
+   "minutes": 2.43845,
+   "at": "2026-12-27T15:47:28.693Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4948224,
+   "minutes": 3.4328333333333334,
+   "at": "2026-12-27T15:51:05.497Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3622443,
+   "minutes": 2.2958833333333333,
+   "at": "2026-12-27T15:53:29.590Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3174996,
+   "minutes": 1.8639333333333332,
+   "at": "2026-12-27T15:55:30.497Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -118,6 +178,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D16"
    }
   },
   {
@@ -140,6 +204,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D17"
    }
   },
   {
@@ -163,6 +231,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D18"
    }
   },
   {
@@ -184,6 +256,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D19"
    }
   },
   {
@@ -207,6 +283,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D20"
    }
   },
   {
@@ -230,6 +310,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D21"
    }
   },
   {
@@ -382,6 +466,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D22"
    }
   },
   {
@@ -420,6 +508,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D23"
    }
   },
   {
@@ -475,6 +567,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D24"
    }
   },
   {
@@ -497,6 +593,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D25"
    }
   },
   {
@@ -518,6 +618,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D26"
    }
   },
   {
@@ -540,6 +644,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D27"
    }
   },
   {
@@ -561,6 +669,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D28"
    }
   },
   {
@@ -584,6 +696,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D29"
    }
   },
   {
@@ -604,6 +720,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D30"
    }
   },
   {
@@ -634,6 +754,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D31"
    }
   },
   {
@@ -666,6 +790,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D32"
    }
   },
   {
@@ -693,6 +821,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D33"
    }
   },
   {
@@ -722,6 +854,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D34"
    }
   },
   {
@@ -751,6 +887,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D35"
    }
   },
   {
@@ -948,13 +1088,11 @@
    "cause": "injected helper names are mistaken for the full expression environment",
    "confidence": "sure",
    "sightings": [
-    7,
-    8
+    7
    ],
    "sources": {
     "codex": [
-     7,
-     8
+     7
     ]
    },
    "carried": {
@@ -977,7 +1115,10 @@
      }
     }
    },
-   "firstOccasion": 7
+   "firstOccasion": 7,
+   "late": [
+    8
+   ]
   },
   {
    "id": "D35",
@@ -1231,6 +1372,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D36"
    }
   },
   {
@@ -1258,6 +1403,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D37"
    }
   },
   {
@@ -1280,6 +1429,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D38"
    }
   },
   {
@@ -1389,6 +1542,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D39"
    }
   },
   {
@@ -1453,6 +1610,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.expr",
+    "id": "D40"
    }
   },
   {
@@ -1584,10 +1745,1056 @@
      8
     ]
    }
+  },
+  {
+   "id": "D62",
+   "claim": "Group parameters omit authored marks",
+   "where": "apps/playground/src/blits/params.ts:113 (groupParams)",
+   "severity": "low",
+   "scenario": "Add a group mark named chorus at 300 ms through the group editor. The flow node's parameter summary omits it, although the same authored mark on a voice appears and the group summary promises every nondefault parameter.",
+   "size": "function",
+   "cause": "mark formatting used only for voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.flow",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D8",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A span's fit summary hides an explicit overrun cap",
+   "where": "apps/playground/src/blits/params.ts:96 (spanParams)",
+   "severity": "low",
+   "scenario": "Compare two spans with overrun caps 1.1 and 2. The fit receives and uses each cap, but both parameter summaries show only overrun, leaving the flow unable to show the changed setting.",
+   "size": "function",
+   "cause": "fit steps reduced to their kinds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.flow",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D9",
+      "sightings": [
+       1,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A blend strip displays a member's discarded numeric weight.",
+   "where": "apps/playground/src/blits/params.ts:101 (voiceParams)",
+   "severity": "medium",
+   "scenario": "Set a voice's weight to 0.2, then put it in a role with a blend signal. The cue path discards that weight and the flow draws the blend signal as the weight input, but the flow card and desk strip still list “weight 0.2” as an active parameter. An expression weight is already omitted in the same situation.",
+   "size": "line",
+   "cause": "shared clock parameters include numeric weight even for a blended member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.flow",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D17",
+      "sightings": [
+       2,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Flow and desk parameters omit a function patch's step callback.",
+   "where": "apps/playground/src/blits/params.ts:33 (patchParams)",
+   "severity": "low",
+   "scenario": "Define a stateful function patch whose `step` increments an accumulator used by `at`. The parameters describe its state initializer but show no step. Two patches whose accumulators evolve differently can have identical parameters despite the callback being defined explicitly.",
+   "size": "line",
+   "cause": "including state source without the step source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.flow",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D27",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Blended voices display a weight the engine discards.",
+   "where": "apps/playground/src/blits/flow.ts:81 (flowOf)",
+   "severity": "low",
+   "scenario": "Set a voice's numeric weight to 0.2, then put it in a blend. The flow shows a weight of 0.2 alongside the blend step even though cueMembers replaces the member's weight with 1 and derives its actual contribution from the blend signal.",
+   "fix": [
+    "apps/playground/src/blits/params.ts"
+   ],
+   "size": "line",
+   "cause": "displaying a superseded constant weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D59",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D29",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.stage",
+        "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+        "id": "D30",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Valid expressions with trailing comments or redundant grouping are marked faulted",
+   "where": "apps/playground/src/blits/flow.ts:51 (parse)",
+   "severity": "medium",
+   "scenario": "Use `level(\"gain\") // slider` or `(level(\"gain\"))` as a weight. Both compile and run, but parseExpressionAt reports the expression node's end before the comment or closing grouping delimiter. The diagram rejects the leftover text, marks the expression faulted, and omits the level connection.",
+   "size": "function",
+   "cause": "AST node end treated as end of parsed input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D60",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D30",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D5",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A recognized signal call hides level dependencies inside its arguments",
+   "where": "apps/playground/src/blits/flow.ts:120 (Builder.signal)",
+   "severity": "medium",
+   "scenario": "Use `lag(share(level(\"gain\"), 0, 2), { riseMs: 100 })` as a weight. The lag node has no edge from gain, even though that level drives it. Signal discovery tests the argument's root once, renders an unrecognized argument as text, and stops traversing that subtree.",
+   "size": "function",
+   "cause": "dependency traversal stops at signal arguments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D61",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D31",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D6",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The combined diagram loses flow parameters when a group gains children",
+   "where": "apps/playground/src/blits/both.ts:35 (bothOf)",
+   "severity": "medium",
+   "scenario": "Give an owner a nondefault rate, then add a child. The flow node still shows the rate. The combined diagram discards the node and uses a timing box with no flow parameters, so the rate disappears from that view.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/types.ts",
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "design",
+   "cause": "group-to-box conversion drops node metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D62",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D32",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D7",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "An inherited property can cause a plain role to be classified as a blend.",
+   "where": "apps/playground/src/blits/flow.ts:228 (flowOf)",
+   "severity": "medium",
+   "scenario": "Set a voice's role to `toString` while the composition has a blend for another role. The plain blend object yields its inherited `toString` function, so the flow treats that function as a blend expression and eventually calls the label formatter on undefined source code. The plain role should still render.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "inherited properties included in expression lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D63",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D33",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D14",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Flow dependency extraction misses signals inside expression bodies.",
+   "where": "apps/playground/src/blits/flow.ts:146 (Builder.inputs)",
+   "severity": "medium",
+   "scenario": "A weight of `() => level(\"drive\")()` reads drive at runtime, but its expression node has no incoming level edge. The unbraced else binds to the inner isAst test, so singular AST children such as an arrow body and a call's callee are never visited.",
+   "size": "line",
+   "cause": "dangling else in AST traversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D64",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D34",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D18",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Rewiring a nested operator can copy references to out-of-scope variables.",
+   "where": "apps/playground/src/blits/flow.ts:129 (Builder.signal)",
+   "severity": "medium",
+   "scenario": "A weight expression creates a local alias with `(() => { const gain = level(\"gain\"); return lag(gain, { riseMs: 100 }); })()`. In Both, wiring its lag output to a second voice copies only `lag(gain, { riseMs: 100 })`. The resulting weight fails to compile because the local binding was left behind. The extracted node should only offer a usable wiring source.",
+   "size": "design",
+   "cause": "subexpression source saved without its lexical scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D65",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D35",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D24",
+        "sightings": [
+         4
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A blend expression can overwrite another voice's signal flow.",
+   "where": "apps/playground/src/blits/flow.ts:242 (flowOf)",
+   "severity": "low",
+   "scenario": "Load a composition with an unblended voice whose id is `blend:cross`, and a different voice in blend role `cross`. Give each a different weight expression such as `() => 0.25` and `() => 0.75`. Both become `expr:blend:cross:weight`, so both steps get the same displayed expression, and the saved source for rewiring is the last one processed.",
+   "size": "function",
+   "cause": "synthetic blend paths share the voice id namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D66",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D36",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D25",
+        "sightings": [
+         4
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Both sends a boxed group's weight to a port the box does not have",
+   "where": "apps/playground/src/blits/both.ts:54 (bothOf)",
+   "severity": "medium",
+   "scenario": "Open the owner fade preset in Both → the amount level is redirected from the group's weight step to the band box, but the edge still names the deleted step's amount port. The diagram falls back to a facing port, so the edge can attach at a side timing port instead of the box's top weight input.",
+   "size": "line",
+   "cause": "retained destination port after replacing endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.player",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.flow",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D8",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Boxing a group can erase its fault indicator.",
+   "where": "apps/playground/src/blits/both.ts:25 (bothOf)",
+   "severity": "low",
+   "scenario": "Merge the owner fade preset’s flow with `band` in its fault set and the composition’s plain timing diagram → the flow’s red group node disappears and the resulting box has no fault flag. The box should retain the signal-side fault just as a merged unboxed group does.",
+   "size": "line",
+   "cause": "box merge copies parameters and detail but drops the flow fault flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.player",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.flow",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D14",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Patch expressions do not contribute their signal dependencies to the flow.",
+   "where": "apps/playground/src/blits/flow.ts:86 (flowOf)",
+   "severity": "medium",
+   "scenario": "Set a function patch’s `at` to `(phase, s, set) => ({ glow: level('amount')(s, set) })` and declare `glow` in its writes → playback reads `amount`, but the diagram shows it disconnected and the `glow` fold leaves it out. The dependency should feed the patch and appear among the channel’s ancestors.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "size": "design",
+   "cause": "dependency extraction runs only for stagger, target, and weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.player",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.flow",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D15",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Blend steps show the selector as each member's weight",
+   "where": "apps/playground/src/blits/flow.ts:88 (flowOf)",
+   "severity": "medium",
+   "scenario": "Give a two-voice blend a selector level of 0. The flow routes that same level to the amount port on both members' blend steps. The first member receives weight 1 and the second receives 0. The diagram should show the per-member share calculation or identify the input as a selector and show each member's stop.",
+   "size": "function",
+   "cause": "blend selector wired to weight port without member share",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.player",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.flow",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D17",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Both leaves a grouped voice's processing steps outside its group",
+   "where": "apps/playground/src/blits/both.ts:25 (bothOf)",
+   "severity": "low",
+   "scenario": "Open the Owner Fade preset in Both. The owner box includes the child's voice card, but the child's stagger step remains a top-level node. The signal path therefore leaves the box to apply the child's delay. The box should include the child's processing steps as part of the voice it holds.",
+   "size": "function",
+   "cause": "box membership copied from the timing-only diagram",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.kit",
+     "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.player",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.flow",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D18",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Flow stamps show unbounded folds for channels with authored bounds.",
+   "where": "apps/playground/src/blits/flow.ts:132 (flowOf)",
+   "severity": "medium",
+   "scenario": "Set the glow sum rule's upper bound to 1 and add a glow-writing voice. The glow stamp draws an unbounded sum even where the configured fold saturates. flowOf passes only the rule name, and the stamp recreates a channel with no bounds. The same stamp appears in the filtered fold.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/types.ts",
+    "apps/playground/src/widgets/FlowDiagram/style.ts",
+    "apps/playground/src/widgets/FoldStamp/stamp.ts",
+    "apps/playground/src/widgets/FoldStamp/curves.ts",
+    "apps/playground/src/app/flowKey.ts"
+   ],
+   "size": "design",
+   "cause": "diagram drops configured bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D54",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "The signal diagram puts staggering before the target that guards it.",
+   "where": "apps/playground/src/blits/flow.ts:103 (flowOf)",
+   "severity": "low",
+   "scenario": "Add a target selecting only the center column of the stagger wave preset. Flow draws voice → stagger → target, implying that the delay function sees the other columns before the target filters them. The engine checks target first and never asks stagger for a rejected subject, as the delay grid also shows.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "size": "line",
+   "cause": "diagram step order reverses the target and stagger calls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stamps",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D62",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Signals used in motion options are absent from their channel folds in the flow",
+   "where": "apps/playground/src/blits/flow.ts:96 (flowOf)",
+   "severity": "medium",
+   "scenario": "Edit the Spring Retarget preset's `to` expression to `s => [0, -60 * level(\"amount\")(s)]` and add an amount level → changing the level changes the spring target, but the level has no edge to the spring and disappears from the offset fold. The fold should show the input that sets the target.",
+   "fix": [
+    "apps/playground/src/blits/flow.ts"
+   ],
+   "size": "function",
+   "cause": "patch dependencies are collected only for function patches",
+   "confidence": "sure",
+   "recurs": "D76",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Wiring an outer signal can freeze a nested pointer radius into a constant",
+   "where": "apps/playground/src/blits/flowSignals.ts:235 (Builder.signal)",
+   "severity": "medium",
+   "scenario": "Use `(s, set) => share(around(2 + level(\"size\")()), 1, 2)(s, set)` as a weight, wire its share node to another voice in Both, then change size → the original keeps reading size, but the wired copy keeps the radius it read when compiled. The nested around node is correctly withheld from wiring, but the share node offers the same dynamic call as part of its copied code.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "size": "function",
+   "cause": "dynamic pointer argument guard checks only the outer call",
+   "confidence": "sure",
+   "recurs": "D53",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A channel fold can show the default rest for a composition that has a different rule",
+   "where": "apps/playground/src/blits/flow.ts:157 (foldOf)",
+   "severity": "medium",
+   "scenario": "Set scale to the last rule, add a voice writing scale, and call `foldOf(flowOf(comp), 'scale')` as the fold helper's default signature allows → the fold shows the default multiply rest of 1, although last has no rest. The ordinary Flow panel avoids the error by explicitly supplying a kit.",
+   "fix": [
+    "apps/playground/src/blits/flow.ts",
+    "apps/playground/src/app/FlowPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "optional kit defaults to unrelated composition rules",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A blend selector that was never checked can be wired as a weight",
+   "where": "apps/playground/src/blits/flow.ts:113 (flowOf)",
+   "severity": "low",
+   "scenario": "Set a blend's selector to the invalid expression `0.5` and leave one member with an unfinished function patch → cueGroups skips compiling the selector because a member already failed. Flow sees no blend-field error and exposes the selector's blue output port. Wiring it to a working voice replaces that voice's weight with `0.5` as code, which fails compilation because it produces no function. The diagram should withhold the port until the selector is known to compile.",
+   "fix": [
+    "apps/playground/src/blits/flow.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "missing blend error treated as successful validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "The color fold can display a rest with the wrong number of layers",
+   "where": "apps/playground/src/blits/flow.ts:172 (foldOf)",
+   "severity": "low",
+   "scenario": "In a composition with five color voices, select the overlay rule and open the color fold. The flow's channel describes the five-layer mix, but the rest node shows the four-layer rest from the separately constructed kit. The fold should display the same rest the mix uses.",
+   "fix": [
+    "apps/playground/src/app/FlowPanel.tsx",
+    "apps/playground/src/blits/outline.ts",
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "size": "design",
+   "cause": "fold rest is read from a separate kit with independent capacity",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A nested span displays two different priorities under the same label",
+   "where": "apps/playground/src/blits/params.ts:158 (groupParams)",
+   "severity": "low",
+   "scenario": "Give a nested span a strong priority for fitting its children and a weak priority in its parent. Its flow node and Both box display two rows labeled priority, so the rows do not identify which fit each value controls. The compiler passes the values separately as priority and parentPriority.",
+   "size": "line",
+   "cause": "span settings and parent hints use the same display label",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A valid whole weight can lose its source port when drawn as a signal",
+   "where": "apps/playground/src/blits/flowSignals.ts:308 (Builder.field)",
+   "severity": "medium",
+   "scenario": "Set a voice's weight to `input(() => matchMedia(\"(prefers-reduced-motion: reduce)\").matches ? 0 : 1)` in the browser, then try to wire that weight to another voice in Both. The compiler accepts the weight, but the diagram represents it as a signal and exits before recording the whole weight. The nested-fragment global allowlist does not include `matchMedia`, so the node has no source port. Writing the same weight as an arrow callback exposes a source port.",
+   "size": "function",
+   "cause": "successful signal recognition bypasses whole-weight source registration",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A span diagram shows an old stagger share after switching to queue order",
+   "where": "apps/playground/src/blits/params.ts:134 (spanParams)",
+   "severity": "low",
+   "scenario": "Set a span to stagger with a share of 0.75 in the group panel, then change the order to queue. The panel hides share and the engine queues at the end of each child, but Flow and Both still show `share 0.75` as a parameter of the active queue.",
+   "size": "line",
+   "cause": "share display ignores the effective span order",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Removing a patch's step leaves stepping settings visible in the diagrams",
+   "where": "apps/playground/src/blits/params.ts:145 (voiceParams)",
+   "severity": "low",
+   "scenario": "On a function patch with a state step, set the per-voice interval to 20 ms and catch-up to fresh, then clear the step callback in PatchPanel. The Voice panel hides those settings because the patch no longer steps, but its Flow and Both nodes still advertise `step 20 ms` and `catch-up fresh` even though neither affects the patch.",
+   "size": "line",
+   "cause": "stepping settings are drawn without checking for a step callback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "The flow shows a voice's start time even though its parent span ignores it",
+   "where": "apps/playground/src/blits/params.ts:83 (clockParams)",
+   "severity": "low",
+   "scenario": "Import a composition with a finite keys voice under a span and its saved `start` set to 500. The loader accepts the value, and cueing removes it before the span places the child. Flow and Both still show `start 500 ms`, while Timing correctly leaves that time out.",
+   "size": "function",
+   "cause": "start parameter only checks anchors",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "The README gives the displayed target and stagger steps in the reverse of the order the flow shows",
+   "where": "apps/playground/src/blits/flowSignals.ts:75 (STEPS)",
+   "severity": "low",
+   "scenario": "Give a voice both a target predicate and a stagger delay. The graph draws target before stagger, as the flow regression test expects. The README tells readers to expect stagger before target.",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "size": "line",
+   "cause": "stale documented step order",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A reusable signal loses its wiring port when it uses the browser console",
+   "where": "apps/playground/src/blits/flowSignals.ts:241 (Builder.signal)",
+   "severity": "low",
+   "scenario": "Add logging while debugging a weight, for example `gate(s => { console.debug(s.index); return 1; }, 0.5)`. The expression compiles and the gate appears in Both, but the gate has no source port. Its source can be pasted directly as another voice's weight because the browser provides the same console binding there.",
+   "size": "line",
+   "cause": "the global binding allowlist omits console",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Clipping a label can change the last visible character",
+   "where": "apps/playground/src/blits/params.ts:22 (clipLabel)",
+   "severity": "low",
+   "scenario": "A tag label starts with `The tag name includes ` followed by decomposed `e\\u0301` and more text. The prefix is 22 code points, so clipping to the default width of 24 keeps the base e at position 23 and drops its accent. The label shows a different letter where the whole accented character would fit.",
+   "size": "function",
+   "cause": "clipping counts code points instead of grapheme clusters",
+   "confidence": "sure",
+   "recurs": "D61",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 801,
- "reviewAt": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+ "reviewAt": "b213bdda43c2d7ae80db4a23c077c8127487f626",
  "fixMoves": [
   {
    "run": 118,
@@ -1602,6 +2809,31 @@
    "from": "a8db9bad2d27cda9644f3c69419f02e99fcad8b5",
    "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "changed": true
+  },
+  {
+   "run": 379,
+   "after": 8,
+   "from": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+   "to": "184efebb35466723555190d4ab3ca203b8943fa2",
+   "changed": true
+  },
+  {
+   "run": 408,
+   "after": 8,
+   "from": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+   "to": "b213bdda43c2d7ae80db4a23c077c8127487f626",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D46",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "184efebb35466723555190d4ab3ca203b8943fa2",
+   "to": "b283c4c267df6eb3020fd0c80abe871f8b80cf1a",
+   "changed": false
   }
  ]
 }

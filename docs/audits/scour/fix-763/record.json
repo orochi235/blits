@@ -1,0 +1,562 @@
+{
+ "run": 763,
+ "areas": [
+  {
+   "area": "apps.playground.blits.flowSignals",
+   "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "01ee065a2f6ce643ad53b8898f44838388d06704",
+     "defects": [
+      {
+       "id": "D81",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/flow.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/flow.ts",
+        "apps/playground/src/blits/cueGroups.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/flow.ts",
+        "apps/playground/src/app/FlowPanel.tsx"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/FlowPanel.tsx",
+        "apps/playground/src/blits/outline.ts",
+        "apps/playground/src/blits/compile.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/params.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/params.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/params.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/params.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/flowSignals.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/flowSignals.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/flowSignals.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] (scour): fixed 4064d4555c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4064d4555c"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed d259f648d5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d259f648d5"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] (scour): fixed 88f831e53f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "88f831e53f"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] (scour): fixed 88f831e53f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "88f831e53f"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] (scour): fixed 335fdd20fa (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "335fdd20fa"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] (scour): fixed e69fa3afb3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e69fa3afb3"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] (scour): fixed e69fa3afb3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e69fa3afb3"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed a7c43d15a0 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a7c43d15a0"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] (scour): fixed 7b12505467 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7b12505467"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] (scour): fixed 485cfb8b91 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "485cfb8b91"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] (scour): fixed 485cfb8b91 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "485cfb8b91"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] (scour): fixed ebefc4b296 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ebefc4b296"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour763-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 79,
+       "total": 79
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 17.190816666666667
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.blend",
+   "ledgerCommit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "01ee065a2f6ce643ad53b8898f44838388d06704",
+     "defects": [
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/blend.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/blend.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/groupEdits.ts",
+        "apps/playground/src/app/VoiceColumn.tsx",
+        "apps/playground/src/blits/blend.ts",
+        "apps/playground/src/app/BlendField.tsx",
+        "apps/playground/src/app/App.tsx"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/blend.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/check.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/wire.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/wire.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/wire.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D89",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D98",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D95",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D93",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] (scour): fixed 90aa956e1c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "90aa956e1c"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] (scour): fixed 8eac1cb1da (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8eac1cb1da"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] (scour): fixed 2a6dd194c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a6dd194c4"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed 2a6dd194c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a6dd194c4"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] (scour): fixed 2a6dd194c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a6dd194c4"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] (scour): fixed 2a6dd194c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a6dd194c4"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] (scour): fixed 2a6dd194c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a6dd194c4"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] (scour): fixed 2a6dd194c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a6dd194c4"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] (scour): fixed 2a6dd194c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a6dd194c4"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] (scour): fixed 3fc629033c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3fc629033c"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] (scour): fixed 3fc629033c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3fc629033c"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed 3fc629033c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3fc629033c"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] (scour): fixed 3fc629033c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3fc629033c"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour763-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 79,
+       "total": 79
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 17.190816666666667
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.presets.owner-fade",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "01ee065a2f6ce643ad53b8898f44838388d06704",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/presets/spring-retarget.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/presets/stagger-wave.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 633170b52c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "633170b52c"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 418ef9f0f0 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "418ef9f0f0"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed a7fed55a6b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a7fed55a6b"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour763-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 79,
+       "total": 79
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 17.190816666666667
+    }
+   ]
+  }
+ ],
+ "commit": "01ee065a2f6ce643ad53b8898f44838388d06704",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T03:45:21.797Z",
+ "landing": "left out: scour763-group-b1 is not in main; red: batch/2026-12-28-scour763 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-28-scour763; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-763",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 79,
+     "total": 79
+    }
+   },
+   "costUsd": 0.6758105999999999,
+   "at": "2026-12-28T04:48:19.831Z"
+  },
+  {
+   "attempt": 2,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 79,
+     "total": 79
+    }
+   },
+   "costUsd": 0.7796881999999999,
+   "at": "2026-12-28T04:56:26.041Z"
+  }
+ ],
+ "finished": "2026-12-28T04:57:59.285Z",
+ "relanded": "2026-12-28T16:40:25.872Z"
+}
