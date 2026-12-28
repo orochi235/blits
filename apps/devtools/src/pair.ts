@@ -1,6 +1,12 @@
 import { decode, encode } from '@msb235/blits-panel';
-import { appliedHistory, reloadHistory } from './history.js';
-import { type Control, HISTORY_MS, MARK, PAGE_KEY, TAB_PORT } from './names.js';
+import {
+  appliedHistory,
+  CANCELED,
+  cancelReload,
+  reloadCanceled,
+  reloadHistory,
+} from './history.js';
+import { type Control, HISTORY_MS, MARK, PAGE_KEY, RELOAD_KEY, TAB_PORT } from './names.js';
 
 /**
  * What pairing needs from Chrome, so a test can stand in for it. `doc` is a document's id: each
@@ -10,10 +16,15 @@ export interface Chrome {
   /** Puts `file` into the tab's top document, or into `doc`; answers the document it went into. */
   inject(tab: number, doc: string | null, file: string, main: boolean): Promise<string>;
   connect(tab: number, doc: string, name: string): Port;
-  /** Runs `fn(arg)` in the document's page and answers what it returned. */
-  run<A, R>(tab: number, doc: string, fn: (arg: A) => R, arg: A): Promise<R>;
+  /** Runs `fn(arg)` in the document's page and answers what it returned, or what a promise it returned came to. */
+  run<A, R>(tab: number, doc: string, fn: (arg: A) => R, arg: A): Promise<Awaited<R>>;
   /** Calls `fn` each time the tab finishes loading; returns what stops it. */
   loaded(tab: number, fn: () => void): () => void;
+  /**
+   * Calls `fn` as each navigation of the tab's top frame starts, with false, and as one ends with the
+   * document still in place, with true; returns what stops it.
+   */
+  navigating(tab: number, fn: (dropped: boolean) => void): () => void;
 }
 
 export interface Port {
@@ -30,12 +41,18 @@ interface Slot {
 }
 
 const HANDSHAKE_MS = 5_000;
-const RELOAD_MS = 10_000;
 
 interface Attachment {
   port: Port;
   doc: string;
   token: string;
+}
+
+/** A history change under way. */
+interface Change {
+  page: Attachment;
+  /** Whether a navigation has started since it was asked for, so one dropped before that is not its reload. */
+  started: boolean;
 }
 
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -51,13 +68,9 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
   let pending: (() => void) | null = null;
   let closed = false;
   let attaching = 0;
-  let change: { page: Attachment; timer?: ReturnType<typeof setTimeout> } | null = null;
+  let change: Change | null = null;
   const tell = (c: Control) => {
     if (!closed) panel.postMessage(encode(c));
-  };
-  const forgetChange = () => {
-    clearTimeout(change?.timer);
-    change = null;
   };
   /** Ends the agent `token` started in `doc`, and no other. */
   const end = (doc: string, token: string) =>
@@ -75,7 +88,7 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
     if (page === null) return;
     const old = page;
     page = null;
-    forgetChange();
+    change = null;
     tell({ ctl: 'detached' });
     old.port.disconnect();
     void end(old.doc, old.token);
@@ -169,7 +182,7 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
         if (pending === cancel) return unanswered();
         if (page !== attached) return;
         page = null;
-        forgetChange();
+        change = null;
         tell({ ctl: 'detached' });
         stop();
       });
@@ -184,23 +197,37 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
   const setHistory = (ms: number | null) => {
     if (change !== null) return;
     if (page === null) return tell({ ctl: 'refused', why: 'the page is not attached' });
-    const request: { page: Attachment; timer?: ReturnType<typeof setTimeout> } = { page };
+    const request: Change = { page, started: false };
     change = request;
-    const current = () => !closed && change === request && page === request.page;
     const refuse = (reason: string) => {
-      if (!current()) return;
-      forgetChange();
+      if (closed || change !== request) return;
+      change = null;
       tell({ ctl: 'refused', why: reason });
     };
+    const { doc } = page;
     void chrome
-      .run(tab, page.doc, reloadHistory, [MARK, ms, RELOAD_MS])
+      .run(tab, doc, reloadHistory, [MARK, ms, RELOAD_KEY, CANCELED])
       .then((result) => {
-        if (!current()) return;
-        if (result !== true) refuse(result || 'the page did not answer');
-        else request.timer = setTimeout(() => refuse('the reload was canceled'), RELOAD_MS);
+        if (result !== true) return refuse(result || 'the page did not answer');
+        // The reload going ahead takes the document, and this wait with it.
+        return chrome.run(tab, doc, reloadCanceled, RELOAD_KEY).then(
+          (reason) => {
+            if (typeof reason === 'string') refuse(reason);
+          },
+          () => {},
+        );
       })
       .catch((error) => refuse(why(error)));
   };
+  // The page is not told of a reload whose reply holds no document, as a 204 or a download does.
+  const stopNavigating = chrome.navigating(tab, (dropped) => {
+    if (change === null) return;
+    if (!dropped) change.started = true;
+    else if (change.started)
+      void chrome
+        .run(tab, change.page.doc, cancelReload, [RELOAD_KEY, CANCELED] as [string, string])
+        .catch(() => {});
+  });
 
   panel.onMessage.addListener((text) => {
     const m = decode<Partial<Control>>(text);
@@ -211,6 +238,7 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
   panel.onDisconnect.addListener(() => {
     closed = true;
     stopLoaded();
+    stopNavigating();
     pending?.();
     detach();
   });
