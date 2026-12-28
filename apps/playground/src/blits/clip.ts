@@ -177,7 +177,8 @@ function deciding(p: Played, one: VoiceTiming<Subject>, most: VoiceTiming<Subjec
 /**
  * The passes a clip's right edge snaps to, with the loop each takes: what is left to play at each
  * finite loop up to `MAX_PASSES`, where that is not the loop itself. Two loops that leave the same
- * give one stop. Undefined where every whole number of passes is a stop.
+ * give one stop. Undefined where every whole number of passes is a stop. Under a span the stops
+ * use the current fit; releasing the edit redraws the clip with its new fit.
  */
 export function stopsOf(p: Played, cue: number): { loop: number; passes: number }[] | undefined {
   const { v, t } = p;

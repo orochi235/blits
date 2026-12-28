@@ -301,6 +301,9 @@ another lane's voice or out of its role. Every handle takes keys too: the arrow 
 or a fade 100 ms, 1 s with Shift, and a right edge one pass; Enter or Space selects a clip or a
 header, and folds from its chevron; the ruler scrubs with the arrow keys, Home and End.
 
+Under a span, the right edge counts passes at the current fitted rate. On release, the score
+redraws the clip at the rate from the new fit.
+
 A voice whose period is 0, an aperiodic `fn` or a motion voice, has no passes, so its right edge
 does not drag. A voice at rate 0 never ends, and neither does one cued backward that loops for
 good, which has no end to start from. A voice backward with a `seek` stops growing at its right
