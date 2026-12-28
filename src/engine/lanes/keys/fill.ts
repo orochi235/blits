@@ -547,9 +547,12 @@ export function call<I, O>(
     if (w > 0) this.foldDelta(chans, slot, rec.delta);
     return true;
   }
+  if (rec.provisional && this.per[slot * Per.SLOT + Per.LANE_TIME] === rec.probed)
+    rec.provisional = false;
   if (silent(voice, w)) {
     // As `contribution` leaves a silent read, so the next one is handed the same `dt`.
     rec.delta = null;
+    if (!rec.provisional && rec.probed < this.now) rec.stepped = rec.probed;
     rec.probed = this.now;
     rec.provisional = !this.meeting;
     rec.seeks = voice.seeks;
@@ -557,7 +560,7 @@ export function call<I, O>(
     return voice.spec.role !== undefined;
   }
   const kept = reading.kept;
-  host.ready(voice, subject, rec, slot);
+  host.ready(voice, subject, rec);
   if (voice.motion !== undefined) {
     if (this.keeps) host.horizon(voice, delay);
     else reading.horizon = Number.POSITIVE_INFINITY;

@@ -101,17 +101,12 @@ export function primeLaned<I, O>(
   voice: Voice<I, O>,
   held: Subject<unknown>,
   arg: Float64Array,
-  slot: number,
 ): void {
   const now = this.sampled;
   const setting = voice.setting;
   if (setting.mark !== arg[Arg.MARK]) markSetting(setting, now, arg);
   if (held.probed < now) {
-    if (
-      voice.patch.step === undefined &&
-      (!held.provisional || this.lanes?.per[slot * Per.SLOT + Per.LANE_TIME] === held.probed)
-    )
-      held.stepped = held.probed;
+    if (!held.provisional && voice.patch.step === undefined) held.stepped = held.probed;
   } else if (held.stepped > now) countHeld(voice, held, now);
   setting.dt = this.capped(now - held.stepped);
   setting.weight = 0;
