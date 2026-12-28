@@ -10,6 +10,7 @@ const ARROW = 7;
 const MAX_LANES = 12;
 /** A conservative width for one character of a 9 px label, for keeping labels apart. */
 const CHAR_PX = 9;
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const CSS = `
 .bp-plan { margin: 0 0 8px; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
@@ -140,7 +141,7 @@ function LaneRow({
   const right = x(xMax);
   const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
   const maxChars = Math.max(0, Math.floor((right - labelX) / CHAR_PX));
-  const chars = Array.from(lane.label);
+  const chars = Array.from(graphemes.segment(lane.label), ({ segment }) => segment);
   const label =
     chars.length <= maxChars
       ? lane.label

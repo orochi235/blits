@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- Plan labels keep accented letters and joined emoji intact when truncated.
+
 - The plan keeps visible cancellation marks and reserves bar rows only for voices with visible bars.
 
 - The color strip keeps the newest swatch visible when the playhead is in its pixel column.

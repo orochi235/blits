@@ -358,3 +358,14 @@ it('keeps visible cancellation ticks without consuming a bar row', () => {
     expect(shared.querySelectorAll('.bp-plan-bar')).toHaveLength(1);
   }
 });
+
+it('truncates lane names at whole graphemes', () => {
+  for (const [name, prefix] of [
+    ['Caffé latte', 'Caffé'],
+    ['abcd👩‍💻 tail', 'abcd👩‍💻'],
+  ] as const) {
+    expect(
+      plan([mark(300, 1, 'start', 'voice', name)]).querySelector('.bp-plan-name')?.textContent,
+    ).toBe(prefix + '…');
+  }
+});
