@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { leastRead } from '../../../src/engine/time/history-range.js';
 import {
   inForce,
   nextBelow,
@@ -104,4 +105,14 @@ it('restores only the stints from the chosen sleep when two wakes share a mix ti
   undozed(voice);
   expect(voice.stints?.[1]).toBe(stints[1]);
   expect(voice.stints?.slice(2)).toEqual(asleep.slice(2));
+});
+
+it('recomputes the least clock reading when the history window changes in one frame', () => {
+  const stints = list([0, -Infinity], [200, 200]);
+  const voice = { ...stints[1], owner: null, stints, stopsAt: Infinity } as unknown as Voice<
+    unknown,
+    unknown
+  >;
+  expect(leastRead(voice, 300, 500, 1)).toBe(100);
+  expect(leastRead(voice, 450, 500, 1)).toBe(250);
 });
