@@ -1168,3 +1168,7 @@ A staggered subject before its first pass or after its last pass lends zero velo
 ### Paced paths carry eased travel past their ends
 
 A paced Bézier extends along its endpoint tangent by the remaining eased distance. Adding collinear handles to a paced line preserves its overshoot and undershoot.
+
+### A release callback reads the stretch that precedes its change
+
+While a motion is working out a change, a nested read can see earlier changes. The in-progress change and any queued changes after it wait until the callback returns.

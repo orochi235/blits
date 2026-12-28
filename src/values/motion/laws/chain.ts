@@ -2,6 +2,9 @@ import type { absent } from '../../../engine/subject/numbers.js';
 import type { Motions } from '../motions.js';
 import type { Change, Segment } from './stretch.js';
 
+/** Changes whose callbacks are working out the stretch they release. */
+export const releasing = new WeakSet<Change>();
+
 /** Inserts a stretch and releases the stretches after it from their new predecessors. */
 export function insertStretch<I>(
   motions: Motions<I>,
@@ -71,7 +74,7 @@ export function dueBy(
     if (a !== undefined && a <= t) due.push({ a, change });
   }
   // Waking requeues each sleeping change after the changes already booked for that time.
-  return due.sort((p, q) => {
+  due.sort((p, q) => {
     const heldP = retimed?.has(p.change) === true;
     const heldQ = retimed?.has(q.change) === true;
     return (
@@ -82,6 +85,9 @@ export function dueBy(
         : wakeOrder(p.change, q.change))
     );
   });
+  const blocked = due.findIndex(({ change }) => releasing.has(change));
+  if (blocked >= 0) due.length = blocked;
+  return due;
 }
 
 /** `seg`, at the wake `retimed` moves the change that released it to. */

@@ -8,6 +8,7 @@ import {
   dueBy,
   insertStretch,
   land,
+  releasing,
   retimedOf,
   stretchThen,
   wakeOrder,
@@ -292,12 +293,14 @@ export function applied<I>(
   remember = false,
 ): Segment {
   const landing = landings.take(this.n);
+  releasing.add(change);
   try {
     this.evaluateSegment(seg, at, landing.x, landing.v);
     const to = change.to ?? seg.to;
     const next = released(this, subject, change, at, seg.ms, to, landing, remember);
     return formed(this, seg, next, change);
   } finally {
+    releasing.delete(change);
     landings.give();
   }
 }
@@ -314,6 +317,7 @@ function appliedLatest<I>(
   // Read before the release, whose callbacks may change the run.
   const seg = motions.space?.form === undefined ? undefined : motions.latest(s);
   const landing = landings.take(n);
+  releasing.add(change);
   try {
     motions.evaluateLatest(s, at, landing.x, landing.v);
     const runs = motions.runs;
@@ -323,6 +327,7 @@ function appliedLatest<I>(
     const next = released(motions, subject, change, at, ms, to, landing, true);
     return seg === undefined ? next : formed(motions, seg, next, change);
   } finally {
+    releasing.delete(change);
     landings.give();
   }
 }
@@ -387,7 +392,7 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
   while (start < list.length) {
     const change = list[start] as Change;
     const a = change.at;
-    if (a === undefined || a > t) break;
+    if (a === undefined || a > t || releasing.has(change)) break;
     if (change.dozing === true) {
       start++;
       continue;

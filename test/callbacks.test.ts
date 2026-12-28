@@ -770,6 +770,33 @@ describe('a callback inside a read', () => {
     });
 });
 
+it('reads the predecessor from a retarget’s own duration callback', () => {
+  const subject = {};
+  let measuring = false;
+  let measured: number[] = [];
+  const p = tween<object, { x: number }>('x', {
+    from: 0,
+    to: 100,
+    ease: 'linear',
+    ms: () => {
+      if (measuring) measured = [90, 100, 110].map((at) => p.read(subject, at)?.value as number);
+      return 1000;
+    },
+  });
+  const m = mix<object, { x: number }>(kit({ x: sum() }));
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(subject);
+  measuring = true;
+  p.to(subject, 200, 100);
+  p.to(subject, 300, 105);
+  expect(p.read(subject, 100)?.value).toBeCloseTo(10);
+  expect(measured).toEqual([9, 10, 11]);
+  m.sync(100);
+  expect(m.probe(subject).x).toBeCloseTo(10);
+  expect(measured).toEqual([9, 10, 11]);
+});
+
 describe('an easing asked by a motion patch’s own read', () => {
   it.each(['cue', 'seek', 'rate', 'to'])('may not change a mix that plays it: %s', (call) => {
     for (const mixes of [1, 2]) {
