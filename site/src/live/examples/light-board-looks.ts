@@ -15,11 +15,13 @@ export const HOLD = 4000;
  */
 export const SPOT_LAYERS = 3;
 
-interface Taken<I> {
+interface Taken<I, O> {
   look: number;
   start?: number;
   at: number;
   voices: Handle<I>[];
+  /** What each of `voices` was cued with, less when and how it comes and goes. */
+  specs: Part<I, O>[];
 }
 type Part<I, O> = Pick<VoiceSpec<I, O>, 'role'> & { patch: Patch<I, O> };
 
@@ -30,10 +32,10 @@ export function playLooks<I, O>(
   dark: Patch<I, O>,
 ) {
   // The transport's history retains cue handles for as long as it can restore them.
-  const of = new WeakMap<Handle<I>, Taken<I>>();
+  const of = new WeakMap<Handle<I>, Taken<I, O>>();
   const current = () => {
     const voices = mix.voices();
-    const ordered = new Set<Taken<I>>();
+    const ordered = new Set<Taken<I, O>>();
     for (const voice of voices) {
       const look = of.get(voice);
       if (look !== undefined) ordered.add(look);
@@ -74,7 +76,7 @@ export function playLooks<I, O>(
         ...(start === undefined ? {} : { weight }),
       }),
     );
-    const taken = { look: i, start, at, voices };
+    const taken = { look: i, start, at, voices, specs };
     for (const voice of voices) of.set(voice, taken);
   };
   const phaseOf = (start: number) => (mix.now - start) % period;
@@ -89,13 +91,28 @@ export function playLooks<I, O>(
     for (const voice of show.voices) {
       if (voice.state === 'fading') continue;
       const look = of.get(voice);
-      // Voices outside the current crossfade show nothing, so they leave at once.
-      const silent = look?.start !== undefined && envelope(mix.now - look.start) === 0;
-      const instant = voice.state === 'pending' || look?.at === mix.now || silent;
-      // Hold the automatic envelope at its current level while the mix fades it out.
-      if (!instant && look?.start !== undefined) voice.rate = 0;
-      voice.fade(instant ? { over: 0 } : undefined);
+      const level = look?.start === undefined ? undefined : envelope(mix.now - look.start);
+      const seen = voice.state !== 'pending' && look?.at !== mix.now && level !== 0;
+      if (seen && look !== undefined && level !== undefined) carry(voice, look, level);
+      voice.fade(seen && level === undefined ? undefined : { over: 0 });
     }
+  };
+  /**
+   * Fades out a voice of the running show from `level`, by a copy that takes over where it stands.
+   * The show's envelope reads the voice's own clock, so holding that would stop its sweep too.
+   */
+  const carry = (voice: Handle<I>, look: Taken<I, O>, level: number) => {
+    const spec = look.specs[look.voices.indexOf(voice)] as Part<I, O>;
+    const copy = mix.cue({
+      ...spec,
+      subjects,
+      loop: true,
+      seek: voice.elapsed,
+      weight: level,
+      fade: { in: 0, out: FADE },
+    });
+    of.set(copy, { look: look.look, at: mix.now, voices: [copy], specs: [spec] });
+    copy.fade();
   };
   return {
     select(i: number) {

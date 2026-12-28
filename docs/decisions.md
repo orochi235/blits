@@ -681,8 +681,9 @@ DevTools extension's are in their READMEs.
   `site.src.live.guides.in-order` D27): a press while it is hopping does nothing, as a push in the physics guide does.
   Hops sum, so a second would carry the dot off the stage, and handing over to a new one would snap it in mid-air.
 - **The light board's spots and blackout play roles, as its gels do** (2026-12-27, the agent's call, scour
-  `site.src.live.examples.light-board` D88, D89). Spot n of each look shares one, so a burst of looks needs only as
+  `site.src.live.examples.light-board` D88, D89, D92). Spot n of each look shares one, so a burst of looks needs only as
   many layers as a look has spots, and every old spot fades in full. They had stacked, and one was cut off to make room.
+  Taking over from the running show fades a copy of each voice, so a sweep goes on while its light goes down.
 - **The sequence example keeps a bounded history** (2026-12-21, the agent's call, scour `site.src.live.examples.sequence`
   D34): three run lengths, not `Infinity`, so a run held under the panel cannot grow it without end. The slider's range
   comes from `horizon`, and a wrap whose opening has left the history starts the run again rather than seek to it.

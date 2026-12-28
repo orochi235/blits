@@ -1,4 +1,15 @@
-import { color, colorDodge, keys, kit, layHex, mix, multiply, sum, transport } from '@msb235/blits';
+import {
+  color,
+  colorDodge,
+  keys,
+  kit,
+  layHex,
+  mix,
+  multiply,
+  patch,
+  sum,
+  transport,
+} from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { FADE, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
@@ -95,11 +106,15 @@ it('cancels already queued looks so the live spots can crossfade', () => {
   try {
     looks.run();
     sync(1000);
-    const warm = board.voices().slice(0, 2);
+    const queued = board.voices();
     looks.select(2);
-    expect(warm.map((v) => v.state)).toEqual(['fading', 'fading']);
+    const left = board.voices().filter((v) => v.state === 'fading');
+    // Warm's two spots and gel, each handed to a voice that fades it out.
+    expect(left).toHaveLength(3);
+    expect(left.some((v) => queued.includes(v))).toBe(false);
     sync(1050);
-    expect(warm.every((v) => v.state === 'fading')).toBe(true);
+    expect(left.every((v) => v.state === 'fading')).toBe(true);
+    expect(queued.every((v) => v.state === 'done')).toBe(true);
   } finally {
     board.close();
   }
@@ -183,6 +198,50 @@ it('stays black when Blackout is pressed again', () => {
   }
 });
 
+it('keeps an automatic spot sweeping from where it is while a new look takes over', () => {
+  const show = transport({ history: { ms: 8 * HOLD, tape: createHistory } });
+  // A spot that adds its place across the stage, 0 to 1, by its weight.
+  const board = mix<null, { at: number; lit: number }>(kit({ at: sum(), lit: sum() }), {
+    transport: show,
+    name: 'light board sweep',
+  });
+  const sweep = patch<null, { at: number; lit: number }>(5000, (phase) => ({ at: phase, lit: 1 }), {
+    writes: ['at', 'lit'],
+  });
+  const none = patch<null, { at: number; lit: number }>(0, () => ({}), { writes: [] });
+  const looks = playLooks(
+    board,
+    [
+      { name: 'Cool', spots: [sweep] },
+      { name: 'Blackout', spots: [], blackout: true },
+    ],
+    [null],
+    none,
+  );
+  const place = () => {
+    const { at, lit } = board.probe(null);
+    return { x: at / lit, lit };
+  };
+  try {
+    show.sync(0);
+    looks.run();
+    show.sync(500);
+    const before = place();
+    looks.select(1);
+    expect(place()).toEqual(before);
+    show.sync(800);
+    const later = place();
+    expect(later.x).toBeCloseTo(before.x + 300 / 5000);
+    expect(later.lit).toBeCloseTo(before.lit * (1 - 300 / FADE));
+    show.seek(400);
+    board.probe(null);
+    expect(looks.read()).toEqual({ selected: 0, running: true });
+    expect(place().x).toBeCloseTo(400 / 5000);
+  } finally {
+    board.close();
+  }
+});
+
 it('plays an unlit look before returning to the first look', () => {
   const { board, looks, sync } = setup(true);
   try {
@@ -228,9 +287,16 @@ it('fades a rising automatic spot from its current weight when Blackout takes ov
     const before = spot?.weightOf(null) ?? 0;
     expect(before).toBeCloseTo(100 / FADE);
     looks.select(3);
+    // Cool's spot and gel, on their way out with Warm's.
+    const left = board.voices().filter((v) => v.state === 'fading');
+    expect(left).toHaveLength(5);
+    sync(HOLD + 100);
+    const cool = left.find((v) => Math.abs(v.weightOf(null) - before) < 1e-9);
+    expect(cool).toBeDefined();
     sync(HOLD + 350);
-    expect(spot?.weightOf(null)).toBeCloseTo(before * (1 - 250 / FADE));
+    expect(cool?.weightOf(null)).toBeCloseTo(before * (1 - 250 / FADE));
     sync(HOLD + 100 + FADE);
+    expect(cool?.state).toBe('done');
     expect(spot?.state).toBe('done');
     show.seek(HOLD + 50);
     board.probe(null);
