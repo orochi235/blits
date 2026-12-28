@@ -135,6 +135,7 @@ export function historyFor(opts: {
   if (opts.history !== undefined || opts.transport !== undefined || fallback === undefined)
     return { history: opts.history, added: false };
   // A registry from an older copy can still have a plain history field containing a store.
+  if (fallback.store === undefined) return { history: fallback, added: true };
   const { store: _, ...history } = fallback;
   return { history, added: true };
 }
