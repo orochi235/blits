@@ -1,4 +1,5 @@
 import { production } from '../warn.js';
+import { type Kernel, sizeOf } from './kernel.js';
 import type { Runner } from './runner.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -22,9 +23,18 @@ export function overBinding(
     axes += c.axes;
     if (diagnostics && c.ordered !== undefined) flags++;
   }
-  if ((axes * n + flags) * 4 > limit)
-    return `its channels would take the output buffer past the largest the device binds${ALL}`;
   const fields = new Set(runners.flatMap((r) => r.fields)).size;
+  return bindingRoom(axes * n + flags, fields, n, limit);
+}
+
+/** Why the actual kernel selected for the fold cannot bind its buffers. */
+export function overKernel(k: Kernel, n: number, limit: number): string | null {
+  return bindingRoom(sizeOf(k, n), k.fields.length, n, limit);
+}
+
+function bindingRoom(output: number, fields: number, n: number, limit: number): string | null {
+  if (output * 4 > limit)
+    return `its channels would take the output buffer past the largest the device binds${ALL}`;
   if (Math.max(1, fields) * n * 4 > limit)
     return `the subjects' fields would take the subjects buffer past the largest the device binds${ALL}`;
   return null;

@@ -2,7 +2,7 @@ import type { Mixer } from '../engine/mix/mixer.js';
 import { reading } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
-import { overBinding, overTable } from './bounds.js';
+import { overBinding, overKernel, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';
 import { Col, ROW } from './columns.js';
 import { codesOf, eligibility, idle, unstageable, within } from './eligible.js';
@@ -375,6 +375,7 @@ export class GpuSide<I> {
       | undefined;
     let tableRefusal: string | null = null;
     for (const choice of selection.choices) {
+      if (choice.gives !== null && overKernel(choice.kernel, n, limit) !== null) continue;
       const { voices } = choice;
       const prepared = prepare({
         mix,

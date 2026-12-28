@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU folds skip cached stand-ins whose subject or output buffers exceed the device limit.
+
 - GPU sides keep shared motion starts until the last registration leaves, including starts cached before a failed fold. Long-lived sides also sweep dead motion registry entries as new motions arrive.
 
 - GPU folds release packed voice owners when subject registration changes or no channel folds.

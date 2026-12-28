@@ -487,3 +487,39 @@ it('keeps future changes pending while a staggered arc shows its first frame', a
   expect(side.channel('y')).not.toBeNull();
   expect(motion.latest(slot)).toEqual(before);
 });
+
+it('skips a cached kernel whose subject fields no longer fit', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  const wide = shaderPatch<C, P>(1000, {
+    fields: { x: 'f32', a: 'f32', b: 'f32', c: 'f32', d: 'f32', e: 'f32', f: 'f32', g: 'f32' },
+    wgsl: 'out.y = subject.x;',
+    at: (_, c) => ({ y: c.x }),
+    writes: ['y'],
+  });
+  side.subjects(cells, (c) => ({ ...c, a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0 }));
+  m.sync(0);
+  const old = m.cue({ patch: wide });
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  old.fade({ over: 0 });
+  const grown = Array.from({ length: 32 }, (_, x) => ({ x }));
+  side.subjects(grown, (c) => ({ ...c, a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0 }));
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    }),
+  });
+  m.sync(16);
+  expect(side.channel('y')).toBeNull();
+  d.compiled();
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  m.close();
+});
