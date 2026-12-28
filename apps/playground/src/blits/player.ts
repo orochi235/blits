@@ -392,7 +392,9 @@ export class Player {
    */
   private apply(op: Act, replaying = false): boolean {
     const { transport } = this.built;
-    let beforeRate: number | undefined;
+    const meetsTape = op.kind === 'sync' || op.kind === 'seek' || op.kind === 'land';
+    const depth = meetsTape && !replaying ? transport.tape?.undoDepth() : undefined;
+    let paced = false;
     let held = false;
     if (op.kind === 'sync') {
       this.takeOutsideMove();
@@ -407,12 +409,14 @@ export class Player {
       this.prepare(staged);
       transport.sync(op.at);
       if (transport.now !== staged) this.prepare(transport.now);
-      const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
+      paced = depth !== transport.tape?.undoDepth() && !replaying;
+      const moved = !paced && movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
       held = this.lastNow === transport.now && before === transport.now;
       if (transport.now < before) this.cutOps(transport.now);
+      if (moved || (paced && movedElsewhere(this.lastNow, before, expect, transport.now)))
+        op = { kind: 'land', at: op.at, to: transport.now };
       this.lastNow = transport.now;
-      if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
       this.anchorHost(op.at);
       this.prepare(op.to);
@@ -428,7 +432,7 @@ export class Player {
     } else {
       if (op.at !== undefined) this.anchorHost(op.at);
       const before = transport.now;
-      beforeRate = transport.rate;
+      const beforeRate = transport.rate;
       this.prepare(op.to);
       try {
         transport.seek(op.to);
@@ -443,11 +447,13 @@ export class Player {
         return true;
       }
       if (transport.now !== op.to) this.prepare(transport.now);
+      paced = transport.rate !== beforeRate;
       this.lastNow = transport.now;
     }
     if (held) coalesceHold(this.ops, transport.now);
     this.remember(op, held);
-    if (!replaying && beforeRate !== undefined) this.rememberSeekRate(beforeRate);
+    if (!replaying && (paced || (meetsTape && depth !== transport.tape?.undoDepth())))
+      this.rememberPace();
     this.shown();
     return true;
   }
@@ -458,6 +464,7 @@ export class Player {
     if (this.lastNow === null || now === this.lastNow) return;
     if (now < this.lastNow) this.cutOps(now);
     this.remember({ kind: 'land', at: this.lastHost, to: now });
+    this.rememberPace();
     this.lastNow = now;
     this.follows = true;
     this.prepare(now);
@@ -474,10 +481,11 @@ export class Player {
     transport.sync(at);
   }
 
-  /** A native seek can restore a taped rate that the player did not explicitly set there. */
-  private rememberSeekRate(before: number): void {
-    const { rate } = this.built.transport;
-    if (rate !== before) this.remember({ kind: 'rate', rate, over: 0 });
+  /** Records the whole pace a landing took from the transport's tape. */
+  private rememberPace(): void {
+    const { rate, ramping } = this.built.transport;
+    this.remember({ kind: 'rate', rate, over: 0 });
+    if (ramping !== null) this.remember({ kind: 'rate', rate: ramping.to, over: ramping.left });
   }
 
   private remember(op: Act, held = false): void {
@@ -526,7 +534,6 @@ export class Player {
   private seekBack(t: number): boolean {
     const { transport } = this.built;
     const before = transport.now;
-    const rate = transport.rate;
     this.prepare(t);
     try {
       transport.seek(t);
@@ -541,7 +548,7 @@ export class Player {
     if (transport.now !== t) this.prepare(transport.now);
     this.cutOps(transport.now);
     this.remember({ kind: 'seek', to: t, at: this.lastHost });
-    this.rememberSeekRate(rate);
+    this.rememberPace();
     this.lastNow = transport.now;
     this.shown();
     return true;
