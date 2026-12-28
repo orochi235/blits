@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { CodePane } from '@pg/widgets/CodePane';
+import { ErrorOnLine2 } from '@pg/widgets/CodePane/CodePane.stories';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -125,6 +126,17 @@ describe('CodePane', () => {
     expect(shown()).toEqual([['2'], 'line 2: bad', 'true']);
   });
 
+  it.each([
+    ['s => {\u2028  @\n}', 2, 1],
+    ['a\u2029b\nc', 3, 2],
+    ['a\rb\r\nc', 3, 3],
+    ['a\nb', 9, 2],
+  ])('marks the row of %j its line %i is on', (value, errorLine, row) => {
+    const el = mount({ value, onCommit: () => {}, label: 'code', error: 'bad', errorLine });
+    expect(el.parentElement?.querySelector('li[class]')?.textContent).toBe(String(row));
+    expect(document.querySelector('[role=alert]')?.textContent).toBe(`line ${row}: bad`);
+  });
+
   it('sends a draft the parent turned down once, not again on blur', () => {
     const onCommit = vi.fn();
     const el = mount({ value: 'x', onCommit, label: 'code', error: 'bad' });
@@ -146,4 +158,22 @@ describe('CodePane', () => {
     press(el, 'Enter', { ctrlKey: true });
     expect(onCommit.mock.calls).toEqual([['y'], ['y']]);
   });
+});
+
+it("drops the story's error line while another text is committed", () => {
+  const { render } = ErrorOnLine2;
+  if (render === undefined) throw new Error('missing story render');
+  const host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+  act(() => root?.render(createElement(() => render({} as never, undefined as never))));
+  const el = host.querySelector('textarea') as HTMLTextAreaElement;
+  const marked = () => host.querySelector('li[class]')?.textContent;
+  const authored = el.value;
+  expect(marked()).toBe('2');
+  type(el, `// first\n${authored}`);
+  blur(el);
+  expect(marked()).toBeUndefined();
+  type(el, authored);
+  blur(el);
+  expect(marked()).toBe('2');
 });

@@ -41,3 +41,35 @@ it('commits the latest edit and takes a draft once it is no longer refused', asy
     await act(async () => root.unmount());
   }
 });
+
+it.each(['a\r\nb', 'a\rb'])(
+  'sends nothing for %j typed back as a textarea shows it',
+  async (value) => {
+    const root = createRoot(document.createElement('div'));
+    const sent = vi.fn();
+    let refuse: (() => string) | undefined = () => 'no';
+    let field: ReturnType<typeof useDraft> | undefined;
+    function Field() {
+      field = useDraft(value, sent, refuse);
+      return null;
+    }
+    const edit = (...texts: string[]) =>
+      act(async () => {
+        for (const text of texts) field?.setDraft(text);
+        field?.commit();
+      });
+    try {
+      await act(async () => root.render(createElement(Field)));
+      await edit('a\nbc', 'a\nb');
+      expect(field?.refused).toBeNull();
+      refuse = undefined;
+      await act(async () => root.render(createElement(Field)));
+      await edit('a\nbc', 'a\nb');
+      expect(sent).not.toHaveBeenCalled();
+      await edit('a\nbc');
+      expect(sent.mock.calls).toEqual([['a\nbc']]);
+    } finally {
+      await act(async () => root.unmount());
+    }
+  },
+);

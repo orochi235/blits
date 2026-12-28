@@ -76,7 +76,7 @@ export function stampSvg({
     .join('');
   const lines = `<g>${paths}</g>`;
   const halo = glowing
-    ? `<filter id="g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${(1.4 * size) / 128}"/></filter><g filter="url(#g)">${lines}</g>`
+    ? `<filter id="g" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><feGaussianBlur stdDeviation="${(1.4 * size) / 128}"/></filter><g filter="url(#g)">${lines}</g>`
     : '';
   const r = RADIUS * size;
   return (

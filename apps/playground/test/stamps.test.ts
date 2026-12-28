@@ -162,6 +162,8 @@ it('flattens a bounded fold where its bounds cut it off, unbroken however steep'
 it('blends glowing paths individually', () => {
   const svg = stampSvg({ rule: 'sum', weight: 0 });
   expect(svg.match(/<path[^>]+mix-blend-mode:plus-lighter/g)).toHaveLength(44);
+  // The whole stamp, not a margin of the curves: a flat run of them would leave the glow no room.
+  expect(svg).toContain('filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"');
   expect(stampSvg({ rule: 'sum', line: 'bold' })).not.toContain('plus-lighter');
 });
 
@@ -212,4 +214,42 @@ it('previews stagger delays with the same level overrides the player replays', (
 it('uses the fallback for a stagger result with a throwing numeric coercion', () => {
   const step = delaysOf(staggerWave, '() => ({ valueOf: () => { throw 1; } })');
   expect(step?.values.every((v) => v === 0)).toBe(true);
+});
+
+it('passes the held value through at weight 0, below 0 too', () => {
+  const [low, high] = stampCurves({ rule: 'max', bounds: [-1, 1] }, 2, 0, 6);
+  // Held values from -1.5 to 1.5, cut off at the bounds.
+  const ys = [1 / 6, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 5 / 6];
+  for (const c of [low, high])
+    c?.runs[0]?.forEach(([, y], i) => {
+      expect(y).toBeCloseTo(ys[i] as number);
+    });
+});
+
+it.each([
+  [0, 0],
+  [0.5, 1 / 3],
+  [1, 1 / 2],
+])(
+  'takes a mean at weight %f its share of the way from a value held at weight 1',
+  (weight, share) => {
+    for (const [k, c] of stampCurves({ rule: 'mean' }, 2, weight, 4).entries()) {
+      const v = 0.25 + k / 2;
+      for (const [a, y] of c.runs[0] ?? []) expect(y).toBeCloseTo(a + (v - a) * share);
+    }
+  },
+);
+
+it.each(['angle', 'mean', 'last'] as const)(
+  'draws %s, which takes no bounds, the same with them',
+  (rule) => {
+    expect(stampCurves({ rule, bounds: [0, 720] }, 4)).toEqual(stampCurves({ rule }, 4));
+  },
+);
+
+it('draws the stagger of a stage with no letters as an empty strip', () => {
+  const c = { ...staggerWave, stage: { kind: 'letters' as const, text: '' } };
+  const grid = delaysOf(c, '(s) => s.col * 90');
+  if (grid === null) throw new Error('no grid');
+  expect(gridSvg(grid)).toContain('viewBox="0 0 128 38" width="128" height="38"');
 });

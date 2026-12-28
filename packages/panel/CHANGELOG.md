@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- `ChannelPlot` and the color strip draw no playhead where it is outside the span they show. They pinned it to the nearer edge,
+  where it read as a time it was not at.
 - The grid menu sets the picked mix's grid or is off, with a title that says why. While held it changed every mix on a transport with a
   grid of its own, and free, there or on a mix from before grids, it did nothing.
 - The note over a mix with no tape says its own clock is stopped where it is at rate 0. It offered playback, which a hold at any

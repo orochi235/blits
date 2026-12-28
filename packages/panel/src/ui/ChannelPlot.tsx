@@ -1,7 +1,7 @@
 import { modelToPlot, Plot2D } from '@weasel-js/ui';
 import { type PointerEvent, useId, useState } from 'react';
 import { hueColor } from './hue.js';
-import { hugeTick, insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
+import { hugeTick, inSpan, insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
 
 export interface ChannelPlotProps {
   label: string;
@@ -48,7 +48,7 @@ export function ChannelPlot({
   const size = { width, height };
   const x = (t: number) => modelToPlot({ x: t, y: yMin }, range, size).x;
   const y = (v: number) => modelToPlot({ x: xMin, y: v / unit }, range, size).y;
-  const px = x(Math.min(xMax, Math.max(xMin, playhead)));
+  const px = inSpan(playhead, [xMin, xMax]) ? x(playhead) : null;
   // The series whose strokes are under the pointer. The browser shows the title of the topmost alone,
   // so each of them is titled with all their names.
   const [under, setUnder] = useState<readonly string[]>([]);
@@ -99,7 +99,7 @@ export function ChannelPlot({
             </path>
           ))}
         </g>
-        <line className="bp-plot-playhead" x1={px} x2={px} y1={0} y2={height} />
+        {px !== null && <line className="bp-plot-playhead" x1={px} x2={px} y1={0} y2={height} />}
       </Plot2D>
     </figure>
   );

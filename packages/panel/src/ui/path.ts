@@ -102,6 +102,13 @@ export function timeSpan(
   return Number.isFinite(lo) ? [lo, Math.max(hi, lo + 1000)] : [0, 1000];
 }
 
+/**
+ * Whether a plot of `span` shows time `t`, its ends included. A marker outside it is left out: pinned
+ * to an edge, it reads as a time it is not at.
+ */
+export const inSpan = (t: number, [lo, hi]: readonly [number, number]): boolean =>
+  t >= lo && t <= hi;
+
 /** Widens [lo, hi] so `px` pixels of a `size`-pixel axis lie beyond each end. */
 export function insetRange([lo, hi]: [number, number], px: number, size: number): [number, number] {
   const pad = ((hi - lo) * px) / Math.max(1, size - 2 * px);

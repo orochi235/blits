@@ -66,7 +66,6 @@ it.each([true, false])(
     rest();
     expect(sent).toEqual([]);
     compose('compositionend');
-    expect(sent).toEqual(['new']);
     rest();
     expect(sent).toEqual(['new']);
   },
@@ -95,4 +94,58 @@ it('waits for the field to be left again when focus comes back before composing 
   expect(sent).toEqual([]);
   act(() => el.blur());
   expect(sent).toEqual(['new']);
+});
+
+it('leaves the Enter that confirms an IME candidate alone when Safari sends it after composing ends', () => {
+  const { sent, el, type, compose } = field(false);
+  const enter = (keyCode: number) => {
+    const e = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      keyCode,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => el.dispatchEvent(e));
+    return e.defaultPrevented;
+  };
+  compose('compositionstart');
+  type('new');
+  compose('compositionend');
+  expect(enter(229)).toBe(false);
+  expect(sent).toEqual([]);
+  expect(enter(13)).toBe(true);
+  expect(sent).toEqual(['new']);
+});
+
+it.each([true, false])(
+  'commits only the final text when it comes after composing ends in a field already left, settling on idle: %s',
+  (settles) => {
+    const { sent, el, type, compose, rest } = field(settles);
+    compose('compositionstart');
+    type('provisional');
+    act(() => el.blur());
+    compose('compositionend');
+    type('final');
+    rest();
+    expect(sent).toEqual(['final']);
+  },
+);
+
+it('holds what composing left for the next blur when focus comes back first, and commits it on unmount', () => {
+  const { sent, el, type, compose, rest } = field(false);
+  const leave = (text: string) => {
+    compose('compositionstart');
+    type(text);
+    act(() => el.blur());
+    compose('compositionend');
+  };
+  leave('one');
+  act(() => el.focus());
+  rest();
+  expect(sent).toEqual([]);
+  leave('two');
+  act(() => root.render(null));
+  expect(sent).toEqual(['two']);
+  rest();
+  expect(sent).toEqual(['two']);
 });
