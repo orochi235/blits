@@ -509,6 +509,15 @@ built and what is deliberately not offered.
   or at rate 0, and for marks announced live. Closes when `lit` (`timingLive.ts`) reads it, `noteClock`, `rampShift`,
   and the `controls` journal are gone from `timingClock.ts`, `Player.liveRate` only ramps, the read has its row in
   `test/lifecycle.test.ts`, and each scenario in these defects has a passing test.
+- **[agent] Mute an ordinary voice without changing its weight** (Mike, 2026-12-27, scour `apps.playground.blits.kit`
+  D102). A solo cues its silent siblings at `weight: 0` (`cueAll` in `apps/playground/src/blits/cueGroups.ts`), so a
+  patch that reads its weight can come to rest at another time than in the full mix, or never. Add `muted` to
+  `VoiceSpec` with the meaning it has on `BlendMember`: the patch runs at its real weight and only its output is left
+  out. The fold honors it in and out of a role, on lanes and the GPU, and it is kept through a seek, a projection, and
+  paging. `show`'s `muted` cue stays weight 0, as `docs/show.md` lets a host unmute it by writing the weight. Closes
+  when `cueAll` passes it, a sibling whose patch reads `weight` ends at the same time in the solo as in the full mix
+  after `fade({ at: 'rest' })`, played forward, sought back, and projected, and `muted` has its row in
+  `test/lifecycle.test.ts`.
 
 ## Companions
 
