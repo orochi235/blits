@@ -1,11 +1,11 @@
 # site.src.snippets.guides: saturation
 
-Repeated blind reviews of the area `site.src.snippets.guides` (8 files, 344 lines) at the frozen commit
+Repeated blind reviews of the area `site.src.snippets.guides` (10 files, 344 lines) at the frozen commit
 `8ded0fb572`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.15. `skulkr scour report site.src.snippets.guides` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
+Stopped: D67 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report site.src.snippets.guides` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,11 +16,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |       20 |  20 |       20 |  20 |   0 |          – |      – |        – | $0.21 |    $0.01 |     2.1 |
-|   2 | codex  |       22 |   9 |       29 |  10 |  19 |       30.3 |    1.3 |     4.3% | $0.23 |    $0.02 |     2.4 |
-|   3 | codex  |       22 |   2 |       31 |  10 |   3 |       42.1 |   11.1 |    11.0% | $0.20 |    $0.02 |     2.1 |
-|   4 | codex  |       10 |   9 |       40 |  19 |   3 |       85.1 |   45.1 |    21.5% | $0.52 |    $0.03 |     2.8 |
-|   5 | codex  |       11 |   5 |       45 |  18 |   9 |       59.4 |   14.4 |    15.8% | $0.46 |    $0.04 |     2.3 |
-|   6 | codex  |       12 |   1 |       46 |  14 |   8 |       56.2 |   10.2 |    11.1% | $0.44 |    $0.05 |     2.7 |
+|   2 | codex  |       22 |   9 |       28 |   9 |  19 |       29.1 |    1.1 |     3.7% | $0.23 |    $0.02 |     2.4 |
+|   3 | codex  |       22 |   2 |       30 |   9 |   3 |       39.0 |    9.0 |     9.8% | $0.20 |    $0.02 |     2.1 |
+|   4 | codex  |       10 |   9 |       38 |  17 |   3 |       74.1 |   36.1 |    19.8% | $0.52 |    $0.03 |     2.8 |
+|   5 | codex  |       11 |   5 |       43 |  17 |   8 |       57.5 |   14.5 |    15.8% | $0.46 |    $0.04 |     2.3 |
+|   6 | codex  |       12 |   1 |       44 |  14 |   7 |       55.7 |   11.7 |    12.0% | $0.44 |    $0.05 |     2.7 |
+|   7 | codex  |        7 |   7 |       51 |  21 |   7 |       78.0 |   27.0 |    18.2% | $0.33 |    $0.05 |     2.1 |
+|   8 | codex  |        7 |   2 |       53 |  18 |  12 |       64.8 |   11.8 |    13.6% | $0.39 |    $0.05 |     2.6 |
+|   9 | codex  |       10 |   3 |       56 |  18 |  11 |       69.1 |   13.1 |    12.9% | $0.29 |    $0.06 |     2.1 |
+|  10 | codex  |        9 |   1 |       57 |  19 |   7 |       80.2 |   23.2 |    13.5% | $0.32 |    $0.06 |     2.6 |
+|  11 | codex  |        7 |   0 |       57 |  18 |   8 |       75.4 |   18.4 |    12.2% | $0.27 |    $0.06 |     2.2 |
 
 ## Estimates
 
@@ -29,7 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         6 |       46 |        6.0 |   10.2 |    11.1% |       – |
+| codex       | Chao2     |         5 |       13 |       15.4 |    2.4 |     9.1% |       – |
+| all sources | Chao2     |        11 |       57 |       11.0 |   18.4 |    12.2% |       – |
 
 ## Defects
 
@@ -47,7 +53,7 @@ Each source's column counts the occasions that found the defect.
 | D8  | Completed lines and underline disappear as their voices finish                                                                                                                                         | site/src/snippets/guides/in-order/sequence.ts:31 (line cues)                      |     1 |     2 | medium   |
 | D9  | The ordered-effects mix cannot be scrubbed as shown                                                                                                                                                    | site/src/snippets/guides/in-order/sequence.ts:13 (mix setup)                      |     1 |     3 | medium   |
 | D10 | The React stage omits the history required for panel scrubbing                                                                                                                                         | site/src/snippets/guides/react/stage.tsx:40 (StageProvider)                       |     1 |     3 | medium   |
-| D11 | Untracking a React element leaves its last animated transform applied                                                                                                                                  | site/src/snippets/guides/react/stage.tsx:66 (track cleanup)                       |     1 |     4 | medium   |
+| D11 | Untracking a React element leaves its last animated transform applied                                                                                                                                  | site/src/snippets/guides/react/stage.tsx:66 (track cleanup)                       |     1 |     3 | medium   |
 | D12 | The instancing example stops animating newly enabled instances                                                                                                                                         | site/src/snippets/guides/three/instanced.ts:25 (instance index setup)             |     1 |     3 | medium   |
 | D13 | Animated instance matrices can leave three.js culling bounds stale                                                                                                                                     | site/src/snippets/guides/three/instanced.ts:50 (frame)                            |     1 |     3 | medium   |
 | D14 | Hover tint writes fight when meshes share a material                                                                                                                                                   | site/src/snippets/guides/three/meshes.ts:67 (frame)                               |     1 |     3 | medium   |
@@ -75,7 +81,7 @@ Each source's column counts the occasions that found the defect.
 | D36 | The data-loaded mark fires when the response arrives, before the data itself is loaded                                                                                                                 | site/src/snippets/guides/in-order/sequence.ts:61 (fetch fulfillment handler)      |     4 |     2 | low      |
 | D37 | If the two Three.js listings import each other, the field mix reads the shared transport before it is initialized                                                                                      | site/src/snippets/guides/three/instanced.ts:30 (field mix initialization)         |     4 |     3 | medium   |
 | D38 | Stopping the mesh scene leaves the instanced field mix registered                                                                                                                                      | site/src/snippets/guides/three/meshes.ts:119 (stop)                               |     4 |     3 | medium   |
-| D39 | The sequence's drawing loop keeps running after its host unmounts                                                                                                                                      | site/src/snippets/guides/in-order/sequence.ts:26 (ticker setup)                   |     4 |     3 | medium   |
+| D39 | The sequence's drawing loop keeps running after its host unmounts                                                                                                                                      | site/src/snippets/guides/in-order/sequence.ts:26 (ticker setup)                   |     4 |     4 | medium   |
 | D40 | Cloning the mesh materials drops the original materials, so scene teardown never disposes them                                                                                                         | site/src/snippets/guides/three/meshes.ts:76 (parts initialization)                |     4 |     1 | low      |
 | D41 | When a tracked element's ref detaches, the cleanup clears the element's inline transform, which wipes out any transform the host set itself                                                            | site/src/snippets/guides/react/stage.tsx:76 (StageProvider track cleanup)         |     5 |     2 | low      |
 | D42 | Mesh teardown disposes the cloned materials but leaves them installed on the host meshes instead of restoring the originals                                                                            | site/src/snippets/guides/three/meshes.ts:120 (stop)                               |     5 |     2 | medium   |
@@ -99,3 +105,16 @@ Each source's column counts the occasions that found the defect.
 | D60 | The published mounting example imports an unpublished site helper                                                                                                                                      | site/src/snippets/guides/patch-library/app.ts:3 (mountLamps)                      |     – |     0 | medium   |
 | D61 | Vitest does not discover the guide's patch assertions                                                                                                                                                  | site/src/snippets/guides/patch-library/check.ts:8 (patch tests)                   |     – |     0 | low      |
 | D62 | Pointer events arriving while the user scrubs back are host calls that cut off the tape ahead, so later seeks forward land on a new branch                                                             | site/src/snippets/guides/patch-library/app.ts:31 (mountLamps)                     |     – |     0 | medium   |
+| D63 | A failed data request leaves the sequence suspended on a playback await that never completes                                                                                                           | site/src/snippets/guides/in-order/sequence.ts:64 (fetch rejection handler)        |     7 |     4 | medium   |
+| D64 | The hand-written loop can consume a cue made during setup before its first draw                                                                                                                        | site/src/snippets/guides/frame-loop/by-hand.ts:30 (tick)                          |     7 |     3 | medium   |
+| D65 | The lamp app runs its focus animation on a second transport instead of sharing the mix's clock                                                                                                         | site/src/snippets/guides/patch-library/app.ts:63 (mountLamps)                     |     7 |     5 | medium   |
+| D66 | The lamp pointer stays stale after recorded playback catches up to the present                                                                                                                         | site/src/snippets/guides/patch-library/app.ts:31 (aim)                            |     7 |     4 | medium   |
+| D67 | The heading keeps its completed marker when the sequence is rewound                                                                                                                                    | site/src/snippets/guides/in-order/sequence.ts:71 (title playback completion)      |     7 |     5 | medium   |
+| D68 | The lamp pointer uses stale coordinates after a resize moves the surface                                                                                                                               | site/src/snippets/guides/patch-library/app.ts:61 (mountLamps input registration)  |     7 |     4 | medium   |
+| D69 | A Three.js raycast hit cannot be mapped to the subject the hover effect uses                                                                                                                           | site/src/snippets/guides/three/meshes.ts:119 (hover)                              |     7 |     4 | medium   |
+| D70 | Mounting the lamps while the page is unfocused calls draw synchronously, before the caller has received its cleanup function                                                                           | site/src/snippets/guides/patch-library/app.ts:110 (mountLamps initial paint)      |     8 |     4 | medium   |
+| D71 | The Three.js scene's frame counts the time a tab spends hidden as elapsed time                                                                                                                         | site/src/snippets/guides/three/meshes.ts:102 (frame)                              |     8 |     1 | low      |
+| D72 | An off-surface captured touch masks another pointer still over the lamps                                                                                                                               | site/src/snippets/guides/patch-library/app.ts:32 (aim)                            |     9 |     2 | low      |
+| D73 | The instanced wave keeps its old delays when the displayed grid reflows                                                                                                                                | site/src/snippets/guides/three/instanced.ts:32 (makeField)                        |     9 |     1 | low      |
+| D74 | The React and Three.js listings only paint when an animation frame runs                                                                                                                                | site/src/snippets/guides/react/stage.tsx:49 (StageProvider frame callback)        |     9 |     1 | low      |
+| D75 | Running the hover cleanup after the scene has been stopped throws                                                                                                                                      | site/src/snippets/guides/three/meshes.ts:121 (hover cleanup)                      |    10 |     1 | low      |

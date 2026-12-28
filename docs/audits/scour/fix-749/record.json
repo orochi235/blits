@@ -1,0 +1,398 @@
+{
+ "run": 749,
+ "areas": [
+  {
+   "area": "site.src.snippets.guides",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bdf3cf76a8e84b374a9940f6e26c61aa7740778b",
+     "defects": [
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/patch-library/app.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/patch-library/app.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/patch-library/app.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/patch-library/app.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/in-order/sequence.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": true,
+       "files": [
+        "site/src/snippets/guides/in-order/sequence.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/frame-loop/by-hand.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/instanced.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed a60aa13afe (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a60aa13afe"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed a60aa13afe (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a60aa13afe"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed a60aa13afe (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a60aa13afe"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed 645d9f48e1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "645d9f48e1"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 0bc9090c5e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0bc9090c5e"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed ca07ddaa43 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ca07ddaa43"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed d4374123dc (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d4374123dc"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 3ac5d9d12c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3ac5d9d12c"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed 288b75caef (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "288b75caef"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed 927f19f70c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "927f19f70c"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed 47649db2be (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "47649db2be"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 50e0eb41e7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "50e0eb41e7"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour749-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 484,
+       "total": 484
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 16.613555555555553
+    }
+   ]
+  },
+  {
+   "area": "site.src.snippets.guides.scrubbing",
+   "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bdf3cf76a8e84b374a9940f6e26c61aa7740778b",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/seek.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/seek.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/seek.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed a6d0f6800b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a6d0f6800b"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed a7dc8c8849 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a7dc8c8849"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed cc189e7143 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cc189e7143"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour749-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 484,
+       "total": 484
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 16.613555555555553
+    }
+   ]
+  },
+  {
+   "area": "site.src.snippets.guides.status-lights",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bdf3cf76a8e84b374a9940f6e26c61aa7740778b",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/app.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/app.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/lights.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/lights.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/queries.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/queries.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/guides/status-lights.mdx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/socket.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour749-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 484,
+       "total": 484
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 16.613555555555553
+    }
+   ]
+  }
+ ],
+ "commit": "bdf3cf76a8e84b374a9940f6e26c61aa7740778b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T01:29:13.569Z"
+}

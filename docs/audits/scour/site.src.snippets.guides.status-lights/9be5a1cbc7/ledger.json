@@ -61,6 +61,42 @@
    "at": "2026-12-11T18:32:04.161Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.24415330000000002,
+   "minutes": 1.63025,
+   "at": "2026-12-27T16:34:12.161Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.23214590000000002,
+   "minutes": 1.4932,
+   "at": "2026-12-27T16:35:46.126Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3013153,
+   "minutes": 1.74455,
+   "at": "2026-12-27T22:45:31.359Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -312,20 +348,29 @@
    "where": "site/src/snippets/guides/status-lights/lights.ts:46 (show)",
    "severity": "medium",
    "scenario": "Retarget a light from pending to success, then start a refetch 100 ms later. The query is still successful and only its busy state changed, but show retargets the tint from its intermediate color to green for another full 250 ms. Repeated updates with the same status can keep extending the transition. Busy changes should leave the existing tint transition on schedule.",
-   "size": "function",
+   "size": "design",
    "cause": "unconditional tween retarget",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     7,
+     8
     ]
-   }
+   },
+   "fix": [
+    "lights.ts"
+   ]
   },
   {
    "id": "D12",
@@ -338,13 +383,20 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6,
+     7
     ]
-   }
+   },
+   "fix": [
+    "queries.ts"
+   ]
   },
   {
    "id": "D13",
@@ -465,16 +517,212 @@
      5
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "Queries retain unmounted light elements while their cache entries stay idle",
+   "where": "site/src/snippets/guides/status-lights/queries.ts:14 (watchQueries)",
+   "severity": "medium",
+   "scenario": "A React list keeps one cache watcher while individual rows mount and unmount. A row registers its light and calls refresh on mount, then unregisters it and calls lights.drop on unmount as the guide describes. If its query stays cached without another update, displayed still holds the Light and detached HTMLElement. Hiding many rows of a still-observed list retains their detached elements until another refresh or watcher teardown.",
+   "size": "design",
+   "cause": "no detach path for a tracked light",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/pages/guides/status-lights.mdx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Attaching a socket light while the socket is still connecting leaves the previous state showing",
+   "where": "site/src/snippets/guides/status-lights/socket.ts:24 (watchSocket)",
+   "severity": "medium",
+   "scenario": "An application shows a green light for an open socket, detaches the watcher to reconnect, and starts watching the replacement while it is CONNECTING. The light stays green through the handshake because initialization only handles OPEN. It should show pending until the new connection opens. Attaching after a socket is already CLOSED also leaves the displayed state untouched, and no close event remains to correct it.",
+   "size": "function",
+   "cause": "initialization only handles open sockets",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "socket.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Two light controllers on one mix share the same pulse tags, so they collide",
+   "where": "site/src/snippets/guides/status-lights/lights.ts:52 (statusLights)",
+   "severity": "low",
+   "scenario": "Two widgets each call statusLights on a shared mix for their own lights. Start the first light fetching, then start the second widget's first light fetching. Both get busy:0, so the second show finds the first light's voice and skips its own pulse. Stopping the second can also fade the first widget's pulse.",
+   "size": "design",
+   "cause": "per-controller counter used in a mix-wide tag namespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Stopping the app erases inline styles that were present before it mounted",
+   "where": "site/src/snippets/guides/status-lights/app.ts:46 (stop)",
+   "severity": "low",
+   "scenario": "A host supplies an inbox element with an inline --tint fallback for use outside the status view. Starting the listing overwrites it on the first draw. Stopping the listing removes the property entirely, so a reused element loses its original fallback. Teardown should restore the inline values that the listing replaced.",
+   "size": "function",
+   "cause": "teardown removes properties without saving prior values",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Refresh can stop the busy pulse of a newly reassigned light",
+   "where": "site/src/snippets/guides/status-lights/queries.ts:20 (watchQueries)",
+   "severity": "medium",
+   "scenario": "Two fetching queries display on A and B. Swap their assignments and call refresh. Processing the first query stops A and sees B already pulsing. Processing the second then stops B and starts A. B goes idle despite now displaying the first fetching query. Each light has exactly one assigned query before and after the swap.",
+   "fix": [
+    "queries.ts"
+   ],
+   "size": "function",
+   "cause": "refresh interleaves old assignment cleanup with new assignment rendering",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The app listing skips focus-loss settling",
+   "where": "site/src/snippets/guides/status-lights/app.ts:18 (ticker setup)",
+   "severity": "medium",
+   "scenario": "Blur the window while a query is pulsing. The ticker stays registered with no focus lifecycle, so it can keep pulsing on blur, or skip the time away in one jump if the browser suspends frames. CLAUDE.md requires the mix to settle over 400 ms before stopping on focus loss, then rebase and rise when focus returns.",
+   "fix": [
+    "app.ts"
+   ],
+   "size": "design",
+   "cause": "ticker-only setup omits the demo focus lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Stopping the app leaves both detached light elements reachable",
+   "where": "site/src/snippets/guides/status-lights/app.ts:46 (stop)",
+   "severity": "low",
+   "scenario": "Mount the listing's view in a long-lived page, call its exported stop on unmount, and remove the two elements. The module-scoped byQuery map still owns both Light wrappers and their elements after the ticker and cache have detached. Stopping the view should release those references.",
+   "size": "line",
+   "cause": "module map survives teardown",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A query's reply flash stays on the previous light after the query moves to another light",
+   "where": "site/src/snippets/guides/status-lights/queries.ts:18 (watchQueries show)",
+   "severity": "low",
+   "scenario": "Let a fetch succeed, then change its mapping to a different light and call refresh while the previous light remains mounted. The old light keeps flashing for the departed query because rebinding only stops its pulse. The old light should clear the query's flash, as it does when the query is removed from the cache.",
+   "size": "line",
+   "cause": "inconsistent cleanup of former mappings",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Messages pile up flash voices while mix time is paused",
+   "where": "site/src/snippets/guides/status-lights/lights.ts:85 (statusLights flash)",
+   "severity": "medium",
+   "scenario": "Drive a light with the guide's watchSocket and set its mix rate to zero while the live socket keeps receiving messages. Each message cues another 500 ms voice, but none can reach its end while mix time stands still. The voice count grows with the number of messages during the pause, and the sum channel stacks those flashes on resume. A paused light needs a bounded number of pending flashes.",
+   "size": "function",
+   "cause": "a fresh finite voice per message without a per-light bound",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "lines": 156,
- "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "reviewAt": "a11ee47a221bc59517063da2cde7a503b6013812",
  "fixMoves": [
   {
    "run": 129,
    "after": 3,
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  },
+  {
+   "run": 357,
+   "after": 5,
+   "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "to": "3a9a2adc9e589e8839f9e11610f5f865bbead6f0",
    "changed": true
   }
  ],
@@ -496,6 +744,23 @@
    "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
    "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
    "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "to": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "3a9a2adc9e589e8839f9e11610f5f865bbead6f0",
+   "to": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "kept": 1
   }
  ]
 }

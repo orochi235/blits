@@ -71,6 +71,54 @@
    "at": "2026-12-11T18:25:55.695Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1680467,
+   "minutes": 1.2019,
+   "at": "2026-12-27T22:47:20.771Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1579265,
+   "minutes": 1.1519166666666667,
+   "at": "2026-12-27T22:48:43.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1449609,
+   "minutes": 1.13375,
+   "at": "2026-12-27T22:49:59.745Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1700965,
+   "minutes": 1.2921333333333334,
+   "at": "2026-12-27T22:51:32.942Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -312,12 +360,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     7
     ]
    }
   },
@@ -336,12 +386,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     7
     ]
    }
   },
@@ -391,10 +443,135 @@
      5
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Releasing the slider temporarily strands the recorded future",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:36 (frame)",
+   "severity": "medium",
+   "scenario": "Play to 8 seconds, drag back to 3, and let go. The first resumed frame sets the range maximum to about 3 seconds. Immediately grabbing the thumb again cannot reach the recorded 8-second pose, even though the mix still has that future on tape and the guide's live scrubber keeps it available.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "function",
+   "cause": "playback cursor used as the recorded upper bound",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The scrubber draws directly from the input handler instead of leaving drawing to the paint step",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:54 (scrubber input handler)",
+   "severity": "medium",
+   "scenario": "A reader adds the pose drawing at the indicated location and drags while sync is paused. The drag redraws, but a debugger seek does not run the DOM input handler, so the displayed pose can stay stale. The demo contract calls for one paint callback shared by frames, seeks, and input.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "design",
+   "cause": "pose redraw delegated to a DOM input handler",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The scrubber's standalone frame loop bypasses focus settling, so the mix does not settle to rest when focus is lost",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:28 (frame)",
+   "severity": "medium",
+   "scenario": "Copy the listing into a site demo with the card animation it is meant to scrub. On blur it immediately stops syncing at its current pose and never fades the mix gain toward rest. Removing the demo also leaves the self-scheduling frame callback and global listeners alive. The site demo loop handles focus settling and releases frame and input registrations on stop.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "design",
+   "cause": "unmanaged frame and input lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The transport's standalone frame loop bypasses focus settling, so its mixes do not settle to rest when focus is lost",
+   "where": "site/src/snippets/guides/scrubbing/transport.ts:53 (frame)",
+   "severity": "medium",
+   "scenario": "Copy the transport listing into a demo and switch focus mid-drop. Sync stops immediately, so neither the letters nor the lamps settle to rest. Removing the demo leaves its frame callback and global focus listeners active. The site loop expects both member mixes as settle targets and cancels its frame and listeners on stop.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/transport.ts"
+   ],
+   "size": "design",
+   "cause": "unmanaged transport frame and input lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The scrubber keeps playing when the first keyboard seek is End",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:49 (input listener)",
+   "severity": "low",
+   "scenario": "Tab to the playing slider and press End as the first seek key. The frame has already put the thumb at its maximum, so End does not change the value or fire input. The loop keeps syncing and advancing the range even though the listing promises to hold it from keyboard scrubbing until focus leaves.",
+   "size": "function",
+   "cause": "keyboard scrub starts only on value change",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "lines": 101,
- "reviewAt": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+ "reviewAt": "a11ee47a221bc59517063da2cde7a503b6013812",
  "fixMoves": [
   {
    "run": 173,
@@ -402,6 +579,21 @@
    "from": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
    "to": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
    "changed": true
+  },
+  {
+   "run": 350,
+   "after": 6,
+   "from": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "to": "8721f7e4dcab935b4a284471281ce0650e4f0b07",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "8721f7e4dcab935b4a284471281ce0650e4f0b07",
+   "to": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "kept": 1
   }
  ]
 }
