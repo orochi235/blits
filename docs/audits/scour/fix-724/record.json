@@ -1,0 +1,395 @@
+{
+ "run": 724,
+ "areas": [
+  {
+   "area": "site.src.explainers.kit.player",
+   "ledgerCommit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca23c8dd8c449d89aff60b81aa90fe5c160a93c8",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/voice-switches.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed 140727703f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "140727703f"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed 140727703f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "140727703f"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed 140727703f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "140727703f"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed 140727703f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "140727703f"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 4828616474 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4828616474"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed 140727703f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "140727703f"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed 140727703f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "140727703f"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 3aaaf689d5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3aaaf689d5"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed e8d94a10e8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e8d94a10e8"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour724-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 24.891175
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.kit.Explainer",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca23c8dd8c449d89aff60b81aa90fe5c160a93c8",
+     "defects": [
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts",
+        "site/src/explainers/kit/voice-switches.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/space.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/space.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/hooks.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/prefs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] (scour): fixed e8d94a10e8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e8d94a10e8"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed e8d94a10e8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e8d94a10e8"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed e8d94a10e8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e8d94a10e8"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] (scour): fixed e8d94a10e8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e8d94a10e8"
+      },
+      {
+       "id": "D65",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D63",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour724-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 24.891175
+    }
+   ]
+  }
+ ],
+ "commit": "ca23c8dd8c449d89aff60b81aa90fe5c160a93c8",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T00:15:28.515Z"
+}

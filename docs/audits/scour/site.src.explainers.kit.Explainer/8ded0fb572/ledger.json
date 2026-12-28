@@ -3,10 +3,10 @@
  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
  "files": [
   "site/src/explainers/kit/Explainer.tsx",
-  "site/src/explainers/kit/Timeline.tsx",
-  "site/src/explainers/kit/draw.ts",
+  "site/src/explainers/kit/click.ts",
+  "site/src/explainers/kit/frameStore.ts",
   "site/src/explainers/kit/hooks.ts",
-  "site/src/explainers/kit/ink.ts",
+  "site/src/explainers/kit/prefs.ts",
   "site/src/explainers/kit/space.ts"
  ],
  "occasions": [
@@ -96,6 +96,66 @@
    "at": "2026-12-11T20:12:49.701Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2542548,
+   "minutes": 1.49915,
+   "at": "2026-12-27T10:45:25.852Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3480409,
+   "minutes": 2.5412333333333335,
+   "at": "2026-12-27T10:48:02.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.315926,
+   "minutes": 1.9875333333333332,
+   "at": "2026-12-27T10:50:05.022Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3300988,
+   "minutes": 2.1241166666666667,
+   "at": "2026-12-27T10:52:18.639Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.315471,
+   "minutes": 1.9699666666666666,
+   "at": "2026-12-27T10:54:20.401Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -117,21 +177,20 @@
    "sightings": [
     1,
     2,
-    3,
-    4,
-    5,
-    7
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4,
-     5,
-     7
+     3
     ]
-   }
+   },
+   "late": [
+    4,
+    5,
+    7
+   ]
   },
   {
    "id": "D2",
@@ -155,7 +214,8 @@
     5,
     6,
     7,
-    8
+    8,
+    13
    ],
    "sources": {
     "codex": [
@@ -165,7 +225,8 @@
      5,
      6,
      7,
-     8
+     8,
+     13
     ]
    }
   },
@@ -428,17 +489,17 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    6,
-    8
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     6,
-     8
+     1
     ]
-   }
+   },
+   "late": [
+    6,
+    8
+   ]
   },
   {
    "id": "D14",
@@ -479,16 +540,17 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    7
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     7
+     2
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D16",
@@ -554,16 +616,17 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
      2,
-     3,
-     5
+     3
     ]
-   }
+   },
+   "late": [
+    5
+   ]
   },
   {
    "id": "D19",
@@ -757,7 +820,11 @@
      1
     ]
    },
-   "firstOccasion": 8
+   "firstOccasion": 8,
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D35"
+   }
   },
   {
    "id": "D27",
@@ -781,6 +848,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D36"
    }
   },
   {
@@ -805,6 +876,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D37"
    }
   },
   {
@@ -825,6 +900,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D38"
    }
   },
   {
@@ -848,6 +927,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D39"
    }
   },
   {
@@ -872,6 +955,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D40"
    }
   },
   {
@@ -932,6 +1019,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D41"
    }
   },
   {
@@ -954,6 +1045,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D42"
    }
   },
   {
@@ -1026,6 +1121,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D43"
    }
   },
   {
@@ -1046,6 +1145,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D44"
    }
   },
   {
@@ -1090,6 +1193,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D45"
    }
   },
   {
@@ -1140,6 +1247,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D46"
    }
   },
   {
@@ -1160,6 +1271,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D47"
    }
   },
   {
@@ -1184,6 +1299,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D48"
    }
   },
   {
@@ -1622,10 +1741,403 @@
     "area": "site.src.explainers.kit.ink",
     "id": "D12"
    }
+  },
+  {
+   "id": "D63",
+   "claim": "A drag that returns to where it began toggles playback",
+   "where": "site/src/explainers/kit/click.ts:40 (toggleOnClick)",
+   "severity": "low",
+   "scenario": "Hold the mouse button down over the Home canvas, drag across the swatches, return to the press point, and release → the browser can deliver a click to the same canvas, and playback toggles even though the gesture traveled well beyond the five-pixel drag threshold.",
+   "fix": [
+    "site/src/explainers/kit/click.ts"
+   ],
+   "size": "function",
+   "cause": "drag detection uses only the distance between press and release",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A press that starts on a stage control can toggle playback after release elsewhere",
+   "where": "site/src/explainers/kit/click.ts:44 (toggleOnClick)",
+   "severity": "low",
+   "scenario": "Press at the bottom edge of the Home play button and release a few pixels away on its stage background → the native click targets the stage, the shared ancestor of the press and release targets. The stage toggles playback even though the button press was abandoned and it owned the original press.",
+   "fix": [
+    "site/src/explainers/kit/click.ts"
+   ],
+   "size": "function",
+   "cause": "control ownership is checked only on the synthesized click target",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Debugger seeks leave the visible timeline and ledger stale once the canvas scrolls out of view",
+   "where": "site/src/explainers/kit/Explainer.tsx:233 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "On the Home page with the debug panel, scroll until the canvas is above the viewport and the timeline or ledger is still visible, then seek the Home mix from the panel → the published frame, time readout, and ledger stay at the old position until the canvas reenters the viewport. The seek should update those visible readers while playback stays suspended.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "canvas visibility gates the debugger seek subscription for every frame consumer",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A focus change before the subscription attaches can leave playback in the wrong state",
+   "where": "site/src/explainers/kit/hooks.ts:67 (useFocused)",
+   "severity": "low",
+   "scenario": "Start loading an explainer in a background tab and activate it after React has read the initial focus state, before its passive effect registers the window listeners → the hook keeps reporting false after the tab is focused, and the explainer can stay paused until another focus event. The hook should reconcile the focus state when it subscribes.",
+   "fix": [
+    "site/src/explainers/kit/hooks.ts"
+   ],
+   "size": "function",
+   "cause": "the initial focus snapshot is read before subscription and never checked again",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Remounting a preference can reuse a value superseded in another tab",
+   "where": "site/src/explainers/kit/prefs.ts:9 (readPref)",
+   "severity": "low",
+   "scenario": "Mount and unmount the last component reading the repeat preference, change the repeat in a second tab, then mount the component again in the original document → the documented usePref hook returns its previous cached repeat even though localStorage holds the newer choice. The remount should pick up the current saved choice.",
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ],
+   "size": "function",
+   "cause": "the cache outlives the storage subscription that invalidates it",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A muted Home voice can contribute again while its checkbox stays off",
+   "where": "site/src/explainers/kit/Explainer.tsx:396 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "While Home plays forward in the default Boomerang mode, uncheck Wave. Its weight write is recorded on the mix tape. Once playback reverses past that write, the tape restores the earlier weight and the swatches can wave again, while the checkbox and tracks still use the last React switch value. The controls and animation should agree on whether Wave is contributing.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "ledger and tracks read untimed switch state while reverse playback reads recorded weights",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Clicking the already selected ledger subject rebuilds the Mix explainer",
+   "where": "site/src/explainers/kit/Explainer.tsx:344 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "With the debug panel open on Mix, set the explainer's rate and click the already highlighted lamp. The pick returns the existing focus index, but the handler always makes a new config. The players effect closes the current mixes and creates replacements at the shown time, discarding the panel rate and the live tape even though the selection did not change.",
+   "size": "function",
+   "cause": "identical stage picks replace the config object",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A manually paused explainer skips the settle on window blur",
+   "where": "site/src/explainers/kit/Explainer.tsx:185 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "Pause Home on a frame with its swatches lifted and switch focus to another window while the stage remains visible. The settle mix stays at full visibility because playing is already false. The held frame stays lifted instead of fading toward rest on blur as specified in docs/decisions.md.",
+   "size": "line",
+   "cause": "the blur settle depends on playback being requested",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Space can toggle a demo that is outside the pinch-zoom viewport",
+   "where": "site/src/explainers/kit/space.ts:14 (shown)",
+   "severity": "low",
+   "scenario": "On a page with multiple demos such as Time, pinch-zoom and pan so that the demo with the largest layout-viewport intersection is outside the visible zoomed area. Press Space with a hardware keyboard. The shortcut consumes the key and toggles the demo selected by the layout viewport instead of selecting by the area actually on screen.",
+   "size": "function",
+   "cause": "viewport intersection ignores visual viewport bounds and offset",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Scrubbing during a boomerang's return can jump to the start on resume",
+   "where": "site/src/explainers/kit/Explainer.tsx:358 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "While an explainer is playing backward in Boomerang, scrub the timeline well back into the original forward pass and press Play. The timeline seek restores the positive rate recorded there but leaves the playhead in its return state. Its next sync takes the reverse branch, sees the restored positive rate, and seeks to zero instead of continuing from the scrubbed position.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "function",
+   "cause": "scrub restores rate without reconciling direction",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Editing a control reverses a returning boomerang",
+   "where": "site/src/explainers/kit/Explainer.tsx:197 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "On Mix, wait for Boomerang to turn back, then click a lamp column to change the ledger subject. The replacement players seek to the previous time but start in their default forward direction. A ledger selection turns the playhead around even though the viewer made no playback change.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "player replacement carries time but loses direction",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A schema supplied through schemaFor alone cannot show its controls",
+   "where": "site/src/explainers/kit/Explainer.tsx:323 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "A typed explainer with optional config fields supplies its controls through the optional schemaFor callback without supplying schema. The resolver accepts the returned schema, but the panel gate checks keys from the empty fallback defaults, so even an ordinary untoggled slider is hidden.",
+   "size": "design",
+   "cause": "schema resolution and panel visibility use different sources",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A voice configured off by default still plays",
+   "where": "site/src/explainers/kit/Explainer.tsx:197 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "Use a boolean config default of false for an initially muted voice, with its ordinary cue still present so the ledger checkbox can turn it on. The checkbox starts unchecked and the track is muted, but the new player cues the voice at full weight. Initial player setup never applies the checkbox's default to the live voice.",
+   "size": "function",
+   "cause": "initial toggle values affect the interface but are never applied to the player",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Dragging across the Mix canvas changes the ledger selection",
+   "where": "site/src/explainers/kit/Explainer.tsx:343 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "Press on one Mix lamp column, drag to a different column, and release while still over the same canvas. A mouse click can follow because the press and release targeted the canvas. The picker uses the release coordinates and changes the ledger subject, bypassing the stage's drag check.",
+   "fix": [
+    "site/src/explainers/kit/click.ts"
+   ],
+   "size": "function",
+   "cause": "picking accepts clicks without checking the preceding gesture",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Space can toggle an explainer whose stage is scrolled out of view, or swallow the key that should scroll the page",
+   "where": "site/src/explainers/kit/Explainer.tsx:316 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "On the time page, scroll until the Catch-up canvas is above the viewport but its tracks and controls are still visible, with no other demo on screen. Press Space on the page. The shortcut counts the figure's remaining area, pauses or arms its offscreen canvas, and prevents the normal page scroll. Once the playback stage has left the viewport, its tracks and controls should not claim the page shortcut.",
+   "fix": [
+    "site/src/explainers/kit/space.ts"
+   ],
+   "size": "function",
+   "cause": "shortcut visibility uses the entire figure while playback visibility uses the canvas",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Ledger toggle keys accept settings the toggle never writes as booleans",
+   "where": "site/src/explainers/kit/Explainer.tsx:70 (Toggle)",
+   "severity": "low",
+   "scenario": "Add a ledger checkbox to an explainer with a numeric setting, such as the Mix explainer’s pulse weight, and use that numeric setting as its key. The declared type accepts it despite the boolean-key contract. The panel treats that key as already covered by the ledger when deciding whether to render, and the ledger reads its truthiness and writes a separate switch value instead of editing the numeric setting. The declaration should refuse the binding.",
+   "size": "design",
+   "cause": "toggle key is constrained by name alone",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Seeking back before a Home voice toggle keeps the later switch state instead of restoring the one in effect at that time",
+   "where": "site/src/explainers/kit/Explainer.tsx:399 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "On Home, let Pulse play for a second, uncheck it, then scrub back to a frame where Pulse was playing. The checkbox and track still use the later React switch value, and Player.back reapplies the later weight over the restored tape state. The earlier display therefore has no Pulse, despite the root demo rule that seeking back restores what the mix showed and its controls read from that mix.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/voice-switches.ts"
+   ],
+   "size": "design",
+   "cause": "voice switches are retained independently of mix history",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 883,
- "reviewAt": "9928de423da9835595e20ba521ded172253c1e87",
+ "reviewAt": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
  "fixMoves": [
   {
    "run": 11,
@@ -1639,6 +2151,13 @@
    "after": 5,
    "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
    "to": "9928de423da9835595e20ba521ded172253c1e87",
+   "changed": true
+  },
+  {
+   "run": 367,
+   "after": 8,
+   "from": "9928de423da9835595e20ba521ded172253c1e87",
+   "to": "5dba85df8cf6b9aac6f4c5110511b31da4e40e39",
    "changed": true
   }
  ],
@@ -1660,6 +2179,16 @@
    "from": "9928de423da9835595e20ba521ded172253c1e87",
    "to": "9928de423da9835595e20ba521ded172253c1e87",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "5dba85df8cf6b9aac6f4c5110511b31da4e40e39",
+   "to": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
+   "kept": 0.882,
+   "gained": 3,
+   "lost": 3
   }
  ]
 }

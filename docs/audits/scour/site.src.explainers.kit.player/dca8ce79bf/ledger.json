@@ -4,8 +4,8 @@
  "files": [
   "site/src/explainers/kit/inert.ts",
   "site/src/explainers/kit/player.ts",
-  "site/src/explainers/kit/players.ts",
-  "site/src/explainers/kit/playhead.ts"
+  "site/src/explainers/kit/release.ts",
+  "site/src/explainers/kit/voice-switches.ts"
  ],
  "occasions": [
   {
@@ -83,6 +83,66 @@
    "at": "2026-12-11T19:43:47.230Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2592275,
+   "minutes": 1.66295,
+   "at": "2026-12-27T23:01:34.553Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.430548,
+   "minutes": 3.40135,
+   "at": "2026-12-27T23:05:10.071Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.40212970000000003,
+   "minutes": 3.3832500000000003,
+   "at": "2026-12-27T23:08:49.967Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4058345,
+   "minutes": 3.13235,
+   "at": "2026-12-27T23:12:06.653Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3254804,
+   "minutes": 2.59015,
+   "at": "2026-12-27T23:14:59.006Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -879,17 +939,11 @@
    "cause": "rewind reconstructs hidden samples without reconstructing elapsed host time",
    "confidence": "sure",
    "sightings": [
-    4,
-    5,
-    6,
-    7
+    4
    ],
    "sources": {
     "codex": [
-     4,
-     5,
-     6,
-     7
+     4
     ]
    },
    "carried": {
@@ -900,7 +954,12 @@
      1
     ]
    },
-   "firstOccasion": 4
+   "firstOccasion": 4,
+   "late": [
+    5,
+    6,
+    7
+   ]
   },
   {
    "id": "D36",
@@ -1036,13 +1095,11 @@
    "cause": "end timestamp assumes the mix clock takes every host interval",
    "confidence": "sure",
    "sightings": [
-    4,
-    6
+    4
    ],
    "sources": {
     "codex": [
-     4,
-     6
+     4
     ]
    },
    "carried": {
@@ -1053,7 +1110,10 @@
      2
     ]
    },
-   "firstOccasion": 4
+   "firstOccasion": 4,
+   "late": [
+    6
+   ]
   },
   {
    "id": "D42",
@@ -1508,11 +1568,13 @@
    "confidence": "likely",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    8
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     8
     ]
    }
   },
@@ -1579,10 +1641,232 @@
     "area": "site.src.explainers.kit.scene",
     "id": "D34"
    }
+  },
+  {
+   "id": "D64",
+   "claim": "The boomerang undoes a live voice toggle while the checkbox stays off",
+   "where": "site/src/explainers/kit/player.ts:404 (Player.reverse)",
+   "severity": "medium",
+   "scenario": "In Home, turn off an enabled ledger voice partway through a run, then let the default boomerang cross that point on its way back. The tape restores the voice's earlier nonzero weight on the main and solo mixes. The reverse sync is owned by the player, so it never sets the flag that makes follow() reapply the switch. The contribution comes back while the checkbox remains off.",
+   "fix": [
+    "site/src/explainers/kit/voice-switches.ts"
+   ],
+   "size": "design",
+   "cause": "persistent UI choice stored as a replayable weight write",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Forward scrubbing advances at the debugger's playback rate instead of seeking to the requested time",
+   "where": "site/src/explainers/kit/player.ts:508 (Player.step)",
+   "severity": "medium",
+   "scenario": "Set a Time explainer mix to half speed in the debugger, then drag the timeline forward into unplayed time. Each synthetic step adds one FRAME of host time, so the mix advances only half a score frame. The frame mismatch makes step() return false and stops at() on the first iteration. seekFrame() reports that early landing instead of reaching the scrub target.",
+   "size": "design",
+   "cause": "scrub simulation assumes unit playback rate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The end marker is scheduled at the wrong mix time at non-unit rates",
+   "where": "site/src/explainers/kit/player.ts:339 (Player.sync)",
+   "severity": "medium",
+   "scenario": "Enable a fade in Voice, set the mix to half speed in the debugger before it reaches the fade, then play through it. When the end marker is first announced after the fade, Player adds the remaining score milliseconds directly to the host timestamp. At half speed, that host interval advances the mix by only half the remaining score time, so the panel's end marker is early. The fixed-step path makes the same conversion.",
+   "size": "design",
+   "cause": "score duration treated as host duration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Scrubbing a hidden interval reports the last visible sync as the scrub position",
+   "where": "site/src/explainers/kit/player.ts:237 (Player.seekFrame)",
+   "severity": "medium",
+   "scenario": "Scrub Time's hidden-tab explainer from the start into the middle of its configured hidden interval. The player constructs the requested hidden frame, but returns the time of the last synced frame because there is no clock sample at the hidden frame. Playhead uses that returned time for its position, so it jumps back to the edge of the hidden interval while the drawing already shows a hidden frame.",
+   "size": "function",
+   "cause": "missing hidden-frame clock sample is treated as a failed seek",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Resuming after a scrub into a hidden interval can count time before playback started",
+   "where": "site/src/explainers/kit/player.ts:288 (Player.sync)",
+   "severity": "medium",
+   "scenario": "Leave Time paused after mounting, scrub into its simulated hidden interval, then press Play. The last mix timestamp comes from fixed sampling during the scrub. The first browser frame sets lastRaf and returns hidden without syncing. The next browser frame subtracts that synthetic mix timestamp from the browser timestamp, treating time before playback as part of the simulated gap. With a few seconds spent paused this can jump straight past the return from hiding.",
+   "size": "function",
+   "cause": "elapsed gap computed across the sampling and browser timestamp origins",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A forward scrub through Time's hidden interval can miss its requested frame",
+   "where": "site/src/explainers/kit/player.ts:510 (Player.step)",
+   "severity": "medium",
+   "scenario": "From the start of Time's hidden-tab comparison, scrub the rebased twin to two samples after the return from hiding. At the first visible sample, the scene rebases and the mix correctly keeps the same time, but step treats it as a debugger hold and leaves reached before the gap. The next sample moves, and the held recovery branch runs the same rebase again because the event still falls after reached. The second rebase holds the clock at the next sample, so step follows the preceding sample and stops the scrub there.",
+   "size": "function",
+   "cause": "a scene-induced rebase is mistaken for a rejected sync",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "While a debugger hold is active, a forward scrub walks through the simulated hidden interval instead of treating it as hidden",
+   "where": "site/src/explainers/kit/player.ts:497 (Player.step)",
+   "severity": "medium",
+   "scenario": "In Time's hidden-tab explainer, stop just before the first hidden frame, hold the mix at that time in the debug panel, and drag the explainer scrubber into the hidden interval. When the next fixed-step slot is hidden, the scrub advances the slider and reports a hidden frame while the held mix stays before the window. Live sync checks the hold before taking this shortcut. The scrub should also stay at the held time until the queued move lands.",
+   "size": "function",
+   "cause": "hidden-frame shortcut ignores debugger hold",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A host edit made after an explainer rewind can permanently erase a scene event",
+   "where": "site/src/explainers/kit/player.ts:559 (Player.due)",
+   "severity": "medium",
+   "scenario": "Play the score cut scene past its cut, rewind with the explainer's own scrubber to before the cut, and write a weight to one of the live handles exposed on the frame, as the player tests do. The write branches the tape and discards the recorded cut. The explainer-owned seek retained the previous reached value, so due still classifies the cut as already played and never issues the fade on the new branch. An equivalent debugger rewind lowers reached in the seek listener.",
+   "size": "design",
+   "cause": "event progress survives tape branch replacement",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Reverse playback reports the wrong time inside a simulated hidden interval",
+   "where": "site/src/explainers/kit/player.ts:408 (Player.reverse)",
+   "severity": "low",
+   "scenario": "Let the plain hidden-tab explainer boomerang back into its skipped frames. follow subtracts the initial mix clock offset to find the correct explainer frame, but reverse computes its returned time with a zero offset when that hidden frame has no nows entry. Playhead uses the returned time for the timeline, placing it a sample ahead of the frame while the scene is hidden.",
+   "size": "function",
+   "cause": "reverse discards the lead resolved by follow",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A voice toggle leaves the current trace sample stale",
+   "where": "site/src/explainers/kit/player.ts:366 (Player.setVoiceEnabled)",
+   "severity": "low",
+   "scenario": "Play the Voice explainer scene through Player, which exposes both its recorded envelope and its ledger, and call setVoiceEnabled with the voice name and false while paused. Player immediately re-probes the pose and solo contribution but keeps the pre-toggle trace entry at that same sample. The returned frame shows the changed pose against an old trace value until playback syncs and records again, so a paused display can keep the discrepancy indefinitely.",
+   "size": "function",
+   "cause": "toggle re-probe skips recording",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 648,
- "reviewAt": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+ "reviewAt": "7071568156da664eb30cee5ef1c321457ef307f4",
  "fixMoves": [
   {
    "run": 39,
@@ -1597,6 +1881,13 @@
    "from": "4b235cd4f7479c88a180519af2738aefb25ac2cd",
    "to": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
    "changed": true
+  },
+  {
+   "run": 370,
+   "after": 7,
+   "from": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "to": "52d9356624dee612ddf78b32783899d89a92960d",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1608,6 +1899,16 @@
    "from": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
    "to": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "52d9356624dee612ddf78b32783899d89a92960d",
+   "to": "7071568156da664eb30cee5ef1c321457ef307f4",
+   "kept": 0.996,
+   "gained": 2,
+   "lost": 2
   }
  ]
 }
