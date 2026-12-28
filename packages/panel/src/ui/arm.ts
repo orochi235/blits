@@ -48,10 +48,15 @@ function of(source: Source): Kept {
 function publish(k: Kept): void {
   const owners = new Set<string>();
   if (k.confirmed !== undefined) owners.add(k.confirmed);
-  for (const p of k.pending) if (p.kind === 'arm' && p.on) owners.add(p.viewer);
+  let asked: boolean | null = null;
+  let circles: boolean | null = null;
+  for (const p of k.pending) {
+    if (p.kind === 'arm') {
+      asked = p.on;
+      if (p.on) owners.add(p.viewer);
+    } else circles = p.on;
+  }
   for (const viewer of k.closing.keys()) owners.delete(viewer);
-  const asked = k.pending.findLast((p) => p.kind === 'arm')?.on ?? null;
-  const circles = k.pending.findLast((p) => p.kind === 'circles')?.on ?? null;
   if (
     asked === k.arm.asked &&
     circles === k.arm.circles &&
