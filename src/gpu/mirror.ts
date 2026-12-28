@@ -179,79 +179,83 @@ export class Mirror<I> {
       this.all = true;
     }
     const m = this.motions;
-    if (m.listener !== this.listen) {
-      warnOnce(m, SHARED, 'shared motions');
-      this.number();
-      this.watch();
-    } else this.recheck();
-    const step = this.anchors.step(anchored, this.list.length);
-    if (step === 'all') {
-      this.all = true;
-      if (!this.rewrite) this.shift(0, this.list.length);
-    } else if (step !== null && !this.rewrite) {
-      this.shift(step[0], step[1]);
-      const m = this.moved;
-      this.moved = m === null ? step : [Math.min(m[0], step[0]), Math.max(m[1], step[1])];
-    }
-    if (this.rewrite) for (let row = 0; row < this.list.length; row++) this.firsts.add(row);
-    const work = new Set(this.due);
-    const was = reading.horizon;
-    const live = !Number.isNaN(t) && reading.live;
     try {
-      // An initializer or a release can drop, number, or retarget another subject.
-      while (this.firsts.size > 0 || work.size > 0 || this.touched.size > 0) {
-        if (this.touched.size > 0) {
-          this.recheck();
-          for (const s of this.touched) {
-            work.add(s);
-            this.numbering.inspect(s, this.dirty);
-          }
-          this.touched.clear();
-        }
-        if (this.firsts.size > 0) {
-          const row = this.firsts.values().next().value as number;
-          if ((this.numbering.slots[row] as number) < 0) this.numbering.unmetAt(row);
-          this.firsts.delete(row);
-          continue;
-        }
-        const s = work.values().next().value;
-        if (s === undefined) continue;
-        const rows = this.numbering.rowsFor(s);
-        if (rows !== undefined && live) {
-          for (const row of rows) {
-            const at = atRow(row);
-            if (Number.isNaN(at) || unread?.(row)) continue;
-            reading.horizon = horizon - (this.delays?.[row] ?? 0);
-            if (!m.quiet(s, at)) {
-              m.advance(s, at);
-              for (const changed of rows) this.dirty.add(changed);
-            } else if (this.flags(s) & OLDER) {
-              // A backwards clock can move between retained stretches without pruning them.
-              for (const changed of rows) this.dirty.add(changed);
-            }
-            break;
-          }
-        }
-        work.delete(s);
-        if (rows !== undefined && this.flags(s) & (PENDING | OLDER)) this.due.add(s);
-        else this.due.delete(s);
+      if (m.listener !== this.listen) {
+        warnOnce(m, SHARED, 'shared motions');
+        this.number();
+        this.watch();
+      } else this.recheck();
+      const step = this.anchors.step(anchored, this.list.length);
+      if (step === 'all') {
+        this.all = true;
+        if (!this.rewrite) this.shift(0, this.list.length);
+      } else if (step !== null && !this.rewrite) {
+        this.shift(step[0], step[1]);
+        const m = this.moved;
+        this.moved = m === null ? step : [Math.min(m[0], step[0]), Math.max(m[1], step[1])];
       }
-    } catch (error) {
-      for (const s of work) this.touched.add(s);
-      throw error;
+      if (this.rewrite) for (let row = 0; row < this.list.length; row++) this.firsts.add(row);
+      const work = new Set(this.due);
+      const was = reading.horizon;
+      const live = !Number.isNaN(t) && reading.live;
+      try {
+        // An initializer or a release can drop, number, or retarget another subject.
+        while (this.firsts.size > 0 || work.size > 0 || this.touched.size > 0) {
+          if (this.touched.size > 0) {
+            this.recheck();
+            for (const s of this.touched) {
+              work.add(s);
+              this.numbering.inspect(s, this.dirty);
+            }
+            this.touched.clear();
+          }
+          if (this.firsts.size > 0) {
+            const row = this.firsts.values().next().value as number;
+            if ((this.numbering.slots[row] as number) < 0) this.numbering.unmetAt(row);
+            this.firsts.delete(row);
+            continue;
+          }
+          const s = work.values().next().value;
+          if (s === undefined) continue;
+          const rows = this.numbering.rowsFor(s);
+          if (rows !== undefined && live) {
+            for (const row of rows) {
+              const at = atRow(row);
+              if (Number.isNaN(at) || unread?.(row)) continue;
+              reading.horizon = horizon - (this.delays?.[row] ?? 0);
+              if (!m.quiet(s, at)) {
+                m.advance(s, at);
+                for (const changed of rows) this.dirty.add(changed);
+              } else if (this.flags(s) & OLDER) {
+                // A backwards clock can move between retained stretches without pruning them.
+                for (const changed of rows) this.dirty.add(changed);
+              }
+              break;
+            }
+          }
+          work.delete(s);
+          if (rows !== undefined && this.flags(s) & (PENDING | OLDER)) this.due.add(s);
+          else this.due.delete(s);
+        }
+      } catch (error) {
+        for (const s of work) this.touched.add(s);
+        throw error;
+      } finally {
+        reading.horizon = was;
+      }
+      if (this.rewrite) {
+        for (let row = 0; row < this.list.length; row++) this.write(row, atRow(row));
+        this.rewrite = false;
+      } else for (const row of this.dirty) this.write(row, atRow(row));
+      const times = this.anchors.times(anchored);
+      if (!Object.is(times[0], this.times[0]) || !Object.is(times[1], this.times[1])) {
+        this.times = times;
+        this.vals = this.packed.slice();
+        this.vals[0] = times[0];
+        this.vals[SECOND_TIME] = times[1];
+      }
     } finally {
-      reading.horizon = was;
-    }
-    if (this.rewrite) {
-      for (let row = 0; row < this.list.length; row++) this.write(row, atRow(row));
-      this.rewrite = false;
-    } else for (const row of this.dirty) this.write(row, atRow(row));
-    const times = this.anchors.times(anchored);
-    if (!Object.is(times[0], this.times[0]) || !Object.is(times[1], this.times[1])) {
-      this.times = times;
-      this.vals = this.packed.slice();
-      this.vals[0] = times[0];
-      this.vals[SECOND_TIME] = times[1];
+      if (this.detached && m.listener === this.listen) m.watch(null);
     }
   }
 

@@ -384,3 +384,37 @@ for (const where of ["a spring's from", "a due retarget's ms", "a hosted shader'
     for (const p of [s, t, first]) expect(motionOf(p)?.listener).toBeNull();
     m.close();
   });
+
+it('returns a shared motion watch after a retarget throws and can fold again', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const cell = {};
+  let fail = false;
+  const patch = tween<object, { x: number }>('x', {
+    from: 0,
+    to: 1,
+    ms: () => {
+      if (fail) throw new Error('duration failed');
+      return 500;
+    },
+  });
+  side.subjects([cell], () => ({}));
+  m.sync(0);
+  m.cue({ patch });
+  m.cue({ patch });
+  side.channel('x');
+  fake.compiled();
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  patch.to(cell, 5);
+  fail = true;
+  m.sync(16);
+  expect(() => side.channel('x')).toThrow('duration failed');
+  expect(motionOf(patch)?.listener).toBeNull();
+  fail = false;
+  expect(side.channel('x')).not.toBeNull();
+  side.close();
+  expect(motionOf(patch)?.listener).toBeNull();
+  m.close();
+});

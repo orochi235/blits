@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed GPU fold releases the watch borrowed by a detached mirror of a shared motion.
+
 - Shader table reads on the CPU round coordinates to f32 before choosing a texel, matching WGSL.
 
 - Bounded voices release collected subject records while an unbounded general voice remains active.
