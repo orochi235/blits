@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Nonnumeric means require a `lerp` callback. The numeric fallback produced invalid values for objects and strings.
+- A kit or patch kit requires optional fields for means and vectors of omissible channels. A pose can omit these fields when no voice writes them.
+
 - **`checkDriver` takes a `limit` beside a run's `size`, and reports a `size` without one.** It judged whether what a driver keeps
   grows from three readings. A bounded log that was still filling was reported as a leak, and a leak that wrote every few seconds
   passed. Give the most the driver may keep, from `opts.history.ms` where history bounds it, and it is held to that on every frame.
@@ -96,6 +99,125 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - History replays cues made by a pull iterator before sampling its rows.
 - A new placement refreshes spatial finders immediately, including on a paused mix.
 - Retired motion handles can read retained samples at explicit times for subjects their voices reached.
+- GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.
+
+- GPU angle keys use CPU folding when a held easing level rounds across the half-turn cut.
+
+- GPU ink keys preserve which stop supplies the hue when chroma is near the gray cutoff.
+
+- GPU motion rows preserve the side of a half-turn cut for an angle held at its release or goal.
+
+- Cached GPU kernels respect device buffer limits, including development overflow flags when reused in production.
+
+- GPU folds restart when a host callback registers replacement subjects, keeping fields and rows aligned.
+
+- GPU shader editing runs at most two compilations per side and keeps only the newest waiting shape.
+
+- GPU reads return null from the moment mix close begins notifying registry listeners.
+
+- GPU frames that need no kernel clear readiness for the previous kernel.
+
+- GPU folds allocate and retain the output buffer usage required to reset overflow diagnostics.
+
+- GPU pipeline failures report the pipeline error when shader diagnostics are empty.
+- A span whose owner is sought back while its children play keeps its layout when an earlier child ends again. It was fitted
+  again there, counting children still ahead of its clock as playing, so the others changed speed.
+
+- An owned clock write made during sleep is dated from the wake even if an owner seek has already put the child back on an earlier clock.
+
+- Paused history frees superseded same-time rate writes whose frames can no longer be restored.
+
+- After loading history, new same-time clock writes are ordered after all restored writes.
+
+- Nested anchored fades subtract each inherited opening hold only once.
+
+- A nested ramp dates crossings in mix-time order when an owner above it reverses.
+
+- Timing queries, booked calls and held clocks preserve the exact endpoint of a ramp to rest.
+
+- Motion history reads use the current history window when its length changes within a frame.
+
+- Restoring a sleep leaves earlier wakes at the same mix time intact.
+
+- A forward child seek or rate change made at the same owner time as a backward write leaves that older write in effect behind the boundary.
+
+- Refitting a staggered span keeps a successor at the same point in its predecessor’s playback when the rate stays the same.
+
+- A span can find a finite speed that just fits its budget and can fill spare time with very large slowdown hints.
+
+- Fits piped after `conclude` see non-skippable children as still playing.
+
+- A span can retime large batches without exceeding the JavaScript argument limit.
+
+- A span waiting past its budget for unresolved anchors reports no spill until there is a child to place.
+
+- A child cued with a past earliest time keeps that start time when `conclude` or instant spill jumps it to its last frame.
+
+- Children in a `together` span start independently of the other children’s earliest times.
+
+- A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
+
+- A projected rise clears the previous rest fade’s subject flags, so a later rest fade reads those subjects afresh.
+
+- Rewinding keeps a reversing owner live while a quiet child is returning toward its passes.
+
+- Tape replay fits an entire blend together and keeps an arc’s replacement velocities consistent with its original cue.
+
+- Tape replay places an anchored child before starting it, so it respects the current anchor’s mix-time floor.
+
+- A replacement cue leaves its donor and motion unchanged if refitting the donor’s span fails.
+
+- The due queue releases peak heap storage after a temporary burst and sizes timed and every-frame pruning independently.
+
+- A delayed reverse cue with freeze before shows its opening frame while it waits, including after a pending rate flip.
+
+- Before play, changing the rate of an endless loop updates its opening direction, and pausing a reverse cue holds its first frame.
+
+- The scheduler visits finite voices on the sample that reaches their completion edge even when clock inversion rounds to a later time.
+
+- A paused voice frozen at its end can rest until its clock or stagger changes.
+
+- The runtime warning for undeclared patch writes names enumerable symbol keys.
+
+- A frozen voice updates when a grid change moves the mix sample backward.
+
+- A fading child stays hidden until its anchored start even when its owner already reads the local start time.
+
+- Voice and subject fades complete at their recorded deadline even when subtracting the start would round short.
+
+- The `Mix.inert` documentation links directly to the `scale` signal helper.
+- Means keep averaging through a replaced interpolation, and mixes honor merge changes just as standalone folds do.
+
+- Array means can declare their stored width for pull, including a one-number array.
+
+- Seeking restores role bands from silent frames and from frames where a channel threw after the band changed.
+
+- Cue rejects distinct stock channels whose matching kind labels no longer describe their arithmetic.
+
+- Role vectors pick each stock last member by weight, break ties by cue order, and blend custom interpolations.
+
+- Early child reads refresh changed owner inputs using the original frame gap.
+
+- Dry reads at zero weight turn off replacement bands for both keyed and function patches.
+
+- Retrying a failed patch sample keeps the frame gap without stepping again.
+
+- Wide custom channels keep their interpolation receiver alongside ordered color members.
+
+- Roles keep custom interpolations separate when multiple fields share a reusable result buffer.
+
+- Custom means keep their interpolation results stable across contributions and folds.
+
+- Roles fill short scalar vector contributions from rest, like ordinary vector folds.
+
+- Early reads hold a subject’s fade-in at the start of its fade-out, even before its first probe.
+
+- Flat vector roles preserve overlapping input buffers and use circular means for nested heading axes.
+
+- Roles include later voices that become subject-specific during a nested probe.
+
+- Layered angle mixes preserve the role mean when headings cancel over a rotated layer.
+
 - A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
 - GPU-only motion reads prune obsolete versions of the current stretch as history expires.
 

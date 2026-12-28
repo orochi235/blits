@@ -1,4 +1,13 @@
-import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import type { Command, Event, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
 import { ask, disarm, follow, heard, leave, unarmed } from './arm.js';
@@ -49,12 +58,16 @@ export interface PanelProps {
   bar?: ReactNode;
 }
 
+export const ModalBlocked = createContext(0);
+
 /** The panel: a pill in a corner that opens into a window over the page, or docked, the window alone. */
 export function Panel({ source, docked = false, bar }: PanelProps) {
+  const modal = useContext(ModalBlocked);
   const [s, dispatch] = useReducer(reduce, initial);
   const samples = useRef(new Samples());
   const { place, style, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
+  const [subscribed, setSubscribed] = useState<Source | null>(null);
   const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const toggle = useRef<HTMLButtonElement>(null);
   const focusToggle = useRef(false);
@@ -68,15 +81,15 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     move(open);
   };
   /** Whether the sidebar shows, and with it the pick button. */
-  const open = docked || place.open;
+  const open = modal === 0 && (docked || place.open);
   /** Again where the page is heard to have taken an arm after all: the off for it was lost. */
-  const armed = s.arm.owned && s.arm.viewer === viewer;
+  const armed = s.arm.owners.has(viewer);
   useLayoutEffect(() => {
     if (!open && armed) disarm(source, viewer);
   }, [open, armed, source, viewer]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, viewer, open ? shown : []);
+  const hover = useOutline(source, viewer, open ? shown : [], subscribed === source);
   const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 
@@ -158,12 +171,13 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         heard(source, e);
         anew();
       } else {
-        if (e.kind === 'arming') heard(source, e);
+        if (e.kind === 'arming' || e.kind === 'circles') heard(source, e);
         dispatch(e);
       }
     };
     try {
       off = source.subscribe(hear);
+      setSubscribed(source);
     } catch (error) {
       // React runs no cleanup of an effect that threw.
       stop();
@@ -173,12 +187,19 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [source, observe, viewer]);
 
   const send = (command: Command) => {
-    if (command.kind === 'arm') ask(source, viewer, command.on);
+    if (command.kind === 'arm' || command.kind === 'circles')
+      ask(source, viewer, command.on, command.kind);
     else source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
+  if (modal !== 0)
+    return (
+      <div key={modal} ref={ref} popover="manual" className="bp-pill" style={style} role="status">
+        blits unavailable while a modal dialog is open
+      </div>
+    );
   if (!open)
     return (
       <div ref={ref} popover="manual" className="bp-pill" style={style} onPointerDown={drag}>
@@ -250,6 +271,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           voices={s.voices}
           marks={s.marks}
           playhead={s.hold.shown ?? s.hold.now}
+          backward={s.hold.backward}
+          now={s.hold.now}
           picked={s.subject !== null}
           mix={mix !== undefined}
         />

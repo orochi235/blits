@@ -70,6 +70,71 @@
    "at": "2026-12-08T19:39:59.506Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.35354719999999995,
+   "minutes": 0.4816666666666667,
+   "at": "2026-12-11T17:10:52.851Z",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.3548618,
+   "minutes": 0.4935833333333333,
+   "at": "2026-12-11T17:15:42.656Z",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.13311320000000001,
+   "minutes": 0.9487333333333333,
+   "at": "2026-12-11T18:27:02.227Z",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.15596680000000002,
+   "minutes": 0.6556166666666666,
+   "at": "2026-12-27T11:06:03.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.0751866,
+   "minutes": 0.6527833333333334,
+   "at": "2026-12-27T11:06:44.970Z",
+   "findings": 0
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.1533177,
+   "minutes": 0.9096166666666666,
+   "at": "2026-12-27T11:07:47.456Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -160,17 +225,18 @@
    "sightings": [
     1,
     2,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D5",
@@ -215,10 +281,52 @@
      6
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "The skip link scrolls to the main content without moving focus to it",
+   "where": "site/src/layouts/Page.astro:63 (Page)",
+   "severity": "low",
+   "scenario": "On the Get started page, activate “Skip to the page” using the keyboard → the browser scrolls to the fragment, but the main landmark cannot receive focus. A screen reader following DOM focus has no focused destination in the page content. The main landmark should receive focus on activation and stay out of the normal Tab order.",
+   "size": "line",
+   "cause": "fragment target is not focusable",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The child-page lookup promises entries for sections that have no children",
+   "where": "site/src/nav.ts:66 (under)",
+   "severity": "low",
+   "scenario": "A navigation consumer rendering a child count reads `under[start[0].slug].length` for the existing Get started section → the declared record types the lookup as an array, but it returns undefined and the read throws. The type should require handling absent sections, as the rail and pager already do.",
+   "size": "design",
+   "cause": "total record type for a partial lookup",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
   }
  ],
  "lines": 144,
- "reviewAt": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
+ "reviewAt": "f7b36d87b8c80bd451c6d3fa4d4b9f17f61e5329",
  "fixMoves": [
   {
    "run": 184,
@@ -226,6 +334,21 @@
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
    "changed": true
+  },
+  {
+   "run": 316,
+   "after": 6,
+   "from": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
+   "to": "60db08398f1cccedceee73c25953627c7de2f229",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "60db08398f1cccedceee73c25953627c7de2f229",
+   "to": "f7b36d87b8c80bd451c6d3fa4d4b9f17f61e5329",
+   "kept": 1
   }
  ]
 }

@@ -109,10 +109,6 @@
   color: var(--ink-soft);
 }
 
-.live-stage:has(.rig) {
-  padding-top: 2.5rem;
-}
-
 /* The retheme example's mock: every color is a custom property the frame loop sets. */
 .live .mock {
   width: min(100%, 24rem);

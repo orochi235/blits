@@ -94,6 +94,15 @@ describe('layered', () => {
     expect(out[1]).toBeCloseTo(-0.1, 12);
   });
 
+  it('keeps the role mean for opposing headings over a rotated layer', () => {
+    const channel = angle({ turn: 360 });
+    const expected = new Float64Array(1);
+    const out = new Float64Array(1);
+    role(channel)([0, 180], [0.5, 0.5], 2, expected, 0);
+    layered(channel)([90, 0, 180], [1, 0.5, 0.5], [LAYER.replace, LAYER.mix, LAYER.mix], 3, out, 0);
+    expect(((out[0] as number) - (expected[0] as number)) % 360 || 0).toBe(0);
+  });
+
   it('refuses a channel that does not sum', () => {
     expect(() =>
       layered({ kind: 'x', rest: 0, lerp: (a: number) => a, merge: (a: number) => a } as never),

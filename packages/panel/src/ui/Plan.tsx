@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { hueColor, voiceHue } from './hue.js';
-import { type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
+import { hasBar, type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
 import { clockText } from './time.js';
 
 const LANE = 30;
@@ -10,6 +11,7 @@ const ARROW = 7;
 const MAX_LANES = 12;
 /** A conservative width for one character of a 9 px label, for keeping labels apart. */
 const CHAR_PX = 9;
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const CSS = `
 .bp-plan { margin: 0 0 8px; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
@@ -29,6 +31,7 @@ export interface PlanProps {
   voices: readonly VoiceInfo[];
   range: readonly [number, number];
   playhead: number;
+  backward?: true | undefined;
   width?: number;
 }
 
@@ -37,7 +40,7 @@ export interface PlanProps {
  * its end, an arrow where no end is known, a tick at each mark, and what the host announced across
  * them all. A voice with no track has a lane of its own.
  */
-export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps) {
+export function Plan({ marks, voices, range, playhead, backward, width = 320 }: PlanProps) {
   const [xMin, xMax] = range;
   const { lanes: all, announced: told } = lanesOf(marks, voices);
   const lanes = lanesIn(all, range);
@@ -45,14 +48,16 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
   let bottom = 0;
   const shown = lanes.slice(0, MAX_LANES).map((lane) => {
     const ends: number[] = [];
-    const bars = lane.spans.map((span) => {
+    const bars: { span: Span; row: number }[] = [];
+    for (const span of lane.spans) {
+      if (!hasBar(span, xMin, xMax)) continue;
       const same = ends.findIndex((end) => end <= span.from);
       const row = same === -1 ? ends.length : same;
       ends[row] = span.to;
-      return { span, row };
-    });
+      bars.push({ span, row });
+    }
     const y = bottom;
-    const height = LANE + (ends.length - 1) * BAR_STEP;
+    const height = LANE + Math.max(0, ends.length - 1) * BAR_STEP;
     bottom += height;
     return { lane, bars, y, height };
   });
@@ -61,7 +66,10 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
   const empty = shown.length === 0 && announced.length === 0;
   const height = Math.max(LANE, bottom + (announced.length > 0 ? LANE : 0));
   const head = Number.isFinite(playhead) ? x(playhead) : null;
-  const ahead = Number.isFinite(playhead) ? xMax - playhead : 0;
+  const time = Math.min(xMax, Math.max(xMin, playhead));
+  const from = backward ? xMin : time;
+  const to = backward ? time : xMax;
+  const ahead = head === null ? 0 : to - from;
   return (
     <figure className="bp-plan" aria-label="plan">
       <style>{CSS}</style>
@@ -71,7 +79,13 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
       </figcaption>
       <svg width={width} height={height} role="img" aria-label="plan" direction="ltr">
         {head !== null && (
-          <rect className="bp-plan-ahead" x={head} y={0} width={width - head} height={height} />
+          <rect
+            className="bp-plan-ahead"
+            x={x(from)}
+            y={0}
+            width={x(to) - x(from)}
+            height={height}
+          />
         )}
         {empty && (
           <text className="bp-plan-text" x={4} y={LANE / 2 + 3}>
@@ -139,7 +153,10 @@ function LaneRow({
   const right = x(xMax);
   const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
   const maxChars = Math.max(0, Math.floor((right - labelX) / CHAR_PX));
-  const chars = Array.from(lane.label);
+  const chars = useMemo(
+    () => Array.from(graphemes.segment(lane.label), ({ segment }) => segment),
+    [lane.label],
+  );
   const label =
     chars.length <= maxChars
       ? lane.label
@@ -191,7 +208,6 @@ function SpanBar({ span, x, xMax }: { span: Span; x: (t: number) => number; xMax
   const x0 = x(span.from);
   const open = span.to > xMax;
   const right = open ? x(xMax) : x(span.to);
-  if (right <= x0) return null;
   const arrow = open ? Math.min(6, right - x0) : 0;
   const x1 = right - arrow;
   const ends =

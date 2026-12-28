@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { kit, mix, patch, sum, watched } from '@msb235/blits';
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '../src/mount.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -174,5 +174,54 @@ it('removes its host and restores history when agent setup throws', () => {
     expect(document.querySelector('[data-blits-panel]')).toBeNull();
   } finally {
     m.close();
+  }
+});
+
+it('shows why the floating debugger is unavailable while any modal dialog is open', async () => {
+  // The test DOM has no modal top layer. Give :modal the dialogs the browser would report.
+  const query = document.querySelector.bind(document);
+  const selector = vi
+    .spyOn(document, 'querySelector')
+    .mockImplementation((s) => query(s === 'dialog:modal' ? 'dialog[data-modal][open]' : s));
+  const open = (parent: HTMLElement) => {
+    const dialog = parent.appendChild(document.createElement('dialog'));
+    dialog.dataset.modal = '';
+    dialog.open = true;
+    return dialog;
+  };
+  const first = open(document.body);
+  let unmount = () => {};
+  try {
+    await act(async () => {
+      unmount = mount();
+    });
+    const shadow = query('[data-blits-panel]')?.shadowRoot;
+    const status = () => shadow?.querySelector('[role="status"]')?.textContent;
+    expect(status()).toContain('modal dialog');
+    await act(async () => {
+      first.open = false;
+    });
+    expect(status()).toBeUndefined();
+    let outer = first;
+    let inner = first;
+    await act(async () => {
+      outer = open(document.body);
+    });
+    expect(status()).toContain('modal dialog');
+    await act(async () => {
+      inner = open(outer);
+    });
+    await act(async () => {
+      inner.remove();
+    });
+    expect(status()).toContain('modal dialog');
+    await act(async () => {
+      outer.remove();
+    });
+    expect(status()).toBeUndefined();
+    expect(shadow?.querySelector('button[aria-label="open"]')).not.toBeNull();
+  } finally {
+    await act(async () => unmount());
+    selector.mockRestore();
   }
 });

@@ -77,6 +77,18 @@ export async function explainerChecks(browser, base) {
     );
     assert.match(await style(page.locator('.timeline').first(), 'touch-action'), /pan-y/);
 
+    const glowWidths = (locator) =>
+      locator.evaluate((el) => {
+        const copy = el.cloneNode(true);
+        el.after(copy);
+        const widths = [0, 1].map((glow) => {
+          copy.style.setProperty('--glow', String(glow));
+          return getComputedStyle(copy).outlineWidth;
+        });
+        copy.remove();
+        return widths;
+      });
+
     await visit('guides/in-order/');
     const report = page.locator('.in-order');
     await report.waitFor();
@@ -262,6 +274,7 @@ export async function explainerChecks(browser, base) {
     );
 
     await visit('guides/in-order/');
+    assert.notEqual(...(await glowWidths(page.locator('.in-order-badge'))));
     const rule = page.locator('.in-order-rule');
     assert.notEqual(
       await style(rule, 'background-color'),
@@ -308,6 +321,7 @@ export async function explainerChecks(browser, base) {
     const cardBounds = await hit.boundingBox();
     const cardX = cardBounds.x + cardBounds.width / 2;
     const face = hit.locator('.card');
+    assert.notEqual(...(await glowWidths(face)));
     const waitForGlow = async () =>
       page.waitForFunction(
         (el) => Number(el.style.getPropertyValue('--glow')) > 0.95,
@@ -365,23 +379,31 @@ export async function explainerChecks(browser, base) {
       'each comparison canvas fits a single narrow column',
     );
     const stage = page.locator('.live-output').first();
-    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-    const hint = page.locator('.stage-hint').first();
-    await hint.waitFor({ state: 'attached' });
-    assert.equal(await style(hint, 'overflow-wrap'), 'anywhere');
-    assert.ok(
-      await page
-        .locator('.stage-controls')
-        .first()
-        .evaluate((row) =>
-          [...row.querySelectorAll('button')].every(
-            (button) =>
-              button.getBoundingClientRect().top ===
-              row.firstElementChild.getBoundingClientRect().top,
-          ),
-        ),
-    );
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.setViewportSize({ width: 320, height: 844 });
+    for (const size of [16, 32]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+        window.dispatchEvent(new Event('blur'));
+      }, size);
+      const hint = page.getByText('Paused — focus to resume', { exact: true }).first();
+      await hint.waitFor();
+      const before = await stage.boundingBox();
+      assert.ok(
+        await stage.evaluate((output) => {
+          const artwork = output.getBoundingClientRect();
+          const controls = output.closest('.live').querySelector('.stage-controls');
+          return [...controls.children].every((el) => {
+            const box = el.getBoundingClientRect();
+            return box.right <= artwork.right && box.bottom <= artwork.top;
+          });
+        }),
+        'the Live controls and hint stay above the artwork at enlarged text sizes',
+      );
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await hint.waitFor({ state: 'hidden' });
+      assert.equal((await stage.boundingBox()).y, before.y);
+    }
+    await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
     await stage.evaluate((el) => {
       el.dataset.failed = '';
     });

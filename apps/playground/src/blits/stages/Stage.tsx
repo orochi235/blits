@@ -55,6 +55,13 @@ export function Stage({
   places = null,
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const ink = useRef<CanvasRenderingContext2D | null>(null);
+  const press = useRef<{ id: number; hit: number | null } | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const pointCallback = useRef(onPoint);
+  useEffect(() => {
+    pointCallback.current = onPoint;
+  }, [onPoint]);
   const [box, setBox] = useState<Box | null>(null);
 
   useEffect(() => {
@@ -86,6 +93,18 @@ export function Stage({
     };
   }, [onAccent]);
 
+  const width = box?.w;
+  const height = box?.h;
+  const count = subjects.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the measured dimensions trigger reprojection
+  useEffect(() => {
+    const last = pointer.current;
+    const rect = canvas.current?.getBoundingClientRect();
+    if (!last || !rect) return;
+    const at = dotsAt(stage, count, rect.width, rect.height, last.x - rect.left, last.y - rect.top);
+    pointCallback.current?.(at.x, at.y);
+  }, [stage, count, width, height]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame stands in for the in-place column writes
   useEffect(() => {
     const el = canvas.current;
@@ -103,25 +122,98 @@ export function Stage({
     else drawLetters(ctx, subjects, columns, w, h, picked, palette, colorAxes, places);
   }, [stage, subjects, columns, colorAxes, frame, picked, box, places]);
 
-  const point = (e: PointerEvent<HTMLCanvasElement>) => {
+  const point = (e: PointerEvent<HTMLCanvasElement>, pick = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
+    if (pick) {
+      if (stage.kind === 'letters' && !ink.current) {
+        const sample = document.createElement('canvas');
+        sample.width = sample.height = 1;
+        ink.current = sample.getContext('2d', { willReadFrequently: true });
+      }
+      press.current = {
+        id: e.pointerId,
+        hit: pickAt(stage, subjects, x, y, r.width, r.height, places, columns, ink.current),
+      };
+    }
+    pointer.current = { x: e.clientX, y: e.clientY };
     if (onPoint) {
       const at = dotsAt(stage, subjects.length, r.width, r.height, x, y);
       onPoint(at.x, at.y);
     }
-    return { x, y, w: r.width, h: r.height };
   };
+  const selected = picked === null ? undefined : subjects[picked];
   return (
+    // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: the canvas implements its own keyboard navigation
     <canvas
       ref={canvas}
       className={s.stage}
-      aria-label="stage"
-      onPointerMove={point}
+      role="application"
+      tabIndex={0}
+      aria-label={
+        selected
+          ? `Stage, subject ${selected.index + 1}${selected.char ? `: ${selected.char}` : ''}`
+          : 'Stage'
+      }
+      onKeyDown={(e) => {
+        let next: number | null;
+        switch (e.key) {
+          case 'Escape':
+            next = null;
+            break;
+          case 'Home':
+            next = subjects[0]?.index ?? null;
+            break;
+          case 'End':
+            next = subjects.at(-1)?.index ?? null;
+            break;
+          case 'ArrowLeft':
+          case 'ArrowRight':
+          case 'ArrowUp':
+          case 'ArrowDown': {
+            if (!selected) {
+              next = subjects[0]?.index ?? null;
+              break;
+            }
+            const col =
+              selected.col + (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
+            const row = selected.row + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0);
+            next =
+              subjects.find((subject) => subject.col === col && subject.row === row)?.index ??
+              picked;
+            break;
+          }
+          default:
+            return;
+        }
+        e.preventDefault();
+        if (next !== picked) onPick(next);
+      }}
+      onPointerMove={(e) => point(e)}
       onPointerDown={(e) => {
-        const { x, y, w, h } = point(e);
-        onPick(pickAt(stage, subjects, x, y, w, h, places, columns));
+        if (e.isPrimary && e.button === 0) point(e, true);
+      }}
+      onPointerUp={(e) => {
+        const pending = press.current;
+        if (pending?.id !== e.pointerId) return;
+        press.current = null;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (
+          e.clientX >= rect.left &&
+          e.clientX < rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY < rect.bottom
+        )
+          onPick(pending.hit);
+      }}
+      onPointerCancel={(e) => {
+        pointer.current = null;
+        if (press.current?.id === e.pointerId) press.current = null;
+      }}
+      onPointerLeave={(e) => {
+        pointer.current = null;
+        if (press.current?.id === e.pointerId) press.current = null;
       }}
     />
   );

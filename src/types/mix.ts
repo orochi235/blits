@@ -214,7 +214,7 @@ export type ProbeOptions =
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
  * number or a fixed-width array of numbers, or undefined where a subject has none. One that can be
  * null is left out, since NaN says a subject has no value, and null is one. Declare the width of a rest-less array channel
- * with `vec(n, last())`.
+ * with `vec(n, last())` or `mean({ width, lerp })`.
  *
  * @category mix
  */
@@ -644,7 +644,7 @@ export interface Mix<I, O, H = unknown> {
    * every voice is done, frozen at a steady weight, or a motion whose every subject has landed on
    * its target. A span whose children have all played keeps it false until the span's own `coast`, where
    * its `played` settles. A steady weight is a number, a `level`, an `input` that has reported a change by
-   * {@link Input.touch | `touch`}, a `peak`, `share` or `scale` of those, or, in a mix with no
+   * {@link Input.touch | `touch`}, a `peak`, `share` or {@link scale | `scale`} of those, or, in a mix with no
    * `history`, a `slew`, `lag` or `gate` over them that every subject read this frame has landed on;
    * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice
    * not done has started, at a steady weight, with no anchor. On the `gpu` engine, a voice under an

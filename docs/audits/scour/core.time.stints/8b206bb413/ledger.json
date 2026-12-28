@@ -1,0 +1,3006 @@
+{
+ "area": "core.time.stints",
+ "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+ "files": [
+  "src/engine/time/fit.ts",
+  "src/engine/time/limits.ts",
+  "src/engine/time/origin.ts",
+  "src/engine/time/span-clock.ts",
+  "src/engine/time/stints.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.45423820000000004,
+   "minutes": 3.9096333333333333,
+   "at": "2026-12-28T03:39:24.765Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3982668,
+   "minutes": 3.4307000000000003,
+   "at": "2026-12-28T03:43:12.958Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5061569,
+   "minutes": 3.9556833333333334,
+   "at": "2026-12-28T03:47:28.531Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3491252,
+   "minutes": 2.57355,
+   "at": "2026-12-28T03:50:09.758Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.523487,
+   "minutes": 4.003116666666667,
+   "at": "2026-12-28T03:54:26.229Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4995297,
+   "minutes": 3.74075,
+   "at": "2026-12-28T03:58:22.776Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5339688,
+   "minutes": 4.7245333333333335,
+   "at": "2026-12-28T04:03:22.358Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.45493550000000005,
+   "minutes": 3.2571,
+   "at": "2026-12-28T04:06:43.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3279841,
+   "minutes": 2.1027833333333334,
+   "at": "2026-12-28T04:08:55.210Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4238763,
+   "minutes": 3.2753,
+   "at": "2026-12-28T04:12:22.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Rewinding an owned child past a ramp's turn also undoes the earlier ramp command",
+   "where": "src/engine/time/span-clock.ts:19 (unfit)",
+   "severity": "medium",
+   "scenario": "At owner time 100, ramp a playing child from +1 to -1 over 100 ms. Advance past owner time 150 so the child clock is reanchored at the turn, then run the owner back to 125. The child restores the clock from before the rate command and reads 125 ms (assuming it began at owner time 0), although the ramp should still be active there and read 118.75 ms. On moving forward again, the stored post-turn clock comes back at 150 and skips the first half of the ramp again.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "design",
+   "cause": "the turn replaces the anchor used as the undo boundary without storing the pre-turn ramp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.time.origin",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "core.time.owner",
+       "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+       "id": "D14",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A new rate written at a restored anchor leaves a superseded later rate queued",
+   "where": "src/engine/time/span-clock.ts:25 (unfit)",
+   "severity": "medium",
+   "scenario": "Set a playing owned child's rate to 2 at owner time 100 and to 3 at 200. Run the owner back to exactly 100, where the child has restored its rate-2 clock. Write rate 4 there and run the owner forward again. Because the write occurs at the restored anchor, the handle skips replacing and leaves the old rate-3 clock in later. At 200 the child jumps back to the old elapsed and rate instead of continuing on the new rate-4 branch.",
+   "fix": [
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "line",
+   "cause": "same-anchor rate replacement does not discard later clocks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.time.origin",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.time.owner",
+       "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+       "id": "D15",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A backdated child fade refits its span against the wrong clock",
+   "where": "src/engine/time/span-clock.ts:91 (readingAt)",
+   "severity": "medium",
+   "scenario": "Start a span at rate 1 with a live child and another queued behind it. At mix time 200 set the span rate to 2, then call the live child's `fade({ at: 150, over: 0 })`. Retirement refits the surviving queue from mix time 150. The span actually read 150 there, but the refit reads 100 by extrapolating backward from the new rate anchor. This uses the wrong remaining budget and can place the queued child 50 span ms too early.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "retroactive refit reads the current clock across a rate change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.time.origin",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D21",
+      "sightings": [
+       1,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Restoring an owner's rate leaves descendant fades fitted to the displaced clock",
+   "where": "src/engine/time/span-clock.ts:16 (unfit)",
+   "severity": "medium",
+   "scenario": "Use nested rate-1 owners and probe a leaf with stagger 300 and a 100 ms fade in before its subject starts. At mix time 100 set the inner owner's rate to 2. At 120 reverse the outer owner, then at 150 turn it forward from local 90. Recomputing the waiting leaf's origin during that last rate write gives mix time 360 on the inner owner's restored rate-1 clock. At 160 the inner owner's rate-2 segment returns, which puts the leaf's actual origin at 260. unfit reorigins only the inner owner. The already-probed leaf still has fade origin 360 and shows zero weight at 270, while a subject first probed then fades from 260.",
+   "size": "function",
+   "cause": "automatic clock restoration omits descendants from origin invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.time.origin",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D49",
+      "sightings": [
+       10,
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A historical span refit can read a child clock written after the refit time.",
+   "where": "src/engine/time/span-clock.ts:59 (readingAt)",
+   "severity": "medium",
+   "scenario": "Nest a span inside an owner, turn the outer owner backward and change the span rate while it runs back. Then backdate a span child's fade to before that rate write, as in the historical refit test. The held rate stint applies from minus infinity in owner-local time, and the historical lookup uses no mix-time cutoff. The refit computes the span's budget using a clock written after the fade time.",
+   "size": "line",
+   "cause": "historical stint selection omits the write-time cutoff",
+   "confidence": "sure",
+   "recurs": "D10",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D22",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Frozen state can step past a voice's end after a pause and keep-state seek",
+   "where": "src/engine/time/origin.ts:78 (keptEnd)",
+   "severity": "medium",
+   "scenario": "Cue a stateful 50 ms voice at mix time 0 with freeze after. Pause its rate at 75 ms, then seek its elapsed to 200 at mix time 100 with state kept. The past paused clock never read elapsed 50, but timeWith reports its anchor at 75 for that target, and keptEnd uses this as the cutoff. A frozen record can therefore take another 25 ms of steps instead of staying at its state at mix time 50.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "paused anchor mistaken for a historical crossing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D1",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D1",
+        "sightings": [],
+        "from": {
+         "area": "core.time.clock",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D4",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An owner cued backward dates later child origins to its own start",
+   "where": "src/engine/time/origin.ts:139 (originOf)",
+   "severity": "medium",
+   "scenario": "At mix time 0, cue an owner at rate -1 with seek 300 and a pending child at owner time 350 with a 100 ms fade in. At mix time 50, change the owner to rate 1. The child starts at mix time 150. Since the durationless owner stays beginless, originOf returns mix time 0 for the child's origin and its fade is already complete when the child starts.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "function",
+   "cause": "beginless subject shortcut applied to child clock targets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D2",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D2",
+        "sightings": [
+         2
+        ],
+        "from": {
+         "area": "core.time.clock",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D5",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reverse crossing history drops the backward leg of a ramp that turns forward",
+   "where": "src/engine/time/origin.ts:55 (pastRunBack)",
+   "severity": "medium",
+   "scenario": "A voice starts at elapsed 100 and rate -1, and ramps to +1 over 100 ms. A subject staggered by 80 ms freezes before its start after the clock crosses 80 at mix time about 27.64. After the turn at 50, the saved ramp still has endpoints of opposite signs, so pastRunBack skips it and the frozen subject loses the time it should step up to.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "full ramp direction used for a truncated historical segment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D3",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D3",
+        "sightings": [
+         3
+        ],
+        "from": {
+         "area": "core.time.clock",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D10",
+         "sightings": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Dropping an intermediate clock loses the freeze cutoff after a keep-state seek",
+   "where": "src/engine/time/origin.ts:30 (leave)",
+   "severity": "medium",
+   "scenario": "Cue a non-staggered stateful voice at time 0 with duration 50, freeze after and rate 1. At 10 set rate 2, at 40 set rate 3, and at 60 seek to 200 keeping state. Its end was crossed at 30, on the clock omitted at 40 because the origin at 0 had already been recorded. keptEnd cannot bridge the gap from 40 back to 10, so the frozen record uses an extrapolation of the post-seek clock instead of the actual cutoff.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "history retention accounts for start origins only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D4",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D4",
+        "sightings": [],
+        "from": {
+         "area": "core.time.clock",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D11",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Resuming an owner can advance the fade of a child cued while the owner was paused.",
+   "where": "src/engine/time/origin.ts:172 (startedAt)",
+   "severity": "medium",
+   "scenario": "Run an owner from mix time 0 to 100, pause it, cue a child at mix time 200 with the default local start of 100 and a 400 ms fade-in, then resume the owner at mix time 300 and probe a new subject. While paused, the child's start is correctly clamped to its cue at 200. After resuming, ownerReading extrapolates the current clock back to the cue and gives 0 instead of the historical reading of 100. startedAt falls back to 100, advancing the new subject's fade by 100 ms.",
+   "size": "function",
+   "cause": "extrapolating the current owner clock to a historical cue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D5",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D5",
+        "sightings": [
+         3
+        ],
+        "from": {
+         "area": "core.time.clock",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D14",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A seek can leave a stale backward crossing visible to a frozen subject.",
+   "where": "src/engine/time/origin.ts:31 (leave)",
+   "severity": "low",
+   "scenario": "Run a non-staggered stateful voice with freeze before from elapsed 0 to 100, then backward to -10, then switch it to a positive rate. Seek to -20 with the default state rebuild. Since a stored clock in the old rebuild reached 0, leave skips storing the sought marker. For a read before elapsed 0 after the seek, pastRunBack can then find the crossing from before the seek. The frozen step path should have no backward crossing since this seek.",
+   "size": "line",
+   "cause": "origin reuse optimization discards seek boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D6",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D6",
+        "sightings": [],
+        "from": {
+         "area": "core.time.clock",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D15",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An owned subject freezes at the wrong time after its owner's reverse speed changes",
+   "where": "src/engine/time/origin.ts:208 (ownedRunBack)",
+   "severity": "medium",
+   "scenario": "A child with a stateful patch, freeze before, and stagger 60 follows an owner that runs forward from 0 to 100, then backward at -1. Probe at mix time 110, sync to 160 without probing, and change the owner's rate to -2. The next probe below the child's stagger uses the new owner clock extrapolated backward and stops stepping at mix time 150. The owner actually crossed 60 at mix time 140.",
+   "size": "design",
+   "cause": "crossing search reads current clocks across historical rate changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D11",
+       "sightings": [
+        1
+       ],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D11",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A child freezing after its second pass through the end misses its final state step.",
+   "where": "src/engine/time/origin.ts:156 (origin)",
+   "severity": "medium",
+   "scenario": "Cue an owned 100 ms stateful child with freeze-after, and probe it at its end. Reverse its owner until the child is back inside the pass and probe it there. Turn the owner forward and probe after the child reaches the end again. The owned freeze-after path asks originOf for the end and gets the first crossing, which is earlier than the probe inside the pass. The step is skipped, leaving the frozen state at the last interior probe instead of stepping to the second end crossing.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "first-crossing lookup is reused for a recurring end crossing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D16",
+       "sightings": [
+        6
+       ],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D16",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A keep-state owner seek past a child's end drops the unprobed time before the seek.",
+   "where": "src/engine/time/origin.ts:85 (keptEnd)",
+   "severity": "medium",
+   "scenario": "Cue a stateful 200 ms child with freeze-after under an owner. Last probe at mix time 50, sync to 100 without probing, then seek the owner from 100 to 1000 with state: 'keep' and probe. The frozen child is left at its 50 ms state. The owned end lookup extrapolates the post-seek clock to place the end at mix time -700, so it never steps the real interval from 50 to the seek at 100. The equivalent unowned seek uses keptEnd and steps up to the seek.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "seek-edge detection excludes owned clocks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D17",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D17",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Pausing an owner after a backward crossing hides the crossing from its frozen child.",
+   "where": "src/engine/time/origin.ts:214 (ownedRunBack)",
+   "severity": "medium",
+   "scenario": "Probe a freeze-before stateful child (start 100) at mix time 250, with its owner then reading 150 and running at -1. Sync to 325, pause the owner before probing, then probe the child. The owner crossed local 100 at mix time 300. The search reads the new paused clock at both 250 and 325, gets 75 at both, and returns NaN. The child's final step to mix time 300 is skipped.",
+   "size": "design",
+   "cause": "searches the current clock instead of the clocks that ran during the interval",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D18",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D18",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Frequent owner rate writes can move an already established fade origin.",
+   "where": "src/engine/time/origin.ts:47 (leave)",
+   "severity": "medium",
+   "scenario": "Start a nested owner at local 100 on an outer owner initially running at rate 1. While the inner owner's long fade-in is active, make more than 256 rate changes on the outer owner after mix time 200, alternating rates 2 and 3. When compaction drops the outer owner's clock that actually read 100 at mix time 100, startedAt can take a surviving clock's extrapolated crossing instead. A fade already in progress changes weight because its start time moved.",
+   "size": "design",
+   "cause": "compaction drops the crossing while fade evaluation still recomputes it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D19",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D19",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A keep-state seek that lands exactly on the frozen end makes the patch step again",
+   "where": "src/engine/time/origin.ts:96 (keptLocalEnd)",
+   "severity": "medium",
+   "scenario": "Cue a stateful 100 ms patch with `freeze: 'after'` and probe through mix time 150, so its final step is at 100. At 150 call its handle's `seek(100, { state: 'keep' })`, then sync and probe at 160. The clock has stayed at or beyond the end since 100, so the kept state should stay frozen. The strict anchor comparison instead makes `endFor` fall back to the new clock's time for elapsed 100, which is 150. The patch receives another 50 ms of stepping. Seeking to 101 through the same call order preserves the original freeze time.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "exact-end anchors bypass keep-state history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D22",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A frozen child can step to the first reverse crossing instead of the last",
+   "where": "src/engine/time/origin.ts:271 (ownedRunBack)",
+   "severity": "medium",
+   "scenario": "Cue a stateful child with a 100 ms stagger and `freeze: 'before'` under a rate-1 owner. Probe at mix time 150, reverse the owner at 150, set it to rate 1 at 250, and reverse it again at 350. Sync at those times without probing the subject again until 450. The child crosses its stagger going backward at 200 and 400, and forward at 300. Its frozen state should step through 400. The search's first midpoint is 300, where elapsed equals the stagger, so it discards the entire later half and steps only through 200.",
+   "size": "design",
+   "cause": "bisection assumes monotone elapsed across rate changes",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D23",
+       "sightings": [
+        2,
+        3,
+        5,
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Rewinding an owned rate write hides the clock that crossed a child's stagger",
+   "where": "src/engine/time/origin.ts:247 (clockAt)",
+   "severity": "medium",
+   "scenario": "Cue a stateful child with a 150 ms stagger, `freeze: 'before'`, and rate 1 under a rate-1 owner. At mix time 100 set the child's rate to 2. Probe at 150, when its elapsed time is 200, and reverse the owner then. Sync and probe at 225. The child's elapsed time crossed 150 at mix time 175, while its owner's clock was at 125 and the child's rate was still 2. By the second probe `unfit` has restored the child's initial clock and moved the rate-2 segment into `later`. The historical lookup uses rate 1 across the bracket, seeing elapsed 150 at the first probe and less than 150 immediately after. The patch misses the 25 ms step it should receive before freezing.",
+   "size": "design",
+   "cause": "historical clock lookup ignores displaced owned clocks",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/span-clock.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D24",
+       "sightings": [
+        2,
+        3,
+        4,
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A voice misses the backward crossing when a ramp turns from forward to reverse",
+   "where": "src/engine/time/origin.ts:74 (ranBackOn)",
+   "severity": "medium",
+   "scenario": "A staggered voice ramps from +1 to -1 over 400 ms while its clock reads 100 ms. It turns at 200 ms of elapsed voice time and crosses a subject's 150 ms start on the way back. The anchor bound and canRunBack reject the ramp, so ranBackTo cannot recover that crossing, even from the past clock after the next rate write. A backward search should include the leg after the turn.",
+   "fix": [
+    "src/engine/time/clock.ts"
+   ],
+   "size": "function",
+   "cause": "backward detection only considers the starting leg",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D26",
+       "sightings": [
+        4,
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Owned end detection misses the forward recrossing of the end during a reversing ramp",
+   "where": "src/engine/time/origin.ts:218 (crossing)",
+   "severity": "medium",
+   "scenario": "A frozen-after child previously stepped past its 100 ms end. At elapsed 150 ms it ramps from -1 to +1 over 400 ms while its owner advances steadily. It passes 100 ms running backward, bottoms out at 50 ms, then reaches 100 ms running forward. If it steps inside the pass before leaving again, endOrigin searches for the new forward crossing. timeWith returns the earlier backward crossing and the direction filter rejects it, leaving the original end time for the freeze step.",
+   "fix": [
+    "src/engine/time/clock.ts"
+   ],
+   "size": "function",
+   "cause": "direction is checked after choosing a single inverse",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D27",
+       "sightings": [
+        4,
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Freezing a child at its end ignores the backward edge of the owner's remap plateau",
+   "where": "src/engine/time/origin.ts:228 (crossing)",
+   "severity": "medium",
+   "scenario": "Give an owner a monotone remap that holds its children's clock at 50 ms over a range of its own time. Give a child a 100 ms stateful patch, initial seek 150, rate -1, and freeze after its end. Probe once while the owner reads above 50 ms and the child is within its pass. Reverse the owner and next probe once it reads below 50 ms. The child's end was reached at the high edge of the plateau, but the search returns the low edge and steps the frozen state through the duration of the plateau.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "remap inversion always uses the forward edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D28",
+       "sightings": [
+        5,
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An anchor to a past mix mark shifts when its owner changes rate",
+   "where": "src/engine/time/origin.ts:237 (ownerReading)",
+   "severity": "medium",
+   "scenario": "Start an owner at mix time 0 at rate 1 and give a separate voice a named start at mix time 80. At mix time 100 set the owner's rate to 2, then cue a child anchored with that named start plus 100 owner ms. The owner actually read 80 at the mark, so the child should start at owner time 180. The anchor extrapolates the current clock back to the mark, reads 60, and places the child at 160.",
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "current clock used for a historical mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D18",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D29",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A nested owner's fade origin changes depending on whether it was probed before clock compaction",
+   "where": "src/engine/time/origin.ts:314 (startedAt)",
+   "severity": "medium",
+   "scenario": "Start an inner owner at outer time 100 with a 1000 ms fade and an ongoing child patch. From mix time 201 through 480 alternate the outer owner's rate between 2 and 3 on each sync. The first probe at 480 can extrapolate the inner owner's start from a surviving clock after compaction discarded the clock that reached 100. A probe at 200 would have cached the actual start at 100 and produced a different weight at 480.",
+   "fix": [
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "function",
+   "cause": "start time cached lazily after history can be truncated",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D30",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A kept child seek can freeze state at an earlier visit to the same owner time instead of the current one",
+   "where": "src/engine/time/origin.ts:91 (keptEnd)",
+   "severity": "medium",
+   "scenario": "Probe a stateful 100 ms child with `freeze: 'after'` at mix time 50. Turn its unit-rate owner back at 90, then forward at 110 when its clock reads 70. At mix time 120 the owner reaches 80 again. Seek the child to elapsed 110 with `state: 'keep'` and probe at 130. The seek crosses the child's end at mix time 120, but `keptEnd` translates owner time 80 to its first visit at mix time 80 and the final step stops there.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "a historical local seek boundary loses its mix-time occurrence",
+   "confidence": "sure",
+   "late": [
+    10,
+    12,
+    13
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D31",
+       "sightings": [
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An owned subject whose owner pauses at its start edge freezes at the start of that pause instead of its end",
+   "where": "src/engine/time/origin.ts:284 (ownedRunBack)",
+   "severity": "medium",
+   "scenario": "Pause an owner at elapsed 100 while its child, which freezes before, has a subject with stagger 100. Probe at the pause, let 50 ms pass without probing, then set the owner’s rate to -1 and probe below the edge. The subject is eligible to step throughout the pause while its raw time is exactly zero. The search treats equality as already crossed and returns the previous probe time, dropping those 50 ms of stateful stepping.",
+   "size": "function",
+   "cause": "the search uses the forward edge of an equality interval for a backward departure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D32",
+       "sightings": [
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Pausing an owner can erase its child's last backward crossing",
+   "where": "src/engine/time/origin.ts:214 (ownedRunBack)",
+   "severity": "medium",
+   "scenario": "Cue a looping stateful child at owner time 100 with freeze: 'both'. Probe it at mix time 200, reverse its owner at rate −1, sync to 325 without probing, and pause the owner before probing again. The child crossed its start at 300 and should step from 200 to 300 before freezing. The crossing search reads the owner's new rate-0 clock at both ends of the interval, sees 75 at both ends, and skips the final 100 ms of stepping.",
+   "size": "design",
+   "cause": "backward crossing search extrapolates current owner controls over past frames",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D33",
+       "sightings": [],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D16",
+        "sightings": [
+         4,
+         5,
+         6,
+         7,
+         8
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A child running forward through two negative rates loses its freeze cutoff",
+   "where": "src/engine/time/origin.ts:176 (origin)",
+   "severity": "medium",
+   "scenario": "Cue a stateful 100 ms child with freeze 'after' under a rate-1 owner, starting the child at owner time 150. Probe at mix time 200, when the child has played 50 ms, then set both the child's and the owner's rates to -1. The two reversals make the child advance to its end at mix time 250. Probe after 250. The prior child clock did not reach 100 before it was left, and timeWith on the current child clock returns Infinity for 100 because its local rate is negative. The frozen record receives an infinite step cutoff instead of stopping at 250.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "forward-only origin inversion in owner coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D36",
+       "sightings": [],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D20",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An owner's keep-state seek across a child's end invents an earlier freeze cutoff",
+   "where": "src/engine/time/origin.ts:176 (origin)",
+   "severity": "medium",
+   "scenario": "Probe a stateful 100 ms child with freeze 'after' at mix time 0 under a rate-1 owner. At mix time 50 seek the owner from 50 to 150 with { state: 'keep' } and probe again. The child reached its end at the seek, so its final step should cover 50 ms. The saved owner clock would reach 100 too late, so origin extrapolates the new owner clock backward to mix time 0 and the child takes no final step.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "seek discontinuity treated as continuous clock motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D37",
+       "sightings": [],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D21",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A same-frame owner seek can make a newly cued child's fade start too early",
+   "where": "src/engine/time/origin.ts:195 (ownerReadingAt)",
+   "severity": "medium",
+   "scenario": "Pause an owner at 100 ms. At mix time 200 cue a child at the owner's current position with a 200 ms fade-in, then seek the owner to 150 in the same frame. At mix time 210 the historical lookup for the child's cue uses the clock after the seek, since its anchor equals the cue timestamp. startedAt loses the cue clamp and uses mix time 100, so the fade is 55% in instead of 5% in.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "design",
+   "cause": "historical clock selection omits order within a frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D38",
+       "sightings": [],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D22",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A keep-state seek exactly to the freeze edge loses the earlier crossing",
+   "where": "src/engine/time/origin.ts:87 (keptEnd)",
+   "severity": "medium",
+   "scenario": "Probe a rate-1 stateful 100 ms voice with freeze 'after' at mix time 0, sync to 150 without probing, and seek the voice to exactly 100 with { state: 'keep' }. Sync to 160 and probe. keptEnd skips the saved clock because the current anchor equals the end, so the final step runs to mix time 150, the seek, instead of the original crossing at 100.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "freeze lookup excludes a clock anchored exactly at the end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D39",
+       "sightings": [],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D23",
+        "sightings": [
+         5,
+         8
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An owned, frozen, stateful voice loses the crossing time recorded by a keep-state seek",
+   "where": "src/engine/time/origin.ts:156 (origin)",
+   "severity": "medium",
+   "scenario": "Put a 100 ms stateful child with freeze after in a rate-1 owner. Advance to child time 40, then seek the child to 120 with state keep. The previous clock predicts the end after it was left, so origin falls back to the current clock and extrapolates the end back to mix time 20. The child crossed its end at mix time 40 in the seek. The frozen-state step target in endFor can therefore discard the interval before the actual crossing.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "owned freeze uses a start-origin lookup that extrapolates over seeks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D40",
+       "sightings": [],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D24",
+        "sightings": [
+         6
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Trimming clock history changes the stagger origin of a subject that is first probed late",
+   "where": "src/engine/time/origin.ts:47 (leave)",
+   "severity": "medium",
+   "scenario": "Start a long-running stateful voice at rate 1 with a subject stagger of 100 ms. Starting at mix time 1000, alternate its rate between 2 and 1 every 10 ms with a slider for 257 changes. First probe that subject after the last change. Trimming drops the segment that reached its delay at 100. The oldest retained segment starts at 2270 at elapsed 2910 with rate 1, so origin extrapolates a start of -540 and the subject's first step counts 640 ms too much.",
+   "size": "design",
+   "cause": "evicted origin replaced by extrapolation from an unrelated segment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D41",
+       "sightings": [
+        11,
+        13
+       ],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D25",
+        "sightings": [
+         6,
+         7
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A keep-state seek steps a voice that was already frozen at its cue",
+   "where": "src/engine/time/origin.ts:95 (keptEnd)",
+   "severity": "medium",
+   "scenario": "Cue the 100 ms stateful patch from test/freeze.test.ts with freeze: 'after', seek: 100 and rate: 0 at mix time 0 and probe it. At mix time 50 call seek(200, { state: 'keep' }) and probe again. The old clock read exactly 100 from cue onward, but keptEnd rejects that boundary because the old clock was stopped. The fallback in endFor places the old end at the new anchor, so the still-frozen state steps through 50 ms it should have held.",
+   "size": "function",
+   "cause": "exact frozen boundary requires a positive rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D29",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D42",
+       "sightings": [],
+       "from": {
+        "area": "core.time.clock",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D26",
+        "sightings": [
+         7
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A projection ignores the cached start of a nested owner's fade, so it dates the fade differently from a live probe",
+   "where": "src/engine/time/origin.ts:367 (startedAt)",
+   "severity": "medium",
+   "scenario": "Use the nested fade and repeated outer rate writes in test/engine/time/owner.test.ts, then project just ahead past the writes while the inner owner's 1000 ms fade is still running. The live owner has its start at 100 cached. The projection copies the voice but has no entry in the WeakMap, so it extrapolates from the oldest retained outer clock after compaction. That clock has a different rate from the original one, moving the projected fade's start and changing its weight.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "cached start is tied to voice identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D30",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D43",
+       "sightings": [
+        8,
+        10,
+        11
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Frozen state steps past its end after a child clock change on a rewound branch",
+   "where": "src/engine/time/origin.ts:220 (endOrigin)",
+   "severity": "medium",
+   "scenario": "Cue a stateful child of duration 120 with freeze 'after' under a plain owner, both starting at 0 and rate 1. Let it pass its end, then at mix time 150 set both rates to -1. Sync to 200 and probe, so the owner's local clock is at 100 and unfit has restored the child's original rate-1 clock. Set the child rate to 2 and the owner rate to 1, then sync and probe at 230. The child actually recrosses elapsed 120 at mix time 210, but crossing also accepts local 120 from the discarded rate-1 clock recorded through local 150 on the first trip. On the new owner leg this becomes mix time 220 and wins as the latest crossing, giving the stateful patch ten extra milliseconds of stepping.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "obsolete local clock interval reused on a new owner leg",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D58",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D44",
+       "sightings": [
+        8,
+        9,
+        11,
+        12
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A child cued while its owner is paused counts stateful time from before its cue",
+   "where": "src/engine/time/origin.ts:208 (origin)",
+   "severity": "medium",
+   "scenario": "Run an owner from mix time 0 to local 100, pause it, and cue a default-start child with a stateful patch and stepMs 10 at mix time 200 while the owner is still paused. Probe immediately. The child's zero maps to local 100 and the historical inverse returns mix time 100. Its fixed-step grid runs ten steps from before the cue, even though the child starts at 200. The same module's startedAt already distinguishes these times for the fade.",
+   "fix": [
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "function",
+   "cause": "plateau origin omits cue time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D59",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D45",
+       "sightings": [
+        9
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A read of a past time older than the oldest kept clock extends the newest owned clock back to that time",
+   "where": "src/engine/time/origin.ts:303 (clockAt)",
+   "severity": "medium",
+   "scenario": "Change a nested span's rate repeatedly while its owner runs forward, until the owned clock chain drops its oldest entries. Read the span historically at a time when its owner was already running but its local time is earlier than the earliest surviving anchor, as a backdated child fade can do. clockAt finds no matching earlier clock and can exhaust the bounded Past list too, so it uses today's rate and anchor. Rewinding the owner to that same local time with unfit uses the oldest surviving owned clock, which is the explicit fallback in replacing. A historical refit can consequently compute a different remaining budget for the same local time.",
+   "size": "design",
+   "cause": "historical lookup lacks oldest-clock fallback",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/time/span-clock.ts",
+    "src/engine/time/origin.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D60",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D47",
+       "sightings": [
+        9,
+        11,
+        12
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A frozen stateful patch loses the time its clock paused at the end",
+   "where": "src/engine/time/origin.ts:113 (keptLocalEnd)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms patch with freeze after and a step that accumulates dt. Probe at 50, pause the handle at elapsed 100, resume rate 1 at mix time 150, and next probe at 175. At exactly elapsed 100 the patch still steps, so the state at 175 should match playback that also probed just before resuming at 150. keptLocalEnd walks past the clock that held elapsed 100 and returns the original arrival at mix time 100. The sparse probe omits the 50 ms held at the end.",
+   "size": "function",
+   "cause": "end lookup skips a hold at the freeze boundary",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D48",
+       "sightings": [
+        10
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A keep-state owner seek skips the final state step of a child running backward",
+   "where": "src/engine/time/origin.ts:98 (keptEnd)",
+   "severity": "medium",
+   "scenario": "Under a plain owner at rate 1, cue a 100 ms counted patch at local 0 with `rate: -1`, `seek: 150`, and `freeze: 'after'`. Probe at 100, when the child's elapsed is 50. Sync to 150 without probing, then seek the owner to 25 with `state: 'keep'`. The child jumps to elapsed 125 and should take its final 50 ms step to the seek. `keptEnd` maps the child's end via `timeWith` to local 0 instead of local 50. The owner never jumped across local 0, and `endOrigin` finds no continuous return to the end after the probe, so that final step is lost.",
+   "size": "function",
+   "cause": "keep-state crossing inversion assumes forward child and owner clocks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D50",
+       "sightings": [
+        11
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Under two reversed clocks, a stateful stagger's catch-up starts too early",
+   "where": "src/engine/time/origin.ts:208 (origin)",
+   "severity": "medium",
+   "scenario": "Cue an outer owner at mix time 0 with seek 400 and rate -1. Place an inner owner at outer time 0 with seek 400 and rate -1. Its clock reads 0 at mix time 0 and increases at rate 1 in mix time. Cue a stateful child at inner time 0 with stagger 100. The subject first runs at mix time 100, so a first probe at 150 should catch up 50 ms. origin uses the forward-oriented timeWith for both negative-rate owners, producing mix time 0 and 150 ms of catch-up instead.",
+   "size": "function",
+   "cause": "recursive origin inversion ignores reverse legs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D63",
+     "sightings": [],
+     "from": {
+      "area": "core.time.map",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D52",
+       "sightings": [
+        13
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Restoring an arc's pose hold leaves the enter voice on a clock written after the hold point",
+   "where": "src/engine/time/span-clock.ts:20 (unfit)",
+   "severity": "medium",
+   "scenario": "Give an arc an enter part with duration 100 ms, a longer enter patch, no active part, and an open hold. Start a long fade during enter so the enter patch plays past 100 ms. Change the enter voice's rate at owner time 150 ms, then raise the arc while that fade is still in progress. Raising restores the enter voice's stop at 100 ms. The voice samples at 100 ms, but unfit still selects its stint using the owner's raw reading above 150 ms, so the held pose is evaluated by extrapolating the new rate backward. It should use the stint that applies at 100 ms.",
+   "size": "line",
+   "cause": "stint selection bypasses the pose hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D54",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A span fit advances a pending span before its anchored start",
+   "where": "src/engine/time/span-clock.ts:54 (readingAt)",
+   "severity": "medium",
+   "scenario": "Anchor an owned span to a future mark on another voice while its owner is paused. The anchor records both the owner's stationary reading as the span's start and the future mix time as its start floor. Resume the owner before the mark, then cue a child into the still-pending span. The trial and actual fit treat the span as already advancing once its owner's reading exceeds the local start. They place the child from that fictitious elapsed time and can change how much of a fixed span budget it gets, even though the engine still bars the span from starting until the floor.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "line",
+   "cause": "pending start check ignores the absolute start floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D57",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An anchored fade can start too early across an owner rate change",
+   "where": "src/engine/time/origin.ts:39 (ownerAnchor)",
+   "severity": "medium",
+   "scenario": "Run an owner at rate 1 from mix time 0 and switch it to 2 at mix time 100. A sibling scheduled at owner time 140 starts at mix time 120. Now cue a child with a 50 ms fade in and an anchor.in following that sibling's start. Its fade start at mix time 70 maps to owner time 70 on the clock in force then. ownerAnchor extrapolates the rate-2 clock back to 70 and supplies owner time 40, so placement starts the child 30 owner ms early.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "function",
+   "cause": "elapsed fade start is mapped through the live clock",
+   "confidence": "sure",
+   "recurs": "D35",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.origin",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D59",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An unbounded speed hint can still leave a feasible span over budget",
+   "where": "src/engine/time/fit.ts:185 (rescale)",
+   "severity": "medium",
+   "scenario": "A 100 ms child with faster: Infinity in a 0.5 ms span can fit at 200×. The search caps the rate at about 100× because that gets within 1 ms of the shortest layout, so the default strong span skips the child on spill.",
+   "size": "function",
+   "cause": "fixed search tolerance becomes a speed limit",
+   "confidence": "sure",
+   "late": [
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A zero start share propagates NaN from a paused predecessor",
+   "where": "src/engine/time/fit.ts:135 (layout)",
+   "severity": "medium",
+   "scenario": "Cue a positive-duration child at rate 0 and then a normal child in an unbudgeted together span. The first has infinite remaining duration, and multiplying it by the zero share gives NaN. The second gets a NaN start instead of starting alongside it, and the span reports a NaN length.",
+   "size": "function",
+   "cause": "zero share multiplied by infinite duration",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "late": [
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An indeterminate overrun allowance makes otherwise valid fits fail",
+   "where": "src/engine/time/fit.ts:267 (overrun)",
+   "severity": "low",
+   "scenario": "Give an unbudgeted span fit: overrun({ cap: 1 }) and cue a 100 ms child. The allowance becomes 0 × Infinity, so default spill skips a child that fits without any allowance. The same NaN occurs with overrun({ cap: Infinity }) on a zero-budget span, which should allow the child to overrun just as an omitted cap does.",
+   "size": "line",
+   "cause": "indeterminate product when computing allowance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A skipped child can stay scheduled well beyond the span budget",
+   "where": "src/engine/time/fit.ts:129 (layout)",
+   "severity": "medium",
+   "scenario": "In a 100 ms span, cue an ordinary weak child with earliest: 500. The default instant spill marks it skipped, but the skip only zeros its duration. It is still placed at 500, so its final frame waits until then and the fit reports a 500 ms reach. The instant spill promises to jump the child to its end at once.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "skip retains normal start constraints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D11",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Instant spill delays a skipped child's jump behind a queued sibling.",
+   "where": "src/engine/time/fit.ts:319 (settle)",
+   "severity": "medium",
+   "scenario": "In a 500 ms queue, cue a required 400 ms voice then a weak 400 ms voice with no floor. Default instant spill marks the second child skipped, but layout still places its zero-length slot at 400 ms after the required child. It waits for that slot to jump to its end instead of jumping at the time of the instant spill.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "instant skip uses the ordinary queued start position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D13",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Conclude can jump children at different times",
+   "where": "src/engine/time/fit.ts:251 (conclude)",
+   "severity": "medium",
+   "scenario": "Use `fit: conclude()` on a span with ordinary patch children whose numeric earliest floors are 100 and 200 ms. The plan marks both skipped but leaves their scheduled jump times at 100 and 200. The documented strategy promises one instant for the jumps, which can be achieved in this case while honoring both floors by using 200 for both.",
+   "fix": [
+    "src/engine/time/spans.ts",
+    "docs/schema.html",
+    "src/engine/time/fit.ts"
+   ],
+   "size": "design",
+   "cause": "skip flags encode no common jump time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D19",
+     "sightings": [
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Marking a child as ballast can stop an instant spill from jumping it",
+   "where": "src/engine/time/fit.ts:329 (settle)",
+   "severity": "medium",
+   "scenario": "Cue a weak 50 ms child with `ballast: true, earliest: 500` in a 100 ms span with the default fit and spill. Shed marks it skipped, but its 500 ms floor still exceeds the budget. Instant spill then excludes it because it is already marked skipped, so the child waits until 500 to jump. The same child without ballast correctly jumps at 0 under instant spill.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "line",
+   "cause": "instant spill excludes children already marked skipped",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D20",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A custom fit can pass its budget check by speeding up a pinned child",
+   "where": "src/engine/time/fit.ts:339 (settle)",
+   "severity": "medium",
+   "scenario": "In a 500 ms together span, use a custom fit that doubles rates when the plain plan runs long. Start a required 400 ms child, sync to 100 ms, manually set its rate to 0.5, and cue another child. The fit prices the first child at 300 ms and accepts the plan against the remaining 400 ms. Playback preserves the manual rate, so it actually has 600 ms left, but the report has `fell: false`. The budget check should use the same pinned rate that playback does.",
+   "fix": [
+    "src/engine/time/span-plan.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "manual rate normalization happens after fit acceptance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D25",
+     "sightings": [
+      7,
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Conclude can leave a skipped child waiting behind a nested span",
+   "where": "src/engine/time/fit.ts:264 (conclude)",
+   "severity": "medium",
+   "scenario": "Use conclude() directly as a queue span's fit. Cue a 400 ms nested span followed by an ordinary patch with no earliest floor in the same frame. The nested span cannot skip, so its 400 ms length still advances the queue and the ordinary patch's last frame waits until 400 ms. conclude promises to jump remaining children as early as their floors allow, which for this patch is now.",
+   "size": "design",
+   "cause": "conclude sets skip flags without bypassing predecessor timing",
+   "confidence": "sure",
+   "recurs": "D19",
+   "fix": [
+    "src/engine/time/span-plan.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D30",
+     "sightings": [
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Unbounded speed can trigger a spill even when the children can fit",
+   "where": "src/engine/time/fit.ts:205 (rescale)",
+   "severity": "medium",
+   "scenario": "Fit two simultaneous children in a 100 ms span. One required child takes 100 ms at a fixed rate. The other takes 200 ms and has faster: Infinity. A factor of 2 fits both, but the shortest layout equals the budget because of the fixed child. The unbounded search caps the factor at the first layout within 1 ms of that shortest length, leaving the second child at about 101 ms and causing it to spill.",
+   "size": "function",
+   "cause": "the fallback speed cap runs when the shortest layout equals the budget",
+   "confidence": "sure",
+   "recurs": "D1",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D32",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Conclude can delay a jump past the child's own earliest time",
+   "where": "src/engine/time/fit.ts:264 (conclude)",
+   "severity": "low",
+   "scenario": "Set fit: conclude() on a queued span and cue two skippable patches in one frame with earliest: 200 and earliest: 100, in that order. Both lengths become zero, but layout still uses the first child's start as the second child's predecessor bound. The second jumps at 200 ms even though conclude promises to jump it as early as its own floor allows at 100 ms.",
+   "size": "design",
+   "cause": "conclude retains predecessor constraints on skipped children",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.grid",
+    "commit": "c697bf2dc68fc0bc502564604afecd5f66759098",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.time.spans",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D33",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Turning a ramp restamps an old seek that is still ahead of the voice",
+   "where": "src/engine/time/stints.ts:277 (turned)",
+   "severity": "medium",
+   "scenario": "Seek an owned voice, rewind its owner by reversing playback, then run forward again so the child's earlier ramp turns before the old seek's local boundary. The future clock is correctly kept ahead, but its copied sought flag and new since timestamp also make the origin search see a seek at the turn. For a stagger delay already reached in the previous run and above the child's reading at the turn, lastShort can treat the turn as a fresh restart and date the record again. The turn made no seek and the copied clock has yet to come into force.",
+   "size": "design",
+   "cause": "copied clock retains seek event at new timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "core.time.trim",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D3",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Waking retimes clock writes from before the mix went to sleep",
+   "where": "src/engine/time/stints.ts:331 (wokeStints)",
+   "severity": "medium",
+   "scenario": "Pause a mix with a live voice at mix time 100, seek the voice while awake, and sync with the mix still paused so the seek is established at 100. Read `inert` to let the mix sleep. Resume the mix and change the voice's rate before the next sync. This write belongs to the sleep, but it shares `since: 100` with the awake seek. When a later sync wakes the mix, both stints are moved to the wake time. The already-established seek should still apply at 100, including to historical clock reads and origin queries.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/time/transport/doze.ts",
+    "src/engine/time/stints.ts"
+   ],
+   "size": "design",
+   "cause": "the sampled timestamp doubles as a sleep membership marker",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "core.time.trim",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D5",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Waking after a rate write moves an earlier seek's record rebuild",
+   "where": "src/engine/time/stints.ts:333 (wokeStints)",
+   "severity": "medium",
+   "scenario": "Seek a running voice with the default state behavior at 1200 ms, let the mix go inert in that frame, change the voice's rate while it sleeps, and wake at 1600 ms. The stint-number guard leaves the seek itself at 1200, but the function returns 1200 as the time of a rebuild to move. wakeVoice calls redated with that value and moves the voice's and its descendants' rebuild boundary to 1600. Stateful dates that should include play between the seek and the wake now start at the wake.",
+   "fix": [
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "wake conflates a shared timestamp with a rebuild performed during sleep",
+   "confidence": "sure",
+   "recurs": "D5",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "core.time.trim",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D7",
+     "sightings": [
+      4,
+      10,
+      11,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The oldest history entry can leave a child clock used later in that same window unprotected from trimming",
+   "where": "src/engine/time/stints.ts:204 (trim)",
+   "severity": "medium",
+   "scenario": "Under a forward owner, let a child reach elapsed 400, run it back to 250, pause it, run it from 250 to 300 on a new clock, and pause it at 300. Reverse the owner into the 250-to-300 clock, then turn the owner forward again and make many child rate writes. Arrange for history's oldest retained control to be from the pause at 300, just before the owner's reversal. Its stint number is greater than that of the 250-to-300 clock, so trim considers that clock disposable even though the later rewind is still inside history. It can drop the clock because the pause at 250 would read 250 on both traversals, neither setting a record nor reading below the real legs. A projection from a recorded frame just before the owner crosses back into that clock then switches straight to the pause at 250 instead of following the 250-to-300 clock as it did live.",
+   "size": "design",
+   "cause": "assumes the running stint number cannot decrease after the oldest retained control",
+   "confidence": "likely",
+   "fix": [
+    "src/engine/time/stints.ts",
+    "src/engine/time/trim.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "core.time.trim",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D13",
+     "sightings": [
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "An owned voice can keep every clock indefinitely with a rolling history window, so trimming never frees them",
+   "where": "src/engine/time/stints.ts:204 (trim)",
+   "severity": "medium",
+   "scenario": "In a mix with short rolling history, loop an owner by seeking it back to zero. On each lap let a child run onto its later clocks, write new rates later in the lap, and record a snapshot after returning to zero while the child is back on its first clock. Space the writes so the oldest retained snapshot is one of the zero snapshots on each trim pass. The snapshot's active stint is always zero, so the trim cutoff stays at zero and the child's list grows on every lap. The rolling window needs the first clock and clocks its snapshots can return to, but should not hold every obsolete rewrite between them indefinitely.",
+   "size": "design",
+   "cause": "one low active stint number pins the entire suffix",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "core.time.trim",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D14",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A reconstructed owned stint loses the range of a write made while its owner ran backward",
+   "where": "src/engine/time/stints.ts:163 (stintsBy)",
+   "severity": "low",
+   "scenario": "Write a child's rate while its owner runs backward and save the controls to a history store. The stint originally applies from negative infinity, so it continues to apply as the owner runs back below the local time of the write. If the stint has since been compacted into a neighbor and the store restores that saved count, stintsBy appends the saved clock with from set to its finite clockBoundary. A historical lookup below that boundary falls through to an older clock. The restored rate write should retain its backward applicability. The allowed approximation of old clock dates does not require treating an explicitly restored rate write as a forward-only change.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "saved controls omit the stint's applicability boundary",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.owner",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "core.time.trim",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D16",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A forward rate write inherits backward-only reach when an owner reverses in the same frame",
+   "where": "src/engine/time/stints.ts:333 (add)",
+   "severity": "medium",
+   "scenario": "With a live child under an owner running backward at local time 300, set child.rate to 2, set owner.rate to 1, then set child.rate to 3 before the next sync. The first child write applies from -Infinity and anchors at 300. The second is made with the owner running forward, so it should apply from 300. add sees the same clock boundary and copies the first write's -Infinity. If the owner subsequently runs backward across 300, the child stays at rate 3 instead of returning to rate 2.",
+   "size": "function",
+   "cause": "replacement conflates the clock anchor with its applicability boundary",
+   "confidence": "sure",
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "carried": {
+    "area": "core.time.cue-layer",
+    "commit": "f92a50e9f3936ee0d52f531690528517f76e064c",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.time.owner",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D72",
+     "sightings": [
+      6
+     ]
+    }
+   },
+   "firstOccasion": 7
+  },
+  {
+   "id": "D63",
+   "claim": "Instant spill overwrites a jump the fit already placed",
+   "where": "src/engine/time/fit.ts:368 (settle)",
+   "severity": "medium",
+   "scenario": "Give a 100 ms span `fit: conclude()`, hold a nested span that cannot be skipped and lasts 200 ms, and cue a weak leaf with `earliest: 150`. Conclude schedules the leaf's last frame at 150 ms. The nested span still overflows, so instant spill rewrites the leaf's jump to `now` and shows its last frame at 0. Conclude's already scheduled jump should stay at 150 ms while spill handles the remaining work.",
+   "size": "line",
+   "cause": "spill rewrites existing skip placements",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Conclude reports non-skippable children as skipped to the next fit",
+   "where": "src/engine/time/fit.ts:278 (conclude)",
+   "severity": "medium",
+   "scenario": "Use `pipe(conclude(), nextFit)` on a 100 ms span containing a 200 ms nested span. Layout correctly keeps the nested span playing and calls `nextFit` because the children still do not fit. The callback receives `plan.skip[0] === true` for the nested span. A callback that slows, speeds up, or grants more time based on the unskipped children omits the nested span even though it is the child consuming the budget. The skip bit should be false for that child.",
+   "size": "line",
+   "cause": "conclude sets skip without checking canSkip",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Together order makes an independent child wait for a previous child's earliest time",
+   "where": "src/engine/time/fit.ts:152 (layout)",
+   "severity": "medium",
+   "scenario": "Cue two children of an order: 'together' span in one frame, the first with earliest: 200 and the second with no earliest. Both wait until 200 ms because the zero share still carries forward the previous child's start. The second is ready immediately and should start at 0. An unresolved earliest on the first child already leaves the second free to start in this order.",
+   "size": "line",
+   "cause": "the together layout carries forward the predecessor's floor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A fresh session can order a new owner seek before a child seek restored from storage",
+   "where": "src/engine/time/stints.ts:70 (nextOrder)",
+   "severity": "medium",
+   "scenario": "Restore an owner and child from a history store in a fresh session at mix time T. The owner's last recorded write has order 20 and the child's seek at T has order 80. Seek the owner while the mix is still at T, with the session's counter below 20. The owner gets order 21, so a same-time historical read at the child's seek includes the owner seek made after it, and a read at the owner seek excludes the child's earlier seek. This can move the attributed crossing when both seeks cross a child's mark.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "function",
+   "cause": "restoring a stint list does not advance the shared write order",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Conclude moves a newly cued child's past earliest time to the current frame",
+   "where": "src/engine/time/fit.ts:158 (layout)",
+   "severity": "low",
+   "scenario": "At span time 300 in a 1000 ms span with fit: conclude(), cue a patch with earliest: 200. The fit receives a floor of -100 because the documented earliest behavior places a new cue at its past floor. The jump branch records its start at 300, so the child's start mark is 100 ms later than its own floor and the time conclude promises.",
+   "size": "line",
+   "cause": "floor jumps clamp past floors to zero",
+   "confidence": "sure",
+   "recurs": "D55",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Fitting a large batch can exceed the JavaScript argument limit",
+   "where": "src/engine/time/fit.ts:204 (rescale)",
+   "severity": "low",
+   "scenario": "In a together span with a 50 ms budget, cue a data-driven blend of 150,000 instances of a 100 ms patch with faster: 2. The batch reaches the span as one array, and rescale spreads all 150,000 hints into Math.max, which exceeds the argument limit on V8. The batch fits at 2×. The same spread in the slowdown branch can throw for a large batch that already fits.",
+   "size": "function",
+   "cause": "unbounded claim arrays spread into function arguments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    9
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A very permissive finite slowdown can make a fitting child spill",
+   "where": "src/engine/time/fit.ts:232 (rescale)",
+   "severity": "low",
+   "scenario": "Cue a 100 ms child with `slower: Number.MAX_VALUE` in a 200 ms span. The natural rate fits and a slowdown by 2 fills the span. The 60 bisections start with the entire finite hint as their upper bound and never get anywhere near 2. Subtracting 1e-9 from the resulting upper bound leaves it unchanged, so the retiming returns a rate that overruns the budget and can cause the default fit to skip the child.",
+   "size": "function",
+   "cause": "slowdown search returns the failing side of an unbracketed boundary",
+   "confidence": "sure",
+   "recurs": "D54",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Restoring a sleeping voice can undo an earlier wake at the same mix time",
+   "where": "src/engine/time/stints.ts:453 (undozed)",
+   "severity": "medium",
+   "scenario": "Change a voice's rate while the mix sleeps at 100 ms and wake it at 200 ms, then hold mix time at 200 ms. Let the mix sleep again, change the same voice's rate, and wake it on another frame still at 200 ms. When history restores controls from the second sleep, both stints have a wake time of 200 and an `asleep` copy. The rewind loop also restores the first sleep's rate write to 100 ms. Only the second sleep's writes should move, so the first rate should still take effect at 200 ms in historical clock and mark reads.",
+   "size": "line",
+   "cause": "undo uses mix time alone and ignores the sleep's starting stint count",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A paused mix can retain every voice rate write after it has dropped their frames",
+   "where": "src/engine/time/stints.ts:294 (trim)",
+   "severity": "medium",
+   "scenario": "Enable history, start a long-lived voice, advance to 100 ms, and pause the mix with its rate set to zero. Keep syncing and alternate the voice's rate between 1 and 2 once per host frame. The mix time stays at 100 ms, so the oldest control from before the pause remains within the history window. Its stint count caps trimming before the pause on every sweep. The stint list keeps growing after paused frames and their intermediate controls have been pruned. The pre-pause control and the remaining paused frames should stay restorable without retaining every superseded same-time rate write.",
+   "fix": [
+    "src/engine/time/trim.ts"
+   ],
+   "size": "design",
+   "cause": "oldest retained stint count protects the entire suffix from compaction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A finite fit can be rejected when the shortest layout exactly matches the budget",
+   "where": "src/engine/time/fit.ts:215 (rescale)",
+   "severity": "low",
+   "scenario": "In a together span with a 100 ms budget, cue a fixed 100 ms child and a 1,000 ms weak child with faster: Infinity and earliest: 99.9995. The weak child can fit at a finite factor of 2,000,000. The probe at 1,000,000 still runs past the budget, so the fallback takes a factor of about 1,000 and the default spill jumps the weak child to its end.",
+   "size": "function",
+   "cause": "a single finite rate probe is used to decide if the minimum is attainable",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A parent seek during sleep can undo a child's rate write before it wakes",
+   "where": "src/engine/time/span-clock.ts:22 (unfit)",
+   "severity": "medium",
+   "scenario": "Let a live owner pause at local time 100 and let its mix sleep. Set its live child's rate from 1 to 2, then seek the paused owner back to 50 with state: 'keep' in the same sleep. The seek restores the child to its earlier stint because 50 is below 100. At wake the child's active anchor is no longer its sleep anchor, so wakeVoice does not move the rate write to the wake. The child remains at rate 1 until the owner reaches 100 again, though the write made in the sleep should count from the wake.",
+   "fix": [
+    "src/engine/time/transport/doze.ts",
+    "src/engine/time/stints.ts"
+   ],
+   "size": "design",
+   "cause": "stint restoration treats a sleeping write's provisional local boundary as final",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Ballast is accepted on a nested span even though no fit can honor it",
+   "where": "src/engine/time/fit.ts:126 (plannedLength)",
+   "severity": "low",
+   "scenario": "Give a nested span `ballast: true` under a shorter parent with `fit: shed()`. The span spec accepts the flag, but a nested span is permanently marked unskippable and runs its own children when the parent needs to shed it. The public spec should rule out ballast for a nested span, since the engine cannot honor that request.",
+   "fix": [
+    "src/types/voice.ts",
+    "src/engine/time/span-plan.ts"
+   ],
+   "size": "design",
+   "cause": "owners inherit a voice-only skip hint",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "An empty plan reports a spill once a waiting span is past budget",
+   "where": "src/engine/time/fit.ts:171 (fits)",
+   "severity": "low",
+   "scenario": "Keep a 100 ms strong span alive with a child whose anchored `earliest` has no answer. At local time 150 cue another child with an unresolved floor. The refit has no claims to place, but its zero-length plan is compared with -50 ms left and reports `fell: true`. There is nothing for the spill policy to decide until a waiting child can be placed.",
+   "size": "function",
+   "cause": "elapsed budget debt counts as unplaced work",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Waking a rate change redates an earlier seek made while awake",
+   "where": "src/engine/time/stints.ts:443 (wokeStints)",
+   "severity": "low",
+   "scenario": "Seek a voice at mix time 100, let the mix sleep at that same reading, and change the voice's rate while it sleeps. On the next sync at mix time 200, the rate stint inherits soughtBy = 100 from the awake seek. Waking changes the rate stint's soughtBy to 200 even though the seek stint stays at 100. The historical cutoff now says the voice last sought at the wake, where it only changed rate.",
+   "size": "function",
+   "cause": "equal timestamps used as seek identity",
+   "confidence": "sure",
+   "recurs": "D58",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Refitting a staggered span moves a successor later even when its predecessor plays at the same rate",
+   "where": "src/engine/time/fit.ts:152 (layout)",
+   "severity": "medium",
+   "scenario": "Cue A for 1,000 ms and B with default stagger share 0.5 in an unbudgeted span. B is initially due at 500 ms. At 200 ms, cue C after B. A still plays at its original rate, but the fit treats A as starting at the refit point and takes half of its 800 ms remaining, so B now starts at 600 ms. The documented halfway point in A's unchanged playback remains 500 ms.",
+   "fix": [
+    "src/engine/time/span-plan.ts"
+   ],
+   "size": "design",
+   "cause": "stagger shares are measured from the refit point using only remaining duration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.time.origin",
+  "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+  "reviewAt": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3988482,
+    "minutes": 2.4130166666666666,
+    "at": "2026-12-25T23:02:28.971Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3440753,
+    "minutes": 2.33665,
+    "at": "2026-12-25T23:04:50.721Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.42217720000000003,
+    "minutes": 2.9012666666666664,
+    "at": "2026-12-25T23:07:46.217Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3791406,
+    "minutes": 2.1885333333333334,
+    "at": "2026-12-25T23:10:00.580Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.464082,
+    "minutes": 3.0139,
+    "at": "2026-12-25T23:13:06.533Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 5,
+  "lines": 988
+ },
+ "reviewAt": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "to": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "kept": 1
+  }
+ ],
+ "lines": 988,
+ "spotFixes": [
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "to": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "changed": false
+  }
+ ]
+}

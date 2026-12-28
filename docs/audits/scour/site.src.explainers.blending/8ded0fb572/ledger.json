@@ -63,6 +63,66 @@
    "at": "2026-12-11T18:35:14.192Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3181661,
+   "minutes": 2.2585,
+   "at": "2026-12-27T22:54:59.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.24419629999999998,
+   "minutes": 1.5935666666666666,
+   "at": "2026-12-27T22:56:43.057Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2616335,
+   "minutes": 1.5582333333333334,
+   "at": "2026-12-27T22:58:21.841Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2901112,
+   "minutes": 1.9662666666666666,
+   "at": "2026-12-27T23:00:27.057Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2561713,
+   "minutes": 1.9223,
+   "at": "2026-12-27T23:02:29.192Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -400,16 +460,204 @@
      5
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "The blend readout overlaps the pose on a narrow stage",
+   "where": "site/src/explainers/blending/Blend.tsx:135 (Blend)",
+   "severity": "low",
+   "scenario": "Hold the blend at 0 on a 256 px stage → the readout is centered at x=60 with baseline y=70, inside the vertical span of the nearby solid flat dot centered at x=51 and y=59. The readout needs clearance below the row so both are legible.",
+   "size": "function",
+   "cause": "no minimum height for the two drawing bands",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/explainers/blending/Blend.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The handover marks precede the actual fade and deadline on late frames",
+   "where": "site/src/explainers/blending/Handover.tsx:62 (handoverScene)",
+   "severity": "medium",
+   "scenario": "Play through 1.9 s with the last browser frame at 1.88 s and the next at 1.95 s → both options start the fade at 1.95 s because the callback discards the event time. In ramp mode, scrubbing through fixed preview frames starts the ramp at 1.9 s instead. In rest mode with the default 2.5 s deadline, the restless dot survives the plotted 4.4 s deadline until at least 4.45 s. The marks and the actual schedule should agree.",
+   "size": "function",
+   "cause": "untimed fade dispatched from an after-sync event with fixed chart marks",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/explainers/blending/Handover.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "The retarget cuts at the accepting frame rather than the selected time",
+   "where": "site/src/explainers/blending/Retarget.tsx:65 (retargetScene)",
+   "severity": "medium",
+   "scenario": "Set the cut to 1100 ms and play from a browser frame at 1090 ms to the next at 1140 ms → the unqualified announcement places both anchors at 1140 ms while the chart marks 1100 ms. Scrubbing through the same cut on the player's fixed sampling grid places it at 1100 ms. The selected cut should set the anchor time in both paths.",
+   "size": "function",
+   "cause": "handoff announcement uses the current host timestamp",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/blending/Retarget.tsx"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "The chart cursor trails the latest plotted sample",
+   "where": "site/src/explainers/blending/Retarget.tsx:128 (Retarget)",
+   "severity": "low",
+   "scenario": "Scrub to 1116 ms in Retarget → the player probes and records the position at 1116 ms but exposes the 1100 ms grid time in frame.t. The cursor is drawn left of the sample it is supposed to identify. Fade and Handover pass the same grid time to their charts.",
+   "fix": [
+    "site/src/explainers/blending/Fade.tsx",
+    "site/src/explainers/blending/Handover.tsx",
+    "site/src/explainers/blending/Retarget.tsx",
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "chart cursor uses grid time while samples use exact time",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The longest handover deadline can fall beyond the end of the playable score, so it is never reached",
+   "where": "site/src/explainers/blending/Handover.tsx:62 (handoverScene)",
+   "severity": "medium",
+   "scenario": "Select “At rest,” set Deadline to 4100 ms, and play in Once mode. If a browser frame crosses 1900 ms and syncs at 1908 ms, fade starts at 1908 because the after-sync event invokes it at the current mix time. The restless dot is then due to leave at 6008 ms, but Once stops at 6000 ms with that dot still moving above rest. The chart marks 6000 ms as its deadline and the caption says the deadline takes it.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "fade starts at the frame time while the deadline marker uses the scheduled event time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Retarget can miss its second target at the end of the run",
+   "where": "site/src/explainers/blending/Retarget.tsx:65 (retargetScene)",
+   "severity": "medium",
+   "scenario": "Set Cut over at to 2400 ms and play live. If the first frame accepting the event lands at 2410 ms, the handoff is announced at 2410 ms and the second voice finishes at 4010 ms. Scrubbing to the 4000 ms endpoint after that handoff leaves the dot short of 1, whereas a fresh fixed-step preview cuts at 2400 ms and reaches 1 at the same endpoint.",
+   "fix": [
+    "site/src/explainers/blending/Retarget.tsx"
+   ],
+   "size": "function",
+   "cause": "handoff announced at the accepting frame rather than the scheduled cut",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A stacked event caption shortens the time cursor across the entire chart",
+   "where": "site/src/explainers/blending/shared.ts:67 (timeline)",
+   "severity": "low",
+   "scenario": "On a 320 px mobile viewport with a 288 px canvas, set Handover's deadline to 0. The coincident fade and deadline captions use two rows, leaving the time cursor about 16 px tall in a 54 px plot even when scrubbing anywhere far from those labels. It ends above the resting trace, so it cannot show which point on that trace is current. The cursor should span the plot where there is no caption in its path.",
+   "fix": [
+    "site/src/explainers/blending/shared.ts"
+   ],
+   "size": "function",
+   "cause": "cursor clipping uses caption heights without testing horizontal overlap",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
   }
  ],
  "lines": 578,
- "reviewAt": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
+ "reviewAt": "8cd9a642c6e03313e39acb5f5e96ff593f7bd77b",
  "fixMoves": [
   {
    "run": 166,
    "after": 3,
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
+   "changed": true
+  },
+  {
+   "run": 362,
+   "after": 5,
+   "from": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
+   "to": "4bdd3dd842663140c924086199417e75bd403cc2",
    "changed": true
   }
  ],
@@ -422,6 +670,14 @@
    "from": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
    "to": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "4bdd3dd842663140c924086199417e75bd403cc2",
+   "to": "8cd9a642c6e03313e39acb5f5e96ff593f7bd77b",
+   "kept": 0.995
   }
  ]
 }

@@ -502,6 +502,54 @@ for (const how of ['sought back', 'run back', 'sought past it and back'])
     }
   });
 
+// The same rule, where a cue partway through makes the fit skip the children it held.
+test('a span a late cue made skip children reads, sought back before the skip and forward again, as played straight', () => {
+  const lens = [400, 1200, 1200, 900, 900];
+  const parts = [...lens, 0].map((_, i) => ({ id: `p${i}` }));
+  const make = () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 10_000, tape } });
+    m.sync(0);
+    const reel = m.owns({ start: 0 });
+    m.cue({
+      owner: reel,
+      patch: ramp(10_000, 0, 1),
+      start: 0,
+      loop: false,
+      subjects: [{ id: 'k' }],
+    });
+    const s = m.span({ owner: reel, start: 0, duration: 2400, order: 'stagger', share: 0.4 });
+    const add = (i: number, ms: number) =>
+      m.cue({
+        owner: s,
+        patch: ramp(ms, 100, 400),
+        subjects: [parts[i] as Part],
+        loop: false,
+        faster: 1.5,
+      });
+    for (const [i, ms] of lens.entries()) add(i, ms);
+    return { m, reel, s, late: () => add(lens.length, 6000) };
+  };
+  const read = (m: Mix<Part, Pose>) => lens.map((_, i) => m.probe(parts[i] as Part).x);
+  const { m, reel, s, late } = make();
+  const want = new Map<number, number[]>();
+  for (let t = 10; t <= 700; t += 10) {
+    m.sync(t);
+    want.set(t, read(m));
+    if (t !== 600) continue;
+    expect(s.result?.skipped).toBe(0);
+    late();
+    expect(s.result?.skipped).toBeGreaterThan(0);
+  }
+  reel.seek(50);
+  for (let t = 60; t <= 700; t += 10) {
+    m.sync(650 + t);
+    // At 600 itself the skip has been made: `want` was read just before it.
+    if (t === 600) continue;
+    for (const [i, v] of read(m).entries())
+      expect(v, `${parts[i]?.id} at ${t}`).toBeCloseTo((want.get(t) as number[])[i] as number, 9);
+  }
+});
+
 // docs/schema.html, owner `seek`: "Moves the owner's clock, and every child's phase with it". A
 // reel sought past a span lays it out in that one frame as played straight through: its children
 // start and end in the order they would have, each fit from where the one before left it.

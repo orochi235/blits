@@ -173,7 +173,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
       note(`at() gives ${String(delta)}, not an object of channels`);
       return failed;
     }
-    // The mix checks for-in keys too, and never reads the rest.
+    // The mix checks enumerable string keys as well as own enumerable symbols.
     for (const key in delta) if (!writes.has(key)) stray.add(key);
     for (const key of Object.getOwnPropertySymbols(delta))
       if (Object.prototype.propertyIsEnumerable.call(delta, key) && !writes.has(key))

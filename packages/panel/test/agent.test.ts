@@ -955,3 +955,62 @@ it('says whether picking is armed though the labels it refreshes throw or disarm
   expect(last('arming')?.on).toBe(false);
   expect(click()).toBe(true);
 });
+
+it('answers every numbered toggle and reports the arm owner separately', () => {
+  const page = agent();
+  disposers.push(() => page.dispose());
+  const events: Event[] = [];
+  page.subscribe((event) => events.push(event));
+  events.length = 0;
+  const first = { viewer: 'first', seq: 1 };
+  const second = { viewer: 'second', seq: 1 };
+  const ignored = { viewer: 'first', seq: 2 };
+  const cancel = { viewer: 'first', seq: 3 };
+  const idle = { viewer: 'first', seq: 4 };
+  page.send({ kind: 'arm', on: true, ...first, request: first });
+  page.send({ kind: 'arm', on: true, ...second, request: second });
+  page.send({ kind: 'arm', on: false, viewer: first.viewer, request: ignored });
+  page.send({ kind: 'arm', on: false, request: cancel });
+  page.send({ kind: 'arm', on: false, request: idle });
+  page.send({ kind: 'circles', on: false, request: { viewer: 'first', seq: 5 } });
+  expect(events.filter((e) => e.kind === 'arming' || e.kind === 'circles')).toEqual([
+    { kind: 'arming', on: true, ...first, answer: first },
+    { kind: 'arming', on: true, ...second, answer: second },
+    { kind: 'arming', on: true, ...second, answer: ignored },
+    { kind: 'arming', on: false, ...second, answer: cancel },
+    { kind: 'arming', on: false, ...second, answer: idle },
+    { kind: 'circles', on: false, answer: { viewer: 'first', seq: 5 } },
+  ]);
+});
+
+it('reports the mix clock direction while free and while held at rate zero', () => {
+  const name = 'panel-clock-direction';
+  const m = mix<unknown, Pose>(K, { name, history: { ms: 10_000, tape } });
+  disposers.push(() => m.close());
+  m.sync(0);
+  m.sync(100);
+  m.rate = -1;
+  const page = agent();
+  disposers.push(() => page.dispose());
+  page.subscribe((event) => {
+    if (event.kind !== 'mixes') return;
+    const entry = event.mixes.find((entry) => entry.name === name);
+    if (entry !== undefined) page.send({ kind: 'mix', id: entry.id });
+  })();
+  const read = () => {
+    const events: Event[] = [];
+    page.subscribe((e) => events.push(e))();
+    return events.find((e) => e.kind === 'hold')?.hold;
+  };
+  expect(read()).toMatchObject({ state: 'free', backward: true });
+  page.send({ kind: 'hold', on: true });
+  page.send({ kind: 'rate', rate: 0 });
+  expect(read()).toMatchObject({ state: 'held', rate: 0, backward: true });
+  page.send({ kind: 'hold', on: false });
+  m.rate = 0;
+  expect(read()?.backward).toBeUndefined();
+  m.ramp(-1, 100);
+  expect(read()?.backward).toBe(true);
+  m.rate = 1;
+  expect(read()?.backward).toBeUndefined();
+});

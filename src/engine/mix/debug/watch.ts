@@ -257,10 +257,14 @@ export function register(mix: Any): void {
 export function unregister(mix: Any): void {
   const r = registry();
   const entry = r.entries_.get(mix);
-  if (entry === undefined || !r.refs.has(entry.id)) return;
+  if (entry === undefined || !r.refs.has(entry.id)) {
+    mix.closing?.();
+    return;
+  }
   const t = mix.transport;
   const held = orphanedHold(t, r, mix);
   if (held !== null) refuseInAnyRead(t.members, 'free the hold');
+  mix.closing?.();
   r.refs.delete(entry.id);
   r.gone.unregister(mix);
   collected.unregister(mix);

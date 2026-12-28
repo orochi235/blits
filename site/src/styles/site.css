@@ -55,7 +55,7 @@ body {
 
 a {
   color: inherit;
-  text-decoration-color: var(--rule);
+  text-decoration-color: var(--ink-soft);
   text-underline-offset: 0.18em;
 }
 

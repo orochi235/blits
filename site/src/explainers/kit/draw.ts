@@ -173,7 +173,9 @@ export function trace(
     points: [number, number][];
     width?: number;
     dash?: number[];
-    /** Times nothing read the series, drawn dotted: a segment starting inside one is dotted. */
+    /** Draw each new value as a jump at the time it was sampled. */
+    step?: boolean;
+    /** Times nothing read the series, drawn dotted through the first sample back. */
     unread?: { from: number; to: number }[];
   }[],
   opts: { t: number; span: number; min?: number; max?: number; label?: string },
@@ -199,7 +201,6 @@ export function trace(
   for (const s of series) {
     ctx.strokeStyle = s.color;
     ctx.lineWidth = s.width ?? 2;
-    const unread = (t: number) => s.unread?.some((w) => t >= w.from && t < w.to) ?? false;
     // One path for each stretch read or not, so its dashes run on round every bend and up a jump.
     // Each stretch starts as far into its pattern as the line is long there, measured from the first
     // point given, so the dashes stay put as the window scrolls over a line that keeps its start.
@@ -209,13 +210,10 @@ export function trace(
     const stroke = () => {
       if (path) ctx.stroke(path);
     };
-    s.points.forEach(([t, v], i) => {
-      const prev = s.points[i - 1];
-      if (prev === undefined) return;
-      const [x0, y0, x1, y1] = [px(prev[0]), py(prev[1]), px(t), py(v)];
-      if (path === undefined || unread(prev[0]) !== dotted) {
+    const segment = (x0: number, y0: number, x1: number, y1: number, unread: boolean) => {
+      if (path === undefined || unread !== dotted) {
         stroke();
-        dotted = unread(prev[0]);
+        dotted = unread;
         const dash = dotted ? [1.5, 3.5] : (s.dash ?? []);
         ctx.setLineDash(dash);
         ctx.lineDashOffset = length;
@@ -225,6 +223,20 @@ export function trace(
       }
       path.lineTo(x1, y1);
       length += Math.hypot(x1 - x0, y1 - y0);
+    };
+    s.points.forEach(([t, v], i) => {
+      const prev = s.points[i - 1];
+      if (prev === undefined) return;
+      const [x0, y0, x1, y1] = [px(prev[0]), py(prev[1]), px(t), py(v)];
+      const gap = s.unread?.find(({ from, to }) => prev[0] < to && (prev[0] >= from || t > from));
+      if (s.step || gap) {
+        const x = gap ? px(Math.max(prev[0], gap.from)) : x1;
+        if (x > x0) segment(x0, y0, x, y0, false);
+        if (gap && x1 > x) segment(x, y0, x1, y0, true);
+        if (y0 !== y1) segment(x1, y0, x1, y1, !!gap && t < gap.to);
+      } else {
+        segment(x0, y0, x1, y1, false);
+      }
     });
     stroke();
     ctx.lineDashOffset = 0;

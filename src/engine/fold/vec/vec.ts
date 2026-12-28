@@ -1,7 +1,8 @@
 import { shared } from '../../../shared.js';
-import type { Channel } from '../../../types.js';
+import type { Channel, Omissible } from '../../../types.js';
 import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
+  checkArrayWidth,
   doubles,
   endsKept,
   keepsEnds,
@@ -41,8 +42,7 @@ export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) 
 
 /** `vec(n, of)`: `n` numbers, each by `of`. */
 function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
-  if (!Number.isInteger(n) || n < 0 || n > 0xffff_ffff)
-    throw new RangeError(`blits: a vec width is a nonnegative array length, not ${n}`);
+  checkArrayWidth('vec', n);
   const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
   const scale = of.scale;
   const fill = of.rest ?? 0;
@@ -100,7 +100,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
       },
       [member],
     );
-  if (isMean(member)) markMean(channel as Channel<unknown>);
+  if (isMean(member)) markMean(channel as Channel<unknown>, [member]);
   pointwise.set(channel, arithmeticOf(channel));
   return channel as Channel<unknown> as Channel<Vec<N>>;
 }
@@ -179,13 +179,14 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
         : A[K]
       : A[K];
   },
-): Channel<VecOf<A>>;
+): Extract<A[number], Omissible<unknown>> extends never ? Channel<VecOf<A>> : Omissible<VecOf<A>>;
 /**
  * A channel of `n` numbers, each combined by the arithmetic of `of`: `vec(3, sum())` is a 3D
  * position whose offsets add axis by axis.
  *
  * @category channel
  */
+export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>>;
 export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>>;
 export function vec(
   n: number | readonly (Channel<number> | Channel<number[]>)[],
@@ -198,7 +199,7 @@ export function vec(
   const channel = n.some((m) => arrayMember(m as Channel<unknown>))
     ? vecWide(n)
     : vecNarrow(n as readonly Channel<number>[]);
-  if (means > 0) markMean(channel as Channel<unknown>);
+  if (means > 0) markMean(channel as Channel<unknown>, n.slice() as Channel<unknown>[]);
   return channel;
 }
 

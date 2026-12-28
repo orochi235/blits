@@ -48,12 +48,8 @@ export function gpu(opts: GpuOptions): Engine {
       return made<I, O, H>(kit, mixOpts, Lanes, (m) => {
         const side = new GpuSide<I>(m as never, opts.device);
         sides.set(m, side as GpuSide<unknown>);
-        const close = m.close.bind(m);
-        let closed = false;
-        m.close = () => {
-          close();
-          if (closed) return;
-          closed = true;
+        m.closing = () => {
+          m.closing = null;
           side.close();
         };
       });

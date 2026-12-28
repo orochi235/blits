@@ -159,11 +159,14 @@ function written(g: Group, path: string, value: unknown): Group {
   if (shared) return shared;
   if (path.startsWith('hints.'))
     return withKey(g, 'hints', writtenHints(g.hints, path.slice('hints.'.length), value));
-  if (path.startsWith('span.'))
+  if (g.kind === 'span' && path.startsWith('span.'))
     return { ...g, span: writtenSpan(g.span ?? {}, path.slice('span.'.length), value) };
   switch (path) {
-    case 'kind':
-      return { ...g, kind: value as Group['kind'] };
+    case 'kind': {
+      if (value === g.kind) return g;
+      const { span: _span, ...base } = g;
+      return value === 'span' ? { ...base, kind: 'span' } : { ...base, kind: 'owner' };
+    }
     case 'weight':
       return { ...g, weight: value as number | Expr };
     case 'anchor':

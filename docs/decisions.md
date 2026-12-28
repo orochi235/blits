@@ -4,6 +4,18 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Earliest times in together spans
+
+Each child in a `together` span starts according to its own floor. In a
+`queue` or `stagger`, a floor also affects the children that follow.
+
+## A sleeping clock write undone by an owner seek
+
+A write made asleep is dated at the wake on the owner clock that was in force
+when it was written. An owner seek can still undo the write by crossing that
+boundary. The result follows the order of the same calls made awake at the
+waking sync.
+
 ## Shader pass index range
 
 The WGSL pass index is a signed 32-bit integer. A shader that reads it uses
@@ -58,6 +70,15 @@ runs at the precision of its runtime.
 - **`seek`** names both the mix's and a voice's, as in a media player (2026-10-07).
 
 ## Behavior
+
+- A channel averages while it uses a mean’s merge rule. Replacing its `lerp` changes how it
+  averages. A vector averages while its merge rule and all its member means are still in place.
+
+- A whole-array mean can declare its stored `width` in `mean({ width, lerp })`. The width lets
+  `pull` reserve columns for each subject, even when no writer contributes a value.
+
+- A read at zero weight turns off the channel’s band, including a dry read by `atRest`.
+  A dry read of an already sampled subject leaves its published weight alone.
 
 - **An ordered blend mode's rule is not a channel** (2026-12-23, the agent's call, scour
   `core.color.stacked-modes` D32): `overlay()` and the rest return an `OrderedRule`, which only `color()` and `ink()`
@@ -371,6 +392,9 @@ runs at the precision of its runtime.
     input is still a jump the GPU takes.
     Two inputs that round together go by it as well (2026-12-28, scour `core.gpu.timings` D47): a plateau between them stays
     on the GPU, and a steep ramp, which packing makes a jump, does not.
+    Keys apply this rule to their segments in the voice clock, scaled by the values they interpolate.
+    Track delays, stops and easing edges are mapped to that clock before rounding. A GPU phase that
+    rounds onto an easing jump counts as reaching it.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
@@ -387,6 +411,8 @@ runs at the precision of its runtime.
   `keys` patches' stops, once. Values moving through the opposite point, those a shader or a motion makes for each subject,
   and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
   without folding the channel itself.
+  A stepped or flat linear angle key also stays on the CPU where f32 moves a held level across the half-turn cut.
+  A smooth angle can still move through the cut on the GPU.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
@@ -615,7 +641,8 @@ runs at the precision of its runtime.
 - **A cue is refused whole where placing it has another span's `fit` throw** (2026-12-24, the agent's call, scour
   core.voice.due D33): keeping the cue and letting the other span throw at the next sync was the other choice, and gives up
   all or nothing. Where the mix holds a host's `fit` and a child waiting on an anchor, a cue that places by anchors or
-  goes into a span is played out first on copies of the mixes, by the code that then plays it live. Other cues pay a scan of the spans.
+  goes into a span is played out first on copies of the mixes, by the code that then plays it live. A cue also rehearses
+  when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children.
 - **A drop leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
   core.history.tape.copy D24): ending a projection at a drop was the other choice, and hands a host that keeps one a wrong answer
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
@@ -763,7 +790,8 @@ runs at the precision of its runtime.
 - **An explainer's transport defaults to boomerang** (2026-10-28).
 - **An explainer settles to rest on blur over the frame it stopped on** (2026-11-08): its own mix
   (`site/src/explainers/kit/settle.ts`) fades the held poses to rest over 400 ms while explainer time
-  holds, so the run its player replays never holds a fade.
+  holds. The run mixes display the ramp through their gain, including in the panel. The player
+  records at full gain, so the run it replays never holds a fade.
 - **An explainer plays a long frame, and only a pause stops its time** (2026-12-27, scour `site.src.explainers.kit.scene`
   D42, D43, D44, D46, D49, D50), reversing the halt after a frame longer than 1 s (2026-12-11). That halt kept a slow
   frame from aging a loop's opening out of history. The frame is now split at each end of the run it crosses, so the mix
@@ -774,6 +802,8 @@ runs at the precision of its runtime.
 - **The score's sound takes up what its mix still holds** (2026-12-27, scour `site.src.explainers.score` D32). Turned
   on, resumed, or played on after a scrub in the middle of a chord or a sung note, it sounds what is left of it, as the
   stage shows it lit. What was struck at an onset already past, a count-in click or a bark, does not sound again.
+- **The Mix ledger follows the viewer’s selection** (2026-12-28): picking a subject reads the held run
+  again and the selection persists across seeks.
 - **A plot of an explainer's run marks played values; only the stage's pucks, dots and lamps settle** (2026-12-27,
   scour `site.src.explainers.Home~b1` D34, D49, D50). A settled frame carries the poses as `played` beside the settled
   `poses`. D34 had put the fading weight in as the trace's last sample, which rewrote a recorded value at its recorded
@@ -868,14 +898,15 @@ runs at the precision of its runtime.
   connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
   `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
   counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
-- **A second press of the pick button cancels a pick still on its way to the page** (the agent's call, 2026-12-26, scour
-  `panel.ui.Panel~b1` ids D9, D12), since it is a request to stop. The button shows what was asked for last until the page
-  answers. An `arming` off that names no viewer or `seq` ends a panel's arm only once the page was heard to take it:
-  the current agent labels the off that follows an arm, so an unlabeled one is older than it.
+- **A second press takes back a pick or circles command still on its way to the page.** The button
+  shows the newest outstanding request across its source's panels. The agent answers every numbered
+  toggle, even when the page state stays the same. An older agent can settle only the oldest
+  outstanding toggle of that kind, when its event matches. Sending an off leaves picking owned
+  until the page confirms it ended or was taken over.
 - **The page side settles whose outline shows too** (2026-12-26, scour `panel.ui.Panel~b1` ids D4, D15), as it does whose
   arm stands. `outline` names its `viewer`, and the page keeps each viewer's hover: the latest shows, and one that ends
   falls back to the latest left whose subject the mix still has. A null with no viewer, from an older panel, clears them
-  all. Within a panel each pointer has its own hover, and the panel sends the latest.
+  all. Each panel sends a separate hover for each pointer, and the page orders all of them.
 - **A `dispose` made from inside a subscriber returns before its own events go out** (2026-12-23, scour
   `panel.protocol~b1` D30), as any command sent there does. An event reaches every subscriber before the next one,
   so the one being heard goes to the rest first, then `arming` off, and then the subscribers are let go. Sending the
@@ -928,6 +959,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   new ones are done, which is soon.
 
 ## Playground
+
+- Stagger previews and playback compile expressions at authored level values, then stage recorded
+  opening values and slider overrides before sampling subjects.
 
 Frame stepping goes back to a retained playback time. Without one, and when stepping forward, it moves by one host frame at the current rate, or one nominal mix frame when held.
 
@@ -1108,3 +1142,28 @@ permits and drops samples with the smallest changes first, starting with redunda
   (2026-12-28, scour `core.lanes.crowd.rows` D15). A fill can reuse a sample that
   a probe takes from it. If the subject skips that frame, its next callback counts
   from the previous probe.
+
+## Live playback controls occupy their own layout space
+
+The controls sit above the demo output and can wrap as the viewport narrows or text grows. While playing, the pause hint reserves the same space whether the window is focused or blurred, so switching focus does not move the artwork.
+
+- **The color strip keeps its newest swatch visible.** A playhead over its final color cell moves to
+  the pixel immediately after it, including past the right edge when the swatch ends there.
+
+- **The plan shades the time ahead in the mix clock's direction.** An agent reports a backward
+  clock even while the debugger holds it. A clock stopped with no ramp uses the forward interval.
+- **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
+  loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
+  the voice. History keeps that opening direction when it restores the controls.
+
+- **A pending voice with freeze before shows the frame it will open on.** A reverse cue's default
+  end position holds as it would with an explicit seek, while a child skipped by its fit retains
+  the fit's held-frame behavior.
+
+### GPU shader compilation during live edits
+
+Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps only the newest waiting shape. Readiness already handed out for a superseded waiting shape follows its replacement. Closing a side or losing its device settles readiness for work still waiting to start.
+
+### Subject registration during a GPU fold
+
+A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.

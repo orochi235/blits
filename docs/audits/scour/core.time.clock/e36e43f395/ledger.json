@@ -4,7 +4,8 @@
  "files": [
   "src/engine/time/clock.ts",
   "src/engine/time/history-range.ts",
-  "src/engine/time/old-clocks.ts"
+  "src/engine/time/old-clocks.ts",
+  "src/engine/time/stalls.ts"
  ],
  "occasions": [
   {
@@ -165,6 +166,42 @@
    "at": "2026-12-27T14:04:53.207Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5941719000000001,
+   "minutes": 4.247816666666666,
+   "at": "2026-12-28T03:44:15.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.47216440000000004,
+   "minutes": 3.0854,
+   "at": "2026-12-28T03:47:29.779Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4478271,
+   "minutes": 2.9380333333333333,
+   "at": "2026-12-28T03:50:34.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1051,16 +1088,20 @@
     "src/engine/time/old-clocks.ts",
     "src/engine/voice/voice.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "inferred rebuild time takes precedence over the recorded time",
    "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11
+    11,
+    15,
+    16
    ],
    "sources": {
     "codex": [
-     11
+     11,
+     15,
+     16
     ]
    }
   },
@@ -1124,10 +1165,77 @@
      14
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "Restored 2.0.0 owned voices lose their state-preserving seeks",
+   "where": "src/engine/time/old-clocks.ts:91 (stintsGiven)",
+   "severity": "medium",
+   "scenario": "On 2.0.0, run an owned child past a staggered subject's start, then seek the child back short of that start with `state: 'keep'`. Page it out and reload it. The old store records the direct seek in `clocks` with `sought` and `soughtAt`. Revival discards that list for owned voices and labels every replacement clock as a non-seek. A later read of the subject can date its start to the original pass because the origin search cannot see that the seek sent the child short of it.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "owned-clock migration discards recorded seek events",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A history length change leaves a motion's cached history range stale",
+   "where": "src/engine/time/history-range.ts:34 (leastRead)",
+   "severity": "low",
+   "scenario": "Read a subject of a motion voice with multiple clock stints at mix time 500 under 200 ms of history. Shorten `historyMs` to 50 and read another subject in the same frame. The first read caches the minimum over [300, 500]. The setter keeps the frame and endpoint unchanged, so the second read still uses that minimum instead of the one over [450, 500]. On a rising clock this retains motion stretches the shortened window no longer needs.",
+   "size": "function",
+   "cause": "cache key omits the start of the history window",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Rebasing a ramp to rest can make its exact endpoint unreachable",
+   "where": "src/engine/time/clock.ts:434 (rebaseWith)",
+   "severity": "medium",
+   "scenario": "Sync a bare mix at host time 0, call `ramp(0, 100)` from rate 1, then sync at host time 7 and call `when(50)`. The original clock reaches mix time 50 at host time 100, but the query rebases the ramp in Pace.timeAhead. The rebased ramp stops at 49.99999999999999, so `when(50)` returns Infinity.",
+   "size": "function",
+   "cause": "rebasing recomputes the stopping position with different rounding",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 770,
- "reviewAt": "617912446d94bc6c414ac545c3b88958cbf891a7",
+ "reviewAt": "5df7ebfc1593970b629162faee10835d0b72c7b2",
  "fixMoves": [
   {
    "run": 114,
@@ -1141,6 +1249,13 @@
    "after": 8,
    "from": "a34ad86629f98f7152f04d8036b62b756bb02854",
    "to": "fc7db0ff2799b467d76d3feeed84ef4649039209",
+   "changed": true
+  },
+  {
+   "run": 696,
+   "after": 14,
+   "from": "617912446d94bc6c414ac545c3b88958cbf891a7",
+   "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
    "changed": true
   }
  ],
@@ -1162,6 +1277,15 @@
    "from": "59a42284cf4cdeb251650d76f76ddbffa08704fc",
    "to": "59a42284cf4cdeb251650d76f76ddbffa08704fc",
    "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "415416b7cb74c9e45d6dd273941a3151425054f1",
+   "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1172,6 +1296,12 @@
    "kept": 0.723,
    "gained": 2,
    "lost": 2
+  },
+  {
+   "after": 14,
+   "from": "415416b7cb74c9e45d6dd273941a3151425054f1",
+   "to": "5df7ebfc1593970b629162faee10835d0b72c7b2",
+   "kept": 1
   }
  ]
 }

@@ -45,8 +45,11 @@ export function roleTravelOf(channel: Channel<unknown>): RoleTravel | undefined 
               out[m.at] = of.lerp(a[m.at] ?? rest, b[m.at] ?? rest, u) as number;
               continue;
             }
-            const travel = m.role?.travel ?? (of as Channel<number[]>).lerp;
-            const part = travel(memberValue(m, a), memberValue(m, b), u);
+            const from = memberValue(m, a);
+            const to = memberValue(m, b);
+            const part = m.role?.travel
+              ? m.role.travel(from, to, u)
+              : (of as Channel<number[]>).lerp(from, to, u);
             for (let i = 0; i < m.axes; i++) out[m.at + i] = part[i] ?? 0;
           }
           return out;

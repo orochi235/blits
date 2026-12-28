@@ -13,6 +13,7 @@ import type { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { originate } from '../../voice/records/held.js';
+import { isRested } from '../../voice/records/record.js';
 import { unreached } from '../../voice/records/unreached.js';
 import { type Asked, previewAnswers } from '../../voice/stagger/asked.js';
 import { reservedDelay } from '../../voice/stagger/delay.js';
@@ -218,6 +219,7 @@ class Link implements Asked<unknown> {
   private readonly preview: Asked<unknown> | undefined;
   /** The copy's `made` as it was made. */
   made = 0;
+  restEpoch = 0;
   /** Whether the copy has taken a record from `voice`. */
   filled = false;
   /** The store the copies descending from one live voice share, and this copy's place along it. */
@@ -276,6 +278,7 @@ function linkOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, copy: Mixer<I, O>): 
 /** Has `copy` ask through `link`, and the copies made from it at later stops find it. */
 function join<I, O>(link: Link, copy: Voice<I, O>): void {
   link.made = copy.made;
+  link.restEpoch = copy.restEpoch;
   links.set(copy, link);
   copy.asked = link as Asked<I>;
 }
@@ -344,6 +347,16 @@ function carry<I, O>(
     return undefined;
   const probed = readTime(mix, live, subject);
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
+  if (isRested(h)) {
+    if (copy.restEpoch !== link.restEpoch) {
+      h.restedAt = Number.NaN;
+      h.restedSeq = Number.POSITIVE_INFINITY;
+    } else if (copy.out?.rest) {
+      // The copy already inherited the count. Keep the record so its rise clears this flag.
+      copy.restedRecords ??= new Set();
+      copy.restedRecords.add(h);
+    }
+  }
   if (voice.sharing) h.probed = probed;
   if (current && probed === live.probed && probed === mix.sampled && live.delta !== null) {
     h.probed = probed;

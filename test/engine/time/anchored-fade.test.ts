@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstUnder } from '../../../src/engine/time/map.js';
+import { firstUnder, nextReach, ownerRead } from '../../../src/engine/time/map.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
 import { type Handle, kit, type Mix, mix, patch, sum } from '../../../src/index.js';
@@ -80,4 +80,47 @@ describe('a child whose fade in ends at a sibling’s start', () => {
     expect(firstUnder(under, c.sibling)).toBeCloseTo(c.at, 3);
     expect(firstUnder(under, kid.start)).toBeCloseTo(c.at - FADE, 3);
   });
+});
+
+it.each([
+  [280, 310],
+  [200, 250],
+])('maps both ramp legs through a reversal at %s', (reverse, at) => {
+  const m: M = mix(K);
+  m.sync(0);
+  const outer = m.owns({});
+  const inner = m.owns({ owner: outer, name: 'turning' });
+  m.sync(100);
+  inner.ramp(-1, 200);
+  m.sync(reverse);
+  outer.rate = -1;
+  m.cue({ patch: steady(), owner: inner, start: 137.5, name: 'pending' });
+  const voice = mixerOf(m).cued.find((v) => v.spec.name === 'pending') as unknown as Voice<
+    object,
+    Pose
+  >;
+  expect(nextReach(voice, 0)).toBeCloseTo(at);
+});
+
+it.each([0, 1, 2])('subtracts an inherited anchor hold once with %s extra owners', (depth) => {
+  const m: M = mix(K);
+  m.sync(0);
+  const root = m.owns({
+    remap: {
+      window: [0, 400],
+      length: 400,
+      curve: (u) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2),
+    },
+  });
+  let owner = m.owns({ owner: root, start: 100, name: 'held0' });
+  const held = mixerOf(m).cued.find((v) => v.spec.name === 'held0');
+  if (held === undefined) throw new Error('missing held owner');
+  held.startFloor = 200;
+  for (let i = 0; i < depth; i++) owner = m.owns({ owner, name: `held${i + 1}` });
+  m.sync(200);
+  const voice = mixerOf(m).cued.find((v) => v.spec.name === `held${depth}`) as unknown as Voice<
+    object,
+    Pose
+  >;
+  expect(ownerRead(voice, 150)).toBeCloseTo(-50);
 });

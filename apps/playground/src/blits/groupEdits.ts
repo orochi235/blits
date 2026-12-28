@@ -84,12 +84,11 @@ export function addGroup(c: Composition, kind: Group['kind']): Composition {
     id: freshId(c),
     name: `group ${n}`,
     hue: ((c.voices.length + groups.length) * 67 + 31) % 360,
-    kind,
     start: 0,
     rate: 1,
     weight: 1,
     fade: {},
-    ...(kind === 'span' ? { span: {} } : {}),
+    ...(kind === 'span' ? { kind, span: {} } : { kind }),
   };
   const next = { ...c, groups: [...groups, g] };
   return anchorsFault(c, next) === null ? next : c;

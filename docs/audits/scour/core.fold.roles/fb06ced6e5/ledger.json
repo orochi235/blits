@@ -2,6 +2,8 @@
  "area": "core.fold.roles",
  "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
  "files": [
+  "src/engine/fold/roles/first.ts",
+  "src/engine/fold/roles/layerfold.ts",
   "src/engine/fold/roles/role.ts",
   "src/engine/fold/roles/rolefold.ts",
   "src/engine/fold/roles/roles.ts",
@@ -72,6 +74,66 @@
    "at": "2026-12-09T02:42:11.296Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3640117,
+   "minutes": 1.8512333333333335,
+   "at": "2026-12-27T13:41:00.345Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3807278,
+   "minutes": 2.5113333333333334,
+   "at": "2026-12-27T13:43:35.222Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4107682,
+   "minutes": 2.4157,
+   "at": "2026-12-27T13:46:04.322Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3673854,
+   "minutes": 1.9157833333333334,
+   "at": "2026-12-27T13:48:04.093Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.36319429999999997,
+   "minutes": 2.134533333333333,
+   "at": "2026-12-27T13:50:17.576Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -88,22 +150,22 @@
    "sightings": [
     1,
     2,
-    3,
-    4,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4,
-     6
+     3
     ]
    },
    "fix": [
     "src/engine/fold/contribution.ts",
     "src/engine/fold/roles/role.ts"
+   ],
+   "late": [
+    4,
+    6
    ]
   },
   {
@@ -166,15 +228,16 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     5
+     1
     ]
-   }
+   },
+   "late": [
+    5
+   ]
   },
   {
    "id": "D5",
@@ -282,17 +345,17 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    2,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3
+     1
     ]
-   }
+   },
+   "late": [
+    2,
+    3
+   ]
   },
   {
    "id": "D10",
@@ -463,16 +526,297 @@
      6
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "A wide flat role can overwrite a later member's input before reading it",
+   "where": "src/engine/fold/roles/rolefold.ts:229 (byMember)",
+   "severity": "medium",
+   "scenario": "Fold one member of vec([sum(), mul()]) using Float64Array.of(4, 3, 0) for both values and out, with weights [1, 1] and out offset 1. The sum writes 4 into values[1] before the multiplier reads it, giving [4, 4] at the output offset instead of [4, 3]. The numeric flat role explicitly supports the same overlapping buffers.",
+   "fix": [
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "function",
+   "cause": "writes output between member reads",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Nesting an angle vector inside a flat role changes how its headings average",
+   "where": "src/engine/fold/roles/rolefold.ts:216 (byMember)",
+   "severity": "medium",
+   "scenario": "Fold three equally weighted alternatives of vec([vec([angle({ turn: 360 }), sum()]), sum()]) with headings 120, 240 and 0 and zero on the other axes. The flat role lerps the inner vector sequentially, yielding 120 degrees. The mix resolves the nested heading with meanTurn, which yields 0 for these three cancelling directions.",
+   "fix": [
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "function",
+   "cause": "nested angle members use sequential lerp",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An ordered color in a vector can make a sibling channel's lerp throw",
+   "where": "src/engine/fold/roles/first.ts:49 (roleTravelOf)",
+   "severity": "medium",
+   "scenario": "Build a vec with an ordered color and a two-axis custom array channel whose lerp method uses this.rest as its neutral point. Cue two positive-weight members of one role writing the vector, with lanes disabled. The ordered color selects the custom role travel path, which extracts the sibling's lerp and calls it without its channel receiver. The sibling throws when it accesses this.rest. The ordinary vector lerp calls that same method with its receiver.",
+   "fix": [
+    "src/engine/fold/roles/first.ts"
+   ],
+   "size": "line",
+   "cause": "extracted channel method loses its receiver",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A later channel throwing can leave a role's live band ahead of its history",
+   "where": "src/engine/fold/roles/roles.ts:239 (foldRoles)",
+   "severity": "medium",
+   "scenario": "With history enabled and a 0.4 off / 0.6 on band, read a role that writes a last() label followed by a custom channel. At weight 0.7, the label switches on, then the custom channel's fold throws. Catch the error. A later live probe at weight 0.5 keeps the label on, but the failed frame never logged the on state, so seeking back to that frame restores an off or unset band. The ordinary voice apply path records band changes in finally even if a later channel throws.",
+   "fix": [
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "function",
+   "cause": "band history is written only after a successful contribution pass",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Layered angle runs change the role's cancellation result when the lower layer rotates",
+   "where": "src/engine/fold/roles/layerfold.ts:121 (layered)",
+   "severity": "medium",
+   "scenario": "On angle({ turn: 360 }), put a full replace at 90 below a mix run with headings 0 and 180 at weight 0.5 each. The run averages relative headings -90 and 90 and returns 90. A role averages the original cancelling headings to -90, so the fully covering run should end at -90 modulo 360.",
+   "size": "function",
+   "cause": "angle coordinates are shifted before the role's zero-anchored cancellation rule",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/fold/roles/layerfold.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A nested probe can remove a later sharer from the current role fold",
+   "where": "src/engine/fold/roles/roles.ts:92 (foldRoles)",
+   "severity": "medium",
+   "scenario": "Use the setup in test/engine/voice/records/everyone.test.ts's nested-probe chain refresh test, adding role: 'r' to the first, subject-specific cue. Its patch probes b, where the later sharing patch calls setting.keep and becomes per-subject. The outer fold notices the sharer list changed but keeps walking its original chain, which never contained the later voice. Probe(a) returns x = 1 instead of 3 the first time.",
+   "size": "function",
+   "cause": "the sharing cursor is refreshed without relinking the remaining chain",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A seek back can restore a role band that switched off in a silent frame",
+   "where": "src/engine/fold/roles/roles.ts:160 (foldRoles)",
+   "severity": "medium",
+   "scenario": "In a taped mix, use one function-patch voice in a role writing last(), with band on 0.6 and off 0.4. Probe at weight 0.8, then at zero on the next frame. The zero frame resets the live map but the patch returns no delta, so the role has no gathered lead and its off state never reaches the band log. Advance, seek back to the zero frame, then raise the weight to 0.5 before probing. The fold can seed from the old on mark and show the value, although the recorded zero frame switched it off.",
+   "size": "function",
+   "cause": "the missing-group reset bypasses role band history",
+   "confidence": "likely",
+   "recurs": "D16",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A vector's stock last member can lose to lighter alternatives",
+   "where": "src/engine/fold/roles/role.ts:172 (foldRole)",
+   "severity": "medium",
+   "scenario": "Cue three constant alternatives in one role on vec(2, last<number>()), with respective values [1, 1], [2, 2], [3, 3] and weights 0.2, 0.3, 0.4. The step lerp first picks [2, 2], then compares 0.4 against the accumulated 0.5 and keeps [2, 2]. The stock last members should pick the heaviest writer, [3, 3].",
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "size": "function",
+   "cause": "heaviest-writer dispatch checks only the enclosing channel kind",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A dry zero-weight read leaves an ungrouped voice's band on in a role mix",
+   "where": "src/engine/fold/roles/roles.ts:99 (foldRoles)",
+   "severity": "medium",
+   "scenario": "With another voice in a role, probe an ungrouped stock last voice at weight 0.7 using a band with on 0.6 and off 0.4. At the same mix time, change its weight signal to 0 and call atRest, then set it to 0.5 and probe. The dry read can return null with this.w at zero while preserving the published held.weight of 0.7. The band remains on and admits the voice at 0.5, though a read at zero should have switched it off.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "size": "function",
+   "cause": "band reset reads published weight instead of current read weight",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A role can overwrite one channel's lerp result while resolving another channel",
+   "where": "src/engine/fold/roles/role.ts:182 (foldRole)",
+   "severity": "medium",
+   "scenario": "Use one last({ lerp }) channel for two optional object fields, with a lerp that fills and returns a reusable plain object. Two equal-weight alternatives interpolate the first field to { n: 5 } and the second to { n: 15 }. The role stores both references and applies them only after resolving both fields, so both fields read { n: 15 }. The first field should retain its own interpolation result.",
+   "fix": [
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "function",
+   "cause": "borrowed lerp result retained across channel callbacks",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A role rejects short scalar vectors that the same mix normally fills from rest",
+   "where": "src/engine/fold/roles/role.ts:144 (foldRole)",
+   "severity": "medium",
+   "scenario": "In a general-path mix with a dynamic numeric width n of 3 and vec(n, sum()), a patch returning [4, 5] typechecks as number[] and folds to [4, 5, 0]. Cue the same patch as a singleton role and its probe throws a stored-width error. The narrow vector's ordinary fold and lerp fill trailing axes from rest, and no interpolation is needed for this singleton role.",
+   "fix": [
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "function",
+   "cause": "wide-vector width rule applied to narrow vectors",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 671,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "03013521dfdbe806d9e7a583d8fa57a1a7f22305",
  "fixMoves": [
   {
    "run": 116,
    "after": 3,
    "from": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
    "to": "3a4cea7b22cedb01a6eafba7c0e1b80fd7f3c4f2",
+   "changed": true
+  },
+  {
+   "run": 290,
+   "after": 6,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "1c58f5a627eb94fd0372e1da71d60eaf8024d3df",
    "changed": true
   }
  ],
@@ -485,6 +829,15 @@
    "from": "3a4cea7b22cedb01a6eafba7c0e1b80fd7f3c4f2",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "1c58f5a627eb94fd0372e1da71d60eaf8024d3df",
+   "to": "03013521dfdbe806d9e7a583d8fa57a1a7f22305",
+   "kept": 0.727,
+   "gained": 2
   }
  ]
 }

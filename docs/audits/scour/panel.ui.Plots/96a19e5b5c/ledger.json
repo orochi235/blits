@@ -153,6 +153,66 @@
    "at": "2026-12-23T04:48:31.829Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2813499,
+   "minutes": 1.6673166666666666,
+   "at": "2026-12-27T07:44:37.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.231175,
+   "minutes": 1.2375166666666666,
+   "at": "2026-12-27T07:45:55.318Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2781529,
+   "minutes": 2.2812833333333336,
+   "at": "2026-12-27T08:20:35.906Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.363613,
+   "minutes": 2.6343166666666664,
+   "at": "2026-12-27T08:23:17.859Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.2426211,
+   "minutes": 1.6453666666666666,
+   "at": "2026-12-27T08:24:59.521Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1361,16 +1421,302 @@
      13
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "ColorStrip loses samples recorded in descending time",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:51 (cellsOf)",
+   "severity": "medium",
+   "scenario": "A caller passes samples collected during reverse playback in recording order, with times [2000, 1000, 0], three different colors, and range [0, 2000]. The first sample is skipped at the right edge, the middle sample gets only one pixel because its successor projects to the left, and painting the sample at zero removes the middle cell. The strip should show the samples on the time axis instead of painting just the leftmost pixel.",
+   "size": "function",
+   "cause": "Cell construction assumes increasing timestamps, an ordering the public props do not require.",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Fractional strip widths let a right-edge sample overwrite part of the previous pixel",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:59 (cellsOf)",
+   "severity": "low",
+   "scenario": "Size a ColorStrip to a measured width of 320.5 CSS px, with one color at the left edge and a different last sample at the right edge. The last cell starts at 319.5, cutting the previous color in the middle of pixel 319. It should start at 320, the start of the final partial pixel.",
+   "size": "line",
+   "cause": "The cell start clamps to fractional width minus one after rounding down.",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A canceled cue can lose its visible marks when its start is outside the plot",
+   "where": "packages/panel/src/ui/lanes.ts:95 (lanesIn)",
+   "severity": "low",
+   "scenario": "With the older-agent format that omits unplayed, a cue has its cancellation marks at 50 and its listed start at 100. If the visible axis ends at 75, lanesIn filters the cue out because its start exceeds the right edge, even though its cancellation marks are inside. It should show those marks without drawing a voice bar.",
+   "size": "function",
+   "cause": "Span visibility tests only the endpoints in start-to-end order.",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Mark-only voices allocate extra bar rows on busy tracks",
+   "where": "packages/panel/src/ui/Plan.tsx:48 (Plan)",
+   "severity": "low",
+   "scenario": "Cancel a pending cue on a track while another voice on that track is playing. The canceled cue has a zero-length span, so SpanBar draws nothing, but the occupied row makes the allocator reserve an extra eight pixels and move the track's tick labels down. The cancellation should get its tick without taking a bar row.",
+   "size": "function",
+   "cause": "Row assignment includes spans that have no visible bar.",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The plan shades and labels the wrong side as ahead during reverse playback",
+   "where": "packages/panel/src/ui/Plan.tsx:64 (Plan)",
+   "severity": "medium",
+   "scenario": "Run a mix backward at 5000 ms with an upcoming mark at 4000 ms. The axis includes the upcoming mark to the left, but the \"ahead\" shading starts at the playhead and goes right into higher mix times. Its duration likewise counts toward the higher endpoint. On this backward leg, the upcoming mark belongs in the shaded region and the duration should be measured toward the lower endpoint.",
+   "fix": [
+    "packages/panel/src/ui/Plots.tsx",
+    "packages/panel/src/ui/Panel.tsx",
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "The plan assumes increasing mix time and receives no playback direction.",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A live plot can keep naming a trace that moved away from the pointer",
+   "where": "packages/panel/src/ui/ChannelPlot.tsx:64 (ChannelPlot)",
+   "severity": "medium",
+   "scenario": "Hold the pointer over a coincident pair of voice-weight traces while the mix keeps sampling. As one trace moves away and the other stays under the pointer, the latter retains the combined title because its id remains in under and the hit list is only refreshed on pointer movement or cleared when leaving the whole group. The title should describe the traces under the stationary pointer after the redraw.",
+   "size": "function",
+   "cause": "Hover membership is cached across geometry changes.",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The playhead can completely cover the newest color sample in a color strip",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:133 (ColorStrip)",
+   "severity": "medium",
+   "scenario": "Draw a strip 320 units wide over [0, 640], with the latest sample and playhead at 321. The sample is painted in [160, 161], and the 1-unit playhead is centered at 160.5 and painted over that exact interval. A just-changed color and its layer colors disappear behind the playhead until another sample arrives. The latest swatch should be visible while the playhead is on it.",
+   "size": "function",
+   "cause": "the playhead is painted over the full width reserved for the last sample",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Lane truncation can cut through a letter",
+   "where": "packages/panel/src/ui/Plan.tsx:142 (LaneRow)",
+   "severity": "low",
+   "scenario": "Put a track called \"Caffé latte\" near the right edge of the default 320 px plan, with the é entered as e plus a combining acute. The label has room for six characters including the ellipsis. The five-code-point prefix ends at e and produces \"Caffe…\", dropping the accent. Retaining that letter should retain its accent.",
+   "size": "function",
+   "cause": "truncation by code point",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A gridded plot can drop a mark the agent sent within its lookahead",
+   "where": "packages/panel/src/ui/Plots.tsx:51 (Plots)",
+   "severity": "low",
+   "scenario": "At raw mix time 10,050 ms on a 100 ms grid, schedule a mark at 40,025 ms. The agent includes it within 30 s of raw time. The plots use the sampled playhead of 10,000 ms to cap the axis at 40,000 ms, and Plan filters out the mark. The lookahead window should use the same clock reading as mark collection while the playhead still shows the sampled time.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx",
+    "packages/panel/src/ui/lanes.ts"
+   ],
+   "size": "function",
+   "cause": "lookahead cap is measured from the sampled clock",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Cropped plots draw an off-screen playhead at an in-range time",
+   "where": "packages/panel/src/ui/ChannelPlot.tsx:51 (ChannelPlot)",
+   "severity": "low",
+   "scenario": "In the playground's ChannelPlot story, turn on the fixed span, set From to 500 ms and To to 1000 ms, and keep the playhead at 1500 ms. The chart draws the usual playhead line at 1000 ms, precisely as if the playhead were at that time. ColorStrip also uses the same line for the boundary and for an off-screen playhead. Hide the line or use a distinct off-screen indicator.",
+   "fix": [
+    "packages/panel/src/ui/ColorStrip.tsx"
+   ],
+   "size": "function",
+   "cause": "playhead coordinates are clamped without exposing the off-screen state",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Opaque color runs can show checkerboard seams between them at ordinary browser zoom levels",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:125 (ColorStrip)",
+   "severity": "low",
+   "scenario": "Draw adjacent opaque color runs with a boundary at an odd SVG x coordinate and view the panel at 125% zoom on a 1× screen → the boundary falls inside a device pixel. The separately antialiased rectangles can each cover only part of that pixel, leaving the checkerboard visible through a strip whose samples are fully opaque.",
+   "size": "line",
+   "cause": "rounding to SVG units leaves fractional device pixel boundaries",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "carried": {
   "area": "panel.ui",
   "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
-  "occasions": [],
-  "after": 0
+  "passesOf": {
+   "area": "panel.ui.Plots",
+   "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40"
+  },
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.142402,
+    "minutes": 1.3272333333333333,
+    "at": "2026-12-07T05:30:54.662Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1888364,
+    "minutes": 1.9016666666666666,
+    "at": "2026-12-07T05:32:49.544Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1746284,
+    "minutes": 1.49145,
+    "at": "2026-12-07T05:34:20.005Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   }
+  ],
+  "after": 3
  },
  "lines": 943,
- "reviewAt": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+ "reviewAt": "8ab6699636dd9796b1d8c9d3e5fab9ad9c35848d",
  "fixMoves": [
   {
    "run": 126,
@@ -1385,6 +1731,13 @@
    "from": "3c227d3a1d943ce1dc3d70eae846aacd8702234d",
    "to": "964d12653d91611adc0ef67b0389ccbfa3b5381e",
    "changed": true
+  },
+  {
+   "run": 501,
+   "after": 13,
+   "from": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "to": "c15b46f7159fa812968f94763660a4164b11421b",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1394,6 +1747,23 @@
    "to": "477aad9fc28be529a90e718e9f98e1f54697c1af",
    "kept": 0.976,
    "lost": 2
+  },
+  {
+   "after": 13,
+   "from": "c15b46f7159fa812968f94763660a4164b11421b",
+   "to": "8ab6699636dd9796b1d8c9d3e5fab9ad9c35848d",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "c15b46f7159fa812968f94763660a4164b11421b",
+   "to": "c15b46f7159fa812968f94763660a4164b11421b",
+   "changed": false
   }
  ]
 }

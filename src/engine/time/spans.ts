@@ -267,7 +267,7 @@ function reached<I, O>(span: Voice<I, O>, local: number, now: number): number {
     if (c.begunSeq === Number.POSITIVE_INFINITY || c.state === 'pending') continue;
     const { out } = c;
     if (out?.rest === true) return local;
-    const at = out === null ? Math.min(c.endsAt(), now) : out.at + out.over;
+    const at = out === null ? Math.min(c.endsAt(now), now) : out.at + out.over;
     last = Math.max(last, clockOf(span, at, true));
   }
   return Math.max(0, last);

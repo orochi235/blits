@@ -27,6 +27,11 @@ export interface Around {
   (r: number, opts?: { ease?: Easing }): Signal<Subject>;
   /** A ball that follows the pointer, for dependencies of functions that create circles lazily. */
   watch?(): Signal<Subject>;
+  /** Captures custom curves made while compiling a weight or blend expression. */
+  capture?<T>(make: () => T): {
+    result: T;
+    guarded(signal: object, faults: Faults): Signal<Subject> | undefined;
+  };
 }
 
 export interface Scope {
@@ -43,7 +48,9 @@ export const bare = new WeakSet<object>();
 type LevelSignal = Signal<Subject> & { set(v: number): void };
 
 /** A scope reading the composition's levels; a name it lacks reads 0. */
-export function scopeOf(list: readonly Level[]): Scope & { levels: Map<string, LevelSignal> } {
+export function scopeOf(
+  list: readonly Level[],
+): Omit<Scope, 'levels'> & { levels: Map<string, LevelSignal> } {
   const levels = new Map(list.map((l) => [l.name, level<Subject>(l.value)]));
   return { levels, level: (name) => levels.get(name) ?? level<Subject>(0) };
 }
@@ -51,7 +58,7 @@ export function scopeOf(list: readonly Level[]): Scope & { levels: Map<string, L
 export type Compiled<F> = { fn: F; faults: Faults } | { error: string; line: number | null };
 
 /** What `err` says; a thrown value with no conversion to text still gets its kind named. */
-function message(err: unknown): string {
+export function message(err: unknown): string {
   try {
     return String(err instanceof Error ? err.message : err);
   } catch {
@@ -98,6 +105,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   scope: Record<string, unknown>,
   fallback: (...args: Parameters<F>) => ReturnType<F>,
   reads?: () => readonly object[],
+  capture?: Around['capture'],
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
@@ -106,8 +114,11 @@ function compileIn<F extends (...args: never[]) => unknown>(
     return { error: message(err), line: syntaxLineOf(code) };
   }
   let made: unknown;
+  let captured: ReturnType<NonNullable<Around['capture']>> | undefined;
   try {
-    made = body(...Object.values(scope));
+    const make = () => body(...Object.values(scope));
+    captured = capture?.(make);
+    made = captured ? captured.result : make();
     if (typeof made !== 'function') return { error: 'must be a function', line: null };
     const proto: unknown = Object.getPrototypeOf(made);
     if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
@@ -116,6 +127,8 @@ function compileIn<F extends (...args: never[]) => unknown>(
     return { error: message(err), line: lineOf(err) };
   }
   const faults: Faults = { count: 0, first: null };
+  const checked = captured?.guarded(made, faults);
+  if (checked) return { fn: checked as unknown as F, faults };
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
   const fn = ((...args: Parameters<F>) => {
@@ -180,7 +193,13 @@ export function compileNumberSignal(
   scope: Scope,
   field: 'weight' | 'blend',
 ): Compiled<Signal<Subject>> {
-  const made = compileExpr<Signal<Subject>>(expr, scope, 0);
+  const made = compileIn<Signal<Subject>>(
+    expr.code,
+    namesOf(scope),
+    () => 0,
+    () => readsBy(expr.code, scope),
+    scope.around?.capture,
+  );
   // A pointer signal answers a weight already, and a wrapper would hide the circle that bounds its voice.
   if ('error' in made || bare.has(made.fn)) return made;
   const fn = input<Subject>(

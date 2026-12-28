@@ -1,4 +1,4 @@
-import { keys, kit, sum } from '@msb235/blits';
+import { keys, kit, type Mix, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
 import { label } from '../kit/draw';
 import { Explainer } from '../kit/Explainer';
@@ -41,6 +41,9 @@ const back = keys<Dot, Placed>(
 );
 
 export function retargetScene(c: RetargetConfig): Scene<Dot, Placed, RetargetConfig> {
+  // The first accepted frame establishes the origin for each mix. Place the
+  // one shared mark before the crossing sync so both anchors move in that frame.
+  const starts = new WeakMap<Mix<Dot, Placed>, number>();
   return {
     kit: kit<Placed>({ x: sum() }),
     subjects: () => [one],
@@ -62,8 +65,32 @@ export function retargetScene(c: RetargetConfig): Scene<Dot, Placed, RetargetCon
         },
       },
     ],
-    events: () => [{ at: c.at, afterSync: true, run: (m) => m.announce('handoff') }],
-    record: ({ poses }) => [poses[0]?.x ?? 0],
+    events: () =>
+      c.at === 0
+        ? [
+            {
+              at: 0,
+              afterSync: true,
+              run: (m, _handles, _solo, at) => m.announce('handoff', { at: m.when(at) }),
+            },
+          ]
+        : [
+            {
+              at: 0,
+              afterSync: true,
+              replays: true,
+              run: (m, _handles, _solo, at) => {
+                starts.set(m, at);
+              },
+            },
+            {
+              at: c.at,
+              run: (m) => {
+                const start = starts.get(m);
+                if (start !== undefined) m.announce('handoff', { at: m.when(start + c.at) });
+              },
+            },
+          ],
   };
 }
 

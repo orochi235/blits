@@ -110,10 +110,11 @@ export function parting<I, O>(
   voice: Voice<I, O>,
   subject: I,
   now: number,
+  shownAhead?: number,
 ): number {
   const r = voice.parts?.get(subject);
   if (r === undefined) return 1;
-  if (now - r.at >= r.over) return 0;
+  if (now >= r.at + r.over) return 0;
   const reduced = this.reducedNow;
   let w = envelope(0, { at: r.at, over: r.over, rest: false }, voice.ease, reduced, now, 0);
   const { out, back } = voice;
@@ -123,7 +124,7 @@ export function parting<I, O>(
     if (risen > 0) w *= riseWeight(back, voice.ease, r.at) / risen;
   }
   const fadeIn = voice.fade.in ?? 0;
-  const since = voice.subjects.get(subject)?.shown;
+  const since = shownAhead ?? voice.subjects.get(subject)?.shown;
   if (!(fadeIn > 0) || reduced || since === undefined || !(r.at < now)) return w;
   const climbing = fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls);
   if (!(climbing > 0)) return w;
@@ -450,6 +451,7 @@ export function beginRise<I, O>(
   voice.outOver = Number.NaN;
   voice.outSet = false;
   if (out.rest) {
+    if (mix.projecting) voice.restEpoch++;
     if (voice.restedRecords !== null)
       for (const record of voice.restedRecords) {
         if (mix.opts.history !== undefined && !mix.projecting) {

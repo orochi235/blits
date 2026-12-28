@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
-import { kit, sum } from '@msb235/blits';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { Ledger } from './Ledger';
 import type { Frame } from './scene';
-import { settled } from './settle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -16,25 +14,25 @@ it('shows settled weights beside settled values and ignores inherited channels',
     t: 0,
     now: 0,
     subjects: ['subject'],
-    poses: [{ x: 4 }],
+    poses: [{ x: 1 }],
     played: [{ x: 4 }],
     past: () => undefined,
     voices: [{ name: 'Voice', color: 'v1', spec: {} as never }],
-    alone: [{ x: 4 }],
+    alone: [{ x: 1 }],
     handles: [{ weightOf } as never],
     on: [true],
-    weights: [0.8],
+    weights: [0.2],
+    fade: 0.25,
     history: [],
     hidden: false,
   };
-  const softened = settled(kit<{ x: number }>({ x: sum() }), frame, 0.25);
   const el = document.createElement('div');
   const root = createRoot(el);
   try {
     act(() =>
       root.render(
         createElement(Ledger<string, { x: number }>, {
-          frame: softened,
+          frame,
           channels: ['x', 'constructor'],
           focus: 0,
           format: { constructor: format },

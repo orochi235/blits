@@ -4,8 +4,8 @@ import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { nextFrame, waits } from '../../mix/move.js';
 import { timeRounding } from '../../trace/trace-time.js';
-import { type Clock, clampTime, elapsedWith, ended, rateWith, rebased, retime } from '../clock.js';
-import { nextRead, runsThrough } from '../map.js';
+import { type Clock, clampTime, elapsedWith, ended, rateWith, retime } from '../clock.js';
+import { crossingFrom, nextRead, runsThrough } from '../map.js';
 import { heldHost } from './drive-host.js';
 import type { Pace } from './pace.js';
 import type { Transport } from './transport.js';
@@ -208,6 +208,5 @@ export function drivenWhen(
 
 /** The first downward arrival at the history floor at or after `from`. */
 export function floorCrossing(clock: Clock, from: number, floor: number): number {
-  const c = rebased(clock, from);
-  return c.anchorElapsed < floor ? from : runsThrough(c, floor, -1);
+  return elapsedWith(clock, from) < floor ? from : crossingFrom(clock, from, floor, -1);
 }

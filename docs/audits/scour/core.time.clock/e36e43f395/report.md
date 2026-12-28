@@ -1,11 +1,11 @@
 # core.time.clock: saturation
 
-Repeated blind reviews of the area `core.time.clock` (3 files, 770 lines) at the frozen commit
+Repeated blind reviews of the area `core.time.clock` (4 files, 770 lines) at the frozen commit
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Stopped: D27 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.38. `skulkr ledger report core.time.clock` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next defect would cost about $0.42, over the limit of $0.41 (4× the $0.10 going rate). The next defect should cost about $0.42. `skulkr ledger report core.time.clock` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,10 +25,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        6 |   0 |       26 |  12 |   6 |       36.5 |   10.5 |    19.8% | $0.49 |    $0.13 |     3.3 |
 |   9 | codex  |        3 |   3 |       29 |  15 |   6 |       45.7 |   16.7 |    24.4% | $0.36 |    $0.12 |     2.6 |
 |  10 | codex  |        4 |   3 |       32 |  17 |   7 |       50.6 |   18.6 |    26.0% | $0.31 |    $0.12 |     2.2 |
-|  11 | codex  |        4 |   2 |       34 |  18 |   7 |       55.0 |   21.0 |    26.1% | $0.42 |    $0.13 |     3.1 |
-|  12 | codex  |        2 |   0 |       34 |  18 |   6 |       58.8 |   24.8 |    25.7% | $0.52 |    $0.14 |     3.4 |
-|  13 | codex  |        3 |   1 |       35 |  18 |   7 |       56.4 |   21.4 |    24.5% | $0.45 |    $0.15 |     3.0 |
-|  14 | codex  |        4 |   2 |       37 |  19 |   8 |       58.0 |   21.0 |    24.4% | $0.42 |    $0.16 |     3.1 |
+|  11 | codex  |        4 |   2 |       33 |  17 |   7 |       51.8 |   18.8 |    24.9% | $0.42 |    $0.13 |     3.1 |
+|  12 | codex  |        2 |   0 |       33 |  17 |   6 |       55.1 |   22.1 |    24.6% | $0.52 |    $0.15 |     3.4 |
+|  13 | codex  |        3 |   1 |       34 |  17 |   7 |       53.1 |   19.1 |    23.4% | $0.45 |    $0.16 |     3.0 |
+|  14 | codex  |        4 |   2 |       36 |  18 |   8 |       54.8 |   18.8 |    23.4% | $0.42 |    $0.16 |     3.1 |
+|  15 | codex  |        3 |   2 |       38 |  20 |   8 |       61.3 |   23.3 |    25.6% | $0.59 |    $0.17 |     4.2 |
+|  16 | codex  |        2 |   0 |       38 |  19 |   9 |       56.8 |   18.8 |    23.8% | $0.47 |    $0.18 |     3.1 |
+|  17 | codex  |        3 |   1 |       39 |  19 |   9 |       57.9 |   18.9 |    23.0% | $0.45 |    $0.19 |     2.9 |
 
 ## Estimates
 
@@ -37,8 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       11 |       21.2 |   10.2 |    31.4% |       – |
-| all sources | Chao2     |        14 |       37 |       14.0 |   21.0 |    24.4% |       – |
+| codex       | Chao2     |         3 |        3 |        3.0 |    0.0 |     8.3% |       – |
+| all sources | Chao2     |        17 |       39 |       17.0 |   18.9 |    23.0% |       – |
 
 ## Defects
 
@@ -79,7 +82,10 @@ Each source's column counts the occasions that found the defect.
 | D31 | A turning ramp can miss a mark exactly at its reachable peak                             | src/engine/time/clock.ts:351 (timeWith)            |    10 |     4 | medium   |
 | D32 | Legacy clock migration loses the elapsed cutoff of a trimmed keep-state seek             | src/engine/time/old-clocks.ts:115 (stintsLeft)     |    10 |     2 | low      |
 | D33 | A second fade-out can raise the voice's weight                                           | src/engine/time/clock.ts:167 (envelope)            |    11 |     1 | medium   |
-| D34 | Legacy clock conversion overwrites the saved time of a rebuild                           | src/engine/time/old-clocks.ts:80 (stintsGiven)     |    11 |     1 | medium   |
+| D34 | Legacy clock conversion overwrites the saved time of a rebuild                           | src/engine/time/old-clocks.ts:80 (stintsGiven)     |    11 |     3 | medium   |
 | D35 | The motion history range can put its lower bound past an arc child's held position       | src/engine/time/history-range.ts:22 (elapsedRange) |    13 |     1 | medium   |
 | D36 | A ramp can report no forward crossing at the very time its clock reaches the target      | src/engine/time/clock.ts:397 (crossingWith)        |    14 |     1 | low      |
 | D37 | Legacy owned clock conversion makes later rate writes visible to earlier history reads   | src/engine/time/old-clocks.ts:74 (stintsGiven)     |    14 |     1 | low      |
+| D38 | Restored 2.0.0 owned voices lose their state-preserving seeks                            | src/engine/time/old-clocks.ts:91 (stintsGiven)     |    15 |     2 | medium   |
+| D39 | A history length change leaves a motion's cached history range stale                     | src/engine/time/history-range.ts:34 (leastRead)    |    15 |     3 | low      |
+| D40 | Rebasing a ramp to rest can make its exact endpoint unreachable                          | src/engine/time/clock.ts:434 (rebaseWith)          |    17 |     1 | medium   |

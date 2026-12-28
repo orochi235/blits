@@ -4,7 +4,8 @@
  "files": [
   "site/src/explainers/Channel.tsx",
   "site/src/explainers/Score.tsx",
-  "site/src/explainers/Signal.tsx"
+  "site/src/explainers/Signal.tsx",
+  "site/src/explainers/signal/scene.ts"
  ],
  "occasions": [
   {
@@ -61,6 +62,54 @@
    "at": "2026-12-11T18:15:17.227Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.309031,
+   "minutes": 2.0039833333333332,
+   "at": "2026-12-27T22:55:53.204Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2652196,
+   "minutes": 1.5456999999999999,
+   "at": "2026-12-27T22:57:37.925Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.26010690000000003,
+   "minutes": 1.6373333333333333,
+   "at": "2026-12-27T22:59:24.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2661709,
+   "minutes": 1.9255333333333335,
+   "at": "2026-12-27T23:01:27.698Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -95,7 +144,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D66"
+   }
   },
   {
    "id": "D2",
@@ -125,7 +178,11 @@
      2
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D67"
+   }
   },
   {
    "id": "D3",
@@ -177,15 +234,13 @@
    "sightings": [
     1,
     2,
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5
+     3
     ]
    },
    "carried": {
@@ -198,7 +253,10 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    5
+   ]
   },
   {
    "id": "D5",
@@ -236,7 +294,11 @@
      3
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D68"
+   }
   },
   {
    "id": "D6",
@@ -261,6 +323,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D69"
    }
   },
   {
@@ -293,7 +359,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D70"
+   }
   },
   {
    "id": "D8",
@@ -444,15 +514,11 @@
    "cause": "focus settling scales folded poses only",
    "confidence": "sure",
    "sightings": [
-    2,
-    4,
-    5
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     4,
-     5
+     2
     ]
    },
    "carried": {
@@ -464,7 +530,15 @@
      3
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "late": [
+    4,
+    5
+   ],
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D71"
+   }
   },
   {
    "id": "D14",
@@ -650,15 +724,16 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    4
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     4
+     1
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D22",
@@ -676,16 +751,17 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
      2,
-     3,
-     5
+     3
     ]
-   }
+   },
+   "late": [
+    5
+   ]
   },
   {
    "id": "D23",
@@ -704,6 +780,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D72"
    }
   },
   {
@@ -844,6 +924,80 @@
      4
     ]
    }
+  },
+  {
+   "id": "D30",
+   "claim": "Signal clips its newest live sample, so a settled lamp can disagree with the trace",
+   "where": "site/src/explainers/Signal.tsx:68 (Signal)",
+   "severity": "medium",
+   "scenario": "Play Steps across a jump on an ordinary browser frame between the player's 60 Hz grid times. Player.sync stamps the sample with the actual elapsed mix time, while Player.frame returns the grid time at or before it. The trace clips the new sample to the right of its \"now\" boundary even though the lamps already show it. If the window loses focus on that frame, the equality check at line 35 also misses that sample, so the trace never applies the settle fade that the Slewed and Gated lamps show. The plot should end at the latest sample's time and apply settling to that sample.",
+   "size": "function",
+   "cause": "trace and fade use grid time against actual sample timestamps",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A delayed browser frame makes the live Score cut land later than its preview and duration",
+   "where": "site/src/explainers/Score.tsx:58 (scene)",
+   "severity": "medium",
+   "scenario": "At 160 BPM and zero lag, set Cut line 2 at to 8350 ms. The fixed-step preview fades line 2 and its backing at the planned cut. If the browser misses frames around the cut, for example jumping from 8300 to 8500 ms, the live player syncs to the later time before dispatching the event. cutEvents ignores the scheduled time supplied to it and fades at the current mix time. The answer and later lines consequently start later than the preview and songMs predict for the same setting. The cut and its downstream anchors should use the same score time in live playback and preview.",
+   "fix": [
+    "site/src/explainers/score/cut.ts",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/score/song.ts"
+   ],
+   "size": "design",
+   "cause": "after-sync fade executes at dispatch time while duration assumes scheduled time",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Signal leaves the trace at full strength while the lamps settle, so the two disagree during the focus fade",
+   "where": "site/src/explainers/Signal.tsx:35 (Signal)",
+   "severity": "medium",
+   "scenario": "Play the sine input at ordinary browser frame timestamps, then switch windows while Slewed and Gated are lit. Live history timestamps are the actual times at which the mix was read, while frame.t is rounded down to the 60 Hz grid. The trace clips the newest sample beyond its right edge, and its exact-time test skips the settling multiplier on that sample. The lamps settle but the trace still shows the live output. The plot's “now” edge and settling should use its latest recorded sample.",
+   "size": "function",
+   "cause": "grid time used to identify and plot actual-time samples",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
   }
  ],
  "carried": {
@@ -886,7 +1040,7 @@
   "after": 0
  },
  "lines": 324,
- "reviewAt": "2a223ed4b03577689ec8221c4d60c6558b5d8902",
+ "reviewAt": "8cd9a642c6e03313e39acb5f5e96ff593f7bd77b",
  "fixMoves": [
   {
    "run": 80,
@@ -901,6 +1055,13 @@
    "from": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
    "to": "2a223ed4b03577689ec8221c4d60c6558b5d8902",
    "changed": true
+  },
+  {
+   "run": 363,
+   "after": 5,
+   "from": "2a223ed4b03577689ec8221c4d60c6558b5d8902",
+   "to": "6d845d65edafcf2056ca683b734c17e4bed9a469",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -912,6 +1073,15 @@
    "from": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
    "to": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "6d845d65edafcf2056ca683b734c17e4bed9a469",
+   "to": "8cd9a642c6e03313e39acb5f5e96ff593f7bd77b",
+   "kept": 1,
+   "gained": 1
   }
  ]
 }

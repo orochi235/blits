@@ -54,6 +54,14 @@ const fixture = vi.hoisted(() => {
       kind: 64,
       signatures: [{ name: 'scale', comment: category('signal'), parameters: [], type: num }],
     },
+    ...['min', 'level'].map((name, i) => ({
+      id: 20 + i,
+      name,
+      kind: 64,
+      signatures: [
+        { name, comment: category('signal'), parameters: [{ name: 'opts' }], type: num },
+      ],
+    })),
   ];
 });
 
@@ -64,6 +72,12 @@ vi.mock('./typedoc', async () => ({
 }));
 
 describe('links', () => {
+  it('leaves calls with too many arguments unlinked', () => {
+    expect(resolve('min(1, Σw)')).toBeUndefined();
+    expect(resolve('min({ bias: [1, 2] })')?.anchor).toBe('api-min');
+    expect(resolve('min()')?.anchor).toBe('api-min');
+  });
+
   it('links an inherited member by name to the row it inherits', () => {
     expect(target('Glide.push')?.anchor).toBe('api-Moving.push');
     expect(resolve('Glide.push')?.anchor).toBe('api-Moving.push');
@@ -77,12 +91,14 @@ describe('links', () => {
   });
 
   it('resolves generic calls to the export or member they invoke', () => {
-    expect(resolve('scale<Dot, { pointer: number }>()')?.anchor).toBe('api-scale');
+    expect(resolve('level<Dot, { pointer: number }>()')?.anchor).toBe('api-level');
     expect(resolve('Channel.scale<Map<A, B>>(v, w)')?.anchor).toBe('api-Channel.scale');
   });
 
   it("resolves a bare name in a member's doc to its owner's member before a same-named export", () => {
     expect(resolve('scale(v, w)', 'Channel')?.anchor).toBe('api-Channel.scale');
-    expect(resolve('scale(v, w)')?.anchor).toBe('api-scale');
+    expect(resolve('scale(v, w)')).toBeUndefined();
+    expect(resolve('scale')).toBeUndefined();
+    expect(target('scale')?.anchor).toBe('api-scale');
   });
 });

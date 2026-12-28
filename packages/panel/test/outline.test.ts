@@ -99,7 +99,7 @@ describe("a hovered subject's outline", () => {
     await act(async () => root.unmount());
   });
 
-  it('goes back to the row the mouse is still over when a pen leaves another', async () => {
+  it('ends only the outline of the pointer that leaves', async () => {
     const { host, root, sent } = await open(true);
     const row = (label: string) =>
       [...host.querySelectorAll('.bp-item')].find((b) => b.textContent === label);
@@ -112,11 +112,16 @@ describe("a hovered subject's outline", () => {
     await pointer('pointerout', 'ball', 0, 'mouse');
     await pointer('pointerover', 'ball', 1, 'mouse');
     await pointer('pointerover', 'box', 2, 'pen');
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 8, viewer });
+    const pen = lastOutline(sent);
+    expect(pen).toEqual({ kind: 'outline', subject: 8, viewer: expect.stringMatching(/:2$/) });
     await pointer('pointerout', 'box', 2, 'pen');
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 7, viewer });
+    expect(lastOutline(sent)).toEqual({ ...pen, subject: null });
     await pointer('pointerout', 'ball', 1, 'mouse');
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
+    expect(lastOutline(sent)).toEqual({
+      kind: 'outline',
+      subject: null,
+      viewer: expect.stringMatching(/:1$/),
+    });
     await act(async () => root.unmount());
   });
 
@@ -186,12 +191,12 @@ it('disarms picking when the floating panel collapses and returns keyboard focus
   const collapse = host.querySelector<HTMLButtonElement>('button[title="collapse"]');
   await act(async () => pick?.click());
   const viewer = expect.any(String);
-  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true, seq: 1, viewer });
+  expect(sent.at(-1)).toMatchObject({ kind: 'arm', on: true, seq: 1, viewer });
   await act(async () => {
     collapse?.focus();
     collapse?.click();
   });
-  expect(sent).toContainEqual({ kind: 'arm', on: false, viewer: expect.any(String) });
+  expect(lastArm(sent)).toMatchObject({ kind: 'arm', on: false, viewer: expect.any(String) });
   const pill = host.querySelector<HTMLButtonElement>('button[title="open"]');
   expect(document.activeElement).toBe(pill);
   await act(async () => pill?.click());
@@ -249,17 +254,17 @@ it('still disarms on collapse after a late report that an earlier pick was cance
   for (let i = 0; i < 3; i++) await press('pick a subject on the page');
   const arms = sent.filter((c) => c.kind === 'arm');
   const viewer = arms[0]?.viewer as string;
-  expect(arms).toEqual([
+  expect(arms).toMatchObject([
     { kind: 'arm', on: true, seq: 1, viewer },
     { kind: 'arm', on: false },
-    { kind: 'arm', on: true, seq: 2, viewer },
+    { kind: 'arm', on: true, seq: 3, viewer },
   ]);
   await act(async () => {
     emit({ kind: 'arming', on: true, seq: 1, viewer });
     emit({ kind: 'arming', on: false, seq: 1, viewer });
   });
   await press('collapse');
-  expect(lastArm(sent)).toEqual({ kind: 'arm', on: false, viewer });
+  expect(lastArm(sent)).toMatchObject({ kind: 'arm', on: false, viewer });
   await act(async () => root.unmount());
 });
 
@@ -288,7 +293,7 @@ describe('a pick the page has not answered yet', () => {
     const { root, sent, viewer, press, shows, hear } = await armed();
     expect(shows()).toBe('true');
     await press();
-    expect(sent.at(-1)).toEqual({ kind: 'arm', on: false });
+    expect(sent.at(-1)).toMatchObject({ kind: 'arm', on: false });
     expect(shows()).toBe('false');
     await hear({ kind: 'arming', on: false });
     await hear({ kind: 'arming', on: true, seq: 1, viewer });
@@ -306,7 +311,7 @@ describe('a pick the page has not answered yet', () => {
     expect(shows()).toBe('true');
     await hear({ kind: 'arming', on: true, seq: 1, viewer });
     await act(async () => root.unmount());
-    expect(lastArm(sent)).toEqual({ kind: 'arm', on: false, viewer });
+    expect(lastArm(sent)).toMatchObject({ kind: 'arm', on: false, viewer });
   });
 
   it('gives way to the page’s word once the connection is renewed', async () => {
@@ -320,11 +325,11 @@ describe('a pick the page has not answered yet', () => {
     expect(shows()).toBe('true');
     const collapse = host.querySelector<HTMLButtonElement>('button[title="collapse"]');
     await act(async () => collapse?.click());
-    expect(lastArm(sent)).toEqual({ kind: 'arm', on: false, viewer });
+    expect(lastArm(sent)).toMatchObject({ kind: 'arm', on: false, viewer });
     // Nor did that one.
     sent.length = 0;
     await hear({ kind: 'renewed' }, { kind: 'arming', on: true, seq: 1, viewer });
-    expect(sent).toEqual([{ kind: 'arm', on: false, viewer }]);
+    expect(sent).toMatchObject([{ kind: 'arm', on: false, viewer }]);
     await act(async () => root.unmount());
   });
 
@@ -344,10 +349,10 @@ it('disarms picking when a docked panel turns into the closed pill', async () =>
   const { host, root, source, sent } = await open(true, false);
   const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
   await act(async () => pick?.click());
-  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true, seq: 1, viewer: expect.any(String) });
+  expect(sent.at(-1)).toMatchObject({ kind: 'arm', on: true, seq: 1, viewer: expect.any(String) });
   await act(async () => root.render(createElement(Panel, { source, docked: false })));
   expect(host.querySelector('.bp-pill')).not.toBeNull();
-  expect(sent).toContainEqual({ kind: 'arm', on: false, viewer: expect.any(String) });
+  expect(lastArm(sent)).toMatchObject({ kind: 'arm', on: false, viewer: expect.any(String) });
   await act(async () => root.unmount());
 });
 
@@ -374,11 +379,16 @@ it('tells a screen reader what is picked, and whether picking and circles are on
 });
 
 /** A panel on a connection of its own. */
-async function connected(a: ReturnType<typeof agent>) {
+async function connected(
+  a: ReturnType<typeof agent>,
+  route: (from: 'page' | 'panel', deliver: () => void) => void = (_, deliver) => deliver(),
+) {
   const ends = [new Set<(t: string) => void>(), new Set<(t: string) => void>()] as const;
   const end = (own: 0 | 1): Wire => ({
     send: (text) => {
-      for (const fn of [...ends[own === 0 ? 1 : 0]]) fn(text);
+      route(own === 0 ? 'page' : 'panel', () => {
+        for (const fn of [...ends[own === 0 ? 1 : 0]]) fn(text);
+      });
     },
     listen: (fn) => {
       ends[own].add(fn);
@@ -457,4 +467,209 @@ it('leaves the outline another panel shows as the panel hovered before it closes
     a.dispose();
     m.close();
   }
+});
+
+it('keeps the newest hover across panels when a different pointer leaves', async () => {
+  const name = 'panel-outline-viewers';
+  const m = mix<unknown, { x: number }>(kit({ x: sum() }), { name });
+  const subjects = [{ name: 'left' }, { name: 'right' }];
+  m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }), subjects });
+  m.sync(0);
+  const a = agent({
+    outline: (s) => new DOMRect(s === subjects[0] ? 10 : 20, 0, 5, 5),
+  });
+  const left = () =>
+    document.querySelector<HTMLElement>('[data-blits-panel="outline"]')?.style.left;
+  const first = await connected(a);
+  const second = await connected(a);
+  const pointer = (panel: typeof first, label: string, pointerId: number, kind = 'pointerover') =>
+    act(async () => {
+      [...panel.host.querySelectorAll('.bp-item')]
+        .find((b) => b.textContent === label)
+        ?.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerId }));
+    });
+  try {
+    await pointer(first, 'left', 1);
+    await pointer(first, 'right', 2);
+    await pointer(second, 'right', 1);
+    await pointer(first, 'right', 2, 'pointerout');
+    expect(left()).toBe('20px');
+    await second.close();
+    expect(left()).toBe('10px');
+    await first.close();
+    expect(left()).toBeUndefined();
+  } finally {
+    a.dispose();
+    m.close();
+  }
+});
+
+it('moves a stationary pointer outline to a replacement source with the same row', async () => {
+  const { host, root, sent } = await open(true);
+  const row = host.querySelector('.bp-item');
+  const fresh: Command[] = [];
+  const replacement: Source = {
+    subscribe(fn) {
+      fn({ kind: 'subjects', subjects: [{ id: 7, label: 'ball' }] });
+      return () => {};
+    },
+    send(c) {
+      fresh.push(c);
+    },
+  };
+  try {
+    await act(async () => root.render(createElement(Panel, { docked: true, source: replacement })));
+    expect(host.querySelector('.bp-item')).toBe(row);
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
+    expect(lastOutline(fresh)).toEqual({ kind: 'outline', subject: 7, viewer });
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('keeps teardown ownership while a pick cancel is unanswered', async () => {
+  const { host, root, sent, emit } = await open(true);
+  const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
+  await act(async () => pick?.click());
+  const arm = lastArm(sent);
+  await act(async () =>
+    emit({ kind: 'arming', on: true, seq: arm?.seq, viewer: arm?.viewer } as Event),
+  );
+  await act(async () => pick?.click());
+  await act(async () => root.unmount());
+  expect(lastArm(sent)).toMatchObject({ kind: 'arm', on: false, viewer: arm?.viewer });
+});
+
+it('keeps another panel’s unanswered pick when a viewer leaves', async () => {
+  const { host, root, source, emit } = await open(true);
+  const second = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => second.render(createElement(Panel, { source, docked: true })));
+  await act(async () =>
+    emit({
+      kind: 'mixes',
+      mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+    }),
+  );
+  const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
+  await act(async () => pick?.click());
+  await act(async () => second.unmount());
+  expect(pick?.getAttribute('aria-pressed')).toBe('true');
+  await act(async () => root.unmount());
+});
+
+it('keeps a cancel pending when another viewer’s arm arrives', async () => {
+  const { host, root, sent, emit } = await open(true);
+  const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
+  await act(async () => pick?.click());
+  const arm = lastArm(sent);
+  await act(async () =>
+    emit({ kind: 'arming', on: true, seq: arm?.seq, viewer: arm?.viewer } as Event),
+  );
+  await act(async () => pick?.click());
+  await act(async () => emit({ kind: 'arming', on: true, seq: 1, viewer: 'other' }));
+  expect(pick?.getAttribute('aria-pressed')).toBe('false');
+  await act(async () => root.unmount());
+});
+
+it('keeps the latest arm owned after a legacy agent answers three toggles', async () => {
+  const { host, root, sent, emit } = await open(true);
+  const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
+  for (let i = 0; i < 3; i++) await act(async () => pick?.click());
+  const viewer = lastArm(sent)?.viewer;
+  for (const on of [true, false, true]) await act(async () => emit({ kind: 'arming', on }));
+  await act(async () => root.unmount());
+  expect(lastArm(sent)).toMatchObject({ kind: 'arm', on: false, viewer });
+});
+
+it('toggles circles back off before the first reply', async () => {
+  const { host, root, sent, emit } = await open(true);
+  await act(async () =>
+    emit({
+      kind: 'voices',
+      voices: [
+        { id: 1, name: 'ring', track: null, weight: 1, state: 'live', bounded: true, tags: [] },
+      ],
+    }),
+  );
+  const circles = host.querySelector<HTMLButtonElement>(
+    'button[title="draw each bounded voice’s circle on the page"], button[title^="draw each bounded"]',
+  );
+  for (let i = 0; i < 2; i++) await act(async () => circles?.click());
+  expect(sent.filter((c) => c.kind === 'circles').map((c) => c.on)).toEqual([true, false]);
+  await act(async () => root.unmount());
+});
+
+it('waits for its own cancel reply across two delayed connections', async () => {
+  const m = mix(kit({ x: sum() }), { name: 'delayed pick' });
+  const page = agent();
+  const replies: (() => void)[] = [];
+  let delayed = false;
+  const first = await connected(page, (from, deliver) => {
+    if (delayed && from === 'page') replies.push(deliver);
+    else deliver();
+  });
+  const second = await connected(page);
+  const pick = first.host.querySelector('button[title="pick a subject on the page"]');
+  try {
+    await first.pick();
+    delayed = true;
+    await act(async () =>
+      second.source.send({ kind: 'arm', on: true, viewer: 'another viewer', seq: 1 }),
+    );
+    await first.pick();
+    expect(pick?.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => replies.shift()?.());
+    expect(pick?.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => {
+      for (const reply of replies.splice(0)) reply();
+    });
+    expect(pick?.getAttribute('aria-pressed')).toBe('false');
+  } finally {
+    await first.close();
+    await second.close();
+    page.dispose();
+    m.close();
+  }
+});
+
+it('takes back its arm on unmount after the wire drops its cancel', async () => {
+  const m = mix(kit({ x: sum() }), { name: 'delayed pick' });
+  const page = agent();
+  let drop = false;
+  const panel = await connected(page, (from, deliver) => {
+    if (drop && from === 'panel') drop = false;
+    else deliver();
+  });
+  let armed = false;
+  const off = page.subscribe((event) => {
+    if (event.kind === 'arming') armed = event.on;
+  });
+  try {
+    await panel.pick();
+    drop = true;
+    await panel.pick();
+    expect(armed).toBe(true);
+    await panel.close();
+    expect(armed).toBe(false);
+  } finally {
+    off();
+    page.dispose();
+    m.close();
+  }
+});
+
+it('stops sending teardown offs once the page confirms a lost arm never took', async () => {
+  const { host, root, sent, emit } = await open(false);
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('button[title^="pick a subject"]')?.click(),
+  );
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="collapse"]')?.click());
+  const off = lastArm(sent);
+  expect(off).toMatchObject({ on: false, viewer });
+  expect(off?.request).toBeDefined();
+  if (off?.request === undefined) throw new Error('missing teardown request');
+  const answer = off.request;
+  await act(async () => emit({ kind: 'arming', on: false, answer }));
+  await act(async () => root.unmount());
+  expect(lastArm(sent)).toBe(off);
 });

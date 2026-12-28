@@ -1,5 +1,7 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../../src/engine/fold/channels.js';
+import { mean } from '../../../../src/engine/fold/mean.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { mixHex } from '../../../../src/values/color/color.js';
 import { keys } from '../../../../src/values/motion/patch.js';
@@ -226,4 +228,30 @@ describe('pull reading a list that grows', () => {
       m.pull([undefined, undefined], { gain });
       expect([...gain]).toEqual([0.5, 0.5]);
     });
+});
+
+it('pulls declared array mean widths for written and unwritten subjects after seeking', () => {
+  type P = { pair?: [number, number]; single?: [number] };
+  const pair = { width: 2 as const, lerp: (a: NonNullable<P['pair']>) => a };
+  const single = { width: 1 as const, lerp: (a: NonNullable<P['single']>) => a };
+  const m = mix<number, P>(kit<P>({ pair: mean(pair), single: mean(single) }), {
+    lanes: false,
+    history: { ms: 1000, tape },
+  });
+  m.sync(0);
+  m.cue({
+    subjects: [0],
+    patch: keys<number, P>(100, [{ at: 0, delta: { pair: [2, 3], single: [4] } }]),
+  });
+  m.sync(16);
+  const out = { pair: new Float64Array(4), single: new Float64Array(2) };
+  const pull = () => {
+    m.pull([0, 1], out);
+    expect([...out.pair]).toEqual([2, 3, NaN, NaN]);
+    expect([...out.single]).toEqual([4, NaN]);
+  };
+  pull();
+  m.sync(32);
+  m.seek(16);
+  pull();
 });

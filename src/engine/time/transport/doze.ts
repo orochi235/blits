@@ -1,3 +1,4 @@
+import { childTimeFor } from '../../../values/motion/easing/remap.js';
 import type { Change } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { release } from '../../marks/arcs.js';
@@ -7,10 +8,11 @@ import { schedule } from '../../voice/due.js';
 import { reorigin } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
-import { localAt } from '../origin.js';
+import { elapsedWith } from '../clock.js';
+import { clockAt, heldAt, localAt, ownerReadingAt } from '../origin.js';
 import { descendants } from '../owner.js';
 import { forgetStart } from '../started.js';
-import { restate, wokeStints } from '../stints.js';
+import { type Before, orderOf, restate, wokeStints } from '../stints.js';
 
 /** When the sync that ended a sleep read, for the calls the tape kept during it. */
 export interface Woke {
@@ -61,6 +63,14 @@ export interface Dozed<I> {
   change: Change;
   /** The voice's elapsed when it was made. */
   elapsed: number;
+}
+
+/** Read the waking time on the owner's clocks in effect when the sleeping write was made. */
+function ownerOnWake<I, O>(owner: Voice<I, O>, wrote: number, before: Before, now: number): number {
+  const above = owner.owner;
+  const then = above === null ? wrote : ownerReadingAt(above, wrote, before);
+  const at = above === null ? now : ownerOnWake(above, wrote, before, now);
+  return childTimeFor(owner, elapsedWith(clockAt(owner, then, wrote, before), at));
 }
 
 /** Whether a change made now counts from the next sync: a host's, with the mix read as inert. */
@@ -166,7 +176,23 @@ export function wakeVoice<I, O>(
   const was = voice.dozedAt;
   if (!Number.isNaN(was)) {
     voice.dozedAt = Number.NaN;
-    if (voice.anchorNow === was) {
+    const anchored = voice.anchorNow === was;
+    const lastStint = voice.stints?.at(-1);
+    if (
+      !anchored &&
+      voice.owner !== null &&
+      lastStint !== undefined &&
+      lastStint.n >= voice.dozedStints
+    ) {
+      // A seek can restore an older clock while the sleep's write is still waiting to be dated.
+      const at = heldAt(voice, ownerOnWake(voice.owner, lastStint.since, orderOf(lastStint), now));
+      const asleep = wokeStints(voice, was, at, now);
+      redated(voice, asleep, now);
+      if (voice.log !== null && !mix.projecting) voice.note(now, mix.transport.seq, true);
+      reorigin(mix, voice, mix.sampled);
+      mix.markIx.clockMoved(mix, voice);
+    }
+    if (anchored) {
       const at = localAt(voice, now);
       voice.anchorNow = at;
       if (voice.clockSince === was) voice.clockSince = at;

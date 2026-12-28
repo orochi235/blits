@@ -176,7 +176,7 @@ describe('timingOf', () => {
       ['voice:flash', 'voice:tint', 'then · may spill'],
     ]);
     const span = spanFit.groups?.[0];
-    if (!span) throw new Error('no span');
+    if (span?.kind !== 'span') throw new Error('no span');
     const together = {
       ...spanFit,
       groups: [{ ...span, span: { ...span.span, order: 'together' as const } }],

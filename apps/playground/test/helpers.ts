@@ -20,10 +20,10 @@ export const voice = (v: Partial<Voice> & Pick<Voice, 'id' | 'patch'>): Voice =>
   ...v,
 });
 
-export const group = (g: Partial<Group> & Pick<Group, 'id'>): Group => ({
+export const group = ({ kind, span, ...g }: Partial<Group> & Pick<Group, 'id'>): Group => ({
   name: g.id,
   hue: 0,
-  kind: 'owner',
+  ...(kind === 'span' ? { kind, span } : { kind: 'owner' }),
   start: 0,
   rate: 1,
   weight: 1,

@@ -7,14 +7,18 @@
 .live {
   position: relative;
   margin: 1.5rem 0;
+  background: var(--panel);
+  border-radius: 6px;
 }
 
 .live-stage {
-  min-height: 8rem;
-  padding-top: var(--stage-control-room);
-  background: var(--panel);
-  border-radius: 6px;
+  min-height: calc(8rem - var(--stage-control-room));
+  border-radius: 0 0 6px 6px;
   overflow: hidden;
+}
+
+.live-output {
+  position: relative;
 }
 
 .live-stage canvas {
@@ -51,27 +55,23 @@
   color: var(--voice-1);
 }
 
-/* Pause and Run again side by side, where a lone stage control sits. */
+/* Reserve space for the controls before the artwork, including wrapped rows. */
 .stage-controls {
-  position: absolute;
-  top: 0.45rem;
-  left: 0.6rem;
-  right: 0.6rem;
-  z-index: 1;
+  min-height: var(--stage-control-room);
+  padding: 0.45rem 0.6rem 0.25rem;
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  pointer-events: none;
 }
 
 .stage-controls .stage-control {
-  pointer-events: auto;
   position: static;
   flex-shrink: 0;
   min-width: min(5.5rem, 34%);
   padding-inline: clamp(0.35rem, 4vw, 0.9rem);
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .live .live-stage button:disabled,
@@ -81,10 +81,23 @@
 }
 
 .stage-hint {
+  display: grid;
+  flex: 1 1 max-content;
   color: var(--ink-soft);
   font: 500 0.75rem var(--label);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Keep the live region in place while updating its text for assistive technology. */
+.stage-hint::before,
+.stage-hint > span {
+  grid-area: 1 / 1;
+}
+
+.stage-hint::before {
+  content: attr(data-hint);
+  visibility: hidden;
 }
 
 @media (forced-colors: active) {

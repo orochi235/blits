@@ -3,9 +3,10 @@ import { courseOf, readStage } from '../marks/course.js';
 import type { Voice } from '../voice/voice.js';
 import { elapsedWith } from './clock.js';
 
-/** The least a voice's clock read over a window that ends at `to`, and the frame it was worked out in. */
+/** The least a voice's clock read over a window from `from` to `to`, and the frame it was worked out in. */
 interface Least {
   frame: number;
+  from: number;
   to: number;
   low: number;
 }
@@ -28,11 +29,12 @@ export function leastRead<I, O>(
   if (straight(voice)) return Math.min(readOn(voice, from), readOn(voice, to));
   let least = kept.get(voice);
   if (least === undefined) {
-    least = { frame: Number.NaN, to, low: 0 };
+    least = { frame: Number.NaN, from, to, low: 0 };
     kept.set(voice, least);
   }
-  if (least.frame !== frame || least.to !== to) {
+  if (least.frame !== frame || least.from !== from || least.to !== to) {
     least.frame = frame;
+    least.from = from;
     least.to = to;
     least.low = lowOf(voice, from, to);
   }

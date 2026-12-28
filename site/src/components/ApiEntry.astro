@@ -18,7 +18,7 @@ const { entry: e, here } = Astro.props;
   </h3>
   {e.overloads ? e.overloads.map((overload, i) => (
     <div class="api-overload">
-      <pre class="api-sig"><code><Sig toks={overload.signature} here={here} /></code></pre>
+      <pre class="api-sig" tabindex="0"><code><Sig toks={overload.signature} here={here} /></code></pre>
       {overload.deprecated && <span class="api-flag">deprecated</span>}
       <Doc doc={overload.doc} here={here} self={`api-${e.name}`} />
       {overload.deprecation.length > 0 && (
@@ -28,7 +28,7 @@ const { entry: e, here } = Astro.props;
         <Rows rows={overload.params} here={here} label={`${e.name} overload ${i + 1} parameters`} owner={e.name} anchors={false} />}
     </div>
   )) : (
-    <pre class="api-sig"><code><Sig toks={e.signature} here={here} /></code></pre>
+    <pre class="api-sig" tabindex="0"><code><Sig toks={e.signature} here={here} /></code></pre>
   )}
   <Doc doc={e.doc} here={here} self={`api-${e.name}`} />
   {e.deprecation.length > 0 && <div class="api-deprecation"><Doc doc={e.deprecation} here={here} self={`api-${e.name}`} /></div>}

@@ -5,6 +5,7 @@ export interface Toggleable {
 }
 
 const demos = new Set<Toggleable>();
+let ownsPress = false;
 
 /** Space types, presses or moves these, so a demo never takes it from them. */
 const OWNS_SPACE =
@@ -13,17 +14,35 @@ const OWNS_SPACE =
 /** How much of `el` shows in the viewport, in square px. */
 function shown(el: Element): number {
   const r = el.getBoundingClientRect();
-  const w = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
-  const h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+  const viewport = window.visualViewport;
+  const left = viewport?.offsetLeft ?? 0;
+  const top = viewport?.offsetTop ?? 0;
+  const right = left + (viewport?.width ?? window.innerWidth);
+  const bottom = top + (viewport?.height ?? window.innerHeight);
+  const w = Math.min(r.right, right) - Math.max(r.left, left);
+  const h = Math.min(r.bottom, bottom) - Math.max(r.top, top);
   return w > 0 && h > 0 ? w * h : 0;
 }
 
+function ownsSpace(at: EventTarget): boolean {
+  if (!(at instanceof Element)) return false;
+  if (at.matches(OWNS_SPACE) || (at instanceof HTMLElement && at.isContentEditable)) return true;
+  if (at === document.body || at === document.scrollingElement) return false;
+  if (at.scrollHeight <= at.clientHeight) return false;
+  const { overflowY } = getComputedStyle(at);
+  return overflowY === 'auto' || overflowY === 'scroll';
+}
+
 function onKey(event: KeyboardEvent): void {
-  if (event.key !== ' ' || event.defaultPrevented) return;
+  if (event.key !== ' ') return;
+  if (!event.repeat) ownsPress = false;
+  if (event.defaultPrevented) return;
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  const at = event.target;
-  if (at instanceof Element && at.closest(OWNS_SPACE)) return;
-  if (at instanceof HTMLElement && at.isContentEditable) return;
+  if (event.repeat) {
+    if (ownsPress) event.preventDefault();
+    return;
+  }
+  if (event.composedPath().some(ownsSpace)) return;
   let best: Toggleable | null = null;
   let most = 0;
   for (const d of demos) {
@@ -35,8 +54,8 @@ function onKey(event: KeyboardEvent): void {
   }
   if (best === null) return;
   event.preventDefault();
-  // Held down, the key repeats: the page must not scroll, and the demo toggles only once.
-  if (!event.repeat) best.toggle();
+  ownsPress = true;
+  best.toggle();
 }
 
 /**
@@ -45,9 +64,13 @@ function onKey(event: KeyboardEvent): void {
  */
 export function onSpace(demo: Toggleable): () => void {
   if (demos.size === 0) window.addEventListener('keydown', onKey);
-  demos.add(demo);
+  const registration = { el: demo.el, toggle: () => demo.toggle() };
+  demos.add(registration);
   return () => {
-    demos.delete(demo);
-    if (demos.size === 0) window.removeEventListener('keydown', onKey);
+    demos.delete(registration);
+    if (demos.size === 0) {
+      ownsPress = false;
+      window.removeEventListener('keydown', onKey);
+    }
   };
 }

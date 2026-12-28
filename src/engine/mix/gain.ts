@@ -1,3 +1,4 @@
+import { isMean } from '../fold/mean.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
@@ -27,7 +28,10 @@ export function setGain<I, O>(mix: Mixer<I, O>, g: number): void {
       mix.cued.some(
         (voice) =>
           voice.state !== 'done' &&
-          voice.slots.some((slot) => mix.channels[slot]?.rest === undefined && !mix.means[slot]),
+          voice.slots.some((slot) => {
+            const channel = mix.channels[slot];
+            return channel !== undefined && channel.rest === undefined && !isMean(channel);
+          }),
       ),
   );
 }

@@ -71,7 +71,7 @@ In depth: [Blending](../blending/#blend-between-alternatives), [Role](../role/#b
 
 ## channel
 
-A channel is one field of a [pose](#pose), together with its arithmetic: how two voices writing it [`merge`](#merge), and its [rest](#rest), the value that changes nothing. Because the channel owns the arithmetic, two voices can write the same field without knowing about each other. blits ships `sum`, `mul` (multiply), `max`, `min`, `norm`, `last` (the later value wins), `vec` for a list of numbers, `angle`, `quat` and `affine` for rotations and transforms, and `color` and `ink` for colors. A channel of your own needs `merge` and `lerp`, and `scale` too when it has a `rest`.
+A channel is one field of a [pose](#pose), together with its arithmetic: how two voices writing it [`merge`](#merge), and its [rest](#rest), the value that changes nothing. Because the channel owns the arithmetic, two voices can write the same field without knowing about each other. blits ships `sum`, `mul` (multiply), `max`, `min`, `norm`, `last` (the later value wins), `vec` for a list of numbers, `angle`, `quat` and `affine` for rotations and transforms, and `color` and `ink` for colors. A channel of your own needs `merge` and `lerp`, and [`scale`](Channel.scale) too when it has a `rest`.
 
 ```ts
 import type { Channel } from '@msb235/blits';
@@ -253,7 +253,7 @@ In depth: [Voice](../voice/#fades), [Blending](../blending/#fade-in-and-out). Re
 
 ## `fold`
 
-To fold is to combine every [contribution](#contribution) on one [subject](#subject) into its [pose](#pose), channel by channel, starting from each channel's [rest](#rest) and applying its [`merge`](#merge) one contribution at a time. A [channel](#channel) may also supply its own `fold` function, which does the same job by writing into an existing value instead of making a new one.
+To fold is to combine every [contribution](#contribution) on one [subject](#subject) into its [pose](#pose), channel by channel, starting from each channel's [rest](#rest) and applying its [`merge`](#merge) one contribution at a time. A [channel](#channel) may also supply its own [`fold`](Channel.fold) function, which does the same job by writing into an existing value instead of making a new one.
 
 Two voices write `glow`, one 0.5 and the other 0.8. `glow` multiplies, so starting from its rest of 1 the dot's glow folds to 0.4.
 
@@ -552,7 +552,7 @@ In depth: [Role](../role/). Reference: [`VoiceSpec`](../voice/#api-VoiceSpec).
 
 ## `scale`
 
-A [channel](#channel)'s `scale(v, w)` pulls a value toward [rest](#rest) by a [weight](#weight) from 0 to 1: at 1 the value is untouched, and at 0 it is rest. It is how a weight or a [`fade`](#fade) acts on a channel. Only a channel with a rest has one.
+A [channel](#channel)'s [`scale(v, w)`](Channel.scale) pulls a value toward [rest](#rest) by a [weight](#weight) from 0 to 1: at 1 the value is untouched, and at 0 it is rest. It is how a weight or a [`fade`](#fade) acts on a channel. Only a channel with a rest has one.
 
 ```ts
 mul().scale?.(0.5, 0.5); // 0.75, halfway from 0.5 back to 1

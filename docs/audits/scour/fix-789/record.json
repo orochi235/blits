@@ -1,0 +1,334 @@
+{
+ "run": 789,
+ "areas": [
+  {
+   "area": "core.fold.roles",
+   "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/role.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/role.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/roles/rolefold.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/roles/rolefold.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/roles/first.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/layerfold.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/fold/fold.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Nested probes relink the role walk (scour) | fixed 09b1e6ea4",
+       "sha": "09b1e6ea4"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Silent role frames persist band resets (scour) | fixed f0f2c06d9",
+       "sha": "f0f2c06d9"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Channel errors preserve role band history (scour) | fixed f0f2c06d9",
+       "sha": "f0f2c06d9"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Short scalar vectors fill from rest (scour) | fixed 2a2bd1ba0",
+       "sha": "2a2bd1ba0"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Role fields own their interpolation results (scour) | fixed 50b440ac1",
+       "sha": "50b440ac1"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Nested angles use circular means (scour) | fixed 4583c44fb",
+       "sha": "4583c44fb"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Flat roles handle overlapping buffers (scour) | fixed 4583c44fb",
+       "sha": "4583c44fb"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Wide sibling interpolation keeps its receiver (scour) | fixed 81356d6e1",
+       "sha": "81356d6e1"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Layered angles preserve cancellation over rotated layers (scour) | fixed c23a72f50",
+       "sha": "c23a72f50"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Vector `last` members pick the heaviest writer (scour) | fixed f68f8b066",
+       "sha": "f68f8b066"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Dry reads at zero reset replacement bands (scour) | fixed 8504b94fc",
+       "sha": "8504b94fc"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour789-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.231252935,
+     "minutes": 10.546827500000001
+    }
+   ]
+  },
+  {
+   "area": "core.fold.channels",
+   "ledgerCommit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/types/channel.ts",
+        "src/engine/fold/vec/vec.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts",
+        "src/engine/lanes/pull/layout.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts",
+        "src/engine/fold/fold.ts",
+        "src/engine/fold/roles/roles.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Nonnumeric means require interpolation (scour) | fixed 498ad2f8a",
+       "sha": "498ad2f8a"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Mean poses own reusable interpolation results (scour) | fixed 601f99703",
+       "sha": "601f99703"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Cue checks current stock arithmetic (scour) | fixed e931972c1",
+       "sha": "e931972c1"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Omissible channels require optional pose fields (scour) | fixed 498ad2f8a",
+       "sha": "498ad2f8a"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Pull supports declared array mean widths (scour) | fixed 75faae9bf",
+       "sha": "75faae9bf"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Means follow the current merge and interpolation (scour) | fixed f9e383409. Is a merge-rule lookup per rest-less contribution, plus a member walk for vector means, acceptable to support callback replacement after mix construction?",
+       "sha": "f9e383409"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Sample retries retain the original step gap (scour) | fixed b793f63fd",
+       "sha": "b793f63fd"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Early reads hold fade-in at the subject fade’s start (scour) | fixed eb04c1a12",
+       "sha": "eb04c1a12"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Early child reads refresh changed owner inputs (scour) | fixed b777c599a",
+       "sha": "b777c599a"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour789-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.007388765,
+     "minutes": 8.6292225
+    }
+   ]
+  }
+ ],
+ "commit": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T08:47:04.570Z"
+}

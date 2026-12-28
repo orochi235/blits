@@ -1,11 +1,24 @@
-import { nextReach } from '../time/map.js';
+import { firstLegReach } from '../time/map.js';
 import { heading } from '../time/owner.js';
 import type { Voice } from '../voice/voice.js';
 
-/**
- * The natural exit a reversing voice reaches before its clock turns. `timing` asks it of passes lasting
- * another `span`, with its clock reading `by` further on than it does.
- */
+/** Where the opening leg of a reversing ramp reaches its completion edge, if it can. */
+export function turnExitAt<I, O>(
+  voice: Voice<I, O>,
+  now: number,
+  span = voice.span,
+  beginless = voice.beginless,
+  by = 0,
+): number {
+  const r = voice.ramp;
+  if (r === null || r.from * r.to >= 0 || voice.holding !== null) return Infinity;
+  if (voice.owner !== null && heading(voice.owner, now, true) <= 0) return Infinity;
+  const back = r.from < 0;
+  if (back ? beginless : !Number.isFinite(span)) return Infinity;
+  return firstLegReach(voice, (back ? voice.soonest : span + voice.latest) - by, back);
+}
+
+/** The natural fade reached before a ramp turned, where this sample has already reached it. */
 export function exitBeforeTurn<I, O>(
   voice: Voice<I, O>,
   now: number,
@@ -13,13 +26,8 @@ export function exitBeforeTurn<I, O>(
   beginless = voice.beginless,
   by = 0,
 ): { at: number; back: boolean } | undefined {
-  const r = voice.ramp;
-  if (r === null || r.from * r.to >= 0 || voice.holding !== null) return undefined;
-  const owner = voice.owner;
-  if (owner !== null && heading(owner, now, true) <= 0) return undefined;
-  const back = r.from < 0;
-  if (back ? beginless || voice.freezesBefore : !Number.isFinite(span) || voice.freezesAfter)
-    return undefined;
-  const at = nextReach(voice, (back ? voice.soonest : span + voice.latest) - by, back);
+  const back = (voice.ramp?.from ?? voice.rate) < 0;
+  if (back ? voice.freezesBefore : voice.freezesAfter) return undefined;
+  const at = turnExitAt(voice, now, span, beginless, by);
   return Number.isFinite(at) && at <= now ? { at, back } : undefined;
 }
