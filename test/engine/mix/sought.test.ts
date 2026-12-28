@@ -330,3 +330,35 @@ describe('a mix sought back and to where it was, every frame', () => {
     }
   });
 });
+
+it.each([false, true])(
+  'restores capped reads on both sides of a rebuild (store=%s)',
+  async (paged) => {
+    const { p } = drift();
+    const store = paged ? memoryStore() : undefined;
+    const m = mix<string, Pose>(K, {
+      lanes: false,
+      stepMs: 10,
+      maxDt: 20,
+      history: { ms: paged ? 250 : 1000, every: 200, tape, store },
+    });
+    const h = m.cue({ patch: p });
+    const pose = () => m.probe('a').x;
+    let before = 0;
+    let after = 0;
+    for (let t = 0; t <= 500; t += 10) {
+      m.sync(t);
+      if (t === 120) h.seek(0);
+      if (t === 0 || t % 50 === 0) {
+        const value = pose();
+        if (t === 100) before = value;
+        if (t === 150) after = value;
+      }
+    }
+    if (paged) await m.prepare(100);
+    m.seek(150);
+    expect(pose()).toBe(after);
+    m.seek(100);
+    expect(pose()).toBe(before);
+  },
+);
