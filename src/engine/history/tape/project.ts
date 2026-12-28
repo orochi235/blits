@@ -137,7 +137,7 @@ export function projectAll(
     if (frame.at === t) u = frame.u;
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);
-  copyWakeClock(transport, c);
+  if (transport.tape !== undefined) copyWakeClock(transport, c);
   c.offset = transport.offset;
   // A dropped mix's stopped clock hears the mixes that were on with it, which are not copied.
   c.heard = transport.heard;

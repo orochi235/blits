@@ -13,7 +13,8 @@ interface Wake<T> {
 const clocks = new WeakMap<Transport, Transport>();
 
 export function copyWakeClock(from: Transport, to: Transport): void {
-  clocks.set(to, clocks.get(from) ?? from);
+  const source = from.tape === undefined ? clocks.get(from) : from;
+  if (source !== undefined) clocks.set(to, source);
 }
 
 /** Wakes of one sleep. Each belongs to the stretch between two calls that contained it. */

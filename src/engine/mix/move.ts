@@ -55,6 +55,11 @@ export function nextFrame(): number {
   return ++frames;
 }
 
+/** The highest frame number already assigned to a mix. */
+export function latestFrame(): number {
+  return frames;
+}
+
 /** Whether a sync that leaves the mix clock where it was still has something to land. */
 export function waits<I, O>(mix: Mixer<I, O>): boolean {
   return mix.stirred || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);

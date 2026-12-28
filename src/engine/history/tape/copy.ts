@@ -68,10 +68,11 @@ export function copyAhead<I, O>(
   pins = true,
   current = false,
 ): void {
+  const cued = mix.cued.filter((v) => v.state !== 'done');
   copyVoices(
     mix,
     c,
-    mix.cued.filter((v) => v.state !== 'done'),
+    cued,
     (v) => {
       const link = linkOf(mix, v, c);
       const store = new Along<I, Subject<unknown>>(
@@ -99,17 +100,12 @@ export function copyAhead<I, O>(
   if (mix.projecting) carryProjectedWakes(mix, c);
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
-  takeLeft(mix, c);
+  if (mix.gone.length > 0 || mix.departed.all.size > 0 || cued.length !== mix.cued.length)
+    takeLeft(mix, c);
 }
 
 /** Gives a copy the voices that have left its mix, which an anchor can still name, held by its copies of their owners. */
 function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
-  if (
-    mix.gone.length === 0 &&
-    mix.departed.all.size === 0 &&
-    !mix.cued.some((v) => v.state === 'done')
-  )
-    return;
   const byId = new Map(c.cued.map((v) => [v.id, v]));
   for (const list of [mix.gone, mix.cued])
     for (const v of list) {
@@ -380,7 +376,13 @@ function carry<I, O>(
     }
   }
   if (voice.sharing) h.probed = probed;
-  if (current && probed === live.probed && probed === mix.sampled && live.delta !== null) {
+  if (
+    current &&
+    probed === live.probed &&
+    probed === mix.sampled &&
+    probed === c.sampled &&
+    live.delta !== null
+  ) {
     h.probed = probed;
     // A keys voice's delta holds its scratch, which another subject's read may have written over
     // since: read again then, from the stops.

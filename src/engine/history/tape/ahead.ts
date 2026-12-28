@@ -1,6 +1,7 @@
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { latestFrame } from '../../mix/move.js';
 import { place, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
@@ -43,7 +44,7 @@ export function playAhead(
   repinStarts(c);
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
-  const stood = new Map([...copies.values()].map((mix) => [mix, mix.frame]));
+  let stood = latestFrame();
   try {
     for (;;) {
       const carrying = carries(c);
@@ -51,17 +52,20 @@ export function playAhead(
       // At `t` itself, a frame's read between its calls stops too.
       const to = e < t ? e : t;
       // Where a call there came before its frame's read, `to` was a frame of its mix.
-      const reads: ReplayReads = { frame: new Set(), late: new Map() };
-      const { frame, late } = reads;
+      const reads: ReplayReads | undefined =
+        tape === undefined ? undefined : { frame: new Set(), late: new Map() };
+      const frame = reads?.frame;
       const short = playTo(transport, c, copies, to, true, reads);
       if (to === t && !short) {
         // Read at `t` after calls made there once the frame was read, it is no frame of their mix.
-        for (const [mix, copy] of copies)
-          if (late.get(mix) === t && !frame.has(mix)) copy.stop = true;
+        if (reads !== undefined)
+          for (const [mix, copy] of copies)
+            if (reads.late.get(mix) === t && !reads.frame.has(mix)) copy.stop = true;
         break;
       }
       // A cue that just started can need the stop it was waiting for to take its base.
-      if (!carrying && !carries(c) && !(frame.size > 0 && resting(c))) continue;
+      if (!carrying && !carries(c) && !(frame !== undefined && frame.size > 0 && resting(c)))
+        continue;
       // Placed now, as the next move would place them, while a target that has just left is here.
       for (const m of c.members) if (m.anchored > 0) place(m);
       const next = restage(c);
@@ -69,10 +73,10 @@ export function playAhead(
         // A copy the tape dropped on the way stands where it was dropped; a stage would join it.
         if (copy.dropped) continue;
         const on = copyMix(copy, next);
-        const moved = stood.get(copy) !== copy.frame;
-        const read = moved || frame.has(mix);
+        const recorded = frame?.has(mix) === true;
+        const read = copy.frame > stood || recorded;
         copyAhead(copy, on, true, !read);
-        copy.stop = !frame.has(mix);
+        copy.stop = !recorded;
         let stages = earlier.get(mix);
         if (stages === undefined) {
           stages = { at: [], met: new Store() };
@@ -83,11 +87,10 @@ export function playAhead(
           stages.skipped ??= new WeakSet();
           stages.skipped.add(copy);
         }
-        stood.delete(copy);
-        stood.set(on, on.frame);
         copies.set(mix, on);
       }
       c = next;
+      stood = latestFrame();
     }
   } finally {
     // A call that throws partway has moved the tape already, so this asks the tape, not `playTo`.
