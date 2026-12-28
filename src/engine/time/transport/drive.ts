@@ -35,6 +35,21 @@ export function logRun(drive: Drive): void {
   if (drive.clock.anchorNow < drive.wall) drive.ran.push({ ...drive.clock });
 }
 
+/**
+ * The offset between the host's timestamps and host time `u` as they stood before a drive under way
+ * began, a rebase since counted in, and will again once it ends: its seeks move `offset` off it.
+ */
+export function begunOffset({ drive, last, offset }: Transport): number {
+  return drive === null ? offset : last - drive.wall - drive.u;
+}
+
+/** What `drive` read at `wall`: by the clock it ran on then. */
+export function readDriven({ ran, clock }: Drive, wall: number): number {
+  let c = clock;
+  for (let i = ran.length - 1; i >= 0 && c.anchorNow > wall; i--) c = ran[i] as Clock;
+  return clampTime(elapsedWith(c, wall));
+}
+
 /** The `wall` at which `drive` first read mix time `time` or later; Infinity where it has yet to. */
 export function firstDriven(drive: Drive, time: number): number {
   const { ran, clock, wall } = drive;

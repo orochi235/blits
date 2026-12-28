@@ -1,6 +1,7 @@
 import type { Mixer } from '../mix/mixer.js';
-import { driveFloor, drivenWhen, firstDriven } from '../time/transport/drive.js';
+import { begunOffset, driveFloor, drivenWhen, firstDriven } from '../time/transport/drive.js';
 import type { Pace } from '../time/transport/pace.js';
+import type { Transport } from '../time/transport/transport.js';
 import { hostOf } from './marks.js';
 
 /** What a voice's marks are dated by while a drive runs the mix clock, whose pace alone cannot tell. */
@@ -49,4 +50,13 @@ export function playedStamp<I, O>(mix: Mixer<I, O>, t: number, reach: Reach | nu
   const began = clock.last - drive.wall;
   if (t > reach.turned) return began + firstDriven(drive, t);
   return (reach.pace?.timeOf(t) ?? t) + (began - drive.u);
+}
+
+/**
+ * The host timestamp of a mark announced for host time `at` on `clock`: while a drive has the clock
+ * back from it, the one the host gave, passed or still to come, as the seeks under the drive move
+ * the offset on. One at or behind the clock goes by the moved offset, as a voice's mark does.
+ */
+export function announcedAt(clock: Transport, at: number): number {
+  return at + (clock.drive !== null && at > clock.u ? begunOffset(clock) : clock.offset);
 }

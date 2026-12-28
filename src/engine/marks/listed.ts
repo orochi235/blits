@@ -4,10 +4,11 @@ import { lastIndex } from '../history/sorted.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
+import { begunOffset } from '../time/transport/drive.js';
 import type { Transport } from '../time/transport/transport.js';
 import type { Voice } from '../voice/voice.js';
 import { listedMarkOf, listedVoice, voiceMarks } from './marks.js';
-import { type Reach, reachOf, stampOf } from './stamp.js';
+import { announcedAt, type Reach, reachOf, stampOf } from './stamp.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
@@ -45,16 +46,12 @@ function announcedMarks(
   to: number,
   slot?: number,
 ): { score: string | undefined; slot: number; listed: Listed }[] {
-  const lo = from - transport.offset;
-  const hi = to - transport.offset;
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of announcements(transport, live, lo, hi, slot))
-    if (a.at >= lo && a.at <= hi)
-      out.push({
-        score: a.score,
-        slot: a.slot,
-        listed: listedAnnounced(a, a.at + transport.offset),
-      });
+  for (const a of announcements(transport, live, from, to, slot)) {
+    const timestamp = announcedAt(transport, a.at);
+    if (timestamp >= from && timestamp <= to)
+      out.push({ score: a.score, slot: a.slot, listed: listedAnnounced(a, timestamp) });
+  }
   return out;
 }
 
@@ -76,12 +73,17 @@ export function listedAnnounced(a: Announced, timestamp: number): Listed {
 function announcements(
   transport: Transport,
   live: Transport,
-  lo: number,
-  hi: number,
+  from: number,
+  to: number,
   slot: number | undefined,
 ): readonly Announced[] {
   const { pager } = live;
-  if (pager === null || hi < lo) return transport.announced;
+  if (pager === null || to < from) return transport.announced;
+  // Under a drive a mark goes by either of two offsets, so the search covers the window by both.
+  const { offset } = transport;
+  const begun = begunOffset(transport);
+  const lo = from - Math.max(offset, begun);
+  const hi = to - Math.min(offset, begun);
   let missing = Number.POSITIVE_INFINITY;
   for (const [scope, bySlot] of Object.entries(pager.markGaps)) {
     for (const [origin, gone] of bySlot) {
@@ -93,6 +95,8 @@ function announcements(
       for (let i = lastIndex(gone, lo, false) + 1; i < gone.length; i++) {
         const { at, time, order } = gone[i] as (typeof gone)[number];
         if (at > hi) break;
+        const timestamp = announcedAt(transport, at);
+        if (timestamp < from || timestamp > to) continue;
         if (time < missing && transport.lacks(order)) missing = time;
       }
     }

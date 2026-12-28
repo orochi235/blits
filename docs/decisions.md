@@ -485,6 +485,9 @@ DevTools extension's are in their READMEs.
   played (2026-12-28, the agent's call, scour `core.marks.listed` D36, D38, D39): the seeks under it wind the live pace back, and
   its own forward stretch was in neither. The log has one clock for each rate written while the drive lasts.
   A dropped mix keeps the floor its drive had, rather than none.
+  An announced mark is dated the same way (2026-12-28, the agent's call, scour `core.marks.listed` D37, D45, D49):
+  ahead of a clock a drive runs, by the offset the drive began at, which it returns to as it ends; at or behind
+  the clock, by the moved offset.
 - **A ticker given `raf` and no `now` never sleeps on a timer** (2026-12-23, the agent's call, scour `core.types.place`
   D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
   worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the

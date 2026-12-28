@@ -81,6 +81,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `marks`, `Watched.marks` and a booker list an announced mark that a clock running back has left ahead of it at the
+  host time it was announced for, passed or still to come, where each sync moved it later; a debugger plots one
+  passed since the clock was told to turn back at the mix time it was passed at. One announced for a time ahead
+  while the clock runs back keeps that time.
+
 - `marks`, `Watched.marks` and a booker date a mark a mix played and ran back from by what it played: one on
   the forward half of a ramp that reverses stays listed once the clock is back below it, one played at an
   earlier rate keeps its time however far back the clock runs, and a dropped mix lists no mark on an upswing
