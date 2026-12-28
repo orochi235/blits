@@ -483,8 +483,7 @@ it('uses the vector member interpolator in busy named keys crowds', () => {
   const out = new Float64Array(20);
   for (const t of [0, 10, 50]) {
     m.sync(t);
-    // Each fixture instantiates T with one layout, but Columns cannot resolve a generic T.
-    m.pull(parts, { p: out } as Columns<{ p: T }>);
+    m.pull(parts, { p: out });
   }
   expect(m.lanes?.crowds.some((crowd) => !crowd.idle)).toBe(true);
   expect([...out]).toEqual(new Array(20).fill(2));
@@ -932,7 +931,8 @@ function rolePull<T extends number | [number, number]>(
   const out = new Float64Array(parts.length * 2);
   for (const t of [0, 10, 20]) {
     m.sync(t);
-    m.pull(parts, { p: out });
+    // Each fixture instantiates T with one layout, but Columns cannot resolve a generic T.
+    m.pull(parts, { p: out } as Columns<{ p: T }>);
   }
   return [...out];
 }
