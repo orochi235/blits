@@ -46,17 +46,31 @@ export function cellsOf(
   width: number,
 ): Cell[] {
   const cells: Cell[] = [];
-  times.forEach((t, i) => {
+  const lastPixel = Math.max(0, Math.ceil(width) - 1);
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i] as number;
     const c = colors[i];
     const at = x(t);
     const following = times[i + 1];
+    if (following !== undefined && !(t <= following)) {
+      const samples = times.flatMap((time, index) =>
+        Number.isFinite(time) ? [{ time, colors: colors[index] }] : [],
+      );
+      samples.sort((a, b) => a.time - b.time);
+      return cellsOf(
+        samples.map((s) => s.time),
+        samples.map((s) => s.colors),
+        x,
+        width,
+      );
+    }
     const projected = following === undefined ? Number.NaN : x(following);
     const hasNext = Number.isFinite(projected);
-    if (!Number.isFinite(at)) return;
+    if (!Number.isFinite(at)) continue;
     // One with a next sample shows only where its stretch overlaps the strip.
-    if (hasNext ? at >= width || projected <= 0 : at > width || at < 0) return;
+    if (hasNext ? at >= width || projected <= 0 : at > width || at < 0) continue;
     const next = hasNext ? projected : at + 1;
-    const x0 = Math.max(0, Math.min(width - 1, Math.floor(at)));
+    const x0 = Math.max(0, Math.min(lastPixel, Math.floor(at)));
     const x1 = Math.min(width, Math.max(x0 + 1, Math.floor(next)));
     for (let last = cells.at(-1); last !== undefined && last.x1 > x0; last = cells.at(-1)) {
       if (last.x0 < x0) {
@@ -66,7 +80,7 @@ export function cellsOf(
       cells.pop();
     }
     if (c !== undefined) cells.push({ x0, x1, colors: c });
-  });
+  }
   return cells;
 }
 

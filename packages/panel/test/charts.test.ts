@@ -291,3 +291,23 @@ it('draws the playhead only inside the span a plot shows, its ends included', ()
     [undefined, undefined],
   ]);
 });
+
+it('paints color samples in axis order even after the clock turns around', () => {
+  const paint = (times: number[], colors: string[]) =>
+    cellsOf(
+      times,
+      colors.map((c) => [c]),
+      (t) => t / 10,
+      200,
+    );
+  const ascending = paint([0, 1000, 2000], ['red', 'lime', 'blue']);
+  expect(paint([2000, 1000, 0], ['blue', 'lime', 'red'])).toEqual(ascending);
+  expect(paint([0, 2000, 1000, 1000], ['red', 'blue', 'green', 'lime'])).toEqual(ascending);
+});
+
+it('sets the rightmost sample in the last partial pixel', () => {
+  for (const width of [0.5, 320.5]) {
+    const cells = cellsOf([0, width], [['red'], ['blue']], (t) => t, width);
+    expect(cells.at(-1)).toEqual({ x0: Math.floor(width), x1: width, colors: ['blue'] });
+  }
+});

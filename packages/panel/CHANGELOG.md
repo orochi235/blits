@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The color strip paints samples in time order during reverse playback and keeps right-edge samples inside the final pixel column.
+
 - `ChannelPlot` and the color strip draw no playhead where it is outside the span they show. They pinned it to the nearer edge,
   where it read as a time it was not at.
 - The grid menu sets the picked mix's grid or is off, with a title that says why. While held it changed every mix on a transport with a
