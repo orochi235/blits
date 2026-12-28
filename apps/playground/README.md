@@ -504,7 +504,7 @@ One `Composition` per file in `src/blits/presets/`.
 | blend           | three voices in one `mix.blend`, split across the stage by column and slid by a level |
 | spring retarget | `spring` on `offset`, retargeted from live mode               |
 | freeze handover | `freeze: 'after'`, the next voice's start fading the last out |
-| pointer glow    | weight as `slew(level('mouse'))`                              |
+| pointer glow    | weight as `slew(peak(around(3), level('mouse')))`: the higher of the pointer's circle and a level, risen over 150 ms and let go over 900 |
 | bounded glow    | weight as `around(6, { ease: 'ease-out' })` over 960 dots, following the pointer; the shimmer beneath plays on every dot |
 | fold rules      | one delta through `sum`, `mul` and `max`                      |
 | owner fade      | an owner fading three voices in and out as one, its weight a level |
