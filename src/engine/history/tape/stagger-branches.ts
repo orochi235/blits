@@ -1,24 +1,31 @@
 import type { Tape } from '../../../types.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { latestOf } from '../../time/transport/joined.js';
 import { above, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { trackStaggers, writesStaggers } from '../../voice/stagger/ledger.js';
+import { cuedById } from '../../voice/stagger/strays.js';
 import {
   Future,
   madeBy,
   type Place,
   placedBefore,
-  type Staggers,
+  Staggers,
 } from '../../voice/stagger/staggers.js';
 import { calling, madeTo, nextStamp, stampEntry } from './tape.js';
 
 type Member = Mixer<unknown, unknown>;
 
-/** Answers taken off the voices' journals, by journal. */
-type Answers = ReadonlyMap<
-  Staggers<unknown>,
-  { readonly mix: Member; readonly future: Future<unknown> }
->;
+interface SavedJournal {
+  readonly mix: Member;
+  readonly id: number;
+  readonly future: Future<unknown>;
+}
+
+/** Answers by the voice's mix slot and id, which survive replay and paging. */
+type Answers = ReadonlyMap<string, SavedJournal>;
+
+const journalKey = (slot: number, id: number): string => `${slot}:${id}`;
 
 /**
  * The answers given after one tape entry and before any call past it, which every branch there
@@ -77,35 +84,42 @@ function pool(t: Transport, stretch: Stretch, answers: Answers): void {
 
 /** Takes what the live journals have ahead from `parting` off them. */
 function detach(t: Transport, parting: Place): Answers {
-  const out = new Map<Staggers<unknown>, { mix: Member; future: Future<unknown> }>();
+  const out = new Map<string, SavedJournal>();
   for (const mix of t.members)
-    for (const journal of mix.staggerJournals) {
+    for (const [id, journal] of mix.staggerJournals) {
       writesStaggers(mix, journal);
       const future = journal.fork(parting);
-      if (future !== undefined) out.set(journal, { mix, future });
+      if (future !== undefined) out.set(journalKey(mix.slot, id), { mix, id, future });
     }
   return out;
 }
 
 /** Puts `answers` back ahead of where the live journals stand. */
-function rejoin(answers: Answers): void {
-  for (const [journal, { mix, future }] of answers) {
+function rejoin(t: Transport, answers: Answers): void {
+  for (const { mix: was, id, future } of answers.values()) {
+    const mix = latestOf(was) ?? was;
+    const voice = cuedById(mix, id) ?? mix.gone.find((v) => v.id === id);
+    let journal = voice?.staggers ?? mix.staggerJournals.get(id);
+    if (journal === undefined) {
+      journal = new Staggers();
+      journal.back(t.seq);
+    }
+    if (voice !== undefined) voice.staggers = journal;
     writesStaggers(mix, journal);
     journal.rejoin(future);
-    // A journal a fork emptied is let go of.
-    trackStaggers(mix, journal);
+    trackStaggers(mix, id, journal);
   }
 }
 
 /** Splits `answers` into those made by `parting` and those made after. */
 function split(answers: Answers, parting: Place): [by: Answers, after: Answers] {
   if (answers.size === 0) return [NONE, NONE];
-  const by = new Map<Staggers<unknown>, { mix: Member; future: Future<unknown> }>();
-  const after = new Map<Staggers<unknown>, { mix: Member; future: Future<unknown> }>();
-  for (const [journal, { mix, future }] of answers) {
+  const by = new Map<string, SavedJournal>();
+  const after = new Map<string, SavedJournal>();
+  for (const [key, { mix, id, future }] of answers) {
     const [b, a] = future.split(parting);
-    if (b.entries.length > 0) by.set(journal, { mix, future: b });
-    if (a.entries.length > 0) after.set(journal, { mix, future: a });
+    if (b.entries.length > 0) by.set(key, { mix, id, future: b });
+    if (a.entries.length > 0) after.set(key, { mix, id, future: a });
   }
   return [by, after];
 }
@@ -115,10 +129,11 @@ function joined(first: Answers, then: Answers): Answers {
   if (first.size === 0) return then;
   if (then.size === 0) return first;
   const out = new Map(first);
-  for (const [journal, { mix, future }] of then) {
-    const had = first.get(journal);
-    out.set(journal, {
+  for (const [key, { mix, id, future }] of then) {
+    const had = first.get(key);
+    out.set(key, {
       mix,
+      id,
       future: had === undefined ? future : new Future([...had.future.entries, ...future.entries]),
     });
   }
@@ -192,7 +207,7 @@ function leaveFor(t: Transport, tape: Tape, next: Stamp, to: Place, synced = tru
   }
   const [by, after] = split(joined(shared, stretch.answers), to);
   pool(t, stretch, after);
-  rejoin(by);
+  rejoin(t, by);
 }
 
 /** Files the live journals' future under the branch it belongs to, for a host call that starts a new one. */
@@ -224,7 +239,7 @@ export function selectBranch(t: Transport, tape: Tape, next: Stamp): void {
   starting.delete(t);
   leaveFor(t, tape, next, startOf(t, next));
   file(t, next, undefined);
-  rejoin(filed.own);
+  rejoin(t, filed.own);
 }
 
 /** As `selectBranch` before a live voice's answers are read, which a host's `switchBranch` may have changed. */
@@ -256,11 +271,11 @@ export function projectionBranch(t: Transport): BranchAhead | undefined {
 function retainAnswers(t: Transport): void {
   const live = liveAnswers.get(t);
   if (live === undefined) return;
-  const answers = new Map<Staggers<unknown>, { mix: Member; future: Future<unknown> }>();
+  const answers = new Map<string, SavedJournal>();
   for (const mix of t.members)
-    for (const journal of mix.staggerJournals) {
+    for (const [id, journal] of mix.staggerJournals) {
       const future = journal.future();
-      if (future !== undefined) answers.set(journal, { mix, future });
+      if (future !== undefined) answers.set(journalKey(mix.slot, id), { mix, id, future });
     }
   live.answers = answers;
   liveAnswers.delete(t);
@@ -301,13 +316,15 @@ export function queuedOn<I>(
   journal: Staggers<I>,
   subject: I,
   on: BranchAhead | undefined,
+  slot: number,
+  id: number,
 ): ReturnType<Staggers<I>['queued']> {
   if (on === undefined) return journal.queued(subject);
   const of = (answers: Answers) =>
-    (answers.get(journal as Staggers<unknown>)?.future as Future<I> | undefined)?.of(subject) ?? [];
+    (answers.get(journalKey(slot, id))?.future as Future<I> | undefined)?.of(subject) ?? [];
   if ('live' in on) return on.answers === undefined ? journal.queued(subject) : of(on.answers);
   return [
-    ...madeBy(queuedOn(journal, subject, on.up), on.parting),
+    ...madeBy(queuedOn(journal, subject, on.up, slot, id), on.parting),
     ...madeBy(of(on.stretch), on.start),
     ...of(on.own),
   ];

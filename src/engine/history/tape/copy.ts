@@ -263,7 +263,7 @@ class Link implements Asked<unknown> {
             subject,
             h?.reaches === true,
             this.copy.sampled,
-            branch === undefined ? undefined : queuedOn(live.staggers, subject, branch),
+            branch === undefined ? undefined : queuedOn(live.staggers, subject, branch, this.mix.slot, live.id),
           );
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;

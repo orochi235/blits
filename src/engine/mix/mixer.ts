@@ -494,7 +494,7 @@ export class Mixer<I, O> implements Mix<I, O> {
    * left while another plays on. How many live voices play each motion patch says which.
    */
   readonly strays = new Store<I, Motions<I>[]>();
-  readonly staggerJournals = new Set<Staggers<I>>();
+  staggerJournals = new Map<number, Staggers<I>>();
   readonly straySubjects = new Map<Motions<I>, StraySubjects<I>>();
   readonly strayAll = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();

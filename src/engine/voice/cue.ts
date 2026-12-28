@@ -707,6 +707,8 @@ function join<I, O>(
   taking: Replacing<I, O> | undefined,
 ): void {
   const spec = voice.spec;
+  if (spec.stagger !== undefined && mix.replaying && voice.staggers === null)
+    voice.staggers = mix.staggerJournals.get(voice.id) ?? null;
   const owner = voice.owner;
   const anchor = spec.anchor;
   const anchored = anchorsStart(anchor);

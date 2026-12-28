@@ -17,14 +17,14 @@ export function journalOf<I, O>(
     mix.opts.history !== undefined &&
     voice.spec.stagger !== undefined
   ) {
-    journal = new Staggers();
+    journal = mix.staggerJournals.get(voice.id) ?? new Staggers();
     voice.staggers = journal;
   }
   if (journal === null) return null;
   if (journal.wentBack) settleBranch(mix.transport);
   if (access !== 'read') {
     writesStaggers(mix, journal);
-    trackStaggers(mix, journal);
+    trackStaggers(mix, voice.id, journal);
   }
   return journal;
 }
@@ -35,26 +35,42 @@ export function writesStaggers<I, O>(mix: Mixer<I, O>, journal: Staggers<I>): vo
   if (effects !== null) effects.keep(journal, () => journal.save());
 }
 
-export function trackStaggers<I, O>(mix: Mixer<I, O>, journal: Staggers<I>): void {
+export function trackStaggers<I, O>(mix: Mixer<I, O>, id: number, journal: Staggers<I>): void {
   const journals = mix.staggerJournals;
-  if (journals.has(journal)) return;
+  if (journals.get(id) === journal) return;
   const effects = mix.transport.seekEffects;
   if (effects !== null)
     effects.keep(journals, () => {
       const was = [...journals];
       return () => {
         journals.clear();
-        for (const j of was) journals.add(j);
+        for (const [id, kept] of was) journals.set(id, kept);
       };
     });
-  journals.add(journal);
+  journals.set(id, journal);
+}
+
+/** Gives a restored voice its archived journal and any branch answers queued while it was away. */
+export function restoreStaggers<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const kept = mix.staggerJournals.get(voice.id);
+  const fromPage = voice.staggers;
+  if (fromPage === null) voice.staggers = kept ?? null;
+  else if (kept !== undefined) {
+    const future = kept.future();
+    if (future !== undefined) {
+      if (!fromPage.wentBack) fromPage.back(mix.transport.seq);
+      fromPage.rejoin(future);
+    }
+  }
+  if (voice.staggers !== null && voice.staggers.size > 0)
+    trackStaggers(mix, voice.id, voice.staggers);
 }
 
 export function pruneStaggers<I, O>(mix: Mixer<I, O>, reach: number): void {
   const { transport } = mix;
   const first = transport.frames.first?.seq;
-  for (const journal of mix.staggerJournals) {
+  for (const [id, journal] of mix.staggerJournals) {
     journal.prune(reach, first);
-    if (journal.size === 0) mix.staggerJournals.delete(journal);
+    if (journal.size === 0) mix.staggerJournals.delete(id);
   }
 }

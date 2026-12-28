@@ -1,4 +1,5 @@
 import type { PlacedIn } from '../../history/seek/places.js';
+import { writesStaggers } from '../../voice/stagger/ledger.js';
 import { calling, madeTo, stampEntry } from '../../history/tape/tape.js';
 import { scoredDrop } from '../../marks/scored.js';
 import { retireTap } from '../../mix/debug/tap.js';
@@ -24,6 +25,7 @@ interface Run {
   readonly by: PlacedIn;
   mixes: Member[];
   readonly slots: number[];
+  readonly journals: Member['staggerJournals'][];
 }
 
 const joins = new WeakMap<Member, Joined>();
@@ -43,7 +45,7 @@ export function noteJoin(t: Transport, mix: Member): number | undefined {
   if (by !== undefined) {
     run = runs.get(by);
     if (run === undefined) {
-      run = { by, mixes: [], slots: [] };
+      run = { by, mixes: [], slots: [], journals: [] };
       runs.set(by, run);
     }
   }
@@ -59,7 +61,13 @@ export function noteJoin(t: Transport, mix: Member): number | undefined {
   });
   if (run === undefined) return undefined;
   const slot = run.slots[nth];
-  if (slot === undefined) run.slots[nth] = t.slots;
+  if (slot === undefined) {
+    run.slots[nth] = t.slots;
+    run.journals[nth] = mix.staggerJournals;
+  } else {
+    const journals = run.journals[nth];
+    if (journals !== undefined) mix.staggerJournals = journals;
+  }
   return slot;
 }
 
@@ -74,11 +82,15 @@ export function latestOf(mix: Member): Member | undefined {
  * make again, which makes its own: off the transport or out of those a drop took off it, with no record
  * for a seek back to undo. Answers those it took off, for their bookers to be told once the seek is whole.
  */
-export function dropRemade(t: Transport): Member[] {
+export function dropRemade(t: Transport, seq: number): Member[] {
   const off: Member[] = [];
   const ahead = (m: Member): boolean => {
     const j = joins.get(m);
     if (j?.run === undefined || !isAhead(t, j.run.by.made)) return false;
+    for (const journal of m.staggerJournals.values()) {
+      writesStaggers(m, journal);
+      journal.back(seq);
+    }
     remade.set(m, j);
     joins.delete(m);
     return true;
