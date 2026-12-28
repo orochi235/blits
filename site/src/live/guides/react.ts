@@ -1,6 +1,11 @@
-import { createElement, StrictMode } from 'react';
+import { createElement, StrictMode, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Demo } from './react-stage';
+
+function Ready({ onCommit }: { onCommit: () => void }) {
+  useLayoutEffect(onCommit, [onCommit]);
+  return null;
+}
 
 export default function run(root: HTMLElement): () => void {
   const host = document.createElement('div');
@@ -25,9 +30,21 @@ export default function run(root: HTMLElement): () => void {
   };
 
   const app = createRoot(host);
-  app.render(createElement(StrictMode, null, createElement(Demo, { root, onRender, onFrame })));
+  root.dataset.pending = '';
+  const onCommit = () => {
+    if (host.parentNode === root) delete root.dataset.pending;
+  };
+  app.render(
+    createElement(
+      StrictMode,
+      null,
+      createElement(Demo, { root, onRender, onFrame }),
+      createElement(Ready, { onCommit }),
+    ),
+  );
   return () => {
     // Live stops this from inside its own React commit, where a synchronous unmount is refused.
+    delete root.dataset.pending;
     host.remove();
     counts.remove();
     queueMicrotask(() => app.unmount());

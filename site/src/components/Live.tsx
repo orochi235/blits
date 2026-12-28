@@ -107,8 +107,6 @@ export default function Live({ of }: { of: string }) {
     const shell = stage.current;
     if (el === null || shell === null || run === null || !allowed || !visible) return;
     if (lastFailure.current?.file === of && lastFailure.current.round === round) return;
-    shell.style.removeProperty('min-height');
-    shell.style.removeProperty('box-sizing');
     let stop: () => void;
     try {
       stop = run(el);
@@ -119,6 +117,10 @@ export default function Live({ of }: { of: string }) {
       stop = failDemo(el, error);
     }
     const publish = () => {
+      if (!('pending' in el.dataset) || 'failed' in el.dataset) {
+        shell.style.removeProperty('min-height');
+        shell.style.removeProperty('box-sizing');
+      }
       const note = el.querySelector('.live-failed');
       if ('failed' in el.dataset) {
         if (document.activeElement && controls.current?.contains(document.activeElement))
@@ -135,7 +137,7 @@ export default function Live({ of }: { of: string }) {
     };
     publish();
     const watch = new MutationObserver(publish);
-    watch.observe(el, { attributes: true, attributeFilter: ['data-failed'] });
+    watch.observe(el, { attributes: true, attributeFilter: ['data-failed', 'data-pending'] });
     return () => {
       watch.disconnect();
       const height = shell.getBoundingClientRect().height;
@@ -146,6 +148,7 @@ export default function Live({ of }: { of: string }) {
       try {
         stop();
       } finally {
+        delete el.dataset.pending;
         el.replaceChildren();
       }
     };
