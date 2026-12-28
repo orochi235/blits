@@ -21,6 +21,7 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
 
@@ -251,6 +252,7 @@ export default gpuDemo((d, ready) => {
     // made again for each pick, since a probe pays for every channel in its kit. Both run on one
     // transport, whose history keeps two sweeps so the debug panel can seek back through them.
     const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     const m = mix<Cell, Values>(
       kit<Values>(RULES),
       d.options('number-rules', { transport: show, ...engine }),

@@ -17,6 +17,7 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type GridBody, gpuGrid, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 import { playPause } from '../play';
 
 interface Cell {
@@ -141,6 +142,7 @@ export default gpuDemo((d, ready) => {
     // Both voices loop on one period, cued together, so the correction divides by the very color
     // the cast multiplies by, whichever way the light has drifted. Their weights are the sliders.
     const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     const m = mix<Cell, Balance>(
       BALANCE,
       d.options('white-balance', {
