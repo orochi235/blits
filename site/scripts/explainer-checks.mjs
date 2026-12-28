@@ -69,7 +69,9 @@ export async function explainerChecks(browser, base) {
     assert.ok(bounds.right <= 320, 'the ledger scrolls within the phone viewport');
     assert.ok(bounds.inner > bounds.outer, 'wide values remain available by scrolling');
     assert.equal(await style(ledger.locator('tr.gone th').first(), 'opacity'), '1');
-    assert.equal(await style(ledger.locator('tr.gone td').first(), 'opacity'), '0.4');
+    const goneValue = ledger.locator('tr.gone td').first();
+    assert.equal(await style(goneValue, 'opacity'), '1');
+    assert.equal(await style(goneValue, 'color'), await style(ledger.locator('thead th').first(), 'color'));
     assert.match(await style(page.locator('.timeline').first(), 'touch-action'), /pan-y/);
 
     await visit('guides/in-order/');
