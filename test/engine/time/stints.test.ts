@@ -6,7 +6,9 @@ import {
   stintCount,
   stintsAt,
   stintsBy,
+  undozed,
 } from '../../../src/engine/time/stints.js';
+import type { Voice } from '../../../src/engine/voice/voice.js';
 
 /** A list of stints, each `[from, since]`, in the order they were written. */
 const list = (...all: [from: number, since: number][]): Stint[] =>
@@ -93,4 +95,13 @@ describe('a list as it stood', () => {
       inForce(stintsBy(back, { ...(all[3] as Stint), given: 4, stint: 3 }) as Stint[], 900),
     ).toMatchObject({ n: 3, from: 300 });
   });
+});
+
+it('restores only the stints from the chosen sleep when two wakes share a mix time', () => {
+  const asleep = list([-Infinity, -Infinity], [100, 100], [200, 200], [200, 200]);
+  const stints = asleep.map((s, i) => (i === 0 ? s : { ...s, since: 200, asleep: s }));
+  const voice = { stints, stint: 3, dozedStints: 2 } as unknown as Voice<unknown, unknown>;
+  undozed(voice);
+  expect(voice.stints?.[1]).toBe(stints[1]);
+  expect(voice.stints?.slice(2)).toEqual(asleep.slice(2));
 });

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Restoring a sleep leaves earlier wakes at the same mix time intact.
+
 - A forward child seek or rate change made at the same owner time as a backward write leaves that older write in effect behind the boundary.
 
 - Refitting a staggered span keeps a successor at the same point in its predecessor’s playback when the rate stays the same.

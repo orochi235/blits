@@ -468,8 +468,8 @@ export function undozed<I, O>(voice: Voice<I, O>): void {
   // A projection's copy can still hold the live voice's list.
   let own: Stint[] | null = null;
   for (let i = stints.length - 1; i > 0; i--) {
-    const { since: woke, asleep } = stints[i] as Stint;
-    if (woke !== since || asleep === undefined) break;
+    const { since: woke, asleep, n } = stints[i] as Stint;
+    if (n < voice.dozedStints || woke !== since || asleep === undefined) break;
     own ??= stints.slice();
     own[i] = asleep;
   }
