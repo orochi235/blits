@@ -643,13 +643,20 @@ it('uses the circular mean on an angle held inside a vector member', () => {
   expect(shortWay(m.probe({ id: 0 }).v[0] as number, 360)).toBeCloseTo(0);
 });
 
-it.each([false, true])(
-  'refuses a compact ink member that would borrow the next axis (lanes=%s)',
-  (lanes) => {
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+])(
+  'refuses a compact ink member that would borrow the next axis (lanes=%s, weighted=%s)',
+  (lanes, weighted) => {
     const channel = vec([ink(), sum()]) as unknown as Channel<number[]>;
     const v = [...oklab(0xff0000), 2];
     const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
-    m.cue({ patch: patch(100, () => ({ v }), { writes: ['v'] }) });
+    m.cue({
+      patch: patch(100, () => ({ v }), { writes: ['v'] }),
+      axes: weighted ? { v: [1, 1, 1, 1, 1, 1] } : undefined,
+    });
     m.sync(0);
     expect(() => m.probe({ id: 0 })).toThrow(/vec needs 6 stored axes/);
   },

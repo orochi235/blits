@@ -12,9 +12,18 @@ export function memberValue(
   value: ArrayLike<number>,
   out: number[] = [],
 ): number[] {
+  checkWidth(value, member.at + member.axes);
+  return copyMemberValue(member, value, out);
+}
+
+/** Copies a member after the caller has checked the packed width. */
+export function copyMemberValue(
+  member: Pick<Member, 'of' | 'at' | 'axes'>,
+  value: ArrayLike<number>,
+  out: number[] = [],
+): number[] {
   const { of, at, axes } = member;
   const rest = of.rest as readonly number[] | undefined;
-  checkWidth(value, at + axes);
   for (let i = 0; i < axes; i++) out[i] = value[at + i] ?? rest?.[i] ?? 0;
   return out;
 }
