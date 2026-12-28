@@ -1076,7 +1076,7 @@ export class Transport implements TransportApi {
 
   /** The oldest frame still held at the transport's current exact clock. */
   pausedFrame(): Frame | undefined {
-    return this.pager === null ? this.frames.firstAt(this.now) : undefined;
+    return this.frames.firstAt(this.now);
   }
 
   /** The earliest mix time memory holds, `ms` before now, whether or not a store pages the rest. */

@@ -65,6 +65,7 @@ describe('recordInput', () => {
       opts: { history: { ms: 1000, inputs: true } },
       projecting: false,
       sampled: 500,
+      sampledPause: () => undefined,
       transport,
     };
     const h = wholeRecord(null, true, undefined);
