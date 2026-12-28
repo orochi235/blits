@@ -279,7 +279,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     // Frozen at its end, it goes live again once its clock is back before it: by a seek, by a
     // subject staggered later than any before, or by running back, which is checked each frame
     // while it can.
-    if (voice.rate <= 0 || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
+    if (voice.backs || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
     if (at < voice.span + voice.latest) return Number.NEGATIVE_INFINITY;
   }
   if (voice.state === 'live') {

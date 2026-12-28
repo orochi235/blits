@@ -244,3 +244,21 @@ it('returns the failed visit and the unvisited voices to the queue', () => {
   m.sync(120);
   expect([a.state, b.state]).toEqual(['done', 'done']);
 });
+
+it.each([0, 30])('lets a frozen end leave the due queue after pausing over %i ms', (over) => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    freeze: 'after',
+  });
+  m.sync(120);
+  h.ramp(0, over);
+  m.sync(160);
+  expect(h.state).toBe('frozen');
+  expect(m.due.first()).toBe(Infinity);
+  h.rate = -1;
+  m.sync(210);
+  expect(h.state).toBe('live');
+  m.close();
+});

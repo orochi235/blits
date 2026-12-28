@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A paused voice frozen at its end can rest until its clock or stagger changes.
+
 - The runtime warning for undeclared patch writes names enumerable symbol keys.
 
 - A frozen voice updates when a grid change moves the mix sample backward.
