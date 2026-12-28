@@ -89,6 +89,30 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keep the previous host mapping and history when a sync fails before committing a frame, and anchor a startup rate only on success.
+
+- Make future clock queries include outstanding replay pauses and preserve those pauses across host rebases.
+
+- Release drops from expired held frames once neither a retained frame nor the tape needs them.
+
+- Refresh owner weights on the frame that resumes from a rebase.
+
+- Run grouped negative rates and ramps through the reverse drive and let forward replay pass those calls.
+
+- Exclude seeks made by reverse-playback listeners from played time.
+
+- Wake paused playback at the host boundary of a recorded jump.
+
+- Keep ordinary rebases off the tape after a drive consumes a grouped rebase.
+
+- Wake every sleeping mix for a pending rate change even when a wake listener drops its own mix.
+
+- Keep repeated zero-rate writes from growing the pace log while the transport is at rest.
+
+- Keep mix wake listeners quiet when reverse playback restores a dropped mix during sync.
+
+- Keep an empty paused transport awake while a recorded call still needs a frame.
+
 - Custom marks reached after a backward start keep their first forward crossing through later reversals and clock compaction. An owner’s direction counts toward the child’s opening direction.
 
 - Score anchors release expired voices even after the anchored voice has begun playing.

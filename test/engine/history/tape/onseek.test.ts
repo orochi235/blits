@@ -302,10 +302,34 @@ describe('call', () => {
     const base = d.m.timestamp;
     d.m.sync(base + 150);
     expect(d.m.now).toBe(100);
+    const t = (d.m as Mixer<object, { x: number }>).transport;
+    expect(t.time(base + 175)).toBe(100);
+    expect(t.when(125)).toBeCloseTo(base + 225);
+    expect(t.leaves(base + 175, 125, 0)).toBeCloseTo(base + 225);
+    expect(t.replaysAt).toBeCloseTo(base + 200);
+    d.m.sync(base + 175);
+    expect(d.m.now).toBe(100);
     d.m.sync(base + 200);
     expect(d.m.now).toBe(100);
     d.m.sync(base + 250);
     expect(d.m.now).toBe(150);
+  });
+
+  it('keeps the remaining replay pause when the host rebases again', () => {
+    const d = driven();
+    d.m.sync(100);
+    d.m.call('resume', () => d.m.rebase());
+    d.m.sync(200);
+    d.m.sync(250);
+    d.m.seek(0);
+    const base = d.m.timestamp;
+    d.m.sync(base + 150);
+    d.m.rebase();
+    d.m.sync(base + 1150);
+    d.m.sync(base + 1175);
+    expect(d.m.now).toBe(100);
+    d.m.sync(base + 1225);
+    expect(d.m.now).toBeCloseTo(125);
   });
 
   it.each([[[150, 200]], [[125, 150, 175, 200]], [[200]], [[250]]])(
@@ -1019,3 +1043,108 @@ it.each([false, true])(
     expect(m.probe(dot).x).toBe(0);
   },
 );
+
+it('keeps wake listeners quiet when reverse playback restores a mix', () => {
+  const t = transport({ history });
+  mix(K, { transport: t });
+  const b = mix(K, { transport: t });
+  t.sync(100);
+  t.sync(200);
+  let wakes = 0;
+  b.onWake(() => wakes++);
+  t.drop(b);
+  t.sync(300);
+  t.rate = -1;
+  t.sync(450);
+  expect(t.has(b)).toBe(true);
+  expect(wakes).toBe(0);
+});
+
+it('does not tape an ordinary rebase after a drive consumed a grouped rebase', () => {
+  const t = transport({ history }) as Transport;
+  const m = mix(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  t.rate = -1;
+  m.call('drive rebase', () => t.rebase());
+  t.sync(110);
+  t.rate = 1;
+  t.sync(120);
+  expect(t.drive).toBeNull();
+  const depth = t.tape?.undoDepth();
+  t.rebase();
+  t.sync(220);
+  expect(t.tape?.undoDepth()).toBe(depth);
+});
+
+it('schedules a jump while the recorded pace is paused', () => {
+  const t = transport({ history, seek: 'jump' }) as Transport;
+  mix(K, { transport: t });
+  t.sync(100);
+  t.rate = 0;
+  t.sync(150);
+  const frame = t.seq;
+  t.sync(250);
+  t.seek(300);
+  t.seek({ frame });
+  expect(t.replaysAt).toBeLessThan(Infinity);
+  t.sync(t.replaysAt);
+  expect(t.now).toBe(300);
+});
+
+it('does not count a seek from a reverse playback listener as played time', () => {
+  const t = transport({ history }) as Transport;
+  const m = mix<object, { x: number }>(K, { transport: t }) as unknown as Mixer<
+    object,
+    { x: number }
+  >;
+  t.sync(0);
+  t.sync(200);
+  t.seek(100);
+  t.rate = -1;
+  const played = m.played;
+  const off = t.onSeek(() => {
+    off();
+    t.seek(180);
+  });
+  t.sync(210);
+  expect(t.now).toBe(180);
+  expect(m.played).toBe(played);
+});
+
+it('drives a grouped reverse rate and plays forward past the call on replay', () => {
+  const t = transport({ history }) as Transport;
+  const m = mix<object, { x: number }>(K, { transport: t });
+  const dot = {};
+  m.cue({ patch: ramp, subjects: [dot] });
+  const baseline = played(100);
+  baseline.m.rate = -1;
+  baseline.m.sync(110);
+  t.sync(0);
+  t.sync(100);
+  let seeks = 0;
+  t.onSeek(() => seeks++);
+  m.call('reverse', () => {
+    t.rate = -1;
+  });
+  t.sync(110);
+  expect(t.now).toBe(90);
+  expect(seeks).toBe(1);
+  expect(m.probe(dot).x).toBe(baseline.x());
+  t.rate = 1;
+  t.sync(140);
+  expect(t.now).toBe(120);
+});
+
+it('retargets a reverse drive started in the same call', () => {
+  const t = transport({ history });
+  const m = mix(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  m.call('forward again', () => {
+    t.rate = -1;
+    t.rate = 1;
+  });
+  t.sync(110);
+  expect(t.now).toBe(110);
+});

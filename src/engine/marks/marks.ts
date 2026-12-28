@@ -39,8 +39,8 @@ export function checkMarks(marks: Readonly<Record<string, number>>, duration: nu
 type Clocked = Pick<Transport, 'pace' | 'offset'>;
 
 /** The host timestamp the mix clock reads mix time `t` at; Infinity where it never will. */
-export function hostOf(clock: Clocked, t: number): number {
-  return (clock.pace === null ? t : clock.pace.timeOf(t)) + clock.offset;
+export function hostOf(clock: Transport, t: number): number {
+  return clock.hostTimestamp(clock.pace === null ? t : clock.pace.timeOf(t));
 }
 
 /** What the mix clock reads at host time `u`, by the clock in force then. */

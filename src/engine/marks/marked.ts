@@ -351,12 +351,12 @@ function walk<I, O>(
   let b = list.length;
   while (a < b) {
     const mid = (a + b) >>> 1;
-    if (hostOf(mix, (list[mid] as Entry<I, O>).t) < from) a = mid + 1;
+    if (hostOf(mix.clock, (list[mid] as Entry<I, O>).t) < from) a = mid + 1;
     else b = mid;
   }
   for (let i = a; i < list.length; i++) {
     const e = list[i] as Entry<I, O>;
-    const t = hostOf(mix, e.t);
+    const t = hostOf(mix.clock, e.t);
     if (t > to) break;
     // A mark the mix clock never reaches has an infinite host time, in no window.
     if (current(e) && t >= from && t < Number.POSITIVE_INFINITY) out.push({ e, t });

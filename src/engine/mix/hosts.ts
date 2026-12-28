@@ -76,8 +76,8 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get nextId() {
       return mix.nextId;
     },
-    hostOf: (t) => hostOf(mix, t),
-    readingAt: (timestamp) => readingAt(mix, timestamp - mix.offset),
+    hostOf: (t) => hostOf(mix.clock, t),
+    readingAt: (timestamp) => readingAt(mix, mix.clock.hostAt(timestamp)),
     endOf: (voice) => markOf(mix, voice, 'end'),
     refuseCancel: () => refuseInRead(mix, 'cancel a booker'),
     marks: (from, to) => listed(mix, from, to),

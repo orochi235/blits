@@ -52,15 +52,18 @@ interface ReplayCall {
   stage: Stage;
   at: number;
   before: number;
+  stamp: number;
   reads?: ReplayReads;
   failure?: { error: unknown };
 }
 
 const playing = new Ambient<ReplayCall | undefined>(undefined);
 
-/** The tape position before the current replayed call. */
-export function replayBefore(transport: Transport): number | undefined {
-  return transport.replaying ? playing.now?.before : undefined;
+/** The stamps on either side of the current replayed call. */
+export function replayPosition(
+  transport: Transport,
+): Pick<ReplayCall, 'before' | 'stamp'> | undefined {
+  return transport.replaying ? playing.now : undefined;
 }
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
@@ -351,16 +354,24 @@ export function madeTo(tape: Tape | undefined): number {
  * frame, not the one before. It moves the mixes the sync it plays again did: `u` is where host time
  * stood before any frame, and `lands` a rebasing sync's own frame.
  */
-function begin(onto: Transport, at: number, now: number, lands: boolean, u: number): void {
+function begin(
+  onto: Transport,
+  at: number,
+  now: number,
+  lands: boolean,
+  u: number,
+  syncing: boolean,
+): void {
   const was = onto.now;
   const to = now > was ? now : was;
   const later = at !== (Number.isNaN(onto.ticked) ? u : onto.ticked);
   onto.u = at;
-  onto.tick(to);
+  const openWithMove = syncing && onto.members.length > 0 && !Number.isNaN(to);
+  if (!openWithMove) onto.tick(to);
   // Before the first sync there is no mix time to move to.
   if (!Number.isNaN(to)) {
     const waiting = landsWaiting(later, onto.pace !== null, lands);
-    moveEach(onto.members, to, (m) => advances(m, was, to, waiting));
+    moveEach(onto.members, to, (m) => advances(m, was, to, waiting), openWithMove);
   }
   // With no mix on it to move, its clock still moves.
   onto.now = to;
@@ -447,6 +458,7 @@ export function replay(
             onto.pace === null ? from : onto.pace.reading(from),
             lands && from === u,
             u,
+            syncing,
           );
         }
         // Off the recorded run, its host time says nothing of where the clock stands.
@@ -482,7 +494,7 @@ export function replay(
           if (onto.replayRebaseGap > 0) return last;
         }
         last = at;
-        begin(onto, at, now, lands && at === u, u);
+        begin(onto, at, now, lands && at === u, u, syncing);
         if (reads !== undefined) stops = readStops(transport, tape, seq);
       }
       if (reads !== undefined) {
@@ -496,7 +508,7 @@ export function replay(
         }
       }
       const beforeReplay = transport.replaying;
-      const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), reads };
+      const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), stamp: k, reads };
       transport.replaying = true;
       try {
         playing.within(call, () => tape.redo());

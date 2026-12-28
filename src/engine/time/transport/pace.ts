@@ -67,6 +67,29 @@ export class Pace {
   private log: Paced[];
   /** Its first clock, in force for every host time before the next: see `holds`. */
   private first: Pick<Paced, 'anchorNow' | 'seq'>;
+  private frameLog: Paced[] | null = null;
+  private frameLength = 0;
+  private frameClock: Paced | undefined;
+  private frameFirst: Pace['first'] | undefined;
+
+  beginFrame(): void {
+    this.frameLog = this.log;
+    this.frameLength = this.log.length;
+    this.frameClock = this.clock;
+    this.frameFirst = this.first;
+  }
+
+  endFrame(committed: boolean): void {
+    if (!committed && this.frameLog !== null) {
+      this.log = this.frameLog;
+      this.log.length = this.frameLength;
+      this.log[this.frameLength - 1] = this.frameClock as Paced;
+      this.first = this.frameFirst as Pace['first'];
+    }
+    this.frameLog = null;
+    this.frameClock = undefined;
+    this.frameFirst = undefined;
+  }
 
   constructor(
     private readonly keeps: boolean,
@@ -220,6 +243,7 @@ export class Pace {
    * over before mix time `reach`, and without it all but those `marked` names.
    */
   change(u: number, rate: number, over: number, reach: number, seq: number, marked?: Marked): void {
+    if (rate === 0 && !Number.isNaN(u) && !this.waiting && this.stopped(u)) return;
     const was = this.clock;
     const next = { ...was, seq };
     if (Number.isNaN(u) || this.waiting) {

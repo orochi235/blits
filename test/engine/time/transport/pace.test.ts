@@ -141,3 +141,21 @@ describe('a rate change every frame without history', () => {
     expect(start.map((k) => k.mark)).toContain('start');
   });
 });
+
+it('keeps one pause clock across repeated rate writes', () => {
+  const t = transport({ history: { ms: 1000 } }) as Transport;
+  t.sync(0);
+  t.sync(50);
+  t.rate = 0;
+  for (let host = 66; host < 4000; host += 16) {
+    t.sync(host);
+    t.rate = 0;
+  }
+  expect(t.pace?.outgoing(Infinity)).toHaveLength(1);
+  expect(t.time(25)).toBe(25);
+  expect(t.time(100)).toBe(50);
+  const last = t.timestamp;
+  t.rate = 1;
+  t.sync(last + 25);
+  expect(t.now).toBe(75);
+});

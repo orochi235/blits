@@ -1040,3 +1040,203 @@ describe('transport membership and frame boundaries', () => {
     expect(h.elapsed).toBe(50);
   });
 });
+
+it('keeps an empty paused transport awake for a recorded announcement', () => {
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
+  t.rate = 0;
+  t.sync(100);
+  const frame = t.seq;
+  t.sync(200);
+  t.announce('later', { score: 'main' });
+  t.seek({ frame });
+  t.sync(200);
+  expect(t.replaysAt).toBeGreaterThan(200);
+  expect(t.inert).toBe(false);
+});
+
+it('wakes every sleeping mix when a rate listener drops its own mix', () => {
+  const t = transport();
+  const a = mix(ROWS, { transport: t });
+  const b = mix(ROWS, { transport: t });
+  t.sync(0);
+  expect(t.inert).toBe(true);
+  a.onWake(() => t.drop(a));
+  let wakes = 0;
+  b.onWake(() => wakes++);
+  t.rate = 2;
+  expect(wakes).toBe(1);
+});
+
+it('samples a changed owner weight on a rebased frame even when mix time stands', () => {
+  const t = transport();
+  const m = mix<string, Row>(ROWS, { transport: t });
+  t.sync(0);
+  let weight = 1;
+  const owner = m.span({ duration: 500, weight: () => weight });
+  m.cue({
+    owner,
+    patch: patch<string, Row>(500, () => ({ chars: 8 }), { writes: ['chars'] }),
+    subjects: ['row'],
+  });
+  t.sync(100);
+  expect(m.probe('row').chars).toBe(8);
+  weight = 0.5;
+  t.rebase();
+  t.sync(1000);
+  expect(t.now).toBe(100);
+  expect(m.probe('row').chars).toBe(4);
+});
+
+it('releases drops between expired pause frames even with an older frame retained', () => {
+  const t = transport({ history: { ms: 100 } }) as Transport;
+  const old = mix<string, Row>(ROWS, { transport: t, name: 'old' });
+  old.cue({
+    patch: patch<string, Row>(500, () => ({ chars: 8 }), { writes: ['chars'] }),
+    subjects: ['row'],
+  });
+  t.sync(0);
+  const frame = t.seq;
+  t.sync(50);
+  t.rate = 0;
+  t.drop(old);
+  for (let at = 60; at < 2000; at += 10) {
+    t.sync(at);
+    t.drop(mix(ROWS, { transport: t }));
+  }
+  expect(t.dropped.length).toBeLessThan(40);
+  expect(t.frames.first?.seq).toBe(frame);
+  expect(t.project({ frame }).of(old).probe('row').chars).toBe(8);
+});
+
+it('keeps mixes whose drops can still replay during an expired pause', () => {
+  const t = transport({ history: { ms: 100, tape } }) as Transport;
+  t.sync(0);
+  const frame = t.seq;
+  t.sync(50);
+  t.rate = 0;
+  const m = mix(ROWS, { transport: t });
+  t.sync(60);
+  t.drop(m);
+  for (let at = 70; at < 500; at += 10) t.sync(at);
+  expect(t.dropped.map(({ mix }) => mix)).toContain(m);
+  t.seek({ frame });
+  t.sync(t.timestamp + 100);
+  expect(t.has(m)).toBe(false);
+});
+
+it('rolls back a failed first sync including its history and waiting rate', () => {
+  const t = transport({ history: { ms: 1000 } }) as Transport;
+  let fail = true;
+  mix<string, Row>(ROWS, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce');
+      return false;
+    },
+  });
+  t.rate = 2;
+  expect(() => t.sync(100)).toThrow('reduce');
+  expect(t.frames.length).toBe(0);
+  fail = false;
+  t.sync(90);
+  expect(t.now).toBe(90);
+  expect(t.horizon).toBe(90);
+});
+
+it('keeps the previous host mapping after a failed rebase', () => {
+  const t = transport() as Transport;
+  let fail = false;
+  const m = mix<string, Row>(ROWS, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce');
+      return false;
+    },
+  });
+  t.sync(100);
+  m.cue({ patch: type(100), name: 'waiting' });
+  t.rebase();
+  fail = true;
+  expect(() => t.sync(1000)).toThrow('reduce');
+  expect(t.time(90)).toBe(90);
+});
+
+it('anchors a startup rate at the first successful sync', () => {
+  const t = transport();
+  let fail = true;
+  mix<string, Row>(ROWS, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce');
+      return false;
+    },
+  });
+  t.rate = 2;
+  expect(() => t.sync(100)).toThrow('reduce');
+  fail = false;
+  t.sync(200);
+  expect(t.now).toBe(200);
+});
+
+it('keeps the tape and prior frame intact when a grouped rebase has to retry', () => {
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
+  let fail = false;
+  const m = mix<string, Row>(ROWS, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce');
+      return false;
+    },
+  });
+  t.sync(0);
+  t.sync(100);
+  m.call('resume', () => t.rebase());
+  m.cue({ patch: type(100), name: 'waiting' });
+  const seq = t.seq;
+  const frame = t.frames.numbered(seq);
+  const end = frame?.end;
+  const depth = t.tape?.undoDepth();
+  fail = true;
+  expect(() => t.sync(1000)).toThrow('reduce');
+  expect(t.seq).toBe(seq);
+  expect(frame?.end).toBe(end);
+  expect(t.pace).toBeNull();
+  expect(t.tape?.undoDepth()).toBe(depth);
+  fail = false;
+  t.sync(1000);
+  expect(t.now).toBe(100);
+  expect(t.tape?.undoDepth()).toBe((depth ?? 0) + 1);
+});
+
+it('keeps a replayed paused frame when the second mix rejects the next frame', () => {
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
+  const a = mix<string, Row>(ROWS, { transport: t });
+  let fail = false;
+  const b = mix<string, Row>(ROWS, {
+    transport: t,
+    reduce: () => {
+      if (fail) throw new Error('reduce');
+      return false;
+    },
+  });
+  t.sync(0);
+  t.rate = 0;
+  t.sync(10);
+  const frame = t.seq;
+  t.sync(20);
+  a.call('work for the next frame', () => {
+    a.cue({ patch: type(100), name: 'first' });
+    b.cue({ patch: type(100), name: 'second' });
+    if (t.replaying) fail = true;
+  });
+  t.sync(30);
+  t.seek({ frame });
+  const base = t.timestamp;
+  expect(() => t.sync(base + 30)).toThrow('reduce');
+  expect(t.now).toBe(0);
+  expect(t.timestamp).toBeCloseTo(base + 10);
+  expect(t.seq).toBeGreaterThan(frame);
+  fail = false;
+  t.sync(base + 30);
+  expect(t.now).toBe(0);
+});
