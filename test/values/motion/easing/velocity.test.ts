@@ -1044,6 +1044,7 @@ describe('a read of a function patch with state', () => {
 });
 
 it.each([undefined, 10])('reads a fresh first-probe weight on the step grid %s', (stepMs) => {
+  const a = { id: 'a' };
   const m = mix<Part, Pose>(K, { lanes: false, stepMs });
   m.sync(0);
   const h = m.cue({
