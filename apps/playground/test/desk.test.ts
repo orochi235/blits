@@ -289,4 +289,12 @@ describe('MixerDesk', () => {
       expect(said('[data-group]')).toEqual(['group pair, faulted', 'pair, faulted']);
     },
   );
+
+  it('fills a tap by the weight of its strip, and not at all on an unlit desk', async () => {
+    const filled = () => container.querySelector('circle')?.getAttribute('fill-opacity');
+    await show(one({}));
+    expect(filled()).toBe('0');
+    await show(one({ level: 1 }));
+    expect(filled()).toBe('1');
+  });
 });

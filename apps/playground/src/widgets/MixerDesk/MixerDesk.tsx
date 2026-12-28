@@ -232,8 +232,8 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
       {desk.strips.map((st) => {
         const x = at.x.get(st.id) ?? 0;
         const stroke = st.faulted ? 'var(--wzl-danger)' : colorOf(st.hue);
-        const lit = st.level === undefined ? 1 : unit(st.level);
-        const fill = st.level === undefined ? 0 : meterHeight * unit(st.level);
+        const lit = unit(st.level ?? 0);
+        const fill = meterHeight * lit;
         return (
           <g key={st.id} pointerEvents="none">
             <FittedText
