@@ -529,3 +529,18 @@ it.each([true, false])('keeps the first blend member outside the selector ball, 
     expect(m.probe(dot).x).toBe(4);
   }
 });
+
+it.each([true, false])('keeps the center weight when an around ball shrinks to zero, lanes %s', (lanes) => {
+  const m = plain<Dot, Pose>(K, { lanes });
+  const center = { x: 0, y: 0, seed: 0 };
+  const near = { x: 1e-200, y: 0, seed: 1 };
+  const area = { x: 0, r: 2 };
+  m.plot([center, near], Float64Array.of(0, 0, near.x, 0));
+  m.cue({ patch: glowPatch(), weight: m.around(area) });
+  m.sync(0);
+  expect(m.probe(center).gain).toBe(1.5);
+  area.r = 0;
+  m.sync(16);
+  expect(m.probe(center).gain).toBe(1.5);
+  expect(m.probe(near).gain).toBe(1);
+});

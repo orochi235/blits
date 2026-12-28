@@ -994,3 +994,7 @@ frames and retains the existing warning for missing frame times.
   both windows and was reported, and a leak that wrote rarely missed one and passed. Moving or adding windows trades one error for the
   other. `limit` is on the run, not the scene, so `make` can work it out from `opts.history.ms`. A `size` with no `limit` is a
   problem in itself, as falling back to the guess would keep both errors.
+
+### The center of an around ball keeps its weight at radius zero
+
+The center takes `ease(1)` as the radius shrinks to zero. Only a subject exactly at the center receives that weight from a point ball.
