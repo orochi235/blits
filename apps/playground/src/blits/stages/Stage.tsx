@@ -55,6 +55,7 @@ export function Stage({
   places = null,
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const press = useRef<{ id: number; hit: number | null } | null>(null);
   const [box, setBox] = useState<Box | null>(null);
 
   useEffect(() => {
@@ -103,25 +104,45 @@ export function Stage({
     else drawLetters(ctx, subjects, columns, w, h, picked, palette, colorAxes, places);
   }, [stage, subjects, columns, colorAxes, frame, picked, box, places]);
 
-  const point = (e: PointerEvent<HTMLCanvasElement>) => {
+  const point = (e: PointerEvent<HTMLCanvasElement>, pick = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
+    if (pick) {
+      press.current = {
+        id: e.pointerId,
+        hit: pickAt(stage, subjects, x, y, r.width, r.height, places, columns),
+      };
+    }
     if (onPoint) {
       const at = dotsAt(stage, subjects.length, r.width, r.height, x, y);
       onPoint(at.x, at.y);
     }
-    return { x, y, w: r.width, h: r.height };
   };
   return (
     <canvas
       ref={canvas}
       className={s.stage}
       aria-label="stage"
-      onPointerMove={point}
+      onPointerMove={(e) => point(e)}
       onPointerDown={(e) => {
-        const { x, y, w, h } = point(e);
-        onPick(pickAt(stage, subjects, x, y, w, h, places, columns));
+        if (e.isPrimary && e.button === 0) point(e, true);
+      }}
+      onPointerUp={(e) => {
+        const pending = press.current;
+        if (pending?.id !== e.pointerId) return;
+        press.current = null;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (
+          e.clientX >= rect.left && e.clientX < rect.right &&
+          e.clientY >= rect.top && e.clientY < rect.bottom
+        ) onPick(pending.hit);
+      }}
+      onPointerCancel={(e) => {
+        if (press.current?.id === e.pointerId) press.current = null;
+      }}
+      onPointerLeave={(e) => {
+        if (press.current?.id === e.pointerId) press.current = null;
       }}
     />
   );
