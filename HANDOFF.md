@@ -17,7 +17,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-27, latest — a triage pass, half ruled
+## 2026-12-27, latest — a triage pass, done
 
 **Mike asked** (2026-12-27, about 19:00): "let's do a triage pass". The number it moves is the defects
 `skulkr question ls` lists as awaiting a person. The triage drain reads the unread defects by itself (`skulkr triage ls`),
@@ -29,16 +29,17 @@ triage and only the ones that don't have obvious answers should be kept".
 `core.fold.step-sends` D10, `apps.playground.blits.expr` D53, and `core.voice.records.chain` D23; `fix` for
 `ScoreLanes.module` D48. No engine or playground code changed.
 
-**Mike's to decide** (a number, public API, or a call recorded on purpose), none answered yet; triage's options are in
-`skulkr question ls <area>`:
-  - Numbers: `apps.playground.app.docs` D32 (smallest fixed step), `apps.stress.main` D63 (largest cue desk; triage suggests 10),
-    `core.gpu.webgpu` D65 (compilations in flight).
-  - API and types: `apps.playground.blits.kit` D102 (`muted` on a voice), `core.types.patch` D87 and D93, `quarks` D32 (report each capped step).
-  - Behavior: `apps.playground.blits.composition` D145 (would reverse the timetable design he approved),
-    `core.mix.move` D62, `core.motion.motions` D32, `panel.ui.Panel` D29, `site.src.live.examples.preview-picks` D65,
-    `site.src.components.ApiEntry` D42 (the reference page's `/` shortcut).
+**Ruled by Mike, 14 questions, the recommendation taken each time;** the direction is in each ruling
+(`docs/audits/scour/rulings.jsonl`):
+  - `fix`: `apps.playground.app.docs` D32, `apps.stress.main` D63, `core.gpu.webgpu` D65, `site.src.components.ApiEntry` D42,
+    `core.mix.move` D62, `core.motion.motions` D32, `site.src.live.examples.preview-picks` D65,
+    `apps.playground.blits.composition` D145 (documentation only), `panel.ui.Panel` D29.
+  - `filed`: `apps.playground.blits.kit` D102, `quarks` D32, `core.types.patch` D93, `core.types.history` D56.
+  - `dismiss`: `core.types.patch` D87.
 
-**Next:** put those to Mike a few at a time, each with a recommendation. `core.types.history` D56 has no triage reading yet.
+**Next:** nothing from this pass waits on Mike. The `fix` rulings are in the plan but no fix run is queued: `skulkr fix add <area>`
+spends money, so ask first. What `question ls` still lists is the triage drain's to read first; it
+leaves new questions for him as it goes. Commits are on local `main`, not pushed.
 
 **The skulkr dashboard, done** (Mike, same day: "nothing on any tab has gotten an update in ~10m"; "use a separate websocket though. i don't
 want to be tied to vite"). Four tabs used up the browser's six connections. Each page now holds one websocket at `api/live`. It is merged
