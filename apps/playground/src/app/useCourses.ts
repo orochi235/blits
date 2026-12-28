@@ -56,6 +56,7 @@ const NONE = new Map<string, Track>();
 /** A sampling, and the subjects it was made from; it keeps its composition itself. */
 interface Sampled<T> {
   run: T;
+  opened: number;
   subjects: readonly Subject[];
 }
 
@@ -79,23 +80,26 @@ export function useCourses(
   const [traced, setTraced] = useState<(Sampled<Traced> & { backdrop?: string }) | null>(null);
   useEffect(
     () =>
-      open ? drive(weighing(comp, subjects), (run) => setWeighed({ run, subjects })) : undefined,
-    [comp, subjects, open],
+      open
+        ? drive(weighing(comp, subjects), (run) => setWeighed({ run, subjects, opened }))
+        : undefined,
+    [comp, subjects, open, opened],
   );
   useEffect(
     () =>
       open && subject !== null
         ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (run) =>
-            setTraced({ run, subjects, backdrop }),
+            setTraced({ run, subjects, backdrop, opened }),
           )
         : undefined,
-    [comp, subjects, subject, open, backdrop],
+    [comp, subjects, subject, open, backdrop, opened],
   );
   // Weights and channels from two different edits would not line up.
   const lined = useMemo(
     () =>
       weighed !== null &&
       weighed.run.comp === traced?.run.comp &&
+      weighed.opened === traced.opened &&
       weighed.subjects === traced.subjects
         ? tracksOf(weighed.run, traced.run)
         : null,
@@ -105,21 +109,25 @@ export function useCourses(
   const ready =
     traced?.run.comp === comp &&
     traced.subjects === subjects &&
+    traced.opened === opened &&
     traced.run.subject === subject &&
     traced.backdrop === backdrop;
   const weightsOnly = useMemo(
     () =>
-      subject === null && weighed !== null && weighed.subjects === subjects
+      subject === null && weighed?.opened === opened && weighed.subjects === subjects
         ? tracksOf(weighed.run, null)
         : NONE,
-    [subject, weighed, subjects],
+    [subject, weighed, subjects, opened],
   );
   const fresh = ready ? lined : null;
   const last = useRef({ opened, tracks: NONE, comp, subjects });
   if (fresh !== null) last.current = { opened, tracks: fresh, comp, subjects };
   else if (last.current.opened !== opened) last.current = { opened, tracks: NONE, comp, subjects };
-  if (subject === null)
-    return open || weighed?.run.comp === comp ? weightsOnly : NONE;
+  if (subject === null) {
+    const tracks = open || weighed?.run.comp === comp ? weightsOnly : NONE;
+    last.current = { opened, tracks, comp, subjects };
+    return tracks;
+  }
   const kept = last.current;
   return open || (kept.comp === comp && kept.subjects === subjects) ? kept.tracks : NONE;
 }
