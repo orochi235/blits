@@ -42,7 +42,7 @@ export function restsAt(channel: Channel<unknown>, value: unknown, raw = false):
     return (
       indexed(value) &&
       value.length === axesOfRest(rest) &&
-      restsIn(channel, value, 0, rest as ArrayLike<number>)
+      restsIn(channel, value as ArrayLike<number>, 0, rest as ArrayLike<number>)
     );
   if (near(value, rest)) return true;
   const n = numericGeometry(channel);
