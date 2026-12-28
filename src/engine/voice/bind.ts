@@ -61,18 +61,16 @@ export function bind<I, O, H = unknown, J extends I = I>(
       const live = mix.voices().filter((h) => cued.has(h));
       // The binding stays closed to new cues, but a seek can bring its earlier voices back.
       if (dropped && live.length === 0) return;
-      // Another engine's mix has no call to begin.
-      const engine = mix as unknown as Mixer<I, O>;
-      const ours = engine.transport !== undefined;
-      const reduced = ours ? engine.beginCall() : null;
       dropping = true;
+      const transport = (mix as unknown as Mixer<I, O>).transport;
+      if (transport !== undefined) transport.hushed++;
       try {
         for (const h of live) cut(h);
         mix.drop(subject);
         dropped = true;
       } finally {
         dropping = false;
-        if (ours) engine.endCall(reduced);
+        transport?.unhush();
       }
     },
   };

@@ -62,8 +62,11 @@ export interface HandleHost<I, O> {
   /** Defers wake listeners until a handle write and its tape record are complete. */
   hush(): void;
   unhush(): void;
-  /** `hush` for a write that asks `reduce`, which is asked once before it: `endCall` takes the answer. */
-  beginCall(): boolean | null;
+  /**
+   * `hush` for a write that `asks` `reduce`, which is asked once before it: `endCall` takes what this
+   * answers.
+   */
+  beginCall(asks: boolean): boolean | null;
   endCall(was: boolean | null): void;
 }
 
@@ -342,7 +345,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   #fade(voice: Voice<I, O>, fade: Fade<I>): void {
-    const reduced = this.#host.beginCall();
+    const reduced = this.#host.beginCall((fade.over ?? voice.fade.out ?? 0) !== 0);
     try {
       this.#host.fade(voice, fade);
       if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.#again(fade));
@@ -364,7 +367,9 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.writable('rise');
     const voice = this.#cued;
     if (voice === null) return;
-    const reduced = this.#host.beginCall();
+    const reduced = this.#host.beginCall(
+      (options?.over ?? voice.fade.in ?? voice.fade.out ?? 0) !== 0,
+    );
     try {
       if (!this.#host.rise(voice, options)) return;
       voice.written = true;
@@ -395,7 +400,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.writable('release');
     const voice = this.#cued;
     if (voice === null) return;
-    const reduced = this.#host.beginCall();
+    const reduced = this.#host.beginCall(true);
     try {
       voice.written = true;
       this.#host.release(voice);

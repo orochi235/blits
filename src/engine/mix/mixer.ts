@@ -869,10 +869,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   /**
    * Begins a host call that asks `reduce`: asked once, before anything changes, so one that throws
    * leaves nothing behind, and held for the whole call, its `onWake` listeners told after it. Give
-   * what this answers to `endCall`. One made inside another keeps the outer one's answer.
+   * what this answers to `endCall`. One made inside another keeps the outer one's answer. One whose
+   * every fade is 0 ms has no length to ask about, so it does not ask, and goes through where `reduce`
+   * throws.
    */
-  beginCall(): boolean | null {
-    const was = this.holdReduced();
+  beginCall(asks = true): boolean | null {
+    const was = asks ? this.holdReduced() : this.reducedHeld;
     this.transport.hushed++;
     return was;
   }
@@ -1169,7 +1171,8 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   private muteAs(fade: ReturnType<typeof muteFade>): void {
     const owners: typeof fade = fade.kind === 'rest' ? { kind: 'voice', over: fade.over } : fade;
-    const reduced = this.beginCall();
+    const { over } = fade;
+    const reduced = this.beginCall(this.cued.some((v) => (over ?? v.fade.out ?? 0) !== 0));
     try {
       for (const voice of this.cued) {
         voice.written = true;

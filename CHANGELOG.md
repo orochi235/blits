@@ -131,7 +131,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A call asks `reduce` once, before it changes anything, and tells `onWake` after it is done with the answer.** `mute` asked for
   each voice it faded, so a `reduce` that threw at the second left the first fading and the tape without the mute. An `onWake`
   listener that `arc` told read motion as it was when the arc was cued, so one that turned `reduce` on and released another arc
-  still got the blend's lead. A handle's `fade`, `rise` and `release` and a bound subject's `drop` ask once too.
+  still got the blend's lead. A handle's `fade`, `rise` and `release` ask once too.
 
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
