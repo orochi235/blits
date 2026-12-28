@@ -126,8 +126,9 @@ export function unrecorded(mix: Pick<Mix<never, never>, 'tape'>): () => boolean 
  * from its press to its release, and a key until the slider loses focus, or, with `keys`, until the
  * key is up.
  *
- * A debugger's hold puts a seek off until it is freed. `locked` answers whether one has the mix, for
- * the demo's paint to turn the slider off by, and lets go of a drag under way.
+ * A debugger's hold puts a seek off until it is freed, so while one has the mix, moving the slider
+ * does nothing. `locked` answers whether one has it, for the demo's paint to turn the slider off by,
+ * and lets go of a drag under way.
  */
 export function timeline(
   d: Pick<Demo, 'on'>,
@@ -144,12 +145,24 @@ export function timeline(
   const settle = () => {
     if (hand.pointer === undefined && hand.keys.size === 0) release();
   };
+  const leave = () => {
+    hand.pointer = undefined;
+    hand.keys.clear();
+    release();
+  };
+  const debug = watchedOf(mix);
+  const locked = () => {
+    const held = debug?.held === true;
+    if (held) leave();
+    return held;
+  };
   d.on(slider, 'pointerdown', (e) => {
     if (e.button !== 0 || hand.pointer !== undefined) return;
     hand.pointer = e.pointerId;
     hand.held = true;
   });
   d.on(slider, 'input', () => {
+    if (locked()) return;
     hand.held = true;
     const start = typeof from === 'function' ? from() : from;
     mix.seek(Math.max(start + Number(slider.value), mix.horizon));
@@ -171,23 +184,13 @@ export function timeline(
     });
     d.on(slider, 'change', settle);
   }
-  const leave = () => {
-    hand.pointer = undefined;
-    hand.keys.clear();
-    release();
-  };
   d.on(slider, 'blur', leave);
   d.on(window, 'blur', leave);
-  const debug = watchedOf(mix);
   return {
     get held() {
       return hand.held;
     },
-    locked() {
-      const locked = debug?.held === true;
-      if (locked) leave();
-      return locked;
-    },
+    locked,
   };
 }
 
