@@ -452,3 +452,60 @@ it('moves around the hue of a packed ink member beside a scalar', () => {
   expect(mid[4]).toBeCloseTo(0.2);
   m.close();
 });
+
+describe('a tween on ink() retargeted', () => {
+  /** What `read` gives at the release of a retarget to `next` at `at`, before it and after. */
+  const handoff = (
+    channel: Channel<number[]>,
+    opts: { from: number[]; to: number[]; ease: 'linear' | ((u: number) => number) },
+    next: number[],
+    at: number,
+  ) => {
+    const m = made(channel, false);
+    const t = tween<Part, Pose, number[]>('tint', { ...opts, ms: 1000 });
+    const a = { id: 'a' };
+    m.cue({ patch: t });
+    m.sync(0);
+    m.probe(a);
+    m.sync(at);
+    m.probe(a);
+    const before = t.read(a)?.value;
+    t.to(a, next);
+    m.probe(a);
+    const after = t.read(a)?.value;
+    m.close();
+    return { before, after };
+  };
+  const packed = (c: number[]) => [0, ...wide(c)];
+
+  it('starts at the signed color it had while its coverage was below 0', () => {
+    const ease = (u: number) => u * (2 * u - 1);
+    const flat = handoff(ink(), { from: [0, 0, 0, 0], to: RED, ease }, BLUE, 250);
+    expect(flat.before?.[3]).toBeCloseTo(-0.125, 12);
+    expect(flat.after).toEqual(flat.before);
+    const vector = handoff(
+      vec([sum(), ink()]),
+      { from: packed([0, 0, 0, 0]), to: packed(RED), ease },
+      packed(BLUE),
+      250,
+    );
+    expect(vector.before?.[5]).toBeCloseTo(-0.125, 12);
+    expect(vector.after).toEqual(vector.before);
+  });
+
+  it('starts at the hue it had though its color is nearly gray', () => {
+    const gray = oklab(0x808080);
+    const opts = { from: RED, to: gray, ease: 'linear' } as const;
+    const flat = handoff(ink(), opts, BLUE, 999.8);
+    expect(lch(flat.before as number[]).C).toBeGreaterThan(0);
+    expect(lch(flat.before as number[]).C).toBeLessThan(1e-4);
+    expect(flat.after).toEqual(flat.before);
+    const vector = handoff(
+      vec([sum(), ink()]),
+      { from: packed(RED), to: packed(gray), ease: 'linear' },
+      packed(BLUE),
+      999.8,
+    );
+    expect(vector.after).toEqual(vector.before);
+  });
+});

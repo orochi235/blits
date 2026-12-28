@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A tween on `ink()` retargeted in flight starts at the color it had. One released while an ease held its coverage below 0 took the new
+  target's color at once, and one released close to gray took the new target's hue.
+
 - `layHex`'s docs say when `divide()` undoes `multiply()`: with the same opaque color, where none of its channels is 0.
 
 - A contribution to `ink()` with coverage below 0 takes its chroma away along with the rest of its color. The chroma was added, so red

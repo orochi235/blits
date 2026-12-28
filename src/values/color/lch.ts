@@ -1,5 +1,6 @@
 import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
+import { left, progress } from '../motion/easing/tweened.js';
 import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
 import type { ClosedIn, ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
 
@@ -53,7 +54,7 @@ export function lchPair(
   out: Float64Array,
   xn = 4,
   yn = 4,
-  space: 'fold' | 'hue' | 'motion' = 'fold',
+  space: 'fold' | 'motion' = 'fold',
 ): void {
   const xw = x[i + xn - 1] ?? 0;
   const yw = y[j + yn - 1] ?? 0;
@@ -182,7 +183,8 @@ export const closedInk: ClosedIn = (...args) => solveLch(5, ...args);
  * `closed` for a stretch of a color traveling round the hue, as `ink` does: its ends and velocity,
  * premultiplied OKLab as the patch keeps them, moved into `[L, C, h, w]`, solved there axis by
  * axis, and the position and
- * velocity moved back into `xo` and `vo`. A spring heads round the hue the short way from where
+ * velocity moved back into `xo` and `vo`. A tween that has made no progress stands at its start's
+ * own numbers, whatever hue a gray start borrows once it moves. A spring heads round the hue the short way from where
  * the stretch starts, so a retarget bends the path rather than restarting it, and one that
  * overshoots its target overshoots in hue too. A glide comes to rest `v·τ` along each of the four,
  * so it coasts round the hue rather than off along a tangent.
@@ -208,7 +210,7 @@ function solveLch(
   // An easing can probe another hue-space motion before this stretch has read its ends.
   const { pair: p, rates, rest, xs, vs } = scratch.take();
   try {
-    lchPair(x0, x, to, g, p, width, width, law[0] === EASED ? 'hue' : 'motion');
+    lchPair(x0, x, to, g, p, width, width, 'motion');
     if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v, width);
     let goal: Float64Array = p;
     let o = 4;
@@ -271,6 +273,8 @@ function solveLch(
       xo[3] = nC * nw;
       vo[3] = rC * nw + nC * rw;
     }
+    if (law[0] === EASED && left(ease as Curve, progress(t, at, ms)) === 1)
+      for (let i = 0; i < width; i++) xo[i] = x0[x + i] as number;
     return still;
   } finally {
     scratch.give();
