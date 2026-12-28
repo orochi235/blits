@@ -4,6 +4,14 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## WebGPU readback waits for bounded staging
+
+A channel without a held copy waits for one of three staging slots. Readers
+of the same channel share the waiting copy. It uses the requested output
+across a relist until another fold replaces it, then uses the newer fold's
+values and subject list. A fold without the channel, closure, or device loss
+resolves the waiting read with null.
+
 ## GPU readback follows the preceding attempted fold
 
 A failed fold leaves no source for the next frame, and a backward seek

@@ -596,3 +596,23 @@ it('discards a readback source after a backward seek and branch', async () => {
   await fake.settle();
   expect((await current)?.values[0]).toBe(2);
 });
+
+it('shares bounded staging across repeated registrations with maps pending', async () => {
+  const { fake, m, side } = await folding();
+  const reads = [];
+  let list: C[] = [];
+  for (let x = 0; x < 12; x++) {
+    list = [{ x }];
+    side.subjects(list, () => ({}));
+    m.touch();
+    reads.push(side.read('y'));
+  }
+  expect(fake.made('readback')).toBe(3);
+  // Let the first maps settle, then the shared deferred copy.
+  await fake.settle();
+  await fake.settle();
+  const results = await Promise.all(reads);
+  expect(results.every((read) => read !== null)).toBe(true);
+  expect(results[3]).toBe(results[11]);
+  expect(results[11]?.subjects).toEqual(list);
+});

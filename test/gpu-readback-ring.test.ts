@@ -217,19 +217,19 @@ describe('gpu readback ring', () => {
     expect(got?.timestamp).toBeLessThan(folds[3]?.timestamp as number);
   });
 
-  it('a first read with every slot busy takes a staging buffer of its own', async () => {
+  it('a first read with every slot busy waits for a staging buffer', async () => {
     const { d, r, fold, read } = ring();
     for (const frame of [1, 2, 3]) {
-      r.want('s');
+      r.want('p');
       r.fold(fold(frame));
       r.turn(frame + 1, frame + 1);
     }
     r.fold(fold(4));
     const pending = read('p', 4);
-    expect(d.made('readback')).toBe(4);
+    expect(d.made('readback')).toBe(3);
     await d.settle();
     expect(await pending).not.toBeNull();
-    expect(d.destroyed).toEqual(['readback']);
+    expect(d.destroyed).toEqual([]);
   });
 
   it('copies the latest fold when a frame refolds before a second read', async () => {

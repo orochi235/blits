@@ -207,7 +207,7 @@ export class GpuSide<I> {
     this.answers.register(this.list);
     this.met.relist(was, this.list);
     this.timings.clear();
-    this.readback.forget();
+    this.readback.forget(true);
     this.why.clear();
   }
 
@@ -233,8 +233,9 @@ export class GpuSide<I> {
    * copied does it wait on the current fold: after `subjects()`, after a frame that folded nothing,
    * after a backward seek, or at a channel's first read once this frame has folded. Reading a
    * channel keeps requesting copies through control changes until the next sync. Where the GPU falls behind, a frame's copy is skipped and the read gives an
-   * older one, its `timestamp` saying which. A read waiting across `subjects()` keeps its fold's
-   * list, in `GpuRead.subjects`. Resolves `null`, never rejecting, wherever `channel(name)` is
+   * older one, its `timestamp` saying which. A read with no copy waits for staging, even across
+   * `subjects()`. If another fold overwrites the output first, it reads that fold's values and
+   * list, or resolves null if that fold has no output for the channel. Resolves `null`, never rejecting, wherever `channel(name)` is
    * null, and for reads still waiting at `close()` or device loss, though on a real loss a map that
    * settles with zeros first may not. When `into` fits, `values` uses its storage. An `into`
    * longer than the result returns an exact-length view on the same buffer. Keep passing the
@@ -309,6 +310,7 @@ export class GpuSide<I> {
         this.why.clear();
       }
     } catch (error) {
+      this.readback.discardSource();
       this.frame = Number.NaN;
       this.stale = true;
       throw error;

@@ -128,8 +128,12 @@ export class Readback<I> {
   /** Arrays a channel's copies left, to copy the next into. */
   private readonly spare = new Map<string, Float32Array[]>();
   private readonly slots: Slot[] = [];
-  /** Staging buffers made for a single read, destroyed once it maps. */
-  private readonly loose = new Set<GpuBuffer>();
+  /** The output a waiting copy can still use, even after registration changes. */
+  private source: Fold<I> | null = null;
+  private readonly queued = new Map<string, {
+    promise: Promise<GpuRead<I> | null>;
+    resolve: (result: GpuRead<I> | null | Promise<GpuRead<I> | null>) => void;
+  }>();
   /** How to resolve each copy still mapping. */
   private readonly waiting = new Set<() => void>();
   /** The channels a turn could not copy, and the frame that turn opened. */
@@ -149,6 +153,7 @@ export class Readback<I> {
     if (this.closed) return;
     this.attempted = f.frame;
     this.last = f;
+    this.source = f;
     this.copied = new Set();
     for (const name of this.held.keys()) if (!f.outputs.has(name)) this.unhold(name);
   }
@@ -198,11 +203,58 @@ export class Readback<I> {
       if (f === null || !f.outputs.has(name)) return Promise.resolve(null);
       const parts = layout(f, [name]);
       const slot = this.slot(size(parts));
-      if (slot !== null || h === undefined) {
+      if (slot !== null) {
         this.copy(f, parts, slot);
         h = this.held.get(name) as Held<I>;
+      } else if (h === undefined) {
+        const pending = this.enqueue(name);
+        if (into === undefined) return pending;
+        return pending.then((read) => {
+          if (read === null || into.length < read.values.length) return read;
+          into.set(read.values);
+          const values = into.length === read.values.length ? into : into.subarray(0, read.values.length);
+          return { ...read, values };
+        });
       }
     }
+    return this.result(h, into);
+  }
+
+  private enqueue(name: string): Promise<GpuRead<I> | null> {
+    const queued = this.queued.get(name);
+    if (queued !== undefined) return queued.promise;
+    let resolve!: (result: GpuRead<I> | null | Promise<GpuRead<I> | null>) => void;
+    const promise = new Promise<GpuRead<I> | null>((done) => {
+      resolve = done;
+    });
+    this.queued.set(name, { promise, resolve });
+    return promise;
+  }
+
+  /** Gives newly free staging to readers that have no copy to use yet. */
+  private drain(): void {
+    for (const [name, pending] of this.queued) {
+      const f = this.source;
+      try {
+        if (f === null || !f.outputs.has(name)) {
+          pending.resolve(null);
+        } else {
+          const parts = layout(f, [name]);
+          const slot = this.slot(size(parts));
+          if (slot === null) return;
+          this.copy(f, parts, slot);
+          const h = this.held.get(name) as Held<I>;
+          pending.resolve(this.result(h));
+          if (f !== this.last) this.unhold(name);
+        }
+      } catch {
+        pending.resolve(null);
+      }
+      this.queued.delete(name);
+    }
+  }
+
+  private result(h: Held<I>, into?: Float32Array): Promise<GpuRead<I> | null> {
     const shot = h.shot;
     shot.takers++;
     return h.done.then((mapped) => {
@@ -263,14 +315,22 @@ export class Readback<I> {
   }
 
   /** Forgets the last fold and copies after a relist or a frame with no outputs. */
-  forget(): void {
+  forget(relist = false): void {
     this.last = null;
+    if (!relist) this.discardSource();
     this.previous = null;
     this.wanted.clear();
     this.copied = new Set();
     for (const name of [...this.held.keys()]) this.unhold(name);
     this.skipped.clear();
     this.skippedFrame = Number.NaN;
+  }
+
+  /** The output may no longer be copied, including after a failed submission. */
+  discardSource(): void {
+    this.source = null;
+    for (const pending of this.queued.values()) pending.resolve(null);
+    this.queued.clear();
   }
 
   /**
@@ -282,12 +342,9 @@ export class Readback<I> {
     this.closed = true;
     for (const resolve of this.waiting) resolve();
     this.waiting.clear();
-    if (destroy) {
-      for (const s of this.slots) s.buffer.destroy();
-      for (const b of this.loose) b.destroy();
-    }
+    this.discardSource();
+    if (destroy) for (const s of this.slots) s.buffer.destroy();
     this.slots.length = 0;
-    this.loose.clear();
     for (const name of this.held.keys()) this.unhold(name);
     this.spare.clear();
     this.wanted.clear();
@@ -315,10 +372,9 @@ export class Readback<I> {
     return staging(this.device, bytes, 'blits gpu readback');
   }
 
-  /** Copies `parts` of `f` into `slot`, or into a buffer of their own where it is null, and maps it. */
-  private copy(f: Fold<I>, parts: readonly Part[], slot: Slot | null): void {
-    const buffer = slot?.buffer ?? this.make(size(parts));
-    if (slot === null) this.loose.add(buffer);
+  /** Copies `parts` of `f` into `slot` and maps it. */
+  private copy(f: Fold<I>, parts: readonly Part[], slot: Slot): void {
+    const buffer = slot.buffer;
     const { now, timestamp, list: subjects } = f;
     const shots = parts.map(
       (p): Shot<I> => ({
@@ -357,21 +413,24 @@ export class Readback<I> {
         errorOnce(this, `a gpu read could not copy its values out, so it resolves null: ${err}`);
       } finally {
         if (mapped) buffer.unmap();
-        if (slot !== null) slot.busy = false;
-        else {
-          this.loose.delete(buffer);
-          buffer.destroy();
-        }
+        slot.busy = false;
         if (!ok) for (const shot of shots) this.unholdFailed(shot, f);
         resolve(ok);
+        if (this.queued.size > 0) this.drain();
       }
     };
-    mapCopy(
-      this.device,
-      buffer,
-      parts.map((p) => ({ from: f.out, offset: p.offset, at: p.at, bytes: p.bytes })),
-      end,
-    );
+    try {
+      mapCopy(
+        this.device,
+        buffer,
+        parts.map((p) => ({ from: f.out, offset: p.offset, at: p.at, bytes: p.bytes })),
+        end,
+      );
+    } catch (error) {
+      this.waiting.delete(close);
+      slot.busy = false;
+      throw error;
+    }
     parts.forEach((p, i) => {
       this.copied.add(p.name);
       this.unhold(p.name);
