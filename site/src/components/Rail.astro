@@ -156,6 +156,10 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
     z-index: 1;
   }
 
+  .rail :global(.search:has(.results:not([hidden]))) {
+    z-index: 2;
+  }
+
   .still {
     position: absolute;
     inset: 0 0 auto;
