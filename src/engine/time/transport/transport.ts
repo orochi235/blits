@@ -953,7 +953,7 @@ export class Transport implements TransportApi {
       if (rampOf(drive.clock, drive.wall) !== null || rate > 0) return this.last;
       // At rest over a paused clock, the call waits on host time, as `syncAt` has it.
       if (rate < 0 || pace?.stopped(this.u) !== true) return Number.POSITIVE_INFINITY;
-    } else if (pace !== null && next.at !== this.now) {
+    } else if (pace !== null && next.at !== this.now && !next.jump) {
       if (pace.stopped(this.u)) return Number.POSITIVE_INFINITY;
       if (next.at > this.now && !Number.isFinite(pace.timeAhead(this.u, next.at)))
         return Number.POSITIVE_INFINITY;

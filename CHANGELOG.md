@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Wake paused playback at the host boundary of a recorded jump.
+
 - Keep ordinary rebases off the tape after a drive consumes a grouped rebase.
 
 - Wake every sleeping mix for a pending rate change even when a wake listener drops its own mix.

@@ -1052,3 +1052,18 @@ it('does not tape an ordinary rebase after a drive consumed a grouped rebase', (
   t.sync(220);
   expect(t.tape?.undoDepth()).toBe(depth);
 });
+
+it('schedules a jump while the recorded pace is paused', () => {
+  const t = transport({ history, seek: 'jump' }) as Transport;
+  mix(K, { transport: t });
+  t.sync(100);
+  t.rate = 0;
+  t.sync(150);
+  const frame = t.seq;
+  t.sync(250);
+  t.seek(300);
+  t.seek({ frame });
+  expect(t.replaysAt).toBeLessThan(Infinity);
+  t.sync(t.replaysAt);
+  expect(t.now).toBe(300);
+});
