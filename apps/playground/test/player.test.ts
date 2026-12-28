@@ -645,3 +645,16 @@ it('includes all the loops crossed between two frames in plot time', () => {
   expect(p.getSnapshot().samples.at(-1)?.t).toBeCloseTo(elapsed, 9);
   p.list(false);
 });
+
+it('publishes a lap only after restoring the plot history', () => {
+  const p = player();
+  p.seekBy = 'replay';
+  p.pick(0);
+  play(p, 1000);
+  const first = p.getSnapshot().samples[0]?.t;
+  const published: (number | undefined)[] = [];
+  p.subscribe(() => published.push(p.getSnapshot().samples[0]?.t));
+  p.lap(1000);
+  expect(published).toEqual([first]);
+  p.list(false);
+});

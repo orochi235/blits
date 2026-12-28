@@ -148,13 +148,18 @@ export class Player {
    * time, which leaves the score where it was.
    */
   seek(t: number): boolean {
+    const ok = this.seekTo(t);
+    if (ok) this.emit();
+    return ok;
+  }
+
+  private seekTo(t: number): boolean {
     if (!Number.isFinite(t) || t < 0) return false;
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
     if (t > transport.now) ok = this.apply({ kind: 'seek', to: t });
     else if (!(this.seekBy === 'seek' && this.seekBack(t))) this.replay(this.ops, t);
-    this.emit();
     return ok;
   }
 
@@ -178,7 +183,7 @@ export class Player {
     const rate = this.rate;
     const ramp = this.built.transport.ramping;
     this.lapped += Math.floor(this.t / length) * length;
-    this.seek(t);
+    this.seekTo(t);
     // Even unchanged: the seek back restored the rate recorded there, and this one plays the tape on.
     this.apply({ kind: 'rate', rate, over: 0 });
     if (ramp !== null) this.apply({ kind: 'rate', rate: ramp.to, over: ramp.left });
