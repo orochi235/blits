@@ -329,10 +329,10 @@ export function clipOf(
   if (unmatched(p)) clip.unmatched = true;
   const anchored = v.anchor?.end !== undefined || v.anchor?.out !== undefined;
 
-  if (t.skipped && !anchored && pass > 0 && t.plays.to > t.plays.from) {
+  if (t.skipped) clip.skipped = true;
+  if (t.skipped && pass > 0 && t.plays.to > t.plays.from) {
     clip.start = cue;
     clip.passes = (t.plays.to - t.plays.from) / pass;
-    clip.skipped = true;
     hitsOn(clip, v, t.rate, t.plays.from, t.elapsed);
     return clip;
   }
