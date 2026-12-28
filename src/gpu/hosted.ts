@@ -24,7 +24,7 @@ interface Slot {
 }
 
 /** Each of the mix's channels' place in a hosted subject's numbers, and how many those take. */
-function slotsOf(codes: ChannelLookup): { slots: Slot[]; stride: number } {
+export function slotsOf(codes: ChannelLookup): { slots: Slot[]; stride: number } {
   let at = 0;
   const slots = [...codes].map(([name, code]) => {
     const slot = { name, at, width: widthOf(code), oneAxisVector: code.oneAxisVector === true };

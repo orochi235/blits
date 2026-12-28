@@ -3,7 +3,7 @@ import type { Voice } from '../engine/voice/voice.js';
 import { type Answers, delayAnchorOf, varies } from './answers.js';
 import { Col, ROW } from './columns.js';
 import type { Room } from './eligible.js';
-import type { Hosted } from './hosted.js';
+import { type Hosted, slotsOf } from './hosted.js';
 import type { Mirror } from './mirror.js';
 import type { Mirrors } from './mirrors.js';
 import type { Reads } from './reads.js';
@@ -53,6 +53,36 @@ export function roomOf<I>(
   return { values: p.values.length + curve, persub: rows + block + reads };
 }
 
+/** Tests a stand-in's storage before any initializer or hosted patch is called. */
+function fitsHosted<I>(p: Preparing<I>): boolean {
+  const { voices, runners, hosting, answers, list, reads, codes } = p;
+  const n = list.length;
+  const hostStride = slotsOf(codes).stride;
+  let values = 0;
+  let persub = 0;
+  for (const [k, v] of voices.entries()) {
+    const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
+    if (answer !== null) {
+      persub += sizeOf(answer, (v.fade.in ?? 0) > 0);
+      if (runners[k] !== ROLE_PLACEHOLDER) values += fadeCurve(v, answer)?.length ?? 0;
+    }
+    persub += reads.preciseOf(v)?.length ?? 0;
+    if (runners[k] === ROLE_PLACEHOLDER) continue;
+    if (hosting.has(v)) {
+      values += p.hosted.maskOf(v, codes).length;
+      persub += n * hostStride;
+      continue;
+    }
+    const packed = packOf(v.patch, codes) as Extract<Packed, { runner: Runner }>;
+    if (packed.perSubject !== undefined) {
+      if (answer?.reach?.some((bits) => bits !== 0) === false) continue;
+      persub += n * (packed.runner.stride ?? 0);
+    }
+    values += packed.values.length;
+  }
+  return Math.max(values, persub) * 4 <= p.limit;
+}
+
 /**
  * The frame's table and placement; 'unfit' where a mirror's stride disagreed and was unpacked, and
  * 'unhosted' where hosted values would not fit. Returns the refused voices where the host
@@ -66,6 +96,7 @@ export function prepare<I>(
   | 'unfit'
   | 'unhosted' {
   const { mix, voices, runners, codes, list, answers, mirrors: all, timings, reads, hosting } = p;
+  if (hosting.size > 0 && !fitsHosted(p)) return 'unhosted';
   const mirrors: (Mirror<unknown> | undefined)[] = [];
   const commit: (() => void)[] = [];
   const empty = new Set<number>();

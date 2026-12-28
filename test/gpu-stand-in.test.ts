@@ -62,11 +62,13 @@ describe('gpu stand-in kernel', () => {
     const subjects = Array.from({ length: 17 }, (_, x) => ({ x }));
     const first = subjects[0] as C;
     const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
-    const p = spring<C, P>('y', { from: 0, to: 10 });
+    const newcomer = { x: 17 };
+    const from = vi.fn(() => 0);
+    const p = spring<C, P>('y', { from, to: 10 });
     const side = gpuOf(m);
     side.subjects(subjects, () => ({}));
     m.sync(0);
-    const h = m.cue({ patch: p, subjects });
+    const h = m.cue({ patch: p, subjects: [...subjects, newcomer] });
     m.probe(first);
     side.channel('y');
     d.compiled();
@@ -88,14 +90,18 @@ describe('gpu stand-in kernel', () => {
       subjects,
       loop: true,
     });
+    from.mockClear();
+    side.subjects([...subjects, newcomer], () => ({}));
     m.sync(100);
     expect(side.channel('y')).toBeNull();
     expect(motion.latest(slot)).toEqual(before);
+    expect(from).not.toHaveBeenCalledWith(newcomer);
 
     d.compiled();
     await side.ready;
     expect(side.channel('y')).not.toBeNull();
     expect(motion.latest(slot)).not.toEqual(before);
+    expect(from).toHaveBeenCalledWith(newcomer);
   });
 
   it('stands in with a kernel that compiled but never folded', async () => {
@@ -444,7 +450,9 @@ it('tries a narrower cached kernel when the wider stand-in has too many roles', 
   });
   const y = shaderPatch<C, Values>(1000, {
     wgsl: 'out.y = 1.0;',
-    at: () => ({ y: 1 }),
+    at: () => {
+      throw new Error('unusable stand-in sampled y');
+    },
     writes: ['y'],
   });
   m.cue({ patch: x, role: 'x' });

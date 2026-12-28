@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { roleKey } from '../engine/mix/signals/blend.js';
 import { reading } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
@@ -377,6 +378,16 @@ export class GpuSide<I> {
     for (const choice of selection.choices) {
       if (choice.gives !== null && overKernel(choice.kernel, n, limit) !== null) continue;
       const { voices } = choice;
+      const roles = new Set(voices.map(roleKey));
+      roles.delete(undefined);
+      const refused =
+        roles.size > MAX_ROLES
+          ? `the gpu engine folds at most ${MAX_ROLES} roles a frame, so in a frame with more every channel stays on the CPU`
+          : overTable(Math.max(1, voices.length) * ROW * 4, limit);
+      if (refused !== null) {
+        tableRefusal ??= refused;
+        continue;
+      }
       const prepared = prepare({
         mix,
         voices,
@@ -407,14 +418,6 @@ export class GpuSide<I> {
         for (const v of prepared.refused) this.unhostable.add(v);
         this.dispatch(repacked);
         return;
-      }
-      const refused =
-        prepared.table.roles > MAX_ROLES
-          ? `the gpu engine folds at most ${MAX_ROLES} roles a frame, so in a frame with more every channel stays on the CPU`
-          : overTable(prepared.table.rows.byteLength, limit);
-      if (refused !== null) {
-        tableRefusal ??= refused;
-        continue;
       }
       picked = { choice, prepared };
       break;
