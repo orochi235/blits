@@ -3,6 +3,7 @@
  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
  "files": [
   "packages/quarks/src/authored.ts",
+  "packages/quarks/src/bursts.ts",
   "packages/quarks/src/carry.ts",
   "packages/quarks/src/channels.ts",
   "packages/quarks/src/drive.ts",
@@ -74,6 +75,66 @@
    "at": "2026-12-11T19:37:15.748Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1954616,
+   "minutes": 1.23835,
+   "at": "2026-12-27T15:22:23.394Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2491642,
+   "minutes": 1.8573333333333335,
+   "at": "2026-12-27T15:24:24.170Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2317272,
+   "minutes": 1.5983166666666666,
+   "at": "2026-12-27T15:26:08.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2218022,
+   "minutes": 1.5940833333333333,
+   "at": "2026-12-27T15:27:52.259Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.1925941,
+   "minutes": 1.4637666666666667,
+   "at": "2026-12-27T15:29:33.818Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -239,18 +300,21 @@
    "fix": [
     "src/engine/time/transport/transport.ts",
     "src/engine/mix/mixer.ts",
-    "src/types/mix.ts"
+    "src/types/mix.ts",
+    "packages/quarks/src/drive.ts"
    ],
    "size": "design",
    "cause": "exact product accumulation starts after time has already been rounded in the cumulative clock",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    8
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     8
     ]
    }
   },
@@ -610,10 +674,239 @@
      6
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "An emitter drop refused during a read still detaches the emitter",
+   "where": "packages/quarks/src/source.ts:64 (Emitter.drop)",
+   "severity": "medium",
+   "scenario": "An emitter's patch calls its typed subject's drop during a probe. The wrapper marks the emitter dropped, removes it from the source, and detaches it before bind.drop refuses the mix mutation. The voice survives, cue can still succeed through the open binding, and a later drop outside the read returns without cleaning up.",
+   "fix": [
+    "src/engine/voice/bind.ts",
+    "packages/quarks/src/source.ts"
+   ],
+   "size": "function",
+   "cause": "wrapper teardown precedes the mix read guard",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A revived emitter voice cannot be dropped again through its emitter",
+   "where": "packages/quarks/src/source.ts:65 (Emitter.drop)",
+   "severity": "medium",
+   "scenario": "With history enabled, cue a voice on an emitter, drop it, then seek back to a frame where that voice played. Calling emitter.drop again leaves the revived voice on the mix. The underlying binding deliberately supports cutting revived voices, but the wrapper returns before calling it.",
+   "size": "function",
+   "cause": "wrapper suppresses teardown after seek",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/quarks/src/source.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A tagged burst escapes a failed probe when its driver drains it",
+   "where": "packages/quarks/src/drive.ts:294 (Driver.write)",
+   "severity": "medium",
+   "scenario": "Queue a patch send of three particles for a subject whose probe throws on that frame and succeeds on the next. If its driver drains the tag, the failed probe deletes the pending frame and the drain puts the three particles back into extra, so they appear a write late. If another driver drains first, those same particles are already in extra at the start of the failed write and are discarded with the frame, as documented for a failed probe.",
+   "size": "function",
+   "cause": "burst routing treats a failed attachment as one awaiting its next write",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/quarks/src/drive.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A second driver can capture another driver's temporary start values as authored",
+   "where": "packages/quarks/src/drive.ts:257 (Driver.write)",
+   "severity": "low",
+   "scenario": "Attach two drivers to one system, with the second using capture: 'write'. A quarks initialization behavior calls the second driver's write once during the first driver's burst. With authored speed 5 and the first driver's speed multiplier 2, the second driver captures 10 and emits its burst at 10 even with a neutral speed pose. The two drivers have separate write guards and authored caches, although both mutate the same generator.",
+   "fix": [
+    "packages/quarks/src/authored.ts",
+    "packages/quarks/src/drive.ts"
+   ],
+   "size": "design",
+   "cause": "temporary generator mutations are coordinated per driver",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A nested write through another driver can change the outer system's birth values",
+   "where": "packages/quarks/src/drive.ts:172 (emit)",
+   "severity": "medium",
+   "scenario": "Attach the same system to two drivers before either writes. An outer subject emits with speed multiplier 2, and a particle initialization behavior calls the other driver's `write()` once to emit a queued burst on that system. The inner write restores the original authored speed while the outer emit is still running, so the outer burst's later particles start at the original speed instead of double speed. With live capture on the inner driver, the inner burst instead starts from the outer subject's temporarily scaled values.",
+   "fix": [
+    "packages/quarks/src/drive.ts",
+    "packages/quarks/src/authored.ts"
+   ],
+   "size": "design",
+   "cause": "emission ownership and authored restoration are local to each driver",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A queued patch burst on a second driver survives seeking back before its send",
+   "where": "packages/quarks/src/drive.ts:299 (Driver.write)",
+   "severity": "medium",
+   "scenario": "Attach the same subject to two drivers on a taped mix with one burst tag. Let a patch send three particles at a later frame and call only the first driver's write, so it forwards the event to the second. Seek to before the send and call the second driver's write before playing forward again. It emits those three particles at the earlier frame, and playback can send the same burst again. Particles already born stay, but the second driver's event was still pending and should be discarded with pending mix events from the discarded future.",
+   "fix": [
+    "packages/quarks/src/bursts.ts"
+   ],
+   "size": "design",
+   "cause": "Forwarding collapses timed patch events into the same number as untaped host bursts.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Float carry can miss the frame a capped host loop would emit on",
+   "where": "packages/quarks/src/drive.ts:278 (write)",
+   "severity": "low",
+   "scenario": "With maxDt: 0.1 ms, sync a fresh mix at timestamps 0 through 4 ms, then create a driver with carry: 'float' and attach a subject at 10,000 particles per second. Sync at 5 ms and write. A host dividing the capped frame step by 1,000 owes exactly one particle. The driver subtracts its initial played counter of 0.4 from 0.5, gets 0.09999999999999998 ms, and emits zero.",
+   "fix": [
+    "packages/quarks/src/drive.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "differencing rounded cumulative time changes the frame step",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The particles factory accepts an option that prevents every emitter from attaching",
+   "where": "packages/quarks/src/drive.ts:66 (Driver.particles)",
+   "severity": "low",
+   "scenario": "Call particles({ worldSpace: false }), which the constructor option type and README allow, and then call source.at([0, 0, 0]). The factory returns a source, but every at call is refused by the required world-space check. The factory type should require world-space-compatible options.",
+   "fix": [
+    "packages/quarks/src/drive.ts",
+    "packages/quarks/README.md"
+   ],
+   "size": "design",
+   "cause": "factory reuses unrestricted constructor options",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A second source drop misses voices revived by seeking",
+   "where": "packages/quarks/src/source.ts:80 (Source.drop)",
+   "severity": "medium",
+   "scenario": "On a taped mix, cue a voice through a source's emitter, advance, drop the source, then seek back to where the voice was playing. Drop the source again. Its emitter was removed from live on the first drop, so the revived voice stays in the mix. The underlying binding handles repeated drops after a seek, but the source never calls it again.",
+   "size": "design",
+   "cause": "source discards bindings that can still own replayed voices",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 585,
- "reviewAt": "20b79ac1367831ac99243944287cddb311be9639",
+ "reviewAt": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
  "fixMoves": [
   {
    "run": 65,
@@ -621,6 +914,22 @@
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "20b79ac1367831ac99243944287cddb311be9639",
    "changed": true
+  },
+  {
+   "run": 380,
+   "after": 6,
+   "from": "20b79ac1367831ac99243944287cddb311be9639",
+   "to": "e11007189403e6ed7d325129b3a1429b6bf1ccca",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "e11007189403e6ed7d325129b3a1429b6bf1ccca",
+   "to": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+   "kept": 0.987,
+   "gained": 1
   }
  ]
 }

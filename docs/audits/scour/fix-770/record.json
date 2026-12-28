@@ -1,0 +1,132 @@
+{
+ "run": 770,
+ "areas": [
+  {
+   "area": "quarks",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f3c2e637389f789fcef54e8bf0c48098efd382cd",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/quarks/src/drive.ts",
+        "packages/quarks/src/authored.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/quarks/src/authored.ts",
+        "packages/quarks/src/drive.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/quarks/src/drive.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/quarks/src/bursts.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/bind.ts",
+        "packages/quarks/src/source.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/quarks/src/source.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/quarks/src/source.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] A nested write through another driver changes the outer burst's start values (scour): fixed cc69fa596. `write` on any driver now throws while particles are being born. It is listed as breaking in the quarks changelog and recorded in `docs/decisions.md`.",
+       "sha": "cc69fa596"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] A second driver captures another driver's temporary start values as authored (scour): fixed cc69fa596. An attach or detach on another driver during a birth is covered too, on one system or on two that share a generator.",
+       "sha": "cc69fa596"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A tagged burst escapes a failed probe when its own driver drains it (scour): fixed a6dc9b370. The rule from D6 is now decided in one place: every drained event goes to its attachment's inbox, whichever driver drained it, and is dropped if that attachment's probe or `rate` fails.",
+       "sha": "a6dc9b370"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A queued patch burst on a second driver survives a seek back to before its send (scour): fixed a6dc9b370. The frame a burst was drained in stands for the frame it was sent in, as the ruling says. If the host skips `write` on the frame that sent it, a seek back to that frame can therefore drop a burst the tape won't send again.",
+       "sha": "a6dc9b370"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] An emitter drop refused during a read still detaches the emitter (scour): fixed 15d1a6541",
+       "sha": "15d1a6541"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A revived emitter voice cannot be dropped again through its emitter (scour): fixed 15d1a6541. On a mix dropped from its transport while the emitter still has voices, a second `drop` now throws the same error as the first; it used to be quiet.",
+       "sha": "15d1a6541"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A second source drop misses voices revived by seeking (scour): fixed 15d1a6541. The same applies to a second `source.drop()` on such a mix.",
+       "sha": "15d1a6541"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour770-quarks-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 18,
+       "total": 18
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2815474,
+     "minutes": 10.4689
+    }
+   ]
+  }
+ ],
+ "commit": "f3c2e637389f789fcef54e8bf0c48098efd382cd",
+ "on": "main",
+ "started": "2026-12-28T05:06:09.548Z"
+}
