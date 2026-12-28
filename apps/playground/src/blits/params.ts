@@ -97,14 +97,14 @@ function clockParams(x: Voice | Group, blended = false): Param[] {
 const markParams = (marks: Record<string, number> | undefined): Param[] =>
   Object.entries(marks ?? {}).map(([name, at]) => [`mark · ${name}`, ms(at)]);
 
-function hintParams(h: Hints | undefined): Param[] {
+function hintParams(h: Hints | undefined, priority = 'priority'): Param[] {
   if (h === undefined) return [];
   const out: Param[] = [];
   if (h.faster !== undefined) out.push(['faster', `${h.faster}×`]);
   if (h.slower !== undefined) out.push(['slower', `${h.slower}×`]);
   if (h.overlap) out.push(['overlap', 'yes']);
   if (h.ballast) out.push(['ballast', 'yes']);
-  if (h.priority !== undefined) out.push(['priority', String(h.priority)]);
+  if (h.priority !== undefined) out.push([priority, String(h.priority)]);
   return out;
 }
 
@@ -164,7 +164,11 @@ export function groupParams(g: Group, underSpan = true): Param[] {
     ...spanParams(g.span),
     ...clockParams(g),
     ...markParams(g.marks),
-    ...hintParams(underSpan ? g.hints : undefined),
+    // A span has a priority of its own, for fitting what it holds.
+    ...hintParams(
+      underSpan ? g.hints : undefined,
+      g.kind === 'span' ? 'parent priority' : undefined,
+    ),
     ...scoreParams(g),
   ];
 }

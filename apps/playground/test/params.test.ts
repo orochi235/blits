@@ -246,3 +246,14 @@ it('clips a label between letters as a reader sees them, never inside one', () =
     expect(clipLabel(`${'a'.repeat(22)}${letter} and more`)).toBe(`${'a'.repeat(22)}${letter}…`);
   expect(clipLabel('e\u0301'.repeat(24))).toBe('e\u0301'.repeat(24));
 });
+
+it("tells a nested span's own priority from its claim in its parent", () => {
+  const hints = { priority: 'weak' as const };
+  const g = group({ id: 's', kind: 'span', span: { priority: 'strong' }, hints });
+  const priorities = groupParams(g).filter(([label]) => label.includes('priority'));
+  expect(priorities).toEqual([
+    ['priority', 'strong'],
+    ['parent priority', 'weak'],
+  ]);
+  expect(voiceParams(voice({ hints }), false)).toContainEqual(['priority', 'weak']);
+});
