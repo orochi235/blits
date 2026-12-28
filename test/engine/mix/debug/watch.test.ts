@@ -1065,7 +1065,7 @@ it.each(['mix', 'transport'])('reports the sampled grid through taped %s writes'
   t.seek(60);
   const entry = entryOf(m);
   for (const at of [70, 230, 290, 410]) {
-    expect(entry.sampledAt(at)).toBeCloseTo(entry.read(a, at).x);
+    expect(entry.sampledAt?.(at)).toBeCloseTo(entry.read(a, at).x);
   }
   expect(m.now).toBe(60);
 });
