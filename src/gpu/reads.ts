@@ -137,20 +137,10 @@ export class Reads<I> {
   }
 
   /**
-   * Has each seek back on `mix` move what `dt` counts from as it moves a CPU record's, by the
-   * delays in `answers`.
-   */
-  follow(mix: Mixer<I, unknown>, answers: () => Answers<I>): () => void {
-    return mix.onSeek((s) => {
-      if (s.back) this.back(mix, s.at, s.frame, answers());
-    });
-  }
-
-  /**
    * As `restore` puts back a stateless record for mix time `t`: one stepped past `t` counts from
    * `t`, or, with its `since` still ahead, from that once first read.
    */
-  private back(mix: Mixer<I, unknown>, t: number, seq: number, answers: Answers<I>): void {
+  back(mix: Mixer<I, unknown>, t: number, seq: number, answers: Answers<I>): void {
     for (const [voice, held] of this.held) {
       // A voice parked before its cue meets its subjects afresh; one done by `t` is left as it is.
       if (voice.parked) {

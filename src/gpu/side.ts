@@ -100,14 +100,13 @@ export class GpuSide<I> {
     );
     this.buffers = new Buffers(device, (list) => this.off || list !== this.list);
     this.readback = new Readback(device);
-    // Before `reads` follows a seek back, as it reads the answers made again.
-    const answering = mix.onSeek((s) => {
-      if (s.back) {
-        this.answers.detach();
-        this.answers.back(s.frame);
-      }
-    });
-    const reading = this.reads.follow(mix, () => this.answers);
+    const back = (at: number, seq: number) => {
+      this.answers.detach();
+      this.answers.back(seq);
+      this.met.back(seq);
+      this.reads.back(mix, at, seq, this.answers);
+    };
+    mix.gpuBack = back;
     const delayed = (voice: Voice<I, unknown>) => {
       const named = voice.named;
       if (named?.ordered == null || !named.finite || this.list.length !== named.size) return;
@@ -127,8 +126,7 @@ export class GpuSide<I> {
     const folds = () => this.list;
     mix.folds = folds;
     this.unfollow = () => {
-      answering();
-      reading();
+      if (mix.gpuBack === back) mix.gpuBack = null;
       if (mix.delayed === delayed) mix.delayed = null;
       if (mix.unseen === unseen) mix.unseen = null;
       if (mix.folds === folds) mix.folds = null;

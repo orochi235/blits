@@ -310,6 +310,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
   stirred: { back: 'clock', copy: 'blank' },
   gained: { back: 'host', copy: 'share' },
+  gpuBack: { back: 'host', copy: 'blank' },
   reorigined: { back: 'host', copy: 'blank' },
   unheld: { back: 'host', copy: 'blank' },
   gpuSample: { back: 'host', copy: 'blank' },

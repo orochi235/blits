@@ -696,6 +696,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, askin
   mix.due.clear();
   for (const voice of kept) schedule(mix, voice);
   mix.stir();
+  mix.gpuBack?.(t, seq);
   // On the frame's own time its move is behind it: a second would land what the next frame does.
   // The move takes the exact clock, and rounds it onto the grid itself.
   if (on) move(mix, mix.now);

@@ -34,12 +34,16 @@ function both(opts: MixOptions, spec: Partial<VoiceSpec<C, P>> = {}, at = 0) {
   answers.register(FOUR);
   const voice = mixer.cued.find((v) => v.holding === null) as Voice<C, unknown>;
   const reads = new Reads<C>();
-  new Met(
+  const met = new Met(
     mixer,
     () => answers,
     (row) => reads.drop(FOUR[row] as C, row, mixer),
   );
-  reads.follow(mixer, () => answers);
+  mixer.gpuBack = (at, seq) => {
+    answers.back(seq);
+    met.back(seq);
+    reads.back(mixer, at, seq, answers);
+  };
   let list = FOUR;
   const frame = (read = true, probe = read) => {
     seen.cpu.clear();
@@ -397,4 +401,37 @@ it('releases retired weights before an equally sized replacement commits', () =>
   reads.read(mixer, mixer.cued, FOUR, answers);
   expect(reads.sample(voice, 0)).toBeUndefined();
   m.close();
+});
+
+it('restores the sampled GPU clock before a transport seek listener folds', async () => {
+  const d = fakeDevice();
+  const m = mix<C, P>(K, { engine: gpu(d), history: { ms: 1000, tape }, grid: 100 });
+  const side = gpuOf(m);
+  let dt = Number.NaN;
+  side.subjects([FOUR[0] as C], () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: wave,
+    loop: true,
+    weight: (_cell, s) => {
+      dt = s.dt;
+      return 1;
+    },
+  });
+  side.channel('y');
+  await side.ready;
+  for (const t of [100, 200, 300, 400]) {
+    m.sync(t);
+    if (t >= 300) expect(side.channel('y')).not.toBeNull();
+  }
+  let soughtDt = Number.NaN;
+  m.transport.onSeek(() => {
+    side.channel('y');
+    soughtDt = dt;
+  });
+  m.seek(250);
+  expect(soughtDt).toBe(0);
+  m.sync(450);
+  side.channel('y');
+  expect(dt).toBe(100);
 });
