@@ -27,6 +27,9 @@ scrubber.disabled = true;
 let keyboardScrub = false;
 let pointer: number | null = null;
 let paused = false;
+// The furthest time played, which the slider still reaches after a seek back. An app that cues after
+// a seek back starts a new branch there, and should set this back to `m.now` as it does.
+let latest = m.now;
 function frame(now: number) {
   if (pointer !== null || keyboardScrub || document.hidden || !document.hasFocus()) {
     paused = true;
@@ -34,10 +37,11 @@ function frame(now: number) {
     if (paused) m.rebase();
     paused = false;
     m.sync(now);
+    latest = Math.max(latest, m.now);
     scrubber.min = String(m.horizon);
-    scrubber.max = String(m.now);
+    scrubber.max = String(latest);
     scrubber.value = String(m.now);
-    scrubber.disabled = m.horizon >= m.now;
+    scrubber.disabled = m.horizon >= latest;
   }
   requestAnimationFrame(frame);
 }
