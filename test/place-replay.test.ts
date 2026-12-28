@@ -269,16 +269,19 @@ it('expires gridded leavings in a pause while preserving a held frame before it'
 for (const grouped of [false, true]) {
   it(`keeps superseded placements out of replay, grouped ${grouped}`, () => {
     const m = taped() as Mixer<string, Pose>;
+    light(m);
     m.sync(0);
     m.sync(10);
     const place = () => {
       m.place('old');
+      m.put('old', 0, 0);
     };
     if (grouped) m.call('place old subject', place);
     else place();
     m.plot(['new'], new Float64Array(8));
     m.sync(20);
     m.seek(0);
+    expect(m.project(20).probe('old').gain).toBe(1);
     m.seek(20);
     expect(m.places?.at.has('old')).toBe(false);
     expect(m.places?.at.get('new')).toBe(0);
