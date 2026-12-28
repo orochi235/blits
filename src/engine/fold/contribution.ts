@@ -6,6 +6,7 @@ import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
+import { trackedRead } from '../lanes/off.js';
 import { moved } from '../lanes/keys/moved.js';
 import type { Sample } from '../lanes/pull/trail.js';
 import { copySample } from '../mix/debug/clone.js';
@@ -887,8 +888,17 @@ function noteRead<I, O>(
   if (b === null || b.reads === null || mix.projecting) return;
   const slot = slotOf(mix, subject);
   // A record of a subject with no number cannot be marked: every subject reads it from now on.
-  if (slot < 0) b.reads = null;
-  else b.reads.set(held, slot);
+  if (slot < 0) {
+    b.reads = null;
+    return;
+  }
+  const reads = b.reads;
+  reads.set(held, slot);
+  const lanes = mix.lanes;
+  if (lanes === null || reads.size < 2 * b.sweptReads + 64) return;
+  for (const [record, number] of reads)
+    if (!trackedRead(lanes, voice, record, number)) reads.delete(record);
+  b.sweptReads = reads.size;
 }
 
 function sameDeltaWeight<I, O>(

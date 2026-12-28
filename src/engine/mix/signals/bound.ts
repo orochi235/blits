@@ -65,6 +65,7 @@ export class Bound<I, O> {
    * with the subjects within, all a read can change. Null where reads it cannot see may have, as on
    * a lane, or where nothing marks from it, as with no lanes.
    */
+  sweptReads = 0;
   reads: Map<Subject<unknown>, number> | null = null;
 
   constructor(

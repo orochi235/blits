@@ -16,6 +16,7 @@ import {
   tween,
   vec,
 } from '../../../../src/index.js';
+import type { Mixer } from '../../../../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../../../../src/types.js';
 
 type Dot = { seed: number; x: number; y: number };
@@ -666,4 +667,37 @@ it.each([true, false])('keeps finder membership with the sampled index holder, l
     expect(m.probe(c).gain).toBe(2);
     m.close();
   }
+});
+
+it('sweeps collected bounded records while an unbounded general voice is active', async () => {
+  setFlagsFromString('--expose_gc');
+  const gc = runInNewContext('gc') as () => void;
+  const m = mix<Dot, Pose>(K, { lanes: true }) as Mixer<Dot, Pose>;
+  const area = { x: 0, r: 2 };
+  m.place({ seed: -1, x: 0, y: 0 });
+  m.cue({
+    patch: patch<Dot, Pose>(1000, () => ({ gain: 1.5 }), { writes: ['gain'], state: () => ({}) }),
+    weight: (dot) => Number(dot.x === 0),
+    within: area,
+    loop: true,
+  });
+  m.cue({ patch: patch<Dot, Pose>(1000, () => ({ gain: 1 }), { writes: ['gain'], state: () => ({}) }), loop: true });
+  m.cue({ patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { gain: 1 } }]), loop: true });
+  const bound = m.cued[0]?.bound;
+  for (let batch = 0; batch < 8; batch++) {
+    m.sync(batch * 16);
+    for (let i = 0; i < 40; i++) {
+      const dot = { seed: i, x: 0, y: 0 };
+      m.place(dot);
+      m.put(dot, 0, 0);
+      m.probe(dot);
+    }
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      gc();
+    }
+  }
+  expect(m.lanes?.offWide).toBe(true);
+  expect(bound?.reads?.size).toBeLessThan(180);
+  m.close();
 });
