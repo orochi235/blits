@@ -1221,3 +1221,20 @@ describe('an event the player ran, once the mix goes back before it', () => {
     }
   });
 });
+
+it('traces a voice switched off while paused as the frame shows it', () => {
+  const p = new Player(
+    ledgered({ ...scene, record: ({ poses }) => [poses[0]?.x ?? 0] }),
+    {},
+    { name: 'toggle trace', duration: 1000 },
+  );
+  try {
+    const before = p.at(200).history;
+    const f = p.setVoiceEnabled('rise', false);
+    expect(f.poses[0]?.x).toBe(0);
+    expect(f.history).toHaveLength(before.length);
+    expect(f.history.at(-1)).toMatchObject({ t: 200, values: [0] });
+  } finally {
+    p.close();
+  }
+});

@@ -315,8 +315,10 @@ export class Player<I, O, C> {
       });
       if (this.k >= 0) {
         this.forget(this.k);
+        const t = this.k * FRAME;
         this.seqs[this.k] = this.main.mix.seq;
-        this.read(this.k * FRAME, true);
+        this.read(t, true);
+        this.keep(t, this.main.mix.now, this.hidden ? t : this.stand.t);
       }
       return this.frame();
     } finally {
