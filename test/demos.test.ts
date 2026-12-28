@@ -60,7 +60,6 @@ const reachReasons: Record<string, string[]> = {
   'watches the window or the pointer, which no seek moves': [
     'live/guides/react-stage.tsx: listener',
     'live/guides/three-fit.ts: listener',
-    'live/start/field.ts: listener',
   ],
   "React's own way to hold a mix and its elements, with what it shows read from the mix each paint":
     ['live/guides/react-stage.tsx: hook'],

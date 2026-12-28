@@ -19,8 +19,7 @@ const ripple = patch<Dot, DotPose>(1600, (phase) => ({ lift: Math.sin(phase * 2 
 const swell = patch<Dot, DotPose>(0, () => ({ size: 1 }), { writes: ['size'] });
 
 export default demo((d) => {
-  const stage = field(d.root);
-  d.stops(stage.stop);
+  const stage = field(d);
 
   // A signal is a 0..1 number from outside the clock. This one is how near the pointer is.
   const near = input<Dot>((dot) => {

@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { demo } from './demo';
+import { setHeld } from './loop';
 import { field } from './start/field';
 import canvas from './start-canvas';
 import dom from './start-dom';
@@ -15,6 +17,15 @@ afterEach(() => {
   root.remove();
   undo();
 });
+
+const fieldAt = (root: HTMLElement) => {
+  let stage: ReturnType<typeof field> | undefined;
+  const stop = demo((d) => {
+    stage = field(d);
+  })(root);
+  if (!stage) throw new Error('missing field');
+  return { ...stage, stop };
+};
 
 it('keeps both starter stages restartable and leaves the host’s own content alone', () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -50,7 +61,7 @@ it('removes pointer callbacks from its retained canvas and draws outer dots insi
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
     ctx as unknown as CanvasRenderingContext2D,
   );
-  const stage = field(root);
+  const stage = fieldAt(root);
   const el = root.querySelector('canvas');
   if (el === null) throw new Error('expected a canvas stage');
   Object.defineProperty(el, 'clientWidth', { value: 320 });
@@ -74,7 +85,7 @@ it('updates the halo position when the canvas moves under a stationary pointer',
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
     {} as CanvasRenderingContext2D,
   );
-  const stage = field(root);
+  const stage = fieldAt(root);
   try {
     const canvas = root.querySelector('canvas');
     if (!canvas) throw new Error('missing canvas');
@@ -87,7 +98,36 @@ it('updates the halo position when the canvas moves under a stationary pointer',
     top -= 30;
     window.dispatchEvent(new Event('scroll'));
     expect(stage.pointer.y).toBeGreaterThan(original);
+    top = 100;
+    window.dispatchEvent(new Event('resize'));
+    expect(stage.pointer.y).toBe(original);
   } finally {
     stage.stop();
+  }
+});
+
+it('redraws the swell when the pointer moves on a paused canvas', () => {
+  const arc = vi.fn<(x: number, y: number, radius: number) => void>();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    arc,
+    setTransform: vi.fn(),
+    clearRect: vi.fn(),
+    beginPath: vi.fn(),
+    fill: vi.fn(),
+  } as never);
+  const stop = canvas(root);
+  try {
+    const el = root.querySelector('canvas');
+    if (!el) throw new Error('missing canvas');
+    Object.defineProperty(el, 'clientWidth', { value: 320 });
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 260));
+    vi.advanceTimersByTime(16);
+    setHeld(root, true);
+    const before = Math.max(...arc.mock.calls.map(([, , radius]) => radius));
+    arc.mockClear();
+    el.dispatchEvent(new PointerEvent('pointermove', { clientX: 160, clientY: 130 }));
+    expect(Math.max(...arc.mock.calls.map(([, , radius]) => radius))).toBeGreaterThan(before);
+  } finally {
+    stop();
   }
 });
