@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { expect, it } from 'vitest';
 import Home from './Home';
-import { CYCLE, SHADE, TURNS } from './hues';
+import { CYCLE, followLogo, SHADE, TURNS } from './hues';
 import type { ExplainerProps } from './kit/Explainer';
 
 type Swatch = { i: number };
@@ -29,4 +29,18 @@ it('sweeps every one of the hue changes across the swatches', () => {
     }
     expect(most, `change ${change}`).toBeGreaterThan(2);
   });
+});
+
+it('starts Tint at one place in the pass for the player and the preview of its tracks', () => {
+  let at = 1000;
+  const unfollow = followLogo(() => at);
+  try {
+    const scene = props.scene(config);
+    const first = tintOf(scene).seek;
+    at = 9000;
+    expect(first).toBe(1000);
+    expect(tintOf(scene).seek).toBe(first);
+  } finally {
+    unfollow();
+  }
 });

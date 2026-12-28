@@ -55,6 +55,8 @@ const tint = patch<Swatch, Pose>(
 );
 
 function scene(): Scene<Swatch, Pose, Config> {
+  // Read once, so the player and the tracks' preview start Tint at one place in the pass.
+  const seek = logoAt();
   return {
     kit: PART,
     subjects: () => swatches,
@@ -65,7 +67,7 @@ function scene(): Scene<Swatch, Pose, Config> {
         color: 'v2',
         spec: { patch: wave, loop: true, stagger: (s) => s.i * 140, fade: { in: 400 } },
       },
-      { name: 'Tint', color: 'v3', spec: { patch: tint, loop: true, seek: logoAt() } },
+      { name: 'Tint', color: 'v3', spec: { patch: tint, loop: true, seek } },
     ],
     ledger: { subject: (all) => all[2] as Swatch, channels: ['gain', 'lift', 'color'] },
     attach(_mix, _config, handles, clock) {
