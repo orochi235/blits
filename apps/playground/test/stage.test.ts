@@ -1,4 +1,5 @@
 import { CHANNELS, KIT } from '@pg/blits/kit';
+import { Pointer } from '@pg/blits/pointer';
 import { lettersIn, subjectsOf } from '@pg/blits/stage';
 import { describe, expect, it } from 'vitest';
 
@@ -53,4 +54,19 @@ describe('the kit', () => {
     expect(CHANNELS).toEqual(['offset', 'turn', 'scale', 'color', 'opacity', 'glow']);
     expect(Object.keys(KIT).sort()).toEqual([...CHANNELS].sort());
   });
+});
+
+it('uses directional controls to order text without allocating cells to them', () => {
+  const text = '\u200fשלום 12';
+  const s = subjectsOf({ kind: 'letters', text });
+  expect(s.map(({ index }) => index)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  expect(
+    [...s]
+      .sort((a, b) => a.col - b.col)
+      .map(({ char }) => char)
+      .join(''),
+  ).toBe('12 םולש');
+  expect(Pointer.centerOf({ kind: 'letters', text }).x).toBe(3);
+  expect(lettersIn(text).join('')).toBe(text);
+  expect(subjectsOf({ kind: 'letters', text: '\u200f\u2066\u2069' })).toEqual([]);
 });

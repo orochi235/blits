@@ -134,3 +134,16 @@ it.each([
   const p = playerOf(motion({ kind, channel: 'scale', opts }));
   expect(p.built.errors).toMatchObject([{ voice: 'a', field: `opts.${key}` }]);
 });
+
+it.each([
+  ['turn', 0, 2, '(s) => [-1, 1 + s.col]'],
+  ['offset', [0, 0], [2, 2], '(s) => [[-1, -1], [1 + s.col, 2]]'],
+])('compiles per-subject bounds for %s', (channel, from, velocity, code) => {
+  const p = playerOf(
+    motion({ kind: 'glide', channel, opts: { from, velocity, bounds: { code } } }),
+  );
+  step(p, 10);
+  expect(p.built.errors).toEqual([]);
+  expect(p.built.handles.has('a')).toBe(true);
+  expect(p.built.faults.get('a')?.count ?? 0).toBe(0);
+});

@@ -650,7 +650,7 @@ it('publishes a lap only after restoring the plot history', () => {
   const p = player();
   p.seekBy = 'replay';
   p.pick(0);
-  play(p, 1000);
+  for (let t = 20; t <= 1000; t += 20) p.sync(t);
   const first = p.getSnapshot().samples[0]?.t;
   const published: (number | undefined)[] = [];
   p.subscribe(() => published.push(p.getSnapshot().samples[0]?.t));
@@ -660,12 +660,112 @@ it('publishes a lap only after restoring the plot history', () => {
 });
 
 it('restores the authored value when releasing an unrecorded level', () => {
-  const p = player();
-  play(p, 1000);
-  const original = bits(p.columns);
+  const score = compOf([
+    voice({
+      id: 'a',
+      patch: {
+        kind: 'fn',
+        period: 1000,
+        writes: ['turn'],
+        at: '(p, s, x) => ({ turn: level("k")(s, x) })',
+      },
+    }),
+  ]);
+  score.levels = c.levels;
+  const p = new Player(() => compile(score, subjects), subjects);
+  p.sync(100);
+  expect(p.columns.turn[0]).toBe(1);
   p.setLevel('k', 0);
-  expect(bits(p.columns)).not.toEqual(original);
+  p.sync(120);
+  expect(p.columns.turn[0]).toBe(0);
   p.release('k');
-  expect(bits(p.columns)).toEqual(original);
+  p.sync(140);
+  expect(p.columns.turn[0]).toBe(1);
+  p.list(false);
+});
+
+it('rebuilds with the rate a sync plays again after rewinding', () => {
+  const p = player();
+  for (const at of [100, 200, 300]) p.sync(at);
+  p.setRate(2);
+  p.sync(450);
+  p.seek(200);
+  p.sync(600);
+  expect(p.rate).toBe(2);
+  const t = p.t;
+  p.rebuild();
+  expect(p.rate).toBe(2);
+  expect(p.t).toBeCloseTo(t);
+  p.list(false);
+});
+
+it('retains the frames that ran recorded level changes before an old replay scrub', () => {
+  const score = {
+    ...c,
+    levels: [
+      {
+        name: 'k',
+        value: 1,
+        min: 0,
+        max: 1,
+        moves: [
+          { at: 400, value: 0 },
+          { at: 550, value: 1 },
+        ],
+      },
+    ],
+  };
+  const p = new Player(() => compile(score, subjects), subjects, { levels: score.levels });
+  p.seekBy = 'replay';
+  let pose = 0;
+  for (let t = 20; t <= 9000; t += 20) {
+    p.sync(t);
+    if (t === 700) pose = p.columns.offset[2] as number;
+  }
+  expect(pose).not.toBe(0);
+  p.rebuild();
+  p.seek(700);
+  expect(p.columns.offset[2]).toBe(pose);
+  p.list(false);
+});
+
+it('rebuilds with the remainder of a ramp restored by a rewind', () => {
+  const p = player();
+  p.sync(100);
+  p.setRate(2, 400);
+  for (const at of [200, 300, 400, 500, 600]) p.sync(at);
+  p.seek(300);
+  const remaining = p.built.transport.ramping;
+  expect(remaining?.to).toBe(2);
+  expect(remaining?.left).toBeGreaterThan(0);
+  p.rebuild();
+  expect(p.built.transport.ramping?.to).toBe(2);
+  expect(p.built.transport.ramping?.left).toBeCloseTo(remaining?.left ?? 0);
+  for (let i = 0; i < 5; i++) p.sync(p.host + 100);
+  expect(p.rate).toBe(2);
+  p.list(false);
+});
+
+it('grows the full and solo color columns on a same-stage rebuild', () => {
+  const score = compOf(
+    Array.from({ length: 4 }, (_, i) =>
+      voice({
+        id: `color-${i}`,
+        patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { color: 0xff0000 + i } }] },
+      }),
+    ),
+  );
+  score.rules = { color: { rule: 'overlay', type: 'color' } };
+  const p = new Player(() => compile(score, subjects, { solos: true }), subjects);
+  score.voices.push(
+    voice({
+      id: 'color-4',
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { color: 0xff0004 } }] },
+    }),
+  );
+  p.rebuild();
+  expect(p.columns.color.length).toBeGreaterThanOrEqual(subjects.length * p.built.colorAxes);
+  expect(p.built.errors).toEqual([]);
+  expect(p.columns.color[1]).toBe(5);
   p.list(false);
 });

@@ -111,7 +111,6 @@ describe('a clock held elsewhere', () => {
     }
   });
 
-
   it('moves the score where the hold seeks, and plays on from there once freed', () => {
     const p = player();
     play(p, 60 * FRAME);
@@ -218,6 +217,102 @@ it('publishes a debugger step while playback is paused', async () => {
     await Promise.resolve();
     expect(p.t).toBe(150);
     expect(p.columns.turn[0]).toBeCloseTo(13.5);
+  } finally {
+    hold.free();
+    p.list(false);
+  }
+});
+
+it.each(['seek', 'replay'] as const)('bounds exact-end laps under %s', (seekBy) => {
+  const p = player();
+  p.seekBy = seekBy;
+  for (let lap = 0; lap < 100; lap++) {
+    for (let frame = 0; frame < 5; frame++) p.sync(p.host + 20);
+    p.lap(100);
+  }
+  const { ops } = p as unknown as { ops: unknown[] };
+  expect(ops.length).toBeLessThan(12);
+  p.rebuild();
+  expect(p.t).toBeCloseTo(0);
+  expect(p.rate).toBe(1);
+  p.list(false);
+});
+
+it('bounds repeated debugger landings on the same branch', () => {
+  const p = player();
+  p.sync(100);
+  p.sync(200);
+  const hold = holdOf(p);
+  for (let i = 0; i < 100; i++) {
+    hold.seek(150);
+    p.sync(p.host + 10);
+    hold.seek(200);
+    p.sync(p.host + 10);
+  }
+  hold.free();
+  const { ops } = p as unknown as { ops: unknown[] };
+  expect(ops.length).toBeLessThan(12);
+  p.rebuild();
+  expect(p.t).toBeCloseTo(200);
+  p.list(false);
+});
+
+it('keeps counted host time while reducing stationary frames across rebases', () => {
+  const score = { ...c, announced: [{ name: 'cue', at: 120 }] };
+  const p = new Player(() => compile(score, subjects), subjects);
+  const cue = () => p.built.mix.marks(0, Infinity).find((m) => m.name === 'cue')?.timestamp;
+  p.setRate(0);
+  p.sync(40);
+  p.rebase();
+  p.sync(400);
+  p.sync(460);
+  for (let i = 0; i < 100; i++) {
+    p.rebase();
+    p.sync(p.host + 400);
+  }
+  const { ops } = p as unknown as { ops: unknown[] };
+  expect(ops.length).toBeLessThan(8);
+  const expected = cue();
+  expect(expected).toBeCloseTo(p.host + 20, 0);
+  p.rebuild();
+  expect(cue()).toBeCloseTo(expected ?? 0, 0);
+  expect(p.built.transport.time(p.host)).toBe(0);
+  p.setRate(1);
+  p.sync(p.host + 20);
+  expect(p.t).toBeCloseTo(20);
+  p.list(false);
+});
+
+it('logs a debugger seek separately from the next advancing sync', () => {
+  const p = player();
+  p.sync(100);
+  p.sync(200);
+  const hold = holdOf(p);
+  hold.seek(150);
+  hold.free();
+  p.sync(210);
+  p.sync(220);
+  const { ops } = p as unknown as { ops: { kind: string; now: number }[] };
+  expect(ops).toContainEqual(expect.objectContaining({ kind: 'land', now: 150 }));
+  expect(ops.at(-1)).toMatchObject({ kind: 'sync', now: 160 });
+  p.list(false);
+});
+
+it.each([0, 0.5])('stages levels and placement at the shown time under a %sx hold', (rate) => {
+  const score = {
+    ...c,
+    levels: [{ name: 'k', min: 0, max: 1, value: 0, moves: [{ at: 175, value: 1 }] }],
+    place: { code: '(s, t) => [s.col + t / 1000, s.row]' },
+  };
+  const p = new Player(() => compile(score, subjects), subjects, { levels: score.levels });
+  p.sync(100);
+  const hold = holdOf(p);
+  try {
+    hold.rate = rate;
+    p.sync(200);
+    expect(p.t).toBe(100 + 100 * rate);
+    expect(p.levelOf('k')).toBe(0);
+    expect(p.places?.[0]).toBeCloseTo(p.t / 1000);
   } finally {
     hold.free();
     p.list(false);
