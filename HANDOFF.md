@@ -31,20 +31,24 @@ Branch `filed-todos`, worktree `.worktrees/filed-todos`, not merged and not push
   carried form would spin a spring sent back from a mirrored target, so it is kept only toward a target of the same hand within a
   quarter turn of the last. That is the agent's call, in `docs/decisions.md`; Mike has not seen it.
 
-**The gate has run** on this branch: lint, typecheck, bundles, the suite, and the suite without lanes pass. Hardening has four
-failures, and `97015b951`, the commit this branch starts from, fails the same four with the same output:
+**Reviewed by an agent, and fixed since:** a paged seek stepped by reads an earlier seek back had discarded; an overshot spring sent back
+from a scale of 0 spun half a turn. Both have tests. Fixed beside them, and **Mike has not agreed to it**: an `affine` going to or from a
+scale of 0 now holds its rotation in `lerp`, `tween` and `spring`, where it used to spin (`docs/decisions.md`, `CHANGELOG.md`).
 
-- `callbacks.test.ts`, "history: seeds 1..60": seed 41, lanes off, is a real defect in `main`. A callback that reads the mix changes a
-  later pose (frame 7, 0.771 against 0.797). Nobody has looked into it.
-- `callbacks.test.ts` seeds 2406 and 2988, and `back.test.ts` scene 3524, are listed as open and now pass. Take them out of `OPEN` and
-  `KNOWN`, once it is known which change fixed them.
+**Hardening seed 41 is fixed** (`mix.folding` guards by voice and subject). Seeds 2406 and 2988 were not stale: their bugs are still there,
+and a change in how often callbacks run had moved the peeks, so each is pinned to a peek that finds it. Scene 3524 is off `KNOWN`, fixed
+by scour fix run 696.
+
+**Gate:** running as this was written; not yet read.
 
 **Next:**
-1. A review pass of the branch, then ask Mike before merging to `main`; a scour fix run lands there on its own, so rebase first.
-2. Seed 41 and the three stale listings above.
-3. Once merged, rule the three `fixed` with `skulkr defect rule <area> <id> fixed --in <commit>`: they stand as `filed`.
-4. Still to build, roughly in order: the inputs under a weight (`expr` D53), an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
+1. Ask Mike before merging to `main`. Fix runs land there on their own: `git log --oneline HEAD..main` says what is new; rebase and gate again
+   if any of it is engine code.
+2. Once merged, rule the three `fixed` with `skulkr defect rule <area> <id> fixed --in <commit>`: they stand as `filed`.
+3. Still to build, roughly in order: the inputs under a weight (`expr` D53), an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
    D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
+
+**This laptop refuses** a vitest run of more than one file and any `tsc`: send them with `onto do`.
 
 ## 2026-12-27 — a triage pass, done
 
