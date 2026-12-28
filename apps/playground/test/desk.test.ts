@@ -145,6 +145,7 @@ it('keeps a name cue and a live level on a 20 px bracket', () => {
   expect(bracketText('Solo', 0, 20)).toBe('S 0');
   expect(bracketText('Solo', 0.85, 20)).toBe('S .85');
   expect(bracketText('Solo', 1, 20)).toBe('S 1');
+  expect(bracketText(' Echo', 0.85, 20)).toBe('E .85');
 });
 
 describe('MixerDesk', () => {

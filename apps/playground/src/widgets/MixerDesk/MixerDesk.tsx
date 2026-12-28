@@ -240,7 +240,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
               className={st.faulted ? `${s.stripLabel} ${s.faulted}` : s.stripLabel}
               transform={`translate(${x + 4} ${at.stripTop - 6}) rotate(-90)`}
               room={STRIP_LABEL - 6}
-              text={clipped(st.label, 13)}
+              text={clipped(st.label.trim(), 13)}
             />
             <line
               className={st.faulted ? `${s.stripLine} ${s.faulted}` : s.stripLine}
