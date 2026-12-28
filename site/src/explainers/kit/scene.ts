@@ -46,8 +46,9 @@ export interface Scene<I, O, C> {
   /** Whether the host probes this subject at this time. False leaves it unasked. */
   probing?(t: number, subject: I, config: C): boolean;
   /**
-   * Values to keep a history of, taken after every frame's probes, for a trace. The kit keeps the
-   * last `HISTORY` frames or a full play-through when the scene is longer.
+   * Values to keep in the trace for each sample. On synced frames this runs after probing.
+   * Hidden samples also record, at their sample time, with the held poses and mix time.
+   * The kit keeps the last `HISTORY` frames or a full play-through when the scene is longer.
    */
   record?(
     frame: { t: number; now: number; subjects: I[]; poses: O[]; alone: O[] },
