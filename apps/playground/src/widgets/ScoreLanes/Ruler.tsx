@@ -2,14 +2,13 @@ import numeric from '@weasel-js/theme/numeric.module.css';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import {
   clearTicks,
-  marksIn,
+  type MarkLabel,
   rulerLabel,
   rulerTicks,
   type Scale,
   tickText,
   WIDTH,
 } from './geometry';
-import type { ScoreMark } from './index';
 import { nudge, seconds } from './keys';
 import s from './ScoreLanes.module.css';
 
@@ -19,8 +18,8 @@ export interface RulerProps {
   scale: Scale;
   labelW: number;
   height: number;
-  /** The score's marks, whose labels the seconds make way for. */
-  marks: readonly ScoreMark[];
+  /** The labels of the score's marks, which the seconds make way for. */
+  marks: readonly MarkLabel[];
   onBeginScrub(e: PointerEvent): void;
   onScrub(t: number): void;
 }
@@ -39,11 +38,7 @@ export function Ruler(p: RulerProps) {
     e.preventDefault();
     onScrub(Math.min(duration, Math.max(0, playhead + dt)));
   };
-  const ticks = clearTicks(
-    rulerTicks(duration, WIDTH - p.labelW),
-    marksIn(p.marks, duration),
-    p.scale,
-  );
+  const ticks = clearTicks(rulerTicks(duration, WIDTH - p.labelW), p.marks, p.scale);
   return (
     <g
       className={s.ruler}

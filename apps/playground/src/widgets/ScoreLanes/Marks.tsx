@@ -1,4 +1,14 @@
-import { bodyStart, marksIn, passEnd, type Scale, shownEnd } from './geometry';
+import { useMemo } from 'react';
+import {
+  bodyStart,
+  type MarkLabel,
+  markLabels,
+  marksIn,
+  passEnd,
+  type Scale,
+  shownEnd,
+  WIDTH,
+} from './geometry';
 import type { Clip, ScoreMark } from './index';
 import s from './ScoreLanes.module.css';
 
@@ -6,9 +16,18 @@ function visibleMarks(marks: readonly ScoreMark[], duration: number): Map<string
   return new Map(marksIn(marks, duration).map((m) => [JSON.stringify([m.label, m.at]), m]));
 }
 
-/** Named times down the whole score, each labeled on the ruler. */
+function MarkLabels(p: { labels: readonly MarkLabel[]; y: number }) {
+  return p.labels.map((l) => (
+    <text key={`${l.anchor} ${l.x}`} x={l.x} y={p.y} textAnchor={l.anchor}>
+      {l.text}
+    </text>
+  ));
+}
+
+/** Named times down the whole score, with their labels on the ruler. */
 export function MarkLines(p: {
   marks: readonly ScoreMark[];
+  labels: readonly MarkLabel[];
   scale: Scale;
   duration: number;
   height: number;
@@ -16,13 +35,9 @@ export function MarkLines(p: {
   return (
     <g className={s.mark} aria-hidden>
       {[...visibleMarks(p.marks, p.duration)].map(([key, m]) => (
-        <g key={key}>
-          <line x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
-          <text x={p.scale.x(m.at) - 3} y={15}>
-            {m.label}
-          </text>
-        </g>
+        <line key={key} x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
       ))}
+      <MarkLabels labels={p.labels} y={15} />
     </g>
   );
 }
@@ -87,19 +102,18 @@ export function InnerMarks(p: {
   h: number;
   duration: number;
 }) {
+  const { marks, scale, duration } = p;
+  const visible = useMemo(() => visibleMarks(marks, duration), [marks, duration]);
+  const labels = useMemo(
+    () => markLabels([...visible.values()], scale, 'after', 2, { from: scale.x(0), to: WIDTH }),
+    [visible, scale],
+  );
   return (
     <g className={s.inner} aria-hidden>
-      {[...visibleMarks(p.marks, p.duration)].map(([key, m]) => {
-        const x = p.scale.x(m.at);
-        return (
-          <g key={key}>
-            <line x1={x} x2={x} y1={p.top} y2={p.top + p.h} />
-            <text x={x + 2} y={p.top + p.h - 2}>
-              {m.label}
-            </text>
-          </g>
-        );
-      })}
+      {[...visible].map(([key, m]) => (
+        <line key={key} x1={scale.x(m.at)} x2={scale.x(m.at)} y1={p.top} y2={p.top + p.h} />
+      ))}
+      <MarkLabels labels={labels} y={p.top + p.h - 2} />
     </g>
   );
 }

@@ -1254,3 +1254,14 @@ it.each([
     { clip: 'a', kind: 'fadeIn', ms: 200 },
   ]);
 });
+
+it.each([true, false])('shows both names of two marks at one time, open=%s', (open) => {
+  const marks = [
+    { at: 500, label: 'mark 1' },
+    { at: 500, label: 'mark 2' },
+  ];
+  const svg = mount({ open, marks, headers: [{ ...group, start: 0, inner: marks }] });
+  const texts = [...svg.querySelectorAll('text')].map((t) => t.textContent);
+  expect(texts.filter((t) => t === 'mark 1 · mark 2')).toHaveLength(open ? 2 : 1);
+  expect(svg.querySelectorAll('[aria-hidden] > line')).toHaveLength(open ? 4 : 2);
+});

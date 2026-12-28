@@ -6,17 +6,20 @@ import {
   labelWidthOf,
   laneCount,
   RULER,
+  rulerMarkLabels,
   scaleOf,
   slopePolygon,
   timeAt,
   WIDTH,
 } from './geometry';
 import { holding, primary } from './gesture';
-import type { ScoreLanesProps } from './index';
+import type { ScoreLanesProps, ScoreMark } from './index';
 import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
 import { TrackLayers } from './TrackLayers';
+
+const NO_MARKS: readonly ScoreMark[] = [];
 
 const STRIP = 5;
 const PITCH = STRIP + 2;
@@ -28,6 +31,11 @@ export function Strips(props: ScoreLanesProps) {
   const labelW = labelWidthOf(props.labelWidth);
   const height = RULER + laneCount(clips, headers) * PITCH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
+  const marks = props.marks ?? NO_MARKS;
+  const markLabels = useMemo(
+    () => rulerMarkLabels(marks, scale, duration),
+    [marks, scale, duration],
+  );
   const svg = useRef<SVGSVGElement>(null);
   /** The pointer scrubbing, if one is. */
   const held = useRef<number | null>(null);
@@ -46,7 +54,6 @@ export function Strips(props: ScoreLanesProps) {
     onScrubbing?.(false);
   };
   const rows = [...clips, ...headers];
-  const marks = props.marks ?? [];
   return (
     // biome-ignore lint/a11y/useSemanticElements: an <svg> cannot be a <fieldset>
     <svg
@@ -88,7 +95,7 @@ export function Strips(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
-        marks={marks}
+        marks={markLabels}
         onBeginScrub={() => {}}
         onScrub={onScrub}
       />
@@ -128,7 +135,13 @@ export function Strips(props: ScoreLanesProps) {
           />
         );
       })}
-      <MarkLines marks={marks} scale={scale} duration={duration} height={height} />
+      <MarkLines
+        marks={marks}
+        labels={markLabels}
+        scale={scale}
+        duration={duration}
+        height={height}
+      />
       <line className={s.playhead} x1={playedWidth} x2={playedWidth} y1={0} y2={height} />
     </svg>
   );

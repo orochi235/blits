@@ -9,7 +9,9 @@ import {
   groupBrackets,
   headerExtent,
   laneCount,
+  markLabels,
   passLines,
+  rulerMarkLabels,
   rulerTicks,
   scaleOf,
   shownEnd,
@@ -304,7 +306,7 @@ describe('clearTicks', () => {
   it("drops a second whose label would overprint a mark's", () => {
     const s = scaleOf(6000, 1000, 140);
     const ticks = rulerTicks(6000, 860);
-    const clear = clearTicks(ticks, [{ at: 1100, label: 'start' }], s);
+    const clear = clearTicks(ticks, rulerMarkLabels([{ at: 1100, label: 'start' }], s, 6000), s);
     expect(clear).not.toContain(1000);
     expect(clear).toEqual(ticks.filter((t) => t !== 1000));
   });
@@ -324,4 +326,38 @@ describe('rulerTicks', () => {
 it('keeps an endpoint label from overlapping the preceding tick on a narrow axis', () => {
   const s = scaleOf(3_600_000, 1000, 900);
   expect(clearTicks(rulerTicks(3_600_000, 100), [], s)).toEqual([0, 3_600_000]);
+});
+
+describe('mark labels', () => {
+  const s = scaleOf(4000, 1000, 140);
+  const on = (...marks: [string, number][]) =>
+    rulerMarkLabels(
+      marks.map(([label, at]) => ({ label, at })),
+      s,
+      4000,
+    );
+  it('labels each mark before it, where that has room', () => {
+    expect(on(['b', 3000], ['a', 1000])).toMatchObject([
+      { text: 'a', x: s.x(1000) - 3, anchor: 'end' },
+      { text: 'b', x: s.x(3000) - 3, anchor: 'end' },
+    ]);
+  });
+  it('joins names that would overlap, in time order, clear of their lines', () => {
+    expect(on(['mark 1', 500], ['mark 2', 500])).toMatchObject([{ text: 'mark 1 · mark 2' }]);
+    const near = on(['later', 1050], ['far', 3000], ['sooner', 1000]);
+    expect(near.map((l) => l.text)).toEqual(['sooner · later', 'far']);
+    expect(near[0]?.to).toBe(s.x(1000) - 3);
+  });
+  it('keeps every label inside its room, whichever edge its mark is at', () => {
+    const [opening] = on(['Opening cue for background voices', 0]);
+    expect(opening).toMatchObject({ x: s.x(0) + 3, anchor: 'start' });
+    const room = { from: 140, to: 1000 };
+    const [last] = markLabels([{ at: 4000, label: 'last' }], s, 'after', 2, room);
+    expect(last).toMatchObject({ x: 998, anchor: 'end' });
+    const many = Array.from({ length: 40 }, (_, i) => ({ at: 2000, label: `mark ${i}` }));
+    for (const l of [...on(['x'.repeat(200), 2000]), ...markLabels(many, s, 'after', 2, room)]) {
+      expect(l.from).toBeGreaterThanOrEqual(0);
+      expect(l.to).toBeLessThanOrEqual(1000);
+    }
+  });
 });

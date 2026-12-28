@@ -11,18 +11,21 @@ import {
   labelWidthOf,
   laneCount,
   RULER,
+  rulerMarkLabels,
   scaleOf,
   WIDTH,
 } from './geometry';
 import { useAltHeld, useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
-import type { Clip, Edge, ScoreLanesProps } from './index';
+import type { Clip, Edge, ScoreLanesProps, ScoreMark } from './index';
 import { activates, nudge } from './keys';
 import { linkKey, linkTime } from './link';
 import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
 import { Strips } from './Strips';
+
+const NO_MARKS: readonly ScoreMark[] = [];
 
 /** The score, a lane per clip and header; closed, a thin strip per lane that scrubs. */
 export function ScoreLanes(props: ScoreLanesProps) {
@@ -50,6 +53,11 @@ function Lanes(props: ScoreLanesProps) {
   const lanes = laneCount(clips, headers);
   const height = RULER + lanes * laneH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
+  const marks = props.marks ?? NO_MARKS;
+  const markLabels = useMemo(
+    () => rulerMarkLabels(marks, scale, duration),
+    [marks, scale, duration],
+  );
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/[^\w-]/g, '');
   const g = useGesture({
@@ -166,7 +174,7 @@ function Lanes(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
-        marks={props.marks ?? []}
+        marks={markLabels}
         onBeginScrub={g.beginScrub}
         onScrub={onScrub}
       />
@@ -265,7 +273,13 @@ function Lanes(props: ScoreLanesProps) {
           {groupDrag.label}
         </text>
       )}
-      <MarkLines marks={props.marks ?? []} scale={scale} duration={duration} height={height} />
+      <MarkLines
+        marks={marks}
+        labels={markLabels}
+        scale={scale}
+        duration={duration}
+        height={height}
+      />
       <line className={s.playhead} x1={playedWidth} x2={playedWidth} y1={0} y2={height} />
     </svg>
   );
