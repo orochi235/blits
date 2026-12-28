@@ -1135,3 +1135,7 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 - **A pending voice with freeze before shows the frame it will open on.** A reverse cue's default
   end position holds as it would with an explicit seek, while a child skipped by its fit retains
   the fit's held-frame behavior.
+
+### GPU shader compilation during live edits
+
+Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps only the newest waiting shape. Readiness already handed out for a superseded waiting shape follows its replacement. Closing a side or losing its device settles readiness for work still waiting to start.

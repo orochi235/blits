@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU shader editing runs at most two compilations per side and keeps only the newest waiting shape.
+
 - GPU reads return null from the moment mix close begins notifying registry listeners.
 
 - GPU frames that need no kernel clear readiness for the previous kernel.
