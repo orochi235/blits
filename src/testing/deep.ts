@@ -389,6 +389,7 @@ export function equal(
         pending.push([xk, yk], [xv, yv]);
       }
     }
+    if (Array.isArray(x) !== Array.isArray(y)) return false;
     if (Array.isArray(x)) {
       if (x.length !== (y as unknown[]).length) return false;
       if (

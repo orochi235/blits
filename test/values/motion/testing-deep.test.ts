@@ -771,3 +771,15 @@ it('compares two lone views by their bytes though they lie in one buffer', () =>
   expect(equal(at(0), at(2))).toBe(true);
   expect(equal([at(0), at(2)], [at(2), at(0)])).toBe(false);
 });
+
+it('refuses a clone that copies an array into an ordinary object', () => {
+  const p = cloning(
+    () => ({ samples: [1, 2] }),
+    ({ samples }) => ({
+      samples: Object.assign(Object.create(Object.getPrototypeOf(samples)), samples) as number[],
+    }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
