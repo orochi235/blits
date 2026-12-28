@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owner remap that holds time preserves playback direction for child visibility, completion, and restored freeze state.
+
 - Voice and subject fades complete at their recorded deadline even when subtracting the start would round short.
 
 - The `Mix.inert` documentation links directly to the `scale` signal helper.

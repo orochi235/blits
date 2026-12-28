@@ -1266,3 +1266,15 @@ it.each([false, true])('refreshes an owner input on an early child read (gap %s)
   expect(early).toBeCloseTo(0.75, 12);
   expect(child.weightOf(a)).toBeCloseTo(0.75, 12);
 });
+
+it('keeps a backward child hidden while an ancestor remap holds it above its passes', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const outer = m.owns({ remap: plateau });
+  const owner = m.owns({ owner: outer });
+  const child = m.cue({ owner, patch: ramp, rate: -1, seek: 250, fade: { out: 50 } });
+  expect(x(m, 90)).toBe(0);
+  expect(x(m, 150)).toBe(0);
+  expect(child.state).toBe('live');
+  m.close();
+});
