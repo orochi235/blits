@@ -572,3 +572,29 @@ it('leaves the donor alone when its replacement is an empty active part', () => 
   at(m, 20);
   expect(donor.weightOf(r)).toBe(1);
 });
+
+it('keeps the first forward crossing after a voice that opens backward turns twice more', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.cue({ name: 'back', patch: part('a', 100), rate: -1, seek: 80, marks: { hit: 50 } });
+  at(m, 0);
+  at(m, 40);
+  h.rate = 1;
+  at(m, 60);
+  expect(marksOf(m, 'back').hit).toBe(50);
+  h.rate = -1;
+  expect(marksOf(m, 'back').hit).toBe(50);
+  at(m, 80);
+  h.rate = 1;
+  at(m, 100);
+  expect(marksOf(m, 'back').hit).toBe(50);
+});
+
+it('dates the first forward mark crossing after a backward owner turns', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const owner = m.owns({ rate: -1, seek: 100 });
+  m.cue({ owner, start: 0, name: 'nested', patch: part('a', 300), seek: 80, marks: { hit: 150 } });
+  at(m, 0);
+  at(m, 60);
+  owner.rate = 1;
+  expect(marksOf(m, 'nested').hit).toBe(90);
+});

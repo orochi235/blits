@@ -458,7 +458,9 @@ runs at the precision of its runtime.
   fade, since a layer can end early or be faded by its own handle.
 - **A mark placed inside a voice stays where the clock ran forward through it** (2026-12-23, scour `core.marks.arcs` D71).
   Turning back, by the voice's own rate or an owner's, takes none already reached off `marks`, as `Watched.marks` keeps one
-  played past. One still ahead is listed only where the controls in force bring the clock forward through it.
+  played past. For a clock that opened backward, the first forward run fixes the mark's pass and its first crossing fixes
+  the date, even if later reversals cross the mark again. Trimming keeps those readings. One still ahead is listed only
+  where the controls in force bring the clock forward through it.
 - **A replacement plot supersedes the placements it finds in force.** The plot stays off the tape. A placement already undone by a seek remains available to replay.
 - **Pass exhaustion and fade completion settle in clock order.** A turn or pause in an owner’s clock still counts edges crossed earlier in the frame. A frozen edge settles the pass without starting a fade.
 - **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):

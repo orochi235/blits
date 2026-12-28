@@ -1,19 +1,19 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type Clock, elapsedWith, fadeMsFor, rampTurn } from '../time/clock.js';
+import { elapsedWith, fadeMsFor, rateWith } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
-import { clockAt } from '../time/origin.js';
+import { clockAt, ownerReadingAt } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { climbedBy } from '../time/stalls.js';
-import type { Stint } from '../time/stints.js';
 import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import { arcMark, leavesAt, partEnd, partStop } from './arcs.js';
+import { courseOf, readStage } from './course.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
@@ -316,18 +316,18 @@ function insideOf<I, O>(
 ): number | undefined {
   const marks = voice.spec.marks;
   if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
-  const { from, turnedForward } = markStart(voice, start);
+  const { from, opened, startedBack } = markStart(voice, start);
   const elapsed = markElapsed(voice, from, marks[name] as number);
   if (elapsed === undefined) return undefined;
   // Its clock runs back by its own rate, or by an odd number of owners running back.
   const back = backsAtExit(voice);
   // One cued running back never ran forward through the mark it stood on.
   if (back && elapsed <= from && nextForward(voice, elapsed, start) === Infinity) return undefined;
-  let t = voice.backs && !back ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
-  if (turnedForward) {
-    const reached = crossing(voice, elapsed, -Infinity, mix.sampled, 1, true);
-    t = Number.isFinite(reached) ? reached : voice.timeAt(elapsed);
-  }
+  const t = startedBack
+    ? nextForward(voice, elapsed, opened)
+    : voice.backs && !back
+      ? voice.reaches(elapsed)
+      : originOf(voice, elapsed, true);
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if (t >= Math.min(end ?? Infinity, limitOf(mix, voice))) return undefined;
@@ -336,24 +336,32 @@ function insideOf<I, O>(
 }
 
 /**
- * Where a voice that starts at mix time `start` reads its marks from: where its clock stood then, or,
- * for one that started running back and turned forward, the lowest it read before it did. With
- * `ahead`, one still running back counts as turned forward now.
+ * Where a voice reads its first mark pass from. A clock that opened backward takes its first
+ * forward pass from the lowest elapsed time before it first ran forward through its owners.
  */
 export function markStart<I, O>(
   voice: Voice<I, O>,
   start: number,
-  ahead = false,
-): { from: number; turnedForward: boolean } {
-  const local = voice.owner === null ? start : ownerReading(voice.owner, start);
-  const first = clockAt(voice, local, start, true);
-  const turnedForward =
-    (first.ramp?.from ?? first.rate) < 0 &&
-    (ahead || (!voice.backs && (voice.owner === null || !turnedBack(voice))));
-  return {
-    from: turnedForward ? lowestBeforeForward(voice) : elapsedWith(first, local),
-    turnedForward,
-  };
+): { from: number; opened: number; startedBack: boolean } {
+  const opened = Math.min(start, openedAt(voice));
+  let way = 1;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    const local = v.owner === null ? opened : ownerReadingAt(v.owner, opened, true);
+    const first = clockAt(v, local, opened, true);
+    way *= Math.sign(rateWith(first, local));
+  }
+  const local = voice.owner === null ? start : ownerReadingAt(voice.owner, start, true);
+  const initial = elapsedWith(clockAt(voice, local, start, true), local);
+  if (!(way < 0)) return { from: initial, opened, startedBack: false };
+  let low = Infinity;
+  for (const stage of courseOf(voice).stages) {
+    if (stage.to <= opened) continue;
+    const a = Math.max(opened, stage.from);
+    low = Math.min(low, readStage(stage, a));
+    if (stage.way > 0) break;
+    if (Number.isFinite(stage.to)) low = Math.min(low, readStage(stage, stage.to));
+  }
+  return { from: Number.isFinite(low) ? low : initial, opened, startedBack: true };
 }
 
 /**
@@ -373,26 +381,6 @@ export function markElapsed<I, O>(
   else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
   return pass === 0 ? at : pass * d + at;
-}
-
-/** The lowest elapsed of the initial backward leg, before later forward rate writes. */
-function lowestBeforeForward<I, O>(voice: Voice<I, O>): number {
-  let low = voice.anchorElapsed;
-  const visit = (clock: Clock, until: number) => {
-    low = Math.min(low, clock.anchorElapsed, elapsedWith(clock, until));
-    const r = clock.ramp;
-    if (r !== null && r.from < 0 && r.to > 0) {
-      const turn = rampTurn(clock, r);
-      if (turn < until) low = Math.min(low, elapsedWith(clock, turn));
-    }
-  };
-  const stints = voice.stints ?? [];
-  for (let i = stints.length - 2; i >= 0; i--) {
-    const s = stints[i] as Stint;
-    if (s.rebuilds === voice.rebuilds) visit(s, (stints[i + 1] as Stint).from);
-  }
-  visit(voice, voice.anchorNow + (voice.ramp?.over ?? 0));
-  return low;
 }
 
 /**

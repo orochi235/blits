@@ -64,6 +64,7 @@ interface Ask {
   readonly jumps: boolean;
   /** Whether nothing before the voice's last seek is looked at. */
   readonly sinceSeek: boolean;
+  readonly first?: boolean;
 }
 
 /** A stretch of an ask's times, and which leg last went through it; -1 for none. */
@@ -112,7 +113,8 @@ export function trimmed<I, O>(
   const ending = new Set<number>();
   const later = legs.findIndex((leg) => leg.in >= count);
   const played = later < 0 ? legs.length : later;
-  const asked = asksOf(voice).map((ask): Asked => {
+  const marks = marksOf(voice);
+  const asked = asksOf(voice, marks.at).map((ask): Asked => {
     const cut = passes(legs, played, stints, ask, rebuiltAt, ending);
     // Only an owner takes a voice onto one of these once it was given all of them.
     if (voice.owner === null) return { ask, now: cut, cut };
@@ -121,9 +123,17 @@ export function trimmed<I, O>(
   const misread: Misread = (runs, from, to) =>
     misreads(asked, legs, stints, played, runs, from, to);
   // The lowest it read, which says which pass its marks are read in once it turns forward.
-  if (marksOf(voice, true).last) {
+  if (marks.startedBack) {
     let lowest: Leg | undefined;
-    for (const leg of legs) if (leg.low < (lowest?.low ?? Infinity)) lowest = leg;
+    for (const leg of legs) {
+      const forward = wayOf(leg, 1);
+      if (forward !== null) {
+        if (forward[0] < leg.first && leg.low < (lowest?.low ?? Infinity)) lowest = leg;
+        ending.add(leg.on);
+        break;
+      }
+      if (leg.low < (lowest?.low ?? Infinity)) lowest = leg;
+    }
     if (lowest !== undefined) ending.add(lowest.on);
   }
   const needed = new Array<boolean>(stints.length).fill(false);
@@ -427,7 +437,7 @@ function endsOf<I, O>(voice: Voice<I, O>): Zone | null {
 }
 
 /** The times a voice is read by when its clock last went through them, by every reader that asks so. */
-function asksOf<I, O>(voice: Voice<I, O>): Ask[] {
+function asksOf<I, O>(voice: Voice<I, O>, marks: number[]): Ask[] {
   const { span, soonest, latest, arc } = voice;
   const asks: Ask[] = [];
   const add = (way: 1 | -1, zones: Zone[], how: { jumps?: boolean; sinceSeek?: boolean } = {}) => {
@@ -442,8 +452,15 @@ function asksOf<I, O>(voice: Voice<I, O>): Ask[] {
   if (voice.holdsFirst && !voice.beginless)
     add(-1, [[Math.min(0, soonest), latest]], { jumps: owned, sinceSeek: !owned });
   // Its marks, once it has turned forward from running back, and where it coasts and its arc ends.
-  const marks = marksOf(voice, true);
-  const through: Zone[] = marks.last ? marks.at.map((e) => [e, e]) : [];
+  if (marks.length > 0)
+    asks.push({
+      way: 1,
+      zones: apart(marks.map((e) => [e, e])),
+      jumps: false,
+      sinceSeek: false,
+      first: true,
+    });
+  const through: Zone[] = [];
   if (voice.holding === null && voice.fitting === null) {
     through.push([span + latest, span + latest]);
     if (!voice.beginless) add(-1, [[soonest, soonest]]);
@@ -472,7 +489,7 @@ function passes(
   legs: readonly Leg[],
   count: number,
   stints: readonly Stint[],
-  { way, zones, jumps, sinceSeek }: Ask,
+  { way, zones, jumps, sinceSeek, first }: Ask,
   rebuiltAt: number,
   pinned: Set<number>,
 ): Passed[] {
@@ -496,9 +513,13 @@ function passes(
       i += left.length;
     }
   };
-  for (let i = count - 1; i >= 0 && open.length > 0; i--) {
+  for (let n = 0; n < count && open.length > 0; n++) {
+    const i = first ? n : count - 1 - n;
     const leg = legs[i] as Leg;
-    if (!counts(leg, rebuiltAt)) break;
+    if (!counts(leg, rebuiltAt)) {
+      if (first) continue;
+      break;
+    }
     const prior = legs[i - 1];
     const { sought } = stints[leg.on] as Stint;
     // How far it reads within rounding of the time it was left.
@@ -534,7 +555,13 @@ function passes(
 }
 
 /** Whether an ask's times between `from` and `to` were last gone through before the leg at `leg`. */
-function passedBefore(passed: readonly Passed[], from: number, to: number, leg: number): boolean {
+function misdated(
+  passed: readonly Passed[],
+  from: number,
+  to: number,
+  leg: number,
+  first = false,
+): boolean {
   let lo = 0;
   let hi = passed.length;
   while (lo < hi) {
@@ -545,7 +572,8 @@ function passedBefore(passed: readonly Passed[], from: number, to: number, leg: 
   for (; lo < passed.length && (passed[lo] as Passed).from <= to; lo++) {
     const p = passed[lo] as Passed;
     // A stretch that only touches this one is read from its own side.
-    if (p.leg < leg && (p.from === p.to || (p.from < to && p.to > from))) return true;
+    const displaced = first ? p.leg < 0 || p.leg >= leg : p.leg < leg;
+    if (displaced && (p.from === p.to || (p.from < to && p.to > from))) return true;
   }
   return false;
 }
@@ -572,11 +600,11 @@ function misreads(
       const ran = wayOf(run, way);
       if (ran === null) continue;
       // One that stops within rounding of a time would be found to have got there.
-      if (passedBefore(from < played ? cut : now, shortOf(ran[0]), past(ran[1]), from)) return true;
+      if (misdated(from < played ? cut : now, shortOf(ran[0]), past(ran[1]), from, ask.first)) return true;
     }
     if (!jumps || !lands || !((next.first - last) * way > 0)) continue;
     const passed = to + 1 < played ? cut : now;
-    if (passedBefore(passed, Math.min(last, next.first), Math.max(last, next.first), to + 1))
+    if (misdated(passed, Math.min(last, next.first), Math.max(last, next.first), to + 1))
       return true;
   }
   return false;
@@ -841,22 +869,18 @@ function firstPast(zones: readonly Zone[], from: number): number {
   return lo;
 }
 
-/**
- * The elapsed times a voice's marks are read at, in the pass the mark reader takes them from; `last`
- * where it reads them where its clock last ran forward through them, not where it first read them. With
- * `ahead`, as one that began running back will read them once it runs forward.
- */
-function marksOf<I, O>(voice: Voice<I, O>, ahead = false): { at: number[]; last: boolean } {
+/** The elapsed times of the marks in the first pass of a clock that opened backward. */
+function marksOf<I, O>(voice: Voice<I, O>): { at: number[]; startedBack: boolean } {
   const marks = voice.spec.marks;
   const start = marks === undefined ? Number.NaN : startOf(voice, true);
-  if (marks === undefined || !Number.isFinite(start)) return { at: [], last: false };
-  const { from, turnedForward } = markStart(voice, start, ahead);
+  if (marks === undefined || !Number.isFinite(start)) return { at: [], startedBack: false };
+  const { from, startedBack } = markStart(voice, start);
   const at: number[] = [];
   for (const mark of Object.values(marks) as number[]) {
     const e = markElapsed(voice, from, mark);
     if (e !== undefined) at.push(e);
   }
-  return { at, last: turnedForward };
+  return { at, startedBack };
 }
 
 /**
