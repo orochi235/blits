@@ -18,6 +18,8 @@ export interface Member {
   readonly array: boolean;
   readonly turn: number;
   readonly signless: boolean;
+  /** Whether a nested vec has a stock last member of its own. */
+  readonly nestedLast?: boolean;
   /** How a role takes this member; absent where its `lerp` does it, or from an older copy of blits. */
   readonly role?: RoleTravel | undefined;
 }
@@ -61,6 +63,11 @@ export function boundsOf(
   return b;
 }
 
+/** Whether a vec needs member resolution for a stock last writer. */
+export function hasLastMembers(channel: Channel<unknown>): boolean {
+  return membersOf(channel)?.some((m) => m.of.kind === 'last' || m.nestedLast === true) ?? false;
+}
+
 export function remember(channel: Channel<unknown>, list: readonly Channel<unknown>[]): void {
   const ms: Member[] = [];
   let at = 0;
@@ -74,6 +81,7 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
       array: arrayMember(of, axes),
       turn: axes === 1 ? (n?.turn ?? 0) : 0,
       signless: n?.signless === true,
+      nestedLast: hasLastMembers(of),
       role: roleTravelOf(of),
     });
     at += axes;

@@ -143,7 +143,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       const channel = this.channels[slot] as Channel<unknown>;
       const width = this.roleStoredWidths[slot];
       if (width !== undefined) checkWidth(value as ArrayLike<number>, width);
-      if (together(k, slot, this.turns[slot] as number)) {
+      if (together(k, slot, this.roleByMember[slot] === true)) {
         if (k.met[slot] === 0) {
           k.met[slot] = 1;
           k.touched.push(slot);
@@ -196,7 +196,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
   for (let t = 0; t < k.touched.length; t++) {
     const slot = k.touched[t] as number;
     k.met[slot] = 0;
-    if (!together(k, slot, this.turns[slot] as number)) continue;
+    if (!together(k, slot, this.roleByMember[slot] === true)) continue;
     const name = this.names[slot] as string;
     k.values[slot] = resolve(
       k,

@@ -32,7 +32,7 @@ import type {
   VelocityQuery,
   VoiceSpec,
 } from '../../types.js';
-import { isWide, membersOf } from '../fold/vec/members.js';
+import { hasLastMembers, isWide, membersOf } from '../fold/vec/members.js';
 import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
@@ -621,6 +621,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly coverages: (Coverage | null)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
   readonly turns: number[];
+  readonly roleByMember: boolean[];
   /** What a fold with a role in play gathers into, one per depth of folds under way. */
   readonly roleScratch: RoleScratch<I, O>[] = [];
   roleDepth = 0;
@@ -673,6 +674,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.scalars = this.channels.map(cacheScalar);
     this.coverages = this.channels.map(coverageOf);
     this.turns = this.channels.map((c) => turnOf(c));
+    this.roleByMember = this.channels.map((c, slot) => (this.turns[slot] as number) > 0 || hasLastMembers(c));
     this.names.forEach((k, i) => {
       this.slotOf.set(k, i);
     });

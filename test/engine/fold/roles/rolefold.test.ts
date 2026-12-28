@@ -264,3 +264,21 @@ it.each([true, false])('calls the wide sibling’s interpolation with its receiv
   const members = [2, 8].map((x) => ({ value: [...rest, x, x + 2], weight: 0.5 }));
   expect(mixed(channel as Channel<unknown>, members, lanes).slice(-2)).toEqual([5, 7]);
 });
+
+it.each([true, false])('chooses each stock last member by weight (lanes %s)', (lanes) => {
+  const members = [0.2, 0.3, 0.4].map((weight, i) => ({
+    value: [i + 1, i + 1],
+    weight,
+  }));
+  expect(mixed(vec(2, last<number>()) as Channel<unknown>, members, lanes)).toEqual([3, 3]);
+  const blend = last<number>({ lerp: (a, b, u) => a + (b - a) * u });
+  for (const channel of [vec([last<number>(), blend]), vec([vec(1, last<number>()), blend])]) {
+    const pose = mixed(channel as Channel<unknown>, members, lanes);
+    expect(pose[0]).toBe(3);
+    expect(pose[1]).toBeCloseTo(2 / 0.9);
+    expect(mixed(channel as Channel<unknown>, [
+      { value: [1, 1], weight: 0.5 },
+      { value: [2, 2], weight: 0.5 },
+    ], lanes)).toEqual([2, 1.5]);
+  }
+});
