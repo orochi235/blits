@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Explainer timelines keep following a touch scrub after it turns diagonally, and vertical swipes still scroll the page.
+
 - Keep the previous host mapping and history when a sync fails before committing a frame, and anchor a startup rate only on success.
 
 - Make future clock queries include outstanding replay pauses and preserve those pauses across host rebases.

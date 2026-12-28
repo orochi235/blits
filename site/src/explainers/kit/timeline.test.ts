@@ -162,6 +162,32 @@ it('seeks only after a horizontal touch drag and stops cleanly when canceled', (
   expect(sought).toEqual([250, 400]);
 });
 
+it('blocks native scrolling only after accepting a single-touch scrub', () => {
+  const { el } = mount();
+  const blocksScroll = (count = 1) => {
+    const move = new TouchEvent('touchmove', {
+      cancelable: true,
+      touches: Array.from({ length: count }, (_, identifier) => ({ identifier }) as Touch),
+    });
+    el.dispatchEvent(move);
+    return move.defaultPrevented;
+  };
+  touch(el, 'pointerdown', 10, 40);
+  touch(el, 'pointermove', 13, 41);
+  expect(blocksScroll()).toBe(false);
+  touch(el, 'pointermove', 20, 42);
+  expect(blocksScroll()).toBe(true);
+  touch(el, 'pointermove', 22, 70);
+  expect(blocksScroll()).toBe(true);
+  expect(blocksScroll(2)).toBe(false);
+  touch(el, 'pointerup', 22, 70);
+  expect(blocksScroll()).toBe(false);
+
+  touch(el, 'pointerdown', 10, 40);
+  touch(el, 'pointermove', 13, 60);
+  expect(blocksScroll()).toBe(false);
+});
+
 it('keeps a one-frame color change between the surrounding flat runs', () => {
   const at = Array.from({ length: 121 }, (_, i) => i);
   const colors = at.map((i) => (i === 31 ? 'blue' : 'red'));

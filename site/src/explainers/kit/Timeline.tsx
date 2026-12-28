@@ -66,6 +66,21 @@ export function Timeline({
     box.current?.style.setProperty('--at', (duration > 0 ? shown / duration : 0).toFixed(5));
   }, [shown, duration]);
 
+  useEffect(() => {
+    const slider = box.current;
+    if (!slider) return;
+    const keepScrubbing = (event: TouchEvent) => {
+      const press = pointer.current;
+      if (press?.touch && press.dragging && event.touches.length === 1 && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    // Pointer capture keeps moves on the slider. Canceling the touch move keeps native scrolling
+    // from taking over an accepted scrub.
+    slider.addEventListener('touchmove', keepScrubbing, { passive: false });
+    return () => slider.removeEventListener('touchmove', keepScrubbing);
+  }, []);
+
   const msAt = (e: PointerEvent<HTMLDivElement>) => {
     const r = (firstTrack.current ?? e.currentTarget).getBoundingClientRect();
     return (Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) || 0) * duration;
