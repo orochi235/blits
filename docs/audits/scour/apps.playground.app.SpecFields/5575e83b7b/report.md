@@ -1,11 +1,11 @@
 # apps.playground.app.SpecFields: saturation
 
-Repeated blind reviews of the area `apps.playground.app.SpecFields` (8 files, 984 lines) at the frozen commit
+Repeated blind reviews of the area `apps.playground.app.SpecFields` (7 files, 984 lines) at the frozen commit
 `5575e83b7b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Stopped: D22 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr ledger report apps.playground.app.SpecFields` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.14. `skulkr ledger report apps.playground.app.SpecFields` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,7 +33,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       17 |       22.1 |    5.1 |    17.9% |       – |
 | all sources | Chao2     |        11 |       36 |       10.0 |   14.8 |    14.2% |       – |
 
 ## Defects
@@ -80,3 +79,6 @@ Each source's column counts the occasions that found the defect.
 | D36 | The anchor menu offers a blend member as an anchor target for its own blend                                                            | apps/playground/src/app/AnchorRow.tsx:27 (AnchorRow)             |    10 |     1 | medium   |
 | D37 | The blend stop readout rounds the values it labels as full weight, so the stop shown is not exactly where the member has full weight   | apps/playground/src/app/BlendField.tsx:42 (BlendRow)             |    10 |     1 | low      |
 | D38 | The delete row protects anchor dependencies only for groups, so deleting a non-group voice that other anchors depend on is not guarded | apps/playground/src/app/SpecFields.tsx:275 (DeleteButton)        |    10 |     1 | medium   |
+| D39 | A newly opened score draws the previous score's curves for reused voice IDs                                                            | apps/playground/src/app/useCourses.ts:67 (useCourses)            |     – |     0 | medium   |
+| D40 | Score-track replay can stall throughout continuous playback                                                                            | apps/playground/src/app/useCourses.ts:10 (idle)                  |     – |     0 | low      |
+| D41 | Late replay results can publish tracks for a subject that is no longer picked                                                          | apps/playground/src/app/useCourses.ts:66 (useCourses)            |     – |     0 | low      |

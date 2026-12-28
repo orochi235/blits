@@ -1,0 +1,349 @@
+{
+ "run": 755,
+ "areas": [
+  {
+   "area": "apps.playground.app.EventsPanel",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "906d3097b8d94c2c7dfddc557c2399b3a2050a3e",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/EventsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/drafting.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/edit.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/FitSteps.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/ReadBack.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/WeightField.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed 9a712f9bc2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9a712f9bc2"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed 9a712f9bc2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9a712f9bc2"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 9a712f9bc2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9a712f9bc2"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed 9a712f9bc2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9a712f9bc2"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed b19634166d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b19634166d"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed 1baf54b36c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "1baf54b36c"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed 4e2b990b36 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4e2b990b36"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed bd4b51afd4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "bd4b51afd4"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed bd4b51afd4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "bd4b51afd4"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 6f9aa761bc (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6f9aa761bc"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed ae451b78f9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ae451b78f9"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 705bc2db13 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "705bc2db13"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed c43cf60e4a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c43cf60e4a"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed def7f5ae59 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "def7f5ae59"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 73,
+       "total": 73
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 16.6293
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.DiagramTabs",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "906d3097b8d94c2c7dfddc557c2399b3a2050a3e",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useComposition.ts",
+        "apps/playground/src/app/edits.ts",
+        "apps/playground/src/app/App.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/DiagramTabs.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed cc1eef6552 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cc1eef6552"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed a3d662cefe (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a3d662cefe"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 73,
+       "total": 73
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 16.6293
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.SpecFields",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "906d3097b8d94c2c7dfddc557c2399b3a2050a3e",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useCourses.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useCourses.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/useCourses.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 9f13366bf5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9f13366bf5"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed b71fa4ad90 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b71fa4ad90"
+      },
+      {
+       "id": "D39",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour755-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 73,
+       "total": 73
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 16.6293
+    }
+   ]
+  }
+ ],
+ "commit": "906d3097b8d94c2c7dfddc557c2399b3a2050a3e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T02:29:52.951Z"
+}

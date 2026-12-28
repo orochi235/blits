@@ -115,6 +115,42 @@
    "at": "2026-12-27T04:54:44.124Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.26659679999999997,
+   "minutes": 1.9337,
+   "at": "2026-12-28T00:12:37.695Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.23584470000000002,
+   "minutes": 1.81895,
+   "at": "2026-12-28T00:14:53.401Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2135954,
+   "minutes": 1.7254666666666667,
+   "at": "2026-12-28T00:16:53.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -483,6 +519,53 @@
      9
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Both retains layouts for openings that undo can no longer reach",
+   "where": "apps/playground/src/app/DiagramTabs.tsx:45 (DiagramTabs)",
+   "severity": "low",
+   "scenario": "Drag a node in Both, open another preset, and repeat. Each opening gets a new number and a separate position map. The edit history retains only 200 steps, and recording an edit after undo also discards redo steps, but DiagramTabs holds every saved layout for the lifetime of the playground. Layouts for unreachable openings should be released while reachable undo and redo layouts stay available.",
+   "fix": [
+    "apps/playground/src/app/useComposition.ts",
+    "apps/playground/src/app/edits.ts",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "design",
+   "cause": "layout retention independent of history reachability",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A new composition inherits the previous Desk's scroll position",
+   "where": "apps/playground/src/app/DiagramTabs.tsx:75 (DiagramTabs)",
+   "severity": "low",
+   "scenario": "In a narrow playground, scroll a wide mixer desk right to its rule and value boxes. Keep Desk selected and open another composition whose desk also overflows. The same DeskPanel scroll element survives the change of opening, so the new desk starts at the old horizontal offset or its clamped equivalent, with its bus labels off screen. The new opening should start its view at the origin, consistent with the reset of the other diagrams.",
+   "size": "line",
+   "cause": "Desk panel identity ignores the opening",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -522,13 +605,20 @@
    "changed": true
   }
  ],
- "reviewAt": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+ "reviewAt": "dd824e1b11003626bd05bac7e76141997b6124db",
  "fixMoves": [
   {
    "run": 160,
    "after": 5,
    "from": "2578066e1473c3355fa07177581f33949b9190db",
    "to": "adc509489c10b966be63b8be225a91e57d40ac14",
+   "changed": true
+  },
+  {
+   "run": 690,
+   "after": 9,
+   "from": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+   "to": "a11ee47a221bc59517063da2cde7a503b6013812",
    "changed": true
   }
  ],
@@ -538,6 +628,12 @@
    "from": "adc509489c10b966be63b8be225a91e57d40ac14",
    "to": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
    "kept": 0.973
+  },
+  {
+   "after": 9,
+   "from": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "to": "dd824e1b11003626bd05bac7e76141997b6124db",
+   "kept": 1
   }
  ]
 }

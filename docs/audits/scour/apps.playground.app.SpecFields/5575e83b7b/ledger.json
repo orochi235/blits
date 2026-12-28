@@ -6,10 +6,9 @@
   "apps/playground/src/app/BlendField.tsx",
   "apps/playground/src/app/FitReadout.tsx",
   "apps/playground/src/app/Group.module.css",
-  "apps/playground/src/app/Layout.module.css",
-  "apps/playground/src/app/Layout.tsx",
   "apps/playground/src/app/SpanFields.tsx",
-  "apps/playground/src/app/SpecFields.tsx"
+  "apps/playground/src/app/SpecFields.tsx",
+  "apps/playground/src/app/useCourses.ts"
  ],
  "occasions": [
   {
@@ -1105,6 +1104,76 @@
      10
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "A newly opened score draws the previous score's curves for reused voice IDs",
+   "where": "apps/playground/src/app/useCourses.ts:67 (useCourses)",
+   "severity": "medium",
+   "scenario": "With score tracks shown, open a file derived from the current score that retains a voice's ID but changes its patch or timing. The new clip is drawn with the old score's curve and weights until both idle replays finish. The new score should show empty tracks until its own samples are available. Retaining the last result during an ordinary edit need not carry a track across an opening.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/useCourses.ts"
+   ],
+   "size": "function",
+   "cause": "last track map has no opening identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.useComposition",
+    "commit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+    "id": "D32",
+    "sightings": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Score-track replay can stall throughout continuous playback",
+   "where": "apps/playground/src/app/useCourses.ts:10 (idle)",
+   "severity": "low",
+   "scenario": "Show tracks while a dense composition loops on a device where playback and rendering fill the frame budget. The browser can keep postponing the idle callbacks, so the tracks stay blank or stale until playback pauses. A bounded replay slice should still get a turn when idle time does not arrive.",
+   "size": "line",
+   "cause": "idle callbacks have no timeout",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.useComposition",
+    "commit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+    "id": "D34",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Late replay results can publish tracks for a subject that is no longer picked",
+   "where": "apps/playground/src/app/useCourses.ts:66 (useCourses)",
+   "severity": "low",
+   "scenario": "Open tracks on a busy score whose selected subject's solo trace finishes before the full weight replay. Pick another subject before the weights finish. If the weights finish before the new trace, the hook pairs the new weights with the completed trace for the previous subject because both carry the same composition. It publishes a fresh curve for the old subject while the new trace is pending. The previous display should stay until a matching pair is ready.",
+   "fix": [
+    "apps/playground/src/app/useCourses.ts"
+   ],
+   "size": "function",
+   "cause": "result matching checks composition alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.useComposition",
+    "commit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+    "id": "D35",
+    "sightings": [
+     3
+    ]
+   }
   }
  ],
  "carried": {
@@ -1124,13 +1193,20 @@
   ]
  },
  "lines": 984,
- "reviewAt": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+ "reviewAt": "a11ee47a221bc59517063da2cde7a503b6013812",
  "fixMoves": [
   {
    "run": 50,
    "after": 5,
    "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
    "to": "3fa86fe5078c4f23be6f59aa6e7493dd6ea438ee",
+   "changed": true
+  },
+  {
+   "run": 690,
+   "after": 10,
+   "from": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+   "to": "a11ee47a221bc59517063da2cde7a503b6013812",
    "changed": true
   }
  ],
@@ -1160,6 +1236,24 @@
    "after": 5,
    "from": "fe9862922792323f1dd83b7908737dabb79e4822",
    "to": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "to": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "to": "a11ee47a221bc59517063da2cde7a503b6013812",
    "changed": false
   }
  ],

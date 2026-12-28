@@ -5,7 +5,7 @@ Repeated blind reviews of the area `apps.playground.app.DiagramTabs` (9 files, 4
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.96). The next defect should cost about $0.22. `skulkr ledger report apps.playground.app.DiagramTabs` rewrites this file from the ledger.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.96). The next defect should cost about $0.25. `skulkr ledger report apps.playground.app.DiagramTabs` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |        2 |   1 |       12 |   7 |   2 |       22.5 |   10.5 |    27.8% | $0.21 |    $0.13 |     1.5 |
 |   8 | codex  |        1 |   0 |       12 |   7 |   1 |       21.2 |    9.2 |    28.0% | $0.20 |    $0.15 |     1.3 |
 |   9 | codex  |        3 |   1 |       13 |   7 |   2 |       23.9 |   10.9 |    24.2% | $0.21 |    $0.15 |     1.4 |
+|  10 | codex  |        2 |   2 |       15 |   9 |   2 |       33.2 |   18.2 |    29.6% | $0.27 |    $0.15 |     1.9 |
+|  11 | codex  |        1 |   0 |       15 |   8 |   3 |       24.7 |    9.7 |    24.8% | $0.24 |    $0.17 |     1.8 |
+|  12 | codex  |        1 |   0 |       15 |   8 |   2 |       29.7 |   14.7 |    24.7% | $0.21 |    $0.18 |     1.7 |
 
 ## Estimates
 
@@ -32,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        4 |        4.4 |    0.4 |    18.8% |       – |
-| all sources | Chao2     |        10 |       13 |        9.0 |   11.0 |    23.5% |       – |
+| codex       | Chao2     |         3 |        2 |        2.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |        13 |       15 |       12.0 |   14.8 |    24.0% |       – |
 
 ## Defects
 
@@ -55,3 +58,5 @@ Each source's column counts the occasions that found the defect.
 | D12 | Dragging a node in one preset pins a different preset's node                                  | apps/playground/src/app/BothPanel.tsx:30 (BothPanel)     |     6 |     2 | medium   |
 | D13 | A playback stamp update keeps Flow's layout pinned during later header clicks                 | apps/playground/src/app/FlowPanel.tsx:47 (FlowPanel)     |     7 |     1 | low      |
 | D14 | Opening a preset can leave Flow showing only a channel that the new composition does not have | apps/playground/src/app/FlowPanel.tsx:26 (FlowPanel)     |     9 |     1 | low      |
+| D15 | Both retains layouts for openings that undo can no longer reach                               | apps/playground/src/app/DiagramTabs.tsx:45 (DiagramTabs) |    10 |     3 | low      |
+| D16 | A new composition inherits the previous Desk's scroll position                                | apps/playground/src/app/DiagramTabs.tsx:75 (DiagramTabs) |    10 |     1 | low      |
