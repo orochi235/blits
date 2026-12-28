@@ -72,14 +72,7 @@ export function BothPanel({
     else if (id.startsWith('voice:') || id.startsWith('group:'))
       onVoice(id.slice(id.indexOf(':') + 1));
   };
-  const join = (a: End, b: End) =>
-    wired(
-      comp,
-      flow.code,
-      a,
-      b,
-      (id) => player.built.handles.has(id) || player.built.groupHandles.has(id),
-    );
+  const join = (a: End, b: End) => wired(comp, flow.code, a, b);
   return (
     <section className={s.panel} aria-label="both">
       <div className={s.crumbs}>

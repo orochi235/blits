@@ -1,9 +1,11 @@
+import { compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { flowOf, foldOf, itemOf } from '@pg/blits/flow';
 import { KIT } from '@pg/blits/kit';
 import crossfade from '@pg/blits/presets/crossfade';
 import pointerGlow from '@pg/blits/presets/pointer-glow';
 import staggerWave from '@pg/blits/presets/stagger-wave';
+import { subjectsOf } from '@pg/blits/stage';
 import { stampWeights } from '@pg/blits/stamps';
 import { writesOf } from '@pg/blits/writes';
 import { describe, expect, it } from 'vitest';
@@ -349,6 +351,35 @@ describe('foldOf', () => {
   });
 });
 
+it('folds a channel from the rest of the kit the composition compiles with', () => {
+  const patch = { kind: 'keys' as const, period: 1000 };
+  const c: Composition = {
+    ...comp(
+      Array.from({ length: 5 }, (_, i) =>
+        voice({
+          id: `v${i}`,
+          name: `v${i}`,
+          patch: {
+            ...patch,
+            stops: [{ at: 0, delta: { color: 0xff0000, scale: 2, offset: [1, 1] } }],
+          },
+        }),
+      ),
+    ),
+    rules: {
+      scale: { rule: 'last' },
+      offset: { rule: 'max' },
+      color: { rule: 'overlay', type: 'ink' },
+    },
+  };
+  const mixed = compile(c, subjectsOf(c.stage), { listed: false }).mix.pose();
+  const rest = (ch: 'scale' | 'offset' | 'color') =>
+    foldOf(flowOf(c), ch).nodes.find((n) => n.kind === 'rest')?.detail;
+  expect(rest('scale')).toBeUndefined();
+  expect(rest('offset')).toBe(`[${(mixed.offset as number[]).join(', ')}]`);
+  expect(rest('color')).toBe(`[${(mixed.color as unknown as number[]).join(', ')}]`);
+});
+
 it('rejects weight source that only parses in sloppy mode', () => {
   const flow = flowOf(comp([voice({ weight: { code: 'function (s, s) { return 1; }' } })]));
   expect(flow.nodes.find((n) => n.id === 'expr:voice:v:weight')?.faulted).toBe(true);
@@ -423,6 +454,21 @@ it('feeds the sampler, state, and step dependencies of a function patch into its
   }
 });
 
+it("feeds what a motion patch's options read into its fold", () => {
+  const opts = {
+    to: { code: 's => [0, -60 * level("amount")(s)]' },
+    from: { code: 's => [0, level("origin")(s)]' },
+    ms: { code: 's => 100 + level("slow")(s)' },
+  };
+  const c = comp([voice({ patch: { kind: 'tween', channel: 'offset', opts } })]);
+  const diagram = flowOf(c);
+  const ancestors = foldOf(diagram, 'offset').nodes.map((n) => n.id);
+  for (const level of ['level:amount', 'level:origin', 'level:slow']) {
+    expect(diagram.edges).toContainEqual(expect.objectContaining({ from: level, to: 'voice:v' }));
+    expect(ancestors).toContain(level);
+  }
+});
+
 it('makes an input signal from a stagger available for reuse', () => {
   const code = 'input(s => s.index * 30)';
   const diagram = flowOf(comp([voice({ stagger: { code } })]));
@@ -490,8 +536,26 @@ it('draws the level edge for a name made by concatenating string literals', () =
   expect(edges(c)).toContainEqual(['level:master gain', 'step:voice:v:weight', '']);
 });
 
-it('offers a signal using the browser structuredClone global', () => {
-  const code = 'gate(level("gain"), structuredClone({ on: 0.8, off: 0.2 }))';
+it.each([
+  'gate(level("gain"), structuredClone({ on: 0.8, off: 0.2 }))',
+  'gate(s => { console.debug(s.index); return 1; }, 0.5)',
+  'input(() => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1))',
+])('offers a signal that reads a global (%s)', (code) => {
+  expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
+});
+
+it('offers a global by a name of its own, but not one the expression binds', () => {
+  const sources = (code: string) =>
+    [...flowOf(comp([voice({ weight: { code } })])).code.keys()].filter((id) =>
+      id.startsWith('sig:'),
+    );
+  expect(sources('(s, set) => gate(() => console.now, 0.5)(s, set)')).toHaveLength(1);
+  expect(sources('((console) => gate(() => console.now, 0.5))({ now: 1 })')).toEqual([]);
+  expect(sources('((gain) => gate(() => gain, 0.5))(1)')).toEqual([]);
+});
+
+it('offers a whole weight drawn as a signal, whatever its fragments read', () => {
+  const code = 'gate(() => (this === undefined ? 1 : 0), 0.5)';
   expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
 });
 
@@ -499,6 +563,31 @@ it('preserves literal whitespace in a flow label', () => {
   const code = 's =>   level("lead  voice")(s)';
   const c = comp([voice({ weight: { code } })]);
   expect(node(c, 'expr:voice:v:weight')?.label).toBe('level("lead  voice")(s)');
+});
+
+it('offers no source of an expression the compile never reached', () => {
+  const broken = {
+    kind: 'fn' as const,
+    period: 500,
+    writes: ['glow' as const],
+    at: '(p) => ({',
+  };
+  const signals = (c: Composition) =>
+    [...flowOf(c).code.keys()].filter((id) => !id.startsWith('level:'));
+  const blend = {
+    ...comp([
+      voice({ id: 'a', name: 'a', role: 'cross' }),
+      voice({ id: 'b', name: 'b', role: 'cross', patch: broken }),
+    ]),
+    blends: { cross: { code: '0.5' } },
+  };
+  expect(signals(blend)).toEqual([]);
+  const twice = comp([voice({ id: 'a' }), voice({ id: 'b', weight: { code: '0.5' } })]);
+  expect(signals(twice)).toEqual([]);
+  const works = { ...blend, voices: blend.voices.map((v) => ({ ...v, patch: voice({}).patch })) };
+  expect(signals({ ...works, blends: { cross: { code: '() => 0.5' } } })).toEqual([
+    'expr:blend:cross:weight',
+  ]);
 });
 
 it.each(['0.5', 'async () => level("a")()', '(gate(level("a"), 0.5), 0.5)'])(
@@ -551,6 +640,25 @@ it('withholds a fragment that would freeze a live pointer radius', () => {
   expect(flow.code.has(around?.id as string)).toBe(false);
   expect(flow.code.has('expr:voice:v:weight')).toBe(true);
 });
+
+it.each([
+  ['share(around(2 + level("size")()), 1, 2)', false],
+  ['gate(level("size"), level("size")())', false],
+  ['lag(level("size"), { riseMs: 100 * level("size")() })', false],
+  ['share(around(2 * Math.PI), 1, 2)', true],
+  ['lag((x) => level("size")(x) * x.index, { riseMs: 50 + 50 })', true],
+])(
+  'offers a signal made in a callback only where a copy would read as it does (%s)',
+  (call, offered) => {
+    const sources = (code: string) => [
+      ...flowOf(
+        comp([voice({ weight: { code } })], [{ name: 'size', value: 1, min: 0, max: 5 }]),
+      ).code.values(),
+    ];
+    expect(sources(`(s, set) => ${call}(s, set)`).includes(call)).toBe(offered);
+    expect(sources(call)).toContain(call);
+  },
+);
 
 it('keeps drawing when an expression is too deep to analyze', () => {
   const c = comp([voice({ weight: { code: `s => ${Array(7000).fill('s.col').join(' + ')}` } })]);

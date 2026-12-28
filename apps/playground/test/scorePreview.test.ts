@@ -128,13 +128,22 @@ describe('a drag shows what its release makes', () => {
     expect(clipOf(after).marks).toMatchObject({ out: 1200, end: 1400 });
     expect(clipOf(after, 'b').start).toBe(1400);
   });
-  it('moves the in that another clip waits on as passes are removed', () => {
-    const c = comp([
-      keys('a', { loop: 2, fade: { in: 1500 } }),
-      keys('b', { anchor: { start: { of: 'a', mark: 'in' } } }),
-    ]);
-    const { after } = drag(c, 'passes', -1000);
-    expect(clipOf(after).passes).toBe(1);
+  it('removes passes only while the in that another clip waits on is still reached', () => {
+    const waited = (loop: number) =>
+      comp([
+        keys('a', { loop, fade: { in: 1500 } }),
+        keys('b', { anchor: { start: { of: 'a', mark: 'in' } } }),
+      ]);
+    const { after } = drag(waited(3), 'passes', -1000);
+    expect(clipOf(after).passes).toBe(2);
+    expect(clipOf(after, 'b').start).toBe(1500);
+    act(() => root?.unmount());
+    // One pass ends before the fade in does, so blits would give no `in` and never start `b`.
+    const c = waited(2);
+    const kept = drag(c, 'passes', -1000);
+    expect(kept.comp).toBe(c);
+    expect(clipOf(kept.after).passes).toBe(2);
+    expect(clipOf(kept.after, 'b').start).toBe(1500);
   });
   it('draws the hits of the loops booked, not of staggered passes', () => {
     const c = comp([

@@ -53,7 +53,11 @@ export function flatCode(code: string): string {
   }
 }
 
-const FUNCTIONS = new Set(['FunctionExpression', 'ArrowFunctionExpression', 'FunctionDeclaration']);
+export const FUNCTIONS: ReadonlySet<string> = new Set([
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+  'FunctionDeclaration',
+]);
 const KEYED = new Set(['Property', 'MethodDefinition']);
 const privateName = (node: AstNode): string => `#${node.name}`;
 const BLOCKS = new Set([

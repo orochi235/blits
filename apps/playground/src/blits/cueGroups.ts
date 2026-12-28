@@ -1,19 +1,13 @@
 import type { Handle, Kit, Mix, OwnerHandle, Patch, SpanSpec } from '@msb235/blits';
-import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
-import { type Blend, blendOf, strayOf } from './blend';
-import {
-  type Composition,
-  type Group,
-  inPass,
-  isExpr,
-  spanPatchFault,
-  type Voice,
-} from './composition';
+import { MARKS, placesStart } from './anchor';
+import { type Blend, blendOf, strayOf } from './blendSpec';
+import { type Composition, type Group, inPass, isExpr, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
 import { compileFit, compileNumberSignal, type Faults, type Scope } from './expr';
 import { fitOf } from './fit';
 import { rowsOf } from './groups';
 import type { Mixed } from './kit';
+import { spanRefusals } from './spans';
 import { type FieldError, markInto, messageOf, type Spec, specOf } from './spec';
 import type { Subject } from './stage';
 
@@ -38,6 +32,9 @@ export interface CueContext {
   cued?: ReadonlySet<string>;
   errors: FieldError[];
   faults: Map<string, Faults>;
+  /** Takes the fields of each voice and group whose expressions compiled, by id; a blend's selector
+   *  is its members' `blend`. An item left out before its fields were compiled has none here. */
+  compiled?: Map<string, Set<string>>;
 }
 
 type GroupSpec = SpanSpec<Subject>;
@@ -49,6 +46,7 @@ function groupSpecOf(
   scope: Scope,
   faults: Faults[],
   steps: Map<number, Faults>,
+  compiled?: Set<string>,
 ): Made<GroupSpec> {
   const errors: FieldError[] = [];
   const fail = (field: string, error: string, line: number | null) =>
@@ -59,6 +57,7 @@ function groupSpecOf(
     if ('error' in r) fail('weight', r.error, r.line);
     else {
       faults.push(r.faults);
+      compiled?.add('weight');
       weight = r.fn;
     }
   }
@@ -90,20 +89,6 @@ function groupSpecOf(
     if (fit) spec.fit = fit;
   }
   return { spec };
-}
-
-/** Why blits would refuse `x` as a span's child, as field errors; a span places what it holds. */
-function spanRefusals(x: Voice | Group): FieldError[] {
-  const out: FieldError[] = [];
-  const no = (field: string, error: string) => out.push({ voice: x.id, field, error, line: null });
-  if (placesStart(x.anchor)) no('anchor', SPAN_PLACES_START);
-  if (x.start !== 0) no('start', 'a span places it, so it takes no start');
-  if ('patch' in x) {
-    const fault = spanPatchFault(x.patch);
-    if (fault !== null) no('patch', fault);
-    else if (x.loop === true) no('loop', 'a span cannot fit a voice that loops for good');
-  }
-  return out;
 }
 
 function blendPatchFault(v: Voice, spec: Spec): { field: string; error: string } | undefined {
@@ -163,6 +148,14 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
   const fail = (x: Voice | Group, field: string, error: string) =>
     report({ voice: x.id, field, error, line: null });
 
+  const compiledOf = (id: string): Set<string> | undefined => {
+    const known = cx.compiled?.get(id);
+    if (known !== undefined || cx.compiled === undefined) return known;
+    const fields = new Set<string>();
+    cx.compiled.set(id, fields);
+    return fields;
+  };
+
   const ready = (x: Voice | Group): Ready | undefined => {
     if (cx.cued !== undefined && !cx.cued.has(x.id)) return undefined;
     const earlier = named.get(x.name);
@@ -182,7 +175,9 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     const list: Faults[] = [];
     const steps = new Map<number, Faults>();
     const r: Made<Spec | GroupSpec> =
-      'patch' in x ? specOf(x, cx.scope, list, cx.kit) : groupSpecOf(x, cx.scope, list, steps);
+      'patch' in x
+        ? specOf(x, cx.scope, list, cx.kit, compiledOf(x.id))
+        : groupSpecOf(x, cx.scope, list, steps, compiledOf(x.id));
     if (refused.length > 0 || 'errors' in r) {
       report(...refused, ...('errors' in r ? r.errors : []));
       return undefined;
@@ -251,6 +246,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         report({ voice: id, field: 'blend', error: by.error, line: by.line });
       return;
     }
+    for (const { id } of members) compiledOf(id)?.add('blend');
     try {
       const handles = cueBlend(m, members, by.fn, cx.only);
       out.blendMembers.set(

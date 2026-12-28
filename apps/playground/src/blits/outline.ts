@@ -1,5 +1,5 @@
 import type { OutlineChannel, OutlineVoice } from '@msb235/blits';
-import { close, compile } from './compile';
+import { type Built, close, compile } from './compile';
 import type { Composition } from './composition';
 import type { FieldError } from './spec';
 import { subjectsOf } from './stage';
@@ -8,6 +8,8 @@ import { subjectsOf } from './stage';
 export interface Outlined {
   channels: readonly OutlineChannel[];
   errors: readonly FieldError[];
+  /** The fields of each voice and group whose expressions compiled, by id. */
+  compiled: Built['compiled'];
   voices: ReadonlyMap<string, OutlineVoice>;
   /** The voice or group id of each outline voice's `id`. */
   ids: ReadonlyMap<number, string>;
@@ -30,7 +32,7 @@ export function outlineOf(comp: Composition): Outlined {
       voices.set(id, v);
       ids.set(v.id, id);
     }
-    return { channels: o.channels, errors: built.errors, voices, ids };
+    return { channels: o.channels, errors: built.errors, compiled: built.compiled, voices, ids };
   } finally {
     close(built);
   }

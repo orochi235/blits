@@ -1,11 +1,10 @@
 import type { Anchor, MarkName, Query } from '@msb235/blits';
 import type { FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { answers, hears as hearsHost, MARKS } from './anchor';
+import { announcementsFor, answers, hears as hearsHost, MARKS, matches, soleFirst } from './anchor';
 import type { Announced, Composition, Group, Voice } from './composition';
 import { orderedItems } from './groups';
 import { markId } from './markNode';
 import type { QueryPick, Slot, TimingEdge } from './timing';
-import { writesOf } from './writes';
 
 const FIVE: ReadonlySet<string> = new Set(MARKS);
 
@@ -108,23 +107,11 @@ export class Builder {
       const on = score ?? asker.score;
       if (hears) return this.mark(on, name, Math.max(0, this.said(on, name).length - 1));
     }
-    const found = this.items.filter(
-      (x) =>
-        answers(asker, x, score) &&
-        (query.name === undefined || x.name === query.name) &&
-        (query.tag === undefined || (x.tags ?? []).includes(query.tag)) &&
-        (query.writes === undefined ||
-          (isVoice(x) && (writesOf(x.patch) as string[]).includes(query.writes))),
-    );
+    const found = this.items.filter((x) => matches(asker, x, query));
     const on = score ?? asker.score;
-    const heard = hears
-      ? (this.c.announced ?? []).filter(
-          (a) =>
-            a.score === on &&
-            (query.name === undefined || a.name === query.name) &&
-            (query.tag === undefined || (a.tags ?? []).includes(query.tag)),
-        )
-      : [];
+    const heard = announcementsFor(this.c.announced ?? [], asker, query);
+    if (name !== undefined && soleFirst(query, found.length + heard.length))
+      return found[0] ? nodeOf(found[0]) : this.mark(on, name);
     const id = this.node({
       id: `query:${path}`,
       kind: 'query',

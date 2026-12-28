@@ -289,7 +289,7 @@ header, and its members sit under it, indented one step per depth.
 | shared color bracket   | `role`; "· blend" after the label where `mix.blend` cues it | drag a lane label onto another's, or the clip's menu |
 | dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end, whether or not it has passes to edit), or from a group header's bar (its nearer edge), onto another clip or header, which takes the nearer of its edges: its end for `after`, its start for `with`, and its start wherever one that never ends is hit; the voice panel for the rest |
 | dotted link, close dots | an `all`: one link from each voice it waits on | the voice panel; an Alt-drag from the edge replaces the join |
-| dotted link, wide dots | an `any`, or a query by `tag`, `writes` or a `resolver`: one link from each voice it could wait on | the voice panel; an Alt-drag from the edge replaces it |
+| dotted link, wide dots | an `any`, or a query by `tag`, `writes` or a `resolver`, less a name's `first` that only one voice or mark answers: one link from each voice it could wait on | the voice panel; an Alt-drag from the edge replaces it |
 | notch on the top edge  | a hit, every pass             | the voice panel                                          |
 | labeled line across it | a mark placed inside it, where blits put it; a link to it lands there | the voice panel |
 | dotted line down the score | an announced mark, named on the ruler | the Events tab                                 |
@@ -330,7 +330,7 @@ clips and group headers alike.
 The diagrams' Flow tab draws the composition's signal flow, top to bottom: levels, the signal ops and
 expressions they feed, the groups and voices, each group feeding what it holds, the channels each voice writes with the rule each
 folds by (its `kind` in the composition's kit), and the pose. A `stagger`, `target` or `weight` a voice sets as an
-expression is a step on the voice's way to its channels, in that order (when, then who, then how much), with the
+expression is a step on the voice's way to its channels, in the order `target`, `stagger`, `weight` (who, then when, then how much), with the
 expression feeding into it; a group's `weight` is a step on the way to what it holds. In the Both tab a group drawn
 as a box takes its steps' inputs itself. Named nodes wear a title bar; clicking it folds the node to the bar. `flowOf` in `src/blits/flow.ts` builds it from
 `describe()` of the composition's mix, compiled afresh (`src/blits/outline.ts`), for who holds what, what each voice writes and
@@ -344,7 +344,7 @@ fold: everything that reaches it, and the rest it folds from, under a breadcrumb
 The diagrams' Timing tab draws what waits on what. An edge runs from each voice, group or
 announced mark an anchor names to what it places, labeled with the mark it sets and how: `start
 after +200 ms`, `out with`, `in its coast`. An `all` or `any` is a node its anchors feed. A query
-that selects among voices (`{ tag }`, `{ writes }`, a `resolver`) is a node too, fed by a dashed
+that selects among voices (`{ tag }`, `{ writes }`, a `resolver` with more than one to pick from) is a node too, fed by a dashed
 edge from every voice it could pick. A name no voice or group has is a mark, with the time the
 composition announces it, or `when the host announces it`. An owner or span is a box around what it
 holds, boxes nesting as the groups do; a span's children are chained by a dashed edge, `then` under
@@ -378,8 +378,8 @@ the same history as every other, so undo, storage and share cover it:
 | Drag                                                      | Becomes                                              |
 |-----------------------------------------------------------|------------------------------------------------------|
 | a level's, signal's or `weight`'s bottom dot (blue) onto a voice's or group's top dot (blue) | its `weight`, the source of that signal; for a voice in a blend, the blend's signal |
-| a voice's or group's left dot (start) or right dot (end), amber, onto another's left or right | the second's `start` or `end` anchored `{ with }` the first's start or `{ after }` its end, dropping its `in` or `out` |
-| a mark's bottom dot (amber) onto a left or right dot      | that `start` or `end` anchored `{ with }` the mark   |
+| a voice's or group's left dot (start) or right dot (end), amber, onto another's left or right | the second's `start` or `end` anchored `{ with }` the first's start or `{ after }` its end, dropping its `in` or `out`; the first by `name`, with a `resolver` or a `tag` where the name alone could come to mean another |
+| a mark's bottom dot (amber) onto a left or right dot      | that `start` or `end` anchored `{ with }` the mark, named as above |
 
 A **port labels** box beside it, off by default and remembered in this browser, names each dot by
 its job (`weight`, `start`, `end`, `signal`, `mark`).
@@ -388,7 +388,9 @@ A drag made the other way, from a top or a start onto a signal or a mark, is rea
 lands only where the edit changes something and `load` accepts the result; a start under a span is
 the span's to place, so it takes nothing, as on the score. `wired` in `src/blits/wire.ts` is the
 whole rule, and the score's Alt-drag between clip edges writes its anchor through the same
-`waitOn` in `src/blits/anchor.ts`. A signal inside a `stagger` or `target` may be dragged too, since
+`waitOn` in `src/blits/anchor.ts` and names its source by the same `queryPicking` in
+`src/blits/pickQuery.ts`: the plainest query that still picks that source once **announce now**
+announces its name, which at the top level is `{ name, resolver: 'first' }`. A signal inside a `stagger` or `target` may be dragged too, since
 its source is a signal; a `stagger` or `target` expression as a whole may not.
 
 While editing, nodes drag, and an edit keeps every node where it stood, laying out only what is new.
@@ -513,7 +515,7 @@ One `Composition` per file in `src/blits/presets/`.
 | blend           | three voices in one `mix.blend`, split across the stage by column and slid by a level |
 | spring retarget | `spring` on `offset`, retargeted from live mode               |
 | freeze handover | `freeze: 'after'`, the next voice's start fading the last out |
-| pointer glow    | weight as `slew(level('mouse'))`                              |
+| pointer glow    | weight as `slew(peak(around(3), level('mouse')))`: the higher of the pointer's circle and a level, risen over 150 ms and let go over 900 |
 | bounded glow    | weight as `around(6, { ease: 'ease-out' })` over 960 dots, following the pointer; the shimmer beneath plays on every dot |
 | fold rules      | one delta through `sum`, `mul` and `max`                      |
 | owner fade      | an owner fading three voices in and out as one, its weight a level |

@@ -1,4 +1,5 @@
-import { anchorsFault } from './anchor';
+import { anchorsFault } from './anchorFaults';
+import { blendOf, SHARED, strayOf } from './blendSpec';
 import {
   type Attempt,
   blendBy,
@@ -6,48 +7,9 @@ import {
   type Expr,
   inPass,
   periodOf,
-  spanPatchFault,
   type Voice,
 } from './composition';
-import { sameJson } from './same';
-
-/**
- * What `mix.blend` takes once for all its voices, so every member of a blend holds the same value.
- * A member keeps its own `id`, `hue`, and the `patch`, `name`, `tags`, and `hits` blits lets a
- * `BlendMember` carry; its `weight` is the blend's signal's. `marks` is shared since a member has none.
- */
-const SHARED = [
-  'start',
-  'rate',
-  'seek',
-  'stepMs',
-  'catchUp',
-  'loop',
-  'stagger',
-  'target',
-  'freeze',
-  'fade',
-  'from',
-  'anchor',
-  'owner',
-  'hints',
-  'score',
-  'marks',
-] as const satisfies readonly (keyof Voice)[];
-
-export interface Blend {
-  role: string;
-  by: Expr;
-  /** In cue order; the first one's fields are the spec `mix.blend` is given. */
-  members: Voice[];
-}
-
-/** The blend voice `v` is a member of, if its role is one. */
-export function blendOf(c: Composition, v: Pick<Voice, 'role'>): Blend | undefined {
-  const by = blendBy(c, v.role);
-  if (v.role === undefined || by === undefined) return undefined;
-  return { role: v.role, by, members: c.voices.filter((x) => x.role === v.role) };
-}
+import { spanRefusals } from './spans';
 
 /** Where member `i` of `n` is the whole blend: its signal's value there. */
 export const stopOf = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
@@ -64,11 +26,6 @@ export function stopText(i: number, n: number): string {
   const by = gcd(i, n - 1);
   const exact = Number(at.toFixed(2)) === at ? `${at}` : `${i / by}/${(n - 1) / by}`;
   return `stop ${i + 1} of ${n}: full at ${exact}`;
-}
-
-/** The first shared field `v` holds differently from `lead`, or null when it matches. */
-export function strayOf(lead: Voice, v: Voice): (typeof SHARED)[number] | null {
-  return SHARED.find((k) => !sameJson(lead[k], v[k])) ?? null;
 }
 
 const follow = (v: Voice, lead: Voice): Voice => {
@@ -134,8 +91,8 @@ function blendSpanFault(c: Composition, role: string | undefined): string | null
     return 'a span must play its children together to hold a blend';
   for (const member of members) {
     if (member.rate < 0) return 'a span cannot cue a blend backward';
-    const fault = spanPatchFault(member.patch);
-    if (fault !== null) return fault;
+    const [refusal] = spanRefusals(member);
+    if (refusal !== undefined) return refusal.error;
   }
   return null;
 }
@@ -144,7 +101,7 @@ const blendFaults = [blendFromFault, blendMarkFault, blendSpanFault];
 
 export function blendActivationFault(c: Composition, role: string | undefined): string | null {
   if (role === undefined) return null;
-  const next = withBlendSignal(c, role, { code: '0' });
+  const next = withBlendSignal(c, role, { code: '() => 0' });
   for (const check of blendFaults) {
     const fault = check(next, role);
     if (fault !== null) return fault;
@@ -191,9 +148,9 @@ function withBlendSignal(c: Composition, role: string, by: Expr | undefined): Co
 
 /**
  * `c` with voice `next` in place of the one it edits. A blend it is in follows the edit; one it
- * has just joined gives it the fields its voices already share.
+ * has just joined gives it the fields its voices already share. Refused where an anchor would break.
  */
-export function tryVoice(c: Composition, next: Voice, cued?: (id: string) => boolean): Attempt {
+export function tryVoice(c: Composition, next: Voice): Attempt {
   const was = c.voices.find((v) => v.id === next.id);
   const placed = { ...c, voices: c.voices.map((v) => (v.id === next.id ? next : v)) };
   const joined = was?.role !== next.role;
@@ -203,13 +160,9 @@ export function tryVoice(c: Composition, next: Voice, cued?: (id: string) => boo
     newBlendFault(c, synced, next.role) ??
     (next.from === 'current' && was?.from !== 'current' && next.patch.kind !== 'keys'
       ? "from: 'current' needs a keys patch"
-      : anchorsFault(c, synced, cued));
+      : anchorsFault(c, synced));
   return refused === null ? { comp: synced, refused } : { comp: c, refused };
 }
 
 /** The composition `tryVoice` comes to: `c` itself where it refuses. */
-export const withVoice = (
-  c: Composition,
-  next: Voice,
-  cued?: (id: string) => boolean,
-): Composition => tryVoice(c, next, cued).comp;
+export const withVoice = (c: Composition, next: Voice): Composition => tryVoice(c, next).comp;

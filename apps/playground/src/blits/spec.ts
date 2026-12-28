@@ -37,6 +37,8 @@ export function specOf(
   scope: Scope,
   faults: Faults[],
   kit: Kit<Mixed>,
+  /** Takes the name of each field whose expression compiled. */
+  compiled?: Set<string>,
 ): { spec: Spec } | { errors: FieldError[] } {
   const errors: FieldError[] = [];
   /** What `r` compiled to, its faults kept for the voice, or its error reported on `field`. */
@@ -46,6 +48,7 @@ export function specOf(
       return undefined;
     }
     faults.push(r.faults);
+    compiled?.add(field);
     return r.fn;
   };
   const fn = <F extends (...a: never[]) => unknown>(

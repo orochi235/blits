@@ -1010,6 +1010,13 @@ reports bookings and jumps in the configured clock’s units.
   history, against the opening the steps hold, so undo and redo on either side of it stay in that opening and start
   nothing over (2026-12-28, scour `apps.playground.app.useComposition` D27). Writing it into the value showing left the
   steps beside it with the old one.
+- **A wire names the source it was dragged from, not the shortest query** (2026-12-27, the agent's call, scour
+  `apps.playground.blits.blend` D88, D91, D84, D94): a top-level wire writes `{ name, resolver: 'first' }`, since a bare
+  name means the last of it and a mark announced live would take it over. One that no lasting query picks gets the
+  plainest that is right for the authored marks. The score and the Timing tab still draw such a `first` as one link.
+- **The playground's tag preset says what its query hears** (2026-12-27, the agent's call, scour
+  `apps.playground.blits.blend` D90): "start after the first voice, group or mark tagged "lead"". A query by tag has no
+  voices-only form, and naming today's first voice instead would stop showing a tag query.
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
   neither opens nor reports a fault. A link asks as the address changes, not as `hashchange` reports it, so a read that

@@ -1,5 +1,5 @@
-import type { FitStep, PatchSource, Voice } from '@pg/blits/composition';
-import { groupParams, levelParams, paramLine, voiceParams } from '@pg/blits/params';
+import type { FitStep, PatchSource, SpanSettings, Voice } from '@pg/blits/composition';
+import { clipLabel, groupParams, levelParams, paramLine, voiceParams } from '@pg/blits/params';
 import { describe, expect, it } from 'vitest';
 import { group } from './helpers';
 
@@ -202,9 +202,34 @@ it('previews a parenthesized fit body and preserves whitespace inside its string
   expect(groupParams(g)).toContainEqual(['fit', 'level("a  b")']);
 });
 
+const fnPatch = {
+  kind: 'fn' as const,
+  period: 500,
+  writes: ['glow' as const],
+  at: '(p, s, st) => ({ glow: st })',
+  state: '() => 0',
+};
+const stepped = { ...fnPatch, step: '(st) => st + 1' };
+
 it('labels an explicit zero step as the frame gap', () => {
-  expect(voiceParams(voice({ stepMs: 0 }), false)).toContainEqual(['step', 'frame gap']);
-  expect(voiceParams(voice({ stepMs: 16 }), false)).toContainEqual(['step', '16 ms']);
+  const step = (stepMs: number) => voiceParams(voice({ patch: stepped, stepMs }), false);
+  expect(step(0)).toContainEqual(['step', 'frame gap']);
+  expect(step(16)).toContainEqual(['step', '16 ms']);
+});
+
+it('leaves out a saved setting that nothing reads', () => {
+  const labels = (params: ReturnType<typeof voiceParams>) => params.map(([label]) => label);
+  const v = { stepMs: 20, catchUp: 'fresh' as const };
+  expect(labels(voiceParams(voice({ ...v, patch: stepped }), false))).toEqual(
+    expect.arrayContaining(['step', 'catch-up']),
+  );
+  const idle = labels(voiceParams(voice({ ...v, patch: fnPatch }), false));
+  expect(idle.filter((x) => x === 'step' || x === 'catch-up')).toEqual([]);
+  const share = (span: SpanSettings) =>
+    labels(groupParams(group({ id: 's', kind: 'span', span: { share: 0.75, ...span } })));
+  expect(share({ order: 'stagger' })).toContain('share');
+  expect(share({ order: 'queue' })).not.toContain('share');
+  expect(share({})).not.toContain('share');
 });
 
 it('preserves spaces inside a string in the motion preview', () => {
@@ -214,4 +239,21 @@ it('preserves spaces inside a string in the motion preview', () => {
     opts: { from: { code: 's => level("a  b")(s)' } },
   };
   expect(voiceParams(voice({ patch }), false)).toContainEqual(['from', 's => level("a  b")(s)']);
+});
+
+it('clips a label between letters as a reader sees them, never inside one', () => {
+  for (const letter of ['e\u0301', '👩‍👩‍👧'])
+    expect(clipLabel(`${'a'.repeat(22)}${letter} and more`)).toBe(`${'a'.repeat(22)}${letter}…`);
+  expect(clipLabel('e\u0301'.repeat(24))).toBe('e\u0301'.repeat(24));
+});
+
+it("tells a nested span's own priority from its claim in its parent", () => {
+  const hints = { priority: 'weak' as const };
+  const g = group({ id: 's', kind: 'span', span: { priority: 'strong' }, hints });
+  const priorities = groupParams(g).filter(([label]) => label.includes('priority'));
+  expect(priorities).toEqual([
+    ['priority', 'strong'],
+    ['parent priority', 'weak'],
+  ]);
+  expect(voiceParams(voice({ hints }), false)).toContainEqual(['priority', 'weak']);
 });

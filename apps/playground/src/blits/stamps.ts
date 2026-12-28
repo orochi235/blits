@@ -3,7 +3,7 @@ import type { Flow, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import type { Composition, Expr } from './composition';
 import { scopeOf } from './expr';
 import { itemOf } from './flow';
-import { kitOf, type Mixed } from './kit';
+import { kitFor, type Mixed } from './kit';
 import { valueAt } from './moves';
 import { compilePlace, writePlaces } from './place';
 import { Pointer, usesAround, xyOf } from './pointer';
@@ -50,7 +50,7 @@ function previewOf(comp: Composition, ...extra: Expr[]) {
   const scope = scopeOf(comp.levels);
   const place = comp.place ? compilePlace(comp.place, scope) : null;
   const layer = usesAround(comp, ...extra)
-    ? mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays', listed: false })
+    ? mix<Subject, Mixed>(kitFor(comp), { name: 'flow delays', listed: false })
     : null;
   const xy = layer ? xyOf(subjects) : null;
   if (layer && xy) {
@@ -109,11 +109,11 @@ const ms = (n: number) => `${Math.round(n)} ms`;
 
 /** `flow` with each voice's stagger step drawn as its stage, every subject shaded by its delay,
  *  and the delays' spread as a parameter beside it. */
-export function stampDelays(
-  flow: Flow,
+export function stampDelays<F extends Flow>(
+  flow: F,
   comp: Composition,
   overrides?: ReadonlyMap<string, number>,
-): Flow {
+): F {
   const preview = previewOf(comp);
   const delays = new Map(
     comp.voices

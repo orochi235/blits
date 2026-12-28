@@ -19,7 +19,13 @@ const c: Composition = {
       patch: {
         kind: 'spring',
         channel: 'offset',
-        opts: { from: [0, -60], to: { code: '(s) => [0, 0]' }, stiffness: 120, damping: 8 },
+        opts: {
+          // Each row starts toward the middle, so no dot starts off the stage.
+          from: { code: '(s) => [0, s.y > 0.5 ? -60 : 60]' },
+          to: { code: '(s) => [0, 0]' },
+          stiffness: 120,
+          damping: 8,
+        },
       },
     },
   ],

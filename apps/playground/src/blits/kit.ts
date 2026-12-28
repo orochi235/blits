@@ -38,6 +38,7 @@ import {
   vec,
   vividLight,
 } from '@msb235/blits';
+import type { Composition } from './composition';
 import { sameJson } from './same';
 
 /** What an author writes: color as 0xrrggbb, as the color picker and the presets hold it. */
@@ -225,5 +226,9 @@ export function kitOf(rules: Partial<Rules> = {}, colorLayers = 4): Kit<Mixed> {
     glow: numberChannel(r.glow),
   });
 }
+
+/** The kit composition `c` plays on: its rules, with a color layer for each voice. */
+export const kitFor = (c: Pick<Composition, 'rules' | 'voices'>): Kit<Mixed> =>
+  kitOf(c.rules, Math.max(4, c.voices.length));
 
 export const KIT: Kit<Mixed> = kitOf();
