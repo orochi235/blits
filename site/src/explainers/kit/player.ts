@@ -1,5 +1,5 @@
-import type { Handle, Mix } from '@msb235/blits';
-import { mix, transport } from '@msb235/blits';
+import type { Handle, Mix, Watched } from '@msb235/blits';
+import { mix, transport, watched } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { inert } from './inert';
 import { releaseAll } from './release';
@@ -26,6 +26,14 @@ interface Played<I, O> {
  * the explainer's time is always the mix's less the lead.
  */
 type Nows = { now: number; lead: number }[];
+
+/** Where the player stands, on a frame that synced or a hidden one. */
+interface Stand {
+  /** How far the mix's clock runs ahead of the explainer's. */
+  lead: number;
+  /** Explainer time. On a hidden frame the mix's clock is still where the last synced frame left it. */
+  t: number;
+}
 
 export interface PlayerOptions {
   /** What a debugger lists the main mix as; each voice's solo mix is listed after it. */
@@ -66,13 +74,8 @@ export class Player<I, O, C> {
   private k = -1;
   /** The furthest frame played; events up to it are on the tape, and play from there. */
   private reached = -1;
-  /**
-   * The timestamp used to sample fixed frames for an offline preview or a seek into unplayed time.
-   * Live playback uses the frame's actual timestamp instead.
-   */
-  private sampleAt = 0;
+  private stand: Stand = { lead: 0, t: 0 };
   private needsRebase = true;
-  private lastRaf: number | undefined;
   private closed = false;
   /** True while this player is the one calling the mix, so a wake it causes is not a debugger's. */
   private own = false;
@@ -83,11 +86,8 @@ export class Player<I, O, C> {
    * the seek until it lets go; until it does, the player follows the mix rather than queue more.
    */
   private stalled = false;
-  /**
-   * Set where a debugger may hold the mix's clock: something else woke it, or a sync left its time
-   * where it stood. Until a sync moves it, no event runs, since the frame it is due on may not come.
-   */
-  private held = false;
+  /** The main mix as a debugger sees it, which says whether one holds its clock; none for an unlisted run. */
+  private readonly watch: Watched | undefined;
   /**
    * Explainer ms from the first frame to where the run ends, which the main mix announces as `end`;
    * null for an unlisted run.
@@ -158,11 +158,9 @@ export class Player<I, O, C> {
           }
         }),
       );
-      this.cleanup.push(
-        this.main.mix.onWake(() => {
-          if (!this.own) this.held = true;
-        }),
-      );
+      this.watch = watched()
+        .entries()
+        .find((e) => (e.mix as unknown) === this.main.mix);
       if (!listed) for (const p of [this.main, ...this.solos]) p.mix.close();
       this.events = (scene.events?.(config) ?? [])
         .filter((e) => e.at <= opts.duration)
@@ -235,11 +233,11 @@ export class Player<I, O, C> {
     const kept = this.nows[this.k];
     const m = this.main.mix;
     if (this.hidden || this.held || kept === undefined || frameOf(t) !== this.k) {
-      return { frame, t: kept ? m.now - kept.lead : frame.t };
+      return { frame, t: this.stand.t };
     }
     const to = kept.lead + t;
     if (to < m.horizon || Math.abs(m.now - to) <= 1e-6) {
-      return { frame, t: m.now - kept.lead };
+      return { frame, t: this.stand.t };
     }
     this.own = true;
     try {
@@ -250,14 +248,11 @@ export class Player<I, O, C> {
       } else {
         this.nows[this.k] = { now, lead: kept.lead };
         this.seqs[this.k] = m.seq;
-        this.sampleAt = m.timestamp;
+        this.stand = { lead: kept.lead, t };
         this.read(frame.t, true);
-        if (this.history.at(-1)?.k === this.k) this.history.pop();
         this.keep(frame.t, now, t);
       }
-      const reached = this.nows[this.k];
-      const next = this.frame();
-      return { frame: next, t: reached ? m.now - reached.lead : next.t };
+      return { frame: this.frame(), t: this.stand.t };
     } finally {
       this.own = false;
     }
@@ -274,76 +269,24 @@ export class Player<I, O, C> {
       this.attached?.moving?.(false);
       this.follow(m.now);
     }
-    const previous = this.lastNow(this.k);
-    const lead = previous?.lead ?? 0;
     this.own = true;
     try {
-      if (
-        this.needsRebase &&
-        this.hidden &&
-        this.lastRaf !== undefined &&
-        Number.isFinite(m.timestamp)
-      ) {
-        // Keep the part of the simulated hidden gap before the real pause.
-        const elapsed = Math.max(0, this.lastRaf - m.timestamp);
+      if (this.needsRebase && this.hidden && !this.held && Number.isFinite(m.timestamp)) {
+        // A pause does not count, but the part of the simulated gap played before it does.
+        const gap = m.when(this.stand.lead + this.stand.t) - m.timestamp;
         this.clock.rebase();
-        this.clock.sync(timestamp - elapsed);
+        this.clock.sync(timestamp - (Number.isFinite(gap) ? Math.max(0, gap) : 0));
         this.needsRebase = false;
       }
-      this.lastRaf = timestamp;
+      const previous = this.lastNow(this.k);
       const anchored = this.needsRebase && previous !== undefined;
       const predicted = anchored ? previous.now : m.time(timestamp);
-      const planned = Number.isFinite(predicted) ? predicted - lead : 0;
-      const k = Math.max(this.k, frameOf(planned));
-      const t = k * FRAME;
-      const advances = k > this.k;
+      const planned = Number.isFinite(predicted) ? predicted - this.stand.lead : 0;
       if (!anchored) this.attached?.moving?.(true);
-      const held = this.held;
-      const reached = this.reached;
-      this.k = k;
-      // A debugger waking the mix can hold or step it while the scene models missing frames.
-      if (!held && this.hiddenAt(k)) {
-        this.sampleAt = timestamp;
-        if (!this.hidden || this.history.at(-1)?.k !== k) this.keep(t);
-        this.hidden = true;
-        return { frame: this.frame(), t: Math.max(t, planned) };
-      }
-      this.hidden = false;
-      const previousFrame = previous?.k ?? -1;
-      const ran = advances && !held && this.due(k, previousFrame, reached, false);
-      const was = m.now;
-      if (!held) this.scene.beforeSync?.(t, this.config);
-      if (anchored) this.clock.rebase();
-      this.clock.sync(timestamp);
+      const k = Math.max(this.k, frameOf(planned));
+      this.advance(k, timestamp, predicted, planned, anchored);
       this.needsRebase = false;
-      this.sampleAt = timestamp;
-      const now = m.now;
-      const changedByScene = ran && Math.abs(now - predicted) > 1e-6;
-      const accepted = now !== was || changedByScene;
-      if (accepted) this.held = false;
-      else if (!anchored && predicted !== was && Number.isFinite(was)) this.held = true;
-      const nextLead = previous === undefined || changedByScene ? now - planned : lead;
-      if (this.held || frameOf(now - nextLead) !== k) {
-        this.follow(now);
-        return { frame: this.frame(), t: Math.max(0, now - nextLead) };
-      }
-      this.nows[k] = { now, lead: nextLead };
-      this.seqs[k] = m.seq;
-      if (accepted && advances) {
-        if (held) {
-          this.scene.beforeSync?.(t, this.config);
-          this.due(k, previousFrame, reached, false);
-        }
-        if (this.due(k, previousFrame, reached, true, nextLead)) this.seqs[k] = m.seq;
-        this.reached = Math.max(this.reached, k);
-      }
-      this.placeEnd(k, timestamp + (this.end ?? 0) - (now - nextLead));
-      this.read(t);
-      if (this.history.at(-1)?.k === k) this.history.pop();
-      // Plotted at the time the poses were read, not the frame's grid time, or a trace kinks.
-      const at = Math.max(0, now - nextLead);
-      this.keep(t, now, at);
-      return { frame: this.frame(), t: at };
+      return { frame: this.frame(), t: this.stand.t };
     } finally {
       this.own = false;
     }
@@ -399,13 +342,11 @@ export class Player<I, O, C> {
       if (this.needsRebase) this.clock.rebase();
       this.needsRebase = false;
       this.clock.sync(now);
-      this.lastRaf = now;
-      this.sampleAt = now;
       this.follow(m.now);
     } finally {
       this.own = false;
     }
-    return { frame: this.frame(), t: Math.max(0, m.now - (this.nows[this.k]?.lead ?? 0)) };
+    return { frame: this.frame(), t: this.stand.t };
   }
 
   /** Tells the scene it stopped moving, as a pause does, so it hushes what it set sounding. */
@@ -460,9 +401,7 @@ export class Player<I, O, C> {
     if (!this.sought && (kept === undefined || Math.abs(now - kept.now) <= 0.5)) return null;
     this.attached?.moving?.(false);
     this.follow(now);
-    const frame = this.frame();
-    const lead = this.nows[this.k]?.lead;
-    return lead === undefined ? frame : { ...frame, t: this.timeAt(now, lead, frame.t) };
+    return { ...this.frame(), t: this.stand.t };
   }
 
   private frame(): Frame<I, O> {
@@ -485,55 +424,100 @@ export class Player<I, O, C> {
     };
   }
 
-  /** Plays one frame on; false where the mix was found elsewhere and the player followed it. */
+  /** Whether a debugger holds the mix's clock, so a call made on it waits, and a seek does not land. */
+  private get held(): boolean {
+    return this.watch?.held === true;
+  }
+
+  /**
+   * Plays one sample frame on, whatever rate the mix is at; false where the mix was found elsewhere
+   * and the player followed it.
+   */
   private step(): boolean {
+    const m = this.main.mix;
     const k = this.k + 1;
     const t = k * FRAME;
-    const held = this.held;
-    const previous = this.reached;
+    if (Number.isNaN(m.now)) return this.advance(k, t + FRAME, Number.NaN, t);
+    const target = this.stand.lead + t;
+    const at = m.when(target);
+    // At a rate of 0 or below no sync gets there, and the frame is sought.
+    return this.advance(k, Number.isFinite(at) ? at : m.timestamp, target, t, false, target);
+  }
+
+  /**
+   * Plays frame `k`, or shows it hidden, by syncing at `timestamp`. There the mix's clock should
+   * read `predicted`, and the explainer's `planned`. `anchored` leaves the time since the last sync
+   * out. `target` is the mix time a sample frame has to land on, sought where the sync did not get
+   * there. False where the mix was found elsewhere, and the player followed it.
+   */
+  private advance(
+    k: number,
+    timestamp: number,
+    predicted: number,
+    planned: number,
+    anchored = false,
+    target?: number,
+  ): boolean {
+    const m = this.main.mix;
+    const t = k * FRAME;
+    const { held, reached } = this;
+    const previous = this.lastNow(this.k);
+    const previousFrame = previous?.k ?? -1;
+    const advances = k > this.k;
     this.k = k;
-    // A hidden frame passes on the host's clock too; only the sync is missing.
-    this.sampleAt += FRAME;
-    if (this.hiddenAt(k)) {
+    // A debugger holding the mix can step it while the scene models missing frames.
+    if (!held && this.hiddenAt(k)) {
       this.hidden = true;
+      this.stand = { lead: this.stand.lead, t: Math.max(t, planned) };
       this.keep(t);
       return true;
     }
     this.hidden = false;
-    const before = this.lastNow(k - 1);
-    const previousFrame = before?.k ?? -1;
-    const ran = !held && this.due(k, previousFrame, previous, false);
-    const was = this.main.mix.now;
+    const ran = advances && !held && this.due(k, previousFrame, reached, false);
+    const was = m.now;
     if (!held) this.scene.beforeSync?.(t, this.config);
-    this.clock.sync(this.sampleAt);
-    this.seqs[k] = this.main.mix.seq;
-    const moved = this.main.mix.now !== was;
-    if (moved) this.held = false;
-    else if (!Number.isNaN(was)) this.held = true;
-    const now = this.main.mix.now;
-    const lead = this.nows[k]?.lead ?? (ran || before === undefined ? now - t : before.lead);
-    if (frameOf(now - lead) !== k) return this.follow(now);
+    if (anchored) this.clock.rebase();
+    this.clock.sync(timestamp);
+    // Still where it was at a rate above 0, the mix is there because the scene rebased.
+    const stood = m.now === was && (m.rate > 0 || (ran && this.rebases(k, previousFrame)));
+    if (target !== undefined && !held && !stood && this.end !== null && off(m.now, target))
+      this.clock.seek(target);
+    const now = m.now;
+    const changedByScene = ran && off(now, predicted);
+    const lead = previous === undefined || changedByScene ? now - planned : this.stand.lead;
+    if (held || frameOf(now - lead) !== k) return this.follow(now);
     this.nows[k] = { now, lead };
-    if (moved) {
-      // When the clock is released, run the events the held frame could not accept.
-      if (held) {
-        this.scene.beforeSync?.(t, this.config);
-        this.due(k, previousFrame, previous, false);
-      }
-      if (this.due(k, previousFrame, previous, true, lead)) this.seqs[k] = this.main.mix.seq;
+    this.seqs[k] = m.seq;
+    this.stand = { lead, t: this.timeAt(now, lead, t) };
+    if (advances) {
+      if (this.due(k, previousFrame, reached, true, lead)) this.seqs[k] = m.seq;
       this.reached = Math.max(this.reached, k);
     }
-    // The tape replays the mark where a seek back went before it; announced again only where a
-    // later call cut that branch off.
-    if (moved) this.placeEnd(k, this.sampleAt + (this.end ?? 0) - t);
+    this.placeEnd(k, lead);
     this.read(t);
-    this.keep(t);
+    // Plotted at the time the poses were read, not the frame's grid time, or a trace kinks.
+    this.keep(t, now, this.stand.t);
     return true;
   }
 
-  private placeEnd(k: number, at: number): void {
+  /** Whether an event run before frame `k`'s sync was one the tape does not keep, as a rebase is. */
+  private rebases(k: number, previous: number): boolean {
+    return this.events.some(
+      (e) => e.replays && !e.afterSync && e.at > previous * FRAME && e.at <= k * FRAME,
+    );
+  }
+
+  /**
+   * Announces where the run ends, once the mix is on its way there: at rate 0 or below it is not.
+   * The engine keeps a mark at its host time, so a rate changed after this leaves it where it was.
+   */
+  private placeEnd(k: number, lead: number): void {
     if (!this.unmarked || this.end === null || k < this.endFrame) return;
+    const at = this.main.mix.when(lead + this.end);
+    if (!Number.isFinite(at)) return;
     this.unmarked = false;
+    // The tape replays the mark where a seek back went before it; announced again only where a
+    // later call cut that branch off.
     if (!this.marked()) this.main.mix.announce('end', { at });
   }
 
@@ -585,7 +569,7 @@ export class Player<I, O, C> {
    * taking that as the frame's start would drop the part-frame it ran on every frame it is followed.
    */
   private follow(now: number): false {
-    let lead = 0;
+    let { lead } = this.stand;
     const seq = this.main.mix.seq;
     for (let j = this.seqs.length - 1; j >= 0; j--) {
       const kept = this.nows[j];
@@ -610,7 +594,7 @@ export class Player<I, O, C> {
     this.k = k;
     this.hidden = this.hiddenAt(k);
     const t = k * FRAME;
-    this.history = this.history.filter((h) => h.k < k);
+    this.stand = { lead, t: this.timeAt(now, lead, t) };
     if (this.hidden) {
       const kept = this.lastNow(k - 1, true);
       const seq = kept === undefined ? undefined : this.seqs[kept.k];
@@ -621,7 +605,7 @@ export class Player<I, O, C> {
       this.nows[k] = { now, lead };
       this.seqs[k] = this.main.mix.seq;
       this.read(t, true);
-      this.keep(t, now, this.timeAt(now, lead, t));
+      this.keep(t, now, this.stand.t);
     }
     return false;
   }
@@ -639,8 +623,8 @@ export class Player<I, O, C> {
         this.follow(main.now);
         return;
       }
-      this.sampleAt = (k + 1) * FRAME;
       this.k = k;
+      this.stand = { lead: 0, t: k * FRAME };
       this.hidden = this.hiddenAt(k);
       this.fresh(k);
       return;
@@ -654,8 +638,8 @@ export class Player<I, O, C> {
     this.switches.restore();
     this.seqs[last.k] = main.seq;
     if (this.end !== null) this.unmarked = true;
-    this.sampleAt = main.timestamp + (k - last.k) * FRAME;
     this.k = k;
+    this.stand = { lead: last.lead, t: k * FRAME };
     this.hidden = this.hiddenAt(k);
     if (last.k > k) {
       this.fresh(k);
@@ -666,7 +650,6 @@ export class Player<I, O, C> {
       this.clock.seek(last.lead + t);
       this.nows[k] = { now: main.now, lead: last.lead };
       this.seqs[k] = main.seq;
-      this.sampleAt = main.timestamp;
       this.read(t, true);
       this.keep(t);
       return;
@@ -758,8 +741,10 @@ export class Player<I, O, C> {
     return Math.abs(t - frame) < 1e-6 ? frame : t;
   }
 
+  /** Records frame `t` in the trace, in place of what was recorded for it before. */
   private keep(t: number, now = this.main.mix.now, at = t): void {
     if (!this.scene.record) return;
+    if (this.history.at(-1)?.k === frameOf(t)) this.history.pop();
     this.history.push({
       k: frameOf(t),
       t: at,
@@ -776,6 +761,9 @@ export class Player<I, O, C> {
     });
   }
 }
+
+/** Whether a clock at `now` is not at `to`, beyond rounding. */
+const off = (now: number, to: number): boolean => Math.abs(now - to) > 1e-6;
 
 /** The frame explainer time `t` falls in. */
 const frameOf = (t: number): number => Math.floor(t / FRAME + 1e-6);
