@@ -879,8 +879,14 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     for (const key of mix.names) {
       const pulled = (sample: Sample): boolean =>
         Object.hasOwn(sample.pose, key) && (!sample.whole || sample.orders?.has(key) === true);
-      const current = all.some((sample) => sample.at === host.pullAt && pulled(sample));
-      const previous = all.some((sample) => sample.at === host.prevPullAt && pulled(sample));
+      const hasValue = (at: number) =>
+        all.some((sample) => {
+          if (sample.at !== at || !pulled(sample)) return false;
+          const value = sample.pose[key];
+          return typeof value === 'number' || Array.isArray(value);
+        });
+      const current = hasValue(host.pullAt);
+      const previous = hasValue(host.prevPullAt);
       for (const sample of all)
         if (
           pulled(sample) &&
@@ -907,7 +913,11 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     for (const key of mix.names) {
       let order = -Infinity;
       for (const sample of samples) {
-        if ((speed || !sample.whole) && !Object.hasOwn(sample.pose, key)) continue;
+        if (
+          (!sample.whole || (speed && sample.orders?.has(key))) &&
+          !Object.hasOwn(sample.pose, key)
+        )
+          continue;
         whole ||= sample.whole;
         const read = sample.orders?.get(key) ?? sample.order ?? 0;
         if (read <= order) continue;
