@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Make future clock queries include outstanding replay pauses and preserve those pauses across host rebases.
+
 - Release drops from expired held frames once neither a retained frame nor the tape needs them.
 
 - Refresh owner weights on the frame that resumes from a rebase.

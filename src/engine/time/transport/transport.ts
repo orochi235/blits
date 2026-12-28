@@ -744,18 +744,16 @@ export class Transport implements TransportApi {
     // ulp behind, under where the mix was born. With a tape it steps `u` on by `held` while the
     // mix clock holds, as rate 0 would, so the tape tells calls in this frame from the last one's.
     const rebased = this.rebasing && !Number.isNaN(this.last);
-    let u = this.hostAt(timestamp);
-    if (this.replayRebaseGap > 0) {
-      const gap = Math.min(this.replayRebaseGap, Math.max(0, u - this.u));
+    const host = this.hostAt(timestamp, 0);
+    let u = rebased ? this.u : this.hostAt(timestamp);
+    if (!rebased && this.replayRebaseGap > 0) {
+      const gap = host - u;
       this.replayRebaseGap -= gap;
       this.offset += gap;
-      u -= gap;
     }
     const grouped = rebased && this.groupedRebase;
     this.groupedRebase = false;
     if (rebased) {
-      const host = u;
-      u = this.u;
       if (this.tape !== undefined && !this.projecting) {
         const step = held(this.u);
         u = this.u + step;
@@ -990,8 +988,9 @@ export class Transport implements TransportApi {
       if (next.at > this.now && !Number.isFinite(pace.timeAhead(this.u, next.at)))
         return Number.POSITIVE_INFINITY;
     }
-    const gap = next.seq === this.replayRebaseSeq ? this.replayRebaseGap : (next.rebaseGap ?? 0);
-    return Math.max(this.last, jumpFrom(next) + this.offset + gap);
+    if (next.seq === this.replayRebaseSeq && this.replayRebaseGap > 0)
+      return this.last + this.replayRebaseGap;
+    return Math.max(this.last, this.hostTimestamp(jumpFrom(next)) + (next.rebaseGap ?? 0));
   }
 
   /** A seek the host made while a drive runs: the drive runs on from where it landed. */
@@ -1171,7 +1170,7 @@ export class Transport implements TransportApi {
   /** Whether the clock as it now runs stands still for good from before the host's `timestamp`, one ahead. */
   restsBefore(timestamp: number): boolean {
     const drive = this.drive;
-    if (drive === null) return this.pace?.restsBefore(timestamp - this.offset) ?? false;
+    if (drive === null) return this.pace?.restsBefore(this.hostAt(timestamp)) ?? false;
     const wall = drive.wall + (timestamp - this.last);
     const stop = floorCrossing(drive.clock, drive.wall, driveFloor(this));
     return restsBefore(drive.clock, wall) || wall > stop + timeRounding(wall, stop);
@@ -1182,19 +1181,25 @@ export class Transport implements TransportApi {
    * stands, and exactly there at the last sync's own timestamp. The offset is a difference, and
    * taking it back can land an ulp either side.
    */
-  private hostAt(timestamp: number): number {
+  hostAt(timestamp: number, gap = this.replayRebaseGap): number {
+    if (timestamp < this.last) return timestamp - this.offset;
     if (timestamp === this.last) return this.u;
-    const u = timestamp - this.offset;
+    const u = timestamp - this.offset - gap;
     return u < this.u ? this.u : u;
+  }
+
+  /** Host timestamp for a pace position, including any unplayed gap before a future position. */
+  hostTimestamp(u: number): number {
+    return u + this.offset + (u > this.u ? this.replayRebaseGap : 0);
   }
 
   when(time: number): number {
     const drive = this.drive;
     if (drive === null) {
       if (this.bare && time > this.now && this.pace !== null)
-        return this.pace.timeAhead(this.u, time) + this.offset;
+        return this.hostTimestamp(this.pace.timeAhead(this.u, time));
       const back = this.bare && time < this.now ? this.pace?.timeBack(this.u, time) : undefined;
-      return back === undefined ? hostOf(this, time) : back + this.offset;
+      return back === undefined ? hostOf(this, time) : this.hostTimestamp(back);
     }
     if (time < this.now && time >= driveFloor(this)) return hostOf(this, time);
     return drivenWhen(this, drive, time);
@@ -1209,7 +1214,7 @@ export class Transport implements TransportApi {
     const { drive, pace, offset } = this;
     if (drive === null || past) {
       const u = past ? timestamp - offset : this.hostAt(timestamp);
-      const at = (pace === null ? top : pace.leaves(u, top, bottom)) + offset;
+      const at = this.hostTimestamp(pace === null ? top : pace.leaves(u, top, bottom));
       if (drive === null || at <= this.last) return at;
       if (this.now >= top || this.now < bottom) return this.last;
     }

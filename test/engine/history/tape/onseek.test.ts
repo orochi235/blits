@@ -302,10 +302,34 @@ describe('call', () => {
     const base = d.m.timestamp;
     d.m.sync(base + 150);
     expect(d.m.now).toBe(100);
+    const t = (d.m as Mixer<object, { x: number }>).transport;
+    expect(t.time(base + 175)).toBe(100);
+    expect(t.when(125)).toBeCloseTo(base + 225);
+    expect(t.leaves(base + 175, 125, 0)).toBeCloseTo(base + 225);
+    expect(t.replaysAt).toBeCloseTo(base + 200);
+    d.m.sync(base + 175);
+    expect(d.m.now).toBe(100);
     d.m.sync(base + 200);
     expect(d.m.now).toBe(100);
     d.m.sync(base + 250);
     expect(d.m.now).toBe(150);
+  });
+
+  it('keeps the remaining replay pause when the host rebases again', () => {
+    const d = driven();
+    d.m.sync(100);
+    d.m.call('resume', () => d.m.rebase());
+    d.m.sync(200);
+    d.m.sync(250);
+    d.m.seek(0);
+    const base = d.m.timestamp;
+    d.m.sync(base + 150);
+    d.m.rebase();
+    d.m.sync(base + 1150);
+    d.m.sync(base + 1175);
+    expect(d.m.now).toBe(100);
+    d.m.sync(base + 1225);
+    expect(d.m.now).toBeCloseTo(125);
   });
 
   it.each([[[150, 200]], [[125, 150, 175, 200]], [[200]], [[250]]])(

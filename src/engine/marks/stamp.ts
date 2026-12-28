@@ -36,7 +36,7 @@ export function stampOf<I, O>(
 ): number {
   const { clock } = mix;
   const { drive } = clock;
-  if (drive === null || reach === null || t <= clock.now) return hostOf(mix, t);
+  if (drive === null || reach === null || t <= clock.now) return hostOf(mix.clock, t);
   const at = drivenWhen(clock, drive, t, reach.floor);
   return at === Number.POSITIVE_INFINITY ? playedStamp(mix, t, reach) : at;
 }

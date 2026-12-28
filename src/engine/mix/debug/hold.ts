@@ -117,7 +117,7 @@ export function hold(t: Transport): Hold {
           break;
         }
         const depth = tape?.undoDepth();
-        at(Math.max(above(t.last), Math.max(boundary, above(t.u)) + t.offset));
+        at(Math.max(above(t.last), t.hostTimestamp(Math.max(boundary, above(t.u)))));
         if (freed || t.now === target) break;
         if (t.now > target || tape?.undoDepth() === depth) {
           seekHeld(target);
@@ -126,7 +126,7 @@ export function hold(t: Transport): Hold {
         continue;
       }
       if (Number.isFinite(u)) {
-        at(Math.max(t.last, u + t.offset));
+        at(Math.max(t.last, t.hostTimestamp(u)));
       } else if (tape !== undefined) {
         seekHeld(target);
       } else {

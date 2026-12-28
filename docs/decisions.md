@@ -1231,3 +1231,7 @@ It leaves a replacement donor playing, and a fade is carried by a part that has 
 ### Reverse rates inside recorded calls
 
 A grouped negative rate or ramp on a mix steers the host drive during the live call. Replay skips that write so forward playback can pass the call again. Nonnegative writes set the recorded pace and also retarget any drive the same live call started.
+
+### Clock queries during a replayed rebase
+
+The outstanding recorded gap holds the pace at the current position. Future queries spend the gap before advancing the pace, and future crossings include it. A host rebase discards its own elapsed time and leaves the recorded gap to later syncs. Announcements take host timestamps, and their mix-time queries use the held pace at those timestamps.
