@@ -1097,3 +1097,100 @@ describe('a method the host bound before watching began', () => {
     m.close();
   });
 });
+
+describe('a watcher that syncs and reads twice each time it is called', () => {
+  /** Watches `m` with one that advances `on` and reads `read` twice a call, up to a cap a hang would hit. */
+  const busy = (m: Mix<Part, Pose>, on: Mix<Part, Pose> | Transport, read: Mix<Part, Pose>) => {
+    const seen: number[] = [];
+    const off = entryOf(m).watch((f) => {
+      seen.push(f.timestamp);
+      if (seen.length > 1000) return;
+      for (let i = 0; i < 2; i++) {
+        on.sync(on.timestamp + 1);
+        read.probe(a);
+      }
+    });
+    return { seen, off };
+  };
+
+  it('does the same bounded work each host sync, and misses no frame of the host', () => {
+    const m = mix<Part, Pose>(K);
+    const { seen, off } = busy(m, m, m);
+    const counts: number[] = [];
+    let host = Number.NaN;
+    for (let t = 0; t < 2000; t += 100) {
+      const was = seen.length;
+      m.sync(t);
+      // The watchers have moved the mix on by now, and the host reads the frame they left it in.
+      if (t > 0) expect(seen).toContain(host);
+      host = m.timestamp;
+      m.probe(a);
+      counts.push(seen.length - was);
+    }
+    // The frame left waiting and the host's; then the newest begun while handing over the first, and
+    // the two begun while handing over the host's.
+    expect(new Set(counts.slice(2))).toEqual(new Set([5]));
+    off();
+    m.close();
+  });
+
+  it('ends for two mixes whose watchers sync and read each other', () => {
+    const t = transport();
+    const [m, n] = [0, 1].map(() => mix<Part, Pose>(K, { transport: t })) as [
+      Mix<Part, Pose>,
+      Mix<Part, Pose>,
+    ];
+    const one = busy(m, t as Transport, n);
+    const two = busy(n, t as Transport, m);
+    const counts: number[] = [];
+    for (let at = 0; at < 2000; at += 100) {
+      const was = one.seen.length + two.seen.length;
+      t.sync(at);
+      m.probe(a);
+      n.probe(a);
+      counts.push(one.seen.length + two.seen.length - was);
+    }
+    expect(Math.max(...counts.slice(10))).toBeLessThanOrEqual(Math.max(...counts.slice(0, 10)));
+    m.close();
+    n.close();
+  });
+
+  it('ends for a seek and for a paused hold', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 10_000, tape } });
+    m.sync(0);
+    m.sync(100);
+    const { seen, off } = busy(m, m, m);
+    m.probe(a);
+    m.seek(50);
+    expect(seen.length).toBeLessThan(10);
+    const h = entryOf(m).hold();
+    for (let t = 1000; t < 2000; t += 100) {
+      const was = seen.length;
+      m.sync(t);
+      m.probe(a);
+      expect(seen.length - was).toBeLessThan(10);
+    }
+    h.free();
+    off();
+    m.close();
+  });
+
+  it('hands over nothing more once it stops while frames wait', () => {
+    const m = mix<Part, Pose>(K);
+    const { seen, off } = busy(m, m, m);
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    const was = seen.length;
+    off();
+    const later: number[] = [];
+    const stop = entryOf(m).watch((f) => later.push(f.timestamp));
+    m.sync(200);
+    m.probe(a);
+    m.sync(300);
+    expect(seen).toHaveLength(was);
+    expect(later).toEqual([200]);
+    stop();
+    m.close();
+  });
+});

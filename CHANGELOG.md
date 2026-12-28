@@ -77,6 +77,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A watcher that syncs and reads the mix more than once each time it is called no longer hangs the host's `sync`.** Each frame it
+  completed was handed over in the same delivery, which so never ended. Frames it completes now wait for the end of the host's move,
+  and those completed there for the next move, where of the frames begun while handing over a watcher's own only the newest is kept.
+
 - **A watched pose holding a view whose buffer was transferred away keeps its other fields.** The snapshot came out empty. The view is
   kept as it is, and a pose or sample made of one no longer throws.
 
