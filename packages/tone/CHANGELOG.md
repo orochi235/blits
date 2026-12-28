@@ -16,6 +16,8 @@ section here.
 - A `write` some time after a sync, with the mix running back, writes the pose at its own time, not the sync's.
 - A rate ramp that ends in a pause reads a patch of your own about twice per `grid` step at most. One `write` could
   read it nearly a million times.
+- A mix with a `grid`, its own or its transport's, is written as the steps it shows, each at its boundary, not as
+  ramps between samples.
 
 ## 0.14.2
 

@@ -275,17 +275,18 @@ export function drive<I, O, E = unknown>(
       const steady =
         !moves || Math.abs(raw((start + end) / 2) - (raw(start) + raw(end)) / 2) < STEADY_MS;
       const length = end - start;
+      // A trace gives a gridded mix's own steps only when asked for no spacing.
+      const gridded = mix.grid > 0;
+      const spacing = steady ? (length * grid) / (to - from) : length;
       const whole = moves
-        ? mix.trace(start, end, {
-            grid: steady ? (length * grid) / (to - from) : length,
-            bends: true,
-          })
+        ? mix.trace(start, end, gridded ? { bends: true } : { grid: spacing, bends: true })
         : mix.trace(start, start);
       let parts: Trace<I, O>[] | undefined;
       const runOf = (subject: I, channel: NumberChannel<O>): Run => {
         const run = whole.of(subject, channel);
-        if (steady || run.exact) return run;
+        if (run.exact || (steady && !gridded)) return run;
         // One spacing in mix time cannot suit a clock whose rate varies, so each piece has its own.
+        // A mix gridded for part of the window comes here too, read at the trace's own spacing.
         parts ??= pieces(time, from, to, start, end, grid).map((p) =>
           mix.trace(p.from, p.to, { grid: p.grid, bends: true }),
         );

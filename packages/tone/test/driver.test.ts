@@ -1,4 +1,4 @@
-import { keys, kit, last, type Mix, mix, patch, sum, wave } from '@msb235/blits';
+import { keys, kit, last, type Mix, mix, patch, sum, transport, wave } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import type { Target } from '../src/index.js';
@@ -431,3 +431,76 @@ function turning(m: Mix<string, Level>) {
   m.rate = -1;
   m.ramp(1, 40);
 }
+
+describe('a mix on a grid of its own', () => {
+  const CELL = 1000 / 12;
+  const sweep = keys<string, Level>(1000, [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1000 } },
+  ]);
+  /** What one write from 0 sends a target, over 200 ms. */
+  const written = (
+    m: Mix<string, Level>,
+    act?: () => void,
+    clock: { sync(now: number): void } = m,
+  ) => {
+    m.cue({ patch: sweep, start: 0 });
+    const d = drive(m, { clock: () => 0, ahead: 200 });
+    const a = recorder();
+    d.attach('a', { x: a.target });
+    clock.sync(0);
+    act?.();
+    d.write();
+    return a.calls;
+  };
+  const near = (n: number) => +n.toFixed(6);
+
+  it.each(['the mix', 'its transport'])(
+    'holds each cell and steps at its boundary, the grid on %s',
+    (on) => {
+      const shared = on === 'the mix' ? undefined : transport({ grid: CELL });
+      const m = mix<string, Level>(
+        kit({ x: sum() }),
+        shared === undefined ? { grid: CELL } : { transport: shared, name: 'gridded' },
+      );
+      const cells = [near(CELL), near(2 * CELL)];
+      const calls = written(m, undefined, shared).map((c) =>
+        c.replace(/[\d.]+/g, (n) => `${near(+n)}`),
+      );
+      expect(calls).toEqual([
+        'set 0 @0',
+        `ramp 0 @${cells[0]}`,
+        `set ${cells[0]} @${cells[0]}`,
+        `ramp ${cells[0]} @${cells[1]}`,
+        `set ${cells[1]} @${cells[1]}`,
+        `ramp ${cells[1]} @200`,
+      ]);
+    },
+  );
+
+  it('steps where a rate ramp brings each boundary', () => {
+    const m = mix<string, Level>(kit({ x: sum() }), { grid: CELL });
+    const calls = written(m, () => m.ramp(0.5, 200));
+    const sets = calls.filter((c) => c.startsWith('set')).slice(1);
+    expect(sets).toEqual([`set ${+CELL.toFixed(9)} @${+m.when(CELL).toFixed(6)}`]);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("samples at the driver's spacing where the grid is on for part of the window", () => {
+    const m = mix<string, Level>(kit({ x: sum() }), { history: { ms: 1000, tape } });
+    m.cue({ patch: sweep, start: 0 });
+    m.sync(0);
+    m.grid = 20;
+    m.sync(100);
+    m.grid = 0;
+    m.sync(200);
+    m.seek(50);
+    const d = drive(m, { clock: () => 0, ahead: 100, grid: 1 });
+    const a = recorder();
+    d.attach('a', { x: a.target });
+    m.sync(200);
+    expect(m.grid).toBe(20);
+    d.write();
+    expect(a.calls.length).toBeGreaterThan(90);
+  });
+});
