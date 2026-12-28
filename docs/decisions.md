@@ -1169,3 +1169,8 @@ A fold belongs to one subject registration. A host callback that replaces it aba
 Retirement leaves motion runs available to explicit-time reads. A mix remembers the patches it
 played by weak reference so a later subject drop can release those runs, subject to the patch's
 current mix ownership.
+
+### Shared runs during subject fades
+
+A subject fade releases the motion run only when no other active voice playing the patch reaches
+the subject. The mix that owns the patch's clock performs the release.

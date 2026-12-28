@@ -71,7 +71,7 @@ export function fadeSubject<I, O>(
   over?: number,
 ): void {
   if (voice.state === 'done' || voice.parted?.has(subject) || voice.parts?.has(subject)) return;
-  if (voice.named !== null && !voice.named.has(subject)) return;
+  if (!mix.aims(voice, subject)) return;
   mix.share?.unshare(mix, voice);
   mix.stir();
   const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);
@@ -126,20 +126,18 @@ export function parting<I, O>(
   return w * (fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls, r.at) / climbing);
 }
 
-/** Whether `subject` is on this voice's clock in the motion patch it plays. */
-function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>, subject: I): boolean {
-  const { owner, id } = motion.playerOf(subject) ?? { owner: motion.owner, id: motion.ownerId };
-  return owner !== null && owner === mix.owner && id === voice.id;
-}
-
 /**
  * Takes a subject out of one voice for good, as of mix time `at`: the voice forgets its record,
  * its lane position and a motion patch's state for it, and reaches it no more.
  */
 export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at: number): void {
   const motion = voice.motion;
-  // Asked while it is still reached: the patch lets go of a subject only as the voice it is on does.
-  const asked = motion !== undefined && asks(mix, motion, voice, subject);
+  const owner = mix.owner;
+  const release =
+    motion !== undefined &&
+    owner !== null &&
+    motion.owner === owner &&
+    !motion.playedElsewhere(subject, owner, voice.id);
   const ramp = voice.parts?.get(subject);
   voice.parts?.delete(subject);
   if (voice.parts?.size === 0) voice.parts = null;
@@ -147,7 +145,7 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   voice.parted.set(subject, { at, seq: mix.transport.seq, early: beforeRead(mix), ramp });
   mix.parters.add(voice);
   letGo(mix, voice, subject);
-  if (asked) motion?.release(subject, ...releasing(mix));
+  if (release) motion.release(subject, ...releasing(mix));
 }
 
 /** Brings a subject faded out of a voice back, to be met afresh on its next probe. */
