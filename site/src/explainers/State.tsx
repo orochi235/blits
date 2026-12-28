@@ -119,7 +119,7 @@ function rails(
   const rowH = h / rows.length;
   rows.forEach((row, i) => {
     const y = rowH * (i + 0.55);
-    label(ctx, row.name, left - 18, y + 4, ink.soft, 'right');
+    label(ctx, row.name, left - 8, y + 4, ink.soft, 'right');
     ctx.strokeStyle = ink.rule;
     ctx.lineWidth = 2;
     ctx.beginPath();
