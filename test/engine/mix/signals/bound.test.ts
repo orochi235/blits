@@ -639,3 +639,31 @@ it.each([false, true])('uses first-read patch state and reduced dt in the cutoff
     warn.mockRestore();
   }
 });
+
+it.each([true, false])('keeps finder membership with the sampled index holder, lanes %s', (lanes) => {
+  for (const occupied of [false, true]) {
+    const m = mix<Dot, Pose>(K, { lanes });
+    const [a, b, c] = grid() as [Dot, Dot, Dot, ...Dot[]];
+    m.plot([a, b], Float64Array.of(0, 0, 0, 0));
+    m.cue({
+      patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { gain: 2 } }]),
+      weight: () => 1,
+      within: {
+        find(out) {
+          out[0] = 0;
+          out[1] = 1;
+          return 2;
+        },
+      },
+    });
+    m.sync(0);
+    if (!occupied) m.drop(b);
+    expect(m.probe(a).gain).toBe(2);
+    if (occupied) m.drop(b);
+    expect(m.place(c)).toBe(1);
+    expect(m.probe(c).gain).toBe(1);
+    m.sync(16);
+    expect(m.probe(c).gain).toBe(2);
+    m.close();
+  }
+});

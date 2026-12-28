@@ -25,6 +25,7 @@ export class Bound<I, O> {
   readonly finder: Finder | null;
   /** By index, the `marks` stamp of the last time the general path found it within: see `marked`. */
   hitAt = new Float64Array(0);
+  holders: (object | undefined)[] = [];
   marks = 0;
   /** The frame `hitAt` was last marked in, set once the finder has answered. */
   markedIn = Number.NaN;
@@ -144,6 +145,7 @@ export function copyBound<I, O>(
     copy.found = bound.found.slice(0, bound.count);
     copy.count = bound.count;
     copy.hitAt = bound.hitAt.slice();
+    copy.holders = bound.holders.slice();
     copy.marks = bound.marks;
     copy.markedIn = mix.frame;
   }
@@ -212,7 +214,10 @@ function findOnce<I, O>(b: Bound<I, O>, places: Places<I>, finder: Finder): numb
     for (let k = 0; k < count; k++) {
       const i = out[k] as number;
       if (i < 0 || i >= n || hitAt[i] === stamp) continue;
+      const holder = places.holderAt(i);
+      if (holder === undefined) continue;
       hitAt[i] = stamp;
+      b.holders[i] = holder;
       out[b.count++] = i;
     }
     b.markedIn = frame;
@@ -230,9 +235,18 @@ function checkMissed<I, O>(b: Bound<I, O>, places: Places<I>): void {
   let count = 0;
   for (let k = 0; k < n && count < checkSubjects; k++) {
     const i = (from + k) % n;
-    if (b.hitAt[i] !== b.marks && places.subjectAt(i) !== absent) missed[count++] = i;
+    if (!foundHolder(b, places, i) && places.subjectAt(i) !== absent) missed[count++] = i;
   }
   check(b, missed, count);
+}
+
+function foundHolder<I, O>(b: Bound<I, O>, places: Places<I>, i: number): boolean {
+  return b.hitAt[i] === b.marks && b.holders[i] === places.holderAt(i);
+}
+
+/** The still-current lane slot at a sampled bound index. */
+export function foundSlot<I, O>(b: Bound<I, O>, places: Places<I>, i: number): number {
+  return b.finder === null || foundHolder(b, places, i) ? (places.slots[i] ?? -1) : -1;
 }
 
 /** Whether `subject` is within the voice's bound, on the general path. */
@@ -243,7 +257,7 @@ export function inBound<I, O>(mix: Mixer<I, O>, b: Bound<I, O>, subject: I): boo
     const i = places.at.get(subject);
     if (i === undefined) return false;
     findIn(b);
-    return b.hitAt[i] === b.marks;
+    return foundHolder(b, places, i);
   }
   snap(b, mix);
   return places.inside(subject, b.x, b.y, b.z, b.r, b.r2);
@@ -286,9 +300,8 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
   const signal = typeof voice.spec.weight === 'function';
   const inAt = b.inAt;
   const found = b.found;
-  const slots = places.slots;
   for (let k = 0; k < n; k++) {
-    const slot = slots[found[k] as number] ?? -1;
+    const slot = foundSlot(b, places, found[k] as number);
     if (slot < 0 || inAt[slot] === fills) continue;
     inAt[slot] = fills;
     const p = lane.positionOf(slot);
@@ -338,9 +351,8 @@ export function meetBound<I, O>(lanes: Lanes<I, O>, b: Bound<I, O>): void {
   grow(b, lanes.cap);
   const inAt = b.inAt;
   const found = b.found;
-  const slots = places.slots;
   for (let k = 0; k < n; k++) {
-    const slot = slots[found[k] as number] ?? -1;
+    const slot = foundSlot(b, places, found[k] as number);
     if (slot >= 0) inAt[slot] = fills;
   }
 }

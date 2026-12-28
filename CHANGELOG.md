@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A same-frame finder result belongs to the placement it found, even if the index is reused.
+
 - A shared transport releases an orphaned debugger hold after its last listed mix is collected.
 
 - Watch subscriptions preserve frame delivery across failed syncs and advances made while unwatched.

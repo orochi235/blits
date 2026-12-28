@@ -1,6 +1,6 @@
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
-import { type Bound, findIn } from '../mix/signals/bound.js';
+import { type Bound, findIn, foundSlot } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
 import type { Voice } from '../voice/voice.js';
 import type { Lanes } from './lanes.js';
@@ -128,7 +128,7 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
     const cap = lanes.cap;
     const found = b.found;
     for (let k = 0; k < count; k++) {
-      const slot = places.slots[found[k] as number] ?? -1;
+      const slot = foundSlot(b, places, found[k] as number);
       if (slot < 0 || slot >= cap || (off[slot] as number) & 2) continue;
       off[slot] = (off[slot] as number) | 2;
       marked.push(slot);
