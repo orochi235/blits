@@ -1,13 +1,26 @@
 import type { Coverage } from '../../values/color/coverage.js';
+import { CURVES } from '../../values/motion/easing/easing.js';
 import { BOUND, COAST, EASED, OVER, SPEED } from '../../values/motion/laws/closed.js';
 import type { Form } from '../../values/motion/laws/forms.js';
 import { motionOf } from '../../values/motion/motion.js';
-import { SECOND, SECOND_TIME } from '../anchors.js';
+import { SECOND, SECOND_LOW, SECOND_TIME, TIME_LOW } from '../anchors.js';
 import { BOUND_AXES, runWidth } from '../run-row.js';
 import { type ChannelLookup, cachedRunner, gpuCurve, type Packed, type Runner } from '../runner.js';
 import { coverWgsl } from '../wgsl/channels.js';
-import { lawOf } from '../wgsl/closed.js';
+import { lawOf, releaseLowAt } from '../wgsl/closed.js';
 import { widthOf } from './keys.js';
+
+/** Reads the split anchor and release times before evaluating a motion row. */
+export function motionClock(form: Form, axes: number): string[] {
+  return [
+    'let motion_flags = u32(persub[r + 1u]);',
+    `let second = (motion_flags & ${SECOND}u) != 0u;`,
+    `let t = select(values[k], values[k + ${SECOND_TIME}u], second);`,
+    `let t_low = select(values[k + ${TIME_LOW}u], values[k + ${SECOND_LOW}u], second);`,
+    `let from_release = blits_diff(vec2f(t, t_low), vec2f(persub[r], persub[r + ${releaseLowAt(form, axes)}u]), motion_flags);`,
+    'let elapsed = blits_diff(from_release, lag, motion_flags);',
+  ];
+}
 
 /**
  * One runner per law form, axis count and channel written, with both anchor times at fixed offsets.
@@ -28,7 +41,7 @@ function motionRunner(
       wgsl: [
         'let k = blits_base;',
         'let r = blits_sub;',
-        `let t = select(values[k], values[k + ${SECOND_TIME}u], (u32(persub[r + 1u]) & ${SECOND}u) != 0u) - lag;`,
+        ...motionClock(form, axes),
         `var x: array<f32, ${axes}>;`,
         c.body,
         covers?.body ?? '',
@@ -77,10 +90,22 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
     if ('why' in data) return data;
     curve = data;
   }
-  const values = Float32Array.from([0, ...Array.from(law).slice(1), 0, ...curve]);
   return {
     runner: motionRunner(channels, form, made.code, axes, name, code.coverage),
-    values,
+    values: motionValues(law, curve),
     perSubject: { motions },
   };
+}
+
+/** The packed motion law, anchor clocks and any easing curve and point residuals. */
+export function motionValues(law: ArrayLike<number>, curve: readonly number[]): Float32Array {
+  const pointLows: number[] = [];
+  if (curve[0] === CURVES.points) {
+    const points = (curve[1] as number) + (curve[3] as number) * 65536;
+    for (let i = 0; i < (curve[2] as number); i++) {
+      const x = curve[points + 2 * i] as number;
+      pointLows.push(x - Math.fround(x));
+    }
+  }
+  return Float32Array.from([0, ...Array.from(law).slice(1), 0, 0, 0, ...curve, ...pointLows]);
 }

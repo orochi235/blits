@@ -13,6 +13,18 @@ export const SECOND = 2 ** 20;
 /** Offset of the second anchor’s time after the motion law constants. */
 export const SECOND_TIME = 5;
 
+/** Offsets of the residuals for both anchor clocks and of the following tween curve. */
+export const TIME_LOW = SECOND_TIME + 1;
+export const SECOND_LOW = TIME_LOW + 1;
+export const MOTION_CURVE = SECOND_LOW + 1;
+
+/** Writes a time as an f32 and the part it lost. */
+export function putTime(data: Float32Array, high: number, low: number, time: number): void {
+  const rounded = Math.fround(time);
+  data[high] = rounded;
+  data[low] = Number.isFinite(rounded) ? time - rounded : 0;
+}
+
 /** Rows moved a frame while two anchors are in use, at least: all of them within 64 frames. */
 let least = 4096;
 

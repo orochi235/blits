@@ -9,8 +9,8 @@ import {
   UNDER,
 } from '../../values/motion/laws/closed.js';
 import { type Form, REFLECT } from '../../values/motion/laws/forms.js';
-import { SECOND_TIME } from '../anchors.js';
-import { EASING_WGSL } from './easing.js';
+import { MOTION_CURVE } from '../anchors.js';
+import { EASING_WGSL, MOTION_EASING_WGSL } from './easing.js';
 
 /**
  * What a law has moved by, in terms that never subtract one number from another near it, which would
@@ -110,6 +110,9 @@ fn blits_closed_drift(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
   return vec3f(y0 + v0 * t, v0, v0 * t);
 }`;
 
+/** A length-settled run is already at rest on release according to the CPU law. */
+export const LENGTH_SETTLED = 2 ** 21;
+
 /** Where a row's flags word carries each axis's `Branch`, two bits an axis from this bit. */
 export const BRANCH_SHIFT = 4;
 
@@ -126,18 +129,19 @@ export const enum Branch {
 
 /** `solveBound`, from `y0` off its goal, on the branch and with the crossing time the row gives. */
 const BOUND_WGSL = /* wgsl */ `
-fn blits_closed_bound(k: u32, branch: u32, cross: f32, y0: f32, v0: f32, t: f32) -> vec3f {
+fn blits_closed_bound(k: u32, branch: u32, cross: vec2f, y0: f32, v0: f32, t: f32, elapsed: vec2f, flags: u32) -> vec3f {
   let tau = values[k + 2u];
   let e = exp(-t / tau);
   if (branch == ${Branch.COAST}u) { return vec3f(y0 * e, v0 * e, y0 * blits_decay(t / tau)); }
   let w0 = values[k + 3u];
   if (branch == ${Branch.BACK}u) { return blits_sprung(w0, y0, v0, t); }
-  if (t < cross) {
+  let since = blits_apart(elapsed.x, elapsed.y, cross.x, cross.y, flags);
+  if (since < 0.0) {
     let moved = -v0 * tau * blits_decay(t / tau);
     return vec3f(y0 + moved, v0 * e, moved);
   }
   if (values[k + 4u] == ${STOP}.0) { return vec3f(0.0, 0.0, -y0); }
-  let past = blits_sprung(w0, 0.0, v0 * exp(-cross / tau), t - cross);
+  let past = blits_sprung(w0, 0.0, v0 * exp(-(cross.x / 1000.0) / tau), since / 1000.0);
   return vec3f(past.xy, past.x - y0);
 }`;
 
@@ -145,6 +149,10 @@ fn blits_closed_bound(k: u32, branch: u32, cross: f32, y0: f32, v0: f32, t: f32)
 type LawCode =
   | { readonly code: (n: number) => { helpers: string[]; body: string } }
   | { readonly why: string };
+
+/** Row offset of the release residual, after the per-axis values. */
+export const releaseLowAt = (form: Form, n: number): number =>
+  3 + (form === EASED ? 3 : form === BOUND ? 5 : 4) * n;
 
 /**
  * A stretch's numbers on axis `a`, as `putRun` lays them, `persub[r ..]` holding its release time,
@@ -155,18 +163,19 @@ const placesOf = (n: number) => ({
   v0: `persub[r + ${3 + n}u + a]`,
   to: `persub[r + ${3 + 2 * n}u + a]`,
   y0: `persub[r + ${3 + 3 * n}u + a]`,
-  cross: `persub[r + ${3 + 4 * n}u + a]`,
+  cross: `vec2f(persub[r + ${3 + 4 * n}u + a], persub[r + ${releaseLowAt(BOUND, n) + 1}u + a])`,
 });
 
 const easedLaw = (n: number) => {
   const { x0, to } = placesOf(n);
   return {
-    helpers: [EASING_WGSL],
+    helpers: [EASING_WGSL, MOTION_EASING_WGSL],
     body: [
-      'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
+      `let ms = vec2f(persub[r + 2u], persub[r + ${releaseLowAt(EASED, n) + 1}u]);`,
+      'let u = elapsed.x / ms.x;',
       'var eased = 1.0;',
       // Before its release it stands at its start, whatever the easing gives at 0.
-      `if (t < persub[r]) { eased = 0.0; } else if (u < 1.0) { eased = blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
+      `if (elapsed.x < 0.0) { eased = 0.0; } else if (blits_apart(elapsed.x, elapsed.y, ms.x, ms.y, motion_flags) < 0.0) { eased = blits_motion_ease(k + ${MOTION_CURVE}u, u, elapsed, ms, motion_flags); }`,
       `for (var a = 0u; a < ${n}u; a++) {`,
       `  let goal = ${to}; let origin = ${x0};`,
       '  if (eased == 0.0) { x[a] = origin; }',
@@ -191,7 +200,7 @@ const solved =
     return {
       helpers: [DECAY_WGSL, SPRUNG_WGSL, helper],
       body: [
-        'let dt = max(0.0, t - persub[r]) / 1000.0;',
+        'let dt = max(0.0, elapsed.x) / 1000.0;',
         'let by = values[k + 1u];',
         'let length = by < 0.0;',
         'let settle = abs(by);',
@@ -209,7 +218,10 @@ const solved =
         'fast += yd.y * yd.y;',
         'if (!length && (abs(yd.x) > settle || abs(yd.y) > settle)) { still = false; }',
         '}',
-        'if (length && (sqrt(far) > settle || sqrt(fast) > settle)) { still = false; }',
+        `if (length) {
+          if (dt == 0.0) { still = (u32(persub[r + 1u]) & ${LENGTH_SETTLED}u) != 0u; }
+          else if (sqrt(far) > settle || sqrt(fast) > settle) { still = false; }
+        }`,
         `if (still) { for (var a = 0u; a < ${n}u; a++) { x[a] = ${at.to}; } }`,
       ].join(' '),
     };
@@ -234,7 +246,7 @@ const LAWS: Record<Form, LawCode> = {
     code: solved(
       BOUND_WGSL,
       ({ y0, v0, cross }) =>
-        `yd = blits_closed_bound(k, (u32(persub[r + 1u]) >> (${BRANCH_SHIFT}u + 2u * a)) & 3u, ${cross}, ${y0}, ${v0}, dt); `,
+        `yd = blits_closed_bound(k, (u32(persub[r + 1u]) >> (${BRANCH_SHIFT}u + 2u * a)) & 3u, ${cross}, ${y0}, ${v0}, dt, select(elapsed, vec2f(0.0), elapsed.x < 0.0), motion_flags); `,
     ),
   },
   [REFLECT]: { why: 'its bounds reflect a coast, which the GPU does not' },
@@ -243,6 +255,6 @@ const LAWS: Record<Form, LawCode> = {
 /**
  * WGSL setting `x`, an `array<f32, n>`, to a stretch of a law at voice time `t`, as `closed()`
  * does: the stretch is `persub[r ..]` as `putRun` lays it,
- * the law's numbers sit from `values[k]`, a tween's curve after the second-anchor time at `values[k + 6u]`.
+ * the law's numbers sit from `values[k]`, a tween's curve after the second-anchor time at `values[k + 8u]`.
  */
 export const lawOf = (form: Form): LawCode => LAWS[form];

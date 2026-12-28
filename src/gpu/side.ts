@@ -1,8 +1,9 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { roleKey } from '../engine/mix/signals/blend.js';
 import { reading } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
-import { overBinding, overTable } from './bounds.js';
+import { overBinding, overKernel, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';
 import { Col, ROW } from './columns.js';
 import { codesOf, eligibility, idle, unstageable, within } from './eligible.js';
@@ -16,6 +17,7 @@ import { type GpuRead, Readback } from './readback.js';
 import { Reads } from './reads.js';
 import { type GpuReason, Reasons } from './reasons.js';
 import { Regions } from './region.js';
+import { gpuDescriptor } from './shader-patch.js';
 import { StackWarnings } from './stack-warnings.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
@@ -91,10 +93,7 @@ export class GpuSide<I> {
     this.met = new Met(
       mix,
       () => this.answers,
-      (row) => {
-        this.reads.drop(this.list[row] as I, row, mix);
-        this.hosted.drop(this.list[row] as I);
-      },
+      (row) => this.reads.drop(this.list[row] as I, row, mix),
       (voice, row) => this.reads.sample(voice, row),
     );
     this.buffers = new Buffers(device, () => this.off);
@@ -104,7 +103,6 @@ export class GpuSide<I> {
       if (s.back) {
         this.answers.detach();
         this.answers.back(s.frame);
-        this.hosted.back(mix, s.at);
       }
     });
     const reading = this.reads.follow(mix, () => this.answers);
@@ -171,8 +169,7 @@ export class GpuSide<I> {
     this.mirrors.relist(this.list, []);
     this.list = [];
     this.fieldsOf = () => ({});
-    this.hosted.clear();
-    this.regions.clear();
+    this.clearFold();
     this.answers.detach();
     this.answers = new Answers(this.mix);
     this.timings.close(destroy);
@@ -199,10 +196,10 @@ export class GpuSide<I> {
     if (this.list.length === 0) this.kernels.unselect();
     this.buffers.forgetSubjects();
     this.reads.relist(was, this.list);
-    this.hosted.relist(this.list);
     this.fieldsOf = fieldsOf;
     this.frame = Number.NaN;
     this.mirrors.relist(was, this.list);
+    this.clearFold();
     this.answers.register(this.list);
     this.met.relist(was, this.list);
     this.timings.clear();
@@ -313,12 +310,18 @@ export class GpuSide<I> {
     if (this.off) return;
     if (this.outputs.size === 0) {
       this.readback.forget();
-      this.mirrors.clear();
+      this.clearFold();
       this.timings.unplace();
-      this.hosted.clearRows();
-      this.hosted.prune(this.mix);
     }
     this.rested = this.mix.restful();
+  }
+
+  /** Releases the last fold's rows and packed value owners. */
+  private clearFold(): void {
+    this.mirrors.clear();
+    this.hosted.clearRows();
+    this.regions.clear();
+    this.stale = true;
   }
 
   private dispatch(repacked = false): void {
@@ -367,7 +370,18 @@ export class GpuSide<I> {
       | undefined;
     let tableRefusal: string | null = null;
     for (const choice of selection.choices) {
+      if (choice.gives !== null && overKernel(choice.kernel, n, limit) !== null) continue;
       const { voices } = choice;
+      const roles = voices.length > MAX_ROLES ? new Set(voices.map(roleKey)) : null;
+      roles?.delete(undefined);
+      const refused =
+        roles !== null && roles.size > MAX_ROLES
+          ? `the gpu engine folds at most ${MAX_ROLES} roles a frame, so in a frame with more every channel stays on the CPU`
+          : overTable(Math.max(1, voices.length) * ROW * 4, limit);
+      if (refused !== null) {
+        tableRefusal ??= refused;
+        continue;
+      }
       const prepared = prepare({
         mix,
         voices,
@@ -398,14 +412,6 @@ export class GpuSide<I> {
         for (const v of prepared.refused) this.unhostable.add(v);
         this.dispatch(repacked);
         return;
-      }
-      const refused =
-        prepared.table.roles > MAX_ROLES
-          ? `the gpu engine folds at most ${MAX_ROLES} roles a frame, so in a frame with more every channel stays on the CPU`
-          : overTable(prepared.table.rows.byteLength, limit);
-      if (refused !== null) {
-        tableRefusal ??= refused;
-        continue;
       }
       picked = { choice, prepared };
       break;
@@ -461,7 +467,10 @@ export class GpuSide<I> {
         idle(v, this.answers) &&
         (v.patch.writes as readonly string[]).some((name) => (gives ?? channels).has(name)),
     );
-    for (const v of silent) this.answers.of(v);
+    for (const v of silent) {
+      this.answers.of(v);
+      if (gpuDescriptor(v.patch) !== undefined) this.reads.stage(mix, v, this.list, this.answers);
+    }
     if (this.off) return;
     this.buffers.subjects(this.list, this.fieldsOf, k.fields, mix.fieldRevision);
     if (this.off) return;
@@ -485,7 +494,6 @@ export class GpuSide<I> {
       },
       this.outputs,
     );
-    this.hosted.commit(mix);
     if (gives !== null) {
       const missing = [...channels.keys()].filter((name) => !gives.has(name));
       for (const name of this.outputs.keys()) if (!gives.has(name)) this.outputs.delete(name);
@@ -500,8 +508,8 @@ export class GpuSide<I> {
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
     const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
-    this.reads.commit(folded);
     const met = silent.length === 0 ? folded : [...folded, ...silent];
+    this.reads.commit(met);
     for (const voice of met) this.answers.install(voice);
     this.met.mark(met);
     this.stale = false;

@@ -1,7 +1,8 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
-import { SECOND, setLeast } from '../../../src/gpu/anchors.js';
+import { SECOND, SECOND_TIME, setLeast } from '../../../src/gpu/anchors.js';
 import { Answers } from '../../../src/gpu/answers.js';
 import { codesOf } from '../../../src/gpu/eligible.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
@@ -291,8 +292,7 @@ describe('motion mirror', () => {
         [0, 20 * bytes],
         [30 * bytes, 31 * bytes],
       ]);
-      const last = mirror.values().length - 1;
-      expect([mirror.values()[0], mirror.values()[last]]).toEqual([t, 0]);
+      expect([mirror.values()[0], mirror.values()[SECOND_TIME]]).toEqual([t, 0]);
       const second = (row: number) => ((mirror.rows[row * st + 1] as number) & SECOND) !== 0;
       // Moved, and retargeted now: from the new anchor. The rest: from the old one, still.
       for (const row of [0, 19, 30]) expect(second(row)).toBe(true);
@@ -572,4 +572,62 @@ it('rewrites a prepared first GPU run after lending it replacement velocity', ()
   mirror.prepare(0, Infinity);
   expect(mirror.rows[4]).toBe(5);
   expect(motions.known(a)).toBeUndefined();
+});
+
+it('packs the CPU release decision for length-settled motion', () => {
+  const list = cells(3);
+  const patch = spring<C, { p: number[] }, number[]>('p', {
+    from: (cell) => [cell.id === 0 ? 1.00000003 : 1, 0],
+    velocity: (cell) => [cell.id === 2 ? 1.00000003 : 0, 0],
+    to: [0, 0],
+    settle: 1,
+    settleBy: 'length',
+  });
+  const m = mix<C, { p: number[] }>(kit({ p: vec(2, sum()) }));
+  m.sync(0);
+  m.cue({ patch, subjects: list });
+  const packed = motionPack(patch, codesOf(mixerOf(m)));
+  if (packed === undefined || 'why' in packed) throw new Error('the spring did not pack');
+  const motions = motionOf<C>(patch) as Motions<C>;
+  const mirror = new Mirror(motions, list, packed.values);
+  mirror.prepare(0, Infinity);
+  const releaseSettled = (row: number) =>
+    ((mirror.rows[row * mirror.stride + 1] as number) & (1 << 21)) !== 0;
+  expect(list.map((_, row) => releaseSettled(row))).toEqual([false, true, false]);
+  m.close();
+});
+
+it('prunes obsolete current versions while the motion sample clock is on a grid', () => {
+  const list = cells(1);
+  const cell = list[0] as C;
+  const patch = tween<C, P>('x', { from: 0, to: 100, ms: 100 });
+  const m = mix<C, P>(K, { history: { ms: 100, tape: createHistory } });
+  m.sync(0);
+  const voice = m.cue({ patch, subjects: list });
+  const packed = motionPack(patch, codesOf(mixerOf(m)));
+  if (packed === undefined || 'why' in packed) throw new Error('the tween did not pack');
+  const motions = motionOf<C>(patch) as Motions<C>;
+  const mirror = new Mirror(motions, list, packed.values);
+  mirror.prepare(0, -100);
+  for (const t of [10, 20, 30]) {
+    m.sync(t);
+    voice.to(cell, t, t);
+    mirror.prepare(t, t - 100);
+  }
+  m.sync(80);
+  voice.to(cell, 15, 15);
+  mirror.prepare(80, -20);
+  const slot = motions.known(cell) as number;
+  expect(motions.prior?.[slot]).toBeDefined();
+
+  m.sync(140);
+  mirror.prepare(140, 40);
+  expect(motions.prior?.[slot]).toBeDefined();
+  m.grid = 100;
+  m.sync(185);
+  const t = mixerOf(m).sampled;
+  mirror.prepare(t, t - 100);
+  expect(motions.older?.[slot]).toBeDefined();
+  expect(motions.prior?.[slot]).toBeUndefined();
+  m.close();
 });

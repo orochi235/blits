@@ -132,6 +132,21 @@ const enum Stamp {
   DELTA_WEIGHT = 3,
 }
 
+/** A subject's CPU clock without borrowing or moving the voice's shared record. */
+export function clockOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
+  const rec = voice.subjects.get(subject);
+  if (rec !== undefined) return rec;
+  const stamps = voice.stamps;
+  if (stamps === null) return undefined;
+  const slot = slotOf(mix, subject);
+  if (slot < 0 || slot * Stamp.SIZE >= stamps.length) return undefined;
+  const at = slot * Stamp.SIZE;
+  const probed = stamps[at + Stamp.PROBED] as number;
+  return Number.isNaN(probed)
+    ? undefined
+    : { probed, stepped: stamps[at + Stamp.STEPPED] as number, reaches: true };
+}
+
 /**
  * Points a sharing voice's record at the subject numbered `slot` before a read: it holds when the
  * voice's patch was last called for that subject and the delta it gave, as a record of the

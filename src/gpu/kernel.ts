@@ -174,7 +174,7 @@ export function kernel(
     const writes = r.writes.map((n) => ({ n, axes: inputOf(types.get(n)) }));
     add(`struct Out_${i} { ${writes.map((w) => `${memberOf(w.n)}: ${ty(w.axes)},`).join(' ')} }`);
     add(
-      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: f32) -> Out_${i} {`,
+      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: ${r.motionLag ? 'vec2f' : 'f32'}) -> Out_${i} {`,
     );
     add(`  var out: Out_${i};`, `  ${bodies[i]}`, '  return out;', '}');
   });

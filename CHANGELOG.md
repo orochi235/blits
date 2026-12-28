@@ -85,6 +85,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Fixed
 
 - A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
+- GPU-only motion reads prune obsolete versions of the current stretch as history expires.
+
+- GPU motions retain sub-f32 timing at tween jumps and bounded glide crossings.
+
+- Native GPU folds, hosted stand-ins and CPU probes share shader sampling clocks across silent reads, subject drops and seeks.
+
+- GPU length-settled motions use the CPU’s settle decision at release.
+
+- GPU motion initializers wait until each subject first shows at a readable weight.
+
+- Shaders that read a pass index outside the GPU’s signed 32-bit range fall back to the CPU.
+
+- Authored WGSL private variables restart at their declared values for each voice and subject.
+
+- Unusable GPU stand-ins are rejected before calling hosted shaders or motion initializers.
+
+- GPU folds skip cached stand-ins whose subject or output buffers exceed the device limit.
+
+- GPU sides keep shared motion starts until the last registration leaves, including starts cached before a failed fold. Long-lived sides also sweep dead motion registry entries as new motions arrive.
+
+- GPU folds release packed voice owners when subject registration changes or no channel folds.
+
+- A failed GPU fold releases the watch borrowed by a detached mirror of a shared motion.
+
+- Shader table reads on the CPU round coordinates to f32 before choosing a texel, matching WGSL.
 
 - Bounded voices release collected subject records while an unbounded general voice remains active.
 

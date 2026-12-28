@@ -4,6 +4,7 @@ import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
 import { codesOf, eligibility, within } from '../src/gpu/eligible.js';
 import { mixerOf } from '../src/gpu/engine.js';
+import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Timings } from '../src/gpu/timings.js';
 import { perSubject } from '../src/gpu/weight.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
@@ -470,4 +471,30 @@ it('keeps customized extrema and blend arithmetic off the GPU', () => {
   expect(codeFor(minimum as never)).toBeUndefined();
   expect(codeFor(blend as never)).toBeUndefined();
   expect(codeFor(limits as never)).toBeUndefined();
+});
+
+it.each([
+  { rate: 1, stagger: undefined },
+  { rate: -1, stagger: undefined },
+  { rate: 1, stagger: (c: C) => c.x * 0.1 },
+])('keeps a pass-reading shader on the CPU beyond i32 at rate $rate', ({ rate, stagger }) => {
+  const m = mix<C, P>(K);
+  const shader = shaderPatch<C, P>(0.1, {
+    wgsl: 'out.y = f32(pass_index % 2);',
+    at: (_u, _cell, s) => ({ y: s.pass % 2 }),
+    writes: ['y'],
+  });
+  m.sync(0);
+  const voice = m.cue({
+    patch: shader,
+    subjects: cells,
+    loop: true,
+    rate,
+    ...(stagger === undefined ? {} : { stagger }),
+  });
+  expect(elig(m).channels.has('y')).toBe(true);
+  m.sync((2 ** 31 + 0.5) * 0.1);
+  expect(elig(m).reasons[0]?.why).toContain('pass index');
+  voice.seek(0);
+  expect(elig(m).channels.has('y')).toBe(true);
 });

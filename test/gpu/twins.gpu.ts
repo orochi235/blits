@@ -1,5 +1,6 @@
-import { Anchors } from '../../src/gpu/anchors.js';
+import { Anchors, putTime, TIME_LOW } from '../../src/gpu/anchors.js';
 import { putRun, runWidth } from '../../src/gpu/run-row.js';
+import { motionClock, motionValues } from '../../src/gpu/runners/motion.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import {
   type ChannelCode,
@@ -10,6 +11,7 @@ import {
 } from '../../src/gpu/wgsl/channels.js';
 import { lawOf } from '../../src/gpu/wgsl/closed.js';
 import { OVER_WGSL } from '../../src/gpu/wgsl/over.js';
+import { CLOCK_WGSL } from '../../src/gpu/wgsl/timing.js';
 import * as blits from '../../src/index.js';
 import { type Channel, oklab, toHex } from '../../src/index.js';
 import { asColor, MODES } from '../../src/values/color/blend-modes.js';
@@ -196,13 +198,9 @@ for (const [name, form] of LAWS) {
       const values: number[] = [];
       const inputs = pairs(here, times).map(([s, t]) => {
         const k = values.length;
-        // As `motionPack` lays them, less the voice's own time, which is given apart.
-        values.push(
-          0,
-          ...s.law.slice(1),
-          0,
-          ...(s.ease === undefined ? [] : (curveData(s.ease) as number[])),
-        );
+        const packed = motionValues(s.law, s.ease === undefined ? [] : (curveData(s.ease) ?? []));
+        putTime(packed, 0, TIME_LOW, t);
+        values.push(...packed);
         const row = new Float32Array(width);
         const seg = {
           at: AT,
@@ -220,16 +218,16 @@ for (const [name, form] of LAWS) {
           seg,
           0,
         );
-        return [k, t, ...row];
+        return [k, ...row];
       });
       const { helpers, body } = made.code(n);
       const got = await rows(device, {
-        lib: helpers.join('\n'),
+        lib: [CLOCK_WGSL, ...helpers].join('\n'),
         values,
         inputs,
         out: n,
         name: 'persub',
-        call: `let k = u32(persub[b]); let t = persub[b + 1u]; let r = b + 2u; var x: array<f32, ${n}>; ${body} for (var a = 0u; a < ${n}u; a++) { outs[o + a] = x[a]; }`,
+        call: `let k = u32(persub[b]); let r = b + 1u; let lag = vec2f(0.0); ${motionClock(form, n).join(' ')} var x: array<f32, ${n}>; ${body} for (var a = 0u; a < ${n}u; a++) { outs[o + a] = x[a]; }`,
       });
       pairs(here, times).forEach(([s, t], i) => {
         const xo = new Float64Array(n);

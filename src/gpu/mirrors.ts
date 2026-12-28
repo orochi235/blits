@@ -35,6 +35,33 @@ export function writeRanges(
     device.queue.writeBuffer(buffer, base + from, data.subarray(from / 4, to / 4));
 }
 
+/** Weak membership with periodic removal of dead references on insertion. */
+class WeakRegistry<T extends object> {
+  private readonly known = new WeakSet<T>();
+  private readonly refs = new Set<WeakRef<T>>();
+  private sweepAt = 64;
+
+  add(item: T): boolean {
+    if (this.known.has(item)) return false;
+    this.known.add(item);
+    this.refs.add(new WeakRef(item));
+    if (this.refs.size < this.sweepAt) return true;
+    for (const ref of this.refs) if (ref.deref() === undefined) this.refs.delete(ref);
+    this.sweepAt = Math.max(64, 2 * this.refs.size);
+    return true;
+  }
+
+  *live(): Iterable<T> {
+    for (const ref of this.refs) {
+      const item = ref.deref();
+      if (item === undefined) this.refs.delete(ref);
+      else yield item;
+    }
+  }
+}
+
+const sidesOf = new WeakMap<Motions<unknown>, WeakRegistry<Mirrors>>();
+
 /**
  * The GPU side's mirrors, one per motion voice it folds, laid end to end in the `persub` buffer in
  * voice order. All made again when the subject list changes.
@@ -42,8 +69,8 @@ export function writeRanges(
 export class Mirrors {
   private readonly by = new Map<object, Mirror<unknown>>();
   private list: readonly unknown[] = [];
-  private readonly known = new WeakSet<Motions<unknown>>();
-  private readonly motions = new Set<WeakRef<Motions<unknown>>>();
+  private registered = new Set<unknown>();
+  private readonly motions = new WeakRegistry<Motions<unknown>>();
   /** This frame's mirrors in voice order, and where each starts in `persub`, in f32s. */
   private placed: Laid<Mirror<unknown>>[] = [];
   /** Set where `placed` moved since the last upload, so all of it is written next. */
@@ -67,6 +94,7 @@ export class Mirrors {
     list: readonly I[],
     delays: Float64Array | null,
     reach: Uint32Array | null = null,
+    readable?: (row: number) => boolean,
   ): Mirror<I> {
     if (list !== this.list) {
       this.clear();
@@ -81,12 +109,16 @@ export class Mirrors {
       m.delays !== delays ||
       m.reach !== reach
     ) {
-      // Only a successful construction takes the watch from the previous mirror.
-      m = new Mirror(p.motions, list, packed, delays, reach);
-      if (!this.known.has(p.motions)) {
-        this.known.add(p.motions);
-        this.motions.add(new WeakRef(p.motions));
+      if (this.motions.add(p.motions)) {
+        let sides = sidesOf.get(p.motions);
+        if (sides === undefined) {
+          sides = new WeakRegistry();
+          sidesOf.set(p.motions, sides);
+        }
+        sides.add(this);
       }
+      // Only a successful construction takes the watch from the previous mirror.
+      m = new Mirror(p.motions, list, packed, delays, reach, readable);
       for (const [v, other] of this.by)
         if (other.motions === p.motions) {
           if (v !== voice && this.asked.has(v)) warnOnce(p.motions, SHARED, 'shared motions');
@@ -135,14 +167,22 @@ export class Mirrors {
 
   /** Leaves first stretches cached only for subjects still registered. */
   relist(was: readonly unknown[], list: readonly unknown[]): void {
-    const kept = new Set(list);
-    const gone = was.filter((subject) => !kept.has(subject));
-    for (const ref of this.motions) {
-      const motion = ref.deref();
-      if (motion === undefined) this.motions.delete(ref);
-      else for (const subject of gone) motion.forgetFirst(subject);
+    this.registered = new Set(list);
+    const gone = was.filter((subject) => !this.registered.has(subject));
+    if (gone.length === 0) return;
+    for (const motion of this.motions.live()) {
+      const sides = sidesOf.get(motion);
+      for (const subject of gone) {
+        let kept = false;
+        for (const side of sides?.live() ?? []) {
+          if (side !== this && side.registered.has(subject)) {
+            kept = true;
+            break;
+          }
+        }
+        if (!kept) motion.forgetFirst(subject);
+      }
     }
-    this.clear();
   }
 
   /** Lets go of every mirror. */

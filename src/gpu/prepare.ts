@@ -4,7 +4,7 @@ import { type Answers, delayAnchorOf, varies } from './answers.js';
 import { Col, ROW } from './columns.js';
 import type { Room } from './eligible.js';
 import type { Hosted } from './hosted.js';
-import type { Mirror } from './mirror.js';
+import { type Mirror, type MotionRead, readableAt, timeAt } from './mirror.js';
 import type { Mirrors } from './mirrors.js';
 import type { Reads } from './reads.js';
 import type { Entry, Placement, Regions } from './region.js';
@@ -53,6 +53,35 @@ export function roomOf<I>(
   return { values: p.values.length + curve, persub: rows + block + reads };
 }
 
+/** Tests a stand-in's storage before any initializer or hosted patch is called. */
+function fitsHosted<I>(p: Preparing<I>): boolean {
+  const { voices, runners, hosting, answers, list, reads, codes } = p;
+  const n = list.length;
+  let values = 0;
+  let persub = 0;
+  for (const [k, v] of voices.entries()) {
+    const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
+    if (answer !== null) {
+      persub += sizeOf(answer, (v.fade.in ?? 0) > 0);
+      if (runners[k] !== ROLE_PLACEHOLDER) values += fadeCurve(v, answer)?.length ?? 0;
+    }
+    persub += reads.preciseOf(v)?.length ?? 0;
+    if (runners[k] === ROLE_PLACEHOLDER) continue;
+    if (hosting.has(v)) {
+      values += p.hosted.maskOf(v, codes).length;
+      persub += n * (runners[k]?.stride ?? 0);
+      continue;
+    }
+    const packed = packOf(v.patch, codes) as Extract<Packed, { runner: Runner }>;
+    if (packed.perSubject !== undefined) {
+      if (answer?.reach?.some((bits) => bits !== 0) === false) continue;
+      persub += n * (packed.runner.stride ?? 0);
+    }
+    values += packed.values.length;
+  }
+  return Math.max(values, persub) * 4 <= p.limit;
+}
+
 /**
  * The frame's table and placement; 'unfit' where a mirror's stride disagreed and was unpacked, and
  * 'unhosted' where hosted values would not fit. Returns the refused voices where the host
@@ -66,6 +95,7 @@ export function prepare<I>(
   | 'unfit'
   | 'unhosted' {
   const { mix, voices, runners, codes, list, answers, mirrors: all, timings, reads, hosting } = p;
+  if (hosting.size > 0 && !fitsHosted(p)) return 'unhosted';
   const mirrors: (Mirror<unknown> | undefined)[] = [];
   const commit: (() => void)[] = [];
   const empty = new Set<number>();
@@ -87,7 +117,30 @@ export function prepare<I>(
     const u = v as Voice<I, unknown>;
     const answer = varies(u as Voice<unknown, unknown>) ? answers.of(u) : null;
     const delays = answer?.delays ?? null;
-    const m = all.of(v, packed.perSubject, packed.values, list, delays, answer?.reach ?? null);
+    const now = mix.sampled;
+    const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
+    const holds = v.holdsFirstAt(now);
+    const unstarted = v.unstarted(now);
+    const t =
+      delays === null ? elapsedOf(v, now) : unstarted && !holds ? Number.NaN : v.rawAt(now, 0);
+    const opts: MotionRead =
+      delays === null
+        ? { unread }
+        : {
+            holds,
+            first: unstarted && holds && !v.readsHeldClock,
+            unread,
+            delayAnchor: answer === null ? 0 : delayAnchorOf(answer, v.duration),
+          };
+    const m = all.of(
+      v,
+      packed.perSubject,
+      packed.values,
+      list,
+      delays,
+      answer?.reach ?? null,
+      (row) => readableAt(timeAt(t, delays, row, opts), row, opts),
+    );
     if (m.stride === 0) {
       empty.add(k);
       mirrors.push(undefined);
@@ -96,21 +149,7 @@ export function prepare<I>(
     mirrors.push(m as Mirror<unknown>);
     commit.push(() => {
       // A host reading only these buffers never samples. Commit only once the fold can run.
-      const now = mix.sampled;
-      const horizon = mix.horizonFor(v, 0, now);
-      const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
-      if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });
-      else {
-        const holds = v.holdsFirstAt(now);
-        const t = v.unstarted(now) && !holds ? Number.NaN : v.rawAt(now, 0);
-        const delayAnchor = answer === null ? 0 : delayAnchorOf(answer, v.duration);
-        m.prepare(t, horizon, {
-          holds,
-          first: v.unstarted(now) && holds && !v.readsHeldClock,
-          unread,
-          delayAnchor,
-        });
-      }
+      m.prepare(t, mix.horizonFor(v, 0, now), opts);
       entries[k] = { owner: v, values: m.values() };
     });
     return { owner: v, values: packed.values };
@@ -137,6 +176,10 @@ export function prepare<I>(
     return entries.length - 1;
   });
   if (entries.reduce((n, e) => n + e.values.length, 0) * 4 > p.limit) return 'unhosted';
+  reads.beginChoice();
+  for (const [k, voice] of voices.entries())
+    if (hosting.has(voice) || runners[k]?.authored !== undefined)
+      reads.stage(mix, voice, list, answers);
   const host = p.hosted.place(
     mix,
     voices.map((voice, k) =>
@@ -146,6 +189,7 @@ export function prepare<I>(
             reach: varies(voice as Voice<unknown, unknown>) ? answers.of(voice).reach : null,
             weigh: weighs[k] as Weighs,
             reads: reads.preciseOf(voice),
+            clock: reads.clock(voice),
           }
         : undefined,
     ),

@@ -56,7 +56,7 @@ export enum Col {
   DURATION_ERROR = 28,
 }
 
-/** A pass count as the kernel's i32 reads it, held at the i32 range: exact to 2^31 passes. */
+/** A pass count as the kernel's i32 reads it, clamped before conversion to avoid wrapping. */
 export function passBits(pass: number): number {
   return Math.max(-0x80000000, Math.min(0x7fffffff, Math.round(pass))) >>> 0;
 }

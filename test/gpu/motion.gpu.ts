@@ -1,3 +1,4 @@
+import { setLeast } from '../../src/gpu/anchors.js';
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { glide, kit, mix, mixer, spring, sum, tween, vec } from '../../src/index.js';
@@ -21,11 +22,20 @@ type Make = () => object;
 /** Something done to a patch at a time, the same on the GPU's mix and the CPU's. */
 type Act = { at: number; act: (patch: Moving, cells: readonly C[]) => void };
 
-const make = (patch: object, engine: typeof mixer, cells: readonly C[]) => {
+const make = (
+  patch: object,
+  engine: typeof mixer,
+  cells: readonly C[],
+  stagger?: (cell: C) => number,
+) => {
   const k = kit<P>({ x: sum(), p: vec(2, sum()) });
   const m = mix<C, P>(k, { engine, name: 'motion' });
   m.sync(0);
-  m.cue({ patch: patch as never, subjects: cells as C[] });
+  m.cue({
+    patch: patch as never,
+    subjects: cells as C[],
+    ...(stagger === undefined ? {} : { stagger }),
+  });
   return m;
 };
 
@@ -47,13 +57,19 @@ async function agree(
   name: Name,
   build: Make,
   times: number[],
-  opts: { acts?: Act[]; cells?: readonly C[]; near?: boolean; reorder?: number } = {},
+  opts: {
+    acts?: Act[];
+    cells?: readonly C[];
+    near?: boolean;
+    reorder?: number;
+    stagger?: (cell: C) => number;
+  } = {},
 ) {
   let cells = opts.cells ?? CELLS;
   const gp = build() as Moving;
   const cp = build() as Moving;
-  const g = make(gp, gpu({ device }), cells);
-  const c = make(cp, mixer, cells);
+  const g = make(gp, gpu({ device }), cells, opts.stagger);
+  const c = make(cp, mixer, cells, opts.stagger);
   const side = gpuOf(g);
   side.subjects(cells, () => ({}));
   side.channel(name);
@@ -722,3 +738,118 @@ for (const bounds of [undefined, [99990, 100010] as const]) {
     g.close();
   });
 }
+
+test('motion: the release retains a length just beyond settle', (device) =>
+  agree(
+    device,
+    'p',
+    () =>
+      spring<C, P, number[]>('p', {
+        from: (cell) => [cell.id % 2 === 0 ? 1.00000003 : 1, 0],
+        to: [0, 0],
+        settle: 1,
+        settleBy: 'length',
+      }),
+    [0],
+  ));
+
+test('motion: a fractional release clock preserves a tween step', (device) =>
+  agree(
+    device,
+    'x',
+    () => tween<C, P>('x', { from: 0, to: 0, ms: 100.5, ease: { steps: 5 } }),
+    [0, 16000, 16020.0999, 16020.1, 16020.1001, 16020.1005],
+    {
+      acts: [
+        {
+          at: 16000,
+          act: (patch, cells) =>
+            each(
+              cells,
+              () => true,
+              (c) => patch.to?.(c, 100, 16000),
+            ),
+        },
+      ],
+    },
+  ));
+
+// Some of these edges over 22, times 22, round below the step in f32, and a time just before one rounds onto it.
+test('motion: a tween in steps turns exactly on each edge', (device) =>
+  agree(
+    device,
+    'x',
+    () => tween<C, P>('x', { from: 0, to: 100, ms: 22, ease: { steps: 22 } }),
+    Array.from({ length: 21 }, (_, i) => [i + 1 - 1e-7, i + 1]).flat(),
+  ));
+
+for (const [what, linear] of [
+  ['starts', [[0.25, 0.5], [0.5, 0.5], 1]],
+  ['ends', [0, [0.5, 0.5], [0.75, 0.5]]],
+] as const)
+  test(`motion: a linear easing that ${what} on a jump holds the jump's near side beyond it`, (device) =>
+    agree(device, 'x', () => tween<C, P>('x', { from: 0, to: 100, ms: 100, ease: { linear } }), [
+      0,
+      25,
+      50 - 1e-7,
+      50,
+      50 + 1e-7,
+      75,
+      100,
+    ]));
+
+test('motion: a hard stop after the frame keeps the other axis coasting', (device) =>
+  agree(
+    device,
+    'p',
+    () =>
+      glide<C, P, number[]>('p', {
+        from: [0, 50],
+        velocity: [100, 0.05],
+        bounds: [
+          [0, 0],
+          [9.516258467855266, 100],
+        ],
+        ms: 1000,
+        edge: 'stop',
+        settle: 0.1,
+      }),
+    [0, 100, 100.00001],
+  ));
+
+test('motion: a staggered linear jump keeps its edge as rows move between anchors', async (device) => {
+  const was = setLeast(1);
+  try {
+    const start = 16383;
+    const ms = (5 * 1000) / 60;
+    const edge = start + ms * 0.2;
+    await agree(
+      device,
+      'x',
+      () =>
+        tween<C, P>('x', {
+          from: 0,
+          to: 0,
+          ms,
+          ease: { linear: [0, [0, 0.2], [1, 0.2], 1] },
+        }),
+      [0, start, edge - 1e-4, edge, edge + 1e-4, edge + 7.5 - 1e-4, edge + 7.5, edge + 7.5 + 1e-4],
+      {
+        stagger: (cell) => (cell.id % 2) * 7.5,
+        acts: [
+          {
+            at: start,
+            act: (patch, cells) =>
+              each(
+                cells,
+                () => true,
+                (cell) => patch.to?.(cell, 100, start),
+              ),
+          },
+        ],
+      },
+    );
+  } finally {
+    setLeast(was);
+  }
+});

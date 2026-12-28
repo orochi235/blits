@@ -21,6 +21,7 @@ export interface Runner {
    * setting `out.<channel>` for each channel it writes. `blits_base` is the voice's offset in `values`;
    * `blits_sub` its offset in the per-subject buffer for this subject (0 where it has none); `lag` how
    * far this subject's shown time is behind the voice's raw time, 0 for a voice with no delays.
+   * A motion runner receives that offset as a pair in a vec2f.
    */
   readonly wgsl: string;
   readonly writes: readonly string[];

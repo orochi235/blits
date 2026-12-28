@@ -38,7 +38,7 @@ export class Regions {
 
   clear(): void {
     this.held.clear();
-    this.store = new Float32Array(16);
+    if (this.store.length > 16) this.store = new Float32Array(16);
     this.end = 0;
   }
 

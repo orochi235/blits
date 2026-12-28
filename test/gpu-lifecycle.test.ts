@@ -384,3 +384,175 @@ for (const where of ["a spring's from", "a due retarget's ms", "a hosted shader'
     for (const p of [s, t, first]) expect(motionOf(p)?.listener).toBeNull();
     m.close();
   });
+
+it('returns a shared motion watch after a retarget throws and can fold again', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const cell = {};
+  let fail = false;
+  const patch = tween<object, { x: number }>('x', {
+    from: 0,
+    to: 1,
+    ms: () => {
+      if (fail) throw new Error('duration failed');
+      return 500;
+    },
+  });
+  side.subjects([cell], () => ({}));
+  m.sync(0);
+  m.cue({ patch });
+  m.cue({ patch });
+  side.channel('x');
+  fake.compiled();
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  patch.to(cell, 5);
+  fail = true;
+  m.sync(16);
+  expect(() => side.channel('x')).toThrow('duration failed');
+  expect(motionOf(patch)?.listener).toBeNull();
+  fail = false;
+  expect(side.channel('x')).not.toBeNull();
+  side.close();
+  expect(motionOf(patch)?.listener).toBeNull();
+  m.close();
+});
+
+it.each(['unregisters', 'has no eligible channels'])(
+  'clears packed voice owners when a fold %s',
+  async (how) => {
+    const fake = fakeDevice({ compile: 'held' });
+    const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    const cell = {};
+    const fields = () => ({});
+    const shader = shaderPatch<object, { x: number }, { value: number }>(100, {
+      wgsl: 'out.x = params.value;',
+      params: { value: 'f32' },
+      at: (_u, _c, _s, p) => ({ x: p.value }),
+      writes: ['x'],
+    }).with({ value: 1 });
+    const patchOnCpu = patch<object, { x: number }>(1000, () => ({ x: 2 }), { writes: ['x'] });
+    side.subjects([cell], fields);
+    m.sync(0);
+    const voice = m.cue({ patch: shader });
+    side.channel('x');
+    fake.compiled();
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+    const { regions } = side as unknown as { regions: { length: number } };
+    expect(regions.length).toBeGreaterThan(0);
+    if (how === 'unregisters') side.subjects([], fields);
+    else {
+      voice.fade({ over: 0 });
+      const blocker = m.cue({
+        patch: patchOnCpu,
+      });
+      m.sync(16);
+      expect(side.channel('x')).toBeNull();
+      blocker.fade({ over: 0 });
+    }
+    expect(regions.length).toBe(0);
+    side.subjects([cell], fields);
+    m.cue({ patch: shader });
+    expect(side.channel('x')).not.toBeNull();
+    expect(regions.length).toBeGreaterThan(0);
+    m.close();
+  },
+);
+
+it('keeps a shared first stretch until its last GPU registration leaves', async () => {
+  const a = mix<object, { x: number }>(K, { engine: gpu(fakeDevice()) });
+  const b = mix<object, { x: number }>(K, { engine: gpu(fakeDevice()) });
+  const cell = {};
+  const fields = () => ({});
+  let calls = 0;
+  const patch = spring<object, { x: number }>('x', { from: () => ++calls, to: 10 });
+  for (const m of [a, b]) {
+    const side = gpuOf(m);
+    side.subjects([cell], fields);
+    m.sync(0);
+    m.cue({ patch });
+    side.channel('x');
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+  }
+  expect(calls).toBe(1);
+  gpuOf(a).subjects([], fields);
+  expect(motionOf(patch)?.firsts?.has(cell)).toBe(true);
+  b.sync(16);
+  expect(gpuOf(b).channel('x')).not.toBeNull();
+  expect(calls).toBe(1);
+  b.close();
+  expect(motionOf(patch)?.firsts?.has(cell)).not.toBe(true);
+  a.close();
+});
+
+it('forgets first stretches cached before mirror construction threw', async () => {
+  const m = mix<object, { x: number }>(K, { engine: gpu(fakeDevice()) });
+  const side = gpuOf(m);
+  const a = {};
+  const b = {};
+  const fields = () => ({});
+  let calls = 0;
+  const patch = spring<object, { x: number }>('x', {
+    from: (subject) => {
+      if (subject === b) throw new Error('initialization failed');
+      return ++calls;
+    },
+    to: 10,
+  });
+  side.subjects([a, b], fields);
+  m.sync(0);
+  m.cue({ patch });
+  side.channel('x');
+  await side.ready;
+  expect(() => side.channel('x')).toThrow('initialization failed');
+  expect(calls).toBe(1);
+  side.subjects([], fields);
+  side.subjects([a], fields);
+  expect(side.channel('x')).not.toBeNull();
+  expect(calls).toBe(2);
+  m.close();
+});
+
+it.each(['stagger', 'silence'])(
+  'initializes a GPU motion when a subject first reads after %s',
+  async (when) => {
+    const fake = fakeDevice();
+    const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    const a = { x: 0 };
+    const b = { x: 10 };
+    const starts: number[] = [];
+    const patch = spring<{ x: number }, { x: number }>('x', {
+      from: (subject) => {
+        starts.push(subject.x);
+        return subject.x;
+      },
+      to: 100,
+    });
+    side.subjects([a, b], () => ({}));
+    m.sync(0);
+    const voice = m.cue({
+      patch,
+      subjects: [a, b],
+      ...(when === 'stagger'
+        ? { stagger: (subject: { x: number }) => (subject === b ? 300 : 0) }
+        : { weight: (subject: { x: number }) => (subject === b && b.x === 10 ? 0 : 1) }),
+    });
+    side.channel('x');
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+    expect(starts).toEqual([0]);
+    b.x = 40;
+    m.sync(300);
+    expect(side.channel('x')).not.toBeNull();
+    expect(starts).toEqual([0, 40]);
+    voice.seek(0);
+    side.channel('x');
+    expect(starts).toEqual([0, 40]);
+    m.close();
+  },
+);

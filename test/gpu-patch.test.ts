@@ -162,6 +162,13 @@ describe('shaderPatch', () => {
       expect(read(0, 4)).toBe(0);
     });
 
+    it('rounds table coordinates to f32 before selecting a texel', () => {
+      expect(read(1 - 2 ** -30, 0)).toBe(11);
+      expect(read(2 - 2 ** -30, 0)).toBe(0);
+      expect(read(0, 4 - 2 ** -30)).toBe(0);
+      expect(read(-(2 ** -151), 0)).toBe(10);
+    });
+
     it('accepts template commas and a trailing argument comma in table calls', () => {
       const t = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
         tables: { a: { width: 2, height: 1 } },

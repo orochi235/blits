@@ -4,6 +4,23 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Shader pass index range
+
+The WGSL pass index is a signed 32-bit integer. A shader that reads it uses
+the CPU while the visible passes or their stagger clock base exceed that range.
+A seek into range can fold the voice on the GPU again.
+
+## Private variables in shader helpers
+
+A helper's private state lasts one voice's run for one subject. A generated function
+resets the variables in module scope before the runner evaluates each voice.
+
+## Shader table coordinates
+
+Table helpers convert both coordinates to f32 before flooring and checking the bounds.
+This matches the WGSL helper's argument types. Arithmetic in the calling shader still
+runs at the precision of its runtime.
+
 ## Scope and home
 
 - **Approach**: a mixer of tracks, chosen over a signal graph and over keyframes only (2026-09-15).
@@ -389,7 +406,7 @@ DevTools extension's are in their READMEs.
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
   axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
   be off by more than `settle`, or by the whole way left to an edge. A distance or speed an axis settles by is also kept on
-  its side of `settle` when it is packed. An exact answer is worth the wider row; one that settles as a length can still tie.
+  its side of `settle` when it is packed. An exact answer is worth the wider row. For a length settle, the CPU solver decides at release and the packed row carries that decision.
 - **Each GPU law gives how far an axis has come as well as how far it has left** (2026-12-22, same scour, D49, D51 and D55),
   and the place is taken from the nearer end. `y - y0` has a form of its own in each law, with no subtraction of near
   numbers, rather than a wider float for all of it.
@@ -1000,6 +1017,11 @@ end. The residual breaks a tie at a rounded edge, preserving the CPU's pass unti
 actually reaches the seam. The start, span and duration carry their own residuals too: an edge at
 5 × 1000/60 ms is no f32, and a clock exactly on it would otherwise read as just short of it.
 Two f32s hold about 48 bits, so a clock closer to an edge than that counts as on it.
+
+Motion rows also carry a release residual, plus a duration residual for tweens or one
+crossing residual per axis for bounded glides. Both anchor clocks and held-clock offsets
+retain their residuals. The shader subtracts the release as a pair and uses both parts
+at a tween jump or glide crossing before rounding the time used to evaluate its shape.
 
 ## Capped fixed steps on seek
 
