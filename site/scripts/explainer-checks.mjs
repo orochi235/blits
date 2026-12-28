@@ -388,14 +388,17 @@ export async function explainerChecks(browser, base) {
       const hint = page.getByText('Paused — focus to resume', { exact: true }).first();
       await hint.waitFor();
       const before = await stage.boundingBox();
-      assert.ok(await stage.evaluate((output) => {
-        const artwork = output.getBoundingClientRect();
-        const controls = output.closest('.live').querySelector('.stage-controls');
-        return [...controls.children].every((el) => {
-          const box = el.getBoundingClientRect();
-          return box.right <= artwork.right && box.bottom <= artwork.top;
-        });
-      }), 'the Live controls and hint stay above the artwork at enlarged text sizes');
+      assert.ok(
+        await stage.evaluate((output) => {
+          const artwork = output.getBoundingClientRect();
+          const controls = output.closest('.live').querySelector('.stage-controls');
+          return [...controls.children].every((el) => {
+            const box = el.getBoundingClientRect();
+            return box.right <= artwork.right && box.bottom <= artwork.top;
+          });
+        }),
+        'the Live controls and hint stay above the artwork at enlarged text sizes',
+      );
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await hint.waitFor({ state: 'hidden' });
       assert.equal((await stage.boundingBox()).y, before.y);

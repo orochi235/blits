@@ -92,12 +92,7 @@ function wordOf(c: Comment | undefined): string | undefined {
 /** A member's rows: one for a field, one per overload for a method. */
 function member(c: Node, outer?: Signature['parameters']): Row[] {
   const name = `${c.flags?.isReadonly ? 'readonly ' : ''}${c.name}${c.flags?.isOptional ? '?' : ''}`;
-  const row = (
-    comment: Comment | undefined,
-    type: Tok[],
-    method: boolean,
-    scope = outer,
-  ): Row => ({
+  const row = (comment: Comment | undefined, type: Tok[], method: boolean, scope = outer): Row => ({
     name,
     key: c.name,
     method,
@@ -143,13 +138,15 @@ function paramsOf(sig: Signature): Row[] {
     const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
     return [
       ...own,
-      ...fields.flatMap((field) => member(field, sig.parameters)).map((r) => ({
-        ...r,
-        name: r.name.startsWith('readonly ')
-          ? `readonly ${x.name}.${r.name.slice(9)}`
-          : `${x.name}.${r.name}`,
-        key: `${x.name}.${r.key}`,
-      })),
+      ...fields
+        .flatMap((field) => member(field, sig.parameters))
+        .map((r) => ({
+          ...r,
+          name: r.name.startsWith('readonly ')
+            ? `readonly ${x.name}.${r.name.slice(9)}`
+            : `${x.name}.${r.name}`,
+          key: `${x.name}.${r.key}`,
+        })),
     ];
   });
 }
@@ -279,24 +276,29 @@ function entry(n: Node): Entry {
     deprecated: overloads === undefined && deprecated(comment),
     deprecation: overloads === undefined ? deprecation(comment, scope) : [],
     ...(overloads === undefined ? {} : { overloads }),
-    members: kind === 'type' ? members.filter((row) => {
-      const key = JSON.stringify(row);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }) : members,
+    members:
+      kind === 'type'
+        ? members.filter((row) => {
+            const key = JSON.stringify(row);
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          })
+        : members,
     params: params(callable(n, kind)).filter((row) => !split.has(paramName(row))),
   };
 }
 
 /** Documented fields defined in an alias's own object body or top-level arms. */
 function aliasFields(type: Node['type']): Node[] {
-  const arms = type?.type === 'union' || type?.type === 'intersection' ? type.types ?? [] : [type];
-  return arms.flatMap((arm) => arm?.type === 'reflection'
-    ? (arm.declaration?.children ?? []).filter((child) =>
-        member(child).some((row) => row.doc.length || row.deprecation.length),
-      )
-    : [],
+  const arms =
+    type?.type === 'union' || type?.type === 'intersection' ? (type.types ?? []) : [type];
+  return arms.flatMap((arm) =>
+    arm?.type === 'reflection'
+      ? (arm.declaration?.children ?? []).filter((child) =>
+          member(child).some((row) => row.doc.length || row.deprecation.length),
+        )
+      : [],
   );
 }
 

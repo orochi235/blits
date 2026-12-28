@@ -55,7 +55,13 @@ const fixture = vi.hoisted(() => {
       signatures: [
         {
           name: 'color',
-          comment: { ...category('channel'), summary: [{ kind: 'text', text: 'Makes a color.' }, { kind: 'code', text: '`channel`' }] },
+          comment: {
+            ...category('channel'),
+            summary: [
+              { kind: 'text', text: 'Makes a color.' },
+              { kind: 'code', text: '`channel`' },
+            ],
+          },
           parameters: [
             {
               name: 'opts',
@@ -69,7 +75,10 @@ const fixture = vi.hoisted(() => {
           name: 'color',
           comment: {
             ...category('channel'),
-            summary: [{ kind: 'text', text: 'Wraps a channel.' }, { kind: 'code', text: '`channel`' }],
+            summary: [
+              { kind: 'text', text: 'Wraps a channel.' },
+              { kind: 'code', text: '`channel`' },
+            ],
             blockTags: [
               ...category('channel').blockTags,
               { tag: '@deprecated', content: [{ kind: 'text', text: 'Use a rule.' }] },
@@ -326,7 +335,10 @@ describe('entries', () => {
 
   it('keeps parameter names scoped to the signature comment', () => {
     const color = named('color');
-    expect(color?.overloads?.[1]?.doc[0]?.[1]).toMatchObject({ text: '`channel`', parameter: true });
+    expect(color?.overloads?.[1]?.doc[0]?.[1]).toMatchObject({
+      text: '`channel`',
+      parameter: true,
+    });
     expect(color?.overloads?.[0]?.doc[0]?.[1]).toEqual({ kind: 'code', text: '`channel`' });
   });
 

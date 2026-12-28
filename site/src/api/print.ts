@@ -177,9 +177,7 @@ const modifier = (m: string | undefined, text: string): string =>
 function object(d: Node): Tok[] {
   if (isArrow(d)) {
     const signature = d.signatures?.[0] as Signature;
-    return d.kind === CONSTRUCTOR
-      ? [...newHead(signature), ...arrow(signature)]
-      : arrow(signature);
+    return d.kind === CONSTRUCTOR ? [...newHead(signature), ...arrow(signature)] : arrow(signature);
   }
   const indexes = (d.indexSignatures ?? []).map((s) => [
     p(s.flags?.isReadonly ? 'readonly [' : '['),
@@ -190,8 +188,7 @@ function object(d: Node): Tok[] {
   const fields = (d.children ?? []).flatMap((c) => {
     const ro = c.flags?.isReadonly ? 'readonly ' : '';
     const opt = c.flags?.isOptional ? '?' : '';
-    if (c.kind === CONSTRUCTOR)
-      return c.signatures?.map((s) => construct(s)) ?? [];
+    if (c.kind === CONSTRUCTOR) return c.signatures?.map((s) => construct(s)) ?? [];
     if (c.signatures?.length) return c.signatures.map((s) => [tok('param', c.name), ...call(s)]);
     return [[p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)]];
   });

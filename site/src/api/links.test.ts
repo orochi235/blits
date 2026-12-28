@@ -58,7 +58,9 @@ const fixture = vi.hoisted(() => {
       id: 20 + i,
       name,
       kind: 64,
-      signatures: [{ name, comment: category('signal'), parameters: [{ name: 'opts' }], type: num }],
+      signatures: [
+        { name, comment: category('signal'), parameters: [{ name: 'opts' }], type: num },
+      ],
     })),
   ];
 });

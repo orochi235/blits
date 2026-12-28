@@ -17,7 +17,7 @@ const keyof = (target: Type): Type => ({ type: 'typeOperator', operator: 'keyof'
 
 describe('type', () => {
   it('prints constructor types in unions with their abstract modifier', () => {
-    const constructor = (isAbstract: boolean): Type => ({
+    const ctor = (isAbstract: boolean): Type => ({
       type: 'reflection',
       declaration: {
         id: 1,
@@ -26,7 +26,7 @@ describe('type', () => {
         signatures: [{ name: '__type', flags: { isAbstract }, type: ref('T') }],
       },
     });
-    expect(text({ type: 'union', types: [constructor(true), constructor(false)] })).toBe(
+    expect(text({ type: 'union', types: [ctor(true), ctor(false)] })).toBe(
       '(abstract new () => T) | (new () => T)',
     );
   });

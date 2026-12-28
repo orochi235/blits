@@ -77,12 +77,18 @@ export function resolve(
     if (call && whole.kind === 'function' && signatures?.length) {
       const source = ts.createSourceFile('span.ts', span, ts.ScriptTarget.Latest, false);
       const statement = source.statements[0];
-      if (statement && ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression)) {
+      if (
+        statement &&
+        ts.isExpressionStatement(statement) &&
+        ts.isCallExpression(statement.expression)
+      ) {
         const args = statement.expression.arguments;
         if (
           !args.some(ts.isSpreadElement) &&
-          !signatures.some((sig) =>
-            (sig.parameters?.length ?? 0) >= args.length || sig.parameters?.some((p) => p.flags?.isRest),
+          !signatures.some(
+            (sig) =>
+              (sig.parameters?.length ?? 0) >= args.length ||
+              sig.parameters?.some((p) => p.flags?.isRest),
           )
         )
           return undefined;
@@ -119,7 +125,7 @@ function href(hit: { entry: Entry; anchor: string }, here: string, base: string)
   return local ? `#${hit.anchor}` : `${base}${hit.entry.word}/#${hit.anchor}`;
 }
 
- /** Where a signature token already identified as an exported type links. */
+/** Where a signature token already identified as an exported type links. */
 export function hrefForType(name: string, here: string, base: string): string | undefined {
   const entry = byName.get(name);
   return entry && href({ entry, anchor: `api-${name}` }, here, base);
