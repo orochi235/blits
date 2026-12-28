@@ -212,18 +212,6 @@ export type ProbeOptions =
     }
   | { role?: string; roleWeights?: never };
 
-type ColumnKeys<O> = {
-  [K in keyof O]-?: ColumnValue<Exclude<O[K], undefined>> extends true ? K : never;
-}[keyof O];
-
-type ColumnValue<V> = [V] extends [never]
-  ? false
-  : [V] extends [number]
-    ? true
-    : [V] extends [readonly number[]]
-      ? true
-      : false;
-
 /**
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
  * number or a fixed-width array of numbers, or undefined where a subject has none. A channel
@@ -233,9 +221,19 @@ type ColumnValue<V> = [V] extends [never]
  *
  * @category mix
  */
-export type Columns<O> = [ColumnKeys<O>] extends [never]
-  ? Record<PropertyKey, never>
-  : { [K in keyof O as K extends ColumnKeys<O> ? K : never]?: Float64Array };
+export type Columns<O> = {
+  [K in keyof O as [Exclude<O[K], undefined>] extends [never]
+    ? never
+    : [Exclude<O[K], undefined>] extends [number]
+      ? K
+      : [Exclude<O[K], undefined>] extends [readonly number[]]
+        ? K
+        : never]?: Float64Array;
+} extends infer Eligible
+  ? [keyof Eligible] extends [never]
+    ? Record<PropertyKey, never>
+    : Eligible
+  : never;
 
 /**
  * What `blend` cues every member with. The blend sets each member's patch, weight, and role itself,
