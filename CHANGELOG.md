@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Cached GPU kernels respect device buffer limits, including development overflow flags when reused in production.
+
 - GPU folds restart when a host callback registers replacement subjects, keeping fields and rows aligned.
 
 - GPU shader editing runs at most two compilations per side and keeps only the newest waiting shape.

@@ -383,7 +383,14 @@ export class GpuSide<I> {
       | undefined;
     let tableRefusal: string | null = null;
     for (const choice of selection.choices) {
-      if (choice.gives !== null && overKernel(choice.kernel, n, limit) !== null) continue;
+      const bindingRefusal = overKernel(choice.kernel, n, limit);
+      if (bindingRefusal !== null) {
+        if (choice.gives === null) {
+          this.why.all([...channels.keys()], bindingRefusal);
+          return;
+        }
+        continue;
+      }
       const { voices } = choice;
       const roles = voices.length > MAX_ROLES ? new Set(voices.map(roleKey)) : null;
       roles?.delete(undefined);
