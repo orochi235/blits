@@ -3,7 +3,7 @@ import type { Voice } from '../engine/voice/voice.js';
 import { type Answers, delayAnchorOf, varies } from './answers.js';
 import { Col, ROW } from './columns.js';
 import type { Room } from './eligible.js';
-import { type Hosted, slotsOf } from './hosted.js';
+import type { Hosted } from './hosted.js';
 import { type Mirror, type MotionRead, readableAt, timeAt } from './mirror.js';
 import type { Mirrors } from './mirrors.js';
 import type { Reads } from './reads.js';
@@ -57,7 +57,6 @@ export function roomOf<I>(
 function fitsHosted<I>(p: Preparing<I>): boolean {
   const { voices, runners, hosting, answers, list, reads, codes } = p;
   const n = list.length;
-  const hostStride = slotsOf(codes).stride;
   let values = 0;
   let persub = 0;
   for (const [k, v] of voices.entries()) {
@@ -70,7 +69,7 @@ function fitsHosted<I>(p: Preparing<I>): boolean {
     if (runners[k] === ROLE_PLACEHOLDER) continue;
     if (hosting.has(v)) {
       values += p.hosted.maskOf(v, codes).length;
-      persub += n * hostStride;
+      persub += n * (runners[k]?.stride ?? 0);
       continue;
     }
     const packed = packOf(v.patch, codes) as Extract<Packed, { runner: Runner }>;

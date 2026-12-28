@@ -161,3 +161,51 @@ for (const [what, wgsl] of [
     }
     m.close();
   });
+
+test('private helper variables start afresh for each voice of a shared shader', async (device) => {
+  const base = shaderPatch<C, P, Params>(1000, {
+    params: { gain: 'f32' },
+    helpers: `
+      const initial = 0.0;
+      var<private> scratch = initial;
+      var<private> counts: array<f32, 2>;
+      fn count() -> f32 {
+        scratch += 1.0;
+        counts[0] += 1.0;
+        return scratch + counts[0];
+      }
+    `,
+    wgsl: 'out.v = count() * params.gain;',
+    at: (_phase, _s, _setting, p) => ({ v: 2 * p.gain }),
+    writes: ['v'],
+  });
+  const one = base.with({ gain: 1 });
+  const two = base.with({ gain: 2 });
+  const cell = { x: 0 };
+  const setup = (engine?: ReturnType<typeof gpu>) => mix<C, P>(kit({ v: sum() }), { engine });
+  for (const [roles, second] of [
+    [[undefined, undefined], one],
+    [['shared', 'shared'], one],
+    [['shared', undefined], one],
+    [[undefined, undefined], two],
+  ] as const) {
+    const g = setup(gpu({ device }));
+    const c = setup();
+    for (const m of [g, c]) {
+      m.sync(0);
+      const [a, b] = roles;
+      m.cue({ patch: one, ...(a === undefined ? {} : { role: a }) });
+      m.cue({ patch: second, ...(b === undefined ? {} : { role: b }) });
+    }
+    const side = gpuOf(g);
+    side.subjects([cell], () => ({}));
+    side.channel('v');
+    await side.ready;
+    const channel = side.channel('v');
+    if (channel === null) throw new Error('expected GPU shader');
+    const [value] = await readBack(device, channel.buffer, channel.offset, 4);
+    close(value as number, c.probe(cell).v, `roles ${roles.join(',')}`);
+    g.close();
+    c.close();
+  }
+});

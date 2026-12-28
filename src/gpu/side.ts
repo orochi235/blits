@@ -372,10 +372,10 @@ export class GpuSide<I> {
     for (const choice of selection.choices) {
       if (choice.gives !== null && overKernel(choice.kernel, n, limit) !== null) continue;
       const { voices } = choice;
-      const roles = new Set(voices.map(roleKey));
-      roles.delete(undefined);
+      const roles = voices.length > MAX_ROLES ? new Set(voices.map(roleKey)) : null;
+      roles?.delete(undefined);
       const refused =
-        roles.size > MAX_ROLES
+        roles !== null && roles.size > MAX_ROLES
           ? `the gpu engine folds at most ${MAX_ROLES} roles a frame, so in a frame with more every channel stays on the CPU`
           : overTable(Math.max(1, voices.length) * ROW * 4, limit);
       if (refused !== null) {

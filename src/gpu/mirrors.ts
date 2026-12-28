@@ -41,13 +41,14 @@ class WeakRegistry<T extends object> {
   private readonly refs = new Set<WeakRef<T>>();
   private sweepAt = 64;
 
-  add(item: T): void {
-    if (this.known.has(item)) return;
+  add(item: T): boolean {
+    if (this.known.has(item)) return false;
     this.known.add(item);
     this.refs.add(new WeakRef(item));
-    if (this.refs.size < this.sweepAt) return;
+    if (this.refs.size < this.sweepAt) return true;
     for (const ref of this.refs) if (ref.deref() === undefined) this.refs.delete(ref);
     this.sweepAt = Math.max(64, 2 * this.refs.size);
+    return true;
   }
 
   *live(): Iterable<T> {
@@ -108,13 +109,14 @@ export class Mirrors {
       m.delays !== delays ||
       m.reach !== reach
     ) {
-      this.motions.add(p.motions);
-      let sides = sidesOf.get(p.motions);
-      if (sides === undefined) {
-        sides = new WeakRegistry();
-        sidesOf.set(p.motions, sides);
+      if (this.motions.add(p.motions)) {
+        let sides = sidesOf.get(p.motions);
+        if (sides === undefined) {
+          sides = new WeakRegistry();
+          sidesOf.set(p.motions, sides);
+        }
+        sides.add(this);
       }
-      sides.add(this);
       // Only a successful construction takes the watch from the previous mirror.
       m = new Mirror(p.motions, list, packed, delays, reach, readable);
       for (const [v, other] of this.by)

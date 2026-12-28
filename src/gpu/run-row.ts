@@ -20,7 +20,8 @@ export const BOUND_AXES = (Math.log2(SECOND) - BRANCH_SHIFT) / 2;
 /**
  * How many numbers a law's row takes: its release time, flags and ms, then on each axis where it is
  * released, its velocity and its goal, and but for a tween how far it is released from the goal,
- * and for a bounded glide when it crosses an edge. 0 where no subject has said how many axes.
+ * and for a bounded glide when it crosses an edge. Time residuals follow the axis data.
+ * The width is 0 where no subject has said how many axes.
  */
 export const runWidth = (form: Form, axes: number): number =>
   axes < 0 ? 0 : releaseLowAt(form, axes) + 1 + (form === EASED ? 1 : form === BOUND ? axes : 0);
