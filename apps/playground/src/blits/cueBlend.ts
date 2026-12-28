@@ -22,6 +22,7 @@ export function cueBlend(
     name: _name,
     tags: _tags,
     hits: _hits,
+    track: _track,
     within,
     replaces,
     as: paging,
@@ -35,6 +36,7 @@ export function cueBlend(
   return m.blend(
     members.map(({ id, spec }) => ({
       patch: spec.patch,
+      ...(spec.track !== undefined ? { track: spec.track } : {}),
       ...(only !== null && id !== only && { muted: true }),
       ...(spec.name !== undefined ? { name: spec.name } : {}),
       ...(spec.tags !== undefined ? { tags: spec.tags } : {}),

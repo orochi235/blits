@@ -4,18 +4,16 @@ import { hexOf, packedColor } from './color';
 import { close, compile } from './compile';
 import type { Composition } from './composition';
 import { FRAME } from './frame';
-import type { Mixed } from './kit';
-import { Player, tryPull } from './player';
+import type { ReadPose } from './kit';
+import { Player } from './player';
+import { scratchFor, tryPull } from './playerColumns';
 import type { Subject } from './stage';
 import { DEFAULT_PALETTE } from './stages/draw';
 import { Staging } from './staging';
 import { drawnWeight } from './weight';
 
-/** A pose as a mix gives it: a channel whose rule has no rest is absent until something writes it. */
-type Read = Partial<Mixed>;
-
 /** The channels a track can draw as a line, each read as one number off a pose. */
-const NUMBERS: readonly [string, (p: Read) => number | undefined][] = [
+const NUMBERS: readonly [string, (p: ReadPose) => number | undefined][] = [
   ['offset x', (p) => p.offset?.[0]],
   ['offset y', (p) => p.offset?.[1]],
   ['turn', (p) => p.turn],
@@ -113,7 +111,7 @@ export function* weighing(
     );
     const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
     const columns = Player.columnsFor(subjects.length, built.colorAxes);
-    const scratch = Player.columnsFor(subjects.length, built.colorAxes);
+    const scratch = scratchFor(subjects.length, built.colorAxes);
     let pulled = false;
     yield* frames(
       c,
@@ -187,7 +185,7 @@ export function* tracing(
     // Laid over the accent under every rule, as the stage paints it.
     const colorOf = (color: number[] | undefined) =>
       color === undefined || Number.isNaN(color[0]) ? CLEAR : hexOf(toHex(color, base));
-    const poses = new Map<string, Read>();
+    const poses = new Map<string, ReadPose>();
     const angles = c.rules?.turn?.rule === 'angle' ? new Map<string, Rotation>() : null;
     yield* frames(
       c,

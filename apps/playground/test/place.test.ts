@@ -42,3 +42,16 @@ describe('a composition placing its dots', () => {
     expect(load({ ...placed, place: { code: 'x'.repeat(MAX_PLACE + 1) } })).toBeNull();
   });
 });
+
+it('keeps the grid place of a throwing coordinate and places subsequent subjects', () => {
+  const c = {
+    ...placed,
+    place: {
+      code: `s => s.index === 1
+      ? Object.defineProperty([s.col, s.row], '0', { get() { throw Error('missing column'); } })
+      : [s.col + 1, s.row]`,
+    },
+  };
+  const p = new Player(() => compile(c, subjects, { listed: false }), subjects);
+  expect(Array.from(p.places ?? []).slice(0, 6)).toEqual([1, 0, 1, 0, 3, 0]);
+});

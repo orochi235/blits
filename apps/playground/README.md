@@ -26,7 +26,8 @@ each field.
 ## The screen
 
 The stage is top left, with a dots/letters switch above it and, beside the switch, the columns and
-rows or the text; clicking a subject picks it for the inspector. Beside the stage are the diagrams,
+rows or the text; clicking a subject picks it for the inspector. Tab to the stage and use the arrow keys to move
+between subjects, Home or End to pick the first or last, or Escape to clear the pick. Beside the stage are the diagrams,
 on four tabs: **Flow**, **Timing**, **Both**, and **Desk**. The right column runs the full height and
 has three tabs: **Plots**, the inspector; **Voice**, which holds the selected voice's or group's
 panels and below them the composition's levels, mix, and fold rules; and **Events**, what the score
@@ -102,8 +103,8 @@ than `MAX_PLACE` characters.
 edits them. Unset, `stepMs` is one frame and the rest are blits' defaults.
 
 `rules` picks each channel's fold rule, from which `kitOf` in `src/blits/kit.ts` makes the kit
-every mix, wave, and flow node reads. A number channel takes `sum`, `mul`, `max`, `min`, `norm`, or `last`, and `turn` also
-`angle`, which adds the short way round; all but `last` and `angle` take `bounds`; `offset` folds
+every mix, wave, and flow node reads. A number channel takes `sum`, `mul`, `max`, `min`, `norm`, `mean`, or `last`, and `turn` also
+`angle`, which adds the short way round; `sum`, `mul`, `max`, `min`, and `norm` take `bounds`; `offset` folds
 its two numbers alike, so not by `last`; `rulesFor` in `src/blits/kit.ts` holds which channel takes which; `color`
 replaces, averages, or blends by any of blits' blend modes (`multiply`, `overlay`, `hue`, and the
 rest; `BLENDS` in `src/blits/kit.ts` lists them) over the subject's base color, as a `color` (straight across OKLab, as light mixes) or an `ink` (round the
@@ -181,8 +182,8 @@ own `patch`, `name`, `tags`, and `hits`, so it answers to its own name in an anc
 takes one spec for everything else, so that is held the same on every member: `src/blits/blend.ts`
 makes an edit to one member on all, and gives a voice that joins what the others share. A member
 loaded with a shared field that differs errors on its `role`. The members are cued together where
-the first sits. In a solo mix they are plain voices of one role, the soloed one weighted by blits'
-`share` of the signal.
+the first sits. A solo cues the same blend with the same selector shares, timing, and marks.
+The siblings still run their patches with their original shares, and their pose contributions are muted.
 
 ## The kit
 

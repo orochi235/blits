@@ -425,7 +425,9 @@ describe('groups on the score', () => {
     const tight = {
       ...g,
       groups: g.groups?.map((x) =>
-        x.id === 's' ? { ...x, span: { duration: 300, fit: [{ kind: 'overrun' as const }] } } : x,
+        x.id === 's' && x.kind === 'span'
+          ? { ...x, span: { duration: 300, fit: [{ kind: 'overrun' as const }] } }
+          : x,
       ),
     };
     const s = clipsOf(tight, subjects, { built: compile(tight, subjects) }).headers[1];

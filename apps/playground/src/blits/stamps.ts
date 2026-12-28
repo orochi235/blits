@@ -1,14 +1,14 @@
 import { mix } from '@msb235/blits';
 import type { Flow, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import type { Composition, Expr } from './composition';
-import { type Scope, scopeOf } from './expr';
+import { scopeOf } from './expr';
 import { itemOf } from './flow';
 import { kitOf, type Mixed } from './kit';
 import { valueAt } from './moves';
 import { compilePlace, writePlaces } from './place';
 import { Pointer, usesAround, xyOf } from './pointer';
 import { type Subject, subjectsOf } from './stage';
-import { delaysIn } from './stagger';
+import { compileDelays } from './stagger';
 import { drawnWeight } from './weight';
 
 /** How many steps a stamp follows its weight in: it is redrawn only when the nearest one changes. */
@@ -37,58 +37,72 @@ export function stampWeights(flow: Flow, weights: ReadonlyMap<string, number>): 
   return moved ? { ...flow, nodes } : flow;
 }
 
-/** The stage laid out as a grid, and a number for each of its subjects in the stage's order. */
+/** The stage laid out as a grid, and a number for each of its subjects in screen order. */
 export interface Grid {
   cols: number;
   rows: number;
   values: readonly number[];
 }
 
-type PreviewScope = Scope & { subjects: readonly Subject[] };
-
-/**
- * A scope to read `comp`'s expressions ahead of play: its levels, and an `around` that reads as the
- * player's mix does with the pointer at its center, each as the player stages them at 0 ms: a level
- * where its recorded moves open, but for one in `moved`, and a subject where `place` puts it.
- */
-function previewScopeOf(
-  comp: Composition,
-  moved: ReadonlyMap<string, number> | undefined,
-  ...extra: Expr[]
-): PreviewScope {
+/** Compile against authored levels, then stage live inputs before reading the preview. */
+function previewOf(comp: Composition, ...extra: Expr[]) {
   const subjects = subjectsOf(comp.stage);
-  const levels = comp.levels.map((level) => ({
-    ...level,
-    value: moved?.get(level.name) ?? valueAt(level, 0),
-  }));
-  const scope = { ...scopeOf(levels), subjects };
-  if (!usesAround(comp, ...extra)) return scope;
-  const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays', listed: false });
-  layer.close();
-  const xy = xyOf(subjects);
+  const scope = scopeOf(comp.levels);
   const place = comp.place ? compilePlace(comp.place, scope) : null;
-  if (place && 'fn' in place) writePlaces(place, subjects, 0, xy);
-  layer.plot(subjects, xy);
-  return { ...scope, around: Pointer.centerOf(comp.stage).aroundIn(layer) };
+  const layer = usesAround(comp, ...extra)
+    ? mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays', listed: false })
+    : null;
+  const xy = layer ? xyOf(subjects) : null;
+  if (layer && xy) {
+    layer.close();
+    layer.plot(subjects, xy);
+  }
+  return {
+    scope: layer ? { ...scope, around: Pointer.centerOf(comp.stage).aroundIn(layer) } : scope,
+    subjects,
+    stage(moved?: ReadonlyMap<string, number>) {
+      for (const level of comp.levels)
+        scope.levels.get(level.name)?.set(moved?.get(level.name) ?? valueAt(level, 0));
+      if (layer && xy && place && 'fn' in place) {
+        writePlaces(place, subjects, 0, xy);
+        layer.moved();
+      }
+    },
+  };
 }
 
-/** What `stagger` gives each subject of `comp`'s stage, ms, as `delaysIn` reads it for a voice
- *  with that stagger and `target`. Null when either does not compile. */
+/** What the stagger gives each subject on the stage, in milliseconds. */
 export function delaysOf(
   comp: Composition,
   code: string,
-  opts: { scope?: PreviewScope; target?: Expr } = {},
+  opts: { target?: Expr } = {},
 ): Grid | null {
-  const voice = { stagger: { code }, ...(opts.target ? { target: opts.target } : {}) };
-  const scope =
-    opts.scope ??
-    previewScopeOf(comp, undefined, voice.stagger, ...(opts.target ? [opts.target] : []));
-  const { subjects } = scope;
-  const values = delaysIn(voice, subjects, scope);
+  const stagger = { code };
+  const preview = previewOf(comp, stagger, ...(opts.target ? [opts.target] : []));
+  const delays = compileDelays({ stagger, ...opts }, preview.scope);
+  preview.stage();
+  return gridOf(comp, preview.subjects, delays(preview.subjects));
+}
+
+function gridOf(
+  comp: Composition,
+  subjects: readonly Subject[],
+  values: number[] | null,
+): Grid | null {
   if (values === null) return null;
   const cols = comp.stage.kind === 'dots' ? comp.stage.cols : subjects.length;
   const rows = comp.stage.kind === 'dots' ? comp.stage.rows : 1;
-  return { cols, rows, values };
+  return {
+    cols,
+    rows,
+    values:
+      comp.stage.kind === 'letters'
+        ? subjects.reduce<number[]>((screen, s) => {
+            screen[s.col] = values[s.index] as number;
+            return screen;
+          }, [])
+        : values,
+  };
 }
 
 const ms = (n: number) => `${Math.round(n)} ms`;
@@ -100,17 +114,17 @@ export function stampDelays(
   comp: Composition,
   overrides?: ReadonlyMap<string, number>,
 ): Flow {
-  const scope = previewScopeOf(comp, overrides);
-  const voices = new Map(comp.voices.map((v) => [`step:voice:${v.id}:stagger`, v]));
+  const preview = previewOf(comp);
+  const delays = new Map(
+    comp.voices
+      .filter((v) => v.stagger !== undefined)
+      .map((v) => [`step:voice:${v.id}:stagger`, compileDelays(v, preview.scope)]),
+  );
+  preview.stage(overrides);
   let moved = false;
   const nodes = flow.nodes.map((n): FlowNode => {
-    const v = voices.get(n.id);
-    const code = v?.stagger?.code;
-    if (!voices.has(n.id)) return n;
-    const grid =
-      code === undefined
-        ? null
-        : delaysOf(comp, code, { scope, ...(v?.target ? { target: v.target } : {}) });
+    if (!n.id.startsWith('step:voice:') || !n.id.endsWith(':stagger')) return n;
+    const grid = gridOf(comp, preview.subjects, delays.get(n.id)?.(preview.subjects) ?? null);
     const params = (n.params ?? []).filter(([key]) => key !== 'spread');
     if (grid === null) {
       if (n.grid === undefined && params.length === (n.params?.length ?? 0)) return n;

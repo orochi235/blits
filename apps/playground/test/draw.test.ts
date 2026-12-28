@@ -91,7 +91,9 @@ describe('stage draw math', () => {
     }) as unknown as CanvasRenderingContext2D;
     const stage = { kind: 'letters', text: 'של' } as const;
     const ls = subjectsOf(stage);
-    drawLetters(ctx, ls, Player.columnsFor(2), 480, 200, null);
+    const columns = Player.columnsFor(2);
+    columns.scale.fill(1);
+    drawLetters(ctx, ls, columns, 480, 200, null);
     const [first, second] = drawn;
     expect(first?.[0]).toBe('ש');
     expect(first?.[1]).toBeGreaterThan(second?.[1] ?? Infinity);
@@ -141,4 +143,64 @@ describe('stage draw math', () => {
     const letters = subjectsOf({ kind: 'letters', text: 'ab' });
     expect(() => drawLetters(ctx, letters, cols, 40, 100, 1)).not.toThrow();
   });
+});
+
+it('keeps each center pickable on a dense dot grid', () => {
+  const stage = { kind: 'dots', cols: 64, rows: 1 } as const;
+  const subjects = subjectsOf(stage);
+  const columns = Player.columnsFor(subjects.length);
+  columns.scale.fill(1);
+  columns.opacity.fill(1);
+  const first = dotsLayout(stage, 240, 100, 0);
+  const second = dotsLayout(stage, 240, 100, 1);
+  expect(first.size).toBeLessThanOrEqual((second.x - first.x) / 2 + 1e-10);
+  for (const subject of subjects) {
+    const { x, y } = dotsLayout(stage, 240, 100, subject.index);
+    expect(pickAt(stage, subjects, x, y, 240, 100, null, columns)).toBe(subject.index);
+  }
+});
+
+it('picks the lower rotated dot where a notch shows it', () => {
+  const stage = { kind: 'dots', cols: 2, rows: 1 } as const;
+  const subjects = subjectsOf(stage);
+  const columns = Player.columnsFor(2);
+  columns.scale.fill(1);
+  columns.opacity.fill(1);
+  columns.turn[0] = 180;
+  const { x, y } = dotsLayout(stage, 240, 100, 0);
+  expect(pickAt(stage, subjects, x + 4, y, 240, 100, Float64Array.of(0, 0, 0, 0), columns)).toBe(0);
+});
+
+it('prefers a visible glyph to a space at the same place', () => {
+  const stage = { kind: 'letters', text: 'A B' } as const;
+  const subjects = subjectsOf(stage);
+  const { x, y } = lettersLayout(subjects.length, 300, 100, 0);
+  const stacked = Float64Array.of(0, 0, 0, 0, 2, 0);
+  expect(pickAt(stage, subjects, x, y, 300, 100, stacked)).toBe(0);
+});
+
+it('samples a scaled glyph beyond its resting fallback', () => {
+  const stage = { kind: 'letters', text: '漢' } as const;
+  const subjects = subjectsOf(stage);
+  const columns = Player.columnsFor(1);
+  columns.scale[0] = 2;
+  columns.opacity[0] = 1;
+  let sampled = '';
+  const canvas = {
+    setTransform() {},
+    clearRect() {},
+    translate() {},
+    rotate() {},
+    fillText(char: string) {
+      sampled = char;
+    },
+    getImageData() {
+      return { data: [0, 0, 0, sampled === '漢' ? 255 : 0] };
+    },
+  } as unknown as CanvasRenderingContext2D;
+  const { x, y, size } = lettersLayout(1, 140, 200, 0);
+  expect(
+    pickAt(stage, subjects, x + size * 1.5, y + size * 1.5, 140, 200, null, columns, canvas),
+  ).toBe(0);
+  expect(canvas.font).toBe('700 144px Georgia, serif');
 });

@@ -1,5 +1,6 @@
 import { compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
+import type { Rules } from '@pg/blits/kit';
 import { Player } from '@pg/blits/player';
 import crossfade from '@pg/blits/presets/crossfade';
 import staggerWave from '@pg/blits/presets/stagger-wave';
@@ -8,7 +9,7 @@ import { delaysOf, stampDelays, stampWeights } from '@pg/blits/stamps';
 import { stampCurves } from '@pg/widgets/FoldStamp/curves';
 import { gridHeight, gridSvg } from '@pg/widgets/FoldStamp/grid';
 import { stampSvg } from '@pg/widgets/FoldStamp/stamp';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 describe('delaysOf', () => {
   it("gives each subject its stagger, in the stage's order and shape", () => {
@@ -243,6 +244,7 @@ it.each([
 it.each(['angle', 'mean', 'last'] as const)(
   'draws %s, which takes no bounds, the same with them',
   (rule) => {
+    // @ts-expect-error Unbounded rules reject authored bounds.
     expect(stampCurves({ rule, bounds: [0, 720] }, 4)).toEqual(stampCurves({ rule }, 4));
   },
 );
@@ -252,4 +254,57 @@ it('draws the stagger of a stage with no letters as an empty strip', () => {
   const grid = delaysOf(c, '(s) => s.col * 90');
   if (grid === null) throw new Error('no grid');
   expect(gridSvg(grid)).toContain('viewBox="0 0 128 38" width="128" height="38"');
+});
+
+it('lays out mixed-direction stagger values by screen column', () => {
+  const stage = { kind: 'letters' as const, text: 'aאבג' };
+  expect(delaysOf({ ...staggerWave, stage }, 's => s.col * 100')?.values).toEqual([
+    0, 100, 200, 300,
+  ]);
+});
+
+it('clears the grid and spread of a removed voice', () => {
+  const stamped = stampDelays(flowOf(staggerWave), staggerWave);
+  const flow = stampDelays(stamped, { ...staggerWave, voices: [] });
+  const step = flow.nodes.find((n) => n.label === 'stagger');
+  expect(step?.grid).toBeUndefined();
+  expect(step?.params ?? []).not.toContainEqual(['spread', expect.any(String)]);
+});
+
+it('compiles every stagger before staging recorded moves and slider overrides', () => {
+  const template = staggerWave.voices[0];
+  if (!template) throw new Error('missing voice');
+  const stagger = { code: '(() => { const gap = level("gap")(); return s => s.index * gap; })()' };
+  const c = {
+    ...staggerWave,
+    stage: { kind: 'dots' as const, cols: 3, rows: 1 },
+    voices: [
+      { ...template, stagger },
+      { ...template, id: 'other', name: 'other', stagger },
+    ],
+    levels: [{ name: 'gap', value: 10, min: 0, max: 100, moves: [{ at: 0, value: 30 }] }],
+  };
+  const subjects = subjectsOf(c.stage);
+  const player = new Player(() => compile(c, subjects, { listed: false }), subjects);
+  const { mix, handles } = player.built;
+  const played = [...handles.values()].map((handle) =>
+    mix.timing(handle, { subjects }).subjects.map(({ delay }) => delay),
+  );
+  expect(played).toEqual([
+    [0, 10, 20],
+    [0, 10, 20],
+  ]);
+  for (const moved of [undefined, new Map([['gap', 40]])]) {
+    const flow = stampDelays(flowOf(c), c, moved);
+    expect(flow.nodes.filter((n) => n.label === 'stagger').map((n) => n.grid?.values)).toEqual(
+      played,
+    );
+  }
+});
+
+it('types numeric fold rules by channel and whether they take bounds', () => {
+  expectTypeOf<{ rule: 'angle' }>().not.toExtend<Rules['scale']>();
+  expectTypeOf<{ rule: 'last' }>().not.toExtend<Rules['offset']>();
+  expectTypeOf<{ rule: 'mean'; bounds: [0, 1] }>().not.toExtend<Rules['turn']>();
+  expectTypeOf<{ rule: 'last'; bounds: [0, 1] }>().not.toExtend<Rules['opacity']>();
 });
