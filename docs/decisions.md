@@ -828,6 +828,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **A voice an anchor waits on cannot be deleted** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields`
   D38), as a group cannot: what waited on it would wait for good, with nothing to say so. One whose anchor finds another
   voice after the deletion does not hold it back.
+- **A mean's stamp counts the value already held at weight 1** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.FoldStamp` D10), the default weight, so a voice at weight 1 goes halfway, as a second voice does in
+  the mix. Holding it at the voice's own weight would go halfway at any weight above 0, and jump at 0.
 
 ## GPU stagger clock edges
 

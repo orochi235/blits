@@ -33,7 +33,8 @@ export interface StampCurve {
 
 /**
  * The output of `rule` against what the fold holds so far, once for each of `count` voice values,
- * folded by the kit's own channel at `weight` and held to its bounds as the mix holds the pose.
+ * folded by the kit's own channel at `weight` and held to its bounds as the mix holds the pose. As in
+ * the mix, a voice at weight 0 folds nothing. A `mean` counts what the fold holds at weight 1.
  */
 export function stampCurves(
   spec: NumberRuleSpec,
@@ -49,10 +50,13 @@ export function stampCurves(
     rule === 'angle'
       ? (o: number) => ((o % hi) + hi) % hi
       : (o: number) => Math.min(max, Math.max(min, o));
-  const fold = (a: number, v: number) =>
-    channel.scale
+  const share = rule === 'mean' ? weight / (1 + weight) : weight;
+  const fold = (a: number, v: number) => {
+    if (!(weight > 0)) return a;
+    return channel.scale
       ? channel.merge(a, channel.scale(v, weight))
-      : channel.lerp(a, channel.merge(a, v), weight);
+      : channel.lerp(a, channel.merge(a, v), share);
+  };
   const raw = Array.from({ length: count }, (_, k) => {
     const v = lo + ((hi - lo) * (k + 0.5)) / count;
     return Array.from({ length: steps + 1 }, (_, i) => {
