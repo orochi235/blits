@@ -42,6 +42,8 @@ export function wholeRecord(
     provisional: false,
     delta: null,
     deltaWeight: Number.NaN,
+    stepWeight: Number.NaN,
+    stepWeightAt: Number.NaN,
     phase: 0,
     seeks: 0,
     rebuilt: 0,

@@ -413,3 +413,38 @@ it.each([false, true])(
     expect(read(0.5)).toBeUndefined();
   },
 );
+
+for (const order of ['probe then probe', 'probe then pull', 'pull then probe'] as const) {
+  for (const grid of [false, true]) {
+    it(`uses the pre-step signal weight for ${order}, grid ${grid}`, () => {
+      type Pose = { x: number };
+      const m = mix<object, Pose>(kit({ x: sum() }), {
+        lanes: false,
+        grid: grid ? 100 : undefined,
+      });
+      const p = patch<object, Pose, { steps: number }>(1000, () => ({ x: 10 }), {
+        writes: ['x'],
+        state: () => ({ steps: 0 }),
+        step: (state) => {
+          state.steps++;
+        },
+      });
+      m.cue({
+        patch: p,
+        weight: (_subject, setting) => ((setting.state as { steps: number }).steps === 0 ? 1 : 0.5),
+      });
+      m.sync(0);
+      m.sync(100);
+      if (!grid) m.rate = 0;
+      const x = new Float64Array(1);
+      const pull = () => {
+        m.pull([subject], { x });
+        return x[0];
+      };
+      const probe = () => m.probe(subject).x;
+      expect(order.startsWith('pull') ? pull() : probe()).toBe(10);
+      m.sync(150);
+      expect(order.endsWith('pull') ? pull() : probe()).toBe(10);
+    });
+  }
+}

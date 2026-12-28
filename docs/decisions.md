@@ -219,6 +219,7 @@ runs at the precision of its runtime.
   so one change belongs to one mix. Where none has met it, the latest cued that reaches it stands in. A subject faded out of the latest
   cued voice is brought back there, as `to` promises, over one an earlier voice still plays.
 - **An explicit-time read on a retired motion handle follows the patch’s retained history.** The handle still limits reads to subjects its voice reached.
+- **A stepping patch uses its clock-driven signal’s pre-step weight at a sampling time.** Repeated reads reuse the signal base and apply current gain, fades and owner weights.
 - **A motion patch keeps a stretch until every voice that may read it is past it** (2026-12-28, scour `core.motion.motions` D37): those
   playing it on any mix, and those a mix's history still holds. Each mix's frames and times count only for changes made on its own
   clock; a change from another is placed by voice time alone, in a projection and a seek back too. A patch two mixes play keeps

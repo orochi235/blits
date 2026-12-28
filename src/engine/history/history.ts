@@ -227,6 +227,8 @@ export function copyHeld<I, O>(
     provisional: false,
     delta: h.delta,
     deltaWeight: h.deltaWeight,
+    stepWeight: h.stepWeight,
+    stepWeightAt: h.stepWeightAt,
     phase: h.phase,
     seeks: h.seeks,
     rebuilt: h.rebuilt,

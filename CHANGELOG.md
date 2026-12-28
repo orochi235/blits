@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Probe and pull use the same clock-driven signal weight for a stepping patch until its sampling time changes.
+
 - A sync retries the span fit owed by a child that retired before a fit callback threw.
 
 - Shared announcements and departure marks age from the earliest sampling mix even when the final member holds its frame.
