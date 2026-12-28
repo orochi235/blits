@@ -230,20 +230,14 @@ export default function State() {
         });
         const points = (i: number): [number, number][] =>
           frame.history.map((h) => [h.t, squash(h.values[i] ?? 0)]);
-        const resumed = points(1).flatMap((dot, i, all) => {
-          const previous = all[i - 1];
-          return previous && previous[0] < span.to && dot[0] >= span.to
-            ? [[dot[0], previous[1]] as [number, number], dot]
-            : [dot];
-        });
         trace(
           ctx,
           box,
           ink,
           [
-            { color: ink.soft, points: points(2), width: 1, dash: [3, 3] },
+            { color: ink.soft, points: points(2), step: true, width: 1, dash: [3, 3] },
             { color: ink.voice('v1'), points: points(0), width: 1.5 },
-            { color: ink.voice('v2'), points: resumed, unread: [span], width: 2.5 },
+            { color: ink.voice('v2'), points: points(1), unread: [span], width: 2.5 },
           ],
           { t: DURATION, span: DURATION, min: LO, max: HI, label: 'Position, target dashed' },
         );
