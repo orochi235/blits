@@ -72,7 +72,7 @@ export interface Opening {
   readonly id: number;
 }
 
-/** The composition showing, and which opening it came from: an edit keeps the opening. */
+/** A composition, and which opening it came from: an edit keeps the opening. */
 interface Opened {
   comp: Composition;
   opening: Opening;
@@ -88,11 +88,17 @@ function createCompositionEdits(
   emit: (x: Opened) => void,
   onRefusal: (r: Refusal | null) => void,
 ) {
-  const edits = createEdits<Opened>(start, emit, {
+  const edits = createEdits<Opened>(start, (x) => tell(x), {
     same: (a, b) => a.opening === b.opening && sameJson(a.comp, b.comp),
   });
   const bursts = createBursts(edits);
   let openings = start.opening.id;
+  /**
+   * What stands for an opening in the history once the composition it left showing was opened again.
+   * That is no undo step, so no step holds it, and undo and redo keep to it.
+   */
+  const reopened = new WeakMap<Opening, Opening>();
+  const tell = (x: Opened) => emit({ comp: x.comp, opening: reopened.get(x.opening) ?? x.opening });
   let requests = 0;
   const show = openAsEdit({
     settle: bursts.settle,
@@ -100,8 +106,11 @@ function createCompositionEdits(
       const now = edits.now();
       const opening = { id: ++openings };
       // Opening what is already showing changes nothing to undo, but still starts its views over.
-      if (sameJson(c, now.comp)) edits.replace({ comp: now.comp, opening });
-      else bursts.set({ comp: c, opening });
+      if (sameJson(c, now.comp)) {
+        edits.settle();
+        reopened.set(now.opening, opening);
+        tell(now);
+      } else bursts.set({ comp: c, opening });
     },
   });
   const request = (of: Refusal['of']): OpenRequest => {
@@ -167,7 +176,8 @@ export function useComposition(initial: Composition) {
     requestFile,
     /**
      * Which `open` of a link, a file or a preset `comp` came from, for views kept beside one (the
-     * score's folds) to start over by. Undo and redo across an opening change it too.
+     * score's folds) to start over by. Undo and redo across an opening change it too, and within one
+     * leave it alone, also past where the composition showing was opened again.
      */
     opened: opening.id,
     /** The opening `opened` numbers, for what a view keeps for each and finds again on an undo back to it. */
