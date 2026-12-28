@@ -142,6 +142,12 @@ export function foldRoles<I, O>(
       if (live) for (const [name, on] of live) bands.set(name, on.slice());
       head.roles = bands;
     }
+    const logs =
+      except === undefined &&
+      only === undefined &&
+      this.opts.history !== undefined &&
+      !this.projecting;
+
     // Looking up a replacement's base omits a voice, and a probe of one role leaves the rest out:
     // neither may change the live role's bands.
     if (except !== undefined || only !== undefined)
@@ -158,15 +164,20 @@ export function foldRoles<I, O>(
           group === undefined ||
           group.met[head.slot] !== lanes?.fills ||
           !((group.sum[head.slot] ?? 0) > 0)
-        )
+        ) {
+          const switched = logs && on.includes(1);
           on.fill(2);
+          if (switched) {
+            // A different member may lead when the role returns after a seek.
+            for (let member: Subject<unknown> | null = head; member !== null; member = member.next) {
+              const voice = member.voice as Voice<I, O> | null;
+              if (voice !== null && roleKey(voice) === name && roleKept(member)?.includes(1))
+                keepRole(this, subject, member, on);
+            }
+          }
+        }
       }
     }
-    const logs =
-      except === undefined &&
-      only === undefined &&
-      this.opts.history !== undefined &&
-      !this.projecting;
 
     for (let n = 0; n < k.n; n++) {
       const group = k.groups[n] as number;
@@ -190,57 +201,59 @@ export function foldRoles<I, O>(
       const lead = k.helds[n] as Subject<unknown>;
       // Lost with the chain by a seek, and new on a read back's copy: as the first member kept it.
       let on = bands.get(name) ?? seeded(bands, name, lead);
-      if (!(weight > 0)) {
-        on?.fill(2);
+      try {
+        if (!(weight > 0)) {
+          on?.fill(2);
+          continue;
+        }
+        if (on !== undefined) {
+          for (let slot = 0; slot < on.length; slot++)
+            if (on[slot] === 1 && k.values[slot] === undefined) on[slot] = 2;
+        }
+        for (let t = 0; t < k.touched.length; t++) {
+          const slot = k.touched[t] as number;
+          const value = k.values[slot];
+          k.values[slot] = undefined;
+          const key = this.names[slot] as string;
+          const channel = this.channels[slot] as Channel<unknown>;
+          const axes = k.axisTaken[slot];
+          if (axes !== undefined) {
+            k.axisTaken[slot] = undefined;
+            pose[key] = foldTaken(
+              channel,
+              pose[key] as number[],
+              value as number[],
+              axes,
+              this.gained,
+            );
+            continue;
+          }
+          // A channel folds at the weight of the members that wrote it, not the whole role.
+          const taken = k.taken[slot] as number;
+          const w = Math.min(this.gained, taken);
+          if (channel.rest !== undefined && channel.scale) {
+            // pose[key] is the copy of rest this fold made, so it is ours to write into.
+            pose[key] = channel.fold
+              ? channel.fold(pose[key], value, w)
+              : merged(channel, key, pose[key], channel.scale(value, w));
+            continue;
+          }
+          if (this.means[slot]) {
+            foldMean(pose, key, slot, this.names.length, channel, value, w);
+            continue;
+          }
+          if (on === undefined) {
+            on = new Uint8Array(this.channels.length);
+            bands.set(name, on);
+          }
+          const band = on[slot] as number;
+          const passes = this.passes(band === 0 ? undefined : band === 1, w);
+          on[slot] = passes ? 1 : 2;
+          if (passes) pose[key] = contributed(channel, key, pose[key], value);
+        }
+      } finally {
         if (logs) keepRole(this, subject, lead, on ?? null);
-        continue;
       }
-      if (on !== undefined) {
-        for (let slot = 0; slot < on.length; slot++)
-          if (on[slot] === 1 && k.values[slot] === undefined) on[slot] = 2;
-      }
-      for (let t = 0; t < k.touched.length; t++) {
-        const slot = k.touched[t] as number;
-        const value = k.values[slot];
-        k.values[slot] = undefined;
-        const key = this.names[slot] as string;
-        const channel = this.channels[slot] as Channel<unknown>;
-        const axes = k.axisTaken[slot];
-        if (axes !== undefined) {
-          k.axisTaken[slot] = undefined;
-          pose[key] = foldTaken(
-            channel,
-            pose[key] as number[],
-            value as number[],
-            axes,
-            this.gained,
-          );
-          continue;
-        }
-        // A channel folds at the weight of the members that wrote it, not the whole role.
-        const taken = k.taken[slot] as number;
-        const w = Math.min(this.gained, taken);
-        if (channel.rest !== undefined && channel.scale) {
-          // pose[key] is the copy of rest this fold made, so it is ours to write into.
-          pose[key] = channel.fold
-            ? channel.fold(pose[key], value, w)
-            : merged(channel, key, pose[key], channel.scale(value, w));
-          continue;
-        }
-        if (this.means[slot]) {
-          foldMean(pose, key, slot, this.names.length, channel, value, w);
-          continue;
-        }
-        if (on === undefined) {
-          on = new Uint8Array(this.channels.length);
-          bands.set(name, on);
-        }
-        const band = on[slot] as number;
-        const passes = this.passes(band === 0 ? undefined : band === 1, w);
-        on[slot] = passes ? 1 : 2;
-        if (passes) pose[key] = contributed(channel, key, pose[key], value);
-      }
-      if (logs) keepRole(this, subject, lead, on ?? null);
     }
     return pose as O;
   } catch (err) {

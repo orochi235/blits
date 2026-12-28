@@ -1,6 +1,7 @@
+import { createHistory as tape } from "@weasel-js/history";
 import { describe, expect, test } from 'vitest';
 import { kit, last, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -200,4 +201,69 @@ test.each([false, true])('resets a band on a dry zero-weight read (role %s)', (r
     weight.set(0.5);
     expect(m.probe(a).tag).toBeUndefined();
   }
+});
+
+test('seeks back to a role band that switched on before a later channel threw', () => {
+  type Pose = { tag?: string; x: number };
+  let fail = false;
+  const x = sum();
+  x.fold = (into, value, weight) => {
+    if (fail) throw new Error('channel');
+    return into + value * weight;
+  };
+  const m = mix<S, Pose>(kit<Pose>({ tag: last(), x }), {
+    lanes: false,
+    band: { on: 0.6, off: 0.4 },
+    history: { ms: 1000, tape },
+  });
+  const weight = level<S>(0.5);
+  m.sync(0);
+  m.cue({
+    patch: patch<S, Pose>(1000, () => ({ tag: 'on', x: 1 }), { writes: ['tag', 'x'] }),
+    weight,
+    role: 'r',
+  });
+  expect(m.probe(a).tag).toBeUndefined();
+  m.sync(16);
+  weight.set(0.7);
+  fail = true;
+  expect(() => m.probe(a)).toThrow('channel');
+  fail = false;
+  weight.set(0.5);
+  m.sync(32);
+  expect(m.probe(a).tag).toBe('on');
+  m.seek(16);
+  expect(m.probe(a).tag).toBe('on');
+});
+
+test('seeks back to a frame that switched off a role with no showing members', () => {
+  type Pose = { tag?: string };
+  const m = mix<S, Pose>(kit<Pose>({ tag: last() }), {
+    lanes: false,
+    band: { on: 0.6, off: 0.4 },
+    history: { ms: 1000, tape },
+  });
+  const weight = level<S>(0.8);
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<S, Pose>(1000, () => ({ tag: 'on' }), { writes: ['tag'] }),
+    stagger: () => 15,
+    weight,
+    role: 'r',
+  });
+  m.sync(20);
+  expect(m.probe(a).tag).toBe('on');
+  h.rate = -1;
+  m.sync(30);
+  h.rate = 1;
+  expect(m.probe(a).tag).toBeUndefined();
+  const mark = (m as Mixer<S, Pose>).chain(a).bandLog?.at(-1);
+  expect(mark?.at).toBe(30);
+  expect(mark?.role?.[0]).toBe(2);
+  m.sync(50);
+  m.seek(30);
+  h.rate = 1;
+  weight.set(0.5);
+  m.sync(60);
+  expect(m.probe(a).tag).toBeUndefined();
 });
