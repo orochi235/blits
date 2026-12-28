@@ -17,7 +17,7 @@ import { comp, group, voice } from './helpers';
 
 const vv = (id: string, over: Partial<Voice> = {}) =>
   voice({ id, patch: { kind: 'keys', period: 400, stops: [] }, loop: false, ...over });
-const span = (id: string, over: Partial<Group> = {}) =>
+const span = (id: string, over: Partial<Extract<Group, { kind: 'span' }>> = {}) =>
   group({ id, kind: 'span', span: {}, ...over });
 const ids = (c: Composition) => c.voices.map((x) => x.id);
 const g = (c: Composition, id: string) => c.groups?.find((x) => x.id === id) as Group;
@@ -231,10 +231,17 @@ describe('setGroup', () => {
     [span('s', { span: { duration: 500 } })],
   );
 
+  it('excludes span settings from authored owners', () => {
+    const owner = group({ id: 'owner' });
+    // @ts-expect-error Only spans may carry span settings.
+    const invalid: Group = { ...owner, kind: 'owner', span: { duration: 500 } };
+    expect(load(comp([], [invalid]))).toBeNull();
+  });
+
   it('replaces the group, keeping span settings only on a span', () => {
     const renamed = setGroup(held, { ...g(held, 's'), name: 'x', rate: 2 });
     expect(g(renamed, 's')).toMatchObject({ name: 'x', rate: 2, span: { duration: 500 } });
-    const owner = setGroup(held, { ...g(held, 's'), kind: 'owner' });
+    const owner = setGroup(held, { ...without(g(held, 's'), 'span'), kind: 'owner' });
     expect(g(owner, 's')).not.toHaveProperty('span');
     expect(vo(owner, 'a')).not.toHaveProperty('hints');
     loads(owner);
@@ -255,7 +262,7 @@ describe('setGroup', () => {
 
   it('refuses switching to an owner while a span holds it', () => {
     const c = comp([], [span('s'), span('k', { owner: 's' })]);
-    expect(setGroup(c, { ...g(c, 'k'), kind: 'owner' })).toBe(c);
+    expect(setGroup(c, { ...without(g(c, 'k'), 'span'), kind: 'owner' })).toBe(c);
   });
 
   it('switching an owner to a span refuses an owner it holds, and places its voices', () => {
@@ -281,7 +288,7 @@ describe('setGroup', () => {
 
   it('judges a move and a kind switch made together by the tree they make', () => {
     const c = comp([vv('a', { owner: 'k' })], [span('s'), span('k', { owner: 's' })]);
-    const d = setGroup(c, { ...without(g(c, 'k'), 'owner'), kind: 'owner' });
+    const d = setGroup(c, { ...without(without(g(c, 'k'), 'owner'), 'span'), kind: 'owner' });
     expect(g(d, 'k')).toMatchObject({ kind: 'owner' });
     expect(g(d, 'k')).not.toHaveProperty('owner');
     loads(d);

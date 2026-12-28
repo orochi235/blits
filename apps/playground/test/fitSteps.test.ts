@@ -49,7 +49,7 @@ function shown(steps: FitStep[]) {
     focus: (i: number, name: string) => act(() => button(i, name)?.focus()),
     /** Presses the focused button, as Space does. */
     press: () => act(() => (document.activeElement as HTMLElement).click()),
-    put: (fit: FitStep[]) => show({ ...now, span: { fit } }),
+    put: (fit: FitStep[]) => show({ ...now, kind: 'span', span: { fit } }),
   };
 }
 
