@@ -456,6 +456,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   left the cue behind, or the voice ended while every channel was on the CPU. It was kept until the subject list
   changed.
 
+- The GPU engine’s development check names a runner that disagrees with its patch’s JS only where the runner’s voice
+  alone gave the value, at full weight. Two errors that canceled, or one at a tiny weight, passed the check for good,
+  and a right runner folded beside a wrong one was named too. A mismatch several voices share is now reported as one
+  of theirs.
+
 ## 3.1.1
 
 ### Fixed

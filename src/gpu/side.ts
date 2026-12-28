@@ -20,7 +20,7 @@ import { StackWarnings } from './stack-warnings.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
-import { contributes, Twins } from './twins.js';
+import { Twins, takesOf } from './twins.js';
 import { type GpuBuffer, type GpuDevice, storageLimit } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -419,13 +419,14 @@ export class GpuSide<I> {
               const voice = voices[i];
               const weigh = weighs[i];
               const runner = c.runners[i];
-              return (
-                voice !== undefined &&
-                weigh !== undefined &&
-                runner !== undefined &&
-                table.rows[i * ROW + Col.SHADER] === c.index.get(runner.key) &&
-                contributes(mix, voice, picks, weigh, this.answers, this.reads.of(voice))
-              );
+              if (
+                voice === undefined ||
+                weigh === undefined ||
+                runner === undefined ||
+                table.rows[i * ROW + Col.SHADER] !== c.index.get(runner.key)
+              )
+                return null;
+              return takesOf(mix, voice, picks, weigh, this.answers, this.reads.of(voice));
             },
             () => this.answers.preview(voices, () => mix.project(mix.now)),
           )

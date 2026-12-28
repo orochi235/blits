@@ -3,7 +3,7 @@ import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Twins } from '../src/gpu/twins.js';
 import type { GpuBuffer } from '../src/gpu/webgpu.js';
-import { kit, level, mix, patch, spring, sum } from '../src/index.js';
+import { input, kit, level, mix, patch, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -295,4 +295,73 @@ it('checks a second output once it can fold on the GPU', async () => {
   await d.settle();
   expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/writing z gives 9/));
   m.close();
+});
+
+describe('what a shared fold shows of its runners', () => {
+  /** Two shaders of their own runners, summed, on a device that folds `y` to whatever `gpu` says. */
+  async function pair(js: [number, number], weight?: () => number) {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const d = fakeDevice();
+    const folded = { y: 0 };
+    d.onDispatch((out) => out.fill(folded.y));
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+    const side = gpuOf(m);
+    m.sync(0);
+    const cue = (y: number, i: number) =>
+      m.cue({
+        patch: shaderPatch<C, P>(1000, {
+          wgsl: `out.y = ${i}.0;`,
+          at: () => ({ y }),
+          writes: ['y'],
+        }),
+        ...(weight === undefined || i > 0 ? {} : { weight: input(weight) }),
+      });
+    const a = cue(js[0], 0);
+    const b = cue(js[1], 1);
+    side.subjects([{ x: 0 }], () => ({}));
+    side.channel('y');
+    await side.ready;
+    let now = 0;
+    const frames = async (y: number, count = 3) => {
+      folded.y = y;
+      for (let i = 0; i < count; i++) {
+        now += 16;
+        m.sync(now);
+        expect(side.channel('y')).not.toBeNull();
+        await d.settle();
+      }
+      const said = warn.mock.calls.map(([text]) => String(text));
+      warn.mockClear();
+      return said;
+    };
+    return { m, a, b, frames };
+  }
+  const alone = [expect.stringMatching(/the GPU runner writing y gives .* disagree/)];
+  const shared = [expect.stringMatching(/folds y to .* one of the GPU runners/)];
+
+  it('finds errors that canceled once one of the two leaves', async () => {
+    const { m, a, frames } = await pair([2, 2]);
+    expect(await frames(4)).toEqual([]);
+    a.fade({ over: 0 });
+    expect(await frames(3)).toEqual(alone);
+    m.close();
+  });
+
+  it('finds an error too faint to see until its voice is at full weight', async () => {
+    let w = 0.0001;
+    const { m, b, frames } = await pair([1, 0], () => w);
+    b.fade({ over: 0 });
+    expect(await frames(0.0009)).toEqual([]);
+    w = 1;
+    expect(await frames(9)).toEqual(alone);
+    m.close();
+  });
+
+  it('names no runner for a mismatch two may have made, says so once, and checks each alone', async () => {
+    const { m, a, frames } = await pair([1, 1]);
+    expect(await frames(3, 6)).toEqual(shared);
+    a.fade({ over: 0 });
+    expect(await frames(5)).toEqual(alone);
+    m.close();
+  });
 });

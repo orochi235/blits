@@ -353,6 +353,11 @@ DevTools extension's are in their READMEs.
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
   so such a pair stays on the CPU whatever it reads. Equal weights, and any plainly apart, fold on the GPU.
+- **A twin check is done with a runner only on a subject whose whole value that runner gave, at weight 1** (2026-12-28,
+  scour `core.gpu.timings` D41, D43 and D45). A fold several runners share says nothing certain of any one: errors can
+  cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
+  runners as one of theirs. Voices that always overlap, or never reach weight 1, are sampled every fold, which costs only
+  development builds.
 - **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
   axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
