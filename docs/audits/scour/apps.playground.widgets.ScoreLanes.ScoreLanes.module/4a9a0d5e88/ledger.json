@@ -2,12 +2,12 @@
  "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
  "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
  "files": [
-  "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
   "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
   "apps/playground/src/widgets/ScoreLanes/Marks.tsx",
+  "apps/playground/src/widgets/ScoreLanes/Ruler.tsx",
   "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css",
+  "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
   "apps/playground/src/widgets/ScoreLanes/TrackLayers.tsx",
-  "apps/playground/src/widgets/ScoreLanes/keys.ts",
   "apps/playground/src/widgets/ScoreLanes/track.ts"
  ],
  "occasions": [
@@ -64,6 +64,54 @@
    "at": "2026-12-07T02:28:21.113Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3766758,
+   "minutes": 2.9232833333333335,
+   "at": "2026-12-27T04:36:49.276Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2655476,
+   "minutes": 1.8170833333333334,
+   "at": "2026-12-27T04:38:50.199Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2887344,
+   "minutes": 2.0053833333333335,
+   "at": "2026-12-27T04:40:57.377Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.32133,
+   "minutes": 2.3013333333333335,
+   "at": "2026-12-27T04:43:21.446Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -92,6 +140,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D1"
    }
   },
   {
@@ -119,6 +171,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D2"
    }
   },
   {
@@ -165,6 +221,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D3"
    }
   },
   {
@@ -186,6 +246,10 @@
      1,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D4"
    }
   },
   {
@@ -210,6 +274,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D5"
    }
   },
   {
@@ -402,6 +470,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D6"
    }
   },
   {
@@ -490,6 +562,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D7"
    }
   },
   {
@@ -530,8 +606,938 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Gradient thinning can discard the final color sample",
+   "where": "apps/playground/src/widgets/ScoreLanes/track.ts:20 (stops)",
+   "severity": "medium",
+   "scenario": "Draw a 120-sample track with blue at sample 118 and red at sample 119. The loop samples every second entry and ends at 118, so the gradient extends blue through the end while the final sample is red.",
+   "size": "function",
+   "cause": "fixed stride without preserving the last sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.track",
+    "id": "D1"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Played translucent track colors are composited twice",
+   "where": "apps/playground/src/widgets/ScoreLanes/TrackLayers.tsx:81 (TrackLayers)",
+   "severity": "medium",
+   "scenario": "A color-only voice has a red sample with 50% coverage in the played part of the track. The faint copy contributes 22.5% red beneath the full copy, so the track renders about 61% red coverage instead of the sampled 50%. The played gradient should render the sampled coverage once.",
+   "size": "design",
+   "cause": "the ahead gradient also paints underneath the played gradient",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D12",
+     "sightings": [
+      1,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A lane stretches a recorded track to the current view duration.",
+   "where": "apps/playground/src/widgets/ScoreLanes/TrackLayers.tsx:30 (TrackLayers)",
+   "severity": "medium",
+   "scenario": "Pass a 2000 ms recorded track to a score showing its first 1000 ms. A track event at 1000 ms draws halfway across the lane, directly over the 500 ms ruler position, and turns bright at a 500 ms playhead. The track should keep the same time scale as its ruler and playhead when the view covers only part of the recording.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "function",
+   "cause": "track positions are normalized to the recording length and stretched across the view",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D15",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A large sampled track can cause rendering to fail.",
+   "where": "apps/playground/src/widgets/ScoreLanes/track.ts:27 (spread)",
+   "severity": "low",
+   "scenario": "Render a track with 200000 numeric samples, as can occur in a long frame-resolution recording. The extrema calls spread all samples into arguments and can exceed the JavaScript engine's argument limit, throwing before the lane renders. Computing extrema should work over the entire sample array without a function-argument limit.",
+   "size": "function",
+   "cause": "unbounded array spread into Math.min and Math.max",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D4",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D16",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.track",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Weight fills bridge gaps and can cover the wrong part of the lane",
+   "where": "apps/playground/src/widgets/ScoreLanes/track.ts:67 (area)",
+   "severity": "low",
+   "scenario": "A weight trace with samples [1, 1, NaN, 1, 1] draws two upper subpaths, but only the second gets baseline edges. Its closing edge reaches back to the first sample, filling part of the gap, and the first run gets no area. Each finite run should close to the baseline at its own endpoints.",
+   "size": "function",
+   "cause": "one baseline closure for multiple subpaths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D12",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.track",
+    "id": "D3"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Normalizing large finite channel values can create a gap",
+   "where": "apps/playground/src/widgets/ScoreLanes/track.ts:31 (spread)",
+   "severity": "low",
+   "scenario": "A numeric channel trace with values -1e308, 0, and 1e308 has finite samples, but the range overflows. The midpoint is drawn at the minimum, and the maximum becomes NaN and disappears. The samples should normalize to 0, 0.5, and 1.",
+   "size": "function",
+   "cause": "overflow subtracting opposite-sign extrema",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D13",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.track",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Isolated valid channel samples disappear from the curve",
+   "where": "apps/playground/src/widgets/ScoreLanes/track.ts:50 (curve)",
+   "severity": "low",
+   "scenario": "A channel has values [NaN, 2, NaN, 5, 6] because some probes left it blank. The finite sample at index 1 becomes a move command with no following segment, so SVG draws nothing at that sample. The channel should show the isolated measurement while leaving the surrounding gaps open.",
+   "size": "function",
+   "cause": "finite runs of length one contain only a move command",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.track",
+    "id": "D5"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The ruler clips its last label when the duration lands on a tick",
+   "where": "apps/playground/src/widgets/ScoreLanes/Ruler.tsx:45 (Ruler)",
+   "severity": "low",
+   "scenario": "With the default label width and a 5000 ms score, the 5s label starts at x=1003 beyond the 1000-unit SVG, so the endpoint label disappears.",
+   "size": "function",
+   "cause": "Every tick label is offset to the right",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Collapsing the score hides announced marks",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:58 (Strips)",
+   "severity": "medium",
+   "scenario": "Load a score with an announced mark at 1.5 s and collapse the lanes. Both the mark's ruler label and its line disappear even though the score still has a ruler and a strip for each lane, and the mark is documented as drawn down every lane.",
+   "size": "function",
+   "cause": "The collapsed view never renders the marks prop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D2",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The closed score mixes scrub input from multiple fingers.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:39 (Strips)",
+   "severity": "medium",
+   "scenario": "Start scrubbing with one finger, then touch the ruler with a second finger and lift it. The playhead jumps to the second finger and the first finger can no longer scrub because either pointer's release clears the shared flag.",
+   "size": "function",
+   "cause": "shared boolean tracks capture for all pointers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The ruler can expose a value above its ARIA maximum.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Ruler.tsx:38 (Ruler)",
+   "severity": "medium",
+   "scenario": "Set the score duration to 1000.6 ms and press End on its ruler. When the caller echoes that position, the slider reports a current value of 1001 against a maximum of 1000.6. The current value should stay inside the slider's advertised range.",
+   "size": "function",
+   "cause": "rounding applies only to the current value",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A skipped clip looks played when the lanes are closed.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:80 (Strips)",
+   "severity": "medium",
+   "scenario": "Close the lanes in the Groups story, where the skipped flash clip has no sampled track. The closed strip fills its natural-length polygon and brightens the portion behind the playhead as if it ran. The open lane uses a dashed outline and suppresses that fallback fill for skipped clips.",
+   "size": "function",
+   "cause": "collapsed fallback ignores skipped state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D5",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The collapsed scrubber ignores the pointer's release coordinate.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:45 (Strips)",
+   "severity": "low",
+   "scenario": "Release a captured scrub at a different x from the last delivered move. The handler clears the hold without scrubbing there, leaving the playhead at the last move or press.",
+   "size": "line",
+   "cause": "pointerup only clears the hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D6",
+     "sightings": []
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The ruler's playhead disappears when its position exceeds the score duration.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Ruler.tsx:38 (Ruler)",
+   "severity": "medium",
+   "scenario": "In the Controls story, shorten duration to 1000 ms while the playhead is 1300 ms. The slider exposes 1300 against a maximum of 1000, and both score views place the playhead outside the SVG even though their played fill clamps to the end.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+   ],
+   "size": "function",
+   "cause": "played fill and playhead use different bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D7",
+     "sightings": []
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Secondary mouse clicks seek the closed score.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:39 (Strips)",
+   "severity": "low",
+   "scenario": "Right-click a closed strip with the mouse buttons initially released. The pointer-down handler captures and seeks before the context menu opens. Opening the context menu should leave the playhead where it was.",
+   "size": "line",
+   "cause": "pointer-down handler accepts all mouse buttons",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Browser panning can cancel a touch scrub on the closed score.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:35 (Strips)",
+   "severity": "medium",
+   "scenario": "Touch and drag along the closed score with some vertical movement in a scrollable page. The score allows native panning, so the browser can take the gesture and emit pointercancel even after capture. The playhead then stops following the finger. The scrub surface should declare how it reserves the scrub gesture.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+   ],
+   "size": "line",
+   "cause": "scrub surface leaves touch-action at its default",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D9",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Closing the lanes removes the extent and fades of unsampled headers.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:80 (Strips)",
+   "severity": "medium",
+   "scenario": "In the Controls story, select Groups and close the lanes. The scene header runs from 500 to 4200 ms with fades, but with no sampled track its strip is a uniform band across the entire score. It should retain the header's extent and fades, just as unsampled clips retain their outline in the closed view.",
+   "size": "function",
+   "cause": "fallback geometry is supplied only for clips",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The collapsed playhead disappears when the score duration shrinks past it.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:87 (Strips)",
+   "severity": "low",
+   "scenario": "Close the lanes in the Controls story, set the playhead to 8000 ms, and set the duration to 6000 ms. The played shading ends at the right edge, but the line uses the unclamped playhead and is rendered outside the SVG. The playhead line and the played boundary should use the same in-range position.",
+   "size": "function",
+   "cause": "played clip and playhead line use different bounds",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Ruler",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Ruler arrow keys scrub and scroll the page together",
+   "where": "apps/playground/src/widgets/ScoreLanes/Ruler.tsx:38 (Ruler)",
+   "severity": "medium",
+   "scenario": "Focus the playhead in either score view on a scrollable page and press Down or Up. The slider seeks by 100 ms and leaves the browser free to scroll the page. It should consume the arrow key just as it consumes Home and End.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+   ],
+   "size": "line",
+   "cause": "arrow-key default action is left enabled",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Group headings can paint over their status and timeline",
+   "where": "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx:96 (HeaderLane)",
+   "severity": "medium",
+   "scenario": "Load a group named “Entrance and settle” or nest a group with the “· backward” suffix. The heading starts farther right with each nesting level and has no right-hand clip. It can overlap the span’s “fell” status and reach into the time axis. Clip headings already clip to the label column.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+   ],
+   "size": "function",
+   "cause": "header label has no column clip or reserved status space",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Secondary-button presses change the selected group",
+   "where": "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx:48 (HeaderLane)",
+   "severity": "low",
+   "scenario": "With a clip selected, right-click a group title or bar without Alt. The header press changes the selection as the browser opens its context menu. A secondary press on a clip body or an Alt-press on the group bar leaves selection alone because those handlers check the pointer button.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "line",
+   "cause": "header selection bypasses the primary-button guard",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Group selection buttons ignore assistive click activation",
+   "where": "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx:102 (HeaderLane)",
+   "severity": "medium",
+   "scenario": "Activate a group with assistive technology that dispatches a click without a pointer press or keydown. Both the off-screen group’s label button and the visible group’s bar button ignore the activation, while the adjacent fold button handles it.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "function",
+   "cause": "selection handles pointer and keyboard events without handling click activation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Adding two announcements puts both names on top of each other",
+   "where": "apps/playground/src/widgets/ScoreLanes/Marks.tsx:21 (MarkLines)",
+   "severity": "medium",
+   "scenario": "Press “add mark” twice in the composition editor and leave the times at their defaults. AnnouncedFields produces distinct names at the same time. Both score views paint them at exactly the same x and baseline, making the labels unreadable instead of showing both names.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Marks.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Ruler.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "mark labels have no placement rule for coincident or overlapping names",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A mark at the left edge can lose the beginning of its name",
+   "where": "apps/playground/src/widgets/ScoreLanes/Marks.tsx:21 (MarkLines)",
+   "severity": "low",
+   "scenario": "Set an announced mark to 0 and give it a name such as “Opening cue for background voices”. With the default label column its name ends at x=137 and extends past the SVG’s left edge, where it is clipped. Ruler tick labels already choose an anchor based on available room.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Marks.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+    "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "mark labels always extend left of their timestamp",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Hit notches stop after 200 passes even when more hits fit on screen",
+   "where": "apps/playground/src/widgets/ScoreLanes/Marks.tsx:44 (tickTimes)",
+   "severity": "low",
+   "scenario": "Extend the marks-and-hits preset to 60 seconds and author a looping 250 ms voice with a hit at the start of each pass. scoreHits.ts gives that clip an infinite tick count. The booker continues hitting after 50 seconds, but the score stops drawing those notches even though the remaining ten seconds are in view.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+   ],
+   "size": "function",
+   "cause": "a cap for editing and drawing pass dividers truncates authored hit coverage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Color track thinning can erase brief changes already captured by the recorder",
+   "where": "apps/playground/src/widgets/ScoreLanes/track.ts:20 (stops)",
+   "severity": "medium",
+   "scenario": "A 12-second score with a color-only voice flashes for about 100 ms between two retained samples. The 241-sample recording captures the flash, but TrackLayers uses the default stride of four, giving about 200 ms between retained samples. If the retained samples have the same color, the entire score gradient omits the flash.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts",
+    "apps/playground/src/widgets/ScoreLanes/TrackLayers.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed-stride color sampling ignores intervening changes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.track",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Collapsed strips can keep showing the old timing after an edit",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:104 (Strips)",
+   "severity": "medium",
+   "scenario": "Open the tracks and let them finish sampling, then close them and edit a voice’s start in the voice panel. useCourses keeps the old track map and suspends new sampling while the score is closed. Strips prefers that old track over the current clip outline, so the visible strip stays at its former start until the tracks are opened and resampled. The same precedence can show an old track for a row that has become pending.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
+    "apps/playground/src/app/useCourses.ts"
+   ],
+   "size": "design",
+   "cause": "retained tracks have no freshness check in the collapsed renderer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A group at the score endpoint has no usable selection bar",
+   "where": "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx:43 (HeaderLane)",
+   "severity": "low",
+   "scenario": "Set a group’s visible start to exactly the score duration. barOf returns a zero-width extent at the right edge, so HeaderLane exposes the degenerate polygon as the keyboard selection button and hides the real label from keyboard navigation. An undrawable bar should leave the label as the selection target, as happens when the group starts beyond the endpoint.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "line",
+   "cause": "a zero-width clipped extent is treated as a visible bar",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Dragging a link from a group bar can be canceled by touch scrolling because the bar is not covered by the touch-action selectors",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css:30 (touch-action selectors)",
+   "severity": "low",
+   "scenario": "Start a group link with Alt on a touch or pen pointer and drag vertically toward another lane in a scrollable view. HeaderLane starts and captures the pointer, but its bar is absent from the touch-action allowlist used by the other drag sources. Native scrolling can take the pointer and cancel the link.",
+   "size": "line",
+   "cause": "group link source omitted from drag touch-action selectors",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Coincident inner marks in a clip lane print their names on top of each other",
+   "where": "apps/playground/src/widgets/ScoreLanes/Marks.tsx:96 (InnerMarks)",
+   "severity": "medium",
+   "scenario": "Click Add mark twice in the announced-marks editor without changing the default time. Both names are valid and reach the score, but they are drawn with identical positions and alignment, so the ruler cannot show both names legibly. Adding two marks in a voice or group also defaults both to 0 ms and causes the same collision inside its bar.",
+   "size": "function",
+   "cause": "label layout uses only the mark time",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
    }
   }
  ],
- "lines": 998
+ "lines": 998,
+ "reviewAt": "15c207f8a736523f9fc914e4507170012b68d629",
+ "fixMoves": [
+  {
+   "run": 86,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "f1fad59d9894cfdfea0eb79a62ab46d99e0f396f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "f1fad59d9894cfdfea0eb79a62ab46d99e0f396f",
+   "to": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "to": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "to": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "to": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "to": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "to": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d07aac9bba5399fd2f77af7a6e767f30c188bba5",
+   "to": "1a1adf04c40544c44d61e1128e9c014da7c144ee",
+   "changed": true
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "1a1adf04c40544c44d61e1128e9c014da7c144ee",
+   "to": "1a1adf04c40544c44d61e1128e9c014da7c144ee",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "1a1adf04c40544c44d61e1128e9c014da7c144ee",
+   "to": "15c207f8a736523f9fc914e4507170012b68d629",
+   "kept": 0.851,
+   "gained": 2,
+   "lost": 2
+  }
+ ]
 }
