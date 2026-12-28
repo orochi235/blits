@@ -242,16 +242,6 @@ type MayBeCallable<T> = 0 extends 1 & T
     ? false
     : true;
 
-type NativeCopy<T> = T extends Date
-  ? Date
-  : T extends RegExp
-    ? RegExp
-    : T extends ArrayBuffer
-      ? ArrayBuffer
-      : T extends SharedArrayBuffer
-        ? SharedArrayBuffer
-        : never;
-
 /**
  * A debugger's copy of a `T`. Arrays, typed arrays, dates, maps, and sets keep their kind, and a plain
  * record or array keeps its enumerable symbol keys. A value that cannot be copied, as a function, is
@@ -301,19 +291,27 @@ export type Cloned<T> = T extends
                   : V
                 : never
               : T
-            : T extends ArrayBuffer | SharedArrayBuffer | Date | RegExp
-              ? NativeCopy<T>
-              : T extends readonly unknown[]
-                ? { [K in keyof T]: Cloned<T[K]> }
-                : T extends object
-                  ? {
-                      [K in keyof T as MayBeCallable<T[K]> extends true ? never : K]: Cloned<T[K]>;
-                    } & {
-                      [K in keyof T as MayBeCallable<T[K]> extends true ? K : never]?:
-                        | Cloned<T[K]>
-                        | undefined;
-                    }
-                  : T;
+            : T extends Date
+              ? Date
+              : T extends RegExp
+                ? RegExp
+                : T extends ArrayBuffer
+                  ? ArrayBuffer
+                  : T extends SharedArrayBuffer
+                    ? SharedArrayBuffer
+                    : T extends readonly unknown[]
+                      ? { [K in keyof T]: Cloned<T[K]> }
+                      : T extends object
+                        ? {
+                            [K in keyof T as MayBeCallable<T[K]> extends true ? never : K]: Cloned<
+                              T[K]
+                            >;
+                          } & {
+                            [K in keyof T as MayBeCallable<T[K]> extends true ? K : never]?:
+                              | Cloned<T[K]>
+                              | undefined;
+                          }
+                        : T;
 
 /**
  * One pull a watched frame recorded.
