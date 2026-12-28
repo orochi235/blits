@@ -616,3 +616,23 @@ it('shares bounded staging across repeated registrations with maps pending', asy
   expect(results[3]).toBe(results[11]);
   expect(results[11]?.subjects).toEqual(list);
 });
+
+it('keeps the last completed fold reasons if replacement fields throw', async () => {
+  const { m, side, cells } = await folding();
+  let fails = false;
+  side.subjects(cells, () => {
+    if (fails) throw new Error('fields unavailable');
+    return {};
+  });
+  m.cue({
+    patch: patch<C, P>(10, () => ({ z: 1 }), { writes: ['z'] }),
+  });
+  expect(side.channel('y')).not.toBeNull();
+  const previous = side.reasons();
+  expect(previous.some((reason) => reason.channels.includes('z'))).toBe(true);
+  fails = true;
+  m.sync(20);
+  m.touch();
+  expect(() => side.channel('y')).toThrow('fields unavailable');
+  expect(side.reasons()).toBe(previous);
+});

@@ -302,6 +302,7 @@ export class GpuSide<I> {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
       this.answers.checkCandidates();
+      this.why.begin();
       for (let rebuilds = 0; this.dispatch() === 'relist'; rebuilds++) {
         if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
         this.frame = this.mix.frame;
@@ -309,7 +310,9 @@ export class GpuSide<I> {
         this.clearFold();
         this.why.clear();
       }
+      this.why.finish(!this.off);
     } catch (error) {
+      this.why.finish(false);
       this.readback.discardSource();
       this.frame = Number.NaN;
       this.stale = true;
