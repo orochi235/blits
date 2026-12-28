@@ -325,9 +325,6 @@ export function heading<I, O>(
   if (holdsAt(voice, t, above)) return 0;
   const way = above * (Math.sign(voice.rateAt(t)) || (pausedWay ? (voice.backs ? -1 : 1) : 0));
   const stands =
-    !pausedWay &&
-    children &&
-    voice.remap !== null &&
-    childStands(voice.remap, elapsedWith(voice, t), way < 0);
+    children && voice.remap !== null && childStands(voice.remap, elapsedWith(voice, t), way < 0);
   return stands ? 0 : way;
 }
