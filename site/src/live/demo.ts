@@ -20,12 +20,14 @@ export interface Demo {
   /**
    * Takes input: calls `fn` on each event until the demo stops, and then paints what it changed, so
    * a paused demo shows it too. Every press, key, and slider of a demo comes in here. A scroll is
-   * heard from any element inside `target`, though scrolls don't bubble.
+   * heard from any element inside `target`, though scrolls don't bubble; `capture` hears any other
+   * type that way, before what is inside `target` does.
    */
   on<K extends keyof HTMLElementEventMap>(
     target: HTMLElement | Window,
     type: K,
     fn: (e: HTMLElementEventMap[K]) => void,
+    opts?: { capture?: boolean },
   ): void;
   /**
    * Runs the demo through `loop`: `sync` moves `clock`, its mix or transport, to each frame's time,
@@ -88,14 +90,13 @@ export function demo(
           ...(rest.transport ? {} : { history: 'history' in more ? own : history(ms) }),
         };
       },
-      on: (target, type, fn) => {
+      on: (target, type, fn, { capture = type === 'scroll' } = {}) => {
         claimClicks(target, type);
         const take = (e: Event) => {
           const act = () => fn(e as HTMLElementEventMap[typeof type]);
           if (stage.loop === undefined) act();
           else stage.loop.act(act, type === 'pointermove' || type === 'scroll');
         };
-        const capture = type === 'scroll';
         target.addEventListener(type, take, { capture });
         register(() => target.removeEventListener(type, take, { capture }));
       },

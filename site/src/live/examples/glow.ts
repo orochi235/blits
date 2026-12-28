@@ -48,14 +48,17 @@ export default demo((d) => {
   d.on(row, 'pointerover', (e) => point(e.pointerId, cardAt(e.target)));
   d.on(row, 'pointerout', (e) => point(e.pointerId, cardAt(e.relatedTarget)));
   d.on(row, 'pointerleave', (e) => point(e.pointerId));
-  // A browser captures a touch, and some pens, for the card pressed, which would then hear every move
-  // as its own. Let go, the pointer enters and leaves cards as a mouse does.
+  // A browser captures a touch, and some pens, for the element pressed, which would then hear every
+  // move as its own. Let go, the pointer enters and leaves cards as a mouse does. Heard on the way
+  // down, before any control could take the pointer for a drag of its own, the capture is always the
+  // browser's; one by an element neither in the row nor around it is left alone.
   const release = (e: PointerEvent) => {
-    const pressed = e.target as Element;
+    const pressed = e.target;
+    if (!(pressed instanceof Element)) return;
+    if (!row.contains(pressed) && !pressed.contains(row)) return;
     if (pressed.hasPointerCapture(e.pointerId)) pressed.releasePointerCapture(e.pointerId);
   };
-  d.on(row, 'pointerdown', release);
-  d.on(root, 'gotpointercapture', release);
+  d.on(window, 'pointerdown', release, { capture: true });
   d.on(row, 'pointercancel', (e) => point(e.pointerId));
 
   // Quick to rise, slow to settle: lag eases each card's weight toward the pointer's 0 or 1.
