@@ -1,4 +1,4 @@
-import { type Handle, keys, kit, max, mix, spring, sum } from '@msb235/blits';
+import { type Handle, keys, kit, max, mix, spring, sum, watched } from '@msb235/blits';
 import { type Rng, rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
 import { createHistory as tape } from '@weasel-js/history';
@@ -29,6 +29,10 @@ interface Item {
   resolved?: boolean;
   /** The frame it was dropped at. */
   droppedAt?: number;
+  /** Counts the times a seek back put its entrance back after it had left. */
+  revivals?: number;
+  /** Whether its departure is in `resolved`, which counts each once. */
+  counted?: boolean;
 }
 
 const ITEM = kit<Pose>({ y: sum(), alpha: sum(), shown: max() });
@@ -85,6 +89,20 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     to: (it) => it.row * ROW_PX,
   });
   m.cue({ patch: move, target: (it) => !it.gone || it.visibleExit === true });
+  const debugged = debug
+    ? watched()
+        .entries()
+        .find((e) => Object.is(e.mix, m))
+    : undefined;
+  /** Whose entrance each voice is, dropped items' too, for the voices a debugger's seek puts back. */
+  const owners = debug ? new WeakMap<Handle<Item>, Item>() : undefined;
+  /** Set by a debugger's seek, until the mix is back in line with the list. */
+  let sought = false;
+  // Only noted here: a host call would cut the tape ahead, which scrubbing forward again needs.
+  if (debug)
+    m.onSeek(() => {
+      sought = true;
+    });
 
   /** The items on the feed that have finished entering, which departures are drawn from. */
   const entered: Item[] = [];
@@ -136,14 +154,19 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       at: -1,
       gone: false,
     };
-    entering[(first + enteringCount++) % maxLive] = it;
     list.push(it);
+    enter(it);
+  }
+
+  function enter(it: Item): void {
+    entering[(first + enteringCount++) % maxLive] = it;
     it.entrance = m.cue({
       patch: entrance,
       subjects: [it],
       freeze: 'after',
       fade: { out: FADE_MS },
     });
+    owners?.set(it.entrance, it);
   }
 
   /** Moves the items whose entrance the last sync finished over to `entered`. */
@@ -185,18 +208,22 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
 
   /** Judges one `done` of a departure when it resolves: the first one completes it, and any other is a duplicate. */
   function hook(it: Item, p: Promise<void>): void {
+    const { revivals } = it;
     void p.then(() => {
+      awaiting.delete(p);
+      // From before a seek back that put the entrance back, so not one of the departure it is in now.
+      if (it.revivals !== revivals) return;
       if (it.entrance?.state !== 'done')
         early ??= {
           kind: 'fail',
           at: frame,
           what: `item ${it.id} resolved its done before leaving`,
         };
-      awaiting.delete(p);
       if (p === it.done) it.settled = true;
       if (!it.resolved) {
         it.resolved = true;
-        resolved++;
+        if (!it.counted) resolved++;
+        it.counted = true;
         return;
       }
       doubled++;
@@ -204,11 +231,17 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     });
   }
 
+  /** Every item on the feed: those that have entered, then the rest in the order they arrived. */
+  function onFeed(): Item[] {
+    const all = entered.slice();
+    for (let k = 0; k < enteringCount; k++) all.push(entering[(first + k) % maxLive] as Item);
+    return all;
+  }
+
   function reshuffle(): void {
     events++;
     const filter = events % 2 === 0;
-    const all = entered.slice();
-    for (let k = 0; k < enteringCount; k++) all.push(entering[(first + k) % maxLive] as Item);
+    const all = onFeed();
     for (const it of all) {
       it.score += rand.next() - 0.5;
       it.row = -1;
@@ -239,9 +272,67 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     }
   }
 
+  /** Whether the tape holds calls ahead, which a host call made now would cut. */
+  function behind(): boolean {
+    const { tape } = m;
+    return tape?.timestampAt(tape.undoDepth()) !== undefined;
+  }
+
+  /**
+   * Brings the mix a debugger sought back in line with the list, which does not go back with it. The
+   * calls here cut the tape ahead, and with it every arrival, fade, drop and move made since the time
+   * sought.
+   */
+  function reconcile(): void {
+    const present = new Set(m.voices());
+    const out = new Set(leaving);
+    for (const h of present) {
+      const it = owners?.get(h);
+      if (!it?.gone) continue;
+      if (h.state !== 'fading') h.fade({ over: FADE_MS });
+      if (!out.has(it)) leaving.push(it);
+      if (h.done === it.done) continue;
+      it.revivals = (it.revivals ?? 0) + 1;
+      it.done = h.done;
+      it.settled = false;
+      it.resolved = false;
+      hook(it, h.done);
+    }
+    const all = onFeed();
+    entered.length = 0;
+    first = 0;
+    enteringCount = 0;
+    const unfinished: Item[] = [];
+    const undone: Item[] = [];
+    for (const it of all) {
+      const h = it.entrance as Handle<Item>;
+      if (!present.has(h)) undone.push(it);
+      else if (h.state === 'frozen') {
+        it.at = entered.length;
+        entered.push(it);
+      } else {
+        it.at = -1;
+        unfinished.push(it);
+      }
+    }
+    // In the order they were cued, which ids follow, and so before any cued now.
+    unfinished.sort((a, b) => (a.entrance as Handle<Item>).id - (b.entrance as Handle<Item>).id);
+    for (const it of unfinished) entering[enteringCount++] = it;
+    for (const it of undone) it.at = -1;
+    for (const it of undone) enter(it);
+    for (const it of list) move.to(it, it.row * ROW_PX);
+  }
+
   function advance(f: number, churn: boolean): void {
     frame = f;
-    if (churn) {
+    // A debugger's hold is for looking at the feed as it stands, so nothing arrives or leaves under it.
+    const held = debugged?.held === true;
+    if (churn && !held) {
+      if (sought) {
+        if (behind()) reconcile();
+        // With nothing to put right it made no call, and the tape ahead still plays.
+        sought = behind();
+      }
       const population = live();
       waiting += poisson(rand, perFrame);
       for (; waiting > 0 && live() < maxLive; waiting--) arrive();
@@ -255,19 +346,10 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       if (f > 0 && f % EVENT_FRAMES === 0) reshuffle();
     }
     m.sync(f * FRAME_MS);
-    promote();
-    release();
-    const voices = m.voices().length;
-    if (voices > maxVoices) maxVoices = voices;
-    const items = live() + leaving.length;
-    if (voices - items > maxOver) maxOver = voices - items;
-    const budget = items + STEADY_EXTRA + SLACK;
-    if (voices > budget && !overBudget) {
-      overBudget = {
-        kind: 'fail',
-        at: f,
-        what: `${voices} voices for ${items} items, over the budget of ${budget}`,
-      };
+    if (!held && !sought) {
+      promote();
+      release();
+      count(f);
     }
     for (const [done, it] of awaiting) {
       const at = it.droppedAt as number;
@@ -278,6 +360,22 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
         kind: 'fail',
         at: f,
         what: `item ${it.id} was dropped at frame ${at}, done, and its done has not resolved ${f - at} frames on`,
+      };
+    }
+  }
+
+  /** Holds the voices the mix has now to one per item, and a few more. */
+  function count(f: number): void {
+    const voices = m.voices().length;
+    if (voices > maxVoices) maxVoices = voices;
+    const items = live() + leaving.length;
+    if (voices - items > maxOver) maxOver = voices - items;
+    const budget = items + STEADY_EXTRA + SLACK;
+    if (voices > budget && !overBudget) {
+      overBudget = {
+        kind: 'fail',
+        at: f,
+        what: `${voices} voices for ${items} items, over the budget of ${budget}`,
       };
     }
   }

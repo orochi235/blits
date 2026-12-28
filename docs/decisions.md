@@ -903,6 +903,11 @@ frames and retains the existing warning for missing frame times.
   has a test of its own.
 - **The feed keeps every arrival** (2026-12-27, the agent's call): one that finds the list full waits for a later
   frame. Dropping it would play a lighter load than the size asks for.
+- **A debugger's seek does not rewind the feed's list; playing on brings the mix back to it** (2026-12-27, the agent's
+  call): the first frame churned with calls still ahead on the tape cuts them, and with them the
+  fades and drops of items long gone. That frame fades those entrances again, cues again any the seek undid, and sends each
+  row where the list has it. Scrubbing back to the present makes no call, so it changes nothing. While
+  held, nothing arrives or leaves.
 - **The deck's presenter makes no press while a debugger holds the mix** (2026-12-27, the agent's call): a held
   seek waits for `free`, so pressing on would land every press at once there. The script moves on by
   the frames held, and draws nothing meanwhile, so a run with no hold plays as before.

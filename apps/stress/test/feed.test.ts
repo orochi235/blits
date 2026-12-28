@@ -343,6 +343,103 @@ test('the debug feed exposes a tape and seeks back to an earlier entrance pose',
   }
 });
 
+/** A debug feed at size 1, played and read by `to` through a frame, with its entry in the registry. */
+function debugged() {
+  const s = feed({ seed: 1, size: 1, debug: true });
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'feed');
+  if (!entry) throw new Error('expected a watched feed');
+  let next = 0;
+  const out = new Float64Array(s.width);
+  return {
+    s,
+    entry,
+    async to(last: number) {
+      for (; next <= last; next++) {
+        s.step(next);
+        s.read(out);
+        s.verify?.(next);
+        await null;
+      }
+    },
+  };
+}
+
+const poses = (s: Scenario) => {
+  const out = new Float64Array(s.width);
+  s.read(out);
+  return Array.from(out);
+};
+
+test.each([
+  ['the page seeks', 5000, false],
+  ['a panel seeks and frees its hold', 5000, true],
+  ['a panel seeks to the start', 0, true],
+])('played on after a seek back, the feed settles again: %s', async (_name, target, panel) => {
+  const { s, entry, to } = debugged();
+  try {
+    await to(420);
+    const before = s.stats();
+    expect(before.departures).toBeGreaterThan(50);
+    expect(before.pending).toBeGreaterThan(0);
+    if (panel) {
+      const hold = entry.hold();
+      hold.seek(target);
+      await to(440);
+      // Nothing arrives or leaves under the hold, and the tape ahead is whole.
+      expect(s.stats()).toMatchObject({ departures: before.departures, items: before.items });
+      hold.seek(6000);
+      hold.seek(target);
+      hold.free();
+    } else entry.mix.seek(target);
+    await to(700);
+    const after = s.stats();
+    const live = (after.voices as number) - (after.pending as number) - 1;
+    // About 20 fade at once; the entrances put back have all gone.
+    expect(after.pending).toBeLessThan(40);
+    expect(live).toBeGreaterThan(350);
+    expect(live).toBeLessThan(464);
+    expect(after.departures).toBeGreaterThan(before.departures as number);
+    expect(await s.check()).toEqual([]);
+    const end = s.stats();
+    expect(end.pending).toBe(0);
+    expect(end.resolved).toBe(end.departures);
+    // Each item on the list comes to rest at its own row.
+    await s.check();
+    const y = poses(s).slice(0, end.items);
+    for (const [row, v] of y.entries()) expect(v).toBeCloseTo(row * 20, 3);
+  } finally {
+    s.close();
+  }
+});
+
+test('a scrub back and forward to the present adds no call and changes no row', async () => {
+  const run = async (scrub: boolean) => {
+    const { s, entry, to } = debugged();
+    try {
+      await to(420);
+      if (scrub) {
+        const { now } = entry.mix;
+        entry.mix.seek(5000);
+        entry.mix.seek(now);
+      }
+      await to(600);
+      return { stats: s.stats(), calls: entry.mix.tape?.undoDepth(), poses: poses(s) };
+    } finally {
+      s.close();
+    }
+  };
+  const plain = await run(false);
+  const scrubbed = await run(true);
+  expect(scrubbed.stats).toEqual(plain.stats);
+  expect(plain.calls).toBeGreaterThan(0);
+  expect(scrubbed.calls).toBe(plain.calls);
+  for (const [k, v] of plain.poses.entries())
+    if (Number.isNaN(v)) expect(scrubbed.poses[k]).toBeNaN();
+    else expect(scrubbed.poses[k]).toBeCloseTo(v, 1);
+});
+
 function rectangles(listed: number) {
   const fillRect = vi.fn<(x: number, y: number, w: number, h: number) => void>();
   const ctx = { fillRect } as unknown as CanvasRenderingContext2D;
