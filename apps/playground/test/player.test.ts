@@ -72,7 +72,10 @@ describe('Player', () => {
     expect(() => p.pick(0)).not.toThrow();
     expect(() => p.sync(16)).not.toThrow();
     expect(p.built.errors).toContainEqual(expect.objectContaining({ error: 'bad subject pose' }));
-    expect(p.getSnapshot()).toEqual({ picked: 0, samples: [] });
+    const { picked, samples } = p.getSnapshot();
+    expect(picked).toBe(0);
+    expect(samples.map((s) => s.t)).toEqual([0, 16]);
+    expect(samples.every((s) => s.full === undefined && s.weights.size === 0)).toBe(true);
   });
 
   it('rejects invalid seek times without replacing the live build', () => {
@@ -548,7 +551,7 @@ describe('Player', () => {
     expect(h.samples[h.samples.length - 1]?.t).toBe(p.t);
     expect((h.samples[0]?.t ?? 0) >= p.t - WINDOW).toBe(true);
     const last = h.samples[h.samples.length - 1];
-    expect(last?.solos.get('sp')?.offset).toEqual(last?.full.offset);
+    expect(last?.solos.get('sp')?.offset).toEqual(last?.full?.offset);
     expect(last?.weights.get('sp')).toBeGreaterThan(0);
     p.seek(1000);
     const back = p.getSnapshot().samples;
@@ -558,8 +561,8 @@ describe('Player', () => {
     const before = p.getSnapshot();
     p.rebuild();
     expect(p.getSnapshot()).not.toBe(before);
-    expect(p.getSnapshot().samples.map((x) => x.full.offset)).toEqual(
-      before.samples.map((x) => x.full.offset),
+    expect(p.getSnapshot().samples.map((x) => x.full?.offset)).toEqual(
+      before.samples.map((x) => x.full?.offset),
     );
     stop();
     expect(seen.length).toBeGreaterThan(2);
@@ -597,7 +600,7 @@ it('refreshes the columns and plots after an immediate live change while paused'
   });
   expect(p.t).toBe(before);
   expect(p.columns.glow[0]).toBe(0);
-  expect(p.getSnapshot().samples.at(-1)?.full.glow).toBe(0);
+  expect(p.getSnapshot().samples.at(-1)?.full?.glow).toBe(0);
   p.list(false);
 });
 

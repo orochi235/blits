@@ -16,7 +16,7 @@ export interface InspectorProps {
 
 export function Inspector({ player, comp }: InspectorProps) {
   const { picked, samples: h } = useSyncExternalStore(player.subscribe, player.getSnapshot);
-  if (picked === null || h.length === 0)
+  if (picked === null)
     return <p className={s.row}>Click a subject on the stage to plot its channels.</p>;
   const doubts = player.doubts();
   const times = h.map((x) => x.t);

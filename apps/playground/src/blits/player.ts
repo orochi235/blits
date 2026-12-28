@@ -611,7 +611,6 @@ export class Player {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return;
     const sample = sampleOf(this.built, subject, (id, error) => this.report(id, error));
-    if (sample === undefined) return;
     const h = this.samples;
     const t = this.lapped + this.t;
     if (h.length > 0 && (h[h.length - 1] as Sample).t === t) h.pop();

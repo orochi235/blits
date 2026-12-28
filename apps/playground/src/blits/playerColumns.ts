@@ -77,7 +77,7 @@ export function tryPull(
 }
 
 export interface FrameSample {
-  full: Mixed;
+  full?: Mixed;
   solos: ReadonlyMap<string, Mixed>;
   weights: ReadonlyMap<string, number>;
 }
@@ -87,7 +87,7 @@ export function sampleOf(
   built: Built,
   subject: Subject,
   report: (id: string | null, error: string) => void,
-): FrameSample | undefined {
+): FrameSample {
   const { mix, solos, handles, groupHandles } = built;
   const soloPoses = new Map<string, Mixed>();
   const weights = new Map<string, number>();
@@ -107,7 +107,7 @@ export function sampleOf(
     if (pose !== undefined) soloPoses.set(id, pose);
   }
   const full = sample(null, () => copied(mix.probe(subject)));
-  if (full === undefined) return;
+  if (full === undefined) return { solos: soloPoses, weights };
   for (const group of [handles, groupHandles])
     for (const [id, handle] of group) {
       const weight = sample(id, () => handle.weightOf(subject));
