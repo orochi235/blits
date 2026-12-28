@@ -223,7 +223,7 @@ export async function explainerChecks(browser, base) {
         el.after(copy);
         const widths = [0, 1].map((glow) => {
           copy.style.setProperty('--glow', String(glow));
-          return getComputedStyle(copy).outlineWidth;
+          return getComputedStyle(copy, '::after').borderTopWidth;
         });
         copy.remove();
         return widths;

@@ -42,14 +42,21 @@
 
 @media (forced-colors: active) {
   .live .debug-lamp {
-    outline: solid CanvasText;
-    outline-offset: 1px;
-    outline-width: calc(var(--glow, 0) * 3px);
+    position: relative;
+  }
+
+  .live .debug-lamp::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: calc(var(--glow, 0) * 3px) solid CanvasText;
+    border-radius: 50%;
+    pointer-events: none;
   }
 
   .live .debug-lamp:focus-visible {
     outline: 2px solid Highlight;
-    outline-offset: 3px;
+    outline-offset: 5px;
   }
 
   .live .debug-lamp[aria-pressed='true'] {
