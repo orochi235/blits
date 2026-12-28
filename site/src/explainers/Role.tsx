@@ -234,17 +234,19 @@ export default function Role() {
           label(ctx, 'in one role', px(0.5), py(midF) + (up ? 20 : -10), f, 'center');
         }
 
-        if (other !== undefined) {
+        // Marked where the run played them, on the curves; only the lamps settle.
+        const [playedLive, playedOther] = frame.played.map((p) => p.gain);
+        if (playedOther !== undefined) {
           ctx.strokeStyle = ink.soft;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(px(k), py(other), 4.5, 0, Math.PI * 2);
+          ctx.arc(px(k), py(playedOther), 4.5, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if (live !== undefined) {
+        if (playedLive !== undefined) {
           ctx.fillStyle = ink.ink;
           ctx.beginPath();
-          ctx.arc(px(k), py(live), 6, 0, Math.PI * 2);
+          ctx.arc(px(k), py(playedLive), 6, 0, Math.PI * 2);
           ctx.fill();
         }
       }}

@@ -135,7 +135,8 @@ export function useSettle(name: string, rest: boolean): number {
 /**
  * `frame` with each pose, the solo poses the ledger shows included, weighed toward rest by `w`
  * through each channel's own `scale`. A channel with no `scale`, such as `last()`, drops out at
- * `off` or below, as the mix drops it: `off` is the mix's `band.off`, 0 by default.
+ * `off` or below, as the mix drops it: `off` is the mix's `band.off`, 0 by default. Its `played`
+ * poses and `history` stay as they were.
  */
 export function settled<I, O>(
   kitOf: Kit<O>,

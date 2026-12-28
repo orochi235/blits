@@ -72,8 +72,10 @@ export interface Frame<I, O> {
   /** The main mix's clock at this frame: what its patches and signals read as `timestamp`. */
   now: number;
   subjects: I[];
-  /** The folded pose per subject, as last probed. */
+  /** The folded pose per subject, as last probed; a settled frame's are on their way to rest. */
   poses: O[];
+  /** The poses as the run played them, which a settle leaves alone: what a plot of the run marks. */
+  played: O[];
   voices: VoiceDef<I, O>[];
   /** Per voice, the ledger subject's pose with that voice alone in the mix. */
   alone: O[];

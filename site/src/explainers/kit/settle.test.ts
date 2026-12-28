@@ -11,6 +11,7 @@ const frameOf = <O>(poses: O[], alone: O[] = []): Frame<string, O> => ({
   now: 0,
   subjects: poses.map((_, i) => `s${i}`),
   poses,
+  played: poses,
   voices: [],
   alone,
   handles: [],

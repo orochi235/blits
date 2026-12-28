@@ -633,6 +633,10 @@ DevTools extension's are in their READMEs.
 - **An explainer settles to rest on blur over the frame it stopped on** (2026-11-08): its own mix
   (`site/src/explainers/kit/settle.ts`) fades the held poses to rest over 400 ms while explainer time
   holds, so the run its player replays never holds a fade.
+- **A plot of an explainer's run marks played values; only the stage's pucks, dots and lamps settle** (2026-12-27,
+  scour `site.src.explainers.Home~b1` D34, D49, D50). A settled frame carries the poses as `played` beside the settled
+  `poses`. D34 had put the fading weight in as the trace's last sample, which rewrote a recorded value at its recorded
+  time; a trace shows `history` as it is.
 - **The logo draws through blinken, paler in dark mode than the old vendored copy** (2026-12-11): Mike
   compared both and prefers it.
 - **The logo runs at 30 frames a second and stops after 30 s idle** (2026-12-02, the agent's call).

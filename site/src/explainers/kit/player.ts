@@ -437,12 +437,14 @@ export class Player<I, O, C> {
     const weights = ledger
       ? this.main.handles.map((h) => h.weightOf(ledger.subject(this.subjects)))
       : [];
+    // Copies, so a frame kept stays as it was when later frames are played.
+    const poses = this.poses.slice();
     return {
       t: Math.max(0, this.k) * FRAME,
       now: this.main.mix.now,
       subjects: this.subjects,
-      // Copies, so a frame kept stays as it was when later frames are played.
-      poses: this.poses.slice(),
+      poses,
+      played: poses,
       voices: this.voices,
       alone: this.alone.slice(),
       handles: this.main.handles,
