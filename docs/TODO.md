@@ -274,6 +274,14 @@ Owner tags:
   have records hold the voice's `ref`, which covers every mode but adds a load per record in the fold. Closes when a
   `--expose-gc` test in `test/released.test.ts` reads a subject once, never reads or drops it again, and finds the
   voices that retired since collected, with lanes on and off, and `swap` and `churn^` read within 5% on `bench/ab.sh`.
+- **[agent] Require a rest on every channel of a required pose field** (Mike, 2026-12-27, scour `core.types.patch`
+  D93). `Kit` (`src/types/channel.ts`) asks for a rest only where a channel has the brand `last()` gives, so `mean()`
+  or a custom channel with none is accepted for a required field, and the pose lacks a value its type promises. Add a
+  type for a channel known to have a rest, return it from every stock maker that has one, carry it through `vec` only
+  where every member has it, and have `Kit` ask for it on required fields. Breaking for a host that annotates its own
+  channel `Channel<V>`; name the wrong pose in the changelog. A yes to "Should a pose stop promising rest in every
+  channel?" would change what `Kit` asks, so check that first. Closes when `kit<{ x: number }>` refuses `mean()` and a
+  custom channel with no rest, and the companions typecheck.
 
 ## Speed
 
@@ -521,6 +529,12 @@ built and what is deliberately not offered.
 
 ## Companions
 
+- **[agent] blits-quarks: `carry: 'float'` can miss the frame a capped host loop emits on** (Mike, 2026-12-27, scour
+  `quarks` D32). `Sum.add` (`packages/quarks/src/carry.ts`) takes a step as the difference of two running totals of
+  `mix.played`, which can round to a hair under the step that was added. Have the engine report the exact capped step
+  each sync played, in a form that covers several syncs between two writes, and have `Sum` add those. Closes when
+  `float-carry.test.ts` matches the hand loop across a sweep of rates, frame times, clock offsets, and `maxDt` caps,
+  and the new reading has its row in `test/lifecycle.test.ts`.
 - **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
   `carry: 'float'` stays, but magicsmoke switches to the exact default, which matched it byte for
   byte over 1,200 frames. Closes when magicsmoke's `drive` call passes no `carry`, and its suite and
