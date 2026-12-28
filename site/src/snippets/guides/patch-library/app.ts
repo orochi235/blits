@@ -25,18 +25,20 @@ export function mountLamps(
   m.cue({ patch: pulse, loop: true });
   m.cue({ patch: near });
 
+  // Each pointer's client coordinates, the last moved at the end.
   const pointers = new Map<number, { x: number; y: number }>();
+  // Read once a frame, since the surface can move or a replay can end under a still pointer.
   const aim = () => {
+    // A touch while recorded calls lie ahead would cut them off.
     const tape = m.tape;
     if (tape?.timestampAt(tape.undoDepth()) !== undefined) return;
-    const pointer = [...pointers.values()].at(-1);
     const box = surface.getBoundingClientRect();
-    const next = pointer && {
-      x: pointer.x - box.left,
-      y: pointer.y - box.top,
-    };
-    const inside = next && next.x >= 0 && next.y >= 0 && next.x < box.width && next.y < box.height;
-    const position = inside ? next : null;
+    let position: GlowHost['pointer'] = null;
+    for (const pointer of pointers.values()) {
+      const x = pointer.x - box.left;
+      const y = pointer.y - box.top;
+      if (x >= 0 && y >= 0 && x < box.width && y < box.height) position = { x, y };
+    }
     if (position?.x === host.pointer?.x && position?.y === host.pointer?.y) return;
     host.pointer = position;
     m.touch();
@@ -44,11 +46,9 @@ export function mountLamps(
   const point = (e: PointerEvent) => {
     pointers.delete(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    aim();
   };
   const leave = (e: PointerEvent) => {
     pointers.delete(e.pointerId);
-    aim();
   };
   const up = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') leave(e);
@@ -58,7 +58,6 @@ export function mountLamps(
   surface.addEventListener('pointerleave', leave);
   surface.addEventListener('pointercancel', leave);
   window.addEventListener('pointerup', up);
-  window.addEventListener('scroll', aim, true);
 
   const settle = mix<HTMLElement, { gain: number }>(kit({ gain: sum() }), {
     name: 'lamps focus',
@@ -88,6 +87,7 @@ export function mountLamps(
       settle.sync(now);
       m.gain = settle.probe(surface).gain;
       m.sync(now);
+      aim();
       paint();
       if (!away || m.gain > 0) wake();
     });
@@ -122,7 +122,6 @@ export function mountLamps(
     surface.removeEventListener('pointerleave', leave);
     surface.removeEventListener('pointercancel', leave);
     window.removeEventListener('pointerup', up);
-    window.removeEventListener('scroll', aim, true);
     m.close();
   };
 }
