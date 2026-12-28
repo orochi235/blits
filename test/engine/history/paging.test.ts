@@ -933,3 +933,26 @@ describe('restoring archived journal entries', () => {
     expect(before(loaded, held)).toEqual([held[0], loaded[1], held[1], held[2]]);
   });
 });
+
+it.each([true, false])(
+  'retains the next beat when a competing mix drops before paging: %s',
+  (early) => {
+    const t = transport({ history: { ms: 20, tape, store: memoryStore() } });
+    const m = mix<string, P>(K, { name: 'listener', grid: 200, transport: t });
+    const other = mix<string, P>(K, { name: 'other', transport: t });
+    t.sync(0);
+    t.sync(200);
+    for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+    other.announce('beat', { at: 230, score: 's' });
+    t.sync(220);
+    m.cue({
+      patch: ramp(1000),
+      anchor: { start: { after: { name: 'beat', score: 's', resolver: 'next' } } },
+    });
+    if (early) t.drop(other);
+    t.sync(380);
+    if (!early) t.drop(other);
+    t.sync(400);
+    expect(m.probe('a').x).toBe(15);
+  },
+);

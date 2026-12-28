@@ -334,13 +334,17 @@ export function nextPicks<I, O>(
     const q = typeof side.query === 'string' ? { name: side.query } : side.query;
     if (q.resolver !== 'next') return;
     const score = q.score ?? voice.spec.score;
-    let pick: Announced | undefined;
+    // A later drop or rewind can change which announcing slots the voice hears.
+    const picks = new Map<number, { mark: Announced; time: number }>();
     for (const a of mix.announced) {
       const t = timeOf(a);
-      if (!(t >= from) || (pick !== undefined && t >= timeOf(pick))) continue;
-      if (hears(a, q, score, q.score !== undefined, voice.owner === null, mix.slot)) pick = a;
+      if (!(t >= from)) continue;
+      const pick = picks.get(a.slot);
+      if (pick !== undefined && t >= pick.time) continue;
+      if (hears(a, q, score, q.score !== undefined, voice.owner === null, mix.slot))
+        picks.set(a.slot, { mark: a, time: t });
     }
-    if (pick !== undefined) out.add(pick);
+    for (const { mark } of picks.values()) out.add(mark);
   };
   for (const side of Object.values(anchor)) visit(side);
 }

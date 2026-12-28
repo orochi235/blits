@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paging keeps the next beat a waiting voice can hear after another mix leaves its transport.
+
 - History waits for the host clock to reach an announcement before archiving its time.
 
 - Restoring archived history fills gaps between snapshots still held in memory.
