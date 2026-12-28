@@ -797,13 +797,18 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **A burst of commits belongs to the key, button or wheel that began it** (2026-12-23, scour
   `apps.playground.app.drafting` D32, D35, D36, D38, D42, D47, D48, D51): only that press ending, focus leaving its
   field, the window losing focus, or another edit makes it an undo step. It rests on a timer only while nothing is held.
+  A key or the wheel used while a button is held steps in a burst of its own, and the button's next repeat starts
+  another (2026-12-27, scour `apps.playground.app.EventsPanel` D63, D66).
 - **Undo and redo across an opened preset, link or file unfold the score** (2026-12-23, scour
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
   no undo step, but starts its folds over. The Voice tab's panels start over at the same times, dropping a selected key
   and what a live control holds (2026-12-25, scour `apps.playground.app.RulesPanel` D19). The diagrams do too, dropping
   Flow's channel fold and folded cards, while each opening keeps the places its nodes were dragged to (2026-12-27,
-  scour `apps.playground.app.DiagramTabs` D12, D14).
+  scour `apps.playground.app.DiagramTabs` D12, D14) for as long as undo or redo can reach it (2026-12-27, scour
+  `apps.playground.app.DiagramTabs` D15). So do the score's tracks, which are empty until the new ones are done, and
+  the player, which plays what was opened without the changes made live before, even where it is what was already
+  showing (2026-12-27, scour `apps.playground.app.SpecFields` D39).
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
   neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo
@@ -815,6 +820,12 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   spaces, so always trimming makes one tag unreachable and never trimming misses the other when pasted with a space.
   Whether it takes only one tag is a control of its own (scour `apps.playground.app.EventsPanel` D22), so an empty tag
   field means the empty tag, which an imported voice may carry, and never every voice.
+- **The Marks table lists the marks reached newest first, then those to come soonest first** (2026-12-27, scour
+  `apps.playground.app.EventsPanel` D61), over one order for the whole table. Newest first throughout would put the
+  furthest mark to come on top and push one just announced down past every mark the score still holds.
+- **Focus follows a fit step as its arrow moves it** (2026-12-27, scour `apps.playground.app.EventsPanel` D71), over
+  staying in the place it was pressed: a second press there moved the other step and undid the first. At either end,
+  where the arrow turns off, focus goes to the step's other arrow.
 - **The start field takes a time before 0** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D30), as
   blits and `load` do: the clip is already part way through as the mix begins. Clamping it rewrote what was typed. A
   drag on the score still stops at 0, since a clip dragged off the left edge could not be dragged back.

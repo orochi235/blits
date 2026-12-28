@@ -22,7 +22,7 @@ const signalOf = (weight: number): Expr => ({ code: `() => ${weight}` });
 
 /** The weight `by` always gives, where it is written as `signalOf` writes one; else 1, a full weight. */
 function numberOf(by: Expr): number {
-  const constant = /^\s*\(\s*\)\s*=>\s*([\d.]\S*)\s*$/.exec(by.code)?.[1];
+  const constant = /^\s*\(\s*\)\s*=>\s*(-?[\d.]\S*)\s*$/.exec(by.code)?.[1];
   const weight = Number(constant ?? Number.NaN);
   return Number.isFinite(weight) ? weight : 1;
 }

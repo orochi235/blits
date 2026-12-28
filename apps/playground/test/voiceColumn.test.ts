@@ -260,3 +260,21 @@ it('says why a voice an anchor waits on cannot be deleted', () => {
   expect(button?.disabled).toBe(true);
   expect(button?.parentElement?.textContent).toContain('“b” would lose what its anchor waits on');
 });
+
+it('keeps a weight through signal and back to number, one below 0 too', () => {
+  for (const weight of [-0.25, 0.5]) {
+    const { host, now } = column(comp([v('a', { weight })]), 'a');
+    const form = (name: string) =>
+      act(() =>
+        [...host.querySelectorAll<HTMLElement>('[aria-label="weight form"] *')]
+          .find((x) => x.textContent === name && x.matches('button, label, [role="radio"]'))
+          ?.click(),
+      );
+    form('signal');
+    expect(now().voices[0]?.weight).toEqual({ code: `() => ${weight}` });
+    form('number');
+    expect(now().voices[0]?.weight).toBe(weight);
+    done();
+  }
+  done = () => {};
+});

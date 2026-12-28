@@ -58,20 +58,29 @@ it('tells announcements of one name on different scores apart, in the marks and 
   ]);
 });
 
-it('announces the name as typed, as an authored mark does, so an anchor on it hears it', () => {
+it('tells no tags from the empty tag, and one tag with a comma from two', () => {
+  const tagged = [[], [''], ['voice, group'], ['voice', 'group']];
+  const { rows } = shown({
+    ...comp([]),
+    announced: tagged.map((tags, i) => ({ name: 'beat', at: 100 * (4 - i), tags })),
+  });
+  expect(rows('marks').map((r) => r.tags)).toEqual(['', '""', '"voice, group"', 'voice, group']);
+});
+
+it.each(['beat ', ''])('announces the name as typed, “%s”, as an authored mark does', (typed) => {
   const { player, host } = shown(comp([]));
   const field = [...host.querySelectorAll('input')].find((i) => i.value === 'beat');
   if (!field) throw new Error('missing announce field');
   act(() => {
     field.focus();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'beat ');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, typed);
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
   act(() => field.blur());
   const now = [...host.querySelectorAll('button')].find((b) => b.textContent === 'announce now');
   act(() => now?.click());
   const marks = player.built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
-  expect(marks.map((m) => m.name)).toEqual(['beat ']);
+  expect(marks.map((m) => m.name)).toEqual([typed]);
 });
 
 it('turns the booker’s own clock on and off by a checkbox', () => {
@@ -84,6 +93,23 @@ it('turns the booker’s own clock on and off by a checkbox', () => {
   };
   expect(set(comp([]))).toEqual([{ rate: 1 }]);
   expect(set({ ...comp([]), book: { clock: { rate: 2 } } })).toEqual([undefined]);
+});
+
+it('keeps the default read-ahead unset when what is typed rounds to it', () => {
+  const typed = (c: Composition, text: string) => {
+    const onComp = vi.fn();
+    const { host } = shown(c, 20, onComp);
+    const field = host.querySelector<HTMLInputElement>('input[aria-label="book ahead in ms"]');
+    act(() => {
+      field?.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, text);
+      field?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => field?.blur());
+    return onComp.mock.lastCall?.[0].book;
+  };
+  expect(typed({ ...comp([]), book: { ahead: 250 } }, '99.6')).toBeUndefined();
+  expect(typed(comp([]), '98.6')).toEqual({ ahead: 99 });
 });
 
 it.each([
@@ -140,6 +166,14 @@ it('books and drains every voice, or only one tag, which can be the empty one', 
   expect(events.booked.length).toBeGreaterThan(0);
   expect(events.booked.every((b) => b.item.tags.includes('sound'))).toBe(true);
   expect(events.sent).toEqual([]);
+
+  act(() => only()?.click());
+  render();
+  expect(events.tag).toBeUndefined();
+  act(() => only()?.click());
+  render();
+  expect(events.tag).toBe('sound');
+  expect(field('tag to book and drain')?.value).toBe('sound');
 
   type('');
   expect(events.tag).toBe('');

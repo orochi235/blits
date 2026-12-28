@@ -10,6 +10,7 @@ import {
   MenuButton,
   PropertyControl,
 } from '@weasel-js/ui';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useBurst } from './drafting';
 import g from './Group.module.css';
 import { errorOf, FaultLine, Row, useSpec } from './SpecFields';
@@ -34,6 +35,13 @@ const ADDS = KINDS.map((k) => ({ value: k, label: k }));
 const fresh = (kind: Kind): FitStep =>
   kind === 'code' ? { kind, code: '(span, kids, plan) => plan' } : { kind };
 
+/** `keys`, one for each of `n` steps: those past the end dropped, and any step past them given one of its own. */
+function keysFor(keys: readonly number[], n: number): number[] {
+  const out = keys.slice(0, n);
+  for (let next = Math.max(-1, ...keys) + 1; out.length < n; next++) out.push(next);
+  return out;
+}
+
 /** A span's fit as a list of blits' fit steps, run in order: `pipe(...)`. Undefined plays blits' default. */
 export const fitRow: LeafRenderer = (row) => <FitRow row={row} />;
 
@@ -46,11 +54,35 @@ function FitRow({ row }: { row: LeafContext }) {
   const list: FitStep[] = steps ?? [...FIT_PRESETS.default];
   const preset =
     steps === undefined ? BLITS : (PRESETS.find((p) => sameFit(FIT_PRESETS[p], steps)) ?? CUSTOM);
+  // Steps may repeat and hold no id, so each is known by a key kept here, which moves with it. A list from
+  // elsewhere, such as an undo, keeps the keys by place.
+  const [kept, setKeys] = useState<readonly number[]>([]);
+  const keys = keysFor(kept, list.length);
+  const drawn = useRef<HTMLOListElement>(null);
+  const moved = useRef<{ to: number; by: 'up' | 'down' } | null>(null);
+  // At either end the button that moved a step there turns off, and focus goes to the step's other one.
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    const { to, by } = moved.current;
+    moved.current = null;
+    const button = (name: string) =>
+      drawn.current?.children[to]?.querySelector<HTMLButtonElement>(`[aria-label="move ${name}"]`);
+    const pressed = button(by);
+    (pressed?.disabled ? button(by === 'up' ? 'down' : 'up') : pressed)?.focus();
+  });
   const put = (i: number, step: FitStep) => onChange(list.map((x, j) => (j === i ? step : x)));
   const move = (i: number, by: -1 | 1) => {
     const next = [...list];
     [next[i], next[i + by]] = [next[i + by] as FitStep, next[i] as FitStep];
+    const order = [...keys];
+    [order[i], order[i + by]] = [order[i + by] as number, order[i] as number];
+    moved.current = { to: i + by, by: by < 0 ? 'up' : 'down' };
+    setKeys(order);
     onChange(next);
+  };
+  const remove = (i: number) => {
+    setKeys(keys.filter((_, j) => j !== i));
+    onChange(list.filter((_, j) => j !== i));
   };
   return (
     <Row row={row} wide hint={steps === undefined ? 'condense, then shed' : undefined}>
@@ -74,12 +106,11 @@ function FitRow({ row }: { row: LeafContext }) {
         />
       </div>
       {steps !== undefined && (
-        <ol className={g.steps}>
+        <ol ref={drawn} className={g.steps}>
           {list.map((step, i) => {
             const error = errorOf(spec, `span.fit.${i}`);
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: steps are positional and may repeat
-              <li key={i} className={g.step}>
+              <li key={keys[i]} className={g.step}>
                 <div className={g.actions}>
                   <span className={g.kind}>{step.kind}</span>
                   {step.kind === 'overrun' && (
@@ -126,7 +157,7 @@ function FitRow({ row }: { row: LeafContext }) {
                     <Button
                       {...CLOSE_BUTTON_PROPS}
                       aria-label={`remove ${step.kind}`}
-                      onClick={() => onChange(list.filter((_, j) => j !== i))}
+                      onClick={() => remove(i)}
                     />
                   </span>
                 </div>

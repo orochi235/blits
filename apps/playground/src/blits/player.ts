@@ -89,6 +89,7 @@ export class Player {
     if (from) {
       this.at = from.at;
       this.events.tag = from.events.tag;
+      this.events.chosen = from.events.chosen;
       this.slid = new Map(from.slid);
       this.authored = from.authored && new Map(from.authored);
       this.seekBy = from.seekBy;

@@ -3,6 +3,7 @@ import { FRAME } from '@pg/blits/frame';
 import { CHANNELS, type Mixed, SWINGS } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
 import { readBack, restOf, TRACE_AHEAD_MAX, traceAhead } from '@pg/blits/readBack';
+import { linearScale } from '@weasel-js/scale';
 import { DataGrid, type DataGridColumn, PropertyField } from '@weasel-js/ui';
 import { useState, useSyncExternalStore } from 'react';
 import s from './App.module.css';
@@ -70,8 +71,10 @@ export function ReadBack({ player }: { player: Player }) {
         control="slider"
         min={0}
         max={reach}
-        // Within one frame, all of it is one step.
-        step={reach > 0 ? Math.min(FRAME, reach) : FRAME}
+        step={FRAME}
+        // A native range stops at its last whole step, short of a reach of no whole number of frames; on a scale
+        // the track runs to its end.
+        scale={linearScale}
         unit="ms"
         value={back}
         disabled={reach === 0}

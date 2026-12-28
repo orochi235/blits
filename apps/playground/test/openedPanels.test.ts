@@ -77,3 +77,45 @@ it('drops the selected key on an open, and on undo and redo across one, and keep
     host.remove();
   }
 });
+
+it('forgets the mix values a toggle turned off when another composition opens', () => {
+  const start = { ...comp([]), mix: { maxDt: 25 } };
+  const placed = compile(start, subjects, { listed: false });
+  let at!: ReturnType<typeof useComposition>;
+  function Workspace() {
+    at = useComposition(start);
+    return createElement(VoiceColumn, {
+      comp: at.comp,
+      opened: at.opened,
+      onComp: at.set,
+      player: { built: placed },
+      placed,
+      shared: null,
+      linkRef: { current: null },
+    } as unknown as VoiceColumnProps);
+  }
+  (globalThis as { localStorage?: Storage }).localStorage?.clear();
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  act(() => root.render(createElement(Workspace)));
+  const cap = () =>
+    act(() => {
+      const row = [...host.querySelectorAll('label')].find((x) =>
+        x.textContent?.includes('cap dt'),
+      );
+      document.getElementById(row?.htmlFor ?? '')?.click();
+    });
+  try {
+    cap();
+    expect(at.comp.mix?.maxDt).toBeUndefined();
+    cap();
+    expect(at.comp.mix?.maxDt).toBe(25);
+    cap();
+    act(() => at.open({ ...comp([]), title: 'another' }));
+    cap();
+    expect(at.comp.mix?.maxDt).toBe(50);
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
