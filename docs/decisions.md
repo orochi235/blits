@@ -9,6 +9,13 @@ DevTools extension's are in their READMEs.
 Each child in a `together` span starts according to its own floor. In a
 `queue` or `stagger`, a floor also affects the children that follow.
 
+## A sleeping clock write undone by an owner seek
+
+A write made asleep is dated at the wake on the owner clock that was in force
+when it was written. An owner seek can still undo the write by crossing that
+boundary. The result follows the order of the same calls made awake at the
+waking sync.
+
 ## Shader pass index range
 
 The WGSL pass index is a signed 32-bit integer. A shader that reads it uses

@@ -485,7 +485,7 @@ export function keepOn<I, O>(voice: Voice<I, O>, from: number, now: number): voi
 export function wokeStints<I, O>(voice: Voice<I, O>, was: number, at: number, now: number): number {
   const stints = voice.stints;
   if (stints === null) return Number.NaN;
-  const { since } = stints[running(voice, stints)] as Stint;
+  const { since } = stints[stints.length - 1] as Stint;
   // Those the sleep wrote, at the mix time it stood still at; one written then before it began stays.
   for (let i = stints.length - 1; i > 0; i--) {
     const s = stints[i] as Stint;
@@ -507,7 +507,7 @@ export function wokeStints<I, O>(voice: Voice<I, O>, was: number, at: number, no
 export function undozed<I, O>(voice: Voice<I, O>): void {
   const stints = voice.stints;
   if (stints === null) return;
-  const { since } = stints[running(voice, stints)] as Stint;
+  const { since } = stints[stints.length - 1] as Stint;
   // A projection's copy can still hold the live voice's list.
   let own: Stint[] | null = null;
   for (let i = stints.length - 1; i > 0; i--) {

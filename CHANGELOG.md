@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owned clock write made during sleep is dated from the wake even if an owner seek has already put the child back on an earlier clock.
+
 - Paused history frees superseded same-time rate writes whose frames can no longer be restored.
 
 - After loading history, new same-time clock writes are ordered after all restored writes.
