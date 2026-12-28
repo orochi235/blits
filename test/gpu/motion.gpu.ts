@@ -774,6 +774,30 @@ test('motion: a fractional release clock preserves a tween step', (device) =>
     },
   ));
 
+// Some of these edges over 22, times 22, round below the step in f32, and a time just before one rounds onto it.
+test('motion: a tween in steps turns exactly on each edge', (device) =>
+  agree(
+    device,
+    'x',
+    () => tween<C, P>('x', { from: 0, to: 100, ms: 22, ease: { steps: 22 } }),
+    Array.from({ length: 21 }, (_, i) => [i + 1 - 1e-7, i + 1]).flat(),
+  ));
+
+for (const [what, linear] of [
+  ['starts', [[0.25, 0.5], [0.5, 0.5], 1]],
+  ['ends', [0, [0.5, 0.5], [0.75, 0.5]]],
+] as const)
+  test(`motion: a linear easing that ${what} on a jump holds the jump's near side beyond it`, (device) =>
+    agree(device, 'x', () => tween<C, P>('x', { from: 0, to: 100, ms: 100, ease: { linear } }), [
+      0,
+      25,
+      50 - 1e-7,
+      50,
+      50 + 1e-7,
+      75,
+      100,
+    ]));
+
 test('motion: a hard stop after the frame keeps the other axis coasting', (device) =>
   agree(
     device,

@@ -5,6 +5,7 @@ import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
+import { literal, MAX_F32 } from '../../src/gpu/wgsl/literal.js';
 import { CLOCK_WGSL, FADE_WGSL, Flag, NONE, TAKE_WGSL } from '../../src/gpu/wgsl/timing.js';
 import { type Easing, kit, mix, sum } from '../../src/index.js';
 import {
@@ -258,6 +259,36 @@ test('clock residuals distinguish either side of a start, pass seam and span', a
     close(got[i * 3 + 1] as number, pass, `pass at sample ${i}`);
     close(got[i * 3 + 2] as number, phase, `phase at sample ${i}`);
   }
+});
+
+test('blits_diff keeps what its high part rounds away, and none past the f32 range', async (device) => {
+  const cases = [
+    // Rounding the high parts' difference loses 2^-24, which the low part keeps.
+    { a: [1, 0], b: [-(2 ** -24), 0], want: [1, 2 ** -24] },
+    { a: [3, 2 ** -30], b: [1, 0], want: [2, 2 ** -30] },
+    { a: [MAX_F32, 0], b: [-MAX_F32, 0], past: 1 },
+    { a: [-MAX_F32, 0], b: [MAX_F32, 0], past: -1 },
+    // The high parts' difference still fits, and what it lost carries it over.
+    { a: [MAX_F32, 2 ** 102], b: [-(2 ** 102), 0], past: 1 },
+    { a: [-MAX_F32, -(2 ** 102)], b: [2 ** 102, 0], past: -1 },
+  ];
+  const got = await run(
+    device,
+    Float32Array.from(cases.flatMap(({ a, b }) => [...a, ...b, 0])).buffer,
+    5,
+    3,
+    `let d = blits_diff(vec2f(ins[b], ins[b + 1u]), vec2f(ins[b + 2u], ins[b + 3u]), bitcast<u32>(ins[b + 4u]));
+      outs[o] = d.x; outs[o + 1u] = d.y;
+      outs[o + 2u] = select(0.0, sign(d.x), abs(d.x) > ${literal(MAX_F32)});`,
+    new Float32Array(4),
+    CLOCK_WGSL,
+  );
+  cases.forEach(({ want, past = 0 }, i) => {
+    const [high, low, over] = got.subarray(i * 3, i * 3 + 3);
+    const right =
+      over === past && (want === undefined ? low === 0 : high === want[0] && low === want[1]);
+    if (!right) throw new Error(`case ${i}: GPU ${high} and ${low}, past the range ${over}`);
+  });
 });
 
 test('an indefinitely long staggered shader stays in its only pass', async (device) => {
