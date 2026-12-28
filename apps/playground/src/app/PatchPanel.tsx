@@ -390,7 +390,7 @@ export function PatchPanel({
     renderers['keys.ease'] = () => (
       <EaseField
         label="ease"
-        description="Every segment no stop overrides."
+        description={docOf('KeysOptions.ease') ?? ''}
         value={p.ease}
         onChange={(ease) => set(withKey(p, 'ease', ease))}
       />
