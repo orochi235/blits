@@ -127,18 +127,17 @@ test('reports an extra quiet voice at the first checkpoint', async () => {
 });
 
 test('hourly checks cover all three wall shows', () => {
-  const probe = Mixer.prototype.probe;
-  const colors: string[] = [];
-  const watched = vi.spyOn(Mixer.prototype, 'probe').mockImplementation(function (
+  const cue = Mixer.prototype.cue;
+  const patches: unknown[] = [];
+  const watched = vi.spyOn(Mixer.prototype, 'cue').mockImplementation(function (
     this: Mixer<unknown, unknown>,
-    subject,
-    into,
+    spec,
   ) {
-    const pose = probe.call(this, subject, into);
-    if (this.name === 'kiosk' && (subject as { i: number }).i === 0)
-      colors.push(JSON.stringify((pose as { color: number[] }).color));
-    return pose;
-  });
+    // The fresh mix each check compares the wall's first tile with.
+    const [first] = (spec.subjects ?? []) as readonly { i: number }[];
+    if (this.name === 'kiosk-fresh' && first?.i === 0) patches.push(spec.patch);
+    return cue.call(this, spec);
+  } as typeof cue);
   const s = scenarios.kiosk?.make({ seed: 1, size: 3 });
   if (!s) throw new Error('kiosk');
   try {
@@ -146,13 +145,48 @@ test('hourly checks cover all three wall shows', () => {
       s.step(f);
       s.verify?.(f);
     }
-    expect(colors).toHaveLength(3);
-    expect(new Set(colors).size).toBe(3);
+    expect(patches).toHaveLength(3);
+    expect(new Set(patches).size).toBe(3);
   } finally {
     s.close();
     watched.mockRestore();
   }
 }, 30_000);
+
+test.each([
+  ['read just before the check', true],
+  ['the check reads for itself', false],
+])(
+  'a wrong number in the bulk output is reported even where a probe is right: %s',
+  async (_name, reads) => {
+    const pull = Mixer.prototype.pull;
+    const pulls = vi.spyOn(Mixer.prototype, 'pull').mockImplementation(function (
+      this: Mixer<unknown, unknown>,
+      ...args
+    ) {
+      pull.apply(this, args);
+      (args[1] as { gain: Float64Array }).gain[251] = 9;
+    } as typeof pull);
+    const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
+    if (!s) throw new Error('kiosk');
+    try {
+      const out = new Float64Array(s.width);
+      for (let f = 0; f <= 3100; f++) s.step(f);
+      if (reads) s.read(out);
+      s.verify?.(3100);
+      expect(pulls).toHaveBeenCalledOnce();
+      const found = await s.check();
+      expect(found[0]).toEqual({
+        kind: 'fail',
+        at: 3100,
+        what: expect.stringMatching(/show on the wall: tile 251 reads gain 9 /),
+      });
+    } finally {
+      s.close();
+      pulls.mockRestore();
+    }
+  },
+);
 
 test('a kiosk run without frames reports no coverage and never starts a show', async () => {
   const s = scenarios.kiosk?.make({ seed: 1, size: 0.000001 });

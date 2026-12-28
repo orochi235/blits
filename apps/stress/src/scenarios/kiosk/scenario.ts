@@ -36,6 +36,8 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   });
   const gain = new Float64Array(TILES);
   const tint = new Float64Array(TILES * 4);
+  /** Whether `gain` and `tint` hold the frame last synced. */
+  let fresh = false;
   const found: Finding[] = [];
 
   let slept = 0;
@@ -68,22 +70,42 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
     skipped = 0;
   }
 
+  /** Fills `gain` and `tint`, pulling only where this frame has not been read. */
+  function pulled(): void {
+    if (fresh) return;
+    m.pull(tiles, { gain, color: tint });
+    fresh = true;
+  }
+
+  /** What the wall's bulk read gave a tile. */
+  const onWall = ({ i }: Tile): Pose => ({
+    gain: gain[i] as number,
+    color: Array.from(tint.subarray(i * 4, i * 4 + 4)),
+  });
+
   const hour = (f: number) => Math.floor(f / FRAMES_PER_HOUR);
 
   /**
-   * Reads `subjects` against a fresh mix seeked to where arithmetic says `loop` stands, `frames`
-   * frames of mix time after it started.
+   * Holds what `read` gives for `subjects` against a fresh mix seeked to where arithmetic says
+   * `loop` stands, `frames` frames of mix time after it started.
    */
-  function drift(f: number, loop: Loop, frames: number, subjects: Tile[], name: string): void {
+  function drift(
+    f: number,
+    loop: Loop,
+    frames: number,
+    subjects: Tile[],
+    read: (t: Tile) => Pose,
+    name: string,
+  ): void {
     const { period } = loop;
     const phaseMs = (frames * FRAME_MS) % period;
-    const fresh = mix<Tile, Pose>(TILE, { name: 'kiosk-fresh', lanes });
+    const twin = mix<Tile, Pose>(TILE, { name: 'kiosk-fresh', lanes });
     try {
-      fresh.sync(0);
-      fresh.cue({ patch: loop.patch, subjects, loop: true, seek: phaseMs });
+      twin.sync(0);
+      twin.cue({ patch: loop.patch, subjects, loop: true, seek: phaseMs });
       for (const t of subjects) {
-        const want = fresh.probe(t);
-        const got = m.probe(t);
+        const want = twin.probe(t);
+        const got = read(t);
         const bad = [
           got.gain - want.gain,
           ...got.color.map((v, k) => v - (want.color[k] as number)),
@@ -98,13 +120,16 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
         }
       }
     } finally {
-      fresh.close();
+      twin.close();
     }
   }
 
   function checkpoint(f: number): void {
-    drift(f, shows[showing] as Loop, f - started - skipped, sample, 'show on the wall');
-    drift(f, clock, f - slept, clockTiles, 'clock loop cued at frame 0');
+    pulled();
+    drift(f, shows[showing] as Loop, f - started - skipped, sample, onWall, 'show on the wall');
+    // Off the wall, so no bulk read reaches its tiles.
+    const probed = (t: Tile) => m.probe(t);
+    drift(f, clock, f - slept, clockTiles, probed, 'clock loop cued at frame 0');
     const n = m.voices().length;
     if (n !== QUIET_VOICES) {
       found.push({
@@ -126,6 +151,7 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
     }
     if (f === 0) m.cue({ patch: clock.patch, subjects: clockTiles, loop: true, start: host(0) });
     m.sync(host(f));
+    fresh = false;
     if (!halted && f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
     if (!halted && f % SWAP_EVERY === 0) show(f, f === 0 ? 0 : (showing + 1) % shows.length);
   }
@@ -161,7 +187,7 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
     step,
     verify,
     read: (out) => {
-      m.pull(tiles, { gain, color: tint });
+      pulled();
       out.set(gain, 0);
       out.set(tint, TILES);
     },
@@ -178,7 +204,7 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
       return found.slice();
     },
     draw: (ctx, w, h) => {
-      m.pull(tiles, { gain, color: tint });
+      pulled();
       draw(ctx, w, h, gain, tint);
     },
     close: () => m.close(),
