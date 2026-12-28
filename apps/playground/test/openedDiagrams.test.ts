@@ -153,3 +153,13 @@ it('keeps one opening object through edits, and makes one for each open', () => 
   act(() => at.history.undo());
   expect(at.opening).toBe(start);
 });
+
+it('starts the desk scrolled to its start on an open, but not on an edit', () => {
+  tab('Desk');
+  const scroller = () => host.querySelector('section[aria-label="desk"] > div') as HTMLElement;
+  scroller().scrollLeft = 40;
+  act(() => at.set({ ...at.comp, length: 3000 }));
+  expect(scroller().scrollLeft).toBe(40);
+  act(() => at.open(second));
+  expect(scroller().scrollLeft).toBe(0);
+});

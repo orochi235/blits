@@ -79,7 +79,7 @@ export function DiagramTabs({
           />
         </TabPanel>
         <TabPanel id="desk" className={s.panel}>
-          <DeskPanel {...shared} player={player} accent={accent} />
+          <DeskPanel key={opened} {...shared} player={player} accent={accent} />
         </TabPanel>
       </Tabs>
     </section>
