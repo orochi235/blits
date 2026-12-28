@@ -627,6 +627,9 @@ DevTools extension's are in their READMEs.
 - **An explainer goes the way its mix's rate says** (2026-12-27, scour `site.src.explainers.kit.scene` D41, D47). A rate
   below 0 plays it back, 0 holds it on either leg, and one above 0 plays it forward from where it stands. The kit turns
   the rate only at an end of the run, or where a viewer switches off the boomerang on its way back.
+- **The score's sound takes up what its mix still holds** (2026-12-27, scour `site.src.explainers.score` D32). Turned
+  on, resumed, or played on after a scrub in the middle of a chord or a sung note, it sounds what is left of it, as the
+  stage shows it lit. What was struck at an onset already past, a count-in click or a bark, does not sound again.
 - **The logo draws through blinken, paler in dark mode than the old vendored copy** (2026-12-11): Mike
   compared both and prefers it.
 - **The logo runs at 30 frames a second and stops after 30 s idle** (2026-12-02, the agent's call).

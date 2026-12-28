@@ -1,4 +1,4 @@
-import type { BookedHit, Marked, Mix } from '@msb235/blits';
+import type { BookedHit, Handle, Marked, Mix } from '@msb235/blits';
 import {
   type AudioEngine,
   createAudioEngine,
@@ -6,11 +6,14 @@ import {
   createReverbEffect,
   impulseResponse,
 } from '@weasel-js/audio';
-import type { Attached } from '../kit/scene';
+import type { Attached, VoiceDef } from '../kit/scene';
 import { type Singers, sing, type Voice } from './instrument';
 import { type Note, OUT, type Pose, type Syllable } from './song';
 
 export type { Singers } from './instrument';
+
+/** Within this of a time in ms, a hit is at it. */
+const AT = 1e-6;
 
 let shared: AudioEngine | null = null;
 let impulse: AudioBuffer | undefined;
@@ -68,9 +71,15 @@ export function primeOn(label: string): void {
 /**
  * Sings the mix's hits: `mix.book` hands each syllable over ahead of time, on the audio clock, and
  * takes back any whose time moves. Only while the player plays on in time; a scrub or a step back
- * stops what is sounding and books nothing.
+ * stops what is sounding and books nothing. Playing on again takes up what each voice still holds
+ * there. `handles` and `voices` are the mix's voices and what they were cued from, by index.
  */
-export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
+export function choir(
+  m: Mix<Syllable, Pose>,
+  singers: Singers,
+  handles: readonly Handle[],
+  voices: readonly VoiceDef<Syllable, Pose>[],
+): Attached {
   const e = engine();
   if (e.state() !== 'running') void e.unlock().catch(() => undefined);
   const bus = e.bus('choir');
@@ -87,7 +96,7 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
   /**
    * Sounds a voice's note at `when` on the audio clock, `into` ms after its onset at host time
    * `onset`. Where the voice starts to fade before the note is over, the note is launched to fade
-   * with it.
+   * with it. `again` takes up a note the voice already holds.
    */
   const launch = (
     id: number,
@@ -96,6 +105,7 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
     when: number,
     into: number,
     rate: number,
+    again = false,
   ) => {
     const group = sounding.get(id) ?? new Set<Voice>();
     const quiet = () => {
@@ -107,11 +117,34 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
       .marks(onset - release, onset + ms + 1)
       .find((k) => k.mark === 'out' && k.voice === id)?.timestamp;
     const cut = out === undefined ? undefined : Math.max(0, out - onset - into);
-    const notes = sing(e, { ...note, ms }, { when, into, cut, release }, group, singers, quiet);
+    const notes = sing(
+      e,
+      { ...note, ms },
+      { when, into, again, cut, release },
+      group,
+      singers,
+      quiet,
+    );
     if (out !== undefined) for (const v of notes) released.set(v, out);
     if (group.size > 0) sounding.set(id, group);
     else quiet();
     return notes;
+  };
+
+  /** Takes up the note each voice holds where the mix stands, for what is left of it. */
+  const resume = () => {
+    const from = m.timestamp;
+    handles.forEach((h, i) => {
+      const rate = m.rate * h.rate;
+      if (h.state !== 'live' || !(rate > 0)) return;
+      const at = h.elapsed;
+      for (const hit of voices[i]?.spec.hits ?? []) {
+        const note = hit.event as Note;
+        const into = Math.max(0, at - hit.at) / rate;
+        if (hit.at <= at + AT && at < hit.at + note.ms)
+          launch(h.id, note, from - into, e.now(), into, rate, true);
+      }
+    });
   };
 
   const takeHit = (item: BookedHit<Note, Syllable>, when: number, lateBy: number) => {
@@ -155,6 +188,7 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
         impulse ??= impulseResponse(e.context, 6, { decayDb: 60 });
         bus.inserts.add(createReverbEffect(e.context, { impulse, mix: 0.65 }));
         bus.mute(false);
+        resume();
         const clock = () => e.now();
         bookers = [
           m.book<Note>({
@@ -162,7 +196,7 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
             ahead: 150,
             late: 30,
             take: (item, when, lateBy) =>
-              'hit' in item && !(item.timestamp <= resumedAt)
+              'hit' in item && !(item.timestamp <= resumedAt + AT)
                 ? takeHit(item, when, lateBy)
                 : undefined,
           }),

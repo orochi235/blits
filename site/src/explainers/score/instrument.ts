@@ -72,8 +72,10 @@ function howl(
 ): Voice[] {
   return [-8, 8].map((detune) =>
     note({
-      pitch: { midi: midi - 5 },
-      glide: { to: { midi }, ms: 250 },
+      // One taken up again is on its pitch already.
+      ...(span.again
+        ? { pitch: { midi } }
+        : { pitch: { midi: midi - 5 }, glide: { to: { midi }, ms: 250 } }),
       detune,
       wave: [1, 0.35, 0.15, 0.05],
       filter: {
@@ -95,8 +97,10 @@ function howl(
 /** When a hit sounds, and where the voice singing it cuts it off, in ms of the audio clock. */
 export interface Span {
   when: number;
-  /** How far into the note `when` is: above 0 for one first seen late. */
+  /** How far into the note `when` is: above 0 for one first seen late, or taken up again. */
   into: number;
+  /** Takes up a note already begun, for as long as it is held: what was struck at its onset is past. */
+  again: boolean;
   /** From `when` to where its voice starts to fade, for a note still held there. */
   cut: number | undefined;
   /** How long that fade lasts. */
@@ -130,7 +134,7 @@ export function sing(
   singers: Singers,
   quiet: () => void,
 ): Voice[] {
-  const { when } = span;
+  const { when, into, again } = span;
   const ms = Math.max(60, n.ms * 0.92);
   // A voice can be dropped as it is launched, before there is a handle to forget.
   const keep =
@@ -152,6 +156,7 @@ export function sing(
   const hiss = keep<NoiseOptions>((o) => e.playNoise(o));
   const [tune = 60, ...rest] = n.midi;
   if (n.part === 'count') {
+    if (again) return [];
     return [
       play({
         pitch: { midi: tune },
@@ -163,6 +168,8 @@ export function sing(
       }),
     ];
   }
+  const howls = n.part === 'chorus' && singers === 'dogs';
+  if (again && !howls && into >= ms) return [];
   if (n.part === 'chords') {
     // A soft organ under the singing: the root low, the triad above it.
     return n.midi.map((midi, i) =>
@@ -177,19 +184,22 @@ export function sing(
       }),
     );
   }
-  if (n.part === 'chorus' && singers === 'dogs') {
+  if (howls) {
     // A note held a beat and a half or longer is barked, then howled to its end.
-    const held = n.beats >= 1.5;
-    const cut = span.cut === undefined ? undefined : span.cut - HOWL_AT;
-    const after = { ...span, when: when + HOWL_AT, cut };
-    const howls = held && (cut === undefined || cut > 0);
+    const held = Math.max(150, n.ms - HOWL_AT);
+    // From `when` to the howl's own start, which has passed where the note is taken up after it.
+    const wait = again ? Math.max(0, HOWL_AT - into) : HOWL_AT;
+    const cut = span.cut === undefined ? undefined : span.cut - wait;
+    const past = again ? Math.max(0, into - HOWL_AT) : into;
+    const after = { ...span, when: when + wait, into: past, cut };
+    const howled = n.beats >= 1.5 && past < held && (cut === undefined || cut > 0);
     return n.midi.flatMap((midi, i) => {
       const pan = i === 0 ? -0.25 : 0.35;
       const gain = i === 0 ? 0.3 : 0.22;
-      const woof = bark(midi, span, gain, pan, play, hiss);
-      if (!howls) return woof;
-      const ms = Math.max(150, n.ms - HOWL_AT);
-      return [...woof, ...howl(midi, after, ms, gain * 0.8, pan, play)];
+      return [
+        ...(again ? [] : bark(midi, span, gain, pan, play, hiss)),
+        ...(howled ? howl(midi, after, held, gain * 0.8, pan, play) : []),
+      ];
     });
   }
   const parts = [
