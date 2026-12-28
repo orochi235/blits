@@ -15,6 +15,8 @@ const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), {
   name: 'cards',
   history: { ms: 10_000, tape: createHistory },
 });
+// Synced before the first cue, so a voice cued now starts now and not when the page loaded.
+m.sync(performance.now());
 
 // The frame asked for, or undefined while the loop sleeps.
 let frame: number | undefined;

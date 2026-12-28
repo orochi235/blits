@@ -17,6 +17,8 @@ const m = mix<Card, CardPose>(CARD, {
   history: { ms: 10_000, tape: createHistory },
   stepMs: 5,
 });
+// Synced before the first cue, so a voice cued now starts now and not when the page loaded.
+m.sync(performance.now());
 
 // Keep the recorded range while scrubbing. A drag ends on pointer release; keys keep the
 // range open until focus leaves the slider.
