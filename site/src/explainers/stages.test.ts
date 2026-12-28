@@ -100,3 +100,14 @@ it("keeps Voice's traces as recorded while the stage settles", () => {
     expect(lines(half)).toEqual(lines(frame));
   });
 });
+
+it("places Role's comparison marker by its own handover's weight", () => {
+  played(Role, {}, 3000, (frame, _half, config) => {
+    const [comparison, selected] = markers(drawn(Role, frame, config));
+    const b = frame.handles[1];
+    if (b) b.weight = 0;
+    const [still, moved] = markers(drawn(Role, frame, config));
+    expect(still).toEqual(comparison);
+    expect(moved?.[0]).toBeLessThan(selected?.[0] as number);
+  });
+});

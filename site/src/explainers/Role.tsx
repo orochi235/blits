@@ -119,7 +119,9 @@ export default function Role() {
       draw={(ctx, frame, size, ink, c) => {
         const { folded, piled } = curvesFor(c);
         const rest = (channels[c.channel] ?? mul)().rest ?? 0;
+        // How far each handover has got, by its own B, as a debugger can weigh one voice alone.
         const k = frame.handles[1]?.weightOf(subject) ?? share(frame.t);
+        const otherK = frame.handles[3]?.weightOf(comparison) ?? share(frame.t);
         const live = frame.poses[0]?.gain;
         const other = frame.poses[1]?.gain;
         const inRole = c.role ? live : other;
@@ -240,7 +242,7 @@ export default function Role() {
           ctx.strokeStyle = ink.soft;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(px(k), py(playedOther), 4.5, 0, Math.PI * 2);
+          ctx.arc(px(otherK), py(playedOther), 4.5, 0, Math.PI * 2);
           ctx.stroke();
         }
         if (playedLive !== undefined) {
