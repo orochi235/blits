@@ -27,6 +27,7 @@ import {
   sharedConfig,
   sharedNodes,
   specSchema,
+  startRow,
   useSpec,
   when,
   writtenShared,
@@ -34,12 +35,11 @@ import {
 import { weightRow } from './WeightField';
 
 const spanned = when<{ spanned: boolean }>((c) => c.spanned);
-const unspanned = when<{ spanned: boolean }>((c) => !c.spanned);
+const showStart = when<{ spanned: boolean; start: number }>((c) => !c.spanned || c.start !== 0);
 /** Errors on fields that have no row of their own, shown in a list at the top. */
-/** Errors on fields with a plain row, by the row's path; the rest are listed loose. A span's start
- *  row hides under the span that refuses it. */
-const ROWED = { name: 'name', rate: 'rate' };
-const LOOSE = new Set(['cue', 'start', 'anchor']);
+/** Errors on fields with a plain row, including a start that needs clearing under a span. */
+const ROWED = { name: 'name', rate: 'rate', start: 'start' };
+const LOOSE = new Set(['cue', 'anchor']);
 
 /**
  * Owner or span; a span holds no owner or motion voice and runs forward, and a group under a span
@@ -85,7 +85,7 @@ function schemaOf(kind: Group['kind']) {
     kind: f.enum(kind, ['owner', 'span']).render(kindRow),
     errors: f.label('group errors').render(looseErrorsRow(LOOSE)),
     // Under a span, which places it, a group has no start of its own.
-    start: shared.start.section('timing').showIf(unspanned),
+    start: shared.start.section('timing').showIf(showStart).render(startRow),
     // An owner runs back below 0, and its members with it; a span lays them out forward only.
     rate: f
       .number(1)
@@ -187,7 +187,7 @@ export function GroupPanel(p: GroupPanelProps) {
   const { group: g, comp, spanned } = p;
   const write = (path: string, value: unknown) => {
     if (path === 'owner') p.onJoin((value as string) || null);
-    else p.onChange(written(g, path, value));
+    else p.onChange(written(g, path, spanned && path === 'start' ? 0 : value));
   };
   const refusal = useCallback(
     (path: string, value: unknown) => tryGroup(comp, written(g, path, value)).refused,

@@ -134,6 +134,13 @@ export const noted =
   (hint?: string, off?: string): LeafRenderer =>
   (row) => <NotedRow row={row} hint={hint} off={off} />;
 
+export const startRow: LeafRenderer = (row) => <StartRow row={row} />;
+
+function StartRow({ row }: { row: LeafContext }) {
+  const { spanned } = useSpec();
+  return <NotedRow row={row} hint={spanned ? 'the span places it; set start to 0' : undefined} />;
+}
+
 function NotedRow({ row, hint, off }: { row: LeafContext; hint?: string; off?: string }) {
   const burst = useBurst();
   const setValue = row.pref.kind === 'number' ? burst(row.setValue) : row.setValue;

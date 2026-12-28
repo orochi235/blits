@@ -28,6 +28,7 @@ import {
   sharedConfig,
   sharedNodes,
   specSchema,
+  startRow,
   useSpec,
   when,
   writtenShared,
@@ -60,7 +61,10 @@ export const SCHEMA = specSchema({
   errors: f.label('voice errors').render(looseErrorsRow(LOOSE)),
   start: shared.start
     .section('timing')
-    .enableIf(when<{ is: Is; anchored: boolean }>((c) => !c.is.spanned && !c.anchored)),
+    .enableIf(when<{ is: Is; anchored: boolean; start: number }>(
+      (c) => c.is.spanned ? c.start !== 0 : !c.anchored,
+    ))
+    .render(startRow),
   // A voice plays backward below 0.
   rate: f.number(1).range(-4, 4).step(0.05).describe(d('rate')).section('timing'),
   // Under a span, offered only to clear: a span fits a voice that ends.
@@ -262,7 +266,7 @@ export function VoicePanel(p: VoicePanelProps) {
     else if (path === 'blend') p.onBlend(value as Expr | undefined);
     else {
       keep(kept, v, path, value);
-      p.onChange(written(v, path, value, kept));
+      p.onChange(written(v, path, spanned && path === 'start' ? 0 : value, kept));
     }
   };
   const refusal = useCallback(
