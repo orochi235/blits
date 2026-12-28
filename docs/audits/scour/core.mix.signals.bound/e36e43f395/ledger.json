@@ -3,6 +3,8 @@
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
   "src/engine/mix/signals/around.ts",
+  "src/engine/mix/signals/blend.ts",
+  "src/engine/mix/signals/bound-check.ts",
   "src/engine/mix/signals/bound.ts"
  ],
  "occasions": [
@@ -92,6 +94,90 @@
    "at": "2026-12-08T19:00:50.512Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.43776690000000007,
+   "minutes": 3.0278666666666667,
+   "at": "2026-12-27T14:08:28.265Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.42218029999999995,
+   "minutes": 2.4753,
+   "at": "2026-12-27T14:11:02.709Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.39389169999999996,
+   "minutes": 2.9175833333333334,
+   "at": "2026-12-27T14:14:03.264Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.45743239999999996,
+   "minutes": 3.28315,
+   "at": "2026-12-27T14:17:29.883Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6347537000000001,
+   "minutes": 4.25565,
+   "at": "2026-12-27T14:21:54.158Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3902508,
+   "minutes": 3.2205166666666667,
+   "at": "2026-12-27T14:25:19.662Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5919391,
+   "minutes": 4.4267,
+   "at": "2026-12-27T14:30:15.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -154,19 +240,20 @@
    "sightings": [
     1,
     2,
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5
+     3
     ]
    },
    "fix": [
     "src/engine/lanes/keys/fill.ts"
+   ],
+   "late": [
+    5
    ]
   },
   {
@@ -455,6 +542,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D39"
    }
   },
   {
@@ -479,6 +570,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D40"
    }
   },
   {
@@ -503,6 +598,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D41"
    }
   },
   {
@@ -523,6 +622,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D42"
    }
   },
   {
@@ -546,6 +649,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D43"
    }
   },
   {
@@ -776,6 +883,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D44"
    }
   },
   {
@@ -796,6 +907,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D45"
    }
   },
   {
@@ -820,6 +935,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.signals",
+    "id": "D46"
    }
   },
   {
@@ -1019,10 +1138,632 @@
      6
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "Watching balls can take exponential time for shared signal dependencies",
+   "where": "src/engine/mix/signals/around.ts:16 (eachBall)",
+   "severity": "low",
+   "scenario": "Build a chain of `input(read, of)` signals where each signal can select either of the preceding two signals based on the subject, starting with two around signals. A single weight read takes one branch at each node. Qualifying the voice for lanes walks both dependency branches and revisits each shared node on every path, so a few dozen levels can stall the first probe despite only a few dozen distinct signals and two balls.",
+   "size": "function",
+   "cause": "the dependency walk does not track visited signals",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D5",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An overshooting around easing returns weights outside the signal range",
+   "where": "src/engine/mix/signals/around.ts:87 (around)",
+   "severity": "low",
+   "scenario": "Use a CSS linear easing with outputs [0, 1.2, 1]. At half the radius, calling the around signal produces 1.2 even though signals promise values from 0 to 1. Composing it with `share(near, 1, 2)` then gives the last member 0.8 instead of the full weight it gets at input 1.",
+   "size": "line",
+   "cause": "the easing output is returned unclamped",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A projected drop can leave a subject visible to an around signal",
+   "where": "src/engine/mix/signals/around.ts:71 (around)",
+   "severity": "medium",
+   "scenario": "With history, record a drop of a plotted subject, seek back before it, then project forward past it. Use peak(m.around(ball), level(0)) as an all-subject voice's weight. The projected drop masks the index in the copy, but the wrapped around signal reads the live mix's restored index and can give the dropped subject a positive spatial weight.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/mix/signals/reading.ts"
+   ],
+   "size": "design",
+   "cause": "signal resolves live places during ahead reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D10",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A NaN ball coordinate invalidates every lane probe",
+   "where": "src/engine/mix/signals/around.ts:48 (ballsStand)",
+   "severity": "low",
+   "scenario": "Set a laned around ball's x to NaN while its center is unavailable. After a fill snapshots that value, each successive probe in the same frame triggers another fill even though the host has made no further changes.",
+   "size": "function",
+   "cause": "NaN snapshots never compare equal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D11",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A laned around signal does not notice when positions change in its source mix",
+   "where": "src/engine/mix/signals/around.ts:19 (eachBall)",
+   "severity": "medium",
+   "scenario": "Cue a receiver mix with a source mix's around signal, as in the cross-mix around test, and settle the receiver onto lanes. Move a shared subject from the center to outside the ball with source.put, then probe the receiver again at the same time. The general path reads 0 from the source's new position, while the laned receiver reuses its old weight. Its dependency tracks the ball fields, and source.put invalidates only the source's lanes.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/engine/lanes/lanes.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "design",
+   "cause": "lane dependency omits the source position revision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D21",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A live probe nested inside a projection reads the projection's spatial indices",
+   "where": "src/engine/mix/signals/around.ts:81 (around)",
+   "severity": "medium",
+   "scenario": "Use a history-enabled mix with a plotted subject and a voice weighted by a combinator over around. Drop the subject while keeping the plot array, then read a projection from before the drop. If a projected patch reads that subject through the live mix's probe, the live around read takes the historical view from reading.copies, where the dropped subject still has its index. The same live probe outside the projection finds no index and reads 0. A combinator keeps the live read from being clipped first by an implicit bound.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "projection spatial context leaks into nested live reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D24",
+     "sightings": [
+      4,
+      5,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "With jump-start easing, around does not return the zero its docs promise at the radius",
+   "where": "src/engine/mix/signals/around.ts:103 (around)",
+   "severity": "low",
+   "scenario": "Plot a point at x = 2 on one axis and use around({ x: 0, r: 2 }, { ease: { steps: 1, jump: 'start' } }), the hard-edged weight suggested by checkWithin. The signal returns 1 on the boundary and 0 just beyond it, although the around reference promises 0 at r. Callers relying on the reference get a fully weighted subject at the cutoff. Document the inclusive edge and how easing determines its value to preserve the hard-edged behavior.",
+   "fix": [
+    "src/types/mix.ts",
+    "site/src/pages/glossary.mdx",
+    "site/src/pages/signal.mdx"
+   ],
+   "size": "line",
+   "cause": "documentation omits easing's effect at the inclusive edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D25",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An unrelated input change reruns a laned blend's selector",
+   "where": "src/engine/mix/signals/blend.ts:148 (revision)",
+   "severity": "medium",
+   "scenario": "Warm up a laned blend whose selector reads one slider level. Set a different level that the selector does not read, then probe the same subject without syncing. The lane path treats any increment of the global input counter as a new selector revision, so it calls the selector again. The general path walks the selector's reporters and reuses the read for this sequence. The blend promises one read per subject and frame until one of its inputs changes.",
+   "size": "function",
+   "cause": "lane revision counts unrelated input reports",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/mix/signals/blend.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Moving a ball along an unused axis invalidates a blend selector",
+   "where": "src/engine/mix/signals/around.ts:66 (watchBalls)",
+   "severity": "low",
+   "scenario": "Share a 3D ball between two mixes, one plotted in 2D and the other in 3D. In the 2D mix use an `around` selector wrapped with a keep-backed counter, with the `around` signal listed as its dependency. Probe a subject, move only the ball's z coordinate for the 3D mix, and probe the 2D subject again without syncing. Although a 2D ball ignores z, the watcher invalidates the cached selector and advances the counter a second time.",
+   "size": "function",
+   "cause": "geometry watcher compares axes the source does not read",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A finder can admit a newly placed subject using an index returned while vacant",
+   "where": "src/engine/mix/signals/bound.ts:201 (findOnce)",
+   "severity": "medium",
+   "scenario": "Place two subjects, then drop the second one without history. Let a finder whose list still contains the dropped subject's index run by probing the first subject. Finder indices that nobody holds are documented to be skipped, but the bound stamps the vacant index because it is below the index high-water mark. Place a different subject in the freed index and probe it before syncing, with lanes disabled. Placement keeps the same frame, so the new subject inherits the stale mark and can contribute even though the finder never found it.",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "function",
+   "cause": "finder stamps vacant indices",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The bound diagnostic reads state-dependent weights with undefined patch state",
+   "where": "src/engine/mix/signals/bound-check.ts:49 (check)",
+   "severity": "medium",
+   "scenario": "Cue a patch with a `state` initializer that sets an enabled flag and a signal that narrows `setting.state`, returning 1 for enabled state and 0 when state is missing. Give it a bound that excludes a nearby enabled subject and probe enough frames for the development diagnostic to sample that subject. The diagnostic's synthetic setting leaves state undefined, so it sees 0 and misses the clipping. The same signal given its normal first-sample setting sees initialized patch state and returns 1.",
+   "size": "function",
+   "cause": "synthetic setting omits initialized state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/mix/signals/bound-check.ts",
+    "src/engine/voice/records/held.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Bound diagnostics give a sampled subject the wrong host",
+   "where": "src/engine/mix/signals/bound-check.ts:37 (check)",
+   "severity": "low",
+   "scenario": "A mix uses `hostFor` to supply each subject's weight callback with its own host. A nearby subject omitted by a bound has host weight 1, while the subject last sampled by the voice has host weight 0. The checker reads the omitted subject with the other subject's host and misses the clipping. With the weights reversed it can warn about a correctly bounded signal. Normal general reads resolve the host for the subject they pass to the signal.",
+   "fix": [
+    "src/engine/mix/signals/bound-check.ts"
+   ],
+   "size": "line",
+   "cause": "diagnostic reuses the mutable voice setting's host",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An around selector clips the blend member that should play outside the ball",
+   "where": "src/engine/mix/signals/bound.ts:102 (confine)",
+   "severity": "medium",
+   "scenario": "Plot a subject outside a ball and cue `mix.blend([first, second], mix.around(ball))`. The selector is 0 outside, so a two-member blend should give the first patch full weight there. Both voices keep the selector as their spec weight, so confine installs the ball on both and the fold skips both before the selector's zero can become the first member's full share. With only one blend member the same bound clips a patch that should have weight 1 everywhere it reaches.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "line",
+   "cause": "infers a member's support from the unsplit selector",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     10,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A nested general probe can use a different selector reading from the lane fill",
+   "where": "src/engine/mix/signals/blend.ts:206 (blended)",
+   "severity": "medium",
+   "scenario": "Use two laned blend patches and a selector that counts calls per subject. After lanes qualify, the first patch's read for subject A probes subject B, which has already been linked from an earlier frame. The nested probe uses the general fold while lanes are filling. If B has not been filled yet, the nested probe caches B's selector result in the subject store but the subsequent lane miss reads it again. A callback can observe different weights from the outer fill in the same frame with no input change. The two directions of fallback also use separate revision counters.",
+   "fix": [
+    "src/engine/mix/signals/blend.ts"
+   ],
+   "size": "design",
+   "cause": "lane cache misses ignore the same-frame subject cache",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Shrinking an around ball to a point removes its center weight",
+   "where": "src/engine/mix/signals/around.ts:143 (around)",
+   "severity": "low",
+   "scenario": "Plot a subject at the center of a ball, then animate the radius down to exactly 0. The bound still includes the coincident subject because the squared distance and radius are both 0. The weight returns 0 before checking the center, although the documented center weight with default easing is 1 and a coincident subject is still at the center.",
+   "fix": [
+    "src/engine/mix/signals/around.ts"
+   ],
+   "size": "function",
+   "cause": "treats zero radius as an empty support before testing coincidence",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The within diagnostic uses zero dt even under reduced motion",
+   "where": "src/engine/mix/signals/bound-check.ts:37 (check)",
+   "severity": "low",
+   "scenario": "With reduced motion enabled, cue a bounded weight that returns 0 when setting.dt is Infinity and otherwise returns 1. On a diagnostic frame a reachable subject just outside the bound causes a cutoff warning even though an ordinary first sample there would receive Infinity and return 0.",
+   "fix": [
+    "src/engine/mix/signals/bound-check.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "diagnostic bypasses dt policy",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The cutoff checker skips a placed unit subject",
+   "where": "src/engine/mix/signals/bound-check.ts:43 (check)",
+   "severity": "low",
+   "scenario": "Use a mix keyed by undefined, as in test/engine/lanes/pull/pull.test.ts, and plot its unit subject at a point just outside an explicit within ball. Cue a constant-positive signal and probe through the check interval. The cutoff checker treats the legal subject returned by subjectAt as an empty index and never checks its positive weight. The finder diagnostic has the same ambiguity when assembling its missed list.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts",
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "function",
+   "cause": "undefined is both a legal subject and the missing-index sentinel",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A current-time projection advances a blend selector that was already read",
+   "where": "src/engine/mix/signals/blend.ts:98 (ownBlend)",
+   "severity": "medium",
+   "scenario": "Use the stateful counter selector from the blend tests, which increments a setting.keep counter and returns the count divided by ten, with two different constant poses. Sync and probe a subject for its first read. Project mix.now and probe the same subject. The projection copies the counter at 1 but starts with an empty selector-read cache, so it selects at 0.2 while another live probe selects at 0.1. The current-time projection should match the live probe.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "copying a blend discards its sampled selector values even at the current frame",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Rebuilding a blend member can reset the selector when that member takes over",
+   "where": "src/engine/mix/signals/blend.ts:230 (blended)",
+   "severity": "medium",
+   "scenario": "Probe a two-member blend with the setting.keep counter selector from the blend tests. Seek the second member to a visible point with default state rebuilding, then sync and probe while the first member still supplies the selector. The second member rebuilds its record and clears the shared entry. Fade the first member out and sync and probe again. The second member initializes the counter from scratch instead of continuing the blend's counter.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "selector state lives in member records and is shared only when newly initialized or restored by a mix seek",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A read-ahead weight can reuse a selector value after its level changes",
+   "where": "src/engine/mix/signals/blend.ts:272 (blendedAhead)",
+   "severity": "low",
+   "scenario": "With lanes disabled, let the first member of a two-member blend throw once from its patch sampler, after the selector read, so the second member has yet to sample the subject. Change the selector's level from 0.25 to 0.75 in the same frame. Read the second member at an explicit visible time with a function patch that exposes setting.weight and supplies velocity. Its unsampled weight comes from blendedAhead, which returns 0.25 from the interrupted read. An ordinary probe would invalidate the selector and use 0.75.",
+   "size": "function",
+   "cause": "read-ahead cache hits check the frame without checking selector inputs",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A current-time projection asks an already sampled finder again",
+   "where": "src/engine/mix/signals/bound.ts:129 (copyBound)",
+   "severity": "medium",
+   "scenario": "Plot A and B and use a finder backed by a mutable selection of their indices. Sync and probe A while the finder returns A. Change the selection to B without syncing. Live membership stays on A for the frame, but project(mix.now) starts with no finder stamps, queries again, and shows B instead. The projection at the mix's own time should show the live frame's membership.",
+   "size": "function",
+   "cause": "current-frame copies carry the sampled ball but discard sampled finder membership",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A bounded general voice can retain collected subjects' records indefinitely",
+   "where": "src/engine/mix/signals/bound.ts:118 (confine)",
+   "severity": "medium",
+   "scenario": "Keep an unlanable bounded voice and an unbounded general voice active in a lanes-enabled mix without history. Briefly probe batches of temporary object subjects inside the bound, then release host references. The bounded voice records every nonzero read in its strong map. The unbounded voice sets offWide, causing rebuildBounds to return before removing entries whose slots have been collected or reused. The bounded voice's map grows with the total subjects ever probed even when only a small batch is live.",
+   "fix": [
+    "src/engine/lanes/off.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "the strong record map is pruned only when its bounds are needed for lane selection",
+   "confidence": "likely",
+   "recurs": "D9",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Projecting past the first member's end loses the selector's progress at earlier events",
+   "where": "src/engine/mix/signals/blend.ts:230 (blended)",
+   "severity": "medium",
+   "scenario": "Blend two finite patches ending at 50 and 100 ms, with the shorter patch first and a setting.keep selector that increments a counter and returns it divided by ten. Probe at 0, announce a mark for 25, and project 75. The intermediate read at 25 advances the counter on the first member's copy only. At 75 the first member has ended and the second uses its stale counter. Live probes at the same times carry the intermediate increment into the surviving member.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "projected members clone their kept state separately and selector sharing is disabled on projections",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A retired blend keeps its selector cache alive through a retained handle",
+   "where": "src/engine/mix/signals/blend.ts:106 (unjoin)",
+   "severity": "low",
+   "scenario": "With history and lanes off, run an unnamed finite blend over an object subject and retain one handle to inspect completion. Let every member retire, then call `drop(subject)` and release the host's reference. The retired blend is absent from the voices that drop visits, but its handle still reaches the blend's last-read `subject` through the retired voice. Repeating this with fresh temporary subjects and retaining completion handles retains one object per blend. On a mix keyed by strings, the retired cache retains every sampled key instead.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "last-member retirement removes the member without releasing cached selector reads",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 499,
- "reviewAt": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
+ "reviewAt": "53a571c83ac75555904042493b62d19f4f12563c",
  "fixMoves": [
   {
    "run": 90,
@@ -1037,6 +1778,51 @@
    "from": "a4ba3ba2ff410c1725d7c1e0fb4669c72acea96a",
    "to": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
    "changed": true
+  },
+  {
+   "run": 302,
+   "after": 8,
+   "from": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
+   "to": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
+   "to": "78b630050d8fadf2057d8da07aea884da039284e",
+   "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "78b630050d8fadf2057d8da07aea884da039284e",
+   "to": "78b630050d8fadf2057d8da07aea884da039284e",
+   "changed": false
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "78b630050d8fadf2057d8da07aea884da039284e",
+   "to": "78b630050d8fadf2057d8da07aea884da039284e",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "78b630050d8fadf2057d8da07aea884da039284e",
+   "to": "53a571c83ac75555904042493b62d19f4f12563c",
+   "kept": 0.898,
+   "gained": 2
   }
  ]
 }

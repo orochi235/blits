@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.mix.debug.watch` (4 files, 782 lines) a
 `5ffda08637`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D114 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report core.mix.debug.watch` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.37. `skulkr ledger report core.mix.debug.watch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -37,6 +37,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  20 | codex  |        5 |   2 |       74 |  42 |  18 |      120.5 |   46.5 |    31.9% | $0.41 |    $0.11 |     2.4 |
 |  21 | codex  |        5 |   1 |       75 |  41 |  20 |      115.0 |   40.0 |    29.8% | $0.31 |    $0.11 |     1.6 |
 |  22 | codex  |        4 |   0 |       75 |  41 |  19 |      117.2 |   42.2 |    29.3% | $0.35 |    $0.11 |     2.0 |
+|  23 | codex  |        4 |   4 |       79 |  45 |  19 |      130.0 |   51.0 |    31.4% | $0.39 |    $0.11 |     2.2 |
+|  24 | codex  |        6 |   4 |       83 |  47 |  21 |      133.4 |   50.4 |    31.4% | $0.53 |    $0.11 |     3.0 |
+|  25 | codex  |        5 |   3 |       86 |  49 |  21 |      140.9 |   54.9 |    31.8% | $0.52 |    $0.12 |     3.4 |
+|  26 | codex  |        3 |   0 |       86 |  48 |  21 |      138.7 |   52.7 |    30.5% | $0.57 |    $0.12 |     3.5 |
+|  27 | codex  |        4 |   1 |       87 |  48 |  21 |      139.8 |   52.8 |    29.8% | $0.51 |    $0.13 |     3.2 |
 
 ## Estimates
 
@@ -45,8 +50,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        12 |       24 |       37.2 |   13.2 |    23.2% |       – |
-| all sources | Chao2     |        22 |       75 |       22.0 |   42.2 |    29.3% |       – |
+| codex       | Chao2     |         5 |       13 |       27.4 |   14.4 |    38.8% |       – |
+| all sources | Chao2     |        30 |      106 |       27.0 |   60.6 |    27.7% |       – |
 
 ## Defects
 
@@ -168,7 +173,7 @@ Each source's column counts the occasions that found the defect.
 | D112 | Dropping a sibling can switch a live mix's current inspection to the historical pose                                   | src/engine/mix/debug/watch.ts:189 (register)                         |    11 |     1 | medium   |
 | D113 | A second hold counts time from the first hold's synthetic clock instead of the host's                                  | src/engine/mix/debug/hold.ts:54 (hold)                               |    12 |     2 | medium   |
 | D114 | Subjects read by a booker's take callback expire from the watched frame window one frame early                         | src/engine/mix/debug/tap.ts:62 (fit)                                 |    12 |     5 | medium   |
-| D115 | A booking canceled by a held seek can change the host rate immediately instead of having the change queued by the hold | src/engine/mix/debug/hold.ts:75 (defer)                              |    12 |     1 | medium   |
+| D115 | A booking canceled by a held seek can change the host rate immediately instead of having the change queued by the hold | src/engine/mix/debug/hold.ts:75 (defer)                              |    12 |     2 | medium   |
 | D116 | A partial first sync erases the early reads of a mix that has yet to sample                                            | src/engine/mix/debug/early-reads.ts:32 (forgetEarly)                 |    12 |     4 | low      |
 | D117 | Watching drops reads made after a watcher callback seeks back to the frame being delivered                             | src/engine/mix/debug/tap.ts:288 (recordFrame)                        |    13 |     4 | medium   |
 | D118 | A first sync that fails still latches the paused hold's clock origin                                                   | src/engine/mix/debug/hold.ts:222 (held.sync)                         |    13 |     3 | medium   |
@@ -187,3 +192,15 @@ Each source's column counts the occasions that found the defect.
 | D131 | A held sync suppresses tape entries for host actions made by bookers                                                   | src/engine/mix/debug/hold.ts:144 (hold)                              |    20 |     1 | medium   |
 | D132 | A host's role probe leaves its subject unknown to the debugger                                                         | src/engine/mix/debug/watch.ts:179 (register)                         |    20 |     3 | low      |
 | D133 | A hold seek can lose its validated frame while handing watchers the previous one                                       | src/engine/mix/debug/hold.ts:263 (seek)                              |    21 |     1 | medium   |
+| D134 | Watching a mix bypasses, and can discard, host wrappers installed on its read methods                                  | src/engine/mix/debug/tap.ts:166 (tap)                                |    23 |     5 | medium   |
+| D135 | A sync that fails loses later reads of the frame it left in place                                                      | src/engine/mix/debug/tap.ts:41 (Ctl.frame)                           |    23 |     1 | medium   |
+| D136 | A failed hold acquisition silently drops clock writes a watcher made during it                                         | src/engine/mix/debug/hold.ts:233 (hold)                              |    23 |     3 | medium   |
+| D137 | Garbage-collecting the last listed mix after a drop can strand its transport in a hold                                 | src/engine/mix/debug/watch.ts:61 (registry)                          |    23 |     1 | medium   |
+| D138 | Watched poses drop symbol-keyed data that the copy contract promises to keep                                           | src/engine/mix/debug/tap.ts:186 (tap)                                |    24 |     1 | low      |
+| D139 | Replacing the last watcher can hide a frame that began in its callback                                                 | src/engine/mix/debug/tap.ts:335 (recordFrame)                        |    24 |     1 | medium   |
+| D140 | Registry dispatch still calls a listener that was stopped earlier in the same notification                             | src/engine/mix/debug/watch.ts:99 (tell)                              |    24 |     3 | medium   |
+| D141 | A read ahead through a registry entry can sample on a different grid from the one sampledAt reports                    | src/engine/mix/debug/watch.ts:170 (register)                         |    24 |     2 | medium   |
+| D142 | A hold's playback rate is missing from the ticker's grid deadline                                                      | src/engine/mix/debug/hold.ts:133 (hold)                              |    25 |     1 | medium   |
+| D143 | Changing between positive hold rates leaves a sleeping host on the old schedule                                        | src/engine/mix/debug/hold.ts:162 (hold)                              |    25 |     1 | medium   |
+| D144 | Resubscribing after a failed sync reopens the frame already delivered                                                  | src/engine/mix/debug/tap.ts:146 (deliveryOf)                         |    25 |     1 | medium   |
+| D145 | A held step can skip waking a sibling when the first mix drops itself                                                  | src/engine/mix/debug/hold.ts:125 (stepBy)                            |    27 |     1 | medium   |

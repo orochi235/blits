@@ -249,6 +249,66 @@
    "at": "2026-12-23T04:43:25.973Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.38736160000000003,
+   "minutes": 2.2465333333333333,
+   "at": "2026-12-27T05:33:15.114Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.5343716000000001,
+   "minutes": 2.96965,
+   "at": "2026-12-27T05:36:18.412Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.5153811,
+   "minutes": 3.4461833333333334,
+   "at": "2026-12-27T05:39:51.818Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.5715259,
+   "minutes": 3.49725,
+   "at": "2026-12-27T05:43:28.339Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.5139507,
+   "minutes": 3.217783333333333,
+   "at": "2026-12-27T05:46:45.853Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -3125,18 +3185,21 @@
    "scenario": "Book a future event whose cancellation callback sets the mix rate to 0, take a hold, then seek while the booking is still ahead. seekTo calls the booker's sought method, which cancels the booking synchronously inside the hold's quiet scope. The rate write bypasses the queue and changes the underlying rate before free, although host rate writes during a hold are supposed to wait.",
    "fix": [
     "src/engine/history/seek/seek.ts",
-    "src/engine/time/transport/book.ts"
+    "src/engine/time/transport/book.ts",
+    "src/engine/time/transport/transport.ts"
    ],
    "size": "design",
    "cause": "hold bypass remains enabled during host callbacks",
    "confidence": "sure",
    "firstOccasion": 12,
    "sightings": [
-    12
+    12,
+    26
    ],
    "sources": {
     "codex": [
-     12
+     12,
+     26
     ]
    }
   },
@@ -3538,16 +3601,338 @@
      21
     ]
    }
+  },
+  {
+   "id": "D134",
+   "claim": "Watching a mix bypasses, and can discard, host wrappers installed on its read methods",
+   "where": "src/engine/mix/debug/tap.ts:166 (tap)",
+   "severity": "medium",
+   "scenario": "Apply the host wrapper pattern from the sync-wrapper test in test/engine/mix/debug/hold.test.ts to a mix's public probe method, for example to count reads. While watched, probe calls the prototype directly and the counter stops advancing. If the host instead installs its wrapper while watched, unsubscribing restores the earlier method over the host's wrapper, so subsequent calls lose it.",
+   "size": "design",
+   "cause": "prototype calls and unconditional restoration",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   },
+   "fix": [
+    "test/engine/mix/debug/tap.test.ts",
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ]
+  },
+  {
+   "id": "D135",
+   "claim": "A sync that fails loses later reads of the frame it left in place",
+   "where": "src/engine/mix/debug/tap.ts:41 (Ctl.frame)",
+   "severity": "medium",
+   "scenario": "Use the throwing reduce option from failing() in test/engine/mix/debug/hold.test.ts on a solo mix. Sync successfully, probe while watched, then enable the failure and sync again. The pending frame is handed off before reduce throws. The transport restores its old time without beginning a visit, so a probe after catching the exception is discarded by recordFrame. The next successful sync cannot deliver that read.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "delivery committed before the next frame exists",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "A failed hold acquisition silently drops clock writes a watcher made during it",
+   "where": "src/engine/mix/debug/hold.ts:233 (hold)",
+   "severity": "medium",
+   "scenario": "Extend the pending-rebase failure case in test/engine/mix/debug/hold.test.ts with a pending watched probe and a watcher that sets mix.rate to 0.5. Taking the hold installs deferral before flushing the probe, so the setter succeeds and queues the change. The book clock then throws during the rebase sync. Acquisition releases the hold and empties the queue, leaving the mix at rate 1 despite the accepted host write.",
+   "size": "function",
+   "cause": "rollback clears accepted host calls",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     27
+    ]
+   },
+   "fix": [
+    "test/engine/mix/debug/hold.test.ts"
+   ]
+  },
+  {
+   "id": "D137",
+   "claim": "Garbage-collecting the last listed mix after a drop can strand its transport in a hold",
+   "where": "src/engine/mix/debug/watch.ts:61 (registry)",
+   "severity": "medium",
+   "scenario": "Hold the only mix on a shared transport without history, drop it, and release the mix and hold references while retaining the transport for reuse. Drop removes the transport's strong reference to the mix. When the registry sends gone on collection, it only removes the listing. The transport still owns the active hold. A new mix on it inherits the paused clock and taking a new hold throws, with the original handle no longer available to free it.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "design",
+   "cause": "collection skips hold teardown",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "Watched poses drop symbol-keyed data that the copy contract promises to keep",
+   "where": "src/engine/mix/debug/tap.ts:186 (tap)",
+   "severity": "low",
+   "scenario": "Use the plain object channel value in test/engine/mix/debug/tap.test.ts's symbol-key test, which returns a record with an enumerable symbol field and a nested record with another. The host's probe returns both fields. The watch snapshot drops both, as the test currently expects, although docs/decisions.md and Cloned explicitly say plain record symbol keys survive the watch copy.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "src/engine/mix/debug/clone.ts",
+    "test/engine/mix/debug/tap.test.ts"
+   ],
+   "size": "function",
+   "cause": "watch snapshot uses symbol-dropping clone mode",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Replacing the last watcher can hide a frame that began in its callback",
+   "where": "src/engine/mix/debug/tap.ts:335 (recordFrame)",
+   "severity": "medium",
+   "scenario": "After sync(0) and a probe, let sync(100) deliver that pending frame to the sole watcher. In that callback, stop the watch, sync(50), subscribe its replacement, and probe. The nested sync advanced the mix with debug detached, so its visit still matches delivery.handed. The replacement's read is dropped and the sync at 100 has no frame at 50 to deliver. Only reads of the already-delivered frame at 0 should be closed out.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "test/engine/mix/debug/tap.test.ts"
+   ],
+   "size": "function",
+   "cause": "visit counting stops mid-delivery when the last watcher leaves",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "Registry dispatch still calls a listener that was stopped earlier in the same notification",
+   "where": "src/engine/mix/debug/watch.ts:99 (tell)",
+   "severity": "medium",
+   "scenario": "Subscribe A and then B with Registry.on. During the next mix's add notification, A tears down B and calls B's unsubscribe. The copied listener array still invokes B on the destroyed subscriber. The stop should take effect for the dispatch under way, as the listener rule in docs/decisions.md specifies.",
+   "fix": [
+    "test/engine/mix/debug/watch.test.ts"
+   ],
+   "size": "line",
+   "cause": "registry dispatch does not recheck subscription membership",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "A read ahead through a registry entry can sample on a different grid from the one sampledAt reports",
+   "where": "src/engine/mix/debug/watch.ts:170 (register)",
+   "severity": "medium",
+   "scenario": "Use the taped clock from the grid seek test in test/engine/time/grid.test.ts. Start with no grid, set a 50 ms grid at 100, sync through 310, and seek back to 60. entry.sampledAt(230) returns 230 from the current grid timeline. entry.read(dot, 230) projects through the recorded grid change and samples the clock pose at 200. The two debugger queries should report the same sample time.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "test/engine/mix/debug/watch.test.ts"
+   ],
+   "size": "design",
+   "cause": "sampledAt bypasses projection of future taped grid writes",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    27
+   ],
+   "sources": {
+    "codex": [
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "A hold's playback rate is missing from the ticker's grid deadline",
+   "where": "src/engine/mix/debug/hold.ts:133 (hold)",
+   "severity": "medium",
+   "scenario": "Put a mix with an active voice and a 100 ms grid on ticker(), hold it at rate 2, and sync at a cell boundary. The next cell becomes due 50 ms later in host time. The ticker asks Mix.next for the deadline, which uses the transport's unscaled clock and can sleep until 100 ms later. Its next actual sync then advances 200 ms and skips displaying the intervening cell.",
+   "fix": [
+    "src/engine/time/grid-set.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "held clock conversion exists only on sync",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "Changing between positive hold rates leaves a sleeping host on the old schedule",
+   "where": "src/engine/mix/debug/hold.ts:162 (hold)",
+   "severity": "medium",
+   "scenario": "A ticker has a gridded mix on hold at rate 1 and has gone to sleep until the next cell. Change the hold rate to 2 before that wake. The setter only calls the wake path when crossing zero, so the sleeping host keeps its original wake even though the next cell is now due earlier. Hold documents that each change wakes a sleeping host.",
+   "size": "function",
+   "cause": "wake gated on crossing zero",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "Resubscribing after a failed sync reopens the frame already delivered",
+   "where": "src/engine/mix/debug/tap.ts:146 (deliveryOf)",
+   "severity": "medium",
+   "scenario": "Two mixes share a transport. A debugger watches both. After a probe on the first, an ordinary next sync hands over its pending frame but then throws from a reduce callback before either mix moves. Stop and restart watching the first mix while the second is still watched. Probe the first again and retry the sync. Resubscribing cleared the handed marker even though the transport is still in the same visit, so the retry delivers another record for that visit. The frame rule closes a handed visit even when the sync that handed it over threw.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "function",
+   "cause": "resubscription clears visit closure",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "A held step can skip waking a sibling when the first mix drops itself",
+   "where": "src/engine/mix/debug/hold.ts:125 (stepBy)",
+   "severity": "medium",
+   "scenario": "Hold a shared transport with two mixes whose wake listeners repaint them. Have the first listener drop its own mix when the debugger steps. The final stir loop calls that listener synchronously, and dropping the first mix splices the member array. The loop skips the second mix, so its listener misses the step even though its clock advanced.",
+   "size": "line",
+   "cause": "iterating a live member array across wake callbacks",
+   "confidence": "sure",
+   "recurs": "D75",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
   }
  ],
  "carried": {
   "area": "core.mix.debug",
   "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
-  "occasions": [],
-  "after": 0
+  "passesOf": {
+   "area": "core.mix.debug.tap",
+   "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237"
+  },
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3314952,
+    "minutes": 2.3856,
+    "at": "2026-12-07T14:13:03.219Z",
+    "findings": 16
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2788852,
+    "minutes": 2.4149833333333333,
+    "at": "2026-12-07T14:15:28.757Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.23311800000000002,
+    "minutes": 2.3259833333333333,
+    "at": "2026-12-07T14:17:49.104Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   }
+  ],
+  "after": 3
  },
  "lines": 782,
- "reviewAt": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
+ "reviewAt": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
  "fixMoves": [
   {
    "run": 89,
@@ -3568,6 +3953,13 @@
    "after": 10,
    "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
    "to": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
+   "changed": true
+  },
+  {
+   "run": 502,
+   "after": 22,
+   "from": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
+   "to": "a1d25c0017a57704276ce36bde34b129ed939de0",
    "changed": true
   }
  ],
@@ -3598,6 +3990,24 @@
    "from": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
    "to": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
    "changed": false
+  },
+  {
+   "id": "D114",
+   "run": null,
+   "verdict": "fixed",
+   "after": 22,
+   "from": "a1d25c0017a57704276ce36bde34b129ed939de0",
+   "to": "a1d25c0017a57704276ce36bde34b129ed939de0",
+   "changed": false
+  },
+  {
+   "id": "D134",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 27,
+   "from": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
+   "to": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
+   "changed": false
   }
  ],
  "drifts": [
@@ -3612,6 +4022,12 @@
    "from": "36796104ed3c9dbf1dc851e4b8074d165e71ed6e",
    "to": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
    "kept": 1
+  },
+  {
+   "after": 22,
+   "from": "a1d25c0017a57704276ce36bde34b129ed939de0",
+   "to": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
+   "kept": 0.963
   }
  ]
 }
