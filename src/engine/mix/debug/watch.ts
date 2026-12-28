@@ -9,6 +9,7 @@ import { marksWithin } from '../../marks/within.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { refuseInAnyRead } from '../refuse.js';
+import { cueArea } from '../signals/bound.js';
 import { wasReadEarly } from './early-reads.js';
 import { hold } from './hold.js';
 import { ctlOf, recentReads, tap, untap } from './tap.js';
@@ -202,7 +203,7 @@ export function register(mix: Any): void {
             name: v.spec.name,
             tags: v.spec.tags ?? [],
             track: v.spec.track,
-            within: v.bound?.area,
+            within: v.bound?.area ?? cueArea(mix, v),
           };
     },
     label: (subject) => labelOf(mix, subject),

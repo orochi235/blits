@@ -97,20 +97,26 @@ export function checkWithin<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
     );
 }
 
+/** The area named by the cue, including an eligible around weight. */
+export function cueArea<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Voice<I, O>['spec']['within'] {
+  const { spec, blend } = voice;
+  return (
+    spec.within ??
+    (blend === null || shareOf(0, blend.i, blend.of.stops) === 0
+      ? carried(spec.weight, mix)
+      : undefined)
+  );
+}
+
 /**
  * Bounds a voice just made to its cue's `within`, or to the ball its `around` weight carries once
  * the mix has indices. A carried ball is the signal's own edge, so it is not checked.
  */
 export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const spec = voice.spec;
-  const blend = voice.blend;
-  const own =
-    blend === null || shareOf(0, blend.i, blend.of.stops) === 0
-      ? carried(spec.weight, mix)
-      : undefined;
-  const area = spec.within ?? (own !== undefined && mix.places !== null ? own : undefined);
-  if (area === undefined) return;
+  const area = cueArea(mix, voice);
   const implied = spec.within === undefined;
+  if (area === undefined || (implied && mix.places === null)) return;
   voice.bound = new Bound(mix, voice, area, implied);
   if (implied) voice.bound.checks = false;
   // Outside, a read writes weight 0 and nothing else only without these.

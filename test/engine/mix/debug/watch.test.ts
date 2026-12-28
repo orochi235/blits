@@ -1114,3 +1114,13 @@ it('reports a dropped mix as free while a sibling holds the transport', () => {
     h.free();
   }
 });
+
+it('reports the ball of an around weight before the mix has indices', () => {
+  const m = mix<Part, Pose>(K);
+  const other = mix<Part, Pose>(K);
+  const ball = { x: 0, r: 10 };
+  const own = m.cue({ patch: clock, weight: m.around(ball) });
+  const foreign = m.cue({ patch: clock, weight: other.around(ball) });
+  expect(entryOf(m).voice(foreign)?.within).toBeUndefined();
+  expect(entryOf(m).voice(own)?.within).toEqual(ball);
+});
