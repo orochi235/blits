@@ -302,6 +302,8 @@ export function copyHeldInto<I, O>(
   into.metSeq = h.metSeq;
   into.lifeOrder = h.lifeOrder;
   into.stepped = h.stepped;
+  into.stepWeight = h.stepWeight;
+  into.stepWeightAt = h.stepWeightAt;
   into.ticks = h.ticks;
   into.rebuilt = h.rebuilt;
   into.copied = h.copied;
