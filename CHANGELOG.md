@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Run grouped negative rates and ramps through the reverse drive and let forward replay pass those calls.
+
 - Exclude seeks made by reverse-playback listeners from played time.
 
 - Wake paused playback at the host boundary of a recorded jump.

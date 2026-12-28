@@ -687,7 +687,9 @@ export interface Mix<I, O, H = unknown> {
    * seek takes it off, and `fn` made again makes another, so take the mix from the latest run. What you
    * called on the earlier one yourself is not made again on it. A read ahead does not make `fn`. Without a
    * `history.tape` it only calls `fn`. Syncing or seeking this mix or its transport inside `fn` throws. With
-   * a tape, a rate write inside `fn` sets the recorded pace, even while a host drive is active.
+   * a tape, a nonnegative rate write inside `fn` sets the recorded pace, even while a host drive is
+   * active. A negative rate starts or adjusts a host drive when called live and is skipped on
+   * replay. A later nonnegative rate in the same call also retargets a drive that call started.
    * An `fn` that throws is kept all the same, with what it did
    * before it threw, and its error thrown to the host; made again, its error is thrown again on a
    * microtask, and the seek or sync playing it goes on. A debugger holding the clock defers the

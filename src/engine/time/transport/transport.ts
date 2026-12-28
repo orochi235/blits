@@ -87,6 +87,8 @@ import type {
   TransportProjection,
 } from '../../../types.js';
 
+const groupDrives = new WeakMap<NonNullable<Transport['drive']>, object>();
+
 type Member = Mixer<unknown, unknown>;
 
 /**
@@ -1247,7 +1249,17 @@ export class Transport implements TransportApi {
 
   private setRamp(rate: number, over: number, canDoze: boolean): void {
     this.checkRamp(rate, over);
-    if (calling.has(this) && this.tape !== undefined) {
+    const group = calling.get(this);
+    if (group !== undefined && this.tape !== undefined) {
+      if (rate < 0 && !this.bare) {
+        if (this.replaying) return;
+        this.dozedRamp = null;
+        const starts = this.drive === null;
+        steer(this, rate, over);
+        if (starts && this.drive !== null) groupDrives.set(this.drive, group);
+        return;
+      }
+      if (this.drive !== null && groupDrives.get(this.drive) === group) steer(this, rate, over);
       this.rampPaced(rate, over);
       return;
     }

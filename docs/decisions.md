@@ -1227,3 +1227,7 @@ Reads and copies made inside the callback use the prior frame’s answer until t
 ### An empty arc part contributes no takeover or blend
 
 It leaves a replacement donor playing, and a fade is carried by a part that has a playable segment (scour `core.marks.arcs` D88 and D90).
+
+### Reverse rates inside recorded calls
+
+A grouped negative rate or ramp on a mix steers the host drive during the live call. Replay skips that write so forward playback can pass the call again. Nonnegative writes set the recorded pace and also retarget any drive the same live call started.

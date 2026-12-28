@@ -1084,3 +1084,34 @@ it('does not count a seek from a reverse playback listener as played time', () =
   expect(t.now).toBe(180);
   expect(m.played).toBe(played);
 });
+
+it('drives a grouped reverse rate and plays forward past the call on replay', () => {
+  const t = transport({ history }) as Transport;
+  const m = mix(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  let seeks = 0;
+  t.onSeek(() => seeks++);
+  m.call('reverse', () => {
+    t.rate = -1;
+  });
+  t.sync(110);
+  expect(t.now).toBe(90);
+  expect(seeks).toBe(1);
+  t.rate = 1;
+  t.sync(140);
+  expect(t.now).toBe(120);
+});
+
+it('retargets a reverse drive started in the same call', () => {
+  const t = transport({ history });
+  const m = mix(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  m.call('forward again', () => {
+    t.rate = -1;
+    t.rate = 1;
+  });
+  t.sync(110);
+  expect(t.now).toBe(110);
+});
