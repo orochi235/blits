@@ -97,8 +97,14 @@ function taken(built: Built, h: Handle<Subject>, subjects: readonly Subject[]): 
   return [];
 }
 
+/** Whether subject timing was requested and resolved without any matching subject. */
+const unmatched = (p: Played, timing = p.t): boolean =>
+  p.each && timing.plays !== undefined && timing.subjects.length === 0;
+
 /** Where the voice's passes start to show, score ms; undefined where none do. */
-function enters({ v, t }: Played, at = t): number | undefined {
+function enters(p: Played, at = p.t): number | undefined {
+  if (unmatched(p, at)) return undefined;
+  const { v } = p;
   if (at.shows !== undefined) return at.shows.from;
   // An end anchored at or before its start leaves an instant, drawn cut there.
   const ends = v.anchor?.end !== undefined || v.anchor?.out !== undefined;
@@ -313,7 +319,7 @@ export function clipOf(
   const marks = builtInOf(placed);
   if (Object.keys(marks).length > 0) clip.marks = marks;
   // A subject whose passes are over is still listed, so none means the voice takes nobody.
-  if (p.each && t.subjects.length === 0) clip.unmatched = true;
+  if (unmatched(p)) clip.unmatched = true;
   const anchored = v.anchor?.end !== undefined || v.anchor?.out !== undefined;
 
   if (t.skipped && !anchored && pass > 0 && t.plays.to > t.plays.from) {
