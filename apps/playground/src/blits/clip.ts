@@ -322,6 +322,9 @@ export function clipOf(
     return clip;
   }
   const cue = placed.start ?? t.plays.from;
+  const ownerClock = clockOf(h.owner);
+  const entry = ownerClock > 0 ? Math.max(cue, p.opens ?? cue) : Math.min(drawnFrom(p, cue), cue);
+  clip.entry = entry;
   const inner = innerOf(v.marks, placed);
   if (inner.length > 0) clip.inner = inner;
   const marks = builtInOf(placed);
@@ -372,10 +375,10 @@ export function clipOf(
       endAt(clip, end, Math.max(0, end - (placed.out ?? end)));
     else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
   }
-  const peak = fadePeakOf(placed, cue, clip.fadeIn, clip.fadeOut, v.fade.ease);
+  const peak = fadePeakOf(placed, entry, clip.fadeIn, clip.fadeOut, v.fade.ease);
   if (peak !== undefined) {
     clip.fadePeak = peak;
-    clip.fadeIn = peak.at - cue;
+    clip.fadeIn = peak.at - entry;
   }
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;

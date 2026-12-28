@@ -82,7 +82,6 @@ export function fadePeakOf(
   ease?: Parameters<typeof curve>[0],
 ): Header['fadePeak'] {
   if (
-    p.in !== undefined ||
     p.out === undefined ||
     p.end === undefined ||
     fadeIn <= 0 ||

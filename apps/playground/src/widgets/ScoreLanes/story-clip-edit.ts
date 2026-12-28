@@ -6,7 +6,11 @@ export function clipEdit(clip: Clip, edit: ClipEdit): Clip {
   if (clip.id !== edit.clip) return clip;
   switch (edit.kind) {
     case 'move':
-      return { ...clip, start: edit.start };
+      return {
+        ...clip,
+        start: edit.start,
+        ...(clip.entry === undefined ? {} : { entry: clip.entry + edit.start - clip.start }),
+      };
     case 'passes': {
       const next = { ...clip, passes: edit.passes };
       return { ...next, fadeIn: Math.min(clip.fadeIn, fadeRoom(next, 'fadeIn')) };

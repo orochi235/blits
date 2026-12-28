@@ -161,7 +161,7 @@ export const tickText = (t: number): string => `${t / 1000}s`;
 export const bodyStart = (c: Clip): number => c.start + (c.lead ?? 0);
 
 /** A fade starts at the cue, which may precede the first visible part of the voice. */
-export const fadeStart = (c: Clip): number => Math.min(c.start, c.marks?.start ?? c.start);
+export const fadeStart = (c: Clip): number => c.entry ?? Math.min(c.start, c.marks?.start ?? c.start);
 
 /** Where the clip's last pass ends. */
 export function passEnd(c: Clip): number {
