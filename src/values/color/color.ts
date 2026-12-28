@@ -124,7 +124,10 @@ function lerpLch(x: number[], y: number[], u: number): number[] {
   ];
 }
 
-/** A color value as ink's five numbers, `[w·L, w·a, w·b, w·C, w]` times `k`, into `out`. */
+/**
+ * A color value as ink's five numbers, `[w·L, w·a, w·b, w·C, w]` times `k`, into `out`. A chroma is
+ * 0 or more, so `w·C` has the sign of the coverage, as the numbers around it do.
+ */
 function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
   const a = v[1] ?? 0;
   const b = v[2] ?? 0;
@@ -133,7 +136,7 @@ function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
   out[0] = (v[0] ?? 0) * k;
   out[1] = a * k;
   out[2] = b * k;
-  out[3] = (five ? (v[3] ?? 0) : Math.sqrt(a * a + b * b)) * k;
+  out[3] = (five ? (v[3] ?? 0) : Math.sqrt(a * a + b * b) * (coverage < 0 ? -1 : 1)) * k;
   out[4] = coverage * k;
   return out;
 }

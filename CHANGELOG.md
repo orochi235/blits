@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A contribution to `ink()` with coverage below 0 takes its chroma away along with the rest of its color. The chroma was added, so red
+  less a fifth of itself came out more vivid than red.
+
 - A `color()` or `ink()` value with no coverage contributes nothing. A key whose ease ran past its start to a coverage of exactly 0 kept
   some lightness and hue, which tinted the other voices. The GPU's `color()` did the same.
 
