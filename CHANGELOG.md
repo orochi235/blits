@@ -77,6 +77,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`project(m.now)` reads what `probe` does, whatever left the transport in that frame.** After a mix, or one beside it, was
+  dropped, it read the frame as history kept it, from before a `mute({ over: 0 })` made since. For a mix that a new call after a
+  seek back took off with the branch it joined on, it threw that the mix is not on the transport.
+
 - **A call asks `reduce` once, before it changes anything, and tells `onWake` after it is done with the answer.** `mute` asked for
   each voice it faded, so a `reduce` that threw at the second left the first fading and the tape without the mute. An `onWake`
   listener that `arc` told read motion as it was when the arc was cued, so one that turned `reduce` on and released another arc

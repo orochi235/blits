@@ -1022,10 +1022,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   project(at: number | { readonly frame: number }): Projection<I, O> {
-    if (this.dropped && at === this.now) {
-      if (this.transport.history === undefined) return projectStopped(this);
-      return projectAll(this.transport, { frame: this.seq }).of<I, O, unknown>(this);
-    }
+    // At its own time it reads as `probe` does, whatever left the transport in this frame.
+    if (at === this.now)
+      return this.dropped
+        ? projectStopped(this)
+        : projectAll(this.transport, at, undefined, undefined, undefined, 'host').of<I, O, unknown>(
+            this,
+          );
     return projectAll(this.transport, at).of<I, O, unknown>(this);
   }
 
