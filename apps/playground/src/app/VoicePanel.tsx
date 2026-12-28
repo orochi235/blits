@@ -56,7 +56,7 @@ const shared = sharedNodes(doc);
 const ROWED = { name: 'name', start: 'start', loop: 'repeat', role: 'role' };
 const LOOSE = new Set(['cue', 'anchor']);
 
-export const SCHEMA = specSchema({
+const schemaOf = (spanned: boolean) => specSchema({
   name: shared.name,
   errors: f.label('voice errors').render(looseErrorsRow(LOOSE)),
   start: shared.start
@@ -66,7 +66,7 @@ export const SCHEMA = specSchema({
     ))
     .render(startRow),
   // A voice plays backward below 0.
-  rate: f.number(1).range(-4, 4).step(0.05).describe(d('rate')).section('timing'),
+  rate: f.number(1).range(spanned ? 0 : -4, 4).step(0.05).describe(d('rate')).section('timing'),
   // Under a span, offered only to clear: a span fits a voice that ends.
   repeat: f
     .boolean(true)
@@ -167,6 +167,9 @@ export const SCHEMA = specSchema({
     .render(deleteRow('delete voice')),
 });
 
+export const SCHEMA = schemaOf(false);
+const SPANNED_SCHEMA = schemaOf(true);
+
 /** Each voice's last pass count by id, which Repeat on overwrites and Repeat off brings back. */
 type Kept = ReadonlyMap<string, number>;
 
@@ -266,7 +269,9 @@ export function VoicePanel(p: VoicePanelProps) {
     else if (path === 'blend') p.onBlend(value as Expr | undefined);
     else {
       keep(kept, v, path, value);
-      p.onChange(written(v, path, spanned && path === 'start' ? 0 : value, kept));
+      const next = spanned && path === 'start' ? 0
+        : spanned && path === 'rate' ? Math.max(0, value as number) : value;
+      p.onChange(written(v, path, next, kept));
     }
   };
   const refusal = useCallback(
@@ -297,7 +302,7 @@ export function VoicePanel(p: VoicePanelProps) {
       >
         <ControlPanel
           title={`voice · ${v.name}`}
-          schema={SCHEMA}
+          schema={spanned ? SPANNED_SCHEMA : SCHEMA}
           config={configOf(v, comp, spanned, kept)}
           setConfig={write}
           draftConfig={draft}
