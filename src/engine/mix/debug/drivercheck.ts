@@ -5,7 +5,7 @@ import { same } from '../../history/history.js';
 import { mix } from '../mixer.js';
 import { seeksAgain } from './driver-replay.js';
 import { collect, FRAME, historySpan, run } from './driver-run.js';
-import { type Baseline, describe, show } from './outputs.js';
+import { apart, type Baseline, describe } from './outputs.js';
 
 /**
  * What a driver's scene is made on. Alone, `transport` is unset, and the scene's mix is made with
@@ -178,8 +178,10 @@ function checks(scene: DriverScene): string[] {
   ) => {
     for (let f = from; f <= to; f++) {
       const got = play(f);
-      if (expected !== undefined && !same(got, expected(f)))
-        return `${show(got)} at frame ${f}, where ${show(expected(f))}`;
+      if (expected !== undefined && !same(got, expected(f))) {
+        const [ours, theirs] = apart(got, expected(f));
+        return `${ours} at frame ${f}, where ${theirs}`;
+      }
     }
     return undefined;
   };
@@ -211,9 +213,8 @@ function checks(scene: DriverScene): string[] {
         continue;
       }
       if (!same(got, still)) {
-        problems.push(
-          `at rate 0 it puts out ${show(got)}, ${f - from + 1} frames after ${show(still)}`,
-        );
+        const [now, before] = apart(got, still);
+        problems.push(`at rate 0 it puts out ${now}, ${f - from + 1} frames after ${before}`);
         break;
       }
     }

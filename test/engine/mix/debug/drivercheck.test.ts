@@ -126,11 +126,27 @@ describe('checkDriver', () => {
       expect(closed).toBe(made);
     });
 
-  it('distinguishes outputs with different own fields or different sparse array lengths', () => {
-    for (const [alone, shared] of [
-      [{ x: undefined }, { y: undefined }],
-      [new Array(2), new Array(3)],
-    ]) {
+  it('shows how two outputs differ, whatever tells them apart', () => {
+    const long = (end: unknown) => [...Array(90).fill(1), { end }];
+    const f = () => 1;
+    for (const [alone, shared, says] of [
+      [{ x: undefined }, { y: undefined }, ['{"y":undefined}', '{"x":undefined}']],
+      [new Array(2), new Array(3), ['[<3 holes>]', '[<2 holes>]']],
+      [[undefined], new Array(1), ['[<hole>]', '[undefined]']],
+      [[null], [undefined], ['[undefined]', '[null]']],
+      [Object.assign([1], { n: 1 }), [1], ['[1]', '[1,"n":1]']],
+      [0, -0, ['-0', '0']],
+      ['NaN', Number.NaN, ['NaN', '"NaN"']],
+      ['1n', 1n, ['1n', '"1n"']],
+      [{ by: f }, { by: null }, ['{"by":null}', '{"by":[function f]}']],
+      [long(1), long(2), ['2 at [90].end', '1 at [90].end']],
+      [Array(90).fill(1), Array(91).fill(1), ['1 at [90]', 'nothing at [90]']],
+      [
+        `${'a'.repeat(90)}b`,
+        `${'a'.repeat(90)}c`,
+        ['"c" from character 90', '"b" from character 90'],
+      ],
+    ] as [unknown, unknown, [string, string]][]) {
       const problems = checkDriver({
         tape,
         frames: 4,
@@ -139,9 +155,27 @@ describe('checkDriver', () => {
           return { mix: mixFor(opts), frame() {}, output: () => (opts.transport ? shared : alone) };
         },
       });
-      expect(problems).toHaveLength(1);
-      expect(problems[0]).toMatch(/^on a shared transport/);
+      expect(problems).toEqual([
+        `on a shared transport it puts out ${says[0]} at frame 0, where ${says[1]} alone`,
+      ]);
     }
+  });
+
+  it('shows where an output that changes while paused differs, past what fits', () => {
+    const problems = checkDriver({
+      tape,
+      frames: 4,
+      restores: false,
+      make(opts) {
+        let n = 0;
+        return {
+          mix: mixFor(opts),
+          frame: () => void n++,
+          output: () => [...Array(90).fill(1), n],
+        };
+      },
+    });
+    expect(problems).toContain('at rate 0 it puts out 5 at [90], 2 frames after 4 at [90]');
   });
 
   it('accepts matching cyclic outputs and unavailable numbers', () => {
@@ -647,9 +681,7 @@ describe('checkDriver', () => {
         return { mix: m, frame() {}, output: () => (opts.transport ? 2n : 1n) };
       },
     });
-    expect(problems).toEqual([
-      'on a shared transport it puts out "2n" at frame 0, where "1n" alone',
-    ]);
+    expect(problems).toEqual(['on a shared transport it puts out 2n at frame 0, where 1n alone']);
   });
 
   it('distinguishes unavailable numbers from null in a mismatch', () => {
@@ -666,7 +698,7 @@ describe('checkDriver', () => {
       },
     });
     expect(problems).toEqual([
-      'on a shared transport it puts out {"x":null} at frame 0, where {"x":"NaN"} alone',
+      'on a shared transport it puts out {"x":null} at frame 0, where {"x":NaN} alone',
     ]);
   });
 

@@ -81,6 +81,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`checkDriver` shows how two outputs differ.** Fields holding `undefined`, holes, an array's own fields, `-0`, and a bigint or NaN
+  beside its text all printed alike on both sides, as did outputs that differ past what a problem has room for. Those now give the
+  place and the two values there.
+
 - **`checkDriver` draws a driver that doesn't restore where its seek lands.** A host that scrubs calls `frame` there, and the check
   went straight on to the next frame, so a driver that threw on that draw passed.
 
