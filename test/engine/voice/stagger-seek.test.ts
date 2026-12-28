@@ -971,3 +971,25 @@ it('keeps the stagger journal bounded when repeatedly detaching a branch at one 
   expect(journal.next('future')).toBe(20);
   expect(journal['list'].length).toBeLessThan(34);
 });
+
+it('preserves a remade stagger answer before its pending departure when filing history', () => {
+  const journal = new Staggers<string>();
+  const first = { k: 1, t: 20, u: 2, seq: 2 };
+  const drop = { k: 1, t: 40, u: 3, seq: 3 };
+  const next = { k: 1, t: 60, u: 4, seq: 4 };
+  journal.give('a', 20, 2, 20, -1, -1, first);
+  journal.leave('a', 40, 3, -1, -1, false, drop);
+  journal.give('a', 60, 4, 40, -1, -1, next);
+  journal.back(1);
+  journal.meet('a', 20, 2, 20, -1, -1, first);
+  journal.back(1);
+  expect(journal.next('a')).toBe(20);
+
+  const restored = Staggers.unpack(journal.pack((subject) => subject), (key) => key);
+  expect(restored.next('a')).toBe(20);
+
+  const future = journal.fork({ k: 0, t: 0, u: 1, seq: 1 });
+  if (future === undefined) throw new Error('expected a detached future');
+  journal.rejoin(future);
+  expect(journal.next('a')).toBe(20);
+});

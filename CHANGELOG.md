@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Branch switches and archived voices preserve the order of stagger answers and subject departures during replay.
+
 - Retiring a motion voice preserves its runs for explicit-time reads and for a later subject drop, even when several voices or mixes played the patch.
 
 - Repeated switches between saved branches no longer grow the stagger journal at a fixed frame.

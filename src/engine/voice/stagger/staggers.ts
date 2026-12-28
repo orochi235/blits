@@ -155,10 +155,7 @@ export class Staggers<I> {
           : {}),
       });
     };
-    for (let i = this.head; i < this.list.length; i++) {
-      const e = this.list[i];
-      if (e !== undefined && e.state !== SPENT) packEntry(e);
-    }
+    for (const e of this.replayOrder()) packEntry(e);
     for (const e of this.reserved.values()) packEntry(e, true);
     return { entries, ...(Number.isFinite(this.sought) ? { sought: this.sought } : {}) };
   }
@@ -392,19 +389,34 @@ export class Staggers<I> {
     else queue.push(e);
   }
 
+  /** Standing entries keep their journal order. Future entries follow each subject's replay queue. */
+  private *replayOrder(): IterableIterator<Entry<I>> {
+    for (let i = this.head; i < this.list.length; i++) {
+      const e = this.list[i];
+      if (e?.state === GIVEN) yield e;
+      else if (e?.state === AHEAD) {
+        const queue = this.ahead.get(e.subject);
+        if (queue?.[0] === e) yield* queue;
+      }
+    }
+  }
+
   /**
    * Takes the future the journal stands for off it from where its branch and another part;
    * undefined where it has none.
    */
   fork(parting: Place): Future<I> | undefined {
     const future: Entry<I>[] = [];
+    for (const e of this.replayOrder()) {
+      if (e.state === AHEAD && !sharedBy(e, parting)) future.push(e);
+    }
+    if (future.length === 0) return undefined;
     for (let i = this.head; i < this.list.length; i++) {
       const e = this.list[i];
       if (e?.state !== AHEAD || sharedBy(e, parting)) continue;
-      future.push(e);
       this.remove(i, e);
     }
-    return future.length === 0 ? undefined : new Future(future);
+    return new Future(future);
   }
 
   /** Puts a branch's future, which `fork` took off, back ahead of where the mix stands. */
