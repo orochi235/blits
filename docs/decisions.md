@@ -1271,3 +1271,8 @@ A grouped negative rate or ramp on a mix steers the host drive during the live c
 ### Clock queries during a replayed rebase
 
 The outstanding recorded gap holds the pace at the current position. Future queries spend the gap before advancing the pace, and future crossings include it. A host rebase discards its own elapsed time and leaves the recorded gap to later syncs. Announcements take host timestamps, and their mix-time queries use the held pace at those timestamps.
+
+### Explainer tracks show what a scrub to each sample time shows
+
+Offline previews keep history and a tape so the player can seek to their samples when a sync falls
+short, including when a scene pauses its mix. A zero rate still holds live playback.

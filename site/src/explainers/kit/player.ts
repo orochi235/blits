@@ -50,8 +50,7 @@ export interface PlayerOptions {
   /** Explainer ms one run lasts: how far back history has to reach, and where `end` is announced. */
   duration: number;
   /**
-   * False for a run nobody watches or scrubs: no history, and every mix off a debugger's list from
-   * the start.
+   * False for an offline preview: keep every mix off the debugger's list, with no attachment or end mark.
    */
   listed?: boolean;
   /** The voices, by name, to start with switched off. */
@@ -135,9 +134,12 @@ export class Player<I, O, C> {
     const listed = opts.listed ?? true;
     this.end = listed ? opts.duration : null;
     this.unmarked = listed;
-    const history = listed
-      ? { ms: opts.duration + HISTORY_MARGIN, every: FRAME, inputs: true, tape: createHistory }
-      : undefined;
+    const history = {
+      ms: opts.duration + HISTORY_MARGIN,
+      every: FRAME,
+      inputs: true,
+      tape: createHistory,
+    };
     const shared = scene.ledger ? transport({ history }) : undefined;
     const options = {
       ...scene.options?.(config),
@@ -665,8 +667,7 @@ export class Player<I, O, C> {
     if (m.now !== was && !held) this.woken = false;
     // A scene that rebased has left the time out, and so has one still where it was at a rate above 0.
     const stood = ran === 'untaped' || (m.now === was && m.rate > 0);
-    if (target !== undefined && !held && !stood && this.end !== null && off(m.now, target))
-      this.clock.seek(target);
+    if (target !== undefined && !held && !stood && off(m.now, target)) this.clock.seek(target);
     const now = m.now;
     const changedByScene = ran !== undefined && off(now, predicted);
     const lead = previous === undefined || changedByScene ? now - planned : this.stand.lead;
