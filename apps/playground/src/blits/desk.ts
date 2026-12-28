@@ -101,14 +101,15 @@ export function readoutOf(
  */
 export function litDesk(
   desk: Desk,
-  sample: { full: Mixed; weights: ReadonlyMap<string, number> } | undefined,
+  sample: { full?: Mixed; weights: ReadonlyMap<string, number> } | undefined,
   accent = BASE_COLOR,
 ): Desk {
-  if (!sample) return desk;
+  if (sample?.full === undefined) return desk;
+  const { full: pose } = sample;
   const under = packedColor(accent);
   const level = (id: string) => sample.weights.get(id) ?? 0;
   return {
-    buses: desk.buses.map((b) => ({ ...b, ...readoutOf(b.id as ChannelName, sample.full, under) })),
+    buses: desk.buses.map((b) => ({ ...b, ...readoutOf(b.id as ChannelName, pose, under) })),
     strips: desk.strips.map((s) => ({ ...s, level: level(s.id) })),
     ...(desk.groups ? { groups: desk.groups.map((g) => ({ ...g, level: level(g.id) })) } : {}),
   };
