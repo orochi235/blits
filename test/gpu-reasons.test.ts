@@ -53,3 +53,17 @@ it('warns separately for distinct channel sets and once for permutations', () =>
     warn.mockRestore();
   }
 });
+
+it('publishes fallback reasons in production without retaining warning identities', () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  try {
+    const voice = { spec: {} } as Voice<unknown, unknown>;
+    const reasons = new Reasons();
+    reasons.note([{ voice, channels: ['x'], why: 'CPU only' }]);
+    reasons.all(['y'], 'whole fold');
+    expect(reasons.list).toHaveLength(2);
+    expect((reasons as unknown as { told: Set<string> }).told.size).toBe(0);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

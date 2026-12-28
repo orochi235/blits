@@ -356,9 +356,9 @@ it('imports the CPU clock of a subject added to an active GPU voice', () => {
   expect(frame(true, false)?.gpu.slice(0, 2)).toEqual([40, 20]);
 });
 
-it.each([false, true])(
-  'hands GPU samples to an existing CPU record after a seek: %s',
-  async (seek) => {
+it.each(['playing', 'newer GPU step', 'newer CPU step'] as const)(
+  'keeps the latest CPU or GPU sample clock: %s',
+  async (clock) => {
     const d = fakeDevice();
     const m = mix<C, P>(K, { engine: gpu(d), lanes: false, history: { ms: 1000, tape } });
     const side = gpuOf(m);
@@ -382,15 +382,18 @@ it.each([false, true])(
       m.sync(t);
       expect(side.channel('y')).not.toBeNull();
     }
-    m.sync(80);
-    if (seek) {
-      expect(side.channel('y')).not.toBeNull();
-      m.seek(75);
+    if (clock === 'newer CPU step') {
+      m.sync(70);
+      m.probe(cell);
     }
+    m.sync(80);
+    if (clock === 'newer CPU step') m.probe(cell);
+    if (clock === 'newer GPU step') expect(side.channel('y')).not.toBeNull();
+    if (clock !== 'playing') m.seek(75);
     m.cue({ patch: patch<C, P>(1000, () => ({ y: 0 }), { writes: ['y'] }) });
     expect(side.channel('y')).toBeNull();
     m.probe(cell);
-    expect(dt).toBe(seek ? 15 : 20);
+    expect(dt).toBe({ playing: 20, 'newer GPU step': 15, 'newer CPU step': 5 }[clock]);
     m.close();
   },
 );
@@ -410,38 +413,50 @@ it('releases retired weights before an equally sized replacement commits', () =>
   m.close();
 });
 
-it('restores the sampled GPU clock before a transport seek listener folds', async () => {
-  const d = fakeDevice();
-  const m = mix<C, P>(K, { engine: gpu(d), history: { ms: 1000, tape }, grid: 100 });
-  const side = gpuOf(m);
-  let dt = Number.NaN;
-  side.subjects([FOUR[0] as C], () => ({}));
-  m.sync(0);
-  m.cue({
-    patch: wave,
-    loop: true,
-    weight: (_cell, s) => {
-      dt = s.dt;
-      return 1;
-    },
-  });
-  side.channel('y');
-  await side.ready;
-  for (const t of [100, 200, 300, 400]) {
-    m.sync(t);
-    if (t >= 300) expect(side.channel('y')).not.toBeNull();
-  }
-  let soughtDt = Number.NaN;
-  mixerOf(m).transport.onSeek(() => {
+it.each(['seek', 'wake', 'seek again'] as const)(
+  'restores the sampled GPU clock for a %s listener',
+  async (event) => {
+    const d = fakeDevice();
+    const m = mix<C, P>(K, { engine: gpu(d), history: { ms: 1000, tape }, grid: 100 });
+    const side = gpuOf(m);
+    let dt = Number.NaN;
+    side.subjects([FOUR[0] as C], () => ({}));
+    m.sync(0);
+    m.cue({
+      patch: wave,
+      loop: true,
+      weight: (_cell, s) => {
+        dt = s.dt;
+        return 1;
+      },
+    });
     side.channel('y');
-    soughtDt = dt;
-  });
-  m.seek(250);
-  expect(soughtDt).toBe(0);
-  m.sync(450);
-  side.channel('y');
-  expect(dt).toBe(100);
-});
+    await side.ready;
+    for (const t of [100, 200, 300, 400]) {
+      m.sync(t);
+      if (t >= 300) expect(side.channel('y')).not.toBeNull();
+    }
+    let soughtDt = Number.NaN;
+    const read = () => {
+      side.channel('y');
+      soughtDt = dt;
+    };
+    if (event === 'wake') m.onWake(read);
+    else
+      mixerOf(m).transport.onSeek((s) => {
+        if (!s.back) return;
+        if (event === 'seek again') m.seek(350);
+        read();
+      });
+    m.seek(250);
+    expect(soughtDt).toBe(event === 'seek again' ? 100 : 0);
+    if (event !== 'seek again') {
+      m.sync(450);
+      side.channel('y');
+      expect(dt).toBe(100);
+    }
+  },
+);
 
 it('counts from since when seeking between a drop and the next GPU read', () => {
   const { m, frame } = both(

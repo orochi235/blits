@@ -646,3 +646,45 @@ it.each([overlay, screen])('hosts a folded ink pose on a color blend channel', a
   ]);
   m.close();
 });
+
+it('restores hosted shader time onto the sampled grid before a seek listener folds', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, P>(kit({ y: sum() }), {
+    engine: gpu(d),
+    history: { ms: 1000, tape: createHistory },
+    grid: 100,
+  });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  let dt = Number.NaN;
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: (_p, _c, s) => {
+        dt = s.dt;
+        return { y: 1 };
+      },
+      writes: ['y'],
+    }),
+    loop: true,
+  });
+  for (const at of [100, 200, 300, 400]) {
+    m.sync(at);
+    if (at >= 300) expect(side.channel('y')).not.toBeNull();
+  }
+  let soughtDt = Number.NaN;
+  m.onSeek(() => {
+    side.channel('y');
+    soughtDt = dt;
+  });
+  m.seek(250);
+  expect(soughtDt).toBe(0);
+  m.sync(450);
+  side.channel('y');
+  expect(dt).toBe(100);
+  m.close();
+});
