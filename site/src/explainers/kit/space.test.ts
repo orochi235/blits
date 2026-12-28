@@ -88,18 +88,12 @@ it('leaves repeats to the page if the initial press scrolled it', () => {
 
 it('leaves an offscreen demo alone after panning the visual viewport', () => {
   const toggled = demo();
-  const viewport = vi.spyOn(window, 'visualViewport', 'get');
+  vi.stubGlobal('visualViewport', { offsetLeft: 410, offsetTop: 0, width: 200, height: 300 });
   try {
-    viewport.mockReturnValue({
-      offsetLeft: 410,
-      offsetTop: 0,
-      width: 200,
-      height: 300,
-    } as VisualViewport);
     expect(press(document.body).defaultPrevented).toBe(false);
     expect(toggled.count).toBe(0);
   } finally {
-    viewport.mockRestore();
+    vi.unstubAllGlobals();
   }
 });
 
