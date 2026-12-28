@@ -205,29 +205,56 @@ it("refuses a write from a store's unpack as a seek brings a record back", async
   expect(() => m.seek(200)).toThrow('blits: cannot cue inside a patch, easing or signal');
 });
 
-it("refuses a write from a motion's easing as inert asks whether it landed", () => {
+it("refuses a write from a motion's duration as inert asks whether it landed", () => {
   const a = {};
+  const b = {};
   const m = mix<object, Pose>(K);
   let armed = false;
-  const ease = (u: number) => {
+  const ms = () => {
     if (armed) m.cue({ patch: hold(1), subjects: [a] });
+    return 100;
+  };
+  m.sync(0);
+  m.cue({
+    patch: tween<object, Pose>('x', { from: 0, to: 10, ms }),
+    subjects: [a, b],
+    stagger: (subject) => (subject === b ? 50 : 0),
+  });
+  m.probe(a);
+  m.probe(b);
+  // Both would have landed, and b, met inside its stagger, is unread since: inert asks the duration
+  // of the stretch its first read would start.
+  m.sync(400);
+  m.probe(a);
+  armed = true;
+  expect(() => m.inert).toThrow('blits: cannot cue inside a patch, easing or signal');
+  armed = false;
+  expect(m.inert).toBe(true);
+});
+
+it("answers inert for a tween without asking its easing, through a retarget's stretch", () => {
+  const a = {};
+  const m = mix<object, Pose>(K);
+  let asking = false;
+  let asked = 0;
+  const ease = (u: number) => {
+    if (asking) asked++;
     return u;
   };
   const p = tween<object, Pose>('x', { from: 0, to: 10, ms: 100, ease });
   m.cue({ patch: p, subjects: [a] });
-  let threw: unknown;
-  for (let t = 0; t <= 200 && threw === undefined; t += 16) {
+  m.sync(0);
+  m.probe(a);
+  const rested: number[] = [];
+  for (let t = 16; t <= 240; t += 16) {
     m.sync(t);
-    // Past the voice's first stretch, still in the one a retarget began: inert reads it, unread this frame.
-    armed = true;
-    try {
-      void m.inert;
-    } catch (e) {
-      threw = e;
-    }
-    armed = false;
+    asking = true;
+    if (m.inert) rested.push(t);
+    asking = false;
     m.probe(a);
     if (t === 48) p.to(a, 20, 100);
   }
-  expect(String(threw)).toContain('blits: cannot cue inside a patch, easing or signal');
+  expect(asked).toBe(0);
+  // The retarget takes effect at 100 and lands at 200.
+  expect(rested).toEqual([208, 224, 240]);
 });

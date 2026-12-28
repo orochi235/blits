@@ -110,7 +110,7 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
   if (!this.dropped && this.transport.driveMoves) return false;
   const unseen = this.unseen;
   if (unseen !== null && this.cued.some(unseen)) return false;
-  // A read: whether a motion landed runs its easing and parameters.
+  // A read: whether a motion landed can run its parameters' callbacks.
   this.readDepth++;
   try {
     if (this.bookers?.some((booker) => booker.pending())) return false;
