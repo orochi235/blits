@@ -1300,3 +1300,18 @@ it('lets a reducer read marks on the mix it reduces', () => {
   expect(m.marks(0, 200)).toContainEqual(expect.objectContaining({ voice: h.id, mark: 'start' }));
   m.sync(0);
 });
+
+it('omits a planned start when the voice will leave first', () => {
+  for (const arc of [false, true]) {
+    const m = made();
+    m.sync(0);
+    const h = arc
+      ? m.arc({ start: 500, hold: 300, active: { patch: on() } })
+      : m.cue({ patch: on(), start: 500 });
+    h.fade({ at: 400, over: 50 });
+    const starts = () => m.marks(0, 1000).filter((mark) => mark.voice === h.id && mark.mark === 'start');
+    expect(starts()).toEqual([]);
+    m.sync(420);
+    expect(starts()).toEqual([]);
+  }
+});

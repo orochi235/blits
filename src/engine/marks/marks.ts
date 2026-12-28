@@ -57,8 +57,13 @@ export function listedMarkOf<I, O>(
   if (mark === 'start' && voice.state === 'done' && !Number.isFinite(voice.begunSeq))
     return undefined;
   const at = markOf(mix, voice, mark);
-  // Nor one an owner is set to leave before.
-  if (mark === 'start' && voice.state === 'pending' && at !== undefined && at > limitOf(mix, voice))
+  // A fade can cancel a cue before its own start, including while the fade is under way.
+  if (
+    mark === 'start' &&
+    !Number.isFinite(voice.begunSeq) &&
+    at !== undefined &&
+    at > (markOf(mix, voice, 'end') ?? Infinity)
+  )
     return undefined;
   return at;
 }
