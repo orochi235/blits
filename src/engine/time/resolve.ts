@@ -4,6 +4,7 @@ import { markOf } from '../marks/marks.js';
 import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
+import type { Ref } from '../voice/ref.js';
 import { none, type Voice } from '../voice/voice.js';
 import { writesChannel } from '../voice/writes.js';
 import type { Target } from './anchor.js';
@@ -177,14 +178,14 @@ interface Fold<I, O> {
   reduced: boolean;
   seen: number;
   pick: Pick;
-  owned: Voice<I, O>[];
+  owned: Ref<Voice<I, O>>[];
   /**
    * What the cued voices on the score answered, kept while no voice on it has been cued, retimed,
    * retired or has left since, the cued list is the one it read, and reduced motion is as it was.
    * Not kept where one of them reads another voice's clock (an owner's, a fit's, its children's).
    */
   live: Pick | null;
-  liveOf: readonly Voice<I, O>[] | null;
+  liveOf: number;
   liveVersion: number;
   liveReduced: boolean;
 }
@@ -269,7 +270,7 @@ function pickMark<I, O>(
     const reduced = m.reduced;
     if (
       fold.live === null ||
-      fold.liveOf !== m.cued ||
+      fold.liveOf !== m.scored.cuedRevision ||
       fold.liveVersion !== version ||
       fold.liveReduced !== reduced
     ) {
@@ -281,7 +282,7 @@ function pickMark<I, O>(
         live.take(v.id, markOf(m, v, mark, uncut), false, sibling(v));
       }
       fold.live = live;
-      fold.liveOf = keeps ? m.cued : null;
+      fold.liveOf = keeps ? m.scored.cuedRevision : -1;
       fold.liveVersion = version;
       fold.liveReduced = reduced;
     }
@@ -290,10 +291,11 @@ function pickMark<I, O>(
       const v = list[fold.seen] as Voice<I, O>;
       if (!matches(v)) continue;
       if (v.owner === null) fold.pick.take(v.id, markOf(m, v, mark, uncut), true);
-      else fold.owned.push(v);
+      else fold.owned.push(v.ref);
     }
     picked.merge(fold.pick);
-    for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark, uncut), true, sibling(v));
+    for (const { voice: v } of fold.owned)
+      if (v !== null) picked.take(v.id, markOf(m, v, mark, uncut), true, sibling(v));
   }
   for (const a of mix.announced)
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot) && mix.clock.keeps(a))
@@ -398,7 +400,7 @@ function foldOf<I, O>(
       pick: new Pick(resolver, Number.NEGATIVE_INFINITY),
       owned: [],
       live: null,
-      liveOf: null,
+      liveOf: -1,
       liveVersion: -1,
       liveReduced: false,
     };

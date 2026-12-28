@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Score anchors release expired voices even after the anchored voice has begun playing.
+
 - An arc’s empty parts neither carry its fade nor take subjects from a replacement donor.
 
 - Owner timing reports its natural playing stretch separately from its fade-limited shown stretch.
