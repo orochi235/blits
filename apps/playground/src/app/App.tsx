@@ -283,7 +283,12 @@ export function App() {
                   const take = takes.change(name, v, done);
                   if (take) {
                     player.release(name);
-                    set(take.reduce((score, segment) => withLevelMoves(score, name, segment), compRef.current));
+                    set(
+                      take.reduce(
+                        (score, segment) => withLevelMoves(score, name, segment),
+                        compRef.current,
+                      ),
+                    );
                   }
                   tick();
                 }}

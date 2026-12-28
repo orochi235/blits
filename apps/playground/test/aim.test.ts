@@ -73,7 +73,10 @@ it('captures reusable vector results at each subject', () => {
 
 it('provides around positions for live aim without authored around', () => {
   const c = comp([]);
-  const p = new Player((listed) => compile(c, subjects, { listed }), subjects, { listed: false });
+  const p = new Player((listed) => compile(c, subjects, { listed }), subjects, {
+    levels: c.levels,
+    listed: false,
+  });
   const s = subjects[0] as (typeof subjects)[number];
   p.built.pointer.move(s.col, s.row);
   expect(p.places).toBeNull();

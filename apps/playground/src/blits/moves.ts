@@ -28,14 +28,14 @@ export function createTake() {
   let moves: Move[] = [];
   const segments = [moves];
   const add = (at: number, value: number): void => {
-      if (!Number.isFinite(at) || !Number.isFinite(value) || at < 0) return;
-      const last = moves.at(-1);
-      if (last && at <= last.at) {
-        if (at < last.at) return;
-        last.value = value;
-        return;
-      }
-      if (moves.length < MAX_MOVES) moves.push({ at, value });
+    if (!Number.isFinite(at) || !Number.isFinite(value) || at < 0) return;
+    const last = moves.at(-1);
+    if (last && at <= last.at) {
+      if (at < last.at) return;
+      last.value = value;
+      return;
+    }
+    if (moves.length < MAX_MOVES) moves.push({ at, value });
   };
   return {
     segments,

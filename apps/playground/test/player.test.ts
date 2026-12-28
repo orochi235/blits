@@ -191,6 +191,7 @@ describe('Player', () => {
     const finite = compOf([
       voice({
         id: 'finite',
+        loop: 1,
         patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { glow: 1 } }] },
       }),
     ]);

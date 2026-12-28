@@ -144,9 +144,13 @@ function createCompositionEdits(
     if (location.hash === handled) return;
     handled = location.hash;
     let why: string | undefined;
-    const how = openLink(handled, openNow, (message) => { why = message; });
+    const how = openLink(handled, openNow, (message) => {
+      why = message;
+    });
     if (how === 'refused')
-      request('link').refuse(why ?? 'The shared link holds no composition the playground can load.');
+      request('link').refuse(
+        why ?? 'The shared link holds no composition the playground can load.',
+      );
     // The address no longer holds the link that was refused.
     if (how === 'none') onRefusal((r) => (r?.of === 'link' ? null : r));
     if (how === 'opened') {

@@ -91,11 +91,16 @@ export function AimField({ player, id, patch: p, act }: AimFieldProps) {
       <Button
         size="sm"
         disabled={code.trim() === ''}
-        onPointerDown={() => { pressedAt.current = commits.current; }}
-        onPointerCancel={() => { pressedAt.current = null; }}
+        onPointerDown={() => {
+          pressedAt.current = commits.current;
+        }}
+        onPointerCancel={() => {
+          pressedAt.current = null;
+        }}
         onClick={(event) => {
           // A pointer press that commits the draft on blur has already applied the expression.
-          const applied = event.detail > 0 && pressedAt.current !== null && pressedAt.current !== commits.current;
+          const applied =
+            event.detail > 0 && pressedAt.current !== null && pressedAt.current !== commits.current;
           pressedAt.current = null;
           if (!applied) aim(code);
         }}

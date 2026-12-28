@@ -110,7 +110,9 @@ export function MixPanel({
         setConfig={write}
         draftConfig={draft}
       />
-      {stepError && config.step && <p role="alert">Fixed steps must be at least {MIN_STEP_MS} ms.</p>}
+      {stepError && config.step && (
+        <p role="alert">Fixed steps must be at least {MIN_STEP_MS} ms.</p>
+      )}
     </section>
   );
 }

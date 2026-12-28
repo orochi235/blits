@@ -1,4 +1,3 @@
-import { MIN_STEP_MS } from './composition';
 import { MARKS, placementFault } from './anchor';
 import { isPackedRgb } from './color';
 import {
@@ -20,6 +19,7 @@ import {
   MAX_TAGS,
   MAX_TEXT,
   MAX_VOICES,
+  MIN_STEP_MS,
 } from './composition';
 import { isEase } from './easing';
 import { levelsOk } from './edit';
