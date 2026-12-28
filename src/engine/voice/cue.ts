@@ -284,10 +284,7 @@ function rehearse<I, O>(
   taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
   own: ReturnType<typeof trialOwn> | null,
 ): void {
-  const { on, copies } = standingCopies(mix.transport);
-  const { drive } = mix.transport;
-  // Where a drive holds host time, an anchor given in it answers by where it holds.
-  if (drive !== null) on.drive = { ...drive };
+  const { copies } = standingCopies(mix.transport);
   const to = copies.get(mix as unknown as Mixer<unknown, unknown>) as unknown as Mixer<I, O>;
   const made = new Map<Voice<I, O>, Voice<I, O>>();
   const copied = (voice: Voice<I, O>): Voice<I, O> => {
