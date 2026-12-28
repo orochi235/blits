@@ -335,8 +335,8 @@ export interface Mix<I, O, H = unknown> {
    * own: `start` as the enter begins, `in` once both its enter and its own fade-in finish,
    * `coast` as the hold ends and `out` as the exit begins, which are one time (a fade begun
    * before the hold ends gives `out` alone), and `end` as the exit ends, where it leaves and {@link ArcHandle.done | `done`}
-   * resolves. While the hold is open, `coast`, `out` and `end` are unknown until `release` fixes
-   * them. Each part shows its first and last frames through the blends either side of it, and a
+   * resolves. While the hold is open, `release` fixes the natural `coast`, `out` and `end` marks.
+   * A fade can fix `out` and `end` before release, leaving `coast` unknown. Each part shows its first and last frames through the blends either side of it, and a
    * part left out leaves its time to the one before it. Its {@link ArcHandle.fade | `fade`} takes it out from what it
    * shows then; {@link ArcSpec.exit | `exit`} says when that plays the exit, and where it puts `out`. An
    * arc with a finite hold may sit in a span. Throws for a `rate` below 0, a hold below 0, and an

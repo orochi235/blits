@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify when an open arc reports its out and end marks after a fade.
+
 - Clarify step counts and the scope of `maxDt` when catching up through retained frames.
 
 - Document how blend members interact with role tags and role probes.
