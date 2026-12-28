@@ -1,3 +1,4 @@
+import { cover, uncovers } from '../../../values/color/coverage.js';
 import { between, left, progress } from '../../../values/motion/easing/tweened.js';
 import { RunFlag } from '../../../values/motion/laws/stretch.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
@@ -58,6 +59,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
   watching.add(lane);
   const own = ease !== undefined && !signal;
   const folds = n === ch.axes && ch.plain;
+  const coverage = ch.coverage?.axes === n ? ch.coverage : null;
   // The weight a voice with a fade and no subject ramps gives every subject at one fade: worked
   // out again for a zero, whose sign a hit by `===` would not keep.
   let fadeOf = Number.NaN;
@@ -177,22 +179,25 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       }
       const u = progress(elapsed, runs[b + RunField.AT] as number, runs[b + RunField.MS] as number);
       const share = left(ease, u);
-      if (u >= 1) landed[p] = elapsed;
-      if (sum) {
+      // A color short of coverage is folded below, from its sample.
+      if (coverage === null || !uncovers(coverage, runs, x, runs, g, share)) {
+        if (u >= 1) landed[p] = elapsed;
+        if (sum) {
+          for (let a = 0; a < n; a++)
+            values[base + a] =
+              (values[base + a] as number) +
+              between(runs[x + a] as number, runs[g + a] as number, share) * w;
+          continue;
+        }
         for (let a = 0; a < n; a++)
-          values[base + a] =
-            (values[base + a] as number) +
-            between(runs[x + a] as number, runs[g + a] as number, share) * w;
+          values[base + a] = foldNumber(
+            op,
+            values[base + a] as number,
+            between(runs[x + a] as number, runs[g + a] as number, share),
+            w,
+          );
         continue;
       }
-      for (let a = 0; a < n; a++)
-        values[base + a] = foldNumber(
-          op,
-          values[base + a] as number,
-          between(runs[x + a] as number, runs[g + a] as number, share),
-          w,
-        );
-      continue;
     }
     if (ease !== undefined) {
       // A tween's closed form, read straight from its run: release time, length, `x0`, `to`.
@@ -205,6 +210,8 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       for (let a = 0; a < n; a++)
         xs[a] = between(runs[x + a] as number, runs[g + a] as number, share);
     } else run.sampleBare(ms, elapsed, xs, run.vs);
+    if (coverage !== null)
+      cover(coverage, xs, runs, b + RunField.X0, runs, b + RunField.X0 + 2 * n);
     for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
     if (lane.deltas[p] !== null) lane.deltas[p] = null;
     data[o + Row.SAMPLED] = fills;
@@ -299,7 +306,7 @@ export function move<I, O>(
         return;
       }
     }
-    run.sample(ms, elapsed, run.xs, run.vs);
+    run.sample(ms, elapsed, run.xs, run.vs, ch.coverage);
     // Kept as numbers, not a delta: one is built only if a probe this frame asks for it.
     const n = run.n;
     lane.keep(p, run.xs, n);

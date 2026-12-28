@@ -1,4 +1,5 @@
 import type { Channel } from '../../types.js';
+import type { Coverage } from '../../values/color/coverage.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Motions } from '../../values/motion/motions.js';
 import type { Scratch } from '../../values/motion/patch.js';
@@ -30,6 +31,8 @@ export interface Laned {
    * any other channel. Each angle axis takes the short way round.
    */
   turns: Float64Array | null;
+  /** Where a motion on the channel moves colors with coverage; null for none. */
+  coverage: Coverage | null;
   /** Role gathering keeps the first stack in its original representation. */
   rawStack?: boolean;
   /** How a role takes its members where the channel's `lerp` alone would not do. */

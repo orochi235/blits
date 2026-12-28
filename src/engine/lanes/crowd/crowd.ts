@@ -1,3 +1,4 @@
+import { cover } from '../../../values/color/coverage.js';
 import type { Curve } from '../../../values/motion/easing/easing.js';
 import { closed } from '../../../values/motion/laws/closed.js';
 import type { Placed } from '../../../values/motion/laws/spaces.js';
@@ -319,6 +320,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
   const xs = c.xs;
   const vs = c.vs;
   const samples = c.samples;
+  const coverage = ch.coverage?.axes === n ? ch.coverage : null;
   let p = first;
   for (; p < list.length; p++) {
     const h = p * H;
@@ -474,6 +476,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
         xs,
         vs,
       );
+    if (coverage !== null) cover(coverage, xs, hot, h + Hot.X0, hot, h + Hot.X0 + 2 * n);
     for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
     if (c.deltas[p] !== null) c.deltas[p] = null;
     data[o + Row.SAMPLED] = fills;

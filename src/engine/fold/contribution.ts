@@ -1,4 +1,5 @@
 import type { Channel, Signal } from '../../types.js';
+import type { Coverage } from '../../values/color/coverage.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
@@ -301,6 +302,7 @@ export function contribution<I, O>(
         setting,
         held,
         voice.motionLoan,
+        this.coverages[voice.slots[0] as number] as Coverage | null,
       );
     } finally {
       reading.horizon = outer;

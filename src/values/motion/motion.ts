@@ -100,7 +100,7 @@ class MotionPatch<I, O, V extends Value> {
     const state = this.motions;
     const fresh = reading.aheadRuns?.get(state)?.get(subject);
     if (fresh !== undefined) {
-      const flags = sampleAheadRun(state, subject, setting.elapsed, fresh);
+      const flags = sampleAheadRun(state, subject, setting.elapsed, fresh, state.coverage);
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
     }
     const back = reading.back;
@@ -113,11 +113,13 @@ class MotionPatch<I, O, V extends Value> {
         subject,
         setting.elapsed,
         back ?? { seq: Infinity, strict: false },
+        undefined,
+        state.coverage,
       );
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
     }
     const s = state.slot(subject);
-    state.sample(s, setting.elapsed, state.xs, state.vs);
+    state.sample(s, setting.elapsed, state.xs, state.vs, state.coverage);
     return { [this.writes[0] as keyof O]: state.value(s, state.xs) } as Partial<O>;
   }
   set(subject: I, value: V, at?: number): void {

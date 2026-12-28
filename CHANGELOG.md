@@ -77,6 +77,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion on a color channel contributes nothing while its coverage is 0 or below, as keys do. An ease or a spring that undershot on
+  `ink()` took other voices' colors away, and one that landed on a coverage of exactly -1 on `ink(last())` or `color(last())` was drawn as
+  a multiply layer. `read` and a retarget still see the signed numbers.
+
 - A motion on a blend mode's channel shows on lanes where it holds a folded pose, such as `color(multiply())`'s. Once any mix had played a
   motion on more than four axes, the pose was read as no color.
 

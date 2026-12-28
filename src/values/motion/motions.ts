@@ -22,6 +22,7 @@ import {
 } from '../../engine/voice/gone/lives.js';
 import { Loans } from '../../nest.js';
 import type { MotionSpec } from '../../types.js';
+import { type Coverage, cover } from '../color/coverage.js';
 import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
 import type { Curve } from './easing/easing.js';
@@ -33,7 +34,6 @@ import {
   cut,
   dueTo,
   insert,
-  peek,
   peekStretch,
   queue,
   retime,
@@ -212,6 +212,8 @@ export class Motions<I> {
    * angle axis, its target kept within half a turn of where it starts there.
    */
   turns: readonly number[] | null = null;
+  /** Where the channel it was cued on holds color with coverage, for a host calling `at` itself. */
+  coverage: Coverage | null = null;
 
   /**
    * Records what the channel the patch is cued on holds, refusing a value of the other kind: at once
@@ -280,11 +282,13 @@ export class Motions<I> {
     holdsNumber: boolean | undefined,
     space: Space | null,
     turns: readonly number[] | null,
+    coverage: Coverage | null,
   ): void {
     // A channel that does not say leaves what another voice's told.
     if (holdsNumber !== undefined || this.voices() <= 1) this.holdsNumber = holdsNumber;
     this.channel = channel;
     this.space = space;
+    this.coverage = coverage;
     const previous = this.turns;
     this.turns = turns;
     if (turns !== null && turns !== previous && this.shortenTargets()) {
@@ -343,6 +347,7 @@ export class Motions<I> {
     copy.holdsNumber = this.holdsNumber;
     copy.turns = this.turns;
     copy.space = this.space;
+    copy.coverage = this.coverage;
     if (!withRuns) return copy;
     copy.lent = this.lent === null ? null : new Masked(this.lent);
     copy.ownerId = this.ownerId;
@@ -647,6 +652,18 @@ export class Motions<I> {
     return true;
   }
 
+  /** `evaluateSegment`, its position what it contributes to a channel holding color at `coverage`. */
+  contributeSegment(
+    seg: Segment,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+    coverage: Coverage | null,
+  ): void {
+    this.evaluateSegment(seg, t, xo, vo);
+    if (coverage !== null && coverage.axes === this.n) cover(coverage, xo, seg.x0, 0, seg.to, 0);
+  }
+
   /** Whether subject `s`'s value is a number rather than an array. */
   scalar(s: number): boolean {
     return ((this.runs[this.base(s) + RunField.FLAGS] as number) & SCALAR) !== 0;
@@ -669,24 +686,33 @@ export class Motions<I> {
   /**
    * Position and velocity at voice time `t` into `xo` and `vo`, a tween's velocity left at 0. A live
    * read stamps every untimed change with `t` and commits every change due by then, in time order;
-   * a projection's read applies the timed ones to a copy and commits nothing.
+   * a projection's read applies the timed ones to a copy and commits nothing. With `coverage`, the
+   * position is what it contributes to a channel holding color there: see `cover`.
    */
-  sample(s: number, t: number, xo: Float64Array, vo: Float64Array): void {
+  sample(
+    s: number,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+    coverage: Coverage | null = null,
+  ): void {
     if (reading.live) {
       this.advance(s, t);
       const runs = this.runs;
       const b = this.base(s);
       const at = runs[b + RunField.AT] as number;
       if (t < at && (runs[b + RunField.FLAGS] as number) & OLDER)
-        this.evaluateSegment(this.playing(s, t), t, xo, vo);
+        this.contributeSegment(this.playing(s, t), t, xo, vo, coverage);
       else {
         const x = b + RunField.X0;
         const ms = runs[b + RunField.MS] as number;
         this.evaluateRun(at, ms, x, t, xo, vo);
+        if (coverage !== null && coverage.axes === this.n)
+          cover(coverage, xo, runs, x, runs, x + 2 * this.n);
       }
       return;
     }
-    this.peek(s, t, xo, vo);
+    this.contributeSegment(peekStretch(this, s, t, true), t, xo, vo, coverage);
   }
 
   /**
@@ -1009,12 +1035,12 @@ export class Motions<I> {
       return undefined;
     let seg = this.latest(s);
     for (const change of this.dueTo(s) ?? []) {
-      // Unlike `peek`, read for every time from `t` on, so one no read has stamped counts from when
+      // Unlike `peekStretch`, read for every time from `t` on, so one no read has stamped counts from when
       // it was made, as a read that frame would stamp it.
       if (change.dozing === true) return undefined;
       const a = change.at ?? change.firstAt;
       if (a === undefined || Number.isNaN(a)) continue;
-      // One landing before the stretch it plays reshapes the run, which takes `peek` to read.
+      // One landing before the stretch it plays reshapes the run, which takes `peekStretch` to read.
       if (!(a <= t) || a < seg.at) return undefined;
       seg = this.applied(subject, seg, change, a);
     }
@@ -1154,7 +1180,6 @@ const methods = {
   pruneVersions,
   change,
   queue,
-  peek,
   peekStretch,
   dueTo,
   rewind,

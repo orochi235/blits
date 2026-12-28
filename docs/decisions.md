@@ -656,6 +656,11 @@ DevTools extension's are in their READMEs.
 
 ## Color
 
+- **A motion contributes no color while its coverage is not above 0** (2026-12-28, the scour ruling, `core.color.color` D31, D34),
+  as every color channel's `lerp` gives between keys. `cover` in `coverage.ts` decides it for the general path, the lanes, a
+  read ahead or back, and the GPU, where a sample becomes a contribution. The motion keeps the signed state, which `read`, a
+  velocity and a retarget need. A blend mode's channel passes a folded layer the motion rests on, whose fourth number is
+  the mode's tag. Coverage an author writes below 0 still sums as written.
 - **A motion on a packed `ink()` moves its hue vector and its chroma apart** (2026-12-28, the scour ruling, `core.color.color`
   D26). Hues that blend shorten `(a, b)` but not the chroma shown, so a pose holds both, and solving one radius for the two
   dulled a blended color on the first frame. Stretching `(a, b)` to the chroma at release would change the pose's say in the

@@ -1,9 +1,11 @@
+import type { Coverage } from '../../values/color/coverage.js';
 import { BOUND, COAST, EASED, OVER, SPEED } from '../../values/motion/laws/closed.js';
 import type { Form } from '../../values/motion/laws/forms.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { SECOND, SECOND_TIME } from '../anchors.js';
 import { BOUND_AXES, runWidth } from '../run-row.js';
 import { type ChannelLookup, cachedRunner, gpuCurve, type Packed, type Runner } from '../runner.js';
+import { coverWgsl } from '../wgsl/channels.js';
 import { lawOf } from '../wgsl/closed.js';
 import { widthOf } from './keys.js';
 
@@ -16,17 +18,20 @@ function motionRunner(
   code: (axes: number) => { helpers: string[]; body: string },
   axes: number,
   writes: string,
+  coverage: Coverage | undefined,
 ): Runner {
   return cachedRunner(channels, `motion:${form}:${axes}:${writes}`, () => {
     const c = code(axes);
+    const covers = coverage?.axes === axes ? coverWgsl(coverage, axes) : undefined;
     return {
-      helpers: c.helpers,
+      helpers: [...c.helpers, ...(covers?.helpers ?? [])],
       wgsl: [
         'let k = blits_base;',
         'let r = blits_sub;',
         `let t = select(values[k], values[k + ${SECOND_TIME}u], (u32(persub[r + 1u]) & ${SECOND}u) != 0u) - lag;`,
         `var x: array<f32, ${axes}>;`,
         c.body,
+        covers?.body ?? '',
         `out.${writes} = ${axes === 1 ? 'x[0]' : 'x'};`,
       ].join(' '),
       writes: [writes],
@@ -74,7 +79,7 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
   }
   const values = Float32Array.from([0, ...Array.from(law).slice(1), 0, ...curve]);
   return {
-    runner: motionRunner(channels, form, made.code, axes, name),
+    runner: motionRunner(channels, form, made.code, axes, name, code.coverage),
     values,
     perSubject: { motions },
   };
