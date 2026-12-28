@@ -6,11 +6,9 @@
   "apps/playground/src/app/App.module.css",
   "apps/playground/src/app/App.tsx",
   "apps/playground/src/app/CompositionControls.tsx",
-  "apps/playground/src/app/Header.tsx",
   "apps/playground/src/app/Inspector.tsx",
-  "apps/playground/src/app/Rows.module.css",
   "apps/playground/src/app/freshVoice.ts",
-  "apps/playground/src/app/undoKeys.ts",
+  "apps/playground/src/app/useTakes.ts",
   "apps/playground/src/app/useTracksOpen.ts"
  ],
  "occasions": [
@@ -68,6 +66,66 @@
    "at": "2026-12-07T01:30:17.565Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43725729999999996,
+   "minutes": 2.7510666666666665,
+   "at": "2026-12-27T04:13:36.675Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3619872,
+   "minutes": 2.7825,
+   "at": "2026-12-27T04:16:32.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3015988,
+   "minutes": 2.0488,
+   "at": "2026-12-27T04:18:46.758Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5224138,
+   "minutes": 3.6375333333333333,
+   "at": "2026-12-27T04:22:31.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6478418,
+   "minutes": 4.1507499999999995,
+   "at": "2026-12-27T04:26:50.257Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -275,6 +333,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.RulesPanel",
+    "id": "D1"
    }
   },
   {
@@ -313,6 +375,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.RulesPanel",
+    "id": "D2"
    }
   },
   {
@@ -612,6 +678,556 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Fold state retains IDs from every composition opened",
+   "where": "apps/playground/src/app/useScore.ts:16 (useScore)",
+   "severity": "low",
+   "scenario": "Open a succession of compositions containing different groups and fold a group in each. Each old ID remains in the set, which grows for the life of the app. Loading another composition that reuses an old ID also gives its unrelated group the old fold state.",
+   "size": "function",
+   "cause": "folds are never reconciled with the current composition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.SpecFields",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D6",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.PatchPanel",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The score preview creates an unnamed mix",
+   "where": "apps/playground/src/app/useScore.ts:17 (useScore)",
+   "severity": "low",
+   "scenario": "Open the playground and render the score. Its compile call omits name, so compile makes an unnamed mix and immediately removes it from the debug panel. CLAUDE.md requires every demo mix to be named so the panel can list it.",
+   "size": "function",
+   "cause": "unnamed unlisted preview compile",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.SpecFields",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D13",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.PatchPanel",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Track visibility is read outside the lab that owns its storage",
+   "where": "apps/playground/src/app/App.tsx:115 (App)",
+   "severity": "medium",
+   "scenario": "Click Hide tracks and reload the playground. The hook requests lab-scoped persistence, but it runs in App above the Lab returned by App. It cannot see the blits-playground storage context that the pane-size hooks inside Layout receive.",
+   "size": "design",
+   "cause": "lab-scoped hook above its provider",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/useTracksOpen.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Deleting a voice can leave another voice waiting on a missing target",
+   "where": "apps/playground/src/app/App.tsx:132 (deleteVoice)",
+   "severity": "medium",
+   "scenario": "Anchor a voice to the start of a second voice by name, then delete that second voice. The handler commits the deletion and leaves the named anchor behind. The dependent voice loses its resolved start. Group deletion checks for a lost anchor before committing the equivalent edit.",
+   "size": "function",
+   "cause": "voice deletion bypasses anchor validation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/SpecFields.tsx",
+    "apps/playground/src/blits/anchor.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Opening another score can retain the previous score's selected voice",
+   "where": "apps/playground/src/app/App.tsx:123 (App)",
+   "severity": "low",
+   "scenario": "Select a voice, open a file made by exporting and editing the same composition, and keep the voice ID in the file. The file-open path retains the selection and the inspector immediately targets the same ID in the newly opened score. Opening the identical composition through the preset path resets selection. Undo across an opening can also make an old selection reappear.",
+   "size": "function",
+   "cause": "selection reset lives only in the preset handler",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/App.tsx"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "The playground freezes abruptly when its window loses focus instead of settling",
+   "where": "apps/playground/src/app/App.tsx:71 (App)",
+   "severity": "medium",
+   "scenario": "While a visible stage animation plays, focus another window. The playback hook cancels the frame loop immediately, leaving the moving pose on screen. The repository requires a demo to settle its mixes over 400 ms before stopping and to bring them back on focus.",
+   "fix": [
+    "apps/playground/src/app/usePlayback.ts",
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "design",
+   "cause": "blur stops syncing without settling mix gain",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A recording can write one composition's slider samples into another",
+   "where": "apps/playground/src/app/useTakes.ts:12 (useTakes)",
+   "severity": "medium",
+   "scenario": "Open a file that is still being read, then start a recording drag on a level the file also contains under the same name. If the file opens before the drag finishes, the toolbar keeps that named control, and releasing it commits samples collected against the old score into the newly opened file. The same drag must not transfer automation across openings.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/Transport.tsx"
+   ],
+   "size": "design",
+   "cause": "pending takes keyed only by level name",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D40"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Recording across a lap silently drops the start of the next lap",
+   "where": "apps/playground/src/app/useTakes.ts:20 (useTakes)",
+   "severity": "medium",
+   "scenario": "With looping and recording on, start a level drag near the end of a short score, drag across the wrap, and release early in the next lap. The hook sends both laps to the same take. createTake discards all of the new lap's timestamps because they are below the last timestamp in the previous lap, and release then drops the live override. Playback at the start has none of the new values heard there during the drag.",
+   "fix": [
+    "apps/playground/src/blits/moves.ts",
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/useTakes.ts"
+   ],
+   "size": "design",
+   "cause": "one monotonic take spans a backward playhead jump",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D41"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The plots' playhead stops at the last sample when the stage faults",
+   "where": "apps/playground/src/app/Inspector.tsx:23 (Inspector)",
+   "severity": "low",
+   "scenario": "While plotting a selected subject, use a function patch that works until a given time and then throws. The player keeps advancing its score clock and stops recording samples of that subject. The displayed plots keep their cursor at the last successful sample and show it as the current reading, even as the transport moves on. The cursor should follow the player on the plots’ lap-aware time axis.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "newest successful sample doubles as the live plot clock",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The announced-mark example omits the score requirement",
+   "where": "apps/playground/src/app/AnnouncedFields.tsx:38 (marksSchema)",
+   "severity": "low",
+   "scenario": "Add the default unscored beat, give a top-level voice a named score, and paste the panel's start-anchor example. A plain name only looks for announcements on the voice's own score, so the voice stays pending after the unscored beat. The panel describes the example as working for a top-level voice without saying that the example requires the default score.",
+   "size": "line",
+   "cause": "help text omits anchor lookup scope",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An authored score marker disappears when its live announcement ages out",
+   "where": "apps/playground/src/app/App.tsx:111 (App)",
+   "severity": "low",
+   "scenario": "Add a mark near the start, then let the debug panel advance the playground mix beyond its retained history. The engine prunes the old announcement and the dotted marker disappears from the score, although the mark is still in the composition and the Events editor. The authored ruler needs the mark even after the runtime event ages out.",
+   "size": "function",
+   "cause": "the authored ruler uses only announcements retained by the live mix",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Deselecting the stage subject silently plots subject zero in the score",
+   "where": "apps/playground/src/app/App.tsx:117 (App)",
+   "severity": "low",
+   "scenario": "Pick a subject other than zero in a composition with a stagger, then click a blank part of the stage. The Inspector clears its selection, but the score's channel traces switch to subject zero. The README defines these as traces of the picked subject, so clearing the pick should clear the subject-specific traces.",
+   "fix": [
+    "apps/playground/src/app/useCourses.ts",
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "function",
+   "cause": "null selection is converted to a real subject index",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Editing an announced mark can strand a voice that was already placed",
+   "where": "apps/playground/src/app/AnnouncedFields.tsx:52 (AnnouncedFields)",
+   "severity": "medium",
+   "scenario": "Load “marks and hits” and rename or remove the announced beat in Events → the “on beat” voice keeps its unchanged start anchor and waits indefinitely. Group edits guard against edits that lose the last target of an unchanged anchor.",
+   "fix": [
+    "apps/playground/src/app/AnnouncedFields.tsx"
+   ],
+   "size": "function",
+   "cause": "announced-mark edits bypass anchor validation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A picked subject with no successful samples receives the no-selection prompt",
+   "where": "apps/playground/src/app/Inspector.tsx:19 (Inspector)",
+   "severity": "low",
+   "scenario": "Edit a running voice's weight expression so it throws for the picked subject on every read → Player's rebuild clears the samples, and sampleOf discards frames whose full probe throws. The Inspector asks the viewer to click a subject even while it already has a picked subject, and clicking it again cannot supply a sample.",
+   "fix": [
+    "apps/playground/src/app/Inspector.tsx"
+   ],
+   "size": "line",
+   "cause": "absent samples and absent selection share one empty state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Inspector plot tooltips display internal IDs for voices and groups",
+   "where": "apps/playground/src/app/Inspector.tsx:27 (Inspector)",
+   "severity": "low",
+   "scenario": "Add and name two voices that affect the same subject, then hover their channel or weight traces → ChannelPlot falls back to the series ID, showing a generated UUID (with a voice: prefix on channel traces). The adjacent color strips identify the same voices by their display names.",
+   "fix": [
+    "apps/playground/src/app/Inspector.tsx"
+   ],
+   "size": "function",
+   "cause": "series provide identity and hue without a display label",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A canceled level drag is saved by the next drag",
+   "where": "apps/playground/src/app/useTakes.ts:14 (useTakes)",
+   "severity": "medium",
+   "scenario": "Enable recording during playback, drag a level, and press Escape. The slider restores its starting value through onInput and calls onCancel without onChange. Drag the same level again and release → the next committed take includes the canceled samples and overwrites existing automation over the entire combined span.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/Transport.tsx"
+   ],
+   "size": "function",
+   "cause": "the recording path only clears a take on commit",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Ordered color edits can outgrow the running player's frame buffers",
+   "where": "apps/playground/src/app/App.tsx:60 (App)",
+   "severity": "high",
+   "scenario": "On an unchanged stage, add five voices under the default color rule and then choose overlay in the fold rules. The Player survives because its memo depends only on subjects. Its frame buffers have room for four ordered layers per subject, but the rebuild compiles a five-layer color channel. The full and solo pulls fail their capacity checks and leave the stage on its old data, even though the new composition is valid.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "player allocates columns only at construction",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The header clips the length field on narrow screens.",
+   "where": "apps/playground/src/app/Rows.module.css:38 (.bar)",
+   "severity": "medium",
+   "scenario": "Open the playground on a 375 px-wide phone. Undo, redo, preset, title and length are in one nonwrapping bar with inflexible children. LabShell moves the action container as a unit and clips its horizontal overflow, leaving controls at the right unreachable.",
+   "size": "function",
+   "cause": "nonwrapping action bar inside a clipping header",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.VoiceColumn",
+    "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.useComposition",
+     "commit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.RulesPanel",
+      "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.App",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D7",
+       "sightings": [
+        1,
+        2,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Reloading a stock preset clears the preset menu selection.",
+   "where": "apps/playground/src/app/Header.tsx:34 (Header)",
+   "severity": "low",
+   "scenario": "Select an unchanged stock preset such as anchors and reload. Storage restores an equivalent composition as a new object. Header compares references, so the menu has no selected option even though exactly the same preset is loaded, and shows the composition title as placeholder text.",
+   "size": "function",
+   "cause": "preset recognition relies on object identity across serialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.VoiceColumn",
+    "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.useComposition",
+     "commit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.RulesPanel",
+      "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.App",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D9",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
   }
  ],
  "carried": {
@@ -630,5 +1246,54 @@
    }
   ]
  },
- "lines": 986
+ "lines": 986,
+ "reviewAt": "97ecf71f5089090cab457c55f49205987db61af4",
+ "fixMoves": [
+  {
+   "run": 41,
+   "after": 5,
+   "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "to": "5bc8c7867401ecba86c1ab973cdb0b8ef8ba0aed",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5bc8c7867401ecba86c1ab973cdb0b8ef8ba0aed",
+   "to": "9187f22738b3949583420b0ddefcfa475da63e70",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "9187f22738b3949583420b0ddefcfa475da63e70",
+   "to": "9187f22738b3949583420b0ddefcfa475da63e70",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "9187f22738b3949583420b0ddefcfa475da63e70",
+   "to": "9187f22738b3949583420b0ddefcfa475da63e70",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "9187f22738b3949583420b0ddefcfa475da63e70",
+   "to": "97ecf71f5089090cab457c55f49205987db61af4",
+   "kept": 0.893,
+   "gained": 1,
+   "lost": 3
+  }
+ ]
 }
