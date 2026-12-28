@@ -75,3 +75,13 @@ it('leaves Space to controls inside an open shadow root and to overflowing regio
   expect(press(region).defaultPrevented).toBe(true);
   expect(toggled.count).toBe(1);
 });
+
+it('leaves repeats to the page if the initial press scrolled it', () => {
+  const toggled = demo();
+  const figure = document.querySelector('figure')!;
+  const rect = figure.getBoundingClientRect();
+  vi.mocked(figure.getBoundingClientRect).mockReturnValueOnce({ ...rect, bottom: 0 });
+  expect(press(document.body).defaultPrevented).toBe(false);
+  expect(press(document.body, { repeat: true }).defaultPrevented).toBe(false);
+  expect(toggled.count).toBe(0);
+});

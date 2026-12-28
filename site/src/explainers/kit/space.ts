@@ -5,6 +5,7 @@ export interface Toggleable {
 }
 
 const demos = new Set<Toggleable>();
+let ownsPress = false;
 
 /** Space types, presses or moves these, so a demo never takes it from them. */
 const OWNS_SPACE =
@@ -28,8 +29,14 @@ function ownsSpace(at: EventTarget): boolean {
 }
 
 function onKey(event: KeyboardEvent): void {
-  if (event.key !== ' ' || event.defaultPrevented) return;
+  if (event.key !== ' ') return;
+  if (!event.repeat) ownsPress = false;
+  if (event.defaultPrevented) return;
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (event.repeat) {
+    if (ownsPress) event.preventDefault();
+    return;
+  }
   if (event.composedPath().some(ownsSpace)) return;
   let best: Toggleable | null = null;
   let most = 0;
@@ -42,8 +49,8 @@ function onKey(event: KeyboardEvent): void {
   }
   if (best === null) return;
   event.preventDefault();
-  // Held down, the key repeats: the page must not scroll, and the demo toggles only once.
-  if (!event.repeat) best.toggle();
+  ownsPress = true;
+  best.toggle();
 }
 
 /**
@@ -55,6 +62,9 @@ export function onSpace(demo: Toggleable): () => void {
   demos.add(demo);
   return () => {
     demos.delete(demo);
-    if (demos.size === 0) window.removeEventListener('keydown', onKey);
+    if (demos.size === 0) {
+      ownsPress = false;
+      window.removeEventListener('keydown', onKey);
+    }
   };
 }
