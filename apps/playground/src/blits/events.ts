@@ -53,13 +53,13 @@ export class EventLog {
     this.sent = [];
     const rate = built.bookRate;
     this.booker = built.mix.book({
-      clock: rate === null ? host : () => host() * rate + this.jumped,
+      clock: rate === null ? host : () => host() + this.jumped / rate,
       ahead: built.ahead,
       late: Number.POSITIVE_INFINITY,
       ...(this.tag !== undefined ? { tag: this.tag } : {}),
       take: (item, when, lateBy) => {
         if ('score' in item && item.score !== undefined && built.soloScores.has(item.score)) return;
-        const entry: Booked = { item, when, lateBy, canceled: false };
+        const entry: Booked = { item, when: when * (rate ?? 1), lateBy, canceled: false };
         push(this.booked, entry);
         return {
           cancel: () => {

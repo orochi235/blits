@@ -908,6 +908,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 
 ## Playground
 
+The Events panel converts between host milliseconds and the booker’s own clock at the
+subscription boundary. The engine estimates a clock offset in host units, and the panel
+reports bookings and jumps in the configured clock’s units.
+
 - **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour
   `apps.playground.blits.load` D177), marked as not playing, over stacking them on the last, making them immovable, or capping the
   wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first
