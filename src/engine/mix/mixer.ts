@@ -602,12 +602,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly bounded: number[];
   /** By slot, a stock array channel's in-place `lerp`. */
   readonly lerpsInto: (LerpInto | undefined)[];
-  /** By slot, how a role takes its members where the channel's `lerp` alone would not do. */
+  /** By slot, how many numbers a wide `vec` stores, its members' axes together; undefined for any other. */
   readonly roleStoredWidths: (number | undefined)[];
+  /** By slot, how a role takes its members where the channel's `lerp` alone would not do. */
   readonly roleTravels: (RoleTravel | undefined)[];
   /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
   readonly reuses: boolean[];
-  /** By slot, whether the channel folds as a `mean`. */
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
   readonly arrayRests: ReadonlySet<unknown>;
@@ -619,6 +619,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly coverages: (Coverage | null)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
   readonly turns: number[];
+  /** By slot, whether a role folds the channel member by member: an angle, or a `vec` with a `last` member. */
   readonly roleByMember: boolean[];
   /** What a fold with a role in play gathers into, one per depth of folds under way. */
   readonly roleScratch: RoleScratch<I, O>[] = [];
