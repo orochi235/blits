@@ -294,6 +294,7 @@ for (const reverse of [false, true]) {
     cue(b, 'middle', 'source');
     cue(a, 'source', 'ready', true);
     t.announce('ready', { score: 'S', at: 30 });
+    expect(a.timing(follower).shows?.from).toBe(30);
     t.sync(40);
     expect(follower.elapsed).toBe(10);
     t.seek(0);

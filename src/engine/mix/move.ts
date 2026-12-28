@@ -72,7 +72,16 @@ export function moveTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number)
     for (const mix of mixes) prepareMove(mix, clock);
     for (const mix of mixes) retryFits(mix);
     placeTogether(mixes);
-    for (const mix of mixes) visitMove(mix, mix.sampled);
+    const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
+    let changedMarks = false;
+    for (const mix of mixes) {
+      const before = mix.markIx.moves;
+      visitMove(mix, mix.sampled);
+      if (shared && mix.markIx.moves !== before) changedMarks = true;
+    }
+    // A retirement can change the score a still-pending anchor reads. Refresh its placement
+    // after all members have visited, so the frame's published marks have the same answer.
+    if (changedMarks) placeTogether(mixes);
   } finally {
     for (const mix of mixes) {
       mix.moving = false;
