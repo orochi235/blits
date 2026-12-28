@@ -53,7 +53,7 @@ export function scopeOf(list: readonly Level[]): Scope & { levels: Map<string, L
 export type Compiled<F> = { fn: F; faults: Faults } | { error: string; line: number | null };
 
 /** What `err` says; a thrown value with no conversion to text still gets its kind named. */
-function message(err: unknown): string {
+export function message(err: unknown): string {
   try {
     return String(err instanceof Error ? err.message : err);
   } catch {

@@ -4,7 +4,7 @@ import { hexOf, packedColor } from './color';
 import { close, compile } from './compile';
 import type { Composition } from './composition';
 import { FRAME } from './frame';
-import type { Mixed } from './kit';
+import type { ReadPose } from './kit';
 import { Player, tryPull } from './player';
 import type { Subject } from './stage';
 import { DEFAULT_PALETTE } from './stages/draw';
@@ -15,7 +15,7 @@ import { drawnWeight } from './weight';
 
 
 /** The channels a track can draw as a line, each read as one number off a pose. */
-const NUMBERS: readonly [string, (p: Read) => number | undefined][] = [
+const NUMBERS: readonly [string, (p: ReadPose) => number | undefined][] = [
   ['offset x', (p) => p.offset?.[0]],
   ['offset y', (p) => p.offset?.[1]],
   ['turn', (p) => p.turn],
@@ -187,7 +187,7 @@ export function* tracing(
     // Laid over the accent under every rule, as the stage paints it.
     const colorOf = (color: number[] | undefined) =>
       color === undefined || Number.isNaN(color[0]) ? CLEAR : hexOf(toHex(color, base));
-    const poses = new Map<string, Read>();
+    const poses = new Map<string, ReadPose>();
     const angles = c.rules?.turn?.rule === 'angle' ? new Map<string, Rotation>() : null;
     yield* frames(
       c,
