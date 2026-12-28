@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Debugger reads from prepared pages restore motion stretches for every voice sharing the motion.
+
 - A projected `from: current` cue can take its starting pose at the stop where it starts.
 
 - Timing reports anchors that the next sync will place while a reverse drive is held.

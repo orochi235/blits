@@ -7,7 +7,7 @@ import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { lean } from '../../../../src/lean.js';
 import type { Mix, Watched, WatchedFrame } from '../../../../src/types.js';
-import { glide } from '../../../../src/values/motion/motion.js';
+import { glide, tween } from '../../../../src/values/motion/motion.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 import { messages, thrownLater } from '../../../later.js';
 import { memoryStore } from '../../../store.js';
@@ -1068,4 +1068,35 @@ it.each(['mix', 'transport'])('reports the sampled grid through taped %s writes'
     expect(entry.sampledAt?.(at)).toBeCloseTo(entry.read(a, at).x);
   }
   expect(m.now).toBe(60);
+});
+
+
+it('restores a paged stretch for every inspected voice sharing its motion', async () => {
+  const store = memoryStore();
+  const m = mix<string, Pose>(K, { history: { ms: 100, every: 50, tape, store } });
+  const p = tween<string, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: p, subjects: ['a'] });
+  m.cue({ patch: p, subjects: ['b'] });
+  m.probe('a');
+  m.probe('b');
+  m.sync(100);
+  p.to('a', 30);
+  m.probe('a');
+  m.sync(150);
+  const shown = m.probe('a').x;
+  expect(shown).toBeGreaterThan(0);
+  for (const at of [350, 500, 700, 900]) {
+    m.sync(at);
+    if (at === 350) p.to('a', 50);
+    m.probe('a');
+    m.probe('b');
+  }
+  expect([...store.held.values()].some((r) => r.stream === 'stretch')).toBe(true);
+  const entry = entryOf(m);
+  const before = p.read('a', 900);
+  await m.prepare(150);
+  expect(entry.read('a', 150).x).toBe(shown);
+  expect(p.read('a', 900)).toEqual(before);
+  m.close();
 });
