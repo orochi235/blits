@@ -1,6 +1,6 @@
-import { keys, kit, mix, sum, transport } from '@msb235/blits';
+import { color, colorDodge, keys, kit, layHex, mix, multiply, sum, transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { FADE, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
 function setup(includeEmpty = false) {
@@ -79,7 +79,7 @@ it('preserves old looks across a burst of paused choices without keeping each ch
     sync(1200);
     show.rate = 0;
     for (let i = 0; i < 24; i++) looks.select(2);
-    expect(board.voices().length).toBeLessThanOrEqual(SPOT_LAYERS + 3);
+    expect(board.voices().length).toBeLessThanOrEqual(2 * (SPOT_LAYERS + 1));
     show.rate = 1;
     sync(2500);
     expect(looks.read().selected).toBe(2);
@@ -105,18 +105,79 @@ it('cancels already queued looks so the live spots can crossfade', () => {
   }
 });
 
-it('keeps the rest of an old look fading when one spot is enough', () => {
-  const { board, looks, sync } = setup();
+it('fades every old spot in full through a burst of looks, in as many layers as one has spots', () => {
+  const show = transport({ history: { ms: 8 * HOLD, tape: createHistory } });
+  const board = mix<null, { spots: number[] }>(
+    kit({ spots: color(colorDodge({ layers: SPOT_LAYERS })) }),
+    { transport: show, name: 'light board burst' },
+  );
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const spot = (c: number) =>
+    keys<null, { spots: number[] }>(0, [{ at: 0, delta: { spots: [c, 0, 0, 1] } }]);
+  const three = [0.3, 0.5, 0.7].map(spot);
+  const looks = playLooks(
+    board,
+    [
+      { name: 'A', spots: three },
+      { name: 'B', spots: [...three].reverse() },
+    ],
+    [null],
+    spot(0),
+  );
+  const pose = () => [...(board.probe(null).spots ?? [])];
   try {
-    looks.select(2);
-    sync(1000);
-    const chase = board.voices().slice(0, 3);
+    show.sync(0);
     looks.select(0);
-    sync(1050);
-    looks.select(1);
-    sync(1100);
-    looks.select(1);
-    expect(chase.map((v) => v.state)).toEqual(['done', 'fading', 'fading']);
+    show.sync(2000);
+    pose();
+    const picked: { at: number; voices: ReturnType<typeof board.voices> }[] = [];
+    for (let i = 1; i <= 6; i++) {
+      show.sync(2000 + 100 * i);
+      const before = pose();
+      picked.push({ at: show.now, voices: board.voices().filter((v) => v.state === 'live') });
+      looks.select(i % 2);
+      pose().forEach((x, k) => {
+        expect(x).toBeCloseTo(before[k] as number, 5);
+      });
+    }
+    for (let at = 2650; at <= 3600; at += 50) {
+      show.sync(at);
+      pose();
+      for (const p of picked)
+        for (const v of p.voices) expect(v.state).toBe(at < p.at + FADE ? 'fading' : 'done');
+    }
+    expect(warn).not.toHaveBeenCalled();
+    show.seek(2350);
+    pose();
+    expect(picked[0]?.voices.every((v) => v.state === 'fading')).toBe(true);
+    expect(picked[5]?.voices.every((v) => v.state === 'done')).toBe(false);
+  } finally {
+    warn.mockRestore();
+    board.close();
+  }
+});
+
+it('stays black when Blackout is pressed again', () => {
+  const show = transport({ history: { ms: 8 * HOLD, tape: createHistory } });
+  const board = mix<null, { master: number[] }>(kit({ master: color(multiply()) }), {
+    transport: show,
+    name: 'light board blackout',
+  });
+  const dark = keys<null, { master: number[] }>(0, [{ at: 0, delta: { master: [0, 0, 0, 1] } }]);
+  const looks = playLooks(board, [{ name: 'Blackout', spots: [], blackout: true }], [null], dark);
+  const lit = () => layHex([board.probe(null).master ?? [0, 0, 0, 0]], 0xffffff);
+  try {
+    show.sync(0);
+    looks.select(0);
+    show.sync(1000);
+    expect(lit()).toBe(0);
+    looks.select(0);
+    for (let at = 1000; at <= 2000; at += 50) {
+      show.sync(at);
+      expect(lit()).toBe(0);
+    }
+    show.seek(1450);
+    expect(lit()).toBe(0);
   } finally {
     board.close();
   }

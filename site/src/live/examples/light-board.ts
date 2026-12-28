@@ -58,8 +58,7 @@ const lab = (rgb: number): Lab => {
 };
 
 /** A layer of `c` over a cell, `cov` of it. */
-function layer(c: Lab, cov: number): number[] | undefined {
-  if (cov <= 0) return undefined;
+function layer(c: Lab, cov: number): number[] {
   return [c.L * cov, c.A * cov, c.B * cov, cov];
 }
 
@@ -88,14 +87,17 @@ const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** Where the spots land on the floor. */
 const FLOOR = 0.84;
 
+const UNLIT: Light = { spots: NONE };
+
 /** A spot hung above `cx`: a beam widening down to a pool on the floor, squashed by the angle. */
 function spot(c: Lab, cx: number, cell: Cell): Light {
   const dx = Math.abs(cell.x - cx) * ASPECT;
   const down = Math.min(1, cell.y / FLOOR);
   const beam = 0.5 * (0.3 + 0.7 * down) * smooth(1 - dx / (0.06 + 0.26 * down));
   const pool = smooth(1 - Math.hypot(dx, (cell.y - FLOOR) * 3) / 0.4);
-  const spots = layer(c, Math.max(beam, pool));
-  return spots === undefined ? {} : { spots };
+  const cov = Math.max(beam, pool);
+  // Unlit, it still takes its share of its role, as the WGSL's always does.
+  return cov > 0 ? { spots: layer(c, cov) } : UNLIT;
 }
 /** The same spot in WGSL, for the GPU. */
 const SPOT_WGSL = `fn board_smooth(t: f32) -> f32 {
@@ -229,7 +231,7 @@ export default gpuDemo((d, ready) => {
         side: gpuOf(m),
         channels: [
           { name: 'gel', axes: 18 },
-          { name: 'spots', axes: 26 },
+          { name: 'spots', axes: 2 + 4 * SPOT_LAYERS },
           { name: 'master', axes: 4 },
         ],
         bases: CELLS.map((c) => c.base),
