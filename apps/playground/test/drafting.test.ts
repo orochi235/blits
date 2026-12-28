@@ -105,6 +105,43 @@ it.each([
   expect(undone(byPointer.e)).toEqual([0]);
 });
 
+it.each([
+  ['the same field', false],
+  ['another field', true],
+])('gives a held button its own repeats while a key or the wheel steps %s', (_, elsewhere) => {
+  const { e, step } = setup();
+  const { field: beside, up } = spinner();
+  const field = elsewhere ? spinner().field : beside;
+  let n = 0;
+  const next = () => step(++n);
+  // As weasel's field steps: at once for a key, the wheel and a press, then from a timer for a held button.
+  field.addEventListener('keydown', (ev) => {
+    ev.stopPropagation();
+    next();
+  });
+  field.addEventListener('wheel', next);
+  let repeat: ReturnType<typeof setInterval> | undefined;
+  up.addEventListener('pointerdown', () => {
+    next();
+    repeat = setInterval(next, 60);
+  });
+  up.addEventListener('pointerup', () => clearInterval(repeat));
+
+  pointer('pointerdown', up);
+  vi.advanceTimersByTime(60);
+  key('keydown', 'ArrowUp', field);
+  vi.advanceTimersByTime(120);
+  key('keyup', 'ArrowUp', field);
+  vi.advanceTimersByTime(60);
+  expect(n).toBe(6);
+  wheel(field);
+  vi.advanceTimersByTime(120);
+  pointer('pointerup', up);
+  // Letting the button go settles its last repeats, with nothing left to rest.
+  expect(vi.getTimerCount()).toBe(0);
+  expect(undone(e)).toEqual([7, 6, 3, 2, 0]);
+});
+
 it('forgets a key held as the window loses focus', () => {
   const { e, step } = setup();
   const { field } = spinner();

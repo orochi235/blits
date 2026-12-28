@@ -60,8 +60,10 @@ const steppedAt = (e: Event): Element | null =>
 export function createBursts<T>(to: Recorder<T>): Bursts<T> {
   /** The keys and pointers down on a number field, oldest first. */
   let held: Press[] = [];
-  /** What a write now comes from; undefined for one no press makes, such as typing that rests. */
+  /** The latest press; undefined once what is written comes from none, such as typing that rests. */
   let press: Press | undefined;
+  /** The latest key or wheel event to step a field, with the press it is. */
+  let stepped: { event: Event; press: Press } | undefined;
   /** Focus is leaving a field, whose commit no press makes. */
   let leaving = false;
   let burst: { press: Press | undefined; timer?: ReturnType<typeof setTimeout> } | undefined;
@@ -85,9 +87,20 @@ export function createBursts<T>(to: Recorder<T>): Bursts<T> {
     }
   };
 
+  /**
+   * The press a write made now comes from. A number field steps by a key or the wheel inside that
+   * event, and by a held button from a timer, so with neither event being dispatched it is the button.
+   */
+  const source = (): Press | undefined => {
+    if (leaving) return undefined;
+    if (stepped && stepped.event.eventPhase !== Event.NONE) return stepped.press;
+    return held.findLast((p) => typeof p.by === 'number') ?? press;
+  };
+
   const begin = (p: Press) => {
     held.push(p);
     press = p;
+    return p;
   };
   const release = (by: string | number) => {
     const p = held.find((x) => x.by === by);
@@ -105,11 +118,12 @@ export function createBursts<T>(to: Recorder<T>): Bursts<T> {
     const was = held.find((p) => p.by === e.key);
     if (e.repeat && was?.field === field) {
       press = was;
+      stepped = { event: e, press: was };
       return;
     }
     // A key pressed again was let go where no keyup reached the page.
     release(e.key);
-    begin({ by: e.key, field });
+    stepped = { event: e, press: begin({ by: e.key, field }) };
   };
   const keyup = (e: KeyboardEvent) => release(e.key);
   const pointerdown = (e: PointerEvent) => {
@@ -123,6 +137,7 @@ export function createBursts<T>(to: Recorder<T>): Bursts<T> {
     // A number field steps by the wheel only while focused, and leaves a pinch to the page.
     if (!field || field !== document.activeElement || e.ctrlKey) return;
     if (press?.by !== WHEEL || press.field !== field) press = { by: WHEEL, field };
+    stepped = { event: e, press };
   };
   // What is typed commits later, from no press.
   const input = (e: Event) => {
@@ -143,6 +158,7 @@ export function createBursts<T>(to: Recorder<T>): Bursts<T> {
   const reset = () => {
     held = [];
     press = undefined;
+    stepped = undefined;
     leaving = false;
     end();
   };
@@ -160,7 +176,7 @@ export function createBursts<T>(to: Recorder<T>): Bursts<T> {
       (write) =>
       (...a) => {
         if (writing) return write(...a);
-        const by = leaving ? undefined : press;
+        const by = source();
         if (burst && burst.press !== by) end();
         // What another control is still passing through is a step of its own.
         if (!burst) to.settle();

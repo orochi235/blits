@@ -782,6 +782,8 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **A burst of commits belongs to the key, button or wheel that began it** (2026-12-23, scour
   `apps.playground.app.drafting` D32, D35, D36, D38, D42, D47, D48, D51): only that press ending, focus leaving its
   field, the window losing focus, or another edit makes it an undo step. It rests on a timer only while nothing is held.
+  A key or the wheel used while a button is held steps in a burst of its own, and the button's next repeat starts
+  another (2026-12-27, scour `apps.playground.app.EventsPanel` D63, D66).
 - **Undo and redo across an opened preset, link or file unfold the score** (2026-12-23, scour
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
@@ -800,7 +802,7 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   spaces, so always trimming makes one tag unreachable and never trimming misses the other when pasted with a space.
   Whether it takes only one tag is a control of its own (scour `apps.playground.app.EventsPanel` D22), so an empty tag
   field means the empty tag, which an imported voice may carry, and never every voice.
-- **The Marks table lists the marks reached newest first, then those to come soonest first** (2026-12-28, scour
+- **The Marks table lists the marks reached newest first, then those to come soonest first** (2026-12-27, scour
   `apps.playground.app.EventsPanel` D61), over one order for the whole table. Newest first throughout would put the
   furthest mark to come on top and push one just announced down past every mark the score still holds.
 - **The start field takes a time before 0** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D30), as
