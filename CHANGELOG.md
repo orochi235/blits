@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A replacement plot supersedes earlier placements during a seek or projected replay, including placements recorded inside a grouped call.
+
 - Idle pauses reclaim dropped indices and expire gridded subject history while preserving earlier retained frames.
 
 - Probe and pull use the same clock-driven signal weight for a stepping patch until its sampling time changes.

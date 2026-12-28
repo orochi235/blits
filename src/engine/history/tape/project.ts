@@ -1,6 +1,5 @@
 import type {
   Channel,
-  Channel,
   Doubt,
   Mix,
   ProbeOptions,
