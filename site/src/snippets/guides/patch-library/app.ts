@@ -105,10 +105,9 @@ export function mountLamps(
   window.addEventListener('blur', blur);
   window.addEventListener('focus', regain);
   const unseek = m.onSeek(paint);
-  if (away) {
-    m.gain = 0;
-    paint();
-  } else wake();
+  m.gain = initial;
+  // Drawn first in a frame, focused or not, so `draw` never runs before the caller has the cleanup.
+  wake();
   return () => {
     if (stopped) return;
     stopped = true;

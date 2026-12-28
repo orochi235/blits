@@ -161,3 +161,25 @@ it('follows the newest pointer over the surface, past a newer one outside it', (
     finish();
   }
 });
+
+it('draws one resting frame when mounted unfocused, after the caller has its cleanup', () => {
+  const undo = fakeClock();
+  vi.mocked(document.hasFocus).mockReturnValue(false);
+  const glows: number[] = [];
+  let stop: (() => void) | undefined;
+  try {
+    stop = mountLamps(document.createElement('div'), [{ x: 0, y: 0 }], (_lamp, pose) => {
+      expect(stop).toBeDefined();
+      glows.push(pose.glow);
+    });
+    expect(glows).toEqual([]);
+    vi.advanceTimersByTime(500);
+    expect(glows).toEqual([0]);
+    window.dispatchEvent(new Event('focus'));
+    vi.advanceTimersByTime(500);
+    expect(glows.at(-1)).toBeGreaterThan(0);
+  } finally {
+    stop?.();
+    undo();
+  }
+});
