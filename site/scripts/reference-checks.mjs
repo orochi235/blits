@@ -128,6 +128,7 @@ export async function referenceChecks(browser, root, viewport) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(`${root}reference/`);
+    assert.equal(await page.locator('.api-entry pre:not([tabindex="0"])').count(), 0);
     await page.keyboard.press('Tab');
     const focus = await page.locator('.skip').evaluate((link) => {
       const box = link.getBoundingClientRect();

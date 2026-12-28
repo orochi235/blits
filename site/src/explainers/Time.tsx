@@ -3,6 +3,7 @@ import { f } from '@weasel-js/labkit';
 import { label, lamp, numberLine, numberLineHeight, trace } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
+import { frameOf } from './kit/player';
 import { FRAME, type Frame, type Scene } from './kit/scene';
 
 /**
@@ -169,7 +170,8 @@ export function CatchUp() {
       draw={(ctx, frame, size, ink, cfg) => {
         const span = awayOf(cfg);
         const stage = Math.max(64, Math.round(size.h * 0.36));
-        const away = frame.t >= span.from && frame.t < span.to;
+        const slot = frameOf(frame.t) * FRAME;
+        const away = slot >= span.from && slot < span.to;
         dials(
           ctx,
           size.w,

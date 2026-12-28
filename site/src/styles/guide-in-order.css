@@ -57,6 +57,10 @@
 }
 
 @media (forced-colors: active) {
+  .live .in-order-badge {
+    outline: calc(var(--glow) * 4px) solid Highlight;
+  }
+
   .live .in-order-rule {
     forced-color-adjust: none;
     background: CanvasText;

@@ -1,9 +1,9 @@
 ---
 /** A TypeDoc comment summary: text, with code spans kept as code and linked when they name an export, and each `{@link}` linked to its target. */
-import { hrefFor, hrefForLink, type Part } from '../api';
+import { hrefFor, hrefForLink, type DocPart } from '../api';
 
 interface Props {
-  parts: Part[];
+  parts: DocPart[];
   here: string;
   /** The anchor these parts describe, which they don't link to. */
   self?: string;
@@ -21,6 +21,6 @@ const bare = (text: string) => text.replace(/^`+|`+$/g, '');
   }
   if (p.kind !== 'code') return p.text;
   const code = bare(p.text);
-  const href = hrefFor(code, here, base, self);
+  const href = p.parameter ? undefined : hrefFor(code, here, base, self);
   return href ? <a class="api-link" href={href}><code>{code}</code></a> : <code>{code}</code>;
 })}

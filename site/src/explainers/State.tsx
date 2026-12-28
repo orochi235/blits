@@ -3,7 +3,8 @@ import { f } from '@weasel-js/labkit';
 import { label, numberLine, numberLineHeight, trace } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
-import type { Scene } from './kit/scene';
+import { frameOf } from './kit/player';
+import { FRAME, type Scene } from './kit/scene';
 import { timeline } from './Time';
 
 interface Pose {
@@ -194,7 +195,8 @@ export default function State() {
       draw={(ctx, frame, size, ink, c) => {
         const span = awayOf(c);
         const stage = Math.max(96, Math.round(size.h * 0.3));
-        const away = frame.t >= span.from && frame.t < span.to;
+        const slot = frameOf(frame.t) * FRAME;
+        const away = slot >= span.from && slot < span.to;
         rails(ctx, size.w, stage, ink, frame.history.at(-1)?.values[2] ?? target(frame.now), [
           { name: 'Steady', color: ink.voice('v1'), x: frame.poses[0]?.x },
           {

@@ -1104,3 +1104,7 @@ permits and drops samples with the smallest changes first, starting with redunda
   (2026-12-28, scour `core.lanes.crowd.rows` D15). A fill can reuse a sample that
   a probe takes from it. If the subject skips that frame, its next callback counts
   from the previous probe.
+
+## Live playback controls occupy their own layout space
+
+The controls sit above the demo output and can wrap as the viewport narrows or text grows. While playing, the pause hint reserves the same space whether the window is focused or blurred, so switching focus does not move the artwork.

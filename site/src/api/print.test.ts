@@ -16,6 +16,21 @@ const ref = (name: string): Type => ({ type: 'reference', name });
 const keyof = (target: Type): Type => ({ type: 'typeOperator', operator: 'keyof', target });
 
 describe('type', () => {
+  it('prints constructor types in unions with their abstract modifier', () => {
+    const ctor = (isAbstract: boolean): Type => ({
+      type: 'reflection',
+      declaration: {
+        id: 1,
+        kind: 512,
+        name: '__type',
+        signatures: [{ name: '__type', flags: { isAbstract }, type: ref('T') }],
+      },
+    });
+    expect(text({ type: 'union', types: [ctor(true), ctor(false)] })).toBe(
+      '(abstract new () => T) | (new () => T)',
+    );
+  });
+
   it('prints both modifiers of a mapped type, added or removed', () => {
     const mapped = (readonlyModifier?: string, optionalModifier?: string): Type => ({
       type: 'mapped',
