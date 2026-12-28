@@ -56,6 +56,53 @@ describe('the score timeline', () => {
     }
   });
 
+  it('cuts at the same time whatever frames arrive, and again after a seek back across it', () => {
+    let marks: () => Marked[] = () => [];
+    let now = () => 0;
+    const config = { ...c, cut: 9000 };
+    const duration = songMs(config);
+    const p = new Player(
+      {
+        kit: K,
+        subjects: () => SUBJECTS,
+        voices,
+        events: cutEvents,
+        attach: (m) => {
+          // A mark's timestamp is the host's; the clock here never stops, so the two differ by a shift.
+          now = () => m.now - m.timestamp;
+          marks = readMarks(m);
+          return { close() {} };
+        },
+      },
+      config,
+      { name: 'score uneven cut', duration },
+    );
+    try {
+      const at = (name: string, mark: string) => {
+        const f = p.at(0);
+        const id = f.handles[f.voices.findIndex((v) => v.name === name)]?.id;
+        return () =>
+          (marks().find((k) => k.voice === id && k.mark === mark)?.timestamp ?? Number.NaN) + now();
+      };
+      const line = at('line 2', 'out');
+      const chords = at('chords 2', 'out');
+      const end = at('fa-la 3', 'end');
+      const play = (from: number, to: number[]) => {
+        p.sync(from);
+        for (const t of to) p.sync(from + t);
+      };
+      play(100, [7000, 8950, 9071, 9400]);
+      for (const mark of [line, chords]) expect(mark()).toBeCloseTo(9000);
+      expect(end()).toBeCloseTo(duration - 1500);
+      p.seek(8800);
+      play(20_000, [90, 260, 400]);
+      for (const mark of [line, chords]) expect(mark()).toBeCloseTo(9000);
+      expect(end()).toBeCloseTo(duration - 1500);
+    } finally {
+      p.close();
+    }
+  });
+
   it('includes each fade before the last chorus reaches its tail', () => {
     let marks: () => Marked[] = () => [];
     const p = new Player(
