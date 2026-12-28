@@ -23,16 +23,16 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
     {start.map((p) => {
       const children = under[p.slug];
       return (
-      <li>
-        <a href={link(p.slug)} aria-current={current(p.slug)}>{p.title}</a>
-        {children && here.startsWith(link(p.slug)) && (
-          <ul class="sub">
-            {children.map((g) => (
-              <li><a href={link(`${p.slug}/${g.slug}`)} aria-current={current(`${p.slug}/${g.slug}`)}>{g.title}</a></li>
-            ))}
-          </ul>
-        )}
-      </li>
+        <li>
+          <a href={link(p.slug)} aria-current={current(p.slug)}>{p.title}</a>
+          {children && here.startsWith(link(p.slug)) && (
+            <ul class="sub">
+              {children.map((g) => (
+                <li><a href={link(`${p.slug}/${g.slug}`)} aria-current={current(`${p.slug}/${g.slug}`)}>{g.title}</a></li>
+              ))}
+            </ul>
+          )}
+        </li>
       );
     })}
   </ul>
