@@ -2,6 +2,7 @@ import { shared } from '../../../shared.js';
 import type { Channel, Omissible } from '../../../types.js';
 import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
+  checkArrayWidth,
   doubles,
   endsKept,
   keepsEnds,
@@ -41,8 +42,7 @@ export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) 
 
 /** `vec(n, of)`: `n` numbers, each by `of`. */
 function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
-  if (!Number.isInteger(n) || n < 0 || n > 0xffff_ffff)
-    throw new RangeError(`blits: a vec width is a nonnegative array length, not ${n}`);
+  checkArrayWidth('vec', n);
   const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
   const scale = of.scale;
   const fill = of.rest ?? 0;

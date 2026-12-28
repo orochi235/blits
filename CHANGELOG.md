@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Array means can declare their stored width for pull, including a one-number array.
+
 - Seeking restores role bands from silent frames and from frames where a channel threw after the band changed.
 
 - Cue rejects distinct stock channels whose matching kind labels no longer describe their arithmetic.

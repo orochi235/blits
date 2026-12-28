@@ -42,6 +42,9 @@ DevTools extension's are in their READMEs.
 
 ## Behavior
 
+- A whole-array mean can declare its stored `width` in `mean({ width, lerp })`. The width lets
+  `pull` reserve columns for each subject, even when no writer contributes a value.
+
 - A read at zero weight turns off the channel’s band, including a dry read by `atRest`.
   A dry read of an already sampled subject leaves its published weight alone.
 

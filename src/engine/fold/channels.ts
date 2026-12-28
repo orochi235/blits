@@ -233,6 +233,16 @@ export function hasStockLerp(channel: Channel<unknown>): boolean {
 
 const widths = shared<object, number>('width@1');
 
+/** Validates a channel's declared array length where it is constructed. */
+export function checkArrayWidth(name: string, n: number): void {
+  if (!Number.isInteger(n) || n < 0 || n > 0xffff_ffff)
+    throw new RangeError(`blits: a ${name} width is a nonnegative array length, not ${n}`);
+}
+
+export function hasStoredWidth(channel: Channel<unknown>): boolean {
+  return widths.has(channel);
+}
+
 /** Records how many numbers a rest-less array channel holds a subject, which its rest cannot say. */
 export function widen(channel: Channel<unknown>, axes: number): void {
   widths.set(channel, axes);

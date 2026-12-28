@@ -6,6 +6,8 @@ section here.
 
 ## Unreleased
 
+- The 3D kinematic facing channel declares its four-number width so it can be read with `pull`.
+
 ### Fixed
 
 - The `gravity` array is copied when `physics` is called. Writing to it before the first step changed the world's gravity.

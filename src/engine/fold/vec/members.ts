@@ -1,7 +1,7 @@
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { shortWay } from '../../../values/geometry/turns.js';
-import { axesOf, numericGeometry, rememberKind } from '../channels.js';
+import { axesOf, hasStoredWidth, numericGeometry, rememberKind } from '../channels.js';
 import { type RoleTravel, roleTravelOf } from '../roles/first.js';
 
 const memberLists = shared<object, readonly Member[]>('vec-members@1');
@@ -31,7 +31,7 @@ export function membersOf(channel: Channel<unknown>): readonly Member[] | undefi
 
 /** Whether a member takes an array, even if that array has one axis or no rest. */
 export function arrayMember(of: Channel<unknown>, axes = axesOf(of)): boolean {
-  return axes !== 1 || Array.isArray(of.rest) || memberLists.has(of);
+  return axes !== 1 || Array.isArray(of.rest) || hasStoredWidth(of);
 }
 
 /** Whether a `vec` folds at least one member as an array. */

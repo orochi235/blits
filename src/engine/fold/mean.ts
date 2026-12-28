@@ -1,7 +1,7 @@
 import { shared } from '../../shared.js';
 import type { Channel, Omissible } from '../../types.js';
 import { owned } from './blank.js';
-import { isVec, keepsEnds, lerpInto, lerpNumber, rememberKind } from './channels.js';
+import { checkArrayWidth, isVec, keepsEnds, lerpInto, lerpNumber, rememberKind, widen } from './channels.js';
 import { take } from './take.js';
 
 /**
@@ -12,6 +12,8 @@ import { take } from './take.js';
 export interface MeanOptions<V> {
   /** How to interpolate between two values. Required except for numeric means. */
   lerp?: (a: V, b: V, u: number) => V;
+  /** Stored array length, including for a subject no voice writes. Needed to pull array columns. */
+  width?: V extends readonly number[] ? V['length'] : never;
 }
 
 const means = shared<object, Channel<unknown>['lerp']>('mean@1');
@@ -37,6 +39,10 @@ export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
     merge: (_a, b) => b,
     lerp,
   };
+  if (opts?.width !== undefined) {
+    checkArrayWidth('mean', opts.width);
+    widen(channel as Channel<unknown>, opts.width);
+  }
   markMean(channel as Channel<unknown>);
   rememberKind(channel as Channel<unknown>);
   return channel;
