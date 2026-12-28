@@ -50,6 +50,8 @@ export interface ExplainerProps<I, O, C> {
   aspect?: number;
   /** Minimum height in pixels for a stage with fixed-height rows. */
   minHeight?: number;
+  /** The drawing consults played weights or historical projections during a focus fade. */
+  drawAtPlayedGain?: boolean;
   draw(
     ctx: CanvasRenderingContext2D,
     frame: Frame<I, O>,
@@ -133,6 +135,7 @@ function ExplainerBody<I, O, C>({
   duration: length,
   aspect = 0.4,
   minHeight,
+  drawAtPlayedGain,
   draw,
   format,
   caption,
@@ -228,13 +231,13 @@ function ExplainerBody<I, O, C>({
     () => (ledgerView ? { ...run, [ledgerView.key]: viewValue } : run),
     [run, ledgerView, viewValue],
   );
-  const select = useRef({ ledgerView, config: viewConfig });
+  const select = useRef({ ledgerView, config: viewConfig, run });
   const selected = useRef<{ by: Players<I, O, C>; focus: number; config: C } | null>(null);
   const display = useCallback(
     (by: Players<I, O, C>, f: Frame<I, O>, other: Frame<I, O> | undefined): Shown<I, O, C> => {
       let raw = f;
       if (selected.current?.by !== by) {
-        const { ledgerView, config } = select.current;
+        const { ledgerView, config, run } = select.current;
         const ledger = by.scene.ledger;
         const subject =
           ledgerView && ledger
@@ -244,7 +247,12 @@ function ExplainerBody<I, O, C>({
         selected.current = {
           by,
           focus: ledger ? f.subjects.indexOf(subject as I) : -1,
-          config: ledgerView ? config : by.config,
+          config:
+            ledgerView && by.config !== run
+              ? { ...by.config, [ledgerView.key]: config[ledgerView.key] }
+              : ledgerView
+                ? config
+                : by.config,
         };
       }
       return {
@@ -263,13 +271,13 @@ function ExplainerBody<I, O, C>({
   useEffect(() => {
     gain.current = shown;
     if (select.current.config !== viewConfig || select.current.ledgerView !== ledgerView) {
-      select.current = { ledgerView, config: viewConfig };
+      select.current = { ledgerView, config: viewConfig, run };
       selected.current = null;
     }
     store.update((current) =>
       current?.by === players ? display(current.by, current.f, current.other) : current,
     );
-  }, [shown, players, store, display, ledgerView, viewConfig]);
+  }, [shown, players, store, display, ledgerView, viewConfig, run]);
 
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
@@ -355,8 +363,15 @@ function ExplainerBody<I, O, C>({
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
-    draw(ctx, frame.view, size, readInk(el), frame.config, frame.twinView);
-  }, [store, size, draw, dark, ratio]);
+    const ink = readInk(el);
+    if (drawAtPlayedGain && frame.view.fade !== undefined) {
+      frame.by.main.atPlayedGain(() =>
+        draw(ctx, frame.view, size, ink, frame.config, frame.twinView),
+      );
+    } else {
+      draw(ctx, frame.view, size, ink, frame.config, frame.twinView);
+    }
+  }, [store, size, draw, drawAtPlayedGain, dark, ratio]);
   useEffect(() => {
     paint();
     return store.subscribe(paint);

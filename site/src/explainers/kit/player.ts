@@ -222,6 +222,7 @@ export class Player<I, O, C> {
   at(t: number, playing = false): Frame<I, O> {
     if (!Number.isFinite(t))
       throw new RangeError(`explainer player: at() takes a finite time in ms, not ${t}`);
+    this.setGain(1);
     if (this.sought) {
       const now = this.main.mix.now;
       if (!Number.isNaN(now)) {
@@ -298,6 +299,7 @@ export class Player<I, O, C> {
    * model a hidden tab by skipping some syncs while leaving host time running.
    */
   sync(timestamp: number): { frame: Frame<I, O>; t: number } {
+    this.setGain(1);
     if (this.k < 0) this.at(0);
     const m = this.main.mix;
     this.catchUp();
@@ -326,6 +328,7 @@ export class Player<I, O, C> {
 
   /** Switches live contributions on the main and solo mixes while keeping their clocks. */
   setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
+    this.setGain(1);
     this.own = true;
     try {
       this.switch(name, on);
@@ -491,23 +494,34 @@ export class Player<I, O, C> {
     const now = this.main.mix.now;
     if (Number.isNaN(now)) return null;
     if (!this.sought && (kept === undefined || Math.abs(now - kept.now) <= 0.5)) return null;
+    this.setGain(1);
     this.attached?.moving?.(false);
     this.follow(now);
     return this.frame();
   }
 
-  /** Reads the held fold through the engine, leaving the run and its recorded poses intact. */
-  settled(frame: Frame<I, O>, gain: number): Frame<I, O> {
-    if (gain === 1 || this.closed || this.k < 0) return frame;
-    const kept = this.hidden ? this.lastNow(this.k, true) : undefined;
-    if (this.hidden && kept === undefined) return frame;
-    const poses = this.poses;
-    const alone = this.alone;
+  private setGain(gain: number): void {
+    if (this.main.mix.gain === gain) return;
     const own = this.own;
     this.own = true;
     try {
       this.main.mix.gain = gain;
       for (const solo of this.solos) solo.mix.gain = gain;
+    } finally {
+      this.own = own;
+    }
+  }
+
+  /** Keeps the held fold, including the panel's view of it, at the ramp's current gain. */
+  settled(frame: Frame<I, O>, gain: number): Frame<I, O> {
+    if (this.closed || this.k < 0) return frame;
+    this.setGain(gain);
+    if (gain === 1) return frame;
+    const kept = this.hidden ? this.lastNow(this.k, true) : undefined;
+    if (this.hidden && kept === undefined) return frame;
+    const poses = this.poses;
+    const alone = this.alone;
+    try {
       this.poses = poses.slice();
       this.alone = alone.slice();
       this.read((kept?.k ?? this.k) * FRAME, true, kept && this.seqs[kept.k]);
@@ -517,19 +531,33 @@ export class Player<I, O, C> {
         poses: this.poses,
         alone: this.alone,
         weights: this.weights(),
+        past: (ms) => this.atPlayedGain(() => frame.past(ms)),
       };
     } finally {
       this.poses = poses;
       this.alone = alone;
+    }
+  }
+
+  /** Reads played values during a held fade, then restores the gain the panel displays. */
+  atPlayedGain<T>(read: () => T): T {
+    const gain = this.main.mix.gain;
+    if (gain === 1 || this.closed) return read();
+    const own = this.own;
+    this.own = true;
+    try {
       this.main.mix.gain = 1;
-      for (const solo of this.solos) solo.mix.gain = 1;
+      return read();
+    } finally {
+      this.main.mix.gain = gain;
       this.own = own;
     }
   }
 
   /** Changes what the ledger reads without moving the run or rewriting its history. */
   setLedgerSubject(frame: Frame<I, O>, subject: I): Frame<I, O> {
-    if (subject === this.ledgerSubject) return frame;
+    if (this.closed || subject === this.ledgerSubject) return frame;
+    this.setGain(1);
     this.ledgerSubject = subject;
     const kept = this.hidden ? this.lastNow(this.k, true) : undefined;
     if (this.k >= 0 && (!this.hidden || kept)) this.readSolos(kept && this.seqs[kept.k]);

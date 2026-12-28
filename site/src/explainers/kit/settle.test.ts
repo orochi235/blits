@@ -1,4 +1,4 @@
-import { kit, last, mul, patch } from '@msb235/blits';
+import { kit, last, type Mix, mul, patch } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { Player } from './player';
 import type { Scene } from './scene';
@@ -12,8 +12,13 @@ describe('settling an explainer frame', () => {
   ])('settles roles and independent factors at gain %s and weight %s', (x, weight, role, apart) => {
     type Pose = { x: number };
     const quiet = patch<string, Pose>(0, () => ({ x }), { writes: ['x'] });
+    let main: Mix<string, Pose> | undefined;
     const scene: Scene<string, Pose, null> = {
       kit: kit({ x: mul() }),
+      attach: (mix) => {
+        main = mix;
+        return { close() {} };
+      },
       subjects: () => ['role', 'apart'],
       voices: () =>
         ['role', 'apart'].flatMap((subject) =>
@@ -36,6 +41,9 @@ describe('settling an explainer frame', () => {
       player.seek(200);
       const frame = player.seek(100).frame;
       const half = player.settled(frame, 0.5);
+      expect(main?.gain).toBe(0.5);
+      player.atPlayedGain(() => expect(main?.gain).toBe(1));
+      expect(main?.gain).toBe(0.5);
       expect(half.poses[0]?.x).toBeCloseTo(role, 9);
       expect(half.poses[1]?.x).toBeCloseTo(apart, 9);
       expect(half.alone.reduce((product, solo) => product * (solo.x ?? 1), 1)).toBeCloseTo(

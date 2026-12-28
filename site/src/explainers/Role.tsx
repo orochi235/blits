@@ -110,6 +110,7 @@ function ticks(values: number[], py: (v: number) => number): number[] {
 export default function Role() {
   return (
     <Explainer
+      drawAtPlayedGain
       scene={scene}
       schema={config}
       duration={DURATION}

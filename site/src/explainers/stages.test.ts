@@ -76,7 +76,8 @@ function played(
   const p = new Player(scene, config, { name: 'stage', duration: props.duration as number });
   try {
     const frame = p.at(at);
-    look(frame, p.settled(frame, 0.5), config, p);
+    const half = p.settled(frame, 0.5);
+    p.atPlayedGain(() => look(frame, half, config, p));
   } finally {
     p.close();
   }
