@@ -219,9 +219,10 @@ export interface WatchedFrame<I, O> {
 export interface Probed<I, O> {
   subject: I;
   /**
-   * A copy of the pose the probe returned, which later writes to that pose do not reach. What cannot
-   * be copied, as a function, is the host's own value, and a channel value that is a class instance
-   * normally comes back without its class: see {@link Cloned}.
+   * A copy of the pose the probe returned. Later writes to shared memory still show in the copy
+   * through a copied `SharedArrayBuffer` or view over one. What cannot be copied, as a function, is
+   * the host's own value, and a channel value that is a class instance normally comes back without
+   * its class: see {@link Cloned}.
    */
   pose: Cloned<O>;
   /** The role it asked for alone, as {@link ProbeOptions | `role`} gives it; absent for a probe of the whole pose. */
@@ -254,7 +255,8 @@ type NativeCopy<T> = T extends Date
 /**
  * A debugger's copy of a `T`. Arrays, typed arrays, dates, maps, and sets keep their kind, and a plain
  * record or array keeps its enumerable symbol keys. A value that cannot be copied, as a function, is
- * kept as it is, and a field whose getter throws is left out.
+ * kept as it is, and a field whose getter throws is left out. A `SharedArrayBuffer` or a view over
+ * one is copied as an object and shares the same bytes, as with `structuredClone`.
  *
  * A class instance is copied as `structuredClone` copies it, to its own fields without its class, or
  * kept as it is where `structuredClone` refuses it. So a callable field may be absent: a function a
