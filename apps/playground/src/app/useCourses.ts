@@ -37,10 +37,17 @@ function drive<T>(g: Generator<void, T>, done: (t: T) => void): () => void {
 
 const NONE = new Map<string, Track>();
 
+/** A sampling, and the subjects it was made from; it keeps its composition itself. */
+interface Sampled<T> {
+  run: T;
+  subjects: readonly Subject[];
+}
+
 /**
  * The score's tracks for `comp`, worked out in idle time and only while `open`. Until new ones are
- * done the last ones stay; an edit cancels work in progress. Picking another subject replays only
- * the solo mixes, not the full one the weights come from.
+ * done the last ones stay; an edit cancels work in progress. Closed, where no new ones come, only
+ * tracks of `comp` and `subjects` stay. Picking another subject replays only the solo mixes, not
+ * the full one the weights come from.
  */
 export function useCourses(
   comp: Composition,
@@ -49,21 +56,36 @@ export function useCourses(
   open: boolean,
   backdrop?: string,
 ): Map<string, Track> {
-  const [weighed, setWeighed] = useState<Weighed | null>(null);
-  const [traced, setTraced] = useState<Traced | null>(null);
+  const [weighed, setWeighed] = useState<Sampled<Weighed> | null>(null);
+  const [traced, setTraced] = useState<Sampled<Traced> | null>(null);
   useEffect(
-    () => (open ? drive(weighing(comp, subjects), setWeighed) : undefined),
+    () =>
+      open ? drive(weighing(comp, subjects), (run) => setWeighed({ run, subjects })) : undefined,
     [comp, subjects, open],
   );
   useEffect(
     () =>
-      open ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), setTraced) : undefined,
+      open
+        ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (run) =>
+            setTraced({ run, subjects }),
+          )
+        : undefined,
     [comp, subjects, subject, open, backdrop],
   );
-  const last = useRef(NONE);
-  return useMemo(() => {
+  const last = useRef({ tracks: NONE, comp, subjects });
+  const kept = useMemo(() => {
     // Weights and channels from two different edits would not line up, so the last tracks stay.
-    if (weighed !== null && weighed.comp === traced?.comp) last.current = tracksOf(weighed, traced);
+    if (
+      weighed !== null &&
+      weighed.run.comp === traced?.run.comp &&
+      weighed.subjects === traced.subjects
+    )
+      last.current = {
+        tracks: tracksOf(weighed.run, traced.run),
+        comp: weighed.run.comp,
+        subjects: weighed.subjects,
+      };
     return last.current;
   }, [weighed, traced]);
+  return open || (kept.comp === comp && kept.subjects === subjects) ? kept.tracks : NONE;
 }
