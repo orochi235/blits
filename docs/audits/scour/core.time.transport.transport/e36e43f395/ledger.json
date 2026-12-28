@@ -2,8 +2,6 @@
  "area": "core.time.transport.transport",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/engine/time/transport/doze.ts",
-  "src/engine/time/transport/stamps.ts",
   "src/engine/time/transport/transport.ts"
  ],
  "occasions": [
@@ -82,6 +80,90 @@
    "at": "2026-12-09T02:46:01.729Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.47080200000000005,
+   "minutes": 3.0820166666666666,
+   "at": "2026-12-27T11:43:53.026Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.38355949999999994,
+   "minutes": 2.2840833333333337,
+   "at": "2026-12-27T11:46:15.368Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.41160360000000007,
+   "minutes": 2.7502166666666668,
+   "at": "2026-12-27T11:49:04.109Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4513796,
+   "minutes": 2.8834500000000003,
+   "at": "2026-12-27T11:52:02.725Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5656263,
+   "minutes": 3.4798999999999998,
+   "at": "2026-12-27T11:55:34.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4701328,
+   "minutes": 3.0793166666666667,
+   "at": "2026-12-27T11:58:45.496Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5420708,
+   "minutes": 3.6454666666666666,
+   "at": "2026-12-27T12:02:29.526Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1028,6 +1110,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.stamps",
+    "id": "D1"
    }
   },
   {
@@ -1150,10 +1236,401 @@
      7
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "A deferred rate change skips the next sleeping mix when a wake listener drops its own mix",
+   "where": "src/engine/time/transport/transport.ts:1142 (setRamp)",
+   "severity": "medium",
+   "scenario": "Sync a shared transport with two idle mixes and read its inert property to put both to sleep. Have the first mix's onWake listener drop itself, then set the transport rate to 2. The first stir invokes the listener synchronously and splices the live members array, so iteration skips the second mix and its onWake listener never hears the change. The second mix should wake as it does for a rate change on an awake transport.",
+   "size": "function",
+   "cause": "live array iteration across wake callbacks",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A failed rebased sync leaves the previous frame using the new host offset",
+   "where": "src/engine/time/transport/transport.ts:526 (cutShort)",
+   "severity": "medium",
+   "scenario": "Sync a transport with an active mix at host time 100, call rebase, then sync at 1000 with a documented read callback such as reduce throwing during a waiting move. The failure restores the transport's timestamp and internal host position to 100 but leaves the offset at 900. A past clock query such as time(90) now returns -810 on the previously unpaced clock instead of 90. The restored frame should retain its prior timestamp mapping.",
+   "size": "function",
+   "cause": "incomplete clock rollback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Announcing a score mark leaves a sleeping transport's booker asleep",
+   "where": "src/engine/time/transport/transport.ts:370 (announce)",
+   "severity": "medium",
+   "scenario": "Attach a booker to a mix and let its shared transport go inert with no pending work. Announce a named score mark at a future host timestamp on the transport. The booker now has pending work, but announce only adds the mark and records it. No wake reaches a frame loop waiting on onWake, so the mark is never booked unless unrelated work restarts syncing.",
+   "fix": [
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "function",
+   "cause": "announcement does not notify the frame loop",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A rate set before startup runs from the timestamp of a failed first sync",
+   "where": "src/engine/time/transport/transport.ts:668 (syncAt)",
+   "severity": "medium",
+   "scenario": "Set a new transport's rate to 2 before its first sync. Give its mix a reduce callback that throws once, then sync at 100 and retry at 200. The failed sync anchors the waiting pace at 100 before reduce throws and leaves that anchor in place even though now and timestamp roll back to their unsynced values. The first successful sync then starts at mix time 300. A rate set before startup should anchor at 200, giving mix time 200 on that first successful frame.",
+   "fix": [
+    "src/engine/time/transport/pace.ts"
+   ],
+   "size": "function",
+   "cause": "first pace anchor survives a failed move",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A seek made by a reverse-playback listener is counted as played time",
+   "where": "src/engine/time/transport/transport.ts:501 (syncChecked)",
+   "severity": "medium",
+   "scenario": "With a tape and a member mix, sync to 200, seek back to 100, set rate to -1, and register an onSeek listener that unsubscribes itself and seeks to 180. The next sync runs the clock backward to 90 and calls the listener, which leaves it at 180. syncChecked compares 180 with 100 and adds 80 to the mix's played counter. The backward sync and the listener's explicit seek should both add zero.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "playback measured after a listener moves the clock",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A paused transport with no mixes sleeps while a recorded call still needs a frame",
+   "where": "src/engine/time/transport/transport.ts:392 (inert)",
+   "severity": "medium",
+   "scenario": "Use a taped transport with no mixes, set rate to zero, and sync twice at distinct timestamps. Save the first paused frame number and announce a named mark in the second frame. Seek to the first frame, then sync once at the unchanged host timestamp. The announcement remains ahead at the same mix time and needs host time to reach its recorded frame. The sync clears woken, and inert returns true despite replaysAt giving a finite deadline, so a ticker sleeps instead of replaying the announcement.",
+   "size": "line",
+   "cause": "empty-transport inert check ignores replay deadlines",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A read callback can add a mix to the transport being read",
+   "where": "src/engine/time/transport/transport.ts:275 (join)",
+   "severity": "medium",
+   "scenario": "In a shared mix's reduce callback during sync, construct another mix with that same transport and retain it. join inserts the new member while the original transport is mid-read. The callback can immediately observe the membership change through has, and the new mix misses the move pass whose membership was already captured. Like dropping a member or changing the shared clock, joining should be refused before it changes the transport during a read.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "missing read guard at membership insertion",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Clock queries run ahead during a partially replayed rebase gap",
+   "where": "src/engine/time/transport/transport.ts:1009 (time)",
+   "severity": "medium",
+   "scenario": "Use the grouped rebase sequence in test/engine/history/tape/onseek.test.ts. After the rewind and sync(base + 150), the clock is at mix time 100 with 50 host ms of the gap left. Query time(base + 175) before syncing there. The pace predicts about 125, but sync(base + 175) spends those 25 ms on replayRebaseGap and stays at 100. when(125) likewise omits the remaining gap from its timestamp.",
+   "size": "design",
+   "cause": "clock queries omit the outstanding replay gap",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Rebasing during a partially replayed pause spends the recorded pause",
+   "where": "src/engine/time/transport/transport.ts:646 (syncAt)",
+   "severity": "medium",
+   "scenario": "Replay the grouped rebase in test/engine/history/tape/onseek.test.ts through sync(base + 150), where mix time is 100 and about 50 host ms of the recorded gap remain. Call rebase() before suspending the host loop and resume with sync(base + 1150). That rebasing sync should discard the entire 1000 ms host gap. Instead it first uses the gap to clear replayRebaseGap, so sync(base + 1175) moves the mix about 25 ms when it should still be at 100.",
+   "size": "function",
+   "cause": "replay gap is charged before a host rebase discards elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A failed first sync establishes a phantom history frame and birth time",
+   "where": "src/engine/time/transport/transport.ts:530 (Transport.cutShort)",
+   "severity": "medium",
+   "scenario": "Give a mix a typed reduce callback that throws on its first call, enable history, and sync at 100. The callback throws before the mix moves, but the transport has already recorded its birth and pushed a frame at 100. Retry successfully at 90 after resetting the host clock. The transport now reads 90, while horizon still reports 100 and the history frames are ordered 100 then 90. The failed first sync should leave the clock unborn.",
+   "size": "function",
+   "cause": "failed sync restores host fields without rolling back the provisional frame",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Paused history retains dropped mixes from expired frames indefinitely",
+   "where": "src/engine/time/transport/transport.ts:766 (Transport.syncAt)",
+   "severity": "medium",
+   "scenario": "Use history with ms set to 1000 and no store or tape. Sync at 0, advance to mix time 100, and pause there. While continuing host syncs at the held time, repeatedly create and drop a mix. The held-frame cap evicts the old frames at 100, but the frame at 0 stays in memory and every drop passes both retention tests. The dropped array grows for as long as the transport stays paused.",
+   "size": "design",
+   "cause": "retention uses the oldest frame number as a cutoff for eviction inside the frame list",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A grouped negative rate runs history backward without restoring it",
+   "where": "src/engine/time/transport/transport.ts:1128 (Transport.setRamp)",
+   "severity": "high",
+   "scenario": "With history and a tape, sync a mix at 0 and again at 100, then call mix.call('reverse', () => { transport.rate = -1 }). Sync at host time 110. The grouped call installs a negative pace without a reverse drive, so sync appends a frame at mix time 90 after the frame at 100 and moves the current voices instead of restoring the previous state. The documented reverse sync should seek, restore history, and tell onSeek.",
+   "size": "design",
+   "cause": "grouped rate writes bypass reverse-drive routing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Repeated pause writes grow the pace log without bound after the paused frames expire",
+   "where": "src/engine/time/transport/transport.ts:769 (syncAt)",
+   "severity": "medium",
+   "scenario": "Use a transport with `history: { ms: 1000 }` and no tape or store. Sync it, set its rate to 0, and keep syncing every 16 host ms while a host control reapplies rate 0 after each sync. Every write at a different host time adds a Pace entry at the same mix time. Frames expire after the host-time window, but `pace.shed` only receives the mix-time cutoff, which the paused clock never reaches. The pace log grows for as long as the control runs even though no tape is configured and the equivalent clock entries can be coalesced.",
+   "fix": [
+    "src/engine/time/transport/pace.ts"
+   ],
+   "size": "function",
+   "cause": "redundant held pace entries survive mix-time pruning",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A rebased frame can reuse the previous frame's owner weight",
+   "where": "src/engine/time/transport/transport.ts:774 (syncAt)",
+   "severity": "medium",
+   "scenario": "On a mix without a tape, probe a live span's child while the span has a weight function that returns an ordinary host variable. Change that variable, call rebase, and sync at a later host timestamp. With no pending pins, anchors or other mix changes, the sync begins a transport frame but neither moves the mix nor calls standStill, because its internal host time did not advance. The next probe reuses the previous owner weight cached against the unchanged mix frame. The new frame should read the changed weight while preserving the same playback position.",
+   "size": "function",
+   "cause": "stationary frame invalidation requires host clock advancement",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A reverse sync fires onWake on a dropped mix it restores, while the sync is still running",
+   "where": "src/engine/time/transport/transport.ts:351 (undrop)",
+   "severity": "medium",
+   "scenario": "On a shared taped transport with two mixes, subscribe to the second mix's `onWake`, sync through 200, drop that mix, and sync to 300. Set the transport rate to -1 and sync at 450 to land at 150. The reverse seek restores the dropped mix and stirs it, and `unhush` calls its listener before `sync` returns. The restored mix was absent when `syncChecked` set the members' `syncing` flags, and `undrop` never sets its flag. `Mix.onWake` promises silence during sync.",
+   "size": "function",
+   "cause": "sync flags cover only the initial membership",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A recorded jump cannot wake playback from an earlier paused frame",
+   "where": "src/engine/time/transport/transport.ts:869 (Transport.replaysAt)",
+   "severity": "medium",
+   "scenario": "With a mix on a taped transport configured with seek: 'jump', pause at mix time 100, save a numbered frame, advance host time while paused, and seek ahead to mix time 300. Seek back to the saved frame. On resuming with a ticker, the mix can go inert before the recorded jump's host time because replaysAt tests whether the paused pace can reach mix time 300. Regular syncs through the recorded host time would replay that jump and reach 300.",
+   "size": "function",
+   "cause": "replay scheduling treats a recorded jump as an ordinary pace crossing",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A grouped rebase on a drive makes a later ordinary rebase enter the tape",
+   "where": "src/engine/time/transport/transport.ts:635 (syncAt)",
+   "severity": "low",
+   "scenario": "On a taped mix, start reverse playback, call rebase inside Mix.call, then sync. The drive consumes rebasing but returns before syncAt clears groupedRebase. Turn forward and sync until the drive hands control back to the live pace. Call rebase outside any group and sync after a gap. This unrelated rebase is recorded as a grouped rebase with a replay gap, so replay can discard host time even though an ordinary rebase is meant to stay off the tape.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "drive sync consumes the rebase but leaves its grouping flag set",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 973,
- "reviewAt": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+ "reviewAt": "f888b4e5f26d3653568cda13343e016e53985507",
  "fixMoves": [
   {
    "run": 8,
@@ -1168,6 +1645,22 @@
    "from": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
    "to": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
    "changed": true
+  },
+  {
+   "run": 217,
+   "after": 7,
+   "from": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+   "to": "df44de5ce2571a4ef59ea9d0be7289d7ec47f7c2",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "df44de5ce2571a4ef59ea9d0be7289d7ec47f7c2",
+   "to": "f888b4e5f26d3653568cda13343e016e53985507",
+   "kept": 0.603,
+   "lost": 2
   }
  ]
 }
