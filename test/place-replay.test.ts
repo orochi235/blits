@@ -2,6 +2,7 @@
 // ahead, and once another branch has been cut.
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { kit, type Mix, mix, mul, patch, transport } from '../src/index.js';
 import type { TapeMaker } from '../src/types.js';
 
@@ -222,4 +223,45 @@ it('a branch picked back finds its subject at its index and position', () => {
   expect(m.place('a')).toBe(a);
   expect(m.probe('a').gain).toBe(2);
   expect(m.place('c')).not.toBe(b);
+});
+
+for (const grid of [undefined, 100]) {
+  it(`reclaims a dropped index after idle paused frames expire, grid ${grid}`, () => {
+    const t = transport({ grid, history: { ms: 50, tape } });
+    const m = mix<string, Pose>(K, { transport: t });
+    m.plot(['a'], new Float64Array(2));
+    t.sync(0);
+    t.sync(130);
+    t.rate = 0;
+    t.sync(140);
+    m.drop('a');
+    for (let u = 150; u < 1500; u += 10) t.sync(u);
+    expect(m.place('b')).toBe(0);
+    m.put('b', 0, 0);
+  });
+}
+
+it('expires gridded leavings in a pause while preserving a held frame before it', () => {
+  const t = transport({ grid: 100, history: { ms: 50, tape } });
+  const m = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
+  const h = m.cue({ patch: glow, loop: true });
+  t.sync(0);
+  t.sync(20);
+  m.probe('before');
+  m.drop('before');
+  t.sync(30);
+  const held = m.seq;
+  t.sync(50);
+  t.rate = 0;
+  for (let u = 60; u < 1500; u += 10) {
+    t.sync(u);
+    const subject = String(u);
+    m.probe(subject);
+    m.drop(subject);
+  }
+  const left = m.cued.find((voice) => voice.id === h.id)?.left?.all() ?? [];
+  expect(left.length).toBeLessThan(40);
+  expect(left.some((entry) => entry.subject === 'before')).toBe(true);
+  t.seek({ frame: held });
+  expect(m.probe('before').gain).toBe(2);
 });

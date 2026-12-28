@@ -775,7 +775,7 @@ export class Transport implements TransportApi {
           !moves &&
           still &&
           this.history !== undefined &&
-          (m.gone.length > 0 || hasLeavings(m))
+          (m.gone.length > 0 || hasLeavings(m) || m.places?.hasParked)
         ) {
           // The held frame aged out older frames even though this mix's pose did not move.
           m.readDepth++;
@@ -1072,6 +1072,11 @@ export class Transport implements TransportApi {
    */
   keepsFrom(): number {
     return this.pager === null ? this.memoryFrom() : Number.NEGATIVE_INFINITY;
+  }
+
+  /** The oldest frame still held at the transport's current exact clock. */
+  pausedFrame(): Frame | undefined {
+    return this.pager === null ? this.frames.firstAt(this.now) : undefined;
   }
 
   /** The earliest mix time memory holds, `ms` before now, whether or not a store pages the rest. */

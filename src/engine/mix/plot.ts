@@ -43,7 +43,7 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   refuseInRead(this, 'place');
   this.attached();
   const places = placesOf(this);
-  if (this.transport.tape !== undefined) places.prune(this.transport.keepsFrom());
+  if (this.transport.tape !== undefined) prunePlaces(this);
   const existing = places.at.get(subject);
   if (existing !== undefined) return existing;
   let i: number;
@@ -70,6 +70,15 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   }
   changed(this);
   return i;
+}
+
+/** Prunes indices with the same exact-clock cutoff on a move, a host call, or an idle pause. */
+export function prunePlaces<I, O>(mix: Mixer<I, O>, idle = false): void {
+  const { transport, places } = mix;
+  if (places === null || transport.pager !== null) return;
+  const paused = transport.pausedFrame();
+  if (idle) places.pruneHeld(transport.keepsFrom(), paused);
+  else places.prune(transport.keepsFrom(), paused);
 }
 
 /** A placement made on `mix` now, in the call `by`, by the frame and clock its history is kept by. */

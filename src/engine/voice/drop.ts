@@ -5,6 +5,7 @@ import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers, record, taping, unplayable } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
+import { prunePlaces } from '../mix/plot.js';
 import { refuseInRead } from '../mix/refuse.js';
 import { unread } from '../mix/signals/blend.js';
 import type { Subject } from '../subject/subject.js';
@@ -47,7 +48,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
         this.placeRevision++;
         if (this.opts.history === undefined || Number.isNaN(transport.now)) places.drop(subject);
         else {
-          places.prune(transport.keepsFrom());
+          prunePlaces(this);
           places.drop(subject, {
             seq: transport.seq,
             t: transport.now,

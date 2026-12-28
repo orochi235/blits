@@ -18,7 +18,7 @@ import { watchLeavings } from './leave-expiry.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
-import { Leavings } from './seek/leavings.js';
+import { Leavings, type Paused } from './seek/leavings.js';
 import { last, lastIndex } from './sorted.js';
 import { placeOn } from './tape/stagger-branches.js';
 
@@ -105,7 +105,7 @@ export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);
   const reach = mix.sampled - (mix.opts.history as { ms: number }).ms;
-  prunePaused(log, mix.transport.frames, mix.sampled, true);
+  prunePaused(log, mix.sampledPause(), true);
   let drop = past(log, reach);
   while (drop > 0 && log[drop - 1]?.seq === log[drop]?.seq) drop--;
   if (drop > 0) {
@@ -119,13 +119,12 @@ const pagedControls = (c: Controls) => packControls(c);
 /** Lets go of unreadable frames within a pause, keeping the latest value that can seed a read. */
 function prunePaused<T extends { at: number; seq: number }>(
   log: T[],
-  frames: Frames,
-  at: number,
+  first: Paused | undefined,
   wholeFrame = false,
 ): void {
-  const first = frames.firstAt(at);
   if (first === undefined) return;
-  const start = lastIndex(log, at, false) + 1;
+  const at = first.at;
+  const start = lastIndex(log, at, (e) => e.seq <= first.before) + 1;
   const end = lastIndex(
     log,
     at,
@@ -365,7 +364,7 @@ export function recordHost<I, O>(mix: Mixer<I, O>, subject: I, now: number): voi
     logHost(log, now, seq, refreshed ?? hostFields(mix));
     mix.hostRead = seq;
   }
-  prunePaused(log, mix.transport.frames, now);
+  prunePaused(log, mix.sampledPause(now));
   const drop = past(log, reach);
   if (drop > 0) {
     pageOut(mix, 'host', undefined, undefined, log.slice(0, drop), packLogged, reach);
@@ -397,7 +396,7 @@ export function recordInput<I, O>(
   const seq = mix.transport.seq;
   if (prev?.seq === seq) prev.value = value;
   else if (prev?.value !== value) inputs.push({ at: mix.sampled, seq, value });
-  prunePaused(inputs, mix.transport.frames, mix.sampled);
+  prunePaused(inputs, mix.sampledPause());
   const reach = mix.sampled - history.ms;
   const drop = past(inputs, reach);
   if (drop > 0) {
@@ -437,7 +436,7 @@ export function recordBands<I, O>(
     prev.bands = bands;
     prev.role = kept;
   } else log.push({ at: mix.sampled, seq, bands, role: kept });
-  prunePaused(log, mix.transport.frames, mix.sampled);
+  prunePaused(log, mix.sampledPause());
   const reach = mix.sampled - history.ms;
   const drop = past(log, reach);
   if (drop > 0) {
@@ -534,11 +533,11 @@ export function remember<I, O>(
   // earlier mix times can still be read, even after numbered frames at this mix time expire.
   // Only snapshots at the frame's time or later can go, so most calls skip the search.
   const top = snaps[snaps.length - 1];
-  const first =
-    top !== undefined && top.at >= mix.sampled
-      ? mix.transport.frames.firstAt(mix.sampled)
-      : undefined;
-  const start = first === undefined ? n : Math.max(n, lastIndex(snaps, first.at, false) + 1);
+  const first = top !== undefined && top.at >= mix.sampled ? mix.sampledPause() : undefined;
+  const start =
+    first === undefined
+      ? n
+      : Math.max(n, lastIndex(snaps, first.at, (e) => e.seq <= first.before) + 1);
   const end =
     first === undefined ? start : lastIndex(snaps, first.at, (e) => e.seq < first.seq, start);
   if (end > start) {

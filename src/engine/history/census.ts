@@ -411,6 +411,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   bookers: { back: 'host', copy: 'blank' },
   unbooked: { back: 'derived', copy: 'blank' },
   owners: { back: 'derived', copy: 'own' },
+  owesFit: { back: 'derived', copy: 'share' },
+  pausedSample: { back: 'scratch', copy: 'own' },
   keys: { back: 'host', copy: 'blank' },
   outs: { back: 'host', copy: 'blank' },
   pose: { back: 'fixed', copy: 'blank' },
@@ -459,6 +461,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   wakeFns: { back: 'host', copy: 'blank' },
   woken: { back: 'clock', copy: 'blank' },
   now: { back: 'clock', copy: 'own' },
+  askingAt: { back: 'scratch', copy: 'blank' },
   seq: { back: 'clock', copy: 'own' },
   // A seek adds the frame it begins.
   frames: { back: 'logged', copy: 'blank' },

@@ -127,6 +127,11 @@ export class Places<I> extends Grid {
   private parked: Parked<I>[] = [];
   /** Placements the current history window can rewind. */
   private placed: Placed<I>[] = [];
+  private prunedAt: number | undefined;
+
+  get hasParked(): boolean {
+    return this.parked.length > 0;
+  }
   /** Counts placements, so a call's can be told in the order it made them. */
   private made = 0;
   /** Rewound indices reserved for the calls that placed them, while the tape can make those again. */
@@ -411,7 +416,12 @@ export class Places<I> extends Grid {
    * Frees the indices held for drops made before mix time `reach`, which no seek back reaches, and
    * those reserved for calls no seek forward makes again.
    */
+  pruneHeld(reach: number, paused?: { at: number; seq: number }): void {
+    if (paused !== undefined && this.prunedAt !== paused.seq) this.prune(reach, paused);
+  }
+
   prune(reach: number, paused?: { at: number; seq: number }): void {
+    this.prunedAt = paused?.seq;
     const past = (p: Parked<I>): boolean =>
       p.t < reach || (paused !== undefined && p.t === paused.at && p.seq < paused.seq);
     if (this.parked.length > 0)

@@ -19,7 +19,7 @@ import {
   ownerReading,
   starts,
 } from '../time/owner.js';
-import { placeTogether, startAt, startOf } from '../time/place.js';
+import { place, placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses, retryFits } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
@@ -37,6 +37,7 @@ import { unplay } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import { forgetEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
+import { prunePlaces } from './plot.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
 import { exitBeforeTurn } from './turn-exit.js';
@@ -664,11 +665,8 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history && !mix.projecting) {
-    const paused = mix.transport.frames.firstAt(mix.sampled);
-    // Kept by the transport's clock, as its frames are, which a grid rounds `sampled` below.
-    const { transport, places } = mix;
-    if (places !== null && transport.pager === null)
-      places.prune(transport.keepsFrom(), transport.frames.firstAt(transport.now));
+    prunePlaces(mix);
+    const paused = mix.sampledPause();
     const reach = mix.sampled - history.ms;
     expireLeavings(mix, reach, paused);
     pruneHostTouches(mix, reach);
@@ -682,7 +680,8 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
 export function forgetHeld<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history === undefined) return;
-  expireLeavings(mix, mix.sampled - history.ms, mix.transport.frames.firstAt(mix.sampled));
+  prunePlaces(mix, true);
+  expireLeavings(mix, mix.sampled - history.ms, mix.sampledPause());
   forgetGone(mix);
 }
 
