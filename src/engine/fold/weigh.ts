@@ -64,7 +64,7 @@ export function prime<I, O>(
   if (voice.patch.step === undefined) {
     if (held.probed < now) held.stepped = held.probed;
     else if (held.stepped > now) countHeld(voice, held, now);
-  } else if (held.probed !== now) {
+  } else if (held.probed !== now && held.stepped !== now) {
     if (held.stepped > now) countHeld(voice, held, now);
     held.steppedFrom = held.stepped;
   }
@@ -126,7 +126,10 @@ function markSetting<I, O>(setting: VoiceSetting<I, O>, now: number, arg: Float6
 export function frameGap(held: Subject<unknown>, now: number): number {
   const from = held.steppedFrom;
   return (
-    now - (held.probed === now && from !== undefined && !Number.isNaN(from) ? from : held.stepped)
+    now -
+    ((held.probed === now || held.stepped === now) && from !== undefined && !Number.isNaN(from)
+      ? from
+      : held.stepped)
   );
 }
 
