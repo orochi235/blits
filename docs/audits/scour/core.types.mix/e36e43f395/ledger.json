@@ -263,6 +263,66 @@
    "at": "2026-12-27T05:30:33.268Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.456665,
+   "minutes": 3.099883333333333,
+   "at": "2026-12-28T00:48:54.795Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.5516185,
+   "minutes": 3.253166666666667,
+   "at": "2026-12-28T00:52:30.940Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.4140262,
+   "minutes": 2.9990166666666664,
+   "at": "2026-12-28T00:55:59.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4839639,
+   "minutes": 3.5018166666666666,
+   "at": "2026-12-28T01:00:03.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.5990284,
+   "minutes": 4.385033333333333,
+   "at": "2026-12-28T01:05:06.341Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -2023,6 +2083,10 @@
     "codex": [
      18
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D125"
    }
   },
   {
@@ -2113,6 +2177,10 @@
      21,
      23
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D126"
    }
   },
   {
@@ -2172,6 +2240,10 @@
     "codex": [
      20
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D127"
    }
   },
   {
@@ -2225,18 +2297,24 @@
    "sightings": [
     21,
     22,
-    23
+    23,
+    24
    ],
    "sources": {
     "codex": [
      21,
      22,
-     23
+     23,
+     24
     ]
    },
    "fix": [
     "src/engine/marks/arc-cue.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D128"
+   }
   },
   {
    "id": "D82",
@@ -2274,13 +2352,19 @@
    "firstOccasion": 22,
    "sightings": [
     22,
-    23
+    23,
+    24
    ],
    "sources": {
     "codex": [
      22,
-     23
+     23,
+     24
     ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D129"
    }
   },
   {
@@ -2343,10 +2427,1054 @@
      23
     ]
    }
+  },
+  {
+   "id": "D87",
+   "claim": "An ungridded paused mix reports an immediate next sample",
+   "where": "src/types/mix.ts:420 (Mix.next)",
+   "severity": "medium",
+   "scenario": "Sync an ordinary ungridded mix, set its rate to 0, and call next with the current host timestamp. The documented paused result is Infinity even without a grid. With neither grid line allocated, nextStepAt returns the timestamp immediately, so a scheduler using the documented return value keeps requesting frames.",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "function",
+   "cause": "gridless shortcut bypasses the paused clock",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "An explicit open hold loops the active patch even without a numeric hold",
+   "where": "src/types/arc.ts:86 (ArcSpec.hold)",
+   "severity": "low",
+   "scenario": "Cue an arc with hold: 'open' and a 100 ms active keys patch that goes from 0 to 1, leaving loop unset. The docs attribute implicit looping to a numeric hold and describe the open hold only as playing until release. cueArc sets child.loop for any explicit hold, so at 150 ms the active patch is halfway through a second pass. The docs should state when an open hold loops and how to hold the last frame instead.",
+   "size": "line",
+   "cause": "implicit looping documented only for numeric holds",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D130"
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Release without an exit can still wait for the enter to finish",
+   "where": "src/types/arc.ts:108 (ArcHandle.release)",
+   "severity": "low",
+   "scenario": "Cue a 300 ms enter with hold: 'open' and no exit. Sync to 100 ms and release. The final sentence promises departure at release, but release in src/engine/marks/arcs.ts sets the end to max(enter, local) for this case, so done remains pending until the enter ends at 300 ms. The no-exit sentence should preserve the documented enter minimum.",
+   "size": "line",
+   "cause": "no-exit shortcut in docs omits the enter minimum",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D131"
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "The advertised blend role cannot be used for a role probe",
+   "where": "src/types/mix.ts:267 (Mix.blend)",
+   "severity": "low",
+   "scenario": "A host cues alternatives with blend and wants to isolate their combined pose from another voice using probe's documented role option. The blend docs describe its group as one role, but the group uses a private key and has no string role name a host can pass. Even the generated blend:<first id> string does not select this group. Document that its folding group is private.",
+   "size": "line",
+   "cause": "public role wording for a private blend group",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Fading an open arc fixes out and end without a release",
+   "where": "src/types/mix.ts:334 (Mix.arc)",
+   "severity": "low",
+   "scenario": "Cue an arc with hold: 'open', sync to 200 ms during active, then call fade({ over: 50 }) on the arc handle without releasing. marks reports out at 200 and end at 250, as test/arc.test.ts explicitly expects. A caller waiting for release before considering either mark known would miss both. The docs should distinguish the natural marks of an open hold from the marks fixed by a fade.",
+   "size": "line",
+   "cause": "natural open-hold rule stated for fades too",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "The projection docs overstate how much current reduced motion controls a past read",
+   "where": "src/types/mix.ts:485 (Mix.project)",
+   "severity": "low",
+   "scenario": "Play a blended arc through one of its part boundaries with reduced motion enabled, turn reduced motion off, and project back across that boundary with history. The docs say reduced motion is unrecorded and the projection uses the current answer. Arc handoff instead consults the recorded reduction transitions for an already sampled boundary, per the arc behavior in docs/decisions.md. A host cannot use a change to reduce to preview those past handoffs as if reduced motion had been off.",
+   "size": "line",
+   "cause": "projection documentation omits recorded arc boundaries",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Reversing an arc can leave its earlier part missing",
+   "where": "src/types/arc.ts:58 (ArcSpec.rate)",
+   "severity": "medium",
+   "scenario": "On a default mix without history, cue a 100 ms enter and a 500 ms active part. Sync through 300 ms, turn the arc handle's rate to -1, and sync another 250 ms. The arc's clock is back inside the enter, but `settleArcs` in src/engine/marks/arcs.ts retired those voices at the first forward handoff. The active part now has zero share, so the enter is missing. The instruction to reverse through the handle omits the history needed to show a part that already left.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/engine/marks/arcs.ts"
+   ],
+   "size": "design",
+   "cause": "earlier parts are retired while the arc can still run backward",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D132"
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Arc blend docs promise a held pose while a shortened part keeps animating",
+   "where": "src/types/mix.ts:335 (Mix.arc)",
+   "severity": "low",
+   "scenario": "Give an enter a 300 ms patch, a 100 ms part duration, and an active part with a 40 ms blend. The docs say the enter holds its last frame through the outgoing blend. Instead the enter can still reach an inner mark at 115 ms and sample its patch there, past the stated part duration. test/engine/marks/arc-leaving.test.ts already asserts that the 115 ms mark is reached and the enter ends at 120 ms. Document this continuing playback for parts whose patch outlasts the handoff.",
+   "size": "line",
+   "cause": "blend docs conflate the patch's edge with the part boundary",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Patch callbacks can consume the driver's queued events",
+   "where": "src/types/mix.ts:695 (Mix.call)",
+   "severity": "medium",
+   "scenario": "Probe a subject whose patch sends an event. Then probe another subject whose patch callback calls `m.drain()` to inspect queued events. The callback returns normally and the driver's next drain is empty. The documented callback rule allows only read operations inside the patch and promises a throw for changes. `Mixer.drain` clears the live queue or removes the tagged subset without checking for an active read.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "line",
+   "cause": "event consumption bypasses the read guard",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A mix created during replay is credited with time before it existed",
+   "where": "src/types/mix.ts:590 (Mix.played)",
+   "severity": "medium",
+   "scenario": "On a taped transport, use `Mix.call` at mix time 200 to create a second mix. Seek to 100 and sync through 300 so the callback creates a fresh mix at 200. The new mix starts with `played = 0`, then the sync credits it 200 ms because `Transport.played` uses the sync's starting time for every member still attached at the end. It should credit the 100 ms that elapsed after the new mix joined.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "elapsed playback is measured from the sync start for newly joined members",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A mix with only nullable channels still accepts their pull columns",
+   "where": "src/types/mix.ts:221 (Columns)",
+   "severity": "medium",
+   "scenario": "Take the nullable replacement mix in test/engine/fold/channels.test.ts, whose sole channel is x?: number | null and whose patch returns x: null. After sync(0), call pull(['a'], { x: new Float64Array(1) }). Removing x leaves Columns as {}, so the object literal typechecks. The general pull path attempts to write null and throws. The decision that nullable channels have no pull column should be enforced at the call site even when the mix has no eligible keys.",
+   "fix": [
+    "test/strict-types.test.ts"
+   ],
+   "size": "design",
+   "cause": "filtering out every key leaves an unrestricted empty object type",
+   "confidence": "sure",
+   "recurs": "D86",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Role-tag documentation promises grouping that blend members bypass",
+   "where": "src/types/mix.ts:50 (MixOptions.roles)",
+   "severity": "low",
+   "scenario": "Set roles to ['locomotion'], tag a regular cue and the members of a blend 'locomotion', and use the same channel for both. The role-tag docs say the tagged voices fold together as alternatives. Blend cues bypass the tag-to-role conversion and fold under their private blend key, so the regular cue and the blend can both contribute at full weight. A probe of role 'locomotion' also excludes the blend. Document the blend exception so callers can choose the correct cues.",
+   "size": "line",
+   "cause": "public tag-to-role rule omits private blend roles",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "An around selector gives a blend an implicit bound",
+   "where": "src/types/mix.ts:230 (BlendSpec)",
+   "severity": "medium",
+   "scenario": "Plot subjects inside and outside a ball, then blend two constant patches with mix.around(ball) as the selector. Outside the ball the selector returns zero, which should select the first alternative in an unbounded blend. Mixer.blend installs the selector as each member's weight, and confine in src/engine/mix/signals/bound.ts sees that raw around signal and bounds every member to the ball, so outside subjects can get the rest pose instead.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "function",
+   "cause": "implicit bounds treat a blend selector as a member's weight",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A zero-duration arc exit can cut short a fade that should skip it",
+   "where": "src/types/arc.ts:70 (ArcSpec.exit)",
+   "severity": "low",
+   "scenario": "Cue an arc with a 100 ms active hold, blend: 40, and an exit voice with duration: 0. At mix time 90, fade the arc over 100 ms. The exit has an empty segment, so rampOf in src/engine/marks/arcs.ts gives it zero weight throughout. Yet shownPart classifies time 90 as already blending into that exit. The arc retains its natural end at 100 and retires there, cutting a fade that should carry the active pose through to 190 under the documented rule for an exit that has yet to show.",
+   "fix": [
+    "src/engine/marks/arcs.ts"
+   ],
+   "size": "function",
+   "cause": "fade classification counts an empty exit as visible",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D133"
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Columns accepts channels whose value can alternate between a number and a vector",
+   "where": "src/types/mix.ts:225 (Columns)",
+   "severity": "medium",
+   "scenario": "Give a pose an optional position channel of type number | [number, number] and use last<number | [number, number]>() so a patch can return a horizontal position for one subject and a pair for another. Both are valid in probe. Columns permits position, but pull assigns this channel one slot per subject and throws as soon as it reads the pair. Increasing the output buffer does not change the layout. The type should exclude channels that cannot have one fixed row format.",
+   "size": "design",
+   "cause": "scalar and vector values are tested as one union",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Shortening history leaves discarded frame times available to late reads",
+   "where": "src/types/mix.ts:409 (Mix.historyMs)",
+   "severity": "medium",
+   "scenario": "Use history with catchUp: 'frames', probe a stateful subject at 0, sync at 100, 200 and 300 without probing it, then lower historyMs to 50 and probe at 300. The horizon immediately rules out 100 and 200, but framesBetween still hands them to the patch as separate steps. The setter changes the floor without pruning frames, so a patch that counts steps observes the discarded times. Raising historyMs again before another sync can keep those frame times in the buffer even though they remain outside the logical horizon.",
+   "fix": [
+    "src/engine/fold/catch-up.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "catch-up reads the physical frame buffer without the new history floor",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "The step interval documentation omits the behavior of frame catch-up",
+   "where": "src/types/mix.ts:60 (MixOptions.stepMs)",
+   "severity": "low",
+   "scenario": "With history and catchUp: 'frames', probe a stateful patch before and after skipping two subject reads while continuing to sync. With no stepMs, contribution calls step for each retained frame, although this option's documentation says the callback runs once by the gap. With stepMs: 10 and maxDt: 20, three retained 20 ms gaps can produce six 10 ms steps in that one probe because tick applies the cap separately to each retained frame. Document both the separate calls and the scope of the cap so callers can predict state and callback counts.",
+   "size": "line",
+   "cause": "stepMs describes the default catch-up path only",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Channel permits an additive rest without the scaling operation the mix requires",
+   "where": "src/types/channel.ts:29 (Channel.scale)",
+   "severity": "medium",
+   "scenario": "A custom Channel<number> with rest 0, additive merge and a lerp, but no scale, type-checks and can be cued. At weight 0.5 a delta of 10 contributes all 10 because the mixer treats it as a rest-less, band-switched channel. The type should require scale when rest is supplied so the invalid channel is caught before use.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/fold/channels.ts",
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "rest and scale are independently optional",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D4",
+     "sightings": [
+      1,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D162"
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "A symbol-keyed kit passes type checking but its channel is never folded",
+   "where": "src/types/channel.ts:52 (Kit)",
+   "severity": "low",
+   "scenario": "Define a pose with a unique symbol channel and give it `sum()`. The kit type accepts the channel, and cue's kit membership check can find it. The mixer builds its channel list with Object.keys, which omits the symbol, so even an empty probe lacks the advertised numeric rest. The public types should reject unsupported symbol channels or the mixer should enumerate and support them.",
+   "size": "design",
+   "cause": "keyof admits symbol keys that runtime enumeration omits",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D11",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D163"
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "In-place fold can mutate a nested array rest",
+   "where": "src/types/channel.ts:33 (Channel.fold)",
+   "severity": "medium",
+   "scenario": "Define a custom channel with rest `[[0, 0], [0, 0]]`, a scale, and a fold that changes one inner coordinate in place. Without a custom copy, the mix copies the outer array with spread and passes an accumulator whose inner arrays still alias the rest. Probing one subject then changes the starting value for later probes.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "shallow copy of an in-place fold accumulator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D164"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "A channel copy method loses its receiver when called to create a pose",
+   "where": "src/types/channel.ts:43 (Channel.copy)",
+   "severity": "medium",
+   "scenario": "Define a custom channel with copy(v) that reads this.rest, for example to preserve its configured vector width. Calling mix.pose() extracts the method and invokes it through the array of copiers, so this.rest is undefined. The fold reset path calls the same method with the channel as its receiver.",
+   "fix": [
+    "src/engine/fold/blank.ts"
+   ],
+   "size": "line",
+   "cause": "pose construction stores unbound copy methods",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D26",
+     "sightings": [
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D165"
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Kit's type accepts channels defined as class getters, but kit enumeration skips them, so those channels are never folded",
+   "where": "src/types/channel.ts:52 (Kit)",
+   "severity": "low",
+   "scenario": "Define a class with a prototype getter x that returns sum(), and pass its instance to kit<{ x: number }>. The getter satisfies the mapped type, but namesOf only takes own enumerable keys, so the mix has no x channel and cue refuses a patch writing x. The kit contract should either support those channel properties or prevent this accepted declaration from silently producing an empty kit.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "design",
+   "cause": "structural property contract differs from own enumerable key discovery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D37",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D166"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A channel declared without a rest can still merge contributions, which its type is meant to rule out",
+   "where": "src/types/channel.ts:22 (Channel.rest)",
+   "severity": "low",
+   "scenario": "Define a pose with an optional pair channel built with `vec([sum(), last<number>()])`. Cue two full-weight voices contributing `[2, 10]` and `[3, 20]`. The channel has no rest, but the pose is `[5, 20]`, because both admitted contributions are merged. The declaration says the lack of a rest makes the later voice replace the earlier one, which would yield `[3, 20]`.",
+   "size": "line",
+   "cause": "replacement arithmetic is attributed to the absence of a rest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D43",
+     "sightings": [
+      8,
+      9
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D167"
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "A channel without a rest accepts a fold hook that probes silently ignore",
+   "where": "src/types/channel.ts:37 (Channel.fold)",
+   "severity": "low",
+   "scenario": "Define a rest-less channel for an optional object-valued field and supply fold as the documented in-place fast path. The type accepts the channel and cue accepts voices writing it. Once a second voice is active, probe uses merge and never invokes fold. A rest-less channel cannot satisfy the documented merge(into, scale(v, w)) equivalence because scale is documented as absent for that same channel.",
+   "size": "design",
+   "cause": "fold is available on the rest-less channel shape even though the weighted fold requires a rest and scale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D49",
+     "sightings": [
+      9
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D168"
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "A kit accepts a channel whose merge arithmetic cannot handle the pose's values",
+   "where": "src/types/channel.ts:27 (Channel.merge)",
+   "severity": "medium",
+   "scenario": "Assign a custom `Channel<string>` to the `label` field of a `Kit<{ label: string | number }>`, then cue a patch that writes numeric labels. TypeScript's method bivariance permits the assignment. If the channel's `merge` calls `b.toLowerCase()`, folding a numeric label throws. The kit should reject a channel whose operations accept only a subset of the values the patch may write.",
+   "size": "design",
+   "cause": "bivariant arithmetic parameters",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/vec/vec.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D64",
+    "sightings": [
+     14,
+     15,
+     17
+    ],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D50",
+     "sightings": [
+      10
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D169"
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "An own non-enumerable kit channel is skipped during mix construction and never folded",
+   "where": "src/types/channel.ts:53 (Kit)",
+   "severity": "low",
+   "scenario": "Start with `const channels = { x: sum() }` and hide the channel from generic object enumeration with `Object.defineProperty(channels, 'x', { enumerable: false })`. The object still satisfies the kit type and passes `kit`. Cue validation recognizes the own channel, but the mixer derives its slots from `Object.keys`, so that same channel has no slot and its rest is absent from the declared pose. Include own channels consistently or reject this descriptor during kit validation.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "function",
+   "cause": "own property and enumerable key checks disagree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D51",
+     "sightings": [
+      10
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D170"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Kit rejects a replacement channel whose value is intentionally nullable",
+   "where": "src/types/channel.ts:56 (Kit)",
+   "severity": "medium",
+   "scenario": "Model a selected item as `{ selection?: string | null }`, where a voice writes null to clear the selection and omits the field to leave the selection alone. `kit<Pose>({ selection: last<string | null>() })` fails type checking because the kit requires `Channel<string>`, even though the fold skips only undefined and can carry null as a replacement value. The kit should preserve null in the pose's value type.",
+   "fix": [
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "NonNullable strips both the absence sentinel and a usable value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "core.types.mix",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D58",
+     "sightings": [
+      11,
+      12
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D171"
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Channel.copy docs say cue refuses copyless folds that it actually accepts",
+   "where": "src/types/channel.ts:49 (Channel.copy)",
+   "severity": "low",
+   "scenario": "A custom channel with a plain record rest, scale and in-place fold can omit copy and still cue and fold normally. The comment says cue refuses every channel that has fold without copy, whereas checkFold in src/engine/fold/blank.ts only requires it when the rest cannot be copied by the engine.",
+   "size": "line",
+   "cause": "documentation omits the built-in copy fallback for fold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D86",
+    "sightings": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D172"
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "A custom channel without a rest can leave a required pose field missing",
+   "where": "src/types/channel.ts:80 (Kit)",
+   "severity": "medium",
+   "scenario": "Declare `kit<{ label: string }>({ label: { merge: (_a, b) => b, lerp: (a, b, u) => u < 0.5 ? a : b } })` and probe before cueing a voice, or after the last voice writing label leaves. The kit accepts this unbranded replacement channel, so the pose is typed with a required string but omits label and `pose.label.trim()` throws. The required-field check catches a direct `last<string>()` and misses the equivalent custom channel.",
+   "size": "design",
+   "cause": "required rest check depends on the stock replacement brand",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/vec/vec.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D93",
+    "sightings": [
+     15,
+     17
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D173"
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "The Stretch documentation sends callers to an API that returns individual timestamps",
+   "where": "src/types/timing.ts:19 (Stretch)",
+   "severity": "low",
+   "scenario": "A caller looking for a voice's from/to stretch follows the API reference to Mix.marks. That method returns Marked entries with one timestamp each. Mix.timing supplies the documented Stretch values through plays, shows, and subjects.",
+   "fix": [
+    "src/types/timing.ts"
+   ],
+   "size": "line",
+   "cause": "the type links to the mark listing instead of the timing query",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.voice",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D123",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D119",
+     "sightings": [],
+     "from": {
+      "area": "core.types.history",
+      "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D83",
+       "sightings": [],
+       "from": {
+        "area": "core.types.place",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D90",
+        "sightings": [
+         19
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Timing documents subject-filtered playback bounds as voice-wide",
+   "where": "src/types/timing.ts:71 (Timing.plays)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch on two named subjects with staggers of 0 and 50 ms. Default timing reports passes through 150 ms after the start. Asking with `{ subjects: [first] }` reports passes through 100 ms, so a caller using the documented voice-wide bound stops drawing 50 ms early. The timing tests expect subject-scoped bounds, and the public documentation needs to describe that scope.",
+   "fix": [
+    "docs/schema.html"
+   ],
+   "size": "line",
+   "cause": "aggregate timing documentation omits the subject filter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.voice",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D124",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D120",
+     "sightings": [],
+     "from": {
+      "area": "core.types.history",
+      "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D84",
+       "sightings": [],
+       "from": {
+        "area": "core.types.place",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D97",
+        "sightings": [
+         23,
+         24
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "Timing reports passes for other subjects when the requested subjects reach none",
+   "where": "src/types/timing.ts:13 (TimingOptions.subjects)",
+   "severity": "medium",
+   "scenario": "In the target-filtering case in test/timing.test.ts, ask for subject 0 alone when the voice targets only subjects other than 0. Timing reports never and an empty subject list, yet its plays covers the voice's default pass interval and elapsed comes from that interval. The documented subject filter says both fields answer for subject 0 alone, which has no passes.",
+   "fix": [
+    "src/engine/marks/timing.ts",
+    "src/types/timing.ts"
+   ],
+   "size": "function",
+   "cause": "an empty set of reached subjects uses the unfiltered timing fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.voice",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D125",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D121",
+     "sightings": [],
+     "from": {
+      "area": "core.types.history",
+      "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+      "id": "D9",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D89",
+       "sightings": [
+        14,
+        15,
+        16,
+        17
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Timing.shows docs promise that a fade extends the shown time in wording that also reads as applying to a subject fade",
+   "where": "src/types/timing.ts:79 (Timing.shows)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch with two named subjects and fade one subject at 350 ms over 100 ms. Ask timing for that subject. The docs say a host fade starting within the passes counts through its end, which gives 450 ms. Timing only enables that extension using the voice-wide fade, and clips subject fades against the pass window, so the requested subject's shows.to is 400 ms. The declaration needs to distinguish the two fade rules if the clipping is intentional.",
+   "size": "function",
+   "cause": "documented fade extension omits voice-wide scope",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.voice",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D126",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D122",
+     "sightings": [],
+     "from": {
+      "area": "core.types.history",
+      "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+      "id": "D10",
+      "sightings": [
+       1
+      ],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D94",
+       "sightings": [
+        16
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Timing.rate documentation omits that a completed voice reports its last-played rate",
+   "where": "src/types/timing.ts:65 (Timing.rate)",
+   "severity": "low",
+   "scenario": "Let a 100 ms child finish at owner rate 1, then change the owner's rate to 2 while a longer sibling keeps it alive. `timing(child)` deliberately reports rate 1 and pass 100. The public field description reads as the rate of the current chain, which would lead a timeline inspector to expect 2 and 50 in that scenario. The description should say which point in the clock's history is used.",
+   "size": "line",
+   "cause": "the public contract omits the completed-voice case",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.voice",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D127",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D123",
+     "sightings": [],
+     "from": {
+      "area": "core.types.history",
+      "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D98",
+       "sightings": [
+        17,
+        18
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "The timing loop override cannot take the documented single-pass loop setting",
+   "where": "src/types/timing.ts:20 (TimingOptions.loop)",
+   "severity": "low",
+   "scenario": "An editor previews the timing of a looping cue using the same loop option it can commit to VoiceSpec. Its toggle generates false for one pass, which is the documented VoiceSpec value, but timing rejects passing that setting through. The equivalent numeric override 1 works, despite the timing docs presenting the override as using VoiceSpec.loop's counting convention.",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "line",
+   "cause": "timing's override and validation omit a supported single-pass spelling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.voice",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D128",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D124",
+     "sightings": [],
+     "from": {
+      "area": "core.types.history",
+      "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+      "id": "D63",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
   }
  ],
  "lines": 907,
- "reviewAt": "06cf411592c3db745443b83f7ba71983dc13a1e7",
+ "reviewAt": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
  "fixMoves": [
   {
    "run": 57,
@@ -2381,6 +3509,13 @@
    "after": 17,
    "from": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
    "to": "21e597415ba41c02b0f8271e634eddcff0a47058",
+   "changed": true
+  },
+  {
+   "run": 682,
+   "after": 23,
+   "from": "06cf411592c3db745443b83f7ba71983dc13a1e7",
+   "to": "f92a50e9f3936ee0d52f531690528517f76e064c",
    "changed": true
   }
  ],
@@ -2429,6 +3564,15 @@
    "from": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
    "to": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
    "changed": false
+  },
+  {
+   "id": "D70",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "f92a50e9f3936ee0d52f531690528517f76e064c",
+   "to": "f92a50e9f3936ee0d52f531690528517f76e064c",
+   "changed": false
   }
  ],
  "drifts": [
@@ -2444,6 +3588,12 @@
    "from": "21e597415ba41c02b0f8271e634eddcff0a47058",
    "to": "06cf411592c3db745443b83f7ba71983dc13a1e7",
    "kept": 0.994
+  },
+  {
+   "after": 23,
+   "from": "f92a50e9f3936ee0d52f531690528517f76e064c",
+   "to": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+   "kept": 0.981
   }
  ]
 }

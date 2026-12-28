@@ -1,0 +1,295 @@
+{
+ "run": 833,
+ "areas": [
+  {
+   "area": "core.types.mix",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+     "defects": [
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "test/strict-types.test.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts",
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/catch-up.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Role tags on blend members (scour) | fixed `4c2442dd4`",
+       "sha": null
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Role probes cannot select private blend groups (scour) | fixed `4c2442dd4`",
+       "sha": null
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Step intervals during frame catch-up (scour) | fixed `3daee9bdd`",
+       "sha": null
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Pull columns on an all-nullable pose (scour) | fixed `acd6eef35`",
+       "sha": null
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Pull columns for scalar-or-vector channels (scour) | fixed `acd6eef35`",
+       "sha": null
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Fade marks on an open arc (scour) | fixed `9cf936bd4`",
+       "sha": null
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Patch playback during an outgoing arc blend (scour) | fixed `96ec9fcd2`",
+       "sha": null
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Recorded reduced motion at projected arc handoffs (scour) | fixed `52301a30c`",
+       "sha": null
+      },
+      {
+       "id": "D118",
+       "verdict": "not a defect",
+       "line": "[D118] Timing for subjects the voice never reached (scour) | not a defect (no longer applies). The current code returns an empty play stretch and reads elapsed at the start when no requested subject is reached.",
+       "sha": null
+      },
+      {
+       "id": "D121",
+       "verdict": "fixed",
+       "line": "[D121] Single-pass `loop: false` timing override (scour) | fixed `e2a4753fa`",
+       "sha": null
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] Rate and pass duration after a voice leaves (scour) | fixed `2bd84878b`",
+       "sha": null
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] Subject fades and the end of showing (scour) | fixed `4f26a6332`",
+       "sha": null
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Catch-up frames after shortening history (scour) | fixed `979ddb2a6`",
+       "sha": null
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Played time for mixes created during replay (scour) | fixed `225a1d0db`",
+       "sha": null
+      },
+      {
+       "id": "D99",
+       "verdict": "not a defect",
+       "line": "[D99] Implied bounds on `around` blends (scour) | not a defect (no longer applies). The current code derives the bound from each member’s share and keeps members that contribute outside the ball unbounded.",
+       "sha": null
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Next sample on paused gridless clocks (scour) | fixed `fede9205e`",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour833-core.types.mix-b1-v",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.3052328,
+     "minutes": 11.6109
+    },
+    {
+     "n": 2,
+     "on": "f96d438570b94568b615d2181ee238326c402b34",
+     "defects": [
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D95",
+       "verdict": "not a defect",
+       "line": "[D95] Patch callbacks can drain queued events (scour) | not a defect (no longer applies). Commit `677f47181` already guards tagged and untagged drains before inspecting the queue, and the existing regression test passes.",
+       "sha": null
+      }
+     ],
+     "commits": 0,
+     "branch": null,
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0.14129090000000002,
+     "minutes": 3.2970166666666665
+    }
+   ]
+  }
+ ],
+ "commit": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+ "on": "main",
+ "started": "2026-12-28T18:34:25.380Z",
+ "landing": "left out: scour833-core.types.mix-b1-v is not in main; red: batch/2026-12-28-scour833 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-28-scour833; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-833",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 506,
+     "total": 506
+    }
+   },
+   "costUsd": 0.21582420000000002,
+   "at": "2026-12-28T19:06:08.706Z"
+  }
+ ]
+}
