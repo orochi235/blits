@@ -17,7 +17,45 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-24, latest — 3.1.1 is out, and `fling-and-stages` is in `main`
+## 2026-12-27, latest — a triage pass, started and not yet ruled
+
+**Mike asked** (2026-12-27, about 19:00): "let's do a triage pass". It was set aside for the skulkr dashboard, below. The number it
+moves is the defects `skulkr question ls` lists as awaiting a person. **No ruling has been recorded and no code here changed.**
+
+The triage drain reads the unread defects by itself (`skulkr triage ls`), so this pass is only what it left for a person. Mike's
+rule for that, from 2026-12-22: "all questions should go through triage and only the ones that don't have obvious answers should be
+kept". `triage ls` goes on printing defects already ruled (`core.fling`, `apps.stress.scenarios.deck` D22); trust `question ls`.
+
+What follows is the session's reading, **not Mike's calls**. Rule with `skulkr-rule`, reading the cited code first.
+
+- **A rule or a recorded decision seems to settle these:**
+  - `apps.playground.blits.timing`, all 19: `filed`, as one entry. "A debugger asks the engine" settles the direction; triage wrote the entry.
+  - `core.geometry.turns` D19: `filed`. `docs/decisions.md` already says what a spring past 0 does.
+  - `core.voice.gone.lives` D58: `filed`, by widening the to-do "A horizon for a paged mix" to cover departures.
+  - `core.fold.contribution` D63: `filed`, paging the step log. It reverses "Capped fixed steps on seek", so amend that entry.
+  - `apps.playground.blits.expr` D53: `filed`, recording each input under a weight. Only that keeps both documented behaviors.
+  - `core.voice.records.chain` D23: `filed`, leaving how open.
+  - `ScoreLanes.module` D48: `fix`, with touch scrolling off on group bars only while Alt is held, which keeps the recorded exception.
+- **Mike's to decide** (a number, public API, or a call recorded on purpose); triage's options are in `skulkr question ls <area>`:
+  - Numbers: `apps.playground.app.docs` D32 (smallest fixed step), `apps.stress.main` D63 (largest cue desk; triage suggests 10),
+    `core.gpu.webgpu` D65 (compilations in flight), `site.src.explainers.score` D28 (length of the reverb tail).
+  - API and types: `apps.playground.blits.kit` D102 (`muted` on a voice), `core.types.patch` D87 and D93, `quarks` D32 (report each capped step).
+  - Behavior: `apps.playground.blits.composition` D145 (would reverse the timetable design he approved), `core.types.watch` D37,
+    `core.mix.move` D62, `core.motion.motions` D32, `panel.ui.Panel` D29, `site.src.live.examples.preview-picks` D65.
+
+**Next:** rule the first list, then put the second to Mike a few at a time, each with a recommendation.
+
+**The skulkr dashboard, done** (Mike, same day: "nothing on any tab has gotten an update in ~10m"; "use a separate websocket though. i don't
+want to be tied to vite"). Four tabs used up the browser's six connections. Each page now holds one websocket at `api/live`. It is merged
+to skulkr's local `main` (`ac6cac43`), not pushed, and running on :5214. The `dashboard-socket` worktree and branch in `~/src/skulkr` can go
+once he is happy with it.
+
+- **Not seen yet:** a live `scour` `changed` push on the real server. The tests cover it, and the page also polls.
+- **Restart the dashboard only under his `msb` account:** `CLAUDE_CONFIG_DIR=~/.claude-msb emilia up dashboard -- npm run dev`, in
+  `~/src/skulkr/dashboard`. The drains follow the account it starts as (`~/.local/state/skulkr/dashboard.json`). A restart from a `pw`
+  session moved them to `pw` for five minutes, and jobs started then ran on it; Mike has been told.
+
+## 2026-12-24 — 3.1.1 is out, and `fling-and-stages` is in `main`
 
 **Released:** 3.1.1 and its four companions, all on npm. No benchmark row is slower than 3.1.0 (`bench/runs/2026-12-24-*`).
 
@@ -57,16 +95,6 @@ waiting to land: `git branch --list 'batch/*'` prints none when nothing waits.
 Before 3.0.0, a v2.0.0-against-HEAD A/B read HEAD 1.01–1.05× on six rows, all inside shared-node noise
 (`bench/runs/2026-12-21-v2.0.0-vs-37c_b14-confirm.txt`); Mike chose to release over a solo bisect of that 2%.
 
-**Mike asked** (2026-12-22): "have the questions in the queue been triaged? all questions should go through triage and
-only the ones that don't have obvious answers should be kept".
-
-- Ran `skulkr triage run` over the nine untriaged areas; it started a drain (`skulkr triage ls` shows
-  progress; areas above the cut line are still to go). **Next:** once it finishes, read its new asks
-  (`skulkr triage ls`, "triage asks a person") and rule every one a CLAUDE.md rule settles (correctness first; the
-  demo rules) or a `docs/TODO.md` entry already covers (`filed --in`), with `skulkr-rule`. Keep only genuine calls of his.
-- **core.fling D51 and D93 are answered** in `docs/decisions.md` (what `checkPatch` counts as a callable's data: values, not
-  methods, accessors, prototypes, or a class's statics) and in `src/testing/deep.ts`, `callableData`. Triage's ask list still prints defects
-  ruled by hand; `skulkr question ls <area>` tells whether anything still awaits.
 - From 2026-12-21, maybe still open: cards q80–q88 on the "Scour rulings to make" artifact
   (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its `answers` collection).
 
