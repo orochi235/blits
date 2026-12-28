@@ -358,6 +358,10 @@ DevTools extension's are in their READMEs.
   cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
   runners as one of theirs. Voices that always overlap, or never reach weight 1, are sampled every fold, which costs only
   development builds.
+- **A twin mismatch is confirmed only once every voice it took from is evaluated somewhere else** (2026-12-28, scour
+  `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. The mix's time said nothing of
+  it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
+  moves, the check stays open and says nothing, since what looks like a wrong shader may be one rounding across a jump.
 - **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
   axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can

@@ -1,5 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { weighed } from '../engine/time/clock.js';
+import { passAt, phaseAt, phaseBefore, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import type { Projection } from '../types.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
@@ -25,13 +25,21 @@ interface Check {
   complete: boolean;
   /** Set where a runner was found to disagree on its own. */
   wrong?: boolean;
-  /** Set by a disagreement not yet confirmed. */
-  failedAt?: number;
+  /** Where the voices of a disagreement not yet confirmed were read, as `Seen.places` gives them. */
+  failed?: ReadonlySet<string>;
 }
 
 /** What a voice gives one sampled subject in a fold: its weight there, fades and gain included. */
 export interface Take {
   readonly weight: number;
+  /** Where its runner was evaluated: its phase and pass as the kernel has them, or a motion's time. */
+  readonly place: string;
+}
+
+/** A sampled subject, by place in the sample, and where each voice it took from was evaluated. */
+interface Seen {
+  readonly pick: number;
+  readonly places: readonly string[];
 }
 
 /**
@@ -45,8 +53,7 @@ interface Evidence {
   readonly output: Output;
   readonly alone: boolean;
   readonly check: Check;
-  /** The subjects, by place in the sample. */
-  readonly at: number[];
+  readonly seen: Seen[];
 }
 
 /** The CPU's values for a sample of the registered subjects, by their place in the list. */
@@ -56,7 +63,6 @@ export interface Sample {
   readonly n: number;
   readonly cpu: readonly Record<string, unknown>[];
   readonly fresh: readonly Evidence[];
-  readonly now: number;
 }
 
 function picksOf(n: number): number[] {
@@ -64,6 +70,14 @@ function picksOf(n: number): number[] {
   return Array.from({ length: count }, (_, j) =>
     Math.floor((j * (n - 1)) / Math.max(1, count - 1)),
   );
+}
+
+/** Where a voice's runner is evaluated at `elapsed`, another place wherever the kernel's input differs. */
+function placeOf<I>(voice: Voice<I, unknown>, elapsed: number): string {
+  if (voice.motion !== undefined) return `${elapsed}`;
+  const { duration, passes } = voice;
+  const phase = elapsed < 0 ? phaseBefore(elapsed, duration) : phaseAt(elapsed, duration, passes);
+  return `${Math.fround(phase)} ${passAt(elapsed, duration, passes)}`;
 }
 
 /** What a voice gives each picked subject in the selected fold, null where it gives nothing. */
@@ -81,14 +95,15 @@ export function takesOf<I>(
   return picks.map((i) => {
     if (!reaches(reach, i)) return null;
     const delay = delays?.[i] ?? 0;
-    if (Number.isNaN(elapsedOf(voice, mix.sampled, delay))) return null;
+    const elapsed = elapsedOf(voice, mix.sampled, delay);
+    if (Number.isNaN(elapsed)) return null;
     const fade =
       delays === null
         ? weighs.faded
         : mix.envelope(voice, mix.sampled, mix.shownOf(voice, mix.sinceOf(voice, delay))) *
           weighs.owned;
     const weight = weighed(reads?.[i] ?? weighs.base, fade, 1) * mix.gained;
-    return weight > 0 ? { weight } : null;
+    return weight > 0 ? { weight, place: placeOf(voice, elapsed) } : null;
   });
 }
 
@@ -104,41 +119,54 @@ function report(fresh: readonly Evidence[], error: unknown): void {
     errorOnce(runner, `a gpu twin check could not read its values back: ${error}`);
 }
 
-/** The first of `e`'s sampled subjects the fold and the CPU disagree on, with both values, if any. */
-function disagreement(
-  e: Evidence,
-  got: Float32Array,
-  s: Sample,
-): { subject: number; gpu: number; cpu: number } | undefined {
+/** A sampled subject the fold and the CPU disagree on, with both values. */
+interface Disagreement extends Seen {
+  readonly gpu: number;
+  readonly cpu: number;
+}
+
+/** Each of `e`'s sampled subjects the fold and the CPU disagree on. */
+function disagreements(e: Evidence, got: Float32Array, s: Sample): Disagreement[] {
   const o = e.output;
-  for (const j of e.at) {
-    const subject = s.picks[j] as number;
-    const want = s.cpu[j]?.[o.name];
+  return e.seen.flatMap((seen) => {
+    const subject = s.picks[seen.pick] as number;
+    const want = s.cpu[seen.pick]?.[o.name];
     const wants = typeof want === 'number' ? [want] : Array.isArray(want) ? (want as number[]) : [];
     for (let a = 0; a < o.axes; a++) {
       const gpu = got[offsetOf(o, s.n) + subject * o.axes + a] as number;
       const cpu = wants[a] ?? Number.NaN;
-      if (differs(gpu, cpu)) return { subject, gpu, cpu };
+      if (differs(gpu, cpu)) return [{ ...seen, gpu, cpu }];
     }
-  }
+    return [];
+  });
 }
+
+/**
+ * Whether every voice a subject took from is somewhere it was not when `check` failed. One that is
+ * not repeats what it gave then, which rounding across a jump can put off as well as a wrong runner.
+ */
+const elsewhere = (check: Check, { places }: Seen): boolean =>
+  !places.some((place) => check.failed?.has(place));
 
 /** Takes what one comparison shows of `e`'s runners into its check, warning once it is confirmed. */
 function judge(e: Evidence, got: Float32Array, s: Sample): void {
   const { check, alone, output } = e;
-  const found = disagreement(e, got, s);
-  if (found === undefined) {
+  const off = disagreements(e, got, s);
+  if (off.length === 0) {
     if (alone) check.complete = true;
-    else check.failedAt = undefined;
+    else check.failed = undefined;
     return;
   }
-  if (check.failedAt === undefined) {
-    check.failedAt = s.now;
+  if (check.failed === undefined) {
+    check.failed = new Set(off.flatMap((d) => d.places));
     return;
   }
+  const found = off.find((d) => elsewhere(check, d));
+  if (found === undefined) return;
   check.complete = true;
   check.wrong = alone;
-  const { subject, gpu, cpu } = found;
+  const { gpu, cpu } = found;
+  const subject = s.picks[found.pick];
   warnOnce(
     check,
     alone
@@ -231,7 +259,6 @@ export class Twins {
     runners: readonly Runner[],
     count: number,
     takes: (index: number) => readonly (Take | null)[] | null,
-    now: number,
   ): Evidence[] {
     const writing = runners.flatMap((r, i) => (r.writes.includes(output.name) ? [i] : []));
     if (writing.every((i) => this.checkOf(runners[i] as Runner, output.name).complete)) return [];
@@ -248,12 +275,14 @@ export class Twins {
       const check = alone
         ? (own[0] as Check)
         : this.checkOf(set[0] as Runner, `${output.name} ${set.map((r) => this.idOf(r))}`);
-      if (check.complete || check.pending || check.failedAt === now) continue;
+      if (check.complete || check.pending) continue;
+      const places = by.map((g) => `${this.idOf(g.runner)} ${g.takes?.[j]?.place}`);
       const e = found.get(check);
-      if (e === undefined) found.set(check, { runners: set, output, alone, check, at: [j] });
-      else e.at.push(j);
+      if (e === undefined)
+        found.set(check, { runners: set, output, alone, check, seen: [{ pick: j, places }] });
+      else e.seen.push({ pick: j, places });
     }
-    return [...found.values()];
+    return [...found.values()].filter(({ check, seen }) => seen.some((x) => elsewhere(check, x)));
   }
 
   /** The CPU's sample just before this frame folds; `takes` gives what each voice gives `picks`. */
@@ -267,7 +296,6 @@ export class Twins {
   ): Sample | null {
     if (this.closed || production() || !Number.isFinite(mix.sampled)) return null;
     const picks = picksOf(list.length);
-    const now = mix.sampled;
     const asked = new Map<number, (Take | null)[] | null>();
     const of = (i: number) => {
       let t = asked.get(i);
@@ -277,12 +305,12 @@ export class Twins {
       }
       return t;
     };
-    const fresh = outputs.flatMap((o) => this.evidence(o, runners, picks.length, of, now));
+    const fresh = outputs.flatMap((o) => this.evidence(o, runners, picks.length, of));
     if (fresh.length === 0) return null;
     try {
       const frame = project();
       const cpu = picks.map((i) => ({ ...(frame.probe(list[i] as I) as Record<string, unknown>) }));
-      return { picks, n: list.length, cpu, fresh, now };
+      return { picks, n: list.length, cpu, fresh };
     } catch (error) {
       report(fresh, error);
       return null;

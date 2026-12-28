@@ -365,3 +365,56 @@ describe('what a shared fold shows of its runners', () => {
     m.close();
   });
 });
+
+describe('a mismatch is confirmed from somewhere else', () => {
+  /** A shader that jumps half way, on a device that always gives the value past the jump. */
+  async function jumping() {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const d = fakeDevice();
+    d.onDispatch((out) => out.fill(1));
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+    const side = gpuOf(m);
+    m.sync(0);
+    const h = m.cue({
+      patch: shaderPatch<C, P>(1000, {
+        wgsl: 'out.y = select(-1.0, 1.0, phase >= 0.5);',
+        at: (phase) => ({ y: phase >= 0.5 ? 1 : -1 }),
+        writes: ['y'],
+      }),
+    });
+    side.subjects([{ x: 0 }], () => ({}));
+    side.channel('y');
+    await side.ready;
+    const fold = async () => {
+      expect(side.channel('y')).not.toBeNull();
+      await d.settle();
+      return warn.mock.calls.length;
+    };
+    return { m, h, fold };
+  }
+
+  it('by a seek of the voice while the mix is paused', async () => {
+    const { m, h, fold } = await jumping();
+    m.sync(100);
+    expect(await fold()).toBe(0);
+    // Folded again where it stands, it shows nothing new.
+    h.weight = 0.5;
+    expect(await fold()).toBe(0);
+    h.weight = 1;
+    expect(await fold()).toBe(0);
+    h.seek(300);
+    expect(await fold()).toBe(1);
+    m.close();
+  });
+
+  it('and not by the mix running on past a voice held on a jump', async () => {
+    const { m, h, fold } = await jumping();
+    m.sync(499.999999);
+    h.rate = 0;
+    for (const t of [500, 516, 532]) {
+      m.sync(t);
+      expect(await fold()).toBe(0);
+    }
+    m.close();
+  });
+});

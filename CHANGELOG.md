@@ -461,6 +461,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and a right runner folded beside a wrong one was named too. A mismatch several voices share is now reported as one
   of theirs.
 
+- The GPU engine’s development check confirms a wrong shader on a paused mix once a seek moves its voice, and no
+  longer blames a right one held at rate 0 on a jump while the mix runs. It went by the mix’s time, not by where the
+  voice was.
+
 ## 3.1.1
 
 ### Fixed
