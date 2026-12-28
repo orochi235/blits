@@ -81,11 +81,23 @@
 }
 
 .stage-hint {
+  display: grid;
   flex: 1 1 max-content;
   color: var(--ink-soft);
   font: 500 0.75rem var(--label);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Keep the live region in place while updating its text for assistive technology. */
+.stage-hint::before,
+.stage-hint > span {
+  grid-area: 1 / 1;
+}
+
+.stage-hint::before {
+  content: attr(data-hint);
+  visibility: hidden;
 }
 
 @media (forced-colors: active) {

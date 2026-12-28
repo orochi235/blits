@@ -181,6 +181,7 @@ export default function Live({ of }: { of: string }) {
   }, [failed, run, toggle]);
 
   const playing = allowed && !paused && !failed;
+  const focusHint = 'Paused — focus to resume';
   return (
     <figure className="live" ref={figure}>
       <span className="stage-controls" ref={controls}>
@@ -222,10 +223,8 @@ export default function Live({ of }: { of: string }) {
           </button>
         )}
         {run !== null && playing && (
-          <span className="stage-hint" role="status">
-            <span style={{ visibility: focused ? 'hidden' : undefined }}>
-              Paused — focus to resume
-            </span>
+          <span className="stage-hint" role="status" data-hint={focusHint}>
+            <span>{!focused && focusHint}</span>
           </span>
         )}
       </span>
