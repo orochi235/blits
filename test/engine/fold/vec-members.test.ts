@@ -850,3 +850,20 @@ it('keeps a packed ordered ink spring continuous through a retarget and seek', (
   m.seek(100);
   close(m.probe(p).v, after, 6);
 });
+
+it('shares a motion between vecs built apart over stacks of one width and way, and no others', () => {
+  const packed = (hue: boolean, layers: number) =>
+    vec([sum(), (hue ? ink : color)(overlay({ layers }))]) as unknown as Channel<number[]>;
+  const onto = (first: Channel<number[]>, second: Channel<number[]>) => {
+    const zeros = (first.rest as number[]).slice();
+    const motion = spring<Part, Wide, number[]>('v', { from: zeros, to: [1, ...zeros.slice(1)] });
+    const p = { id: 0 };
+    mix<Part, Wide>(kit({ v: first })).cue({ patch: motion, subjects: [p] });
+    return () => mix<Part, Wide>(kit({ v: second })).cue({ patch: motion, subjects: [p] });
+  };
+  for (const hue of [false, true]) {
+    expect(onto(packed(hue, 2), packed(hue, 2))).not.toThrow();
+    expect(onto(packed(hue, 2), packed(!hue, 2))).toThrow();
+    expect(onto(packed(hue, 2), packed(hue, 3))).toThrow();
+  }
+});

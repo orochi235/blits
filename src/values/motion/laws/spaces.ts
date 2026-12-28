@@ -84,6 +84,8 @@ export interface Space {
   /** What a motion on it moves, for an error. */
   readonly values: string;
   readonly axes: number;
+  /** For a packed color stack, how it moves: two of one width and way solve alike, built apart. */
+  readonly stack?: 'hue' | 'straight';
   readonly closed: ClosedIn;
   /** Canonicalizes a stretch stop and, at launch, its tangent before storage. */
   readonly prepare?: (value: number[], at: number, velocity?: number[]) => void;
@@ -161,14 +163,8 @@ const PACKED_INK: Space = {
   releaseRates: releaseRatesInk,
 };
 
-const straightStacks = new Map<number, Space>();
-const hueStacks = new Map<number, Space>();
-
 /** A stack is averaged at release, so its solve only sees compact color plus numeric padding. */
 function packedStack(axes: number, round: boolean): Space {
-  const cache = round ? hueStacks : straightStacks;
-  const stored = cache.get(axes);
-  if (stored !== undefined) return stored;
   const solve: ClosedIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure) => {
     const still = round
       ? closedLch(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure)
@@ -196,8 +192,9 @@ function packedStack(axes: number, round: boolean): Space {
     vo.fill(0, 4, axes);
     return still;
   };
-  const space: Space = {
+  return {
     ...(round ? HUE : {}),
+    stack: round ? 'hue' : 'straight',
     is: round ? HUE.is : 'moves a stacked color through OKLab',
     values: 'ordered color stacks or padded OKLab values',
     axes,
@@ -213,8 +210,6 @@ function packedStack(axes: number, round: boolean): Space {
         }
       : {}),
   };
-  cache.set(axes, space);
-  return space;
 }
 
 const spaces = shared<object, Space>('motion-space@1');

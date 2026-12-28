@@ -28,6 +28,11 @@ interface Stretch {
 
 const stretches = shared<Space, readonly Stretch[]>('member-stretches@1');
 
+/** Whether two stretches of one width solve alike: by one space, or as stacks moving one way. */
+function sameSolver(x: Space | null, y: Space | null): boolean {
+  return x === y || (x?.stack !== undefined && x.stack === y?.stack);
+}
+
 /** Stock vector channels can build two equivalent spaces over the same member solvers. */
 export function sameSpace(x: Space | null, y: Space | null): boolean {
   if (x === y) return true;
@@ -38,7 +43,10 @@ export function sameSpace(x: Space | null, y: Space | null): boolean {
     a !== undefined &&
     b !== undefined &&
     a.length === b.length &&
-    a.every((p, i) => p.at === b[i]?.at && p.axes === b[i]?.axes && p.space === b[i]?.space)
+    a.every((p, i) => {
+      const q = b[i] as Stretch;
+      return p.at === q.at && p.axes === q.axes && sameSolver(p.space, q.space);
+    })
   );
 }
 
