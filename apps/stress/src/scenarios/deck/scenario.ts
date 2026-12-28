@@ -97,6 +97,8 @@ export const deck: Make = ({ seed, size, lanes }) => {
 
   /** Plays on with no presses until every build already done has resolved or used up its grace. */
   async function settleDone(): Promise<void> {
+    // Handlers the last frame queued run first, so a done that has resolved costs no further frame.
+    await null;
     while (watch.outstanding()) {
       advance(frame + 1);
       watch.scan(frame);

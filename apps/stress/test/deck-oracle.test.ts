@@ -167,6 +167,29 @@ test.each([NaN, Infinity])(
   },
 );
 
+test('a check plays no further frame for completions already resolved', async () => {
+  const live = make();
+  try {
+    // Presses are seeded, so the first frame a slide's builds end on is found by playing to it.
+    let frame = 0;
+    const voices = () => live.stats().voices as number;
+    let before = voices();
+    for (; frame < 1000; frame++) {
+      live.step(frame);
+      live.verify?.(frame);
+      if (voices() < before) break;
+      before = voices();
+    }
+    expect(voices()).toBeLessThan(before);
+    const { now } = live.stats();
+    expect(await live.check()).toEqual([]);
+    expect(live.stats().now).toBe(now);
+    expect(live.stats().resolutions).toBeGreaterThan(0);
+  } finally {
+    live.close();
+  }
+});
+
 test('a nonfinite number does not hide a finite one that differs beside it', async () => {
   const read = vi.mocked(readInto).getMockImplementation();
   if (!read) throw new Error('missing deck builder');
