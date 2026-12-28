@@ -1,6 +1,6 @@
 import type { Handle, Kit, Mix, OwnerHandle, Patch, SpanSpec } from '@msb235/blits';
 import { MARKS, placesStart } from './anchor';
-import { type Blend, blendOf, strayOf } from './blend';
+import { type Blend, blendOf, strayOf } from './blendSpec';
 import { type Composition, type Group, inPass, isExpr, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
 import { compileFit, compileNumberSignal, type Faults, type Scope } from './expr';

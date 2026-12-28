@@ -1,5 +1,6 @@
 import { MARKS } from '@pg/blits/anchor';
-import { blendMarkPass, blendOf } from '@pg/blits/blend';
+import { blendMarkPass } from '@pg/blits/blend';
+import { blendOf } from '@pg/blits/blendSpec';
 import {
   type Group,
   inPass,

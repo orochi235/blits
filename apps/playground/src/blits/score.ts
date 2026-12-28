@@ -1,7 +1,9 @@
 import type { Mark, Placement } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
-import { anchorsFault, itemQueryFor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
-import { blendOf, newBlendFault, syncBlend } from './blend';
+import { itemQueryFor, waitOn } from './anchor';
+import { anchorsFault, waitsOnSelf } from './anchorFaults';
+import { newBlendFault, syncBlend } from './blend';
+import { blendOf } from './blendSpec';
 import {
   askedOf,
   authoredClip,
@@ -83,7 +85,7 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
       if (row.depth > 0) clip.depth = row.depth;
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
-      if (clip.cut && endMoves(c, v, built)) clip.cut.moves = { until: heldUnder(above) };
+      if (clip.cut && endMoves(c, v)) clip.cut.moves = { until: heldUnder(above) };
       const cut = cutUnder(above);
       if (cut && (!clip.cut || cut.at < clip.cut.at)) clip.cut = cut;
       else if (cut && cut.at === clip.cut?.at) {
@@ -99,12 +101,10 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
 }
 
 /** Whether voice `v`'s end moves with its start: no anchor sets it, or one that waits on that start. */
-function endMoves(c: Composition, v: Voice, built: Built): boolean {
+function endMoves(c: Composition, v: Voice): boolean {
   const ends = [v.anchor?.out, v.anchor?.end].filter((a) => a !== undefined);
-  const cued = (id: string) => built.handles.has(id) || built.groupHandles.has(id);
   return (
-    ends.length === 0 ||
-    ends.some((a) => typeof a === 'object' && waitsOnSelf(c, v, { start: a }, cued))
+    ends.length === 0 || ends.some((a) => typeof a === 'object' && waitsOnSelf(c, v, { start: a }))
   );
 }
 
@@ -175,7 +175,7 @@ function linkedAnchor(
   const anchor = waitOn(x.anchor, link.from.edge, query, link.to.edge);
   const same = sameJson(anchor[mark], x.anchor?.[mark]);
   if (same && x.anchor?.[other] === undefined) return null;
-  return waitsOnSelf(c, x, anchor, cued) ? null : anchor;
+  return anchor;
 }
 
 /** Voice `v` as `built` plays it, with the score ms of its cue where that has one; undefined where it failed to compile. */
@@ -210,7 +210,7 @@ function startOf(c: Composition, v: Voice, to: number, built: Built): number {
   return Math.max(0, v.start + (to - heldBy(played, cue)) * clockOf(played.h.owner));
 }
 
-/** `edit` applied to `c`; `built` is the build `clipsOf` drew from, so a move is read as it was. */
+/** `edit` applied to `c`, or `c` itself where an anchor would break; `built` is the build `clipsOf` drew from, so a move is read as it was. */
 export function applyEdit(c: Composition, edit: ClipEdit, built: Built): Composition {
   if (edit.kind === 'group') {
     const next = syncBlend(regrouped(c, edit.clip, edit.with), edit.with ?? edit.clip);
@@ -227,7 +227,7 @@ export function applyEdit(c: Composition, edit: ClipEdit, built: Built): Composi
     if (anchor === null) return c;
     const groups = c.groups?.map((g) => (g.id === group.id ? { ...g, anchor } : g));
     const next = { ...c, ...(groups ? { groups } : {}) };
-    return waitsOnSelfIn(c, next, cued) ? c : next;
+    return anchorsFault(c, next) === null ? next : c;
   }
   let changed = false;
   const voices = c.voices.map((v) => {
@@ -238,7 +238,7 @@ export function applyEdit(c: Composition, edit: ClipEdit, built: Built): Composi
   });
   if (!changed) return c;
   const next = syncBlend({ ...c, voices }, edit.clip);
-  return edit.kind === 'link' && waitsOnSelfIn(c, next, cued) ? c : next;
+  return anchorsFault(c, next) === null ? next : c;
 }
 
 /**

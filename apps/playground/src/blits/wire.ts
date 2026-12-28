@@ -1,7 +1,8 @@
 import type { Query } from '@msb235/blits';
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { itemQueryFor, markQueryFor, matchingItems, waitOn, waitsOnSelfIn } from './anchor';
-import { blendOf, setBlend, withVoice } from './blend';
+import { itemQueryFor, markQueryFor, matchingItems, waitOn } from './anchor';
+import { setBlend, withVoice } from './blend';
+import { blendOf } from './blendSpec';
 import { type Composition, type Group, isExpr, type Voice } from './composition';
 import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
@@ -122,12 +123,8 @@ function placed(
   if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;
-  const next =
-    'patch' in item
-      ? withVoice(c, { ...item, anchor }, cued)
-      : setGroup(c, { ...item, anchor }, cued);
-  // A blend passes the anchor to every member, the source among them; a loop closes on itself.
-  return waitsOnSelfIn(c, next, cued) ? c : next;
+  // Each refuses an anchor that waits on itself, as one a blend passes to its own source does.
+  return 'patch' in item ? withVoice(c, { ...item, anchor }) : setGroup(c, { ...item, anchor });
 }
 
 /**

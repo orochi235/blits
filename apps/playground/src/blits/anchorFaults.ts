@@ -1,0 +1,277 @@
+import type { Anchor, Placement } from '@msb235/blits';
+import { announced, hears, type Item, matches, queried } from './anchor';
+import { type Built, close, compile } from './compile';
+import { type Announced, blendBy, type Composition, type Group, type Voice } from './composition';
+import { orderedItems } from './groups';
+import { placedOf } from './placed';
+import { subjectsOf } from './stage';
+
+const EDGES = ['start', 'in', 'out', 'end'] as const;
+type Edge = (typeof EDGES)[number];
+
+/** A time past every score, ms: late enough that an end set there cuts nothing short. */
+const LATE = 1e9;
+
+/** What blits makes of a composition. */
+interface Settled {
+  /** The voices and groups it cued, in cue order. */
+  items: readonly Item[];
+  /** The marks it gives each of them, by id. */
+  marks: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The ids of those it refused to cue, for a placement that waits on itself. */
+  refused: ReadonlySet<string>;
+}
+
+const settledBy = new WeakMap<Composition, Settled>();
+
+function settle(c: Composition): Settled {
+  const known = settledBy.get(c);
+  if (known !== undefined) return known;
+  const all = orderedItems(c);
+  const played = { ...c, announced: [...(c.announced ?? []), ...awaited(c, all)] };
+  const built = compile(played, subjectsOf(c.stage), { listed: false, name: 'anchor check' });
+  try {
+    const items = all.filter((x) => built.handles.has(x.id) || built.groupHandles.has(x.id));
+    const refused = built.errors.flatMap((e) =>
+      e.voice !== null && e.field === 'cue' && e.error.endsWith('waits on itself') ? [e.voice] : [],
+    );
+    const made = { items, marks: marksIn(built, items, c.length), refused: new Set(refused) };
+    settledBy.set(c, made);
+    return made;
+  } finally {
+    close(built);
+  }
+}
+
+/**
+ * The marks `built` gives each of `items`. Blits can place one only as time passes, as for an `any`
+ * whose first answer is still to come, so while any waits this plays on for as long as that places more.
+ */
+function marksIn(built: Built, items: readonly Item[], length: number): Settled['marks'] {
+  const marks = new Map<string, Set<string>>(items.map((x) => [x.id, new Set()]));
+  let count = 0;
+  const read = () => {
+    const was = count;
+    count = 0;
+    for (const [id, placed] of placedOf(built)) {
+      const known = marks.get(id);
+      for (const mark of Object.keys(placed)) known?.add(mark);
+    }
+    for (const known of marks.values()) count += known.size;
+    return count > was;
+  };
+  read();
+  const waiting = () => items.some((x) => !marks.get(x.id)?.has('start'));
+  for (let at = length; waiting(); at += length) {
+    built.transport.sync(at);
+    if (!read()) break;
+  }
+  return marks;
+}
+
+/** Every one-voice anchor under `a`, itself where it is one. */
+function* leavesOf(a: Anchor): Iterable<Parameters<typeof queried>[0]> {
+  const joined = a.all ?? a.any;
+  if (joined === undefined) yield a as Parameters<typeof queried>[0];
+  else for (const member of joined) yield* leavesOf(member);
+}
+
+/**
+ * Marks to announce for the anchors that wait on the host alone, so what waits on such a voice is
+ * placed as it would be once the host spoke: at 0 for a start, and late for an end.
+ */
+function awaited(c: Composition, items: readonly Item[]): Announced[] {
+  const out: Announced[] = [];
+  for (const x of items)
+    for (const edge of EDGES) {
+      const a = x.anchor?.[edge];
+      if (typeof a !== 'object') continue;
+      for (const leaf of leavesOf(a)) {
+        const { query } = queried(leaf);
+        if (!hears(x, query) || announced(c, x, query) || ownName(x, query)) continue;
+        if (items.some((y) => matches(x, y, query))) continue;
+        const score = query.score ?? x.score;
+        out.push({
+          name: query.name ?? '',
+          at: edge === 'start' || edge === 'in' ? 0 : LATE,
+          ...(score === undefined ? {} : { score }),
+          ...(query.tag === undefined ? {} : { tags: [query.tag] }),
+        });
+      }
+    }
+  return out;
+}
+
+/** Whether `q` describes `asker` by its own name. blits never matches the asker, so that is a wait on itself. */
+const ownName = (asker: Item, q: ReturnType<typeof queried>['query']): boolean =>
+  q.name === asker.name && matches(asker, { ...asker }, q);
+
+/** What a one-voice anchor that nothing in the composition matches is taken to answer. */
+interface Unmatched {
+  /** One the host could still announce. */
+  host: boolean;
+  /** One that names its own asker. */
+  self: boolean;
+}
+
+/**
+ * Whether anchor `a` of `asker`'s gets an answer in `c`, by the marks blits placed; with `marked`
+ * false, whether it has anything to ask, answer or not.
+ */
+function answered(c: Composition, asker: Item, a: Anchor, none: Unmatched, marked = true): boolean {
+  const member = (one: Anchor) => answered(c, asker, one, none, marked);
+  if (a.all !== undefined) return a.all.every(member);
+  if (a.any !== undefined) return a.any.some(member);
+  const { items, marks } = settle(c);
+  const { query, mark } = queried(a);
+  const met = items.filter((y) => y.id !== asker.id && matches(asker, y, query));
+  const heard = announced(c, asker, query);
+  if (met.length === 0 && !heard)
+    return ownName(asker, query)
+      ? none.self
+      : none.host && hears(asker, query) && !everyItem(c).some((y) => matches(asker, y, query));
+  if (!marked) return true;
+  const has = (y: Item | undefined) => y !== undefined && marks.get(y.id)?.has(mark) === true;
+  const resolver = query.resolver ?? 'last';
+  // Every announcement is made before the first cue, so a voice is always the later of the two.
+  if (resolver === 'first') return heard || has(met[0]);
+  if (resolver === 'last') return met.length === 0 || has(met.at(-1));
+  return heard || met.some(has);
+}
+
+const everyItem = (c: Composition): Item[] => [...c.voices, ...(c.groups ?? [])];
+
+/** `c` with `x`'s placement replaced, and that of every member of a blend it is in, which share one. */
+export function placedBy(c: Composition, x: Item, placement: Placement | undefined): Composition {
+  const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
+  const set = <T extends Item>(y: T): T => {
+    const member = y.id === x.id || (role !== undefined && 'patch' in y && y.role === role);
+    if (!member) return y;
+    const { anchor: _, ...rest } = y;
+    return (placement === undefined ? rest : { ...rest, anchor: placement }) as T;
+  };
+  return {
+    ...c,
+    voices: c.voices.map(set<Voice>),
+    ...(c.groups ? { groups: c.groups.map(set<Group>) } : {}),
+  };
+}
+
+/** `p` with `edge` at a fixed time: its start where the voice's own `start` puts it, its end late. */
+function fixed(p: Placement, edge: Edge): Placement {
+  const next = { ...p };
+  if (edge === 'start' || edge === 'in') delete next[edge];
+  else next[edge] = LATE;
+  return next;
+}
+
+/** Whether an anchor of `x`'s goes unanswered in `c` only because it waits on the edge it places. */
+function selfWaits(c: Composition, x: Item): boolean {
+  const { anchor } = x;
+  if (anchor === undefined) return false;
+  return EDGES.some((edge) => {
+    const a = anchor[edge];
+    if (typeof a !== 'object' || answered(c, x, a, { host: true, self: false })) return false;
+    return answered(placedBy(c, x, fixed(anchor, edge)), x, a, { host: true, self: true });
+  });
+}
+
+/** Whether `x` placed by `placement` in `c` would wait on its own start or end. */
+export function waitsOnSelf(c: Composition, x: Item, placement: Placement): boolean {
+  const next = placedBy(c, x, placement);
+  const self = everyItem(next).find((y) => y.id === x.id);
+  return self !== undefined && (selfWaits(next, self) || refusal(c, next) !== undefined);
+}
+
+/** The first voice or group blits refuses in `next` for waiting on itself, and did not in `c`. */
+const refusal = (c: Composition, next: Composition): Item | undefined => {
+  const { refused } = settle(next);
+  return everyItem(next).find((x) => refused.has(x.id) && !settle(c).refused.has(x.id));
+};
+
+/** The first voice or group an edit makes wait on its own marks. */
+function selfWaiter(c: Composition, next: Composition): Item | undefined {
+  const refused = refusal(c, next);
+  if (refused !== undefined) return refused;
+  const before = new Map(everyItem(c).map((x) => [x.id, x]));
+  return everyItem(next).find((x) => {
+    if (!selfWaits(next, x)) return false;
+    const old = before.get(x.id);
+    return (
+      old?.anchor === undefined ||
+      JSON.stringify(old.anchor) !== JSON.stringify(x.anchor) ||
+      !selfWaits(c, old)
+    );
+  });
+}
+
+/**
+ * `next` with each voice or group the edit stopped compiling given back the code it had in `c`. Its
+ * own field reports the fault, and what waits on it is judged as if the code still ran.
+ */
+function mended(c: Composition, next: Composition): Composition {
+  const before = new Map(settle(c).items.map((x) => [x.id, x]));
+  const cued = new Set(settle(next).items.map((x) => x.id));
+  const lost = everyItem(next).filter((x) => !cued.has(x.id) && before.has(x.id));
+  if (lost.length === 0) return next;
+  const back = new Set(lost.map((x) => x.id));
+  const voice = (v: Voice): Voice => {
+    const old = back.has(v.id) ? before.get(v.id) : undefined;
+    if (old === undefined || !('patch' in old)) return v;
+    const { patch, weight, stagger, target } = old;
+    return { ...v, patch, weight, stagger, target };
+  };
+  const group = (g: Group): Group => {
+    const old = back.has(g.id) ? before.get(g.id) : undefined;
+    if (old === undefined || 'patch' in old) return g;
+    const span = g.span && { ...g.span, fit: old.span?.fit };
+    return { ...g, weight: old.weight, ...(span ? { span } : {}) };
+  };
+  const blends =
+    next.blends &&
+    Object.fromEntries(
+      Object.entries(next.blends).map(([role, by]) => [role, blendBy(c, role) ?? by]),
+    );
+  return {
+    ...next,
+    voices: next.voices.map(voice),
+    ...(next.groups ? { groups: next.groups.map(group) } : {}),
+    ...(blends ? { blends } : {}),
+  };
+}
+
+/** The first voice or group whose unchanged anchor had an answer or a target in `c`, and has none in `next`. */
+function anchorLoser(c: Composition, next: Composition): Item | undefined {
+  const now = mended(c, next);
+  const before = new Map(everyItem(c).map((x) => [x.id, x]));
+  const none = { host: false, self: false };
+  return everyItem(now).find((x) => {
+    const old = before.get(x.id);
+    return (
+      old !== undefined &&
+      EDGES.some((edge) => {
+        const a = x.anchor?.[edge];
+        return (
+          typeof a === 'object' &&
+          a === old.anchor?.[edge] &&
+          // A target that never gets to its mark is still what the anchor names.
+          [true, false].some(
+            (marked) => answered(c, old, a, none, marked) && !answered(now, x, a, none, marked),
+          )
+        );
+      })
+    );
+  });
+}
+
+const anchored = (c: Composition): boolean =>
+  everyItem(c).some((x) => EDGES.some((edge) => typeof x.anchor?.[edge] === 'object'));
+
+/** Why the edit of `c` to `next` breaks an anchor, by a wait on its own marks or a lost target; null when it breaks none. */
+export function anchorsFault(c: Composition, next: Composition): string | null {
+  if (next === c || !anchored(next)) return null;
+  const waiter = selfWaiter(c, next);
+  if (waiter) return `“${waiter.name}” would wait on its own mark`;
+  const loser = anchorLoser(c, next);
+  return loser ? `“${loser.name}” would lose what its anchor waits on` : null;
+}

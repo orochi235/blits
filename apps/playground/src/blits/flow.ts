@@ -1,5 +1,6 @@
 import type { Flow } from '@pg/widgets/FlowDiagram/types';
-import { blendOf, stopOf } from './blend';
+import { stopOf } from './blend';
+import { blendOf } from './blendSpec';
 import { type Composition, isExpr, patchExprs } from './composition';
 import { Builder, type Check, type SignalFlow, STEPS } from './flowSignals';
 import { CHANNELS, type ChannelName, DEFAULT_RULES, kitFor } from './kit';

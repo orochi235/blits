@@ -1,4 +1,5 @@
-import { parsePlacement, waitsOnSelf } from '@pg/blits/anchor';
+import { parsePlacement } from '@pg/blits/anchor';
+import { waitsOnSelf } from '@pg/blits/anchorFaults';
 import { compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
 import { markId } from '@pg/blits/markNode';
@@ -249,7 +250,8 @@ it('allows a time-based query when another candidate can place it independently'
   const b = voice({ id: 'b', patch: keys, tags: ['lead'], anchor: { start: { with: 'a' } } });
   const independent = voice({ id: 'c', patch: keys, tags: ['lead'], start: 200 });
   expect(
-    waitsOnSelf(comp([a, b, independent]), a, {
+    // Blits checks `b` as it is cued, so the voice that frees it has to be cued by then.
+    waitsOnSelf(comp([a, independent, b]), a, {
       start: { with: { tag: 'lead', resolver: 'earliest' } },
     }),
   ).toBe(false);

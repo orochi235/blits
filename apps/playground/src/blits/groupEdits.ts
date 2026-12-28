@@ -1,4 +1,4 @@
-import { anchorsFault } from './anchor';
+import { anchorsFault } from './anchorFaults';
 import { newBlendFault, syncBlend } from './blend';
 import {
   type Attempt,
@@ -155,7 +155,7 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
  * voice, run back, or play a blend's voices apart, where the move would make a cycle, or where an
  * anchor would break.
  */
-export function tryGroup(c: Composition, next: Group, cued?: (id: string) => boolean): Attempt {
+export function tryGroup(c: Composition, next: Group): Attempt {
   const refuse = (refused: string): Attempt => ({ comp: c, refused });
   const was = c.groups?.find((x) => x.id === next.id);
   if (!was) return refuse('it is no longer in the composition');
@@ -185,13 +185,9 @@ export function tryGroup(c: Composition, next: Group, cued?: (id: string) => boo
     const fault = v.owner === g.id ? newBlendFault(c, ordered, v.role) : null;
     if (fault !== null) return refuse(fault);
   }
-  const broken = anchorsFault(c, ordered, cued);
+  const broken = anchorsFault(c, ordered);
   return broken === null ? { comp: ordered, refused: null } : refuse(broken);
 }
 
 /** The composition `tryGroup` comes to: `c` itself where it refuses. */
-export const setGroup = (
-  c: Composition,
-  next: Group,
-  cued?: (id: string) => boolean,
-): Composition => tryGroup(c, next, cued).comp;
+export const setGroup = (c: Composition, next: Group): Composition => tryGroup(c, next).comp;

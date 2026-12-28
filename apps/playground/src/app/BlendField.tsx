@@ -1,4 +1,5 @@
-import { blendOf, stopText } from '@pg/blits/blend';
+import { stopText } from '@pg/blits/blend';
+import { blendOf } from '@pg/blits/blendSpec';
 import type { Expr, Voice } from '@pg/blits/composition';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext } from '@weasel-js/ui';

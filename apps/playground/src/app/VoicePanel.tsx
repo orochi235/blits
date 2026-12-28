@@ -1,5 +1,6 @@
 import type { Placement } from '@msb235/blits';
-import { blendOf, tryBlend, tryVoice } from '@pg/blits/blend';
+import { tryBlend, tryVoice } from '@pg/blits/blend';
+import { blendOf } from '@pg/blits/blendSpec';
 import type { Built } from '@pg/blits/compile';
 import { type Composition, type Expr, isStepped, type Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';

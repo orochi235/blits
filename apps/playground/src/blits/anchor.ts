@@ -49,7 +49,7 @@ export function markQueryFor(
   return score === undefined ? undefined : { name, score };
 }
 
-type Item = Voice | Group;
+export type Item = Voice | Group;
 
 /**
  * Whether a name query of `asker`'s finds `x` and nothing else: no other voice or group it could
@@ -86,7 +86,10 @@ export function itemQueryFor(
     return { name: source.name, score };
 }
 
-function queried(a: Exclude<Anchor, { all: readonly Anchor[] } | { any: readonly Anchor[] }>) {
+/** What a one-voice anchor asks for, and the mark it waits on. */
+export function queried(
+  a: Exclude<Anchor, { all: readonly Anchor[] } | { any: readonly Anchor[] }>,
+) {
   const given =
     a.of !== undefined
       ? a.of
@@ -99,7 +102,7 @@ function queried(a: Exclude<Anchor, { all: readonly Anchor[] } | { any: readonly
   return { query, mark: a.of !== undefined ? a.mark : a.after !== undefined ? 'end' : 'start' };
 }
 
-const matches = (asker: Item, y: Item, q: Query): boolean =>
+export const matches = (asker: Item, y: Item, q: Query): boolean =>
   answers(asker, y, q.score) &&
   (q.name === undefined || y.name === q.name) &&
   (q.tag === undefined || (y.tags ?? []).includes(q.tag)) &&
@@ -109,7 +112,8 @@ export function matchingItems(c: Composition, asker: Item, q: Query): Item[] {
   return orderedItems(c).filter((item) => item.id !== asker.id && matches(asker, item, q));
 }
 
-const announced = (c: Composition, asker: Item, q: Query): boolean =>
+/** Whether an authored announcement answers `asker`'s query `q`. */
+export const announced = (c: Composition, asker: Item, q: Query): boolean =>
   hears(asker, q) &&
   (c.announced ?? []).some(
     (mark) =>
@@ -121,154 +125,6 @@ const announced = (c: Composition, asker: Item, q: Query): boolean =>
 /** Whether `y` gives the mark `mark`: one of the five every voice and group has, or one placed inside it. */
 const hasMark = (y: Pick<Item, 'marks'>, mark: string): boolean =>
   MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark);
-
-/** The first voice or group whose unchanged anchor loses its available targets in the edited composition. */
-function anchorLoser(c: Composition, next: Composition): Item | undefined {
-  const before = orderedItems(c);
-  const after = orderedItems(next);
-  const oldById = new Map(before.map((x) => [x.id, x]));
-  const finds = (composition: Composition, items: Item[], asker: Item, a: Anchor): boolean => {
-    if (a.all !== undefined)
-      return a.all.every((member) => finds(composition, items, asker, member));
-    if (a.any !== undefined)
-      return a.any.some((member) => finds(composition, items, asker, member));
-    const { query, mark } = queried(a);
-    const met = items.filter((y) => matches(asker, y, query));
-    const heard = announced(composition, asker, query);
-    const resolver = query.resolver ?? 'last';
-    if (resolver === 'first' && heard) return true;
-    if (resolver === 'first' || resolver === 'last') {
-      const picked = resolver === 'first' ? met[0] : met.at(-1);
-      return picked === undefined ? heard : hasMark(picked, mark);
-    }
-    return heard || met.some((y) => hasMark(y, mark));
-  };
-  return after.find((x) => {
-    const old = oldById.get(x.id);
-    return (
-      old !== undefined &&
-      (['start', 'in', 'out', 'end'] as const).some((edge) => {
-        const anchor = x.anchor?.[edge];
-        return (
-          typeof anchor === 'object' &&
-          anchor === old.anchor?.[edge] &&
-          finds(c, before, old, anchor) &&
-          !finds(next, after, x, anchor)
-        );
-      })
-    );
-  });
-}
-
-/** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
-type Side = 'start' | 'out';
-
-/** Whether an edited placement has no way to resolve without its own start or end. */
-export function waitsOnSelf(
-  c: Composition,
-  x: Item,
-  placement: Placement,
-  cued: (id: string) => boolean = () => true,
-): boolean {
-  const self: Item = { ...x, anchor: placement };
-  const items = orderedItems(c)
-    .filter((y) => cued(y.id))
-    .map((y) => (y.id === x.id ? self : y));
-  let from: Side = 'start';
-  const seen = { start: new Map<Item, boolean>(), out: new Map<Item, boolean>() };
-  const waits = (y: Item, side: Side): boolean => {
-    if (y === self && side === from) return true;
-    const known = seen[side].get(y);
-    if (known !== undefined) return known;
-    seen[side].set(y, false);
-    const result = sideWaits(y, side);
-    seen[side].set(y, result);
-    return result;
-  };
-  const anchorWaits = (asker: Item, a: Anchor): boolean => {
-    if (a.all !== undefined) return a.all.some((member) => anchorWaits(asker, member));
-    if (a.any !== undefined)
-      return a.any.length > 0 && a.any.every((member) => anchorWaits(asker, member));
-    const { query, mark } = queried(a);
-    const met = items.filter((y) => matches(asker, y, query));
-    if (met.length === 0)
-      return (
-        asker === self &&
-        query.name === self.name &&
-        matches(asker, { ...self }, query) &&
-        !announced(c, asker, query)
-      );
-    const sideOf = (y: Item): Side =>
-      mark === 'out' || mark === 'end' || (mark === 'coast' && plainOwner(y)) ? 'out' : 'start';
-    const resolver = query.resolver ?? 'last';
-    if (resolver === 'first' && announced(c, asker, query)) return false;
-    if (resolver === 'first' || resolver === 'last') {
-      const picked = resolver === 'first' ? met[0] : met.at(-1);
-      return picked !== undefined && waits(picked, sideOf(picked));
-    }
-    return !announced(c, asker, query) && met.every((y) => waits(y, sideOf(y)));
-  };
-  const sideWaits = (y: Item, side: Side): boolean => {
-    const a = y.anchor;
-    const by = side === 'start' ? [a?.start, a?.in] : [a?.out, a?.end];
-    if (side === 'out' && waits(y, 'start')) return true;
-    return (
-      by.some((b) => typeof b === 'object' && anchorWaits(y, b)) ||
-      (side === 'out' &&
-        by.every((b) => b === undefined) &&
-        plainOwner(y) &&
-        items.some((child) => child.owner === y.id && waits(child, 'out')))
-    );
-  };
-  for (const side of ['start', 'out'] as const) {
-    from = side;
-    seen.start.clear();
-    seen.out.clear();
-    if (sideWaits(self, side)) return true;
-  }
-  return false;
-}
-
-const plainOwner = (x: Item): boolean => 'kind' in x && x.kind === 'owner';
-
-/** The first voice or group an edit makes wait on its own marks. */
-function selfWaiter(
-  c: Composition,
-  next: Composition,
-  cued: (id: string) => boolean = () => true,
-): Item | undefined {
-  const all = (k: Composition) => [...k.voices, ...(k.groups ?? [])];
-  const before = new Map(all(c).map((x) => [x.id, x]));
-  return all(next).find((x) => {
-    if (!cued(x.id) || x.anchor === undefined || !waitsOnSelf(next, x, x.anchor, cued))
-      return false;
-    const old = before.get(x.id);
-    return (
-      old?.anchor === undefined ||
-      JSON.stringify(old.anchor) !== JSON.stringify(x.anchor) ||
-      !waitsOnSelf(c, old, old.anchor, cued)
-    );
-  });
-}
-
-/** Whether an edit introduces a wait on the asker's own marks. */
-export const waitsOnSelfIn = (
-  c: Composition,
-  next: Composition,
-  cued?: (id: string) => boolean,
-): boolean => selfWaiter(c, next, cued) !== undefined;
-
-/** Why the edit of `c` to `next` breaks an anchor, by a wait on its own marks or a lost target; null when it breaks none. */
-export function anchorsFault(
-  c: Composition,
-  next: Composition,
-  cued?: (id: string) => boolean,
-): string | null {
-  const waiter = selfWaiter(c, next, cued);
-  if (waiter) return `“${waiter.name}” would wait on its own mark`;
-  const loser = anchorLoser(c, next);
-  return loser ? `“${loser.name}” would lose what its anchor waits on` : null;
-}
 
 /**
  * The first voice `x` can wait on by a plain name: a cued sibling on its score, the only voices

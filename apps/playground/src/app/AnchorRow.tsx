@@ -7,7 +7,6 @@ import {
   presetFault,
   SPAN_PLACES_START,
   waitableOf,
-  waitsOnSelf,
 } from '@pg/blits/anchor';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
@@ -31,10 +30,7 @@ function AnchorRow({ row }: { row: LeafContext }) {
     const made = new Map<string, Placement>();
     const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
       const placement = mergePlacement(x.anchor, preset.make(target?.name ?? ''));
-      const fault =
-        presetFault(x, preset, target, spanned) ??
-        refusal('anchor', placement) ??
-        (waitsOnSelf(comp, x, placement, cued) ? `“${x.name}” would wait on its own mark` : null);
+      const fault = presetFault(x, preset, target, spanned) ?? refusal('anchor', placement);
       if (fault !== null) return { value: k, label: k, disabled: true, disabledReason: fault };
       made.set(k, placement);
       return { value: k, label: k };
