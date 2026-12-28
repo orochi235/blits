@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An immediate subject fade preserves the state already available to existing projections.
+
 - Long-lived voices let collected object subjects go after their subject fades finish.
 
 - Canceling a fade before a voice has shown a frame lets it start with its ordinary envelope.

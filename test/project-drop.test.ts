@@ -205,3 +205,26 @@ describe('a projection made before a drop', () => {
     }
   });
 });
+
+it('continues from the state of a subject faded after the projection was made', () => {
+  let seed = 10;
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const h = m.cue({
+    patch: patch<Dot, Pose, { n: number }>(1000, (_p, _s, { state }) => ({ y: state.n }), {
+      writes: ['y'],
+      state: () => ({ n: seed }),
+      step: (state, dt) => {
+        state.n += dt;
+      },
+    }),
+  });
+  m.sync(0);
+  m.probe(a);
+  m.sync(100);
+  m.probe(a);
+  const want = m.project(130).probe(a).y;
+  const p = m.project(130);
+  seed = 1000;
+  h.fade({ subject: a, over: 0 });
+  expect(p.probe(a).y).toBe(want);
+});

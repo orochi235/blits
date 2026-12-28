@@ -639,7 +639,7 @@ runs at the precision of its runtime.
   all or nothing. Where the mix holds a host's `fit` and a child waiting on an anchor, a cue that places by anchors or
   goes into a span is played out first on copies of the mixes, by the code that then plays it live. A cue also rehearses
   when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children.
-- **A drop leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
+- **A drop or immediate subject fade leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
   core.history.tape.copy D24): ending a projection at a drop was the other choice, and hands a host that keeps one a wrong answer
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
   drop costs a read for each one still held, and nothing where there is none.

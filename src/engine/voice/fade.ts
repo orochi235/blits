@@ -1,5 +1,6 @@
 import { leave, noteControls, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
+import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
@@ -72,12 +73,15 @@ export function fadeSubject<I, O>(
 ): void {
   if (voice.state === 'done' || voice.parted?.has(subject) || voice.parts?.has(subject)) return;
   if (!mix.aims(voice, subject)) return;
-  mix.share?.unshare(mix, voice);
-  mix.stir();
   const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);
   const at = nowFor(mix, voice);
+  const immediate = ms === 0 || !Number.isFinite(at);
+  if (immediate && !mix.projecting && mix.transport.outstanding !== null)
+    settleOutstanding(mix, subject);
+  mix.share?.unshare(mix, voice);
+  mix.stir();
   // An immediate fade belongs to the mix's current frame, even before the voice starts.
-  if (ms === 0 || !Number.isFinite(at)) {
+  if (immediate) {
     part(mix, voice, subject, nowSoFar(mix));
     return;
   }
