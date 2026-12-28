@@ -25,9 +25,11 @@ vi.mock(import('@msb235/blits'), async (original) => {
         close();
       });
       vi.spyOn(m, 'marks').mockImplementation((...range) =>
-        marks(...range).flatMap((mark) =>
-          mark.name === 's0b1' && mark.mark === 'start' ? change(mark) : [mark],
-        ),
+        marks(...range)
+          .flatMap((mark) =>
+            mark.name === 's0b1' && mark.mark === 'start' ? change(mark) : [mark],
+          )
+          .filter(({ timestamp }) => timestamp >= range[0] && timestamp <= range[1]),
       );
       return m;
     },
@@ -39,6 +41,11 @@ test.each<[string, string, (mark: Marked) => Marked[]]>([
   ['a late start mark', 'start mark for slide 0 build 1', (k) => [moved(k)]],
   ['a duplicate before the right one', '2 start marks for slide 0 build 1', (k) => [moved(k), k]],
   ['a duplicate after the right one', '2 start marks for slide 0 build 1', (k) => [k, moved(k)]],
+  [
+    'a duplicate past the last slide',
+    '2 start marks for slide 0 build 1',
+    (k) => [k, { ...k, timestamp: 9000 }],
+  ],
   ['an omitted start mark', 'missing start mark for slide 0 build 1', () => []],
 ])('%s fails without replacing the scheduled start', (_name, what, change) => {
   injected.marks = change;

@@ -115,7 +115,7 @@ function fill(m: Mix<Elem, Pose>, seed: number, slides: number): Deck {
     }
   }
   m.sync(0);
-  const markIssue = checkStartMarks(m, builds, slides);
+  const markIssue = checkStartMarks(m, builds);
   return {
     m,
     builds,
@@ -127,10 +127,10 @@ function fill(m: Mix<Elem, Pose>, seed: number, slides: number): Deck {
   };
 }
 
-/** Every build must be listed with exactly one `start` mark, at its scheduled time. */
-function checkStartMarks(m: Mix<Elem, Pose>, builds: Build[], slides: number): Deck['markIssue'] {
+/** Every build must be listed with exactly one `start` mark on the whole clock, at its scheduled time. */
+function checkStartMarks(m: Mix<Elem, Pose>, builds: Build[]): Deck['markIssue'] {
   const byName = new Map<string, number[]>();
-  for (const k of m.marks(0, slides * SLIDE_MS + 1)) {
+  for (const k of m.marks(-Infinity, Infinity)) {
     if (k.mark !== 'start' || !k.name) continue;
     const times = byName.get(k.name);
     if (times) times.push(k.timestamp);
