@@ -12,7 +12,7 @@ import { Staging } from './staging';
 import { drawnWeight } from './weight';
 
 /** A pose as a mix gives it: a channel whose rule has no rest is absent until something writes it. */
-type Read = Partial<Mixed>;
+
 
 /** The channels a track can draw as a line, each read as one number off a pose. */
 const NUMBERS: readonly [string, (p: Read) => number | undefined][] = [

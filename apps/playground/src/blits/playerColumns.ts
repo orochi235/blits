@@ -1,6 +1,6 @@
 import type { Mix } from '@msb235/blits';
 import type { Built } from './compile';
-import { COLOR_AXES, colorAxesOf, type Mixed } from './kit';
+import { COLOR_AXES, colorAxesOf, type Mixed, type ReadPose } from './kit';
 import { messageOf } from './spec';
 import type { Subject } from './stage';
 
@@ -25,9 +25,9 @@ export function columnsFor(n: number, colorAxes = COLOR_AXES): Columns {
 }
 
 /** A probe's pose, copied: probes write into a pose the mix reuses. */
-export const copied = (p: Mixed): Mixed => ({
+export const copied = (p: ReadPose): ReadPose => ({
   ...p,
-  offset: [...p.offset],
+  ...(p.offset ? { offset: [...p.offset] } : {}),
   ...(p.color ? { color: [...p.color] } : {}),
 });
 
@@ -77,8 +77,8 @@ export function tryPull(
 }
 
 export interface FrameSample {
-  full?: Mixed;
-  solos: ReadonlyMap<string, Mixed>;
+  full?: ReadPose;
+  solos: ReadonlyMap<string, ReadPose>;
   weights: ReadonlyMap<string, number>;
 }
 
@@ -89,7 +89,7 @@ export function sampleOf(
   report: (id: string | null, error: string) => void,
 ): FrameSample {
   const { mix, solos, handles, groupHandles } = built;
-  const soloPoses = new Map<string, Mixed>();
+  const soloPoses = new Map<string, ReadPose>();
   const weights = new Map<string, number>();
   const blamed = new Set<string>();
   const sample = <T>(id: string | null, read: () => T): T | undefined => {

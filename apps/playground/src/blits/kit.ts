@@ -53,6 +53,9 @@ export interface Pose {
 /** What the mix folds: color as OKLab with coverage, which `compile` turns each authored color into. */
 export type Mixed = Omit<Pose, 'color'> & { color: number[] };
 
+/** A probe omits rest-less channels when nothing writes them. */
+export type ReadPose = Partial<Mixed>;
+
 export type ChannelName = keyof Pose;
 
 export const CHANNELS: readonly ChannelName[] = [

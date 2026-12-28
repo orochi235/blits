@@ -1,6 +1,6 @@
 import { ChannelPlot } from '@msb235/blits-panel';
 import { FRAME } from '@pg/blits/frame';
-import { CHANNELS, type Mixed, SWINGS } from '@pg/blits/kit';
+import { CHANNELS, type ReadPose, SWINGS } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
 import { readBack, restOf, TRACE_AHEAD_MAX, traceAhead } from '@pg/blits/readBack';
 import { linearScale } from '@weasel-js/scale';
@@ -11,10 +11,10 @@ import { docOf } from './docs';
 import { ms } from './ms';
 
 const AHEAD = 1000;
-const fixed = (n: number) => (Number.isFinite(n) ? n.toFixed(3).padStart(9) : '        –');
-const shown = (pose: Mixed, ch: keyof Mixed) => {
+const fixed = (n: number | undefined) => (n !== undefined && Number.isFinite(n) ? n.toFixed(3).padStart(9) : '        –');
+const shown = (pose: ReadPose, ch: keyof ReadPose) => {
   const v = pose[ch];
-  return Array.isArray(v) ? v.map(fixed).join(' ') : fixed(v as number);
+  return Array.isArray(v) ? v.map(fixed).join(' ') : fixed(v);
 };
 
 type Read = { id: string; value: string; doubt: string };
