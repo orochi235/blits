@@ -6,7 +6,7 @@ export class StraySubjects<I> {
   private readonly numbers = new Numbers<I>({ forget() {} });
 
   add(subject: I): void {
-    this.slots.set(subject, this.numbers.take(subject));
+    if (!this.slots.has(subject)) this.slots.set(subject, this.numbers.take(subject));
   }
 
   delete(subject: I): void {
