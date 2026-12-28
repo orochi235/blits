@@ -1,5 +1,5 @@
+import { setAnnounced } from '@pg/blits/groupEdits';
 import { type Announced, type Composition, MAX_ANNOUNCED } from '@pg/blits/composition';
-import { withKey } from '@pg/blits/keyed';
 import {
   type ConfigEntry,
   ControlPanel,
@@ -52,7 +52,7 @@ export function AnnouncedFields({
   const burst = useBurst();
   const list = comp.announced ?? [];
   const set = (next: Announced[]) =>
-    onChange(withKey(comp, 'announced', next.length > 0 ? next : undefined));
+    onChange(setAnnounced(comp, next));
   const tune = (i: number, change: Partial<Announced>) =>
     set(list.map((a, k) => (k === i ? { ...a, ...change } : a)));
   const add = useLatest(() =>

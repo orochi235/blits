@@ -1,4 +1,5 @@
 import { anchorsFault } from './anchor';
+import type { Announced } from './composition';
 import { newBlendFault, syncBlend } from './blend';
 import {
   type Attempt,
@@ -91,6 +92,12 @@ export function addGroup(c: Composition, kind: Group['kind']): Composition {
     ...(kind === 'span' ? { span: {} } : {}),
   };
   const next = { ...c, groups: [...groups, g] };
+  return anchorsFault(c, next) === null ? next : c;
+}
+
+/** Changes the host marks while preserving targets for existing anchors. */
+export function setAnnounced(c: Composition, marks: Announced[]): Composition {
+  const next = withKey(c, 'announced', marks.length > 0 ? marks : undefined);
   return anchorsFault(c, next) === null ? next : c;
 }
 
