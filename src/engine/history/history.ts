@@ -49,35 +49,6 @@ export function controlsAt(log: readonly Controls[], cut: Cut): Controls {
   return lastWithin(log, cut) ?? (log[0] as Controls);
 }
 
-/** Deep equality over plain data, for telling whether a host field changed. */
-export function same(a: unknown, b: unknown): boolean {
-  return equal(a, b);
-}
-
-function equal(a: unknown, b: unknown, pairs?: Map<object, Set<object>>): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) ? !Array.isArray(b) || a.length !== b.length : Array.isArray(b))
-    return false;
-  const ka = Object.keys(a);
-  if (ka.length !== Object.keys(b).length) return false;
-  pairs ??= new Map();
-  let seen = pairs.get(a);
-  if (seen?.has(b)) return true;
-  if (seen === undefined) {
-    seen = new Set();
-    pairs.set(a, seen);
-  }
-  seen.add(b);
-  for (const k of ka)
-    if (
-      !Object.prototype.propertyIsEnumerable.call(b, k) ||
-      !equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], pairs)
-    )
-      return false;
-  return true;
-}
-
 /** A voice's elapsed at an earlier mix time, by the controls it had then. */
 export function elapsedThen<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number {
   const log = voice.log;

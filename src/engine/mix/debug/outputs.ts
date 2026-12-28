@@ -1,4 +1,4 @@
-import { clone, isolateShared } from './clone.js';
+import { clone, copySample, isolateShared } from './clone.js';
 
 export { Baseline } from './baseline.js';
 
@@ -8,32 +8,8 @@ export function snapshot(v: unknown): unknown {
     return isolateShared(clone(v));
   } catch {
     // Kept live, a reused output would compare equal to itself on every frame.
-    return plainCopy(v, new Map());
+    return copySample(v);
   }
-}
-
-/** `v` read key by key into plain arrays and objects, as `same` compares it: a proxy as what it reads. */
-function plainCopy(v: unknown, met: Map<object, unknown>): unknown {
-  if (typeof v !== 'object' || v === null) return v;
-  const had = met.get(v);
-  if (had !== undefined) return had;
-  if (
-    ArrayBuffer.isView(v) ||
-    (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
-  ) {
-    const isolated = isolateShared(v, met);
-    if (isolated !== v) return isolated;
-  }
-  const out = Array.isArray(v) ? new Array(v.length) : {};
-  met.set(v, out);
-  for (const k of Object.keys(v))
-    Object.defineProperty(out, k, {
-      value: plainCopy((v as Record<string, unknown>)[k], met),
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
-  return out;
 }
 
 /** `String(v)`, or failing that, as a value with no conversion of its own reads. */

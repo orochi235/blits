@@ -1,4 +1,4 @@
-import { same } from '../../history/history.js';
+import { sameOutputPrefix } from '../../history/host-equal.js';
 
 /** A snapshot keeps the shared prefix and its own length. A divergence starts a new prefix. */
 class ArrayFrame {
@@ -51,7 +51,7 @@ class Path {
 
   private saveArray(value: unknown[], seen: Map<object, unknown>): ArrayFrame {
     const prev = this.prefix;
-    const extend = prev !== undefined && extends_(prev.value, value);
+    const extend = prev !== undefined && sameOutputPrefix(prev.value, value);
     const entries = extend ? prev.entries : new Array(value.length);
     const frame = new ArrayFrame(entries, value.length);
     seen.set(value, frame);
@@ -125,13 +125,4 @@ function indexed(v: unknown[]): boolean {
     const i = Number(key);
     return Number.isInteger(i) && i >= 0 && i < v.length && String(i) === key;
   });
-}
-
-function extends_(from: unknown[], to: unknown[]): boolean {
-  if (to.length < from.length) return false;
-  for (let i = 0; i < from.length; i++) {
-    const has = Object.hasOwn(from, i);
-    if (has !== Object.hasOwn(to, i) || (has && !same(from[i], to[i]))) return false;
-  }
-  return true;
 }

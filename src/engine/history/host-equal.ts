@@ -7,11 +7,33 @@ export function same(a: unknown, b: unknown): boolean {
   return equal(a, b, new Map(), new Map());
 }
 
+/**
+ * Checker output ignores own-key insertion order and Error stacks, and accepts opaque values
+ * of the same clone type when their contents cannot be compared synchronously.
+ */
+export function sameOutput(a: unknown, b: unknown): boolean {
+  return equal(a, b, new Map(), new Map(), true);
+}
+
+/** Whether the indexed prefix compares as one graph, including sharing between entries. */
+export function sameOutputPrefix(from: unknown[], to: unknown[]): boolean {
+  if (to.length < from.length) return false;
+  const left = new Map<object, object>([[from, to]]);
+  const right = new Map<object, object>([[to, from]]);
+  for (let i = 0; i < from.length; i++) {
+    const has = Object.hasOwn(from, i);
+    if (has !== Object.hasOwn(to, i) || (has && !equal(from[i], to[i], left, right, true)))
+      return false;
+  }
+  return true;
+}
+
 function equal(
   a: unknown,
   b: unknown,
   left: Map<object, object>,
   right: Map<object, object>,
+  output = false,
 ): boolean {
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null)
     return Object.is(a, b);
@@ -25,14 +47,14 @@ function equal(
   if (a instanceof RegExp && b instanceof RegExp)
     return a.source === b.source && a.flags === b.flags;
   if (a instanceof Map && b instanceof Map)
-    return a.size === b.size && equal([...a], [...b], left, right);
+    return a.size === b.size && equal([...a], [...b], left, right, output);
   if (a instanceof Set && b instanceof Set)
-    return a.size === b.size && equal([...a], [...b], left, right);
+    return a.size === b.size && equal([...a], [...b], left, right, output);
   if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b))
     return (
       a.byteOffset === b.byteOffset &&
       a.byteLength === b.byteLength &&
-      equal(a.buffer, b.buffer, left, right)
+      equal(a.buffer, b.buffer, left, right, output)
     );
   if (isBuffer(a) && isBuffer(b)) {
     if (
@@ -49,19 +71,20 @@ function equal(
     return (
       a.name === b.name &&
       a.message === b.message &&
-      a.stack === b.stack &&
+      (output || a.stack === b.stack) &&
       Object.hasOwn(a, 'cause') === Object.hasOwn(b, 'cause') &&
-      equal(a.cause, b.cause, left, right)
+      equal(a.cause, b.cause, left, right, output)
     );
   if (isBoxed(a)) return Object.is(a.valueOf(), b.valueOf());
   // A clone keeps this method only on a platform type such as `DOMRect`, which lists its fields by it.
   const { toJSON } = a as { toJSON?: unknown };
-  if (typeof toJSON === 'function') return equal(toJSON.call(a), toJSON.call(b), left, right);
+  if (typeof toJSON === 'function')
+    return equal(toJSON.call(a), toJSON.call(b), left, right, output);
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
   } else {
     const proto = Object.getPrototypeOf(a);
-    if (proto !== null && proto !== Object.prototype) return false;
+    if (proto !== null && proto !== Object.prototype) return output;
   }
   const ak = Object.keys(a);
   const bk = Object.keys(b);
@@ -69,8 +92,14 @@ function equal(
     ak.length === bk.length &&
     ak.every(
       (k, i) =>
-        k === bk[i] &&
-        equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], left, right),
+        (output ? Object.prototype.propertyIsEnumerable.call(b, k) : k === bk[i]) &&
+        equal(
+          (a as Record<string, unknown>)[k],
+          (b as Record<string, unknown>)[k],
+          left,
+          right,
+          output,
+        ),
     )
   );
 }
