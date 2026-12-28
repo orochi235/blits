@@ -47,14 +47,20 @@ const made = (scale: number): Composition =>
     }),
   ]);
 
-type Asked = { c: Composition; subject?: number; backdrop?: string; open?: boolean };
+type Asked = {
+  c: Composition;
+  subject?: number;
+  backdrop?: string;
+  opened?: number;
+  open?: boolean;
+};
 
 /** The hook, shown with `now` and again on each `show`. */
 function hook(first: Asked) {
   let tracks!: Map<string, Track>;
   let now = first;
-  function Probe({ c, subject = 0, backdrop, open = true }: Asked) {
-    tracks = useCourses(c, subjects, subject, open, backdrop);
+  function Probe({ c, subject = 0, backdrop, opened = 0, open = true }: Asked) {
+    tracks = useCourses(c, subjects, subject, open, opened, backdrop);
     return null;
   }
   const at = createRoot(document.createElement('div'));
@@ -128,4 +134,34 @@ it.each<[string, Partial<Asked>, Partial<Asked>]>([
   expect(tracks()).toBe(shown);
   show(second);
   expect(tracks()).toEqual(shown);
+});
+
+it('drops the last tracks on an open, and on an undo across one, but not on a reopening', () => {
+  const [first, edited, second] = [made(1), made(2), made(3)];
+  const { show, tracks } = hook({ c: first });
+  finish(0);
+  finish(0);
+  const before = tracks();
+  show({ c: edited });
+  expect(tracks()).toBe(before);
+  show({ c: second, opened: 1 });
+  expect(tracks().size).toBe(0);
+  finish(0);
+  expect(tracks().size).toBe(0);
+  finish(0);
+  const after = tracks();
+  expect(after).toEqual(coursesOf(second, subjects));
+
+  // Reopening equal content keeps the composition, whose tracks these are, and replays nothing.
+  show({ opened: 2 });
+  expect(asked).toEqual([]);
+  expect(tracks()).toBe(after);
+
+  show({ c: edited, opened: 0 });
+  expect(tracks().size).toBe(0);
+  finish(0);
+  finish(0);
+  expect(tracks()).toEqual(coursesOf(edited, subjects));
+  show({ c: second, opened: 1 });
+  expect(tracks().size).toBe(0);
 });

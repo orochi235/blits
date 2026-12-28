@@ -55,14 +55,16 @@ const NONE = new Map<string, Track>();
 
 /**
  * The score's tracks for `comp`, worked out in idle time and only while `open`. Until new ones are
- * done the last ones stay; an edit cancels work in progress. Picking another subject replays only
- * the solo mixes, not the full one the weights come from.
+ * done the last ones stay, but not across an opening, which `opened` changes with: another
+ * composition may use the same ids. An edit cancels work in progress. Picking another subject
+ * replays only the solo mixes, not the full one the weights come from.
  */
 export function useCourses(
   comp: Composition,
   subjects: readonly Subject[],
   subject: number,
   open: boolean,
+  opened: number,
   backdrop?: string,
 ): Map<string, Track> {
   const [weighed, setWeighed] = useState<Weighed | null>(null);
@@ -81,17 +83,19 @@ export function useCourses(
         : undefined,
     [comp, subjects, subject, open, backdrop],
   );
-  const last = useRef(NONE);
-  return useMemo(() => {
-    // Weights and channels from two different edits would not line up, and a trace of a subject or on
-    // a backdrop no longer picked is not what was asked for, so the last tracks stay.
-    if (
-      weighed !== null &&
-      weighed.comp === traced?.trace.comp &&
-      traced.trace.subject === subject &&
-      traced.backdrop === backdrop
-    )
-      last.current = tracksOf(weighed, traced.trace);
-    return last.current;
-  }, [weighed, traced, subject, backdrop]);
+  // Weights and channels from two different edits would not line up, and a trace of a subject or on a
+  // backdrop no longer picked is not what was asked for.
+  const ready =
+    weighed?.comp === comp &&
+    traced?.trace.comp === comp &&
+    traced.trace.subject === subject &&
+    traced.backdrop === backdrop;
+  const fresh = useMemo(
+    () => (ready ? tracksOf(weighed, traced.trace) : null),
+    [ready, weighed, traced],
+  );
+  const last = useRef({ opened, tracks: NONE });
+  if (fresh !== null) last.current = { opened, tracks: fresh };
+  else if (last.current.opened !== opened) last.current = { opened, tracks: NONE };
+  return last.current.tracks;
 }

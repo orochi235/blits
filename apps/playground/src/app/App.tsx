@@ -1,11 +1,10 @@
 import { withVoice } from '@pg/blits/blend';
-import { compile } from '@pg/blits/compile';
-import { type Composition, type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
+import { type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
 import { withLevelMoves } from '@pg/blits/edit';
 import { FRAME } from '@pg/blits/frame';
 import { addGroup, deleteGroup, deleteVoice, setGroup } from '@pg/blits/groupEdits';
 import { placedAnnouncements } from '@pg/blits/placed';
-import { Player, type SeekBy } from '@pg/blits/player';
+import type { SeekBy } from '@pg/blits/player';
 import { DEFAULT, PRESETS } from '@pg/blits/presets';
 import { applyEdit } from '@pg/blits/score';
 import { subjectsOf } from '@pg/blits/stage';
@@ -28,6 +27,7 @@ import { Transport } from './Transport';
 import { useComposition } from './useComposition';
 import { useCourses } from './useCourses';
 import { usePlayback } from './usePlayback';
+import { usePlayer } from './usePlayer';
 import { useScore } from './useScore';
 import { useTakes } from './useTakes';
 import { useTracksOpen } from './useTracksOpen';
@@ -42,30 +42,9 @@ export function App() {
   const compRef = useRef(comp);
   compRef.current = comp;
   const subjects = useMemo(() => subjectsOf(comp.stage), [comp.stage]);
-  const last = useRef<Player | null>(null);
-  const compiled = useRef<Composition | null>(null);
-  // A new stage needs new columns, so a new player; it takes over the old one's playhead and sliders.
-  // It is made unlisted, since a render can be thrown away, and listed once mounted.
-  const player = useMemo(() => {
-    const build = (listed: boolean) =>
-      compile(compRef.current, subjects, { solos: true, name: 'playground', listed });
-    const p = new Player(build, subjects, {
-      levels: compRef.current.levels,
-      from: last.current,
-      length: compRef.current.length,
-      listed: false,
-    });
-    compiled.current = compRef.current;
-    return p;
-  }, [subjects]);
-  useEffect(() => {
-    last.current = player;
-    player.list(true);
-    return () => player.list(false);
-  }, [player]);
   const [frame, setFrame] = useState(0);
   const tick = useCallback(() => setFrame((f) => f + 1), []);
-  useEffect(() => player.subscribe(tick), [player, tick]);
+  const player = usePlayer(comp, subjects, opened, tick);
   const [loop, setLoop] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
   const { playing, play } = usePlayback(player, compRef, { loop, tick, scrubbing });
@@ -100,13 +79,6 @@ export function App() {
     return () => clearTimeout(id);
   }, [shared]);
 
-  // Every edit recompiles and replays to the playhead.
-  useEffect(() => {
-    if (compiled.current !== comp) player.rebuild(comp.levels, comp.length);
-    compiled.current = comp;
-    tick();
-  }, [comp, player, tick]);
-
   const { clips, links, headers, built, fold } = useScore(comp, subjects, opened);
   const marks = [...placedAnnouncements(player.built)].map(([mark, { at }]) => ({
     at,
@@ -114,7 +86,7 @@ export function App() {
   }));
   const [tracksOpen, toggleTracks] = useTracksOpen();
   const [accent, setAccent] = useState<string>();
-  const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen, accent);
+  const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen, opened, accent);
   const scrub = (t: number) => {
     player.seek(Math.min(Math.max(t, 0), comp.length));
     tick();

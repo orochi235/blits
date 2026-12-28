@@ -10,7 +10,7 @@ import { kitOf } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
 import type { Subject } from '@pg/blits/stage';
 import { Button, MenuButton, type MenuButtonItem } from '@weasel-js/ui';
-import type { RefObject } from 'react';
+import { Fragment, type RefObject } from 'react';
 import s from './App.module.css';
 import { LevelsPanel } from './CompositionControls';
 import { FileButtons } from './FileButtons';
@@ -165,9 +165,11 @@ export function VoiceColumn(p: VoiceColumnProps) {
         />
       )}
       {/* What the whole composition shares, below what is selected, which is what a click here edits. */}
-      <LevelsPanel comp={p.comp} onChange={p.onComp} />
-      <MixPanel comp={p.comp} onChange={p.onComp} />
-      <RulesPanel comp={p.comp} onChange={p.onComp} />
+      <Fragment key={`${p.opened} shared`}>
+        <LevelsPanel comp={p.comp} onChange={p.onComp} />
+        <MixPanel comp={p.comp} onChange={p.onComp} />
+        <RulesPanel comp={p.comp} onChange={p.onComp} />
+      </Fragment>
     </div>
   );
 }

@@ -791,7 +791,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   and what a live control holds (2026-12-25, scour `apps.playground.app.RulesPanel` D19). The diagrams do too, dropping
   Flow's channel fold and folded cards, while each opening keeps the places its nodes were dragged to (2026-12-27,
   scour `apps.playground.app.DiagramTabs` D12, D14) for as long as undo or redo can reach it (2026-12-27, scour
-  `apps.playground.app.DiagramTabs` D15).
+  `apps.playground.app.DiagramTabs` D15). So do the score's tracks, which are empty until the new ones are done, and
+  the player, which plays what was opened without the changes made live before, even where it is what was already
+  showing (2026-12-27, scour `apps.playground.app.SpecFields` D39).
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
   neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo
