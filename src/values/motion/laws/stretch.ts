@@ -14,6 +14,11 @@ export interface Segment {
   to: number[];
   /** A bounded glide's edges: every axis's least, then every axis's greatest. */
   edges?: number[];
+  /**
+   * The form it starts in where its numbers cannot say, a bit for each `affine` it moves: set for a
+   * matrix whose x scale had overshot past 0 as it was released, by {@link Space.form}.
+   */
+  form?: number;
   /** The change that released it; undefined for a subject's first stretch. */
   change?: Change;
   /** The version in force before a later host change rebuilt this stretch. */
@@ -119,7 +124,12 @@ export const enum RunFlag {
   PENDING = 2,
   OLDER = 4,
   LANDED = 8,
+  /** Where the playing stretch's `form` starts. */
+  FORM = 16,
 }
+
+/** How many members a stretch's `form` has a bit for, those the flags have room for. */
+export const FORMS = 24;
 
 /**
  * The mix playing a patch, asked with its voice's id: an owner and an id, where a pair of closures

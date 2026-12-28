@@ -245,15 +245,6 @@ Owner tags:
   passes of a loop and a curve that turns back past its start read, and record it in `docs/decisions.md`. Closes when tests
   retarget through a late window, a backward one, and a curve not starting at 0, and the first frame reads what the
   subject showed, played, sought back, and on the GPU.
-- **[agent] An affine spring retargeted after both scales overshoot turns half a revolution** (2026-12-27, scour
-  `core.geometry.turns` D19). `docs/decisions.md` says such a spring plays on. With both scales past 0, the matrix's
-  two forms are the same six numbers, so `nearer` (`src/values/geometry/parts.ts`) cannot tell an overshoot from a
-  half turn, and weakening its `sameHand` rule would undo D6 (`39dbc8b19`). Have the solver report the form a stretch
-  is in when a change lands, keep it with the new stretch (a field on `Segment`, a bit in the run's flags), and have
-  `closedParts` start from it. A stretch started from a value the host gives still uses `nearer`. It has to hold
-  through a push, a second retarget, a seek, a replay, paging, and an affine member of a `vec`. Closes when the test
-  'scale overshot past 0 plays on as if nothing changed' (`test/values/geometry/motion-spaces.test.ts`) also passes
-  with both scales overshooting.
 - **[agent] Record the inputs under a weight, not the weight they make** (2026-12-27, scour
   `apps.playground.blits.expr` D53). With `history.inputs`, `base` (`src/engine/fold/weigh.ts`) records the whole
   output of a signal marked `input`, so a weight reading a level and an `around` ball replays the old ball, though the

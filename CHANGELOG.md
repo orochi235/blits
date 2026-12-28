@@ -80,6 +80,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
   span that does not freeze.
+- **A spring on an `affine` whose x and y scales have both overshot past 0 plays on through a `to` or `push`.** The matrix then reads as a
+  half turn, so the spring turned half a revolution on its way to the same target.
+
 - **A seek into paged history takes the fixed steps play took under `maxDt`.** For a subject not read every frame, it stepped at each
   transport frame instead, so a stepped patch came back in a state play never reached. A store now holds the frames each capped step was
   read in; one written before this keeps the old answer.

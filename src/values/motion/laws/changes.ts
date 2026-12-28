@@ -291,7 +291,9 @@ export function applied<I>(
   const landing = landings.take(this.n);
   try {
     this.evaluateSegment(seg, at, landing.x, landing.v);
-    return released(this, subject, change, at, seg.ms, change.to ?? seg.to, landing, remember);
+    const to = change.to ?? seg.to;
+    const next = released(this, subject, change, at, seg.ms, to, landing, remember);
+    return formed(this, seg, next, change);
   } finally {
     landings.give();
   }
@@ -306,25 +308,27 @@ function appliedLatest<I>(
   at: number,
 ): Segment {
   const n = motions.n;
+  // Read before the release, whose callbacks may change the run.
+  const seg = motions.space?.form === undefined ? undefined : motions.latest(s);
   const landing = landings.take(n);
   try {
     motions.evaluateLatest(s, at, landing.x, landing.v);
     const runs = motions.runs;
     const b = motions.base(s);
     const to = change.to ?? numbers(runs, b + RunField.X0 + 2 * n, n);
-    return released(
-      motions,
-      subject,
-      change,
-      at,
-      runs[b + RunField.MS] as number,
-      to,
-      landing,
-      true,
-    );
+    const ms = runs[b + RunField.MS] as number;
+    const next = released(motions, subject, change, at, ms, to, landing, true);
+    return seg === undefined ? next : formed(motions, seg, next, change);
   } finally {
     landings.give();
   }
+}
+
+/** `next`, released by `change` from `seg`, in the form `seg` hands on, unless the host placed it. */
+function formed<I>(motions: Motions<I>, seg: Segment, next: Segment, change: Change): Segment {
+  const form = change.x === undefined ? motions.formLeft(seg, next.at, next.to) : undefined;
+  if (form !== undefined) next.form = form;
+  return next;
 }
 
 /** The stretch `change` releases at `at` from where `landing` holds the one it lands on. */

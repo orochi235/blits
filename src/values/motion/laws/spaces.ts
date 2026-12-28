@@ -32,7 +32,30 @@ export type ClosedIn = (
   xo: Float64Array,
   vo: Float64Array,
   measure?: SettleMeasure,
+  form?: number,
 ) => boolean;
+
+/**
+ * Whether a stretch of `closed`'s arguments, let go of at `t` toward the target at `ng` in `next`,
+ * hands on the form it is solved in, as {@link Segment.form} holds it: a bit a member, 0 where the
+ * value and target alone say how the next one starts.
+ */
+export type FormIn = (
+  law: Float64Array,
+  ease: Curve | undefined,
+  at: number,
+  ms: number,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+  to: ArrayLike<number>,
+  g: number,
+  t: number,
+  form: number,
+  next: ArrayLike<number>,
+  ng: number,
+) => number;
 
 /** Applies drift settle at release, returning the velocity in the channel's stored coordinates. */
 export type ReleaseVelocity = (
@@ -53,6 +76,8 @@ export interface Space {
   readonly axes: number;
   readonly closed: ClosedIn;
   readonly releaseVelocity?: ReleaseVelocity;
+  /** Optional. For a space where one value has two forms, which its numbers alone cannot tell apart. */
+  readonly form?: FormIn;
   /** Optional. `closed` split where a crowd can keep its first half: each stretch's start placed once,
    *  as its row copies the stretch, and solved from there every frame. */
   readonly placed?: Placed;

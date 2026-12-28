@@ -151,7 +151,11 @@ DevTools extension's are in their READMEs.
     starts, so a fling may turn past a half turn.
   - An `affine` stretch starts from whichever of a matrix's two parts forms, `[θ, k, sx, sy]` or
     `[θ + π, −k, −sx, −sy]`, lies nearer the target's parts (summed distance), so a spring whose
-    scale overshot past 0 plays on through a retarget rather than spinning half a turn. A tween
+    scale overshot past 0 plays on through a retarget rather than spinning half a turn. Where both
+    scales overshot, the numbers are those of a half turn, so the stretch let go of says which form
+    it was in (2026-12-27, scour `core.geometry.turns` D19). The new one keeps that form only toward
+    a target of the same hand within a quarter turn of the last, a push included. Kept toward any
+    target, a spring sent back from a mirrored one would spin half a turn. A tween
     therefore matches `lerp`, which always takes the first form, except where the second is nearer,
     as from a mirrored transform; a rotation with unit scales always keeps the first.
   - Motions on `quat`, `affine` and `ink` stay off crowds and the GPU, as `ink`'s already did, and a

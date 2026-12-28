@@ -113,9 +113,10 @@ function composeRate(out: Float64Array, p: Float64Array, dp: Float64Array): void
  * along the rotation, shear and scales: `[θ, k, sx, sy]` and `[θ + π, −k, −sx, −sy]` are one
  * matrix, and `parts` always answers with `sx` of 0 or more. A spring that overshoots `scaleX` past
  * 0 has the second, so taking the first on a retarget would spin it half a turn; the rotation is
- * then taken the short way to the goal's.
+ * then taken the short way to the goal's. Where both scales overshot, the numbers read as a half
+ * turn too, so a stretch let go of there says it has the second with `flips`.
  */
-function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
+function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array, flips: boolean): void {
   const TURN = 2 * Math.PI;
   const g = goal[2] as number;
   const k = p[3] as number;
@@ -129,7 +130,10 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   const kept = Math.abs(k - gk) + Math.abs(sx - gx) + Math.abs(sy - gy);
   const other = Math.abs(k + gk) + Math.abs(sx + gx) + Math.abs(sy + gy);
   const sameHand = sy !== 0 && Math.sign(sy) === Math.sign(gy);
-  if (!sameHand && (other < kept || (other === kept && Math.abs(flipped) < Math.abs(as)))) {
+  if (
+    flips ||
+    (!sameHand && (other < kept || (other === kept && Math.abs(flipped) < Math.abs(as))))
+  ) {
     p[2] = g + flipped;
     for (let i = 3; i < 6; i++) {
       p[i] = -(p[i] as number);
@@ -138,13 +142,75 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   } else p[2] = g + as;
 }
 
-const scratch = new Loans(() => ({
+interface Scratch {
+  start: Float64Array;
+  velocity: Float64Array;
+  goal: Float64Array;
+  pose: Float64Array;
+  rate: Float64Array;
+}
+
+const scratch = new Loans<Scratch>(() => ({
   start: new Float64Array(6),
   velocity: new Float64Array(6),
   goal: new Float64Array(6),
   pose: new Float64Array(6),
   rate: new Float64Array(6),
 }));
+
+/** Solves a stretch's parts at `t`, and their rates, into the `pose` and `rate` on loan. */
+function solveParts(
+  loan: Scratch,
+  law: Float64Array,
+  ease: Curve | undefined,
+  at: number,
+  ms: number,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+  to: ArrayLike<number>,
+  g: number,
+  t: number,
+  flips: number,
+  measure?: SettleMeasure,
+): boolean {
+  const { start, velocity, goal, pose, rate } = loan;
+  let flatAngle: number | undefined;
+  if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
+    flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
+  parts(start, x0, x, flatAngle);
+  partsRate(velocity, x0, x, v0, v, start);
+  const form = law[0];
+  if (form === COAST) {
+    const tau = law[2] as number;
+    for (let i = 0; i < 6; i++) goal[i] = (start[i] as number) + (velocity[i] as number) * tau;
+  } else if (form === DRIFT) goal.set(start);
+  else {
+    parts(goal, to, g);
+    nearer(start, velocity, goal, flips !== 0);
+  }
+  return closed(
+    law,
+    ease,
+    6,
+    at,
+    ms,
+    start,
+    0,
+    velocity,
+    0,
+    goal,
+    0,
+    t,
+    pose,
+    rate,
+    undefined,
+    0,
+    true,
+    measure,
+  );
+}
 
 /**
  * `closed` for a stretch of a 2D transform, solved on its parts as `affine`'s `lerp` goes between
@@ -167,43 +233,13 @@ export function closedParts(
   xo: Float64Array,
   vo: Float64Array,
   measure?: SettleMeasure,
+  flips = 0,
 ): boolean {
-  const { start, velocity, goal, pose, rate } = scratch.take();
+  const loan = scratch.take();
+  const { pose, rate } = loan;
   try {
-    let flatAngle: number | undefined;
-    if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
-      flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
-    parts(start, x0, x, flatAngle);
-    partsRate(velocity, x0, x, v0, v, start);
+    const still = solveParts(loan, law, ease, at, ms, x0, x, v0, v, to, g, t, flips, measure);
     const form = law[0];
-    if (form === COAST) {
-      const tau = law[2] as number;
-      for (let i = 0; i < 6; i++) goal[i] = (start[i] as number) + (velocity[i] as number) * tau;
-    } else if (form === DRIFT) goal.set(start);
-    else {
-      parts(goal, to, g);
-      nearer(start, velocity, goal);
-    }
-    const still = closed(
-      law,
-      ease,
-      6,
-      at,
-      ms,
-      start,
-      0,
-      velocity,
-      0,
-      goal,
-      0,
-      t,
-      pose,
-      rate,
-      undefined,
-      0,
-      true,
-      measure,
-    );
     if (measure === undefined && still && form !== COAST && form !== DRIFT) {
       for (let i = 0; i < 6; i++) {
         xo[i] = to[g + i] as number;
@@ -214,6 +250,47 @@ export function closedParts(
     compose(xo, pose);
     composeRate(vo, pose, rate);
     return still;
+  } finally {
+    scratch.give();
+  }
+}
+
+/**
+ * The form a stretch of a 2D transform hands on as it is let go of at `t`: 1 where its x scale is
+ * past 0 and it is still bound for much the same place, a target of the same hand within a quarter
+ * turn of its last. It then plays on through 0 as it was going. Toward any other target the matrix
+ * alone picks the form, as for a value the host gave: the nearer one is the shorter way there.
+ */
+export function formOfParts(
+  law: Float64Array,
+  ease: Curve | undefined,
+  at: number,
+  ms: number,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+  to: ArrayLike<number>,
+  g: number,
+  t: number,
+  flips: number,
+  next: ArrayLike<number>,
+  ng: number,
+): number {
+  const form = law[0];
+  // Neither heads for a target, and each coasts the same way in either form.
+  if (form === COAST || form === DRIFT) return 0;
+  const loan = scratch.take();
+  try {
+    if (solveParts(loan, law, ease, at, ms, x0, x, v0, v, to, g, t, flips)) return 0;
+    const { goal: last, start: aim, pose, rate } = loan;
+    const sx = pose[4] as number;
+    // A flat matrix is read by the way its x axis is growing, so its rate says which it is.
+    if (!(sx < 0 || (sx === 0 && (rate[4] as number) < 0))) return 0;
+    parts(aim, next, ng);
+    const turn = shortWay((aim[2] as number) - (last[2] as number), 2 * Math.PI);
+    const sameHand = Math.sign(aim[5] as number) === Math.sign(last[5] as number);
+    return sameHand && Math.abs(turn) <= Math.PI / 2 ? 1 : 0;
   } finally {
     scratch.give();
   }

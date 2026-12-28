@@ -959,7 +959,9 @@ export class Motions<I> {
       this.prior[s] = seg.prior;
     }
     this.runs[b + RunField.AT] = seg.at;
-    this.runs[b + RunField.FLAGS] = (this.runs[b + RunField.FLAGS] as number) & ~LANDED;
+    this.runs[b + RunField.FLAGS] =
+      ((this.runs[b + RunField.FLAGS] as number) & (RunFlag.FORM - 1) & ~LANDED) |
+      ((seg.form ?? 0) * RunFlag.FORM);
     this.runs[b + RunField.MS] = seg.ms;
     for (let i = 0; i < n; i++) {
       this.runs[b + RunField.X0 + i] = seg.x0[i] as number;
@@ -977,6 +979,7 @@ export class Motions<I> {
   latest(s: number): Segment {
     const n = this.n;
     const x = this.base(s) + RunField.X0;
+    const form = this.formAt(x);
     return {
       at: this.runs[this.base(s) + RunField.AT] as number,
       ms: this.runs[this.base(s) + RunField.MS] as number,
@@ -984,6 +987,7 @@ export class Motions<I> {
       v0: numbers(this.runs, x + n, n),
       to: numbers(this.runs, x + 2 * n, n),
       ...(this.hasEdges && { edges: numbers(this.runs, x + 3 * n, 2 * n) }),
+      ...(form !== 0 && { form }),
       change: this.causes?.[s],
       ...(this.prior?.[s] !== undefined && { prior: this.prior[s] }),
     };
@@ -1026,7 +1030,26 @@ export class Motions<I> {
   }
 
   evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): boolean {
-    return this.evaluate(seg.at, seg.ms, seg.x0, 0, seg.v0, 0, seg.to, 0, t, xo, vo, seg.edges, 0);
+    const { at, ms, x0, v0, to, edges, form } = seg;
+    return this.evaluate(at, ms, x0, 0, v0, 0, to, 0, t, xo, vo, edges, 0, form ?? 0);
+  }
+
+  /** The form of the stretch whose `x0` starts at `x` in `runs`. */
+  private formAt(x: number): number {
+    return this.space?.form === undefined
+      ? 0
+      : (this.runs[x - RunField.X0 + RunField.FLAGS] as number) >>> 4;
+  }
+
+  /** The form `seg`, let go of at `t` toward `to`, hands on; undefined for none. */
+  formLeft(seg: Segment, t: number, to: readonly number[]): number | undefined {
+    const own = this.space?.form;
+    if (own === undefined) return undefined;
+    const { ease } = this.shape;
+    const { at, ms, x0, v0, form } = seg;
+    return (
+      own(this.lawBuf, ease, at, ms, x0, 0, v0, 0, seg.to, 0, t, form ?? 0, to, 0) || undefined
+    );
   }
 
   /** `evaluateSegment` of `latest(s)`, read from the run without building it. */
@@ -1054,7 +1077,22 @@ export class Motions<I> {
   ): boolean {
     const runs = this.runs;
     const n = this.n;
-    return this.evaluate(at, ms, runs, x, runs, x + n, runs, x + 2 * n, t, xo, vo, runs, x + 3 * n);
+    return this.evaluate(
+      at,
+      ms,
+      runs,
+      x,
+      runs,
+      x + n,
+      runs,
+      x + 2 * n,
+      t,
+      xo,
+      vo,
+      runs,
+      x + 3 * n,
+      this.formAt(x),
+    );
   }
 
   private evaluate(
@@ -1071,10 +1109,14 @@ export class Motions<I> {
     vo: Float64Array,
     edges: ArrayLike<number> | undefined,
     e: number,
+    form: number,
   ): boolean {
-    const space = this.space;
-    if (space !== null)
-      return space.closed(this.lawBuf, this.shape.ease, at, ms, x0, x, v0, v, to, g, t, xo, vo);
+    const { space } = this;
+    if (space !== null) {
+      const { ease } = this.shape;
+      const law = this.lawBuf;
+      return space.closed(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, undefined, form);
+    }
     const n = this.n;
     return closed(
       this.lawBuf,

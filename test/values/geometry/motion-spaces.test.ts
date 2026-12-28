@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, type Vec, vec } from '../../../src/engine/fold/channels.js';
+import { kit, sum, type Vec, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Patch } from '../../../src/types.js';
 import { color, ink, oklab } from '../../../src/values/color/color.js';
@@ -8,6 +8,7 @@ import { affine, matrix } from '../../../src/values/geometry/affine.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
+import { memoryStore } from '../../store.js';
 
 interface Pose {
   r: number;
@@ -440,33 +441,158 @@ describe('a retarget in a space', () => {
     expect(s.read(a)?.value).toBeCloseTo(6 - TURN, 9);
   });
 
-  it('on an affine whose scale overshot past 0 plays on as if nothing changed', () => {
-    const FROM = matrix({ scaleX: 1 });
-    const TO = matrix({ scaleX: 0.05 });
-    const run = (again: boolean) => {
-      const s = spring<Part, Pose, number[]>('m', {
-        from: FROM,
-        to: TO,
-        stiffness: 170,
-        damping: 2,
-        settle: 0,
+  for (const [name, by] of [
+    ['one scale', (s: number) => matrix({ scaleX: s })],
+    ['both scales', (s: number) => matrix({ scale: s })],
+    [
+      'both scales, turned and sheared',
+      (s: number) => matrix({ scale: s, rotate: 2.5, skew: 0.3 }),
+    ],
+  ] as const)
+    describe(`on an affine with ${name} overshot past 0`, () => {
+      const TO = by(0.05);
+      const springy = () =>
+        spring<Part, Pose, number[]>('m', {
+          from: by(1),
+          to: TO,
+          stiffness: 170,
+          damping: 2,
+          settle: 0,
+        });
+      type Springy = ReturnType<typeof springy>;
+      const TIMES = Array.from({ length: 51 }, (_, i) => i * 16);
+      const run = (change?: (s: Springy, t: number) => void, history = false) => {
+        const s = springy();
+        const store = memoryStore();
+        const m = mix<Part, Pose>(K, {
+          name: 'overshot',
+          ...(history && { history: { ms: 200, tape, store }, keyOf: (x: Part) => x.id }),
+        });
+        m.cue({ patch: s });
+        const out = TIMES.map((t) => {
+          change?.(s, t);
+          m.sync(t);
+          return [...m.probe(a).m];
+        });
+        return { out, m, s };
+      };
+      const same = (got: readonly number[][], want: readonly number[][], digits = 6) => {
+        want.forEach((w, i) => {
+          near(got[i] as number[], w, digits);
+        });
+      };
+      const { out: plain } = run();
+      const again = (s: Springy, t: number) => {
+        if (t === 240) s.to(a, TO, 240);
+      };
+
+      it('plays on as if nothing changed, retargeted once or every frame', () => {
+        expect((plain[15] as number[])[0] as number).not.toBeCloseTo(by(0.05)[0], 2);
+        same(run(again).out, plain);
+        same(run((s, t) => t > 0 && s.to(a, TO, t)).out, plain);
       });
-      const m = mix<Part, Pose>(K, { name: again ? 'retargeted' : 'plain' });
-      m.cue({ patch: s });
-      const out: number[][] = [];
-      for (let t = 0; t <= 800; t += 16) {
-        if (again && t === 240) s.to(a, TO, 240);
-        m.sync(t);
-        out.push(m.probe(a).m);
-      }
-      return out;
-    };
-    const plain = run(false);
-    const again = run(true);
-    expect(plain[15]?.[0] as number).toBeLessThan(0);
-    plain.forEach((p, i) => {
-      near(again[i] as number[], p, 6);
+
+      it('moves a little for a target moved a little', () => {
+        const near = run((s, t) => {
+          if (t === 240) s.to(a, by(0.0501), 240);
+        });
+        same(near.out, plain, 2);
+      });
+
+      it('keeps its form through a push', () => {
+        const pushed = run((s, t) => {
+          if (t === 240) s.push(a, s.read(a, 240)?.velocity as number[], 240);
+        });
+        same(pushed.out, plain);
+      });
+
+      it('keeps it sought back, read back, and paged', async () => {
+        const { out, m, s } = run((spr, t) => {
+          again(spr, t);
+          if (t === 288) spr.to(a, TO, 288);
+        }, true);
+        same(out, plain);
+        near(m.project(700).probe(a).m, plain[Math.round(704 / 16)] as number[], 1);
+        for (const t of [720, 480, 320, 256, 128]) {
+          await m.prepare(t);
+          m.seek(t);
+          near(m.probe(a).m, plain[t / 16] as number[], 6);
+        }
+        for (let i = 9; i <= 30; i++) {
+          m.sync(800 + (i - 8) * 16);
+          near(m.probe(a).m, plain[i] as number[], 6);
+        }
+        expect(s.read(a)).toBeDefined();
+      });
+
+      it('keeps it as a member of a vec', () => {
+        interface Two {
+          p: number[];
+        }
+        const P = kit<Two>({
+          p: vec([sum(), affine(), affine()]) as never,
+        });
+        const play = (retarget: boolean) => {
+          const s = spring<Part, Two, number[]>('p', {
+            from: [0, ...matrix({ rotate: 1 }), ...by(1)],
+            to: [1, ...matrix({ rotate: 1.2 }), ...TO],
+            stiffness: 170,
+            damping: 2,
+            settle: 0,
+          });
+          const m = mix<Part, Two>(P, { name: 'overshot members' });
+          m.cue({ patch: s });
+          return TIMES.map((t) => {
+            if (retarget && t === 240) s.to(a, [1, ...matrix({ rotate: 1.2 }), ...TO], 240);
+            m.sync(t);
+            return [...m.probe(a).p];
+          });
+        };
+        same(play(true), play(false));
+      });
     });
+
+  it('on an affine sent back from a mirrored target takes the nearer way, as before', () => {
+    const s = spring<Part, Pose, number[]>('m', {
+      from: matrix({}),
+      to: matrix({ scaleX: -1 }),
+      stiffness: 170,
+      damping: 26,
+    });
+    const m = mix<Part, Pose>(K, { name: 'mirrored and back' });
+    m.cue({ patch: s });
+    for (let t = 0; t <= 1200; t += 8) {
+      if (t === 80) s.to(a, matrix({}), 80);
+      m.sync(t);
+      const [, b, , d] = m.probe(a).m as unknown as [number, number, number, number];
+      // It never turns: the x axis stays along x, and y is untouched.
+      expect(b).toBeCloseTo(0, 9);
+      expect(d).toBeCloseTo(1, 9);
+    }
+  });
+
+  it('on an affine sent somewhere else starts from what the matrix shows', () => {
+    const s = spring<Part, Pose, number[]>('m', {
+      from: matrix({}),
+      to: matrix({ scale: 0.05 }),
+      stiffness: 170,
+      damping: 2,
+      settle: 0,
+    });
+    const m = mix<Part, Pose>(K, { name: 'overshot and turned' });
+    m.cue({ patch: s });
+    for (let t = 0; t < 240; t += 16) {
+      m.sync(t);
+      m.probe(a);
+    }
+    // Overshot, the subject shows a half turn, which this target is.
+    s.to(a, matrix({ scale: 1, rotate: Math.PI }), 240);
+    let least = Number.POSITIVE_INFINITY;
+    for (let t = 240; t <= 400; t += 8) {
+      m.sync(t);
+      least = Math.min(least, -(m.probe(a).m[0] as number));
+    }
+    expect(least).toBeGreaterThan(0);
   });
 });
 

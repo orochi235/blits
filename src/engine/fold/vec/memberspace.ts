@@ -10,11 +10,13 @@ import {
 } from '../../../values/motion/laws/closed.js';
 import type {
   ClosedIn,
+  FormIn,
   LandsAfterIn,
   ReleaseVelocity,
   SettleMeasure,
   Space,
 } from '../../../values/motion/laws/spaces.js';
+import { FORMS } from '../../../values/motion/laws/stretch.js';
 import type { Member } from './members.js';
 
 /** A run of a `vec`'s axes a motion solves at once: in a member's space, or straight. */
@@ -69,6 +71,11 @@ export function spaceOfMembers(
   }
   if (!any) return undefined;
   const straight = parts.filter((p) => p.space === null);
+  const formed = parts.filter((p) => p.space?.form !== undefined).slice(0, FORMS);
+  const formOf = (p: Stretch, form: number): number => {
+    const i = form === 0 ? -1 : formed.indexOf(p);
+    return i < 0 ? 0 : (form >>> i) & 1;
+  };
   const width = straight.reduce((n, p) => n + p.axes, 0);
   const distances = new Float64Array(width);
   const speeds = new Float64Array(width);
@@ -90,6 +97,8 @@ export function spaceOfMembers(
     t: number,
     xo: Float64Array,
     vo: Float64Array,
+    _measure?: SettleMeasure,
+    form = 0,
   ): boolean => {
     const settle = -(law[1] as number);
     const speedCoast = law[0] === COAST && law[3] === SPEED;
@@ -137,6 +146,7 @@ export function spaceOfMembers(
           xs,
           vs,
           measure,
+          formOf(p, form),
         );
         innerStill &&= landed;
       }
@@ -151,7 +161,24 @@ export function spaceOfMembers(
       for (const p of parts)
         if (p.space !== null) {
           const o = p.at;
-          p.space.closed(law, ease, at, ms, x0, x + o, v0, v + o, to, g + o, t, xs, vs);
+          const own = formOf(p, form);
+          p.space.closed(
+            law,
+            ease,
+            at,
+            ms,
+            x0,
+            x + o,
+            v0,
+            v + o,
+            to,
+            g + o,
+            t,
+            xs,
+            vs,
+            undefined,
+            own,
+          );
           for (let i = 0; i < p.axes; i++) {
             xo[o + i] = xs[i] as number;
             vo[o + i] = vs[i] as number;
@@ -165,6 +192,30 @@ export function spaceOfMembers(
           vo[i] = 0;
         }
     return straightStill && innerStill;
+  };
+  const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
+    let out = 0;
+    formed.forEach((p, i) => {
+      const o = p.at;
+      const own = p.space?.form?.(
+        law,
+        ease,
+        at,
+        ms,
+        x0,
+        x + o,
+        v0,
+        v + o,
+        to,
+        g + o,
+        t,
+        (form >>> i) & 1,
+        next,
+        ng + o,
+      );
+      if (own) out |= 1 << i;
+    });
+    return out;
   };
   // A stretch lands once every part has, so it can land no sooner than its slowest part.
   const lands: LandsAfterIn = (law, x, xi, v, vi, to, ti) => {
@@ -224,6 +275,7 @@ export function spaceOfMembers(
     ...(parts.some((p) => p.space?.releaseVelocity !== undefined)
       ? { releaseVelocity: release }
       : {}),
+    ...(formed.length > 0 ? { form: forms } : {}),
     ...(parts.every((p) => p.space === null || p.space.landsAfter !== undefined)
       ? { landsAfter: lands }
       : {}),
