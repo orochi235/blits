@@ -88,13 +88,30 @@ export function lanesOf(
   return { lanes, announced };
 }
 
-/** The spans in [lo, hi], grouped by lane. Lanes with no visible spans take no row. */
+/** A bar occupies a row only where its clipped interval has positive width. */
+export function hasBar(span: Span, lo: number, hi: number): boolean {
+  return Math.min(span.to, hi) > Math.max(span.from, lo);
+}
+
+/** The spans with bars or marks in [lo, hi], grouped by lane. */
 export function lanesIn(lanes: readonly Lane[], [lo, hi]: readonly [number, number]): Lane[] {
   return lanes
     .flatMap((lane) => {
-      const spans = lane.spans.filter((s) => s.from <= hi && s.to >= lo);
-      const first = spans[0];
-      return first === undefined ? [] : [{ ...lane, spans, from: first.from }];
+      const visible = lane.spans.flatMap((span) => {
+        if (hasBar(span, lo, hi)) return [{ span, at: Math.max(lo, span.from) }];
+        let at = Number.POSITIVE_INFINITY;
+        for (const mark of span.marks)
+          if (mark.at >= lo && mark.at <= hi) at = Math.min(at, mark.at);
+        return at === Number.POSITIVE_INFINITY ? [] : [{ span, at }];
+      });
+      const first = visible[0];
+      if (first === undefined) return [];
+      visible.sort(
+        (a, b) => a.at - b.at || a.span.from - b.span.from || a.span.voice - b.span.voice,
+      );
+      return [
+        { ...lane, spans: visible.map(({ span }) => span), from: visible[0]?.at ?? first.at },
+      ];
     })
     .sort((a, b) => a.from - b.from || (a.spans[0]?.voice ?? 0) - (b.spans[0]?.voice ?? 0));
 }

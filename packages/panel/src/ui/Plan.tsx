@@ -1,6 +1,6 @@
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { hueColor, voiceHue } from './hue.js';
-import { type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
+import { hasBar, type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
 import { clockText } from './time.js';
 
 const LANE = 30;
@@ -45,14 +45,15 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
   let bottom = 0;
   const shown = lanes.slice(0, MAX_LANES).map((lane) => {
     const ends: number[] = [];
-    const bars = lane.spans.map((span) => {
+    const bars = lane.spans.flatMap((span) => {
+      if (!hasBar(span, xMin, xMax)) return [];
       const same = ends.findIndex((end) => end <= span.from);
       const row = same === -1 ? ends.length : same;
       ends[row] = span.to;
-      return { span, row };
+      return [{ span, row }];
     });
     const y = bottom;
-    const height = LANE + (ends.length - 1) * BAR_STEP;
+    const height = LANE + Math.max(0, ends.length - 1) * BAR_STEP;
     bottom += height;
     return { lane, bars, y, height };
   });
@@ -191,7 +192,6 @@ function SpanBar({ span, x, xMax }: { span: Span; x: (t: number) => number; xMax
   const x0 = x(span.from);
   const open = span.to > xMax;
   const right = open ? x(xMax) : x(span.to);
-  if (right <= x0) return null;
   const arrow = open ? Math.min(6, right - x0) : 0;
   const x1 = right - arrow;
   const ends =

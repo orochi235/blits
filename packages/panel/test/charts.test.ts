@@ -331,3 +331,30 @@ it('leaves the latest color visible underneath the playhead time', () => {
   expect(line(640, 640)).toBe('320.5');
   expect(line(321, 100)).toBe('50');
 });
+
+it('keeps visible cancellation ticks without consuming a bar row', () => {
+  const paint = (marks: MarkInfo[]) =>
+    parse(
+      renderToStaticMarkup(
+        createElement(Plan, {
+          marks,
+          voices: [],
+          range: [0, 75],
+          playhead: 50,
+        }),
+      ),
+    );
+  const legacy = [mark(50, 1, 'end', 'cut'), mark(100, 1, 'start', 'cut')];
+  const current = [mark(50, 1, 'out', 'cut'), mark(100, 1, 'end', 'cut')].map((m) => ({
+    ...m,
+    unplayed: true,
+  }));
+  for (const cut of [legacy, current]) {
+    const alone = paint(cut);
+    expect(alone.querySelector('.bp-plan-tick title')?.textContent).toContain('cut');
+    expect(alone.querySelector('svg')?.getAttribute('height')).toBe('30');
+    const shared = paint([...cut, mark(0, 2, 'start', 'playing'), mark(75, 2, 'end', 'playing')]);
+    expect(shared.querySelector('svg')?.getAttribute('height')).toBe('30');
+    expect(shared.querySelectorAll('.bp-plan-bar')).toHaveLength(1);
+  }
+});

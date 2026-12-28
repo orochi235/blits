@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The plan keeps visible cancellation marks and reserves bar rows only for voices with visible bars.
+
 - The color strip keeps the newest swatch visible when the playhead is in its pixel column.
 
 - The color strip paints samples in time order during reverse playback and keeps right-edge samples inside the final pixel column.
