@@ -33,12 +33,21 @@ export function placedOf(built: Built): Map<string, Placed> {
   return out;
 }
 
-/** The host times and score readings at the authored announcements in a live build. */
-export function placedAnnouncements(
-  built: Built,
-): ReadonlyMap<Announced, { host: number; at: number }> {
-  const out = new Map<Announced, { host: number; at: number }>();
-  if (built.announcements.size === 0) return out;
+type Landings = Map<Announced, { host: number; at: number }>;
+const kept = new WeakMap<Built, Landings>();
+
+/** Updates landings while the live mix still retains them. */
+export function rememberAnnouncements(built: Built): void {
+  if (built.announcements.size === 0) return;
+  let out = kept.get(built);
+  if (out === undefined) {
+    out = new Map();
+    kept.set(built, out);
+  }
+  readAnnouncements(built, out);
+}
+
+function readAnnouncements(built: Built, out: Landings): Landings {
   for (const mark of built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)) {
     if (mark.voice !== undefined || mark.tags === undefined) continue;
     const authored = built.announcements.get(mark.tags);
@@ -46,6 +55,11 @@ export function placedAnnouncements(
       out.set(authored, { host: mark.timestamp, at: built.transport.time(mark.timestamp) });
   }
   return out;
+}
+
+/** The engine's last known landing for each authored announcement. */
+export function placedAnnouncements(built: Built): ReadonlyMap<Announced, { host: number; at: number }> {
+  return kept.get(built) ?? readAnnouncements(built, new Map());
 }
 
 /** Where blits put each of the marks a voice or group placed inside itself, by its name. */

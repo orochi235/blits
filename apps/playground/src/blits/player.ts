@@ -1,4 +1,5 @@
 import type { Doubt, Handle, Mix, Patch } from '@msb235/blits';
+import { rememberAnnouncements } from './placed';
 import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
@@ -481,6 +482,7 @@ export class Player {
       this.events.cut(now);
       this.samples = this.samples.filter((s) => s.t <= this.lapped + t);
     }
+    rememberAnnouncements(this.built);
     this.pull();
     this.events.drain(this.built);
     this.t = t;
