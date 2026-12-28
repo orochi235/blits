@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A nested probe that grows the lane table preserves the enclosing tween contribution.
+
 - A failed lane fill releases its temporary references to subjects.
 
 - A subject first probed inside a bound keeps its bounded contribution on same-frame refills.
