@@ -8,7 +8,7 @@ import {
   type Voice,
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
-import { heldChannels, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
+import { heldChannels, isDisplayKey, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
 import { type FieldError, OPTIONS } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
@@ -298,6 +298,7 @@ export function PatchPanel({
       ease: p.ease,
       easeBy: p.easeBy,
       delayBy: p.delayBy,
+      graph: mode === 'graph',
     });
     const held = heldChannels(p.stops, p.period, p.delayBy);
     const selectedTrack = tracks.findIndex((track) => track.label === selectedKey?.channel);
@@ -337,11 +338,12 @@ export function PatchPanel({
                 : null
             }
             onSelectionChange={(next) => {
-              const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
+              const track = next && tracks[next.trackPath[0] ?? -1];n              const channel = track && next && !isDisplayKey(track.keys[next.keyIndex]?.easing)n                ? track.labeln                : undefined;
               setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
             }}
             onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
             renderKeyEditor={(editor) => {
+              if (isDisplayKey(editor.key.easing)) return null;
               const stop = stopOfKey(editor.key.easing);
               const channel = editor.track.label as ChannelName;
               const own = p.easeBy?.[channel];
