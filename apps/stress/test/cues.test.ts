@@ -119,6 +119,17 @@ test('a second BACK fades out the first BACK at the rise weight it reached', asy
   }
 });
 
+test('a GO on frame 0, and the follow chained from it, count from mix time 0', async () => {
+  const s = cueDesk(fixture([cue(100, 320), cue(210, 500, 100.37)], [[0, { kind: 'go' }]]));
+  try {
+    checked(s, 90);
+    expect(s.stats()).toMatchObject({ gos: 1, follows: 1 });
+    expect(await s.check()).toEqual([]);
+  } finally {
+    s.close();
+  }
+});
+
 test('counts a started follow before another button press and keeps it after BACK', async () => {
   const s = cueDesk(
     fixture(
