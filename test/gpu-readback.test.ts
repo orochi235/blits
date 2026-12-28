@@ -568,6 +568,7 @@ it.each([false, true])(
     else expect(side.channel('y')).not.toBeNull();
     m.touch();
     unavailable = false;
+    if (!fails) expect(side.channel('y')).not.toBeNull();
     const next = side.read('y');
     await fake.settle();
     expect((await next)?.values[0]).toBe(2);
