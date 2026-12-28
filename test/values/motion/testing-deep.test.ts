@@ -652,6 +652,27 @@ describe('checkPatch on a callback that carries data', () => {
     expect(checkPatch(p, { subject: {} })).toEqual([]);
   });
 
+  it('refuses a copy whose prototype lost what it inherited', () => {
+    const base = { hello: () => 1 };
+    const make = (count: number, parent?: object) => {
+      const made = Object.assign(function Made() {}, { count });
+      if (parent !== undefined) Object.setPrototypeOf(made.prototype, parent);
+      return made;
+    };
+    const check = (parent?: object) =>
+      checkPatch(
+        cloning(
+          () => make(1, base),
+          (s) => make(s.count, parent),
+        ),
+        { subject: {} },
+      );
+    expect(check()).toEqual([unequal]);
+    expect(check(base)).toEqual([]);
+    const generator = () => Object.assign(function* () {}, { count: 1 });
+    expect(checkPatch(cloning(generator, generator), { subject: {} })).toEqual([]);
+  });
+
   it('still wants the same function where it carries none', () => {
     const make = () => ({ ease: (u: number) => u });
     const p = cloning(make, make);
@@ -770,4 +791,102 @@ it('compares two lone views by their bytes though they lie in one buffer', () =>
   const at = (offset: number) => new Uint8Array(pool, offset, 2);
   expect(equal(at(0), at(2))).toBe(true);
   expect(equal([at(0), at(2)], [at(2), at(0)])).toBe(false);
+});
+
+it('refuses a clone that copies an array into an ordinary object', () => {
+  const p = cloning(
+    () => ({ samples: [1, 2] }),
+    ({ samples }) => ({
+      samples: Object.assign(Object.create(Object.getPrototypeOf(samples)), samples) as number[],
+    }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
+
+it('finds shared storage where another thread writes one probe away and puts it back', () => {
+  const source = new SharedArrayBuffer(1);
+  const alias = structuredClone(source);
+  const bytes = new Uint8Array(source);
+  const xor = Atomics.xor;
+  const load = Atomics.load;
+  let probed: number | undefined;
+  const probe = vi.spyOn(Atomics, 'xor').mockImplementationOnce(((
+    array: Uint8Array,
+    i: number,
+    mask: number,
+  ) => {
+    const was = xor(array, i, mask);
+    probed = was ^ mask;
+    Atomics.store(bytes, 0, 42);
+    return was;
+  }) as typeof Atomics.xor);
+  const read = vi.spyOn(Atomics, 'load').mockImplementation(((array: Uint8Array, i: number) => {
+    const value = load(array, i);
+    if (probed !== undefined) Atomics.store(bytes, 0, probed);
+    probed = undefined;
+    return value;
+  }) as typeof Atomics.load);
+  try {
+    expect(sharedIn(alias, source, 'state')).toBe('state');
+  } finally {
+    probe.mockRestore();
+    read.mockRestore();
+  }
+});
+
+it('blames a patch for the bytes a subject views, not the rest of their pool', () => {
+  const pool = new ArrayBuffer(8);
+  const at = (offset: number) => new Uint8Array(pool, offset, 2);
+  let n = 0;
+  const writing = (bytes: Uint8Array) =>
+    touching(() => {
+      bytes[0] = ++n;
+    });
+  const one = { a: at(0) };
+  const two = { a: at(0), b: at(2) };
+  expect(checkPatch(writing(at(4)), { subject: one })).toEqual([]);
+  expect(checkPatch(writing(at(4)), { subject: two })).toEqual([]);
+  expect(checkPatch(writing(at(2)), { subject: two })).toEqual([changed]);
+  for (const subject of [
+    { a: at(0), pool },
+    { pool, a: at(0) },
+  ])
+    expect(checkPatch(writing(at(4)), { subject })).toEqual([changed]);
+});
+
+it('refuses a clone that splits or joins memory held through two shared buffers', () => {
+  const unequal = 'clone() gives a state unequal to the one it was given';
+  const fresh = (from: SharedArrayBuffer) => {
+    const to = new SharedArrayBuffer(from.byteLength);
+    new Uint8Array(to).set(new Uint8Array(from));
+    return to;
+  };
+  type Pair = [SharedArrayBuffer, SharedArrayBuffer];
+  const aliased = (): Pair => {
+    const buffer = new SharedArrayBuffer(4);
+    return [buffer, structuredClone(buffer)];
+  };
+  const split = ([a, b]: Pair): Pair => [fresh(a), fresh(b)];
+  const joined = ([a]: Pair): Pair => {
+    const buffer = fresh(a);
+    return [buffer, structuredClone(buffer)];
+  };
+  const views = ([a, b]: Pair) => ({ a: new Uint8Array(a), b: new Uint8Array(b) });
+  const check = (state: () => Pair, clone: (pair: Pair) => Pair) => [
+    ...checkPatch(cloning(state, clone), { subject: {} }),
+    ...checkPatch(
+      cloning(
+        () => views(state()),
+        ({ a, b }) => views(clone([a.buffer, b.buffer])),
+      ),
+      { subject: {} },
+    ),
+  ];
+  expect(check(aliased, split)).toEqual([unequal, unequal]);
+  expect(check(aliased, joined)).toEqual([]);
+  const apart = (): Pair => [new SharedArrayBuffer(4), new SharedArrayBuffer(4)];
+  expect(check(apart, joined)).toEqual([unequal, unequal]);
+  expect(check(apart, split)).toEqual([]);
 });

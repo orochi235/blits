@@ -83,7 +83,7 @@ function hueAt(ah: number, ac: number, bh: number, bc: number, u: number): numbe
 
 const PAIR = new Float64Array(8);
 
-/** Straight OKLab travel with transparent coverage at an easing undershoot. */
+/** Straight OKLab travel, transparent where an easing undershoot leaves no coverage. */
 function lerpLab(x: number[], y: number[], u: number): [number, number, number, number] {
   return lerpLabInto([0, 0, 0, 0], x, y, u) as [number, number, number, number];
 }
@@ -93,7 +93,7 @@ function lerpLabInto(out: unknown[] | undefined, from: unknown, to: unknown, u: 
   const y = to as ArrayLike<number>;
   const result = out?.length === 4 ? out : [0, 0, 0, 0];
   const w = lerpNumber(x[3] ?? 0, y[3] ?? 0, u);
-  if (w < 0) return result.fill(0);
+  if (w <= 0) return result.fill(0);
   for (let i = 0; i < 3; i++) result[i] = lerpNumber(x[i] ?? 0, y[i] ?? 0, u);
   result[3] = w;
   return result;
@@ -109,8 +109,8 @@ export function lerpsCoverage(channel: Channel<unknown>): boolean {
 
 /** Two OKLab colors with coverage, interpolated in OKLCH: color by `u`, coverage by `u` alongside. */
 function lerpLch(x: number[], y: number[], u: number): number[] {
-  if (u === 0) return (x[3] as number) < 0 ? [0, 0, 0, 0] : x.slice();
-  if (u === 1) return (y[3] as number) < 0 ? [0, 0, 0, 0] : y.slice();
+  if (u === 0) return (x[3] as number) <= 0 ? [0, 0, 0, 0] : x.slice();
+  if (u === 1) return (y[3] as number) <= 0 ? [0, 0, 0, 0] : y.slice();
   const p = PAIR;
   lchPair(x, 0, y, 0, p);
   const w = Math.max(0, lerpNumber(p[3] as number, p[7] as number, u));
@@ -124,7 +124,10 @@ function lerpLch(x: number[], y: number[], u: number): number[] {
   ];
 }
 
-/** A color value as ink's five numbers, `[w·L, w·a, w·b, w·C, w]` times `k`, into `out`. */
+/**
+ * A color value as ink's five numbers, `[w·L, w·a, w·b, w·C, w]` times `k`, into `out`. A chroma is
+ * 0 or more, so `w·C` has the sign of the coverage, as the numbers around it do.
+ */
 function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
   const a = v[1] ?? 0;
   const b = v[2] ?? 0;
@@ -133,7 +136,7 @@ function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
   out[0] = (v[0] ?? 0) * k;
   out[1] = a * k;
   out[2] = b * k;
-  out[3] = (five ? (v[3] ?? 0) : Math.sqrt(a * a + b * b)) * k;
+  out[3] = (five ? (v[3] ?? 0) : Math.sqrt(a * a + b * b) * (coverage < 0 ? -1 : 1)) * k;
   out[4] = coverage * k;
   return out;
 }
@@ -143,7 +146,7 @@ function lerpInk(x: number[], y: number[], u: number): number[] {
   if (u === 0 || u === 1) {
     const value = u === 0 ? x : y;
     const out = doubles(5, 0);
-    return (value[value.length > 4 ? 4 : 3] as number) < 0 ? out : inked(value, 1, out);
+    return (value[value.length > 4 ? 4 : 3] as number) <= 0 ? out : inked(value, 1, out);
   }
   const p = PAIR;
   lchPair(x, 0, y, 0, p, x.length > 4 ? 5 : 4, y.length > 4 ? 5 : 4);
@@ -154,7 +157,8 @@ function lerpInk(x: number[], y: number[], u: number): number[] {
     lerpNumber(p[0] as number, p[4] as number, u) * w,
     Math.cos(h) * Cw,
     Math.sin(h) * Cw,
-    Cw,
+    // Past gray the way turns to the opposite hue, at a chroma still above 0.
+    Math.abs(Cw),
     w,
   ];
 }
@@ -190,23 +194,37 @@ const refuse = (name: string, of: Channel<unknown>) =>
     `${name} takes sum() to average, last() to replace, or a blend mode such as multiply(), screen() or overlay() (BlendMode lists them all), not ${of.kind ?? 'a channel of its own'}`,
   );
 
-/** Replacing ink uses the four-number contribution format, not a folded five-number pose. */
-export function checkInkReplacement(value: unknown): void {
-  if (
-    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
-    (value as ArrayLike<number>).length === 5
-  )
+/**
+ * Refuses a contribution to a replacing color channel of any length but the four it holds: a folded
+ * `ink()` pose has five and an ordered blend's stack more. Lanes would copy only the first four.
+ */
+export function checkReplacement(channel: Channel<unknown>, value: unknown): void {
+  const { kind } = channel;
+  if (kind !== 'color(last)' && kind !== 'ink(last)') return;
+  if (Array.isArray(value) || ArrayBuffer.isView(value))
+    checkFour(kind, (value as ArrayLike<number>).length);
+}
+
+function checkFour(kind: 'color(last)' | 'ink(last)', length: number): void {
+  if (length !== 4)
     throw new TypeError(
-      'blits: ink(last()) takes four-number color contributions, not five-number ink poses',
+      `blits: ${kind.slice(0, -1)}()) takes four-number color contributions, not ${length} numbers; a folded ink() pose or an ordered blend's stack is not one`,
     );
 }
 
 function lerpInkReplacement(a: number[], b: number[], u: number): number[] {
-  checkInkReplacement(a);
-  checkInkReplacement(b);
+  checkFour('ink(last)', a.length);
+  checkFour('ink(last)', b.length);
   return lerpLch(a, b, u);
 }
 hueLerps.set(lerpInkReplacement, true);
+
+function lerpColorReplacement(a: number[], b: number[], u: number): number[] {
+  checkFour('color(last)', a.length);
+  checkFour('color(last)', b.length);
+  return lerpLab(a, b, u);
+}
+coverageLerps.set(lerpColorReplacement, true);
 
 /** A `last` color channel, which replaces and travels by `lerp`. */
 function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<number[]> {
@@ -245,7 +263,7 @@ export function color(of?: Channel<number> | Channel<unknown> | OrderedRule): Ch
     return channel;
   }
   const own = of as Channel<unknown>;
-  if (own.kind === 'last') return replacing('color(last)', lerpLab);
+  if (own.kind === 'last') return replacing('color(last)', lerpColorReplacement);
   const mode = modeOf(own);
   if (mode !== undefined) return blending(mode, `color(${mode})`, lerpLab, own, false);
   throw refuse('color', own);
@@ -391,8 +409,9 @@ const LAID = [0, 0, 0];
 /**
  * Several `color` or `ink` poses as one 0xrrggbb, laid over `under` in order, the first at the
  * bottom. Each is laid as `toHex` lays one and clipped to sRGB, but only the last color is rounded
- * to bytes. So a pose that undoes another, as `divide()` does `multiply()`, gives `under` back,
- * where `toHex` over a `toHex` can miss it by a byte.
+ * to bytes. So a pose that undoes another gives `under` back, where `toHex` over a `toHex` can miss
+ * it by a byte: `divide()` does `multiply()` with the same opaque color, where that color has no
+ * channel at 0, which would leave nothing of the backdrop to divide.
  *
  * @category channel
  */

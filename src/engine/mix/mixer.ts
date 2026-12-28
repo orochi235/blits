@@ -32,6 +32,7 @@ import type {
   VelocityQuery,
   VoiceSpec,
 } from '../../types.js';
+import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
@@ -614,6 +615,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly exclusive: Exclusive;
   /** By slot, a stock scalar channel's arithmetic, which a fold applies without calling the channel. */
   readonly scalars: (StockScalar | undefined)[];
+  /** By slot, where a motion on the channel moves colors with coverage; null for none. */
+  readonly coverages: (Coverage | null)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
   readonly turns: number[];
   /** What a fold with a role in play gathers into, one per depth of folds under way. */
@@ -662,6 +665,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.exclusive = createExclusive(this.arrayNames, this.arrayRests);
     this.pose = blanks(this.names as string[], this.channels);
     this.scalars = this.channels.map(cacheScalar);
+    this.coverages = this.channels.map(coverageOf);
     this.turns = this.channels.map((c) => turnOf(c));
     this.names.forEach((k, i) => {
       this.slotOf.set(k, i);

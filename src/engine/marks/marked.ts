@@ -132,18 +132,18 @@ export class MarkIndex<I, O> {
   }
 
   /**
-   * Every mark whose host time `hostOf` puts between `lo` and `hi` past the mix's offset, as
-   * `listOne` judges it, onto `out`, ordered by timestamp, voice and rank. False where
+   * Every mark whose host timestamp, by `hostOf`, lies between `from` and `to`, as `listOne`
+   * judges it, onto `out`, ordered by timestamp, voice and rank. False where
    * the mix clock can run back or a drive runs it, which leaves the host time of a mark no function of its mix time that a
    * search can use; the caller then visits every voice.
    */
-  query(mix: Mixer<I, O>, lo: number, hi: number, out: Listed[]): boolean {
+  query(mix: Mixer<I, O>, from: number, to: number, out: Listed[]): boolean {
     if (mix.clock.drive !== null) return false;
     if (mix.pace !== null && !mix.pace.forward()) return false;
     this.settle(mix);
     const hits: Hit<I, O>[] = [];
-    walk(mix, this.base, lo, hi, hits);
-    walk(mix, this.fresh, lo, hi, hits);
+    walk(mix, this.base, from, to, hits);
+    walk(mix, this.fresh, from, to, hits);
     if (hits.length > 1) hits.sort(byStamp);
     for (const { e, t } of hits) {
       out.push(listedVoice(mix, e.ref.voice as Voice<I, O>, e.mark, t));
@@ -300,11 +300,6 @@ function one<I, O>(
   voice.markCount++;
 }
 
-/** Host time past the offset, as `listOne` works it out. */
-function sinceOffset<I, O>(mix: Mixer<I, O>, t: number): number {
-  return hostOf(mix, t) - mix.offset;
-}
-
 /** An entry in a window, with its host timestamp. */
 interface Hit<I, O> {
   e: Entry<I, O>;
@@ -312,29 +307,29 @@ interface Hit<I, O> {
 }
 
 /**
- * The current entries of `list` whose host time lies in `lo` to `hi`, onto `out`. Host time does
- * not fall as mix time rises, so the first is found by a search and the walk stops past `hi`.
+ * The current entries of `list` whose host timestamp lies in `from` to `to`, onto `out`. A timestamp
+ * does not fall as mix time rises, so the first is found by a search and the walk stops past `to`.
  */
 function walk<I, O>(
   mix: Mixer<I, O>,
   list: readonly Entry<I, O>[],
-  lo: number,
-  hi: number,
+  from: number,
+  to: number,
   out: Hit<I, O>[],
 ): void {
   let a = 0;
   let b = list.length;
   while (a < b) {
     const mid = (a + b) >>> 1;
-    if (sinceOffset(mix, (list[mid] as Entry<I, O>).t) < lo) a = mid + 1;
+    if (hostOf(mix, (list[mid] as Entry<I, O>).t) < from) a = mid + 1;
     else b = mid;
   }
   for (let i = a; i < list.length; i++) {
     const e = list[i] as Entry<I, O>;
-    const t = sinceOffset(mix, e.t);
-    if (t > hi) break;
+    const t = hostOf(mix, e.t);
+    if (t > to) break;
     // A mark the mix clock never reaches has an infinite host time, in no window.
-    if (current(e) && t >= lo && t < Number.POSITIVE_INFINITY) out.push({ e, t: t + mix.offset });
+    if (current(e) && t >= from && t < Number.POSITIVE_INFINITY) out.push({ e, t });
   }
 }
 

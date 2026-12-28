@@ -36,8 +36,10 @@ import {
   saturation,
   screen,
   softLight,
+  spring,
   subtract,
   toHex,
+  tween,
   vividLight,
 } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
@@ -260,6 +262,50 @@ for (const [name, make] of Object.entries(KEYED)) {
     ));
 }
 
+const HELD_LAYER = color(multiply()).scale?.(oklab(0x4080c0), 1) as number[];
+const dips = { bezier: [1 / 3, -5 / 3, 2 / 3, -5 / 3] } as const;
+for (const [name, channel, axes] of [
+  ['color()', () => color(), 4],
+  ['color(multiply())', () => color(multiply()), 4],
+  ['color(overlay())', () => color(overlay()), 18],
+] as const)
+  test(`${name}: a motion short of coverage contributes nothing`, (d) =>
+    agreeArrays(
+      d,
+      channel,
+      (m) => {
+        const blue = lab(0.45, -0.03, -0.19);
+        const none = [0, 0, 0, 0];
+        const cue = (patch: object) => m.cue({ patch: patch as never, subjects: cells });
+        cue(
+          spring<C, P, number[]>('c', {
+            from: blue,
+            to: blue,
+          }),
+        );
+        cue(
+          tween<C, P, number[]>('c', {
+            from: none,
+            to: lab(0.6, 0.2, 0),
+            ms: 1000,
+            ease: dips,
+          }),
+        );
+        cue(
+          spring<C, P, number[]>('c', {
+            from: lab(0.6, 0, 0.1),
+            to: none,
+            stiffness: 100,
+            damping: 2,
+          }),
+        );
+        if (name !== 'color()')
+          cue(spring<C, P, number[]>('c', { from: HELD_LAYER, to: HELD_LAYER }));
+      },
+      [0, 200, 235, 500, 750, 999, 1200],
+      axes,
+    ));
+
 for (const [name, channel] of [
   ['color()', () => color()],
   ['color(add())', () => color(add())],
@@ -284,6 +330,27 @@ for (const [name, channel] of [
       [0, 250, 500, 750, 999],
       4,
     ));
+
+test('color(): a key an ease takes to exactly no coverage leaves the voice under it alone', (d) =>
+  agreeArrays(
+    d,
+    () => color(),
+    keyed([
+      { stops: [{ at: 0, delta: { c: lab(0.45, -0.03, -0.19) } }] },
+      {
+        stops: [
+          { at: 0, delta: { c: lab(0.63, 0.22, 0.13, 0.5) } },
+          {
+            at: 1,
+            delta: { c: lab(0.45, -0.03, -0.19) },
+            ease: { linear: [0, [-1, 0.4], [-1, 0.6], 1] },
+          },
+        ],
+      },
+    ]),
+    [0, 200, 500, 999],
+    4,
+  ));
 
 test('a layered hue key preserves a near-neutral stop at zero easing progress', (d) =>
   agreeArrays(

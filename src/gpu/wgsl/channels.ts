@@ -3,6 +3,7 @@ import { axisAt, stockPointwise } from '../../engine/fold/vec/vec.js';
 import type { Channel } from '../../types.js';
 import { type BlendRule, blendRuleOf, MODES, type Mode } from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
+import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { type Extreme, extremeOf } from '../../values/color/extremes.js';
 import { RGB_WHITE, RGB_ZERO } from '../../values/color/oklab.js';
 import { LAB_WGSL } from './lab.js';
@@ -26,6 +27,8 @@ export interface ChannelCode {
   readonly helpers?: string | readonly string[];
   /** The channel's bounds, which its folded value is clamped to, as the CPU's `clamp` does. */
   readonly bounds?: readonly [number, number];
+  /** Where a motion on the channel moves colors with coverage; absent for none. */
+  readonly coverage?: Coverage;
   /**
    * The channel's `lerp` on one axis, as a WGSL expression of `x`, `y` and `u`: how a role's members
    * blend, and how keyframes interpolate. Undefined where the GPU has none yet; a role then mixes
@@ -120,8 +123,10 @@ export function codeFor(channel: Channel<unknown>): ChannelCode | { why: string 
     throw e;
   }
   if (code === undefined) return undefined;
+  const coverage = coverageOf(channel);
   return {
     ...code,
+    ...(coverage === null ? {} : { coverage }),
     ...(channel.bounds === undefined ? {} : { bounds: channel.bounds }),
     ...(code.lerp === undefined && code.lerpAll === undefined
       ? {}
@@ -285,7 +290,7 @@ fn blits_inverted_tag(tag: f32) -> bool { return ${tagged((mode) => mode.invert)
 
 const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
   let w = x[3] + (y[3] - x[3]) * u;
-  if (w < 0.0) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
+  if (w <= 0.0) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   return array<f32, 4>(mix(x[0], y[0], u), mix(x[1], y[1], u), mix(x[2], y[2], u), w);
 }`;
 
@@ -302,6 +307,24 @@ const FREE_LERP_WGSL = `fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u
   let b = blits_free_as_color(y);
   return blits_lerp_lab(a, b, u);
 }`;
+
+/**
+ * WGSL for `cover` in `coverage.ts`: a motion's sample `x` on `n` axes as what it contributes, its
+ * stretch at `persub[r ..]` as `putRun` lays it, with the helpers it calls.
+ */
+export function coverWgsl(coverage: Coverage, n: number): { helpers: string[]; body: string } {
+  const body = coverage.colors.map(({ at, last, layer }) => {
+    const none = Array.from({ length: last - at + 1 }, (_, i) => `x[${at + i}] = 0.0;`).join(' ');
+    const held = layer
+      ? ` && !(blits_free_tag(x[${last}]) && min(x[${at}], min(x[${at + 1}], x[${at + 2}])) >= 0.0 && (x[${last}] == persub[r + ${3 + last}u] || x[${last}] == persub[r + ${3 + 2 * n + last}u]))`
+      : '';
+    return `if (x[${last}] <= 0.0${held}) { ${none} }`;
+  });
+  return {
+    helpers: coverage.colors.some((c) => c.layer) ? [FREE_TAG_WGSL] : [],
+    body: body.join(' '),
+  };
+}
 
 /** `v`, where the way from `x` to `y` is at `u`, or at an exact end that end's own layer. */
 const FREE_END_WGSL = `fn blits_free_end(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32) -> array<f32, 4> {

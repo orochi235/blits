@@ -1,5 +1,5 @@
 import type { Channel, Kit } from '../../types.js';
-import { checkInkReplacement } from '../../values/color/color.js';
+import { checkReplacement } from '../../values/color/color.js';
 import { checkFold, owned } from './blank.js';
 import { namesOf, STOCK_BAND } from './channels.js';
 import { bound } from './fold.js';
@@ -47,7 +47,7 @@ export function fold<O>(
         else if (isMean(channel))
           foldMean(pose, key, names.indexOf(key), names.length, channel, value, w);
         else if (w >= STOCK_BAND.on) {
-          if (channel.kind === 'ink(last)') checkInkReplacement(value);
+          checkReplacement(channel, value);
           pose[key] = contributed(channel, key, pose[key], value);
         }
       }

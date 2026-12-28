@@ -1,5 +1,6 @@
 import type { Channel, OffLane } from '../../types.js';
 import { lerpsCoverage } from '../../values/color/color.js';
+import { coverageOf } from '../../values/color/coverage.js';
 import { blends } from '../../values/color/stacked-modes.js';
 import { spreads } from '../fold/blank.js';
 import {
@@ -245,6 +246,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
       widen: n.widens ?? null,
       turn: n.turn ?? 0,
       turns: turns === null ? null : Float64Array.from(turns),
+      coverage: coverageOf(channel),
       rawStack: blends.get(channel)?.kind === 'stack',
       role: roleTravelOf(channel),
       channel,

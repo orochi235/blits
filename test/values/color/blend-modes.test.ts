@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kit, last, mul } from '../../../src/engine/fold/channels.js';
+import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
 import { divide, hue, overlay } from '../../../src/values/color/stack-rules.js';
+import { spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -270,4 +271,24 @@ describe('layHex', () => {
     const half = pose(color(multiply()), [[0x808080, 1]]);
     expect(layHex([bright, half], 0xffffff)).toBe(0x808080);
   });
+});
+
+it('shows a layer a motion holds on lanes though another motion has more axes', () => {
+  const wide = mix<object, { w: number[] }>(kit<{ w: number[] }>({ w: vec(12, sum()) }));
+  const zeros = new Array<number>(12).fill(0);
+  wide.cue({ patch: spring<object, { w: number[] }, number[]>('w', { from: zeros, to: zeros }) });
+  wide.sync(0);
+  wide.probe({});
+  const layer = color(multiply()).scale?.(oklab(0x4080c0), 1) as number[];
+  const m = mix<object, { c: number[] }>(kit<{ c: number[] }>({ c: color(multiply()) }), {
+    lanes: true,
+  });
+  m.cue({ patch: spring<object, { c: number[] }, number[]>('c', { from: layer, to: layer }) });
+  const subject = {};
+  for (const t of [0, 100, 200]) {
+    m.sync(t);
+    expect(m.probe(subject).c).toEqual(layer);
+  }
+  wide.close();
+  m.close();
 });

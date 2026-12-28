@@ -11,6 +11,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`checkDriver` takes a `limit` beside a run's `size`, and reports a `size` without one.** It judged whether what a driver keeps
   grows from three readings. A bounded log that was still filling was reported as a leak, and a leak that wrote every few seconds
   passed. Give the most the driver may keep, from `opts.history.ms` where history bounds it, and it is held to that on every frame.
+- **`color(last())` refuses a contribution of any length but four numbers.** A folded five-number `ink()` pose, or an ordered blend's stack, showed
+  its color off lanes and was cut to its first four numbers on them, which drew the ink pose transparent. `ink(last())` already refused
+  the ink pose, and now refuses the stack too. A folded `multiply()` layer has four numbers and still goes in.
 
 - **`Columns` leaves out a channel that can be null.** `pull` took a column for a channel typed `number | null`, then threw at the first
   subject whose pose held null. NaN in a column means a subject has no value, and null is a value. A channel typed only `undefined`
@@ -132,6 +135,63 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   each voice it faded, so a `reduce` that threw at the second left the first fading and the tape without the mute. An `onWake`
   listener that `arc` told read motion as it was when the arc was cued, so one that turned `reduce` on and released another arc
   still got the blend's lead. A handle's `fade`, `rise` and `release` ask once too.
+- `marks` between a timestamp it gave and the same one lists the marks at it, where a rebased host clock could round
+  them out of the window.
+
+- `timing` reads an owner's eased remap on the side its clock runs on: with the mix running back, a child's `rate` at
+  a corner of the curve is the one it goes on at, and a child that has left has the rate it left at. A child gives its
+  `pass` length once its owner's clock is past the remap's window and moving away.
+
+- `timing` gives when a voice starts and shows where its owner's clock runs back to 0 or past it, then turns and
+  comes to its start, as playback does; it had the voice never starting.
+
+- `marks`, `Watched.marks` and a booker list an announced mark that a clock running back has left ahead of it at the
+  host time it was announced for, passed or still to come, where each sync moved it later; a debugger plots one
+  passed since the clock was told to turn back at the mix time it was passed at. One announced for a time ahead
+  while the clock runs back keeps that time.
+
+- `marks`, `Watched.marks` and a booker date a mark a mix played and ran back from by what it played: one on
+  the forward half of a ramp that reverses stays listed once the clock is back below it, one played at an
+  earlier rate keeps its time however far back the clock runs, and a dropped mix lists no mark on an upswing
+  the end of its history would have stopped it short of.
+
+- A motion on a color channel contributes nothing while its coverage is 0 or below, as keys do. An ease or a spring that undershot on
+  `ink()` took other voices' colors away, and one that landed on a coverage of exactly -1 on `ink(last())` or `color(last())` was drawn as
+  a multiply layer. `read` and a retarget still see the signed numbers.
+
+- A motion on a blend mode's channel shows on lanes where it holds a folded pose, such as `color(multiply())`'s. Once any mix had played a
+  motion on more than four axes, the pose was read as no color.
+
+- A motion on a `vec` with an `ink()` member keeps the chroma of a pose that blended two hues. A tween, spring or glide from one dropped to a
+  duller color on its first frame. The chroma now moves on its own axis, with its own speed.
+
+- An ease or a spring that runs past gray on `ink()` holds a chroma above 0. It held one below 0, which took color away from the other
+  voices.
+
+- A tween on `ink()` retargeted in flight starts at the color it had. One released while an ease held its coverage below 0 took the new
+  target's color at once, and one released close to gray took the new target's hue.
+
+- `layHex`'s docs say when `divide()` undoes `multiply()`: with the same opaque color, where none of its channels is 0.
+
+- A contribution to `ink()` with coverage below 0 takes its chroma away along with the rest of its color. The chroma was added, so red
+  less a fifth of itself came out more vivid than red.
+
+- A `color()` or `ink()` value with no coverage contributes nothing. A key whose ease ran past its start to a coverage of exactly 0 kept
+  some lightness and hue, which tinted the other voices. The GPU's `color()` did the same.
+
+- `checkPatch` refuses a `clone` that splits memory the state holds through two `SharedArrayBuffer` objects, as two `structuredClone`s of
+  one give. A write through one no longer showed through the other.
+
+- `checkPatch` no longer reports a subject holding a small Node `Buffer` as changed when the patch makes a scratch `Buffer` of its own.
+  The two share a pool, and the whole pool was compared. A subject that holds a view but not its buffer now answers for the bytes viewed.
+
+- `checkPatch` finds a `SharedArrayBuffer` a `clone` shares while a worker toggles its first byte. A write put back at the wrong moment
+  passed the two for separate memory.
+
+- `checkPatch` refuses a `clone` that copies a callback without what the callback's `prototype` inherits. Instances made with the copy
+  lost the inherited methods.
+
+- `checkPatch` refuses a `clone` that copies an array into an ordinary object with an array's prototype. The copy has no `length`.
 
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a

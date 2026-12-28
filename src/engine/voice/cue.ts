@@ -8,6 +8,7 @@ import type {
   Patch,
   VoiceSpec,
 } from '../../types.js';
+import { coverageOf } from '../../values/color/coverage.js';
 import { remapFor, remapLength } from '../../values/motion/easing/remap.js';
 import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';
@@ -531,7 +532,7 @@ export function motionChannel<I, O, S, H>(
     scalar || Array.isArray(rest) || ArrayBuffer.isView(rest) || space !== null || turns !== null;
   const holdsNumber = says ? scalar : undefined;
   const ownSpace = scalar ? null : space;
-  if (apply) motion.cuedOn(String(channel), holdsNumber, ownSpace, turns);
+  if (apply) motion.cuedOn(String(channel), holdsNumber, ownSpace, turns, coverageOf(ch));
   else motion.checkChannel(String(channel), holdsNumber, ownSpace, turns);
 }
 

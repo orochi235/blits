@@ -124,18 +124,6 @@ export function insertByAt(list: Change[], item: Change, at: number): number {
   return i;
 }
 
-/** Samples the stretch and pending changes for `t` without committing. */
-export function peek<I>(
-  this: Motions<I>,
-  s: number,
-  t: number,
-  xo: Float64Array,
-  vo: Float64Array,
-  unstamped = true,
-): void {
-  this.evaluateSegment(peekStretch(this, s, t, unstamped), t, xo, vo);
-}
-
 /** The stretch that gives the preview at `t`, including uncommitted due changes. */
 export function peekStretch<I>(
   motions: Motions<I>,

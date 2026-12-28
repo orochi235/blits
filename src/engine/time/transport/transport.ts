@@ -60,7 +60,9 @@ import {
   driveFloor,
   driven,
   drivenWhen,
+  driveOn,
   floorCrossing,
+  logRun,
   steer,
   steerable,
 } from './drive.js';
@@ -367,7 +369,14 @@ export class Transport implements TransportApi {
     c.past = this.past ?? this.frames;
     c.announced = this.announced.map((a) => ({ ...a }));
     c.nextId = this.nextId;
-    c.drive = this.drive === null ? null : { ...this.drive, clock: { ...this.drive.clock } };
+    const { drive } = this;
+    if (drive !== null)
+      c.drive = {
+        ...drive,
+        clock: { ...drive.clock },
+        ran: drive.ran.slice(),
+        floor: driveFloor(this),
+      };
     c.dozedRamp = this.dozedRamp;
     return c;
   }
@@ -521,6 +530,7 @@ export class Transport implements TransportApi {
     const { u, last, hostLast, rebasing, drive } = this;
     const wall = drive?.wall;
     const clock = drive?.clock;
+    const ran = drive?.ran.length ?? 0;
     this.hostLast = host;
     this.parked.look(this);
     try {
@@ -529,7 +539,10 @@ export class Transport implements TransportApi {
         this.parked.note(this.tape);
       } catch (error) {
         // The drive counts host time too, so it goes back with the rest.
-        if (drive !== null && Object.is(this.now, before)) Object.assign(drive, { wall, clock });
+        if (drive !== null && Object.is(this.now, before)) {
+          Object.assign(drive, { wall, clock });
+          drive.ran.length = ran;
+        }
         this.cutShort(before, { u, last, hostLast, rebasing }, members);
         throw error;
       }
@@ -926,6 +939,7 @@ export class Transport implements TransportApi {
     const clock = { ...drive.clock };
     rebaseWith(clock, drive.wall);
     clock.anchorElapsed = t;
+    logRun(drive);
     drive.clock = clock;
   }
 
@@ -985,7 +999,7 @@ export class Transport implements TransportApi {
     if (this.drive !== null) return;
     const clock: Clock = { anchorNow: 0, anchorElapsed: t, rate, ramp: null };
     if (ramp !== null) retime(clock, 0, ramp.to, ramp.left);
-    this.drive = { clock, wall: 0, u: this.u };
+    this.drive = driveOn(this, clock);
   }
 
   /** The number for the next voice or announced mark. */

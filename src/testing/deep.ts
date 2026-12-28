@@ -221,19 +221,28 @@ const codeOf = (fn: object): object => standsFor.get(fn) ?? fn;
 /**
  * A copy of `v` to compare against later, made before anything can change it: dates, patterns,
  * maps, sets and typed arrays copied with their contents, each object with its prototype and every
- * own property as it is defined and shared and cyclic parts kept so. A function is stood for by
+ * own property as it is defined and shared and cyclic parts kept so, memory under several shared
+ * buffers among them. A function is stood for by
  * one with a copy of its data, as `callableData` gives it. With origins, subject identity can be
  * checked against the original.
  */
 export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
   const made = new Map<object, object>();
   const pending: { source: object; out: object; kind: string }[] = [];
+  const storageOf = storages();
   const copy = (x: unknown): unknown => {
     if (!reference(x)) return x;
     const was = made.get(x);
     if (was !== undefined) return was;
     const kind = brand(x);
-    const out = typeof x === 'function' ? () => {} : shellOf(x, kind, copy);
+    // Another wrapper on memory already copied becomes one more on the copy.
+    const storage = origins === undefined ? storageOf(x, kind) : x;
+    const out =
+      typeof x === 'function'
+        ? () => {}
+        : storage === x
+          ? shellOf(x, kind, copy)
+          : structuredClone(made.get(storage) as object);
     const proto = Object.getPrototypeOf(x);
     if (Object.getPrototypeOf(out) !== proto) Object.setPrototypeOf(out, proto);
     made.set(x, out);
@@ -272,13 +281,15 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
 /**
  * Whether `a` and `b` hold the same data: values compare as `Object.is` does, dates, patterns,
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
- * property, and where one holds an object in two places the other must too. A view compares by the
+ * property, and where one holds an object in two places the other must too, as it must memory held
+ * through two shared buffers. A view compares by the
  * bytes it views, wherever they lie in its buffer, unless the buffer is held some other way too or
  * carries properties of its own: then the buffers and the view's place in them must match. Either
  * way both buffers must be shared ones or neither. A function compares by the data it carries and
  * by its code: the same function, or, where both carry data, one that reads the same (`sameCode`).
- * With `origins`, `b` is a snapshot taken of `a`: buffers always must match, and a method swapped
- * on a function goes unseen.
+ * With `origins`, `b` is a snapshot taken of `a`: a view's place and its buffer must be the ones it
+ * had, but bytes no view covers count only where the buffer is held some other way too, so a write
+ * to them through `view.buffer` goes unseen, as does a method swapped on a function.
  */
 export function equal(
   a: unknown,
@@ -288,10 +299,17 @@ export function equal(
 ): boolean {
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
-  // The third says the two are methods on a pair of functions.
-  const pending: [unknown, unknown, boolean?][] = [[a, b]];
+  // The third says the two are methods on a pair of functions, or buffers met through views on them.
+  const pending: [unknown, unknown, ('method' | 'viewed')?][] = [[a, b]];
+  // The buffers met so far only through views, whose other bytes are not compared.
+  const viewed = new Set<object>();
   const views: [ArrayBufferView, ArrayBufferView][] = [];
-  // How many views each side has on a buffer, apart, since the two may look at one buffer.
+  // Which storage of one side is which of the other's.
+  const storedAB = new Map<object, object>();
+  const storedBA = new Map<object, object>();
+  const storageOfA = storages();
+  const storageOfB = storages();
+  // How many views each side has on a storage, apart, since the two may look at one buffer.
   const viewedA = new Map<object, number>();
   const viewedB = new Map<object, number>();
   const count = (viewed: Map<object, number>, buffer: object) =>
@@ -302,33 +320,33 @@ export function equal(
       for (const [v, w] of views.splice(0)) {
         const a = viewOf(v);
         const b = viewOf(w);
+        const from = storageOfA(a.buffer);
+        const to = storageOfB(b.buffer);
         if (
-          ab.has(a.buffer) ||
-          ba.has(b.buffer) ||
-          (viewedA.get(a.buffer) as number) > 1 ||
-          (viewedB.get(b.buffer) as number) > 1
+          storedAB.has(from) ||
+          storedBA.has(to) ||
+          (viewedA.get(from) as number) > 1 ||
+          (viewedB.get(to) as number) > 1
         ) {
           if (a.offset !== b.offset) return false;
           pending.push([a.buffer, b.buffer]);
-        } else {
-          const gone = detached(a.buffer);
-          if (gone !== detached(b.buffer) || (!gone && !sameBytes(bytesOf(v), bytesOf(w))))
-            return false;
-        }
+        } else if (!sameView(v, w)) return false;
       }
       continue;
     }
-    const [x, y, method] = pending.pop() as [unknown, unknown, boolean?];
+    const [x, y, how] = pending.pop() as (typeof pending)[number];
     if (!reference(x) || !reference(y)) {
       if (!Object.is(x, y)) return false;
       continue;
     }
     if (typeof x !== typeof y) return false;
-    if (typeof x === 'function' && origins === undefined && !sameCode(x, y, method)) return false;
+    if (typeof x === 'function' && origins === undefined && !sameCode(x, y, how === 'method'))
+      return false;
     if (origins !== undefined && origins.get(y) !== x) return false;
     const paired = ab.get(x);
     if (paired !== undefined) {
       if (paired !== y) return false;
+      if (how !== 'viewed' && viewed.delete(x) && !sameBuffer(x, y)) return false;
       continue;
     }
     if (ba.has(y)) return false;
@@ -353,29 +371,32 @@ export function equal(
       const a = capacity(x, shared);
       const b = capacity(y, shared);
       if (a.flexible !== b.flexible || a.max !== b.max) return false;
-      const gone = detached(x);
-      if (gone !== detached(y)) return false;
-      if (
-        !gone &&
-        !sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike))
-      )
-        return false;
+      if (origins === undefined) {
+        const from = storageOfA(x, kind);
+        const to = storageOfB(y, kind);
+        if ((storedAB.get(from) ?? to) !== to || (storedBA.get(to) ?? from) !== from) return false;
+        storedAB.set(from, to);
+        storedBA.set(to, from);
+      }
+      if (how === 'viewed') {
+        if (detached(x) !== detached(y)) return false;
+        viewed.add(x);
+      } else if (!sameBuffer(x, y)) return false;
     } else if (ArrayBuffer.isView(x)) {
       if (!ArrayBuffer.isView(y)) return false;
       const a = viewOf(x);
       const b = viewOf(y);
       if (a.name !== b.name || a.length !== b.length || brand(a.buffer) !== brand(b.buffer))
         return false;
-      if (
-        origins !== undefined ||
-        Reflect.ownKeys(a.buffer).length > 0 ||
-        Reflect.ownKeys(b.buffer).length > 0
-      ) {
+      if (origins !== undefined) {
+        if (a.offset !== b.offset || !sameView(x, y)) return false;
+        pending.push([a.buffer, b.buffer, 'viewed']);
+      } else if (Reflect.ownKeys(a.buffer).length > 0 || Reflect.ownKeys(b.buffer).length > 0) {
         if (a.offset !== b.offset) return false;
         pending.push([a.buffer, b.buffer]);
       } else {
-        count(viewedA, a.buffer);
-        count(viewedB, b.buffer);
+        count(viewedA, storageOfA(a.buffer));
+        count(viewedB, storageOfB(b.buffer));
         views.push([x, y]);
       }
     } else if (ArrayBuffer.isView(y)) return false;
@@ -389,6 +410,7 @@ export function equal(
         pending.push([xk, yk], [xv, yv]);
       }
     }
+    if (Array.isArray(x) !== Array.isArray(y)) return false;
     if (Array.isArray(x)) {
       if (x.length !== (y as unknown[]).length) return false;
       if (
@@ -419,11 +441,29 @@ export function equal(
       )
         return false;
       if ('value' in dx)
-        pending.push([dx.value, dy.value, callable && typeof dx.value === 'function']);
+        pending.push([
+          dx.value,
+          dy.value,
+          callable && typeof dx.value === 'function' ? 'method' : undefined,
+        ]);
       else if (dx.get !== dy.get || dx.set !== dy.set) return false;
     }
   }
   return true;
+}
+
+/** Whether two buffers hold the same bytes, or are both detached. */
+function sameBuffer(x: object, y: object): boolean {
+  const gone = detached(x);
+  if (gone || detached(y)) return gone === detached(y);
+  return sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike));
+}
+
+/** Whether two views view the same bytes, or both lost theirs with their buffers. */
+function sameView(v: ArrayBufferView, w: ArrayBufferView): boolean {
+  const gone = detached(viewOf(v).buffer);
+  if (gone || detached(viewOf(w).buffer)) return gone === detached(viewOf(w).buffer);
+  return sameBytes(bytesOf(v), bytesOf(w));
 }
 
 /** The bytes a view views, its buffer being attached. */
@@ -507,11 +547,14 @@ function sameCode(x: object, y: object, method = false): boolean {
     text.call(a) === text.call(b) &&
     own(a, 'name') === own(b, 'name') &&
     own(a, 'length') === own(b, 'length') &&
-    (own(a, 'prototype') === own(b, 'prototype') || (untouched(a) && untouched(b)))
+    (own(a, 'prototype') === own(b, 'prototype') ||
+      (untouched(a) &&
+        untouched(b) &&
+        Object.getPrototypeOf(own(a, 'prototype')) === Object.getPrototypeOf(own(b, 'prototype'))))
   );
 }
 
-/** Whether a function's `prototype` is as every `function` is given one of its own. */
+/** Whether a function's `prototype` holds only what every `function` is given on one, whatever it inherits. */
 function untouched(fn: object): boolean {
   const proto: unknown = Object.getOwnPropertyDescriptor(fn, 'prototype')?.value;
   return (
@@ -574,24 +617,50 @@ const inert = (x: object): boolean =>
 
 /**
  * Different SharedArrayBuffer wrappers can address the same bytes, so a byte changed through one is
- * looked for through the other, then restored. Another thread can write that byte meanwhile, so only
- * an undisturbed probe the source does not show tells them apart. A source that follows every probe, or
- * has each one disturbed, is taken as shared. Each probe flips other bits, so a source that
- * happens to hold, or be given, one probe's value does not hold the next.
+ * looked for through the other, then restored. Another thread can write that byte meanwhile, and put
+ * the probe back before it is looked at again, so no single probe decides. Each flips other bits, so a
+ * source that happens to hold, or be given, one probe's value does not hold the next. The two are
+ * apart where more undisturbed probes went unseen in the source than it followed; a tie, as when
+ * every probe is disturbed, is taken as shared.
  */
 function sameStorage(a: object, b: object): boolean {
   const source = new Uint8Array(a as SharedArrayBuffer);
   const copy = new Uint8Array(b as SharedArrayBuffer);
   if (source.length === 0 || source.length !== copy.length) return false;
+  let followed = 0;
+  let unseen = 0;
   for (const mask of [255, 1, 2, 4]) {
     const original = Atomics.xor(copy, 0, mask);
     const probe = original ^ mask;
     const seen = Atomics.load(source, 0);
     const undisturbed = Atomics.load(copy, 0) === probe;
     Atomics.compareExchange(copy, 0, probe, original);
-    if (seen !== probe && undisturbed) return false;
+    if (seen === probe) followed++;
+    else if (undisturbed) unseen++;
   }
-  return true;
+  return unseen <= followed;
+}
+
+/**
+ * Answers for each object of one graph the first met on its storage: itself, except for a shared
+ * buffer on the memory of one met before. Only a graph's second shared buffer is probed.
+ */
+function storages(): (x: object, kind?: string) => object {
+  const first = new Map<object, object>();
+  return (x, kind = brand(x)) => {
+    if (kind !== '[object SharedArrayBuffer]') return x;
+    let storage = first.get(x);
+    if (storage === undefined) {
+      storage = x;
+      for (const [met, of] of first)
+        if (met === of && sameStorage(met, x)) {
+          storage = met;
+          break;
+        }
+      first.set(x, storage);
+    }
+    return storage;
+  };
 }
 
 /**

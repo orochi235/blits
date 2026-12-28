@@ -219,6 +219,13 @@ DevTools extension's are in their READMEs.
   `core.deep` D40, D43 and D44). A clone that copies a callback with its data passes where the source, name, length and `prototype`
   read the same, since a clone that shares it is refused and one of the two has to pass. What a closure or a bind holds
   cannot be seen. A function that carries no data has nothing to copy, so it must be the same function.
+- **`checkPatch` takes a view a subject holds for the bytes it views** (2026-12-28, the scour ruling, `core.deep`
+  D50). Node's small Buffers share one pool, so comparing the whole buffer blamed a patch for a scratch Buffer of its
+  own. Bytes no view covers are the subject's only where it holds the buffer itself. The cost is that a write past a
+  view through `view.buffer` goes unseen.
+- **To `checkPatch`, a shared buffer is its memory, not its wrapper** (2026-12-28, the scour ruling, `core.deep` D47). Two
+  `structuredClone`s of one `SharedArrayBuffer` are two objects on the same bytes, so a clone that gives each its own memory
+  splits what the state shares. The checker finds them by writing a byte, so only a state with two or more is probed.
 - **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
   owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
   docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got
@@ -481,6 +488,13 @@ DevTools extension's are in their READMEs.
   agent's call, scour `core.marks.listed` D24). Each sync under a rate below 0 is a seek back, which moves the host
   offset on, so by that offset the mark would lie ahead, and a booker would take it again. Marks at or behind
   the clock go by the moved offset, as `when` does, so there a voice's end can be listed before its start.
+  A drive keeps the mix's pace as it stood and every clock it runs itself, so the date is read from what was
+  played (2026-12-28, the agent's call, scour `core.marks.listed` D36, D38, D39): the seeks under it wind the live pace back, and
+  its own forward stretch was in neither. The log has one clock for each rate written while the drive lasts.
+  A dropped mix keeps the floor its drive had, rather than none.
+  An announced mark is dated the same way (2026-12-28, the agent's call, scour `core.marks.listed` D37, D45, D49):
+  ahead of a clock a drive runs, by the offset the drive began at, which it returns to as it ends; at or behind
+  the clock, by the moved offset.
 - **A ticker given `raf` and no `now` never sleeps on a timer** (2026-12-23, the agent's call, scour `core.types.place`
   D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
   worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the
@@ -665,6 +679,18 @@ DevTools extension's are in their READMEs.
 
 ## Color
 
+- **A replacing color channel takes four numbers and refuses any other length** (2026-12-28, the scour ruling, `core.color.color`
+  D32). A folded ink pose or stack kept whole off lanes was cut to four numbers on them. Lanes hold a fixed width, so refusing is
+  the one answer both paths can give, and `ink(last())` gave it already.
+- **A motion contributes no color while its coverage is not above 0** (2026-12-28, the scour ruling, `core.color.color` D31, D34),
+  as every color channel's `lerp` gives between keys. `cover` in `coverage.ts` decides it for the general path, the lanes, a
+  read ahead or back, and the GPU, where a sample becomes a contribution. The motion keeps the signed state, which `read`, a
+  velocity and a retarget need. A blend mode's channel passes a folded layer the motion rests on, whose fourth number is
+  the mode's tag. Coverage an author writes below 0 still sums as written.
+- **A motion on a packed `ink()` moves its hue vector and its chroma apart** (2026-12-28, the scour ruling, `core.color.color`
+  D26). Hues that blend shorten `(a, b)` but not the chroma shown, so a pose holds both, and solving one radius for the two
+  dulled a blended color on the first frame. Stretching `(a, b)` to the chroma at release would change the pose's say in the
+  hue before it moves, so five numbers solve on five axes.
 - **Laying several poses rounds once** (2026-12-21, the agent's call, scour `site.src.live.examples.number-rules` D23):
   `layHex(poses, under)` keeps linear light between poses, clipped to sRGB after each as `OVER_WGSL` clips, and `toHex`
   keeps its one pose and its hex `under`. A `toHex` over a `toHex` rounds between the two.

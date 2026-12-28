@@ -1,3 +1,4 @@
+import type { Coverage } from '../../values/color/coverage.js';
 import { type Due, land, playingIn, stretchThen } from '../../values/motion/laws/chain.js';
 import type { Change, Run, Segment } from '../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
@@ -12,7 +13,8 @@ export const madeBy = (c: Change, cut: Cut): boolean =>
 
 /**
  * Reads the run with only the changes made by `cut`. An unstamped change takes the read's time,
- * as it would on the subject's next live probe. Nothing is committed to the live run.
+ * as it would on the subject's next live probe. Nothing is committed to the live run. With
+ * `coverage`, what it reads is what the sample contributes; without it, where the motion is.
  */
 export function sampleThen<I>(
   motions: Motions<I>,
@@ -20,6 +22,7 @@ export function sampleThen<I>(
   t: number,
   cut: Cut,
   loan?: Loan<I>,
+  coverage: Coverage | null = null,
 ): number {
   const run =
     loan === undefined
@@ -52,7 +55,7 @@ export function sampleThen<I>(
           0,
           t,
         );
-  motions.evaluateSegment(seg, t, motions.xs, motions.vs);
+  motions.contributeSegment(seg, t, motions.xs, motions.vs, coverage);
   return run.flags;
 }
 
@@ -69,6 +72,7 @@ export function sampleAheadRun<I>(
   subject: I,
   at: number,
   ahead: AheadRun,
+  coverage: Coverage | null = null,
 ): number {
   const run = ahead.make();
   const due: Due[] = [];
@@ -79,6 +83,6 @@ export function sampleAheadRun<I>(
   }
   const chain = [...run.stretches];
   const seg = due.length === 0 ? playingIn(chain, at) : land(motions, subject, chain, due, 0, at);
-  motions.evaluateSegment(seg, at, motions.xs, motions.vs);
+  motions.contributeSegment(seg, at, motions.xs, motions.vs, coverage);
   return run.flags;
 }

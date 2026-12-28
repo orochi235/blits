@@ -1,3 +1,4 @@
+import { uncovers } from '../../../values/color/coverage.js';
 import type { Curve } from '../../../values/motion/easing/easing.js';
 import { between, left, progress } from '../../../values/motion/easing/tweened.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
@@ -45,6 +46,7 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
   const op = ch.op;
   // `foldNumber`'s sum written out, its op asked once a fill rather than once an axis.
   const sum = op === 'sum';
+  const coverage = ch.coverage?.axes === n ? ch.coverage : null;
   // Ids are finite, so a fill running to the end need not read each row's.
   const bounded = id !== Number.POSITIVE_INFINITY;
   for (; p < list.length; p++) {
@@ -78,6 +80,22 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     if (!landed) {
       elapsed = clock(hot, h, now) - (data[o + Row.DELAY] as number);
       if (!(elapsed >= 0)) break;
+      // A color short of coverage is left to `rows`, which folds it as none.
+      if (
+        coverage !== null &&
+        uncovers(
+          coverage,
+          hot,
+          h + Hot.X0,
+          hot,
+          h + Hot.X0 + 2 * n,
+          left(
+            c.eases[p] as Curve,
+            progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number),
+          ),
+        )
+      )
+        break;
     }
     keepProbed(data, o, per, q, fills);
     const w = hot[h + Hot.WEIGHT] as number;

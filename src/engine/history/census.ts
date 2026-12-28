@@ -398,6 +398,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   arrayRests: { back: 'fixed', copy: 'blank' },
   exclusive: { back: 'fixed', copy: 'blank' },
   scalars: { back: 'fixed', copy: 'blank' },
+  coverages: { back: 'fixed', copy: 'blank' },
   turns: { back: 'fixed', copy: 'blank' },
   roleScratch: { back: 'scratch', copy: 'blank' },
   roleDepth: { back: 'scratch', copy: 'blank' },
