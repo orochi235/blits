@@ -56,6 +56,11 @@ export function Stage({
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const press = useRef<{ id: number; hit: number | null } | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const pointCallback = useRef(onPoint);
+  useEffect(() => {
+    pointCallback.current = onPoint;
+  }, [onPoint]);
   const [box, setBox] = useState<Box | null>(null);
 
   useEffect(() => {
@@ -87,6 +92,18 @@ export function Stage({
     };
   }, [onAccent]);
 
+  const width = box?.w;
+  const height = box?.h;
+  const count = subjects.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the measured dimensions trigger reprojection
+  useEffect(() => {
+    const last = pointer.current;
+    const rect = canvas.current?.getBoundingClientRect();
+    if (!last || !rect) return;
+    const at = dotsAt(stage, count, rect.width, rect.height, last.x - rect.left, last.y - rect.top);
+    pointCallback.current?.(at.x, at.y);
+  }, [stage, count, width, height]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame stands in for the in-place column writes
   useEffect(() => {
     const el = canvas.current;
@@ -114,6 +131,7 @@ export function Stage({
         hit: pickAt(stage, subjects, x, y, r.width, r.height, places, columns),
       };
     }
+    pointer.current = { x: e.clientX, y: e.clientY };
     if (onPoint) {
       const at = dotsAt(stage, subjects.length, r.width, r.height, x, y);
       onPoint(at.x, at.y);
@@ -139,9 +157,11 @@ export function Stage({
         ) onPick(pending.hit);
       }}
       onPointerCancel={(e) => {
+        pointer.current = null;
         if (press.current?.id === e.pointerId) press.current = null;
       }}
       onPointerLeave={(e) => {
+        pointer.current = null;
         if (press.current?.id === e.pointerId) press.current = null;
       }}
     />
