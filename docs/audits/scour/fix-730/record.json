@@ -1,0 +1,357 @@
+{
+ "run": 730,
+ "areas": [
+  {
+   "area": "site.src.explainers.score",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2ad479edef6a3555782494b2914b3c25f8509269",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/score/song.ts",
+        "site/src/explainers/kit/player.ts",
+        "site/src/explainers/score/cut.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/cut.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts",
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts",
+        "site/src/explainers/score/instrument.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/stage.ts",
+        "site/src/explainers/score/song.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 3d47d648a6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3d47d648a6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 4025d5ff58 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4025d5ff58"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 4025d5ff58 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4025d5ff58"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 4025d5ff58 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4025d5ff58"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 25fd152f6d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "25fd152f6d"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 7ed6a227a9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7ed6a227a9"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed c78e668607 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c78e668607"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed aad51155a2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "aad51155a2"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour730-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 15,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 25.042083333333334
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.kit.scene",
+   "ledgerCommit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2ad479edef6a3555782494b2914b3c25f8509269",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.test.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts",
+        "site/src/explainers/kit/playhead.test.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts",
+        "site/src/explainers/kit/playhead.test.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts",
+        "site/src/explainers/kit/playhead.test.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.test.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts",
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts",
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/scene.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx",
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/settle.ts",
+        "site/src/explainers/kit/player.ts",
+        "site/src/explainers/kit/scene.ts",
+        "site/src/explainers/kit/Explainer.tsx",
+        "site/src/explainers/kit/settle.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 069290e06f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "069290e06f"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed d921286c33 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d921286c33"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 9d6c29e374 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9d6c29e374"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed eb6f0a6280 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "eb6f0a6280"
+      },
+      {
+       "id": "D52",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour730-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 15,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 25.042083333333334
+    }
+   ]
+  }
+ ],
+ "commit": "2ad479edef6a3555782494b2914b3c25f8509269",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T00:21:06.636Z"
+}

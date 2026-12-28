@@ -50,11 +50,13 @@ const defaultTiming = { tempo: 160, lag: 0 };
 const config = controls(firstCut(defaultTiming), lastCut(defaultTiming));
 
 function scene(c: Config): Scene<Syllable, Pose, Config> {
+  const sung = voices(c);
   return {
     kit: K,
     subjects: () => SUBJECTS,
-    voices: () => voices(c),
-    attach: (m) => (c.sound ? choir(m, c.singers) : { close() {} }),
+    voices: () => sung,
+    attach: (m, _config, handles) =>
+      c.sound ? choir(m, c.singers, handles, sung) : { close() {} },
     events: () => cutEvents(c),
   };
 }
