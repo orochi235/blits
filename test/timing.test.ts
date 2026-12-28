@@ -161,7 +161,11 @@ describe('subjects', () => {
     const t = m.timing(h, { subjects: [0, 1, 2] });
     expect(t.subjects.map((s) => s.subject)).toEqual([1, 2]);
     expect(t).toMatchObject({ plays: { from: 100, to: 700 }, elapsed: 100 });
-    expect(m.timing(h, { subjects: [0] })).toMatchObject({ state: 'never', subjects: [] });
+    expect(m.timing(h, { subjects: [0] })).toMatchObject({
+      state: 'never',
+      subjects: [],
+      plays: { from: 0, to: 0 },
+    });
   });
 
   it.each([false, true])('are asked their stagger once, and play by it (history %s)', (history) => {

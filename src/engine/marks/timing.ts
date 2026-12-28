@@ -241,7 +241,7 @@ function work<I, O>(
     count();
     first = from;
     last = to;
-  } else if (met === undefined || met.length === 0) take(voice.soonest, voice.latest);
+  } else if (met === undefined) take(voice.soonest, voice.latest);
   else
     for (const { subject, delay } of met) {
       gone = partedAt(voice, subject);
