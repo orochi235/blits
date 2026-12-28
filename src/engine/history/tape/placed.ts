@@ -1,6 +1,6 @@
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
-import { misplaced, place, repin } from '../../time/place.js';
+import { misplaced, placeTogether } from '../../time/place.js';
 import { heldHost } from '../../time/transport/drive-host.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
@@ -65,8 +65,7 @@ function placedCopies(transport: Transport): Copies | null {
 
 function placed(transport: Transport): Copies {
   const { on, copies } = standingCopies(transport);
-  for (const c of on.members) if (c.pins !== null) repin(c);
-  for (const c of on.members) if (c.anchored > 0) place(c, true);
+  placeTogether(on.members, true);
   return copies;
 }
 

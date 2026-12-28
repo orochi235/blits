@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Cross-mix anchors and first-frame pins settle before voices start, including on gridded mixes and in replay.
+
 - Nested probe, pull and rest reads during a role probe use the isolated mix and leave live subject records alone.
 
 - Held probes and projections preserve own properties whose channel merge produced undefined.

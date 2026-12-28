@@ -19,7 +19,7 @@ import {
   ownerReading,
   starts,
 } from '../time/owner.js';
-import { place, repin, startAt, startOf } from '../time/place.js';
+import { placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
@@ -56,22 +56,30 @@ export function waits<I, O>(mix: Mixer<I, O>): boolean {
 
 /** Moves the mix clock to `now`: voices start, finite loops end, and fades finish. */
 export function move<I, O>(mix: Mixer<I, O>, now: number): void {
-  mix.moving = true;
-  // Counted as a read: what it runs of the host's (`reduce`, a weight signal, a patch's `pack`
-  // paging a record out) may read the mix but not change it.
-  mix.readDepth++;
+  moveTogether([mix], now);
+}
+
+/** Prepare every mix and resolve shared placements before any of their voices are visited. */
+export function moveTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
+  for (const mix of mixes) {
+    mix.moving = true;
+    mix.readDepth++;
+  }
   try {
-    moveTo(mix, now);
+    // A throwing reduce callback leaves every mix at its previous time.
+    for (const mix of mixes) mix.reducedNow = mix.askReduced();
+    for (const mix of mixes) prepareMove(mix, clock);
+    placeTogether(mixes);
+    for (const mix of mixes) visitMove(mix, mix.sampled);
   } finally {
-    mix.moving = false;
-    mix.endRead();
+    for (const mix of mixes) {
+      mix.moving = false;
+      mix.endRead();
+    }
   }
 }
 
-function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
-  // Asked while the mix stands whole at its last time, so a read inside it sees that, and a throw
-  // leaves the next sync the whole move to make.
-  mix.reducedNow = mix.askReduced();
+function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
   // The time the mix samples at, which a grid rounds; the clock itself is set exact.
   const now = sampleOf(mix, clock);
   // Its own, not whether the clock reads NaN: a mix moved before it has already set the shared clock.
@@ -89,8 +97,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   }
   mix.frame = nextFrame();
   if (mix.waking) wake(mix, now);
-  if (mix.pins !== null && mix.pins.size > 0) repin(mix);
-  if (mix.anchored > 0) place(mix);
+}
+
+function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   if (mix.transport.history !== undefined && placesLast(mix))
     landAnnounced(mix.transport, mix.transport.keepsFrom());
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.

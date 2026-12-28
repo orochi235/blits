@@ -1,8 +1,7 @@
 import { sampleOf } from '../time/grid.js';
-import { repin } from '../time/place.js';
 import { departureReach } from '../voice/gone/departed.js';
 import type { Mixer } from './mixer.js';
-import { move, waits } from './move.js';
+import { moveTogether, waits } from './move.js';
 
 /**
  * Moves each of a transport's mixes that `moves` picks to mix time `now`. Every pinned start is
@@ -14,9 +13,7 @@ export function moveEach<I, O>(
   moves: (mix: Mixer<I, O>) => boolean = () => true,
 ): void {
   const going = mixes.filter(moves);
-  for (const m of going)
-    if (m.pins !== null && m.pins.size > 0 && !Number.isNaN(m.now)) repin(m, sampleOf(m, now));
-  for (const m of going) move(m, now);
+  moveTogether(going, now);
   passDepartures(mixes, now);
 }
 
