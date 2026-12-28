@@ -616,3 +616,35 @@ it('closes GPU reads before notifying registry listeners', async () => {
     stop();
   }
 });
+
+it.each([1, 2])(
+  'rebuilds for a subject registration of length %s made inside a field callback',
+  async (length) => {
+    const fake = fakeDevice();
+    const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    m.sync(0);
+    m.cue({
+      patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+        fields: { x: 'f32' },
+        wgsl: 'out.x = subject.x;',
+        at: (_, subject) => subject,
+        writes: ['x'],
+      }),
+    });
+    const next = Array.from({ length }, (_, i) => ({ x: 10 + i }));
+    side.subjects([{ x: 1 }], (subject) => {
+      side.subjects(next, (s) => s);
+      return subject;
+    });
+    try {
+      side.channel('x');
+      await side.ready;
+      expect(side.channel('x')).not.toBeNull();
+      expect(fake.written('subjects')).toEqual(Float32Array.from(next, (s) => s.x));
+      expect(fake.log.filter((line) => line === 'dispatch')).toHaveLength(1);
+    } finally {
+      m.close();
+    }
+  },
+);

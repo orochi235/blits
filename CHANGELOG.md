@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU folds restart when a host callback registers replacement subjects, keeping fields and rows aligned.
+
 - GPU shader editing runs at most two compilations per side and keeps only the newest waiting shape.
 
 - GPU reads return null from the moment mix close begins notifying registry listeners.

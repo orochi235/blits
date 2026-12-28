@@ -26,8 +26,8 @@ export class Buffers {
 
   constructor(
     private readonly device: GpuDevice,
-    /** Whether the side has closed, which one closed inside a fold has before `close` is called. */
-    private readonly off: () => boolean = () => false,
+    /** Whether the side closed or replaced the list this upload is for. */
+    private readonly cancelled: (list: readonly unknown[]) => boolean = () => false,
   ) {}
 
   /** The buffer called `name`, or undefined before the first `sized`. */
@@ -62,7 +62,7 @@ export class Buffers {
     fields: readonly string[],
     revision: number,
   ): void {
-    if (this.closed || this.off()) return;
+    if (this.closed || this.cancelled(list)) return;
     const u = this.uploaded;
     if (
       u !== null &&
@@ -75,12 +75,13 @@ export class Buffers {
     const data = new Float32Array(list.length * width);
     for (const [i, subject] of list.entries()) {
       const f = fieldsOf(subject);
-      if (this.closed || this.off()) return;
+      if (this.closed || this.cancelled(list)) return;
       fields.forEach((name, j) => {
         const value = f[name];
         data[i * width + j] = typeof value === 'number' ? value : 0;
       });
     }
+    if (this.closed || this.cancelled(list)) return;
     const b = this.sized('subjects', data.byteLength, Usage.STORAGE | Usage.COPY_DST);
     this.device.queue.writeBuffer(b, 0, data);
     this.uploaded = { list, fields, revision };

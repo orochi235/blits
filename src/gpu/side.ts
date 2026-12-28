@@ -96,7 +96,7 @@ export class GpuSide<I> {
       (row) => this.reads.drop(this.list[row] as I, row, mix),
       (voice, row) => this.reads.sample(voice, row),
     );
-    this.buffers = new Buffers(device, () => this.off);
+    this.buffers = new Buffers(device, (list) => this.off || list !== this.list);
     this.readback = new Readback(device);
     // Before `reads` follows a seek back, as it reads the answers made again.
     const answering = mix.onSeek((s) => {
@@ -297,7 +297,11 @@ export class GpuSide<I> {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
       this.answers.checkCandidates();
-      this.dispatch();
+      for (let rebuilds = 0; this.dispatch() === 'relist'; rebuilds++) {
+        if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
+        this.frame = this.mix.frame;
+        this.clearFold();
+      }
     } catch (error) {
       this.frame = Number.NaN;
       this.stale = true;
@@ -327,14 +331,16 @@ export class GpuSide<I> {
     this.stale = true;
   }
 
-  private dispatch(repacked = false): void {
+  private dispatch(repacked = false): 'relist' | undefined {
     if (this.off) return;
     const mix = this.mix;
-    const n = this.list.length;
+    const list = this.list;
+    const n = list.length;
     if (n === 0) return;
     const e = eligibility(mix, this.answers, this.reads.refused);
-    // Each stage from here that calls the host can come back with the side closed.
+    // Host callbacks can close the side or replace the registration a fold is for.
     if (this.off) return;
+    if (list !== this.list) return 'relist';
     const codes = codesOf(mix);
     const limit = storageLimit(this.device);
     if (limit < 16) {
@@ -343,11 +349,10 @@ export class GpuSide<I> {
       return;
     }
     within(e, (v) => roomOf(v, codes, n, this.answers), limit);
-    if (!this.reads.read(mix, e.voices as Voice<I, unknown>[], this.list, this.answers)) {
-      this.dispatch(repacked);
-      return;
-    }
+    const read = this.reads.read(mix, e.voices as Voice<I, unknown>[], list, this.answers);
     if (this.off) return;
+    if (list !== this.list) return 'relist';
+    if (!read) return this.dispatch(repacked);
     this.why.note(e.reasons);
     if (e.channels.size === 0) {
       this.kernels.unselect();
@@ -396,7 +401,7 @@ export class GpuSide<I> {
         runners: choice.runners,
         index: choice.index,
         codes,
-        list: this.list,
+        list,
         answers: this.answers,
         mirrors: this.mirrors,
         timings: this.timings,
@@ -407,19 +412,16 @@ export class GpuSide<I> {
         hosting: choice.hosting,
       });
       if (this.off) return;
+      if (list !== this.list) return 'relist';
       if (prepared === 'unfit') {
-        if (!repacked) {
-          this.dispatch(true);
-          return;
-        }
+        if (!repacked) return this.dispatch(true);
         tableRefusal ??= 'the motion rows do not match their GPU runners';
         continue;
       }
       if (prepared === 'unhosted') continue;
       if ('refused' in prepared) {
         for (const v of prepared.refused) this.unhostable.add(v);
-        this.dispatch(repacked);
-        return;
+        return this.dispatch(repacked);
       }
       picked = { choice, prepared };
       break;
@@ -449,7 +451,7 @@ export class GpuSide<I> {
       gives === null
         ? this.twins.before(
             mix,
-            this.list,
+            list,
             c.runners,
             k.outputs,
             (i, picks) => {
@@ -468,6 +470,8 @@ export class GpuSide<I> {
             () => this.answers.preview(voices, () => mix.project(mix.now)),
           )
         : null;
+    if (this.off) return;
+    if (list !== this.list) return 'relist';
     const silent = mix.cued.filter(
       (v) =>
         v.holding === null &&
@@ -477,20 +481,23 @@ export class GpuSide<I> {
     );
     for (const v of silent) {
       this.answers.of(v);
-      if (gpuDescriptor(v.patch) !== undefined) this.reads.stage(mix, v, this.list, this.answers);
+      if (gpuDescriptor(v.patch) !== undefined) this.reads.stage(mix, v, list, this.answers);
+      if (this.off) return;
+      if (list !== this.list) return 'relist';
     }
+    this.buffers.subjects(list, this.fieldsOf, k.fields, mix.fieldRevision);
     if (this.off) return;
-    this.buffers.subjects(this.list, this.fieldsOf, k.fields, mix.fieldRevision);
-    if (this.off) return;
+    if (list !== this.list) return 'relist';
     const placed = place();
     if (this.off) return;
+    if (list !== this.list) return 'relist';
     const out = submit(
       {
         device: this.device,
         buffers: this.buffers,
         kernel: k,
         pipeline: c.pipeline,
-        list: this.list,
+        list,
         table,
         regions: this.regions,
         placed,
@@ -514,7 +521,7 @@ export class GpuSide<I> {
         );
     }
     const { frame, seq, now, timestamp } = mix;
-    this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
+    this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list });
     const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
     const met = silent.length === 0 ? folded : [...folded, ...silent];
     this.reads.commit(met);
@@ -522,6 +529,6 @@ export class GpuSide<I> {
     this.met.mark(met);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
-    this.stackWarnings.after(this.device, k, this.list.length, out);
+    this.stackWarnings.after(this.device, k, n, out);
   }
 }
