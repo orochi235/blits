@@ -1,0 +1,477 @@
+{
+ "run": 756,
+ "areas": [
+  {
+   "area": "apps.playground.widgets.MixerDesk",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/layout.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] labels measured while the desk is hidden stay unfitted (scour): fixed 4de9ff0a6",
+       "sha": "4de9ff0a6"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] held Space selects repeatedly (scour): fixed 62592a941. A held Enter now also picks only once.",
+       "sha": "62592a941"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] desk buttons omit the fault status (scour): fixed a6fc8d40c",
+       "sha": "a6fc8d40c"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] wide bus labels cropped at the left edge (scour): fixed f2086ffaf",
+       "sha": "f2086ffaf"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] long color rules cut off (scour): fixed f2086ffaf",
+       "sha": "f2086ffaf"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] offset readout drops digits (scour): fixed f2086ffaf",
+       "sha": "f2086ffaf"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] weight readouts overlap (scour): fixed f2086ffaf. Question: is the added cost acceptable? Each strip readout now measures its text whenever its printed number changes, up to once a frame while live. Group labels and bus values already did. 4de9ff0a6 keeps the font and resize listeners from being set up again on each change.",
+       "sha": "f2086ffaf"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] unlit desk fills every tap (scour): fixed 62a9d1b4a",
+       "sha": "62a9d1b4a"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] narrow live bracket loses a name with a leading space (scour): fixed 3f1e0b5ba. The same trim now applies to strip labels.",
+       "sha": "3f1e0b5ba"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] right-aligned labels overflow in an RTL page (scour): fixed 6668489f5. This is CSS only, with no test, and I did not check it in a browser.",
+       "sha": "6668489f5"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 88,
+       "total": 88
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1247379999999998,
+     "minutes": 11.845777777777778
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ChannelPlot.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] playhead pinned to the edge of a span it is outside (scour): fixed 6f6224584. Fixed in the panel's `ChannelPlot` and `ColorStrip`, with a changelog line and a decision recorded.",
+       "sha": "6f6224584"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] restoring CRLF code by hand still rewrites the patch (scour): fixed 1b2be982a",
+       "sha": "1b2be982a"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 88,
+       "total": 88
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.22494759999999994,
+     "minutes": 2.3691555555555555
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.CodePane",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/lines.ts",
+        "apps/playground/src/widgets/CodePane/CodePane.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/CodePane/CodePane.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] restored CRLF draft still commits (scour): fixed 1b2be982a. Its ruling asked for the fix in CodePane, and the ruling on `apps.playground.widgets` D9 asked for it in `useDraft`. I followed D9, because every user of that hook edits through a textarea and ExprInput had the same fault.",
+       "sha": "1b2be982a"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] error mark lands on the wrong row after U+2028 (scour): fixed d56d893cb",
+       "sha": "d56d893cb"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] error stories attach an old diagnostic to new text (scour): fixed 0af58950d. The story's clamp to the last line is gone, since the pane now does that itself.",
+       "sha": "0af58950d"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 88,
+       "total": 88
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3374213999999999,
+     "minutes": 3.553733333333333
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.ExprInput",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/exprInput.test.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/exprInput.test.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ExprInput/ExprInput.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] Safari's IME confirmation key submits the field (scour): fixed 660daa017. CodePane now uses the same check. Tested with simulated events, not in Safari.",
+       "sha": "660daa017"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] blur during composition submits provisional and final text (scour): fixed d4c3d64bc",
+       "sha": "d4c3d64bc"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] stagger stories show an error when cleared (scour): fixed 76e09b180. ea type fix follows it in the last commit, `type the ExprInput story's result for a blank stagger`, so take both. No test was added; only the typecheck covers it.",
+       "sha": "76e09b180"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 88,
+       "total": 88
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3374213999999999,
+     "minutes": 3.553733333333333
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.FoldStamp",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FoldStamp/curves.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FoldStamp/stamp.ts",
+        "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FoldStamp/curves.ts",
+        "apps/playground/src/widgets/FoldStamp/FoldStamp.tsx",
+        "apps/playground/src/widgets/FlowDiagram/style.ts",
+        "apps/playground/src/widgets/FoldStamp/stamp.ts",
+        "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FoldStamp/stamp.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FoldStamp/FoldStamp.module.css"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FoldStamp/grid.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] zero-weight max stamp raises the held value (scour): fixed a33264767",
+       "sha": "a33264767"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] mean stamp uses the weight as the fraction (scour): fixed a33264767. The held value counts at weight 1, recorded in `docs/decisions.md`.",
+       "sha": "a33264767"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] bounds on unbounded rules distort the stamp (scour): fixed 88fdb4a20. Decision recorded.",
+       "sha": "88fdb4a20"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] glow clipped on narrow bounded curves (scour): fixed 91808823c",
+       "sha": "91808823c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] fixed corner radius clips small stamps (scour): fixed 5b2206534. This is CSS only, with no test, and I did not check it in a browser.",
+       "sha": "5b2206534"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] infinite dimensions for an empty letters stage (scour): fixed cb65cafae",
+       "sha": "cb65cafae"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour756-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 88,
+       "total": 88
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6748427999999999,
+     "minutes": 7.107466666666666
+    }
+   ]
+  }
+ ],
+ "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T03:15:54.035Z"
+}

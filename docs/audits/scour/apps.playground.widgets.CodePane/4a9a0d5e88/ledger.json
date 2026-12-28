@@ -5,7 +5,8 @@
   "apps/playground/src/widgets/CodePane/CodePane.module.css",
   "apps/playground/src/widgets/CodePane/CodePane.stories.tsx",
   "apps/playground/src/widgets/CodePane/CodePane.tsx",
-  "apps/playground/src/widgets/CodePane/index.ts"
+  "apps/playground/src/widgets/CodePane/index.ts",
+  "apps/playground/src/widgets/CodePane/lines.ts"
  ],
  "occasions": [
   {
@@ -116,6 +117,54 @@
    "at": "2026-12-23T05:00:03.585Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.17431069999999999,
+   "minutes": 1.4828833333333333,
+   "at": "2026-12-27T15:05:14.194Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.1735323,
+   "minutes": 1.4431166666666666,
+   "at": "2026-12-27T15:07:02.147Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.1530628,
+   "minutes": 1.2248166666666664,
+   "at": "2026-12-27T15:08:27.464Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.1519065,
+   "minutes": 1.3246833333333332,
+   "at": "2026-12-27T15:09:58.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -504,16 +553,126 @@
      10
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "The error stories attach an old diagnostic to newly committed text",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.stories.tsx:14 (Harness)",
+   "severity": "low",
+   "scenario": "In ErrorOnLine2, insert a comment line above the reported line and blur. The mark disappears during editing, then returns on line 2 of the new source although the story never recalculated the error for that source. Controls has the same issue through Held, which can also move the old mark by clamping it. The diagnostic should keep its original source association across commits.",
+   "size": "function",
+   "cause": "static diagnostics paired with mutable committed source",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/CodePane/CodePane.stories.tsx"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Fallback Tab indentation can delete a selection without an undo step",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:21 (insert)",
+   "severity": "low",
+   "scenario": "In a browser where execCommand is unavailable or refuses insertText, select part of a function in the pane and press Tab. The fallback replaces the selected code with two spaces through setRangeText. Dispatching input can tell React about the replacement, but it does not record a native undo step, so Undo cannot reliably restore the selection's original text.",
+   "size": "design",
+   "cause": "programmatic replacement bypasses native edit history",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "JavaScript line separators can put the error mark on an unrelated editor row",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:62 (CodePane)",
+   "severity": "low",
+   "scenario": "Paste an at expression with an actual U+2028 line separator, such as source made from the JavaScript string \"s => {\\u2028  @\\n}\", and commit it. The syntax parser reports line 2 for the invalid token. The textarea's LF-based numbering places the closing brace on row 2 and the token on row 1, yet CodePane marks row 2. The diagnostic should map the compiler's line to the editor row it identifies or omit the mark when it cannot do so.",
+   "fix": [
+    "apps/playground/src/widgets/CodePane/lines.ts",
+    "apps/playground/src/widgets/CodePane/CodePane.tsx"
+   ],
+   "size": "function",
+   "cause": "parser and textarea use different line boundaries",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Restoring a CRLF draft to its original text still commits an edit",
+   "where": "apps/playground/src/widgets/CodePane/CodePane.tsx:26 (CodePane)",
+   "severity": "low",
+   "scenario": "Open a patch whose source uses Windows CRLF endings. Type a character and delete it, then leave the pane. The textarea reports LF endings after the edits. The gutter and error logic recognize the restored text as unchanged, but the commit logic compares it against the raw CRLF source and writes a new source even though the user restored the original text.",
+   "size": "function",
+   "cause": "draft commits compare raw line endings while the textarea normalizes them",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/CodePane/CodePane.tsx"
+   ]
   }
  ],
  "lines": 210,
- "reviewAt": "959aa8c2363ab846550de4299557c535cc7710d3",
+ "reviewAt": "40d4c35bcd6475a1ed05226828aa0e31e02dab7b",
  "fixMoves": [
   {
    "run": 142,
    "after": 5,
    "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
    "to": "a66a88def1103aefc12bce18655ca4812612992a",
+   "changed": true
+  },
+  {
+   "run": 497,
+   "after": 10,
+   "from": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "to": "2cba9d5aead23f9c42d4e08e73d7aaede12dc519",
    "changed": true
   }
  ],
@@ -535,6 +694,15 @@
    "from": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
    "to": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
    "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "2cba9d5aead23f9c42d4e08e73d7aaede12dc519",
+   "to": "2cba9d5aead23f9c42d4e08e73d7aaede12dc519",
+   "changed": false
   }
  ],
  "drifts": [
@@ -542,6 +710,12 @@
    "after": 5,
    "from": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
    "to": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "kept": 1
+  },
+  {
+   "after": 10,
+   "from": "2cba9d5aead23f9c42d4e08e73d7aaede12dc519",
+   "to": "40d4c35bcd6475a1ed05226828aa0e31e02dab7b",
    "kept": 1
   }
  ]
