@@ -152,12 +152,14 @@ export class Player {
    * time, which leaves the score where it was.
    */
   seek(t: number): boolean {
+    const from = this.t;
     if (!Number.isFinite(t) || t < 0) return false;
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
     if (t > transport.now) ok = this.apply({ kind: 'seek', to: t });
     else if (!(this.seekBy === 'seek' && this.seekBack(t))) this.replay(this.ops, t);
+    this.noteJump(from);
     this.emit();
     return ok;
   }
@@ -170,6 +172,18 @@ export class Player {
         return previous.now;
     }
     return this.t + direction * FRAME * (this.rate || 1);
+  }
+
+  private readonly jumps = new Set<(from: number, to: number) => void>();
+
+  onJump(listener: (from: number, to: number) => void): () => void {
+    this.jumps.add(listener);
+    return () => this.jumps.delete(listener);
+  }
+
+  private noteJump(from: number): void {
+    if (from === this.t) return;
+    for (const listener of this.jumps) listener(from, this.t);
   }
 
   /** Corrects a final playback overshoot using retained history, without dropping live changes. */
@@ -627,8 +641,10 @@ export class Player {
           if (!this.isListed || this.built !== built) return;
           const { seq, now } = built.transport;
           if (this.shownSeq === seq && this.shownNow === now) return;
+          const from = this.t;
           this.prepare(now);
           this.shown();
+          this.noteJump(from);
           this.emit();
         });
       });

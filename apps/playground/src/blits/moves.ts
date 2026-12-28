@@ -25,19 +25,28 @@ export const movesOk = (moves: readonly Move[]): boolean =>
  * later sample in the same ms replacing the one before, and samples past `MAX_MOVES` dropped.
  */
 export function createTake() {
-  const moves: Move[] = [];
-  return {
-    moves,
-    add(at: number, value: number): void {
+  let moves: Move[] = [];
+  const segments = [moves];
+  const add = (at: number, value: number): void => {
       if (!Number.isFinite(at) || !Number.isFinite(value) || at < 0) return;
       const last = moves.at(-1);
       if (last && at <= last.at) {
-        // The score looped or was scrubbed back mid-take: keep the take in time order.
         if (at < last.at) return;
         last.value = value;
         return;
       }
       if (moves.length < MAX_MOVES) moves.push({ at, value });
+  };
+  return {
+    segments,
+    add,
+    jump(from: number, to: number): void {
+      const last = moves.at(-1);
+      if (!last) return;
+      add(from, last.value);
+      moves = [];
+      segments.push(moves);
+      add(to, last.value);
     },
   };
 }

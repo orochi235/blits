@@ -48,7 +48,7 @@ export function App() {
   const [scrubbing, setScrubbing] = useState(false);
   const { playing, play } = usePlayback(player, compRef, { loop, tick, scrubbing });
   const [recording, setRecording] = useState(false);
-  const recordLevel = useTakes(player, recording && playing);
+  const takes = useTakes(player, opened, comp.levels, recording && playing);
   const [live, setLive] = useState(false);
   const [seekBy, setSeekBy] = useState<SeekBy>('seek');
   // In live mode, how long a rate change ramps and a mute fades, ms; undefined at once.
@@ -276,13 +276,14 @@ export function App() {
                   tick();
                 }}
                 levels={comp.levels}
+                opened={opened}
+                onCancelLevel={takes.cancel}
                 levelOf={(name) => player.levelOf(name)}
                 onLevel={(name, v, done) => {
-                  player.setLevel(name, v);
-                  const take = recordLevel(name, v, done);
+                  const take = takes.change(name, v, done);
                   if (take) {
                     player.release(name);
-                    set(withLevelMoves(compRef.current, name, take));
+                    set(take.reduce((score, segment) => withLevelMoves(score, name, segment), compRef.current));
                   }
                   tick();
                 }}

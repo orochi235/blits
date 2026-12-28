@@ -27,16 +27,19 @@ describe('recorded level moves', () => {
     const take = createTake();
     take.add(150, 0.2);
     take.add(150, 0.3);
+    take.jump(400, 120);
     take.add(120, 0.9);
-    take.add(400, 0.4);
-    expect(take.moves).toEqual([
+    take.add(180, 0.8);
+    const [first = [], second = []] = take.segments;
+    expect(first).toEqual([
       { at: 150, value: 0.3 },
-      { at: 400, value: 0.4 },
+      { at: 400, value: 0.3 },
     ]);
-    expect(withTake(level, take.moves).moves).toEqual([
+    expect(withTake(withTake(level, first), second).moves).toEqual([
       { at: 100, value: 0.5 },
-      { at: 150, value: 0.3 },
-      { at: 400, value: 0.4 },
+      { at: 120, value: 0.9 },
+      { at: 180, value: 0.8 },
+      { at: 400, value: 0.3 },
     ]);
   });
 

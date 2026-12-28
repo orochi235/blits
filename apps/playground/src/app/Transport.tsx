@@ -39,6 +39,8 @@ export interface TransportProps {
   livened: boolean;
   liveAhead?: boolean;
   levels: readonly Level[];
+  opened?: number;
+  onCancelLevel?(name: string): void;
   /** What a level plays at now, where that is not the composition's value. */
   levelOf(name: string): number | undefined;
   /** A slider moved to `v`; `done` at the end of the edit, a drag's release. */
@@ -113,7 +115,7 @@ export function Transport(p: TransportProps) {
         />
       )}
       {p.levels.map((l) => (
-        <span key={l.name} className={s.level}>
+        <span key={`${p.opened} ${l.name}`} className={s.level}>
           <PropertyField
             hug
             layout="inline"
@@ -126,6 +128,7 @@ export function Transport(p: TransportProps) {
             value={p.levelOf(l.name) ?? l.value}
             onInput={(v) => p.onLevel(l.name, v, false)}
             onChange={(v) => p.onLevel(l.name, v, true)}
+            onCancel={() => p.onCancelLevel?.(l.name)}
           />
           {l.moves?.length ? (
             <Button size="sm" variant="ghost" onClick={() => p.onClearMoves(l.name)}>

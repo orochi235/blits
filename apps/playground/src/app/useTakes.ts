@@ -1,26 +1,52 @@
-import type { Move } from '@pg/blits/composition';
+import type { Level } from '@pg/blits/composition';
 import { createTake } from '@pg/blits/moves';
 import type { Player } from '@pg/blits/player';
-import { useRef } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 
-/**
- * Records slider moves against the score while `on`: each call notes level `name` at `v` at the
- * score's ms, and the call that ends a drag (`done`) answers the drag's take, to lay over the
- * level's moves as one edit; null while not recording or for a take that caught nothing.
- */
-export function useTakes(player: Player, on: boolean) {
-  const takes = useRef(new Map<string, ReturnType<typeof createTake>>());
-  return (name: string, v: number, done: boolean): Move[] | null => {
-    let take = takes.current.get(name);
-    if (on) {
-      if (!take) {
-        take = createTake();
-        takes.current.set(name, take);
+/** The pending level drags for one opening, with their original slider overrides. */
+export function useTakes(player: Player, opened: number, levels: readonly Level[], on: boolean) {
+  const drags = useMemo(
+    () => new Map<string, { prior: number | undefined; take: ReturnType<typeof createTake> }>(),
+    [player, opened],
+  );
+  const cancel = (name: string) => {
+    const drag = drags.get(name);
+    if (!drag) return;
+    drags.delete(name);
+    if (drag.prior === undefined) player.release(name);
+    else player.setLevel(name, drag.prior);
+  };
+  useLayoutEffect(() => {
+    const off = player.onJump((from, to) => {
+      for (const { take } of drags.values()) take.jump(from, to);
+    });
+    return () => {
+      off();
+      for (const name of drags.keys()) {
+        const drag = drags.get(name);
+        if (drag?.prior === undefined) player.release(name);
+        else player.setLevel(name, drag.prior);
       }
-      take.add(player.t, v);
-    }
-    if (!done) return null;
-    takes.current.delete(name);
-    return take && take.moves.length > 0 ? take.moves : null;
+      drags.clear();
+    };
+  }, [player, drags]);
+  useLayoutEffect(() => {
+    for (const name of drags.keys()) if (!levels.some((level) => level.name === name)) drags.delete(name);
+  }, [drags, levels]);
+
+  return {
+    cancel,
+    change(name: string, value: number, done: boolean) {
+      let drag = drags.get(name);
+      if (!drag) {
+        drag = { prior: player.moved.get(name), take: createTake() };
+        drags.set(name, drag);
+      }
+      player.setLevel(name, value);
+      if (on) drag.take.add(player.t, value);
+      if (!done) return null;
+      drags.delete(name);
+      return drag.take.segments[0]?.length ? drag.take.segments : null;
+    },
   };
 }
