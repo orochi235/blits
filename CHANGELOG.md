@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Penner bounce easings reach their intermediate contacts exactly.
+
 - A retarget released during a nested sample starts from the updated predecessor, including when rebuilding retained history.
 
 - CPU and GPU waves take their scheduled jump even when the computed cycle is rounded just short of it.

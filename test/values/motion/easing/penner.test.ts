@@ -7,6 +7,23 @@ import { curve, curveData, startSlope } from '../../../../src/values/motion/easi
 import { type PennerName, penner } from '../../../../src/values/motion/easing/penner.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
+it('preserves each intermediate contact of the Penner bounce curves', () => {
+  for (const [name, contacts, y] of [
+    ['easeOutBounce', [4 / 11, 8 / 11, 10 / 11], 1],
+    ['easeInBounce', [1 / 11, 3 / 11, 7 / 11], 0],
+    ['easeInOutBounce', [1 / 22, 3 / 22, 7 / 22], 0],
+    ['easeInOutBounce', [15 / 22, 19 / 22, 21 / 22], 1],
+  ] as const) {
+    const read = curve(name);
+    for (const u of contacts) expect(read(u)).toBe(y);
+    for (let i = 0; i <= 2000; i++) {
+      const sample = read(i / 2000);
+      expect(sample).toBeGreaterThanOrEqual(0);
+      expect(sample).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 const names = Object.keys(reference) as PennerName[];
 
 describe("Penner's curves by name", () => {

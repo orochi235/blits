@@ -1172,3 +1172,8 @@ A paced Bézier extends along its endpoint tangent by the remaining eased distan
 ### A release callback reads the stretch that precedes its change
 
 While a motion is working out a change, a nested read can see earlier changes. The in-progress change and any queued changes after it wait until the callback returns.
+
+### Penner bounce fits preserve intermediate contacts
+
+Each bounce contact is a fixed breakpoint of the linear fit, with its exact phase and
+height. Error tolerance alone allowed the fitted bounce to miss the surface.

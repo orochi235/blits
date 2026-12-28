@@ -6,6 +6,15 @@ const C2 = C1 * 1.525;
 const C4 = (2 * Math.PI) / 3;
 const C5 = (2 * Math.PI) / 4.5;
 
+// Keep the rational phase of each contact exact, including after reflecting or scaling it.
+const outContacts = [4, 8, 10];
+const inContacts = outContacts.map((x) => 11 - x).reverse();
+export const contacts = {
+  easeOutBounce: outContacts.map((x) => x / 11),
+  easeInBounce: inContacts.map((x) => x / 11),
+  easeInOutBounce: [...inContacts.map((x) => x / 22), ...outContacts.map((x) => (11 + x) / 22)],
+};
+
 const outBounce = (t) => {
   const n1 = 7.5625;
   const d1 = 2.75;
