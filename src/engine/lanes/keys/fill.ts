@@ -550,15 +550,19 @@ export function call<I, O>(
     if (this.keeps) host.horizon(voice, delay);
     else reading.horizon = Number.POSITIVE_INFINITY;
   }
-  const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
-  if (voice.unchecked) checkWrites(voice, delta);
+  let delta: Record<string, unknown>;
+  try {
+    delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
+    if (voice.unchecked) checkWrites(voice, delta);
+  } finally {
+    if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject);
+  }
   // What `contribution` leaves on the record, so a probe on the general path this frame reuses it.
   rec.delta = delta;
   rec.deltaWeight = w;
   rec.probed = this.now;
   rec.seeks = voice.seeks;
   if (this.keeps) host.after(voice, subject, rec);
-  if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject);
   if (w > 0) {
     arg[Arg.WEIGHT] = w;
     this.foldDelta(chans, slot, delta);

@@ -1136,3 +1136,31 @@ it.each(['crowd', 'wide', 'role'] as const)(
     ]);
   },
 );
+
+it.each([false, true])('keeps state on the subject whose patch threw, lanes %s', (lanes) => {
+  const { m, parts, read } = scene(lanes);
+  let armed = false;
+  let thrown = false;
+  const key = Symbol();
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_phase, subject, setting) => {
+        if (!armed) return { x: 0 };
+        const kept = setting.keep(key, () => ({ id: subject.id }));
+        if (!thrown && subject === parts[0]) {
+          thrown = true;
+          throw new Error('kept before throwing');
+        }
+        return { x: kept.id };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  read(0);
+  read(10);
+  armed = true;
+  m.sync(20);
+  expect(() => m.probe(parts[0] as Part)).toThrow('kept before throwing');
+  expect(m.probe(parts[1] as Part).x).toBe(1);
+});
