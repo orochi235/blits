@@ -63,6 +63,8 @@ export class Player {
   private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
   private readonly staging = new Staging();
+  private playbackGain = 1;
+  private reducedGain = 1;
   private liveTimes: number[] = [];
   // Where the stage's pointer last was, in dots, which a rebuild's `around` circles start at.
   private at: { x: number; y: number } | null = null;
@@ -333,6 +335,22 @@ export class Player {
     this.emit();
   }
 
+  /** Sets host gain without writing to the transport tape. */
+  setPlaybackGain(gain: number, reducedGain = gain): void {
+    this.playbackGain = gain;
+    this.reducedGain = reducedGain;
+    this.applyPlaybackGain(this.built);
+  }
+
+  private applyPlaybackGain(built: Built): void {
+    const set = (mix: Mix<Subject, Mixed>) => {
+      const gain = 'reduced' in mix && mix.reduced === true ? this.reducedGain : this.playbackGain;
+      if (mix.gain !== gain) mix.gain = gain;
+    };
+    set(built.mix);
+    for (const mix of built.solos.values()) set(mix);
+  }
+
   /** Host time at the last sync. */
   get host(): number {
     return this.lastHost;
@@ -588,6 +606,7 @@ export class Player {
     this.offSeek?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
+    if (this.playbackGain !== 1 || this.reducedGain !== 1) this.applyPlaybackGain(built);
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
     this.staging.reset();
     if (this.at !== null) built.pointer.move(this.at.x, this.at.y);

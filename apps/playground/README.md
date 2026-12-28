@@ -49,7 +49,9 @@ inspector labels each channel with blits' `assess` answer for the picked subject
 `stepped`, or `held`. Space plays and pauses from anywhere but a text field, a menu, or a control
 that uses Space itself: a clip or group header on the score and a strip on the desk select theirs
 instead, a focused button is pressed, and a focused list that overflows scrolls. On a tab, Space plays rather than
-pressing it. The header
+pressing it. While playing, losing window focus lowers mix gain over 400 ms and then suspends
+playback. Focus resumes playback and raises the gain over 400 ms. Reduced-motion mixes snap to
+the target gain. The header
 holds the preset menu, the title and the length.
 
 These composition edits go through the same history as every other, so undo, storage and share cover
