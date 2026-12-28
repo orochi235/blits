@@ -27,6 +27,8 @@ export interface Around {
   (r: number, opts?: { ease?: Easing }): Signal<Subject>;
   /** A ball that follows the pointer, for dependencies of functions that create circles lazily. */
   watch?(): Signal<Subject>;
+  /** Keeps the circle on a directly returned custom curve while reporting its faults. */
+  guarded?(signal: object, faults: Faults): Signal<Subject> | undefined;
 }
 
 export interface Scope {
@@ -98,6 +100,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   scope: Record<string, unknown>,
   fallback: (...args: Parameters<F>) => ReturnType<F>,
   reads?: () => readonly object[],
+  guarded?: Around['guarded'],
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
@@ -116,6 +119,8 @@ function compileIn<F extends (...args: never[]) => unknown>(
     return { error: message(err), line: lineOf(err) };
   }
   const faults: Faults = { count: 0, first: null };
+  const checked = guarded?.(made, faults);
+  if (checked) return { fn: checked as unknown as F, faults };
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
   const fn = ((...args: Parameters<F>) => {
@@ -180,7 +185,13 @@ export function compileNumberSignal(
   scope: Scope,
   field: 'weight' | 'blend',
 ): Compiled<Signal<Subject>> {
-  const made = compileExpr<Signal<Subject>>(expr, scope, 0);
+  const made = compileIn<Signal<Subject>>(
+    expr.code,
+    namesOf(scope),
+    () => 0,
+    () => readsBy(expr.code, scope),
+    scope.around?.guarded,
+  );
   // A pointer signal answers a weight already, and a wrapper would hide the circle that bounds its voice.
   if ('error' in made || bare.has(made.fn)) return made;
   const fn = input<Subject>(

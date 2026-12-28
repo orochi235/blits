@@ -1,7 +1,7 @@
 import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
 import { freeOf, parseExpression } from './ast';
 import type { Composition, Expr, StageSpec } from './composition';
-import { type Around, bare } from './expr';
+import { type Around, bare, message } from './expr';
 import type { Mixed } from './kit';
 import { drawnLetterCount, type Subject } from './stage';
 
@@ -77,6 +77,7 @@ export class Pointer {
    */
   aroundIn(m: Mix<Subject, Mixed>): Around {
     const rings = new Map<number, Ring>();
+    const customCurves = new WeakMap<object, { r: number; ease: Curve }>();
     let kept = 0;
     let reads = 0;
     const dropOldest = () => {
@@ -114,7 +115,8 @@ export class Pointer {
       const signal = m.around(circle, ease === undefined ? {} : {
         ease: typeof ease === 'object' && ease !== null ? { ...ease } : ease,
       });
-      if (!custom) bare.add(signal);
+      if (custom) customCurves.set(signal, { r, ease });
+      else bare.add(signal);
       if (custom && known?.functions !== undefined) {
         known.functions.set(ease, signal);
         return signal;
@@ -130,6 +132,26 @@ export class Pointer {
       rings.set(r, into);
       this.circles.add(circle);
       return signal;
+    };
+    around.guarded = (signal, faults) => {
+      const curve = customCurves.get(signal);
+      if (!curve) return undefined;
+      const guarded = around(curve.r, {
+        ease: (u) => {
+          try {
+            const value: unknown = curve.ease(u);
+            if (typeof value === 'number' && Number.isFinite(value)) return value;
+            if (value instanceof Promise) value.catch(() => {});
+            throw new Error('around ease must answer with a finite number');
+          } catch (err) {
+            faults.count++;
+            faults.first ??= message(err);
+            return 0;
+          }
+        },
+      });
+      bare.add(guarded);
+      return guarded;
     };
     let watched: Signal<Subject> | undefined;
     around.watch = () => {
