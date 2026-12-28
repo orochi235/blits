@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- WebGPU fallback warnings distinguish channel names with commas and warn once across write orders.
+
 - WebGPU shaders get correctly rounded absolute lag when a long stagger needs a delay anchor.
 
 - WebGPU leaves staggered loops on the CPU when their relative passes exceed shader clock precision.

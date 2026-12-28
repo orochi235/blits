@@ -1,5 +1,5 @@
 import type { Voice } from '../engine/voice/voice.js';
-import { warnOnce } from '../warn.js';
+import { production, warnOnce } from '../warn.js';
 
 /**
  * Why the gpu engine's last fold left channels on the CPU: a voice's `name` (undefined where it has
@@ -33,11 +33,16 @@ export class Reasons {
         entry(r.voice.spec.name, r.channels ?? (r.voice.patch.writes as readonly string[]), r.why),
       ),
     );
+    if (production()) return;
     for (const r of this.why) {
-      const key = `${r.channels.join(',')}: ${r.why}`;
+      const key = JSON.stringify(['voice', [...new Set(r.channels)].sort(), r.why]);
       if (this.told.has(key)) continue;
       this.told.add(key);
-      warnOnce({}, `${key}, so the gpu engine leaves it on the CPU`, 'left on the CPU');
+      warnOnce(
+        {},
+        `${r.channels.join(',')}: ${r.why}, so the gpu engine leaves it on the CPU`,
+        'left on the CPU',
+      );
     }
   }
 
@@ -49,8 +54,10 @@ export class Reasons {
   /** Adds a reason the whole fold stayed on the CPU, keeping `channels` there, warned once. */
   all(channels: readonly string[], why: string): void {
     this.unavailable(channels, why);
-    if (this.told.has(why)) return;
-    this.told.add(why);
+    if (production()) return;
+    const key = JSON.stringify(['frame', why]);
+    if (this.told.has(key)) return;
+    this.told.add(key);
     warnOnce({}, why, 'left on the CPU');
   }
 

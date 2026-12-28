@@ -36,3 +36,20 @@ it('reports and warns only about affected channels for a partial fallback', () =
     warn.mockRestore();
   }
 });
+
+it('warns separately for distinct channel sets and once for permutations', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const voice = { spec: {} } as Voice<unknown, unknown>;
+    const reasons = new Reasons();
+    const note = (channels: string[]) => reasons.note([{ voice, channels, why: 'CPU only' }]);
+    note(['x', 'a,b']);
+    note(['x', 'a', 'b']);
+    expect(warn).toHaveBeenCalledTimes(2);
+    note(['a', 'b', 'x']);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(reasons.list[0]?.channels).toEqual(['a', 'b', 'x']);
+  } finally {
+    warn.mockRestore();
+  }
+});
