@@ -1003,8 +1003,8 @@ export class Transport implements TransportApi {
   /** The frame of the tape's a read ahead stopped partway through, and the stops it has left to make there. */
   pausedReplay: { readonly seq: number; readonly stops: readonly ReadStop[] } | null = null;
   /**
-   * On a read ahead's own transport, the `stagger` answers of the branch it plays, where the live
-   * journals stand for another.
+   * On a read ahead's own transport, where the mix has a tape: the `stagger` answers of the branch
+   * it plays, kept for it once the live journals stand for another.
    */
   branch: BranchAhead | undefined = undefined;
   /** The stamps on its tape, and where each call was made. */
