@@ -282,7 +282,12 @@ export function spaceOfMembers(
       out[straightAxes[i] as number] = straight[i] as number;
     return out;
   };
+  const prepared = parts.filter((p) => p.space?.prepare !== undefined);
+  const prepare: NonNullable<Space['prepare']> = (value, at, velocity) => {
+    for (const part of prepared) part.space?.prepare?.(value, at + part.at, velocity);
+  };
   const space: Space = {
+    ...(prepared.length === 0 ? {} : { prepare }),
     is: `holds a member that ${inner.join(' and a member that ')}`,
     values: `${last.at + last.axes} numbers, each member's in its own space`,
     axes: last.at + last.axes,

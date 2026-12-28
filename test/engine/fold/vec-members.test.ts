@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import {
   foldAtOf,
@@ -14,7 +15,8 @@ import { role } from '../../../src/engine/fold/roles/rolefold.js';
 import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
-import { ink, oklab } from '../../../src/values/color/color.js';
+import { color, ink, oklab } from '../../../src/values/color/color.js';
+import { overlay } from '../../../src/values/color/stack-rules.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
 import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
@@ -796,4 +798,55 @@ it('settles a drift by the joint speed of its straight and rotation axes', () =>
   close(launch(0.08, 'length') as number[], [0.08, ...about(0, 0.08)]);
   close(launch(0.05, 'length') as number[], [0, ...about(0, 0)]);
   close(launch(0.08) as number[], [0, ...about(0, 0)]);
+});
+
+it.each([
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+])('travels packed ordered colors as one color (hue=%s, lanes=%s)', (hue, lanes) => {
+  const member = (hue ? ink : color)(overlay({ layers: 2 })) as unknown as Required<
+    Channel<number[]>
+  >;
+  const channel = vec([sum(), member, quat()]) as unknown as Channel<number[]>;
+  const red = member.scale(oklab(0xff0000), 1);
+  const blue = member.merge(member.scale(oklab(0x0000ff), 0.5), member.scale(oklab(0x0000ff), 0.5));
+  const rotation = about(0, 0);
+  const from = [0, ...red, ...rotation];
+  const to = [10, ...blue, ...rotation];
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
+  const p = { id: 0 };
+  m.cue({
+    patch: tween<Part, Wide, number[]>('v', { from, to, ms: 100, ease: (u) => u }),
+    subjects: [p],
+  });
+  for (const t of [25, 50, 75]) {
+    m.sync(t);
+    close(m.probe(p).v, [t / 10, ...member.lerp(red, blue, t / 100), ...rotation], 6);
+  }
+});
+
+it('keeps a packed ordered ink spring continuous through a retarget and seek', () => {
+  const member = ink(overlay({ layers: 2 })) as unknown as Required<Channel<number[]>>;
+  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const red = [...member.scale(oklab(0xff0000), 1), 0];
+  const blue = [...member.scale(oklab(0x0000ff), 1), 2];
+  const green = [...member.scale(oklab(0x00ff00), 1), 3];
+  const m = mix<Part, Wide>(kit({ v: channel }), { history: { ms: 500, tape } });
+  const p = { id: 0 };
+  const motion = spring<Part, Wide, number[]>('v', { from: red, to: blue });
+  m.cue({ patch: motion, subjects: [p] });
+  m.sync(0);
+  m.probe(p);
+  m.sync(50);
+  const before = m.probe(p).v;
+  motion.to(p, green, 50);
+  close(m.probe(p).v, before, 6);
+  m.sync(100);
+  const after = m.probe(p).v;
+  expect(after).not.toEqual(before);
+  m.sync(150);
+  m.seek(100);
+  close(m.probe(p).v, after, 6);
 });

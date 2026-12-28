@@ -353,8 +353,11 @@ function released<I>(
   remember: boolean,
 ): Segment {
   const n = motions.n;
-  const xs = change.x ?? numbers(landing.x, 0, n);
-  const vs = motions.moving(xs, change.v ?? numbers(landing.v, 0, n));
+  const prepare = motions.space?.prepare;
+  const xs = (prepare === undefined ? change.x : change.x?.slice()) ?? numbers(landing.x, 0, n);
+  const given = (prepare === undefined ? change.v : change.v?.slice()) ?? numbers(landing.v, 0, n);
+  prepare?.(xs, 0, given);
+  const vs = motions.moving(xs, given);
   const known = subject === absent ? (undefined as I) : subject;
   const put = change.x !== undefined && change.v === undefined;
   // One read of the bounds for both, since a per-subject callback may answer anew each time.

@@ -432,6 +432,11 @@ export class Motions<I> {
   }
 
   aim(x: number[], v: number[], goal: number[], subject: I, put: boolean, box?: Bounds): number[] {
+    const prepare = this.space?.prepare;
+    if (prepare !== undefined && goal !== x) {
+      goal = goal.slice();
+      prepare(goal, 0);
+    }
     const to = this.shape.aim(x, v, goal, subject, put, box);
     const turns = this.turns;
     if (turns === null) return to;
@@ -565,9 +570,12 @@ export class Motions<I> {
   fresh(subject: I, loan?: Loan<I>): Run {
     const from = this.shape.from(subject);
     const x = axes(from);
-    const v = this.moving(x, this.withLent(subject, x, this.shape.velocity(subject, x), loan));
+    const given = this.withLent(subject, x, this.shape.velocity(subject, x), loan);
+    const prepare = this.space?.prepare;
+    const start = typeof from === 'number' ? from : prepare === undefined ? x : x.slice();
+    prepare?.(x, 0, given);
+    const v = this.moving(x, given);
     const box = this.shape.bounds?.(x, subject);
-    const start = typeof from === 'number' ? from : x;
     const target = this.shape.target(subject, start);
     const to = this.aim(x, v, Object.is(target, start) ? x : axes(target), subject, false, box);
     const scalar = typeof target === 'number';

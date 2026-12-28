@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Packed ordered colors move through OKLab, with ordered ink taking the short way around hue.
+
 - Delayed retargets leave at the measured speed even when their clock rate changes during the delay.
 
 - Fixed-step seeks restore the ticks, callback weights, and reduced-motion calls from each recorded read, including across handle rebuilds.
