@@ -836,7 +836,8 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   steps beside it with the old one.
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
-  neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo
+  neither opens nor reports a fault. A link asks as the address changes, not as `hashchange` reports it, so a read that
+  ends between the two loses to it (2026-12-28, scour `apps.playground.app.useComposition` D33). An edit made during the read is no such request: the file opens over it, and undo
   brings the edit back. A refused link or file says so above the panel tabs, whichever tab is open, until anything else
   is asked to open (2026-12-25, scour `apps.playground.app.RulesPanel` D16, D20); an edit leaves it up.
 - **The booker's tag is matched against the tags the composition has** (2026-12-23, scour

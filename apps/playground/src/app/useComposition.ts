@@ -1,7 +1,7 @@
 import type { Composition } from '@pg/blits/composition';
 import { fromHash, load, toHash } from '@pg/blits/load';
 import { sameJson } from '@pg/blits/same';
-import { useCallback, useEffect, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from 'react';
 import { createBursts, type Drafts } from './drafting';
 import { createEdits } from './edits';
 
@@ -86,7 +86,7 @@ interface Opened {
 function createCompositionEdits(
   start: Opened,
   emit: (x: Opened) => void,
-  onRefusal: (r: Refusal | null) => void,
+  onRefusal: Dispatch<SetStateAction<Refusal | null>>,
 ) {
   const edits = createEdits<Opened>(start, (x) => tell(x), {
     same: (a, b) => a.opening === b.opening && sameJson(a.comp, b.comp),
@@ -125,40 +125,67 @@ function createCompositionEdits(
       },
     };
   };
-  const requestFile = () => request('file');
-  const refuseLink = (why: string) => request('link').refuse(why);
-  const open = (c: Composition) => {
+  const openNow = (c: Composition) => {
     requests++;
     onRefusal(null);
     show(c);
   };
+  /** The address's hash as last looked at. A refused link stays in it, and is not asked for again. */
+  let handled: string | undefined;
+  /**
+   * Opens a shared link the address has taken since it was last looked at. Everything asked to open
+   * looks first, since the address changes before `hashchange` says so. The link opens as an edit, so
+   * undo brings back the work it replaced, and leaves the address bar, where it would overrule every
+   * edit on reload. One that fails stays to retry.
+   */
+  const takeLink = () => {
+    if (location.hash === handled) return;
+    handled = location.hash;
+    const how = openLink(handled, openNow);
+    if (how === 'refused')
+      request('link').refuse('The shared link holds no composition the playground can load.');
+    // The address no longer holds the link that was refused.
+    if (how === 'none') onRefusal((r) => (r?.of === 'link' ? null : r));
+    if (how === 'opened') {
+      history.replaceState(null, '', location.pathname + location.search);
+      handled = location.hash;
+    }
+  };
+  const requestFile = (): OpenRequest => {
+    takeLink();
+    const asked = request('file');
+    return {
+      open(c) {
+        takeLink();
+        asked.open(c);
+      },
+      refuse(why) {
+        takeLink();
+        asked.refuse(why);
+      },
+    };
+  };
+  const open = (c: Composition) => {
+    takeLink();
+    openNow(c);
+  };
   const set = (c: Composition) => bursts.set({ comp: c, opening: edits.now().opening });
-  return { set, open, requestFile, refuseLink, bursts, source: edits.source };
+  return { set, open, requestFile, takeLink, bursts, source: edits.source };
 }
 
 export function useComposition(initial: Composition) {
   const [now, show] = useState<Opened>(() => ({ comp: kept(initial), opening: { id: 0 } }));
   const { comp, opening } = now;
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const [{ set, open, requestFile, refuseLink, bursts, source }] = useState(() =>
+  const [{ set, open, requestFile, takeLink, bursts, source }] = useState(() =>
     createCompositionEdits(now, show, setRefusal),
   );
   useEffect(() => bursts.listen(), [bursts]);
-  // A shared link opens as an edit, so undo brings back the work it replaced, and leaves the
-  // address bar, where it would overrule every edit on reload. One that fails stays to retry.
   useEffect(() => {
-    const take = () => {
-      const how = openLink(location.hash, open);
-      if (how === 'refused')
-        refuseLink('The shared link holds no composition the playground can load.');
-      // The address no longer holds the link that was refused.
-      if (how === 'none') setRefusal((r) => (r?.of === 'link' ? null : r));
-      if (how === 'opened') history.replaceState(null, '', location.pathname + location.search);
-    };
-    take();
-    window.addEventListener('hashchange', take);
-    return () => window.removeEventListener('hashchange', take);
-  }, [open, refuseLink]);
+    takeLink();
+    window.addEventListener('hashchange', takeLink);
+    return () => window.removeEventListener('hashchange', takeLink);
+  }, [takeLink]);
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(comp));
