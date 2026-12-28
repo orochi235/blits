@@ -1,6 +1,7 @@
 import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import {
+  backsWith,
   backWith,
   type Clock,
   crossingWith,
@@ -43,8 +44,9 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): nu
  * Infinity where it never will. `back` reads its own clock as one running back.
  */
 export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = false): number {
-  if (voice.owner !== null && voice.ramp !== null && turnsAround(voice.ramp)) {
-    const at = mappedTurn(voice, voice.owner, elapsed, elapsed);
+  const ramp = rampForProjection(voice);
+  if (voice.owner !== null && ramp.ramp !== null && turnsAround(ramp.ramp)) {
+    const at = mappedTurn(ramp, voice.stopsAt, voice.owner, elapsed, elapsed);
     if (Number.isFinite(at)) return at;
   }
   const t = readsAt(voice, elapsed, back, elapsed, true);
@@ -69,8 +71,15 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
   const own = ownTimeFor(owner, t, owner.backs !== flipped);
   const turned = ownTimeFor(owner, t, !flipped);
   const above = owner.owner;
-  if (above !== null && owner.turns && (next || marked || owner.remap !== null)) {
-    const at = mappedTurn(owner, above, own, turned);
+  const ramp = rampForProjection(owner);
+  if (
+    above !== null &&
+    ramp.ramp !== null &&
+    turnsAround(ramp.ramp) &&
+    (next || marked || owner.remap !== null)
+  ) {
+    const opening = ramp === owner ? own : ownTimeFor(owner, t, backsWith(ramp) !== flipped);
+    const at = mappedTurn(ramp, owner.stopsAt, above, opening, turned);
     if (Number.isFinite(at)) return at;
   }
   const up = next
@@ -83,18 +92,29 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
   return above === null ? up : through(above, up, marked, next);
 }
 
+/** A split ramp can reach its opening leg again only through an owner that can run back. */
+function rampForProjection<I, O>(voice: Voice<I, O>): Clock {
+  const opening = voice.ramp?.opening;
+  if (opening !== undefined) {
+    for (let owner = voice.owner; owner !== null; owner = owner.owner)
+      if (owner.backs || owner.turns) return opening;
+  }
+  return voice;
+}
+
 /** Map both reachable crossings before comparing them. */
 function mappedTurn<I, O>(
-  voice: Voice<I, O>,
+  clock: Clock,
+  stopsAt: number,
   above: Voice<I, O>,
   own: number,
   turned: number,
 ): number {
-  const first = crossingWith(voice, own, 1);
-  const second = crossingWith(voice, turned, -1);
+  const first = crossingWith(clock, own, 1);
+  const second = crossingWith(clock, turned, -1);
   return Math.min(
-    first <= voice.stopsAt ? reachableThrough(above, first) : Infinity,
-    second <= voice.stopsAt ? reachableThrough(above, second) : Infinity,
+    first <= stopsAt ? reachableThrough(above, first) : Infinity,
+    second <= stopsAt ? reachableThrough(above, second) : Infinity,
   );
 }
 
@@ -103,11 +123,12 @@ function reachableThrough<I, O>(owner: Voice<I, O>, t: number): number {
   if (t === Infinity) return t;
   const above = owner.owner;
   const flipped = owner.remap !== null && turnedBack(owner);
-  const own = ownTimeFor(owner, t, owner.backs !== flipped);
-  if (owner.turns) {
+  const clock = rampForProjection(owner);
+  const own = ownTimeFor(owner, t, (clock === owner ? owner.backs : backsWith(clock)) !== flipped);
+  if (clock.ramp !== null && turnsAround(clock.ramp)) {
     const turned = ownTimeFor(owner, t, !flipped);
-    if (above !== null) return mappedTurn(owner, above, own, turned);
-    const at = Math.min(crossingWith(owner, own, 1), crossingWith(owner, turned, -1));
+    if (above !== null) return mappedTurn(clock, owner.stopsAt, above, own, turned);
+    const at = Math.min(crossingWith(clock, own, 1), crossingWith(clock, turned, -1));
     return at <= owner.stopsAt ? at : Infinity;
   }
   const at = crossingWith(owner, own, owner.backs ? -1 : 1);

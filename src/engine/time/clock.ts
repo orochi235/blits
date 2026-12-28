@@ -228,7 +228,10 @@ export interface Clock {
     to: number;
     over: number;
     /** The exact resting point preserved by a rebase and the anchor elapsed it was relative to. */
-    rest?: { elapsed: number; anchor: number };
+    rest?: number;
+    restAnchor?: number;
+    /** The unsplit ramp, while an owner can still run back over the turn. */
+    opening?: Clock;
   } | null;
 }
 
@@ -254,7 +257,7 @@ function rampEnd(elapsed: number, r: NonNullable<Clock['ramp']>): number {
   const { rest } = r;
   return rest === undefined
     ? elapsed + r.from * r.over + ((r.to - r.from) * r.over) / 2
-    : rest.elapsed + (elapsed - rest.anchor);
+    : rest + (elapsed - (r.restAnchor as number));
 }
 
 /**
@@ -327,9 +330,8 @@ function reversed(c: Clock): Clock {
             from: -r.from,
             to: -r.to,
             over: r.over,
-            ...(r.rest === undefined
-              ? {}
-              : { rest: { elapsed: -r.rest.elapsed, anchor: -r.rest.anchor } }),
+            rest: r.rest === undefined ? undefined : -r.rest,
+            restAnchor: r.restAnchor === undefined ? undefined : -r.restAnchor,
           },
   };
 }
@@ -461,7 +463,10 @@ export function rebaseWith(c: Clock, now: number): void {
       const left = { from: rate, to: r.to, over: c.anchorNow + r.over - now } as NonNullable<
         Clock['ramp']
       >;
-      if (r.to === 0) left.rest = { elapsed: rampEnd(c.anchorElapsed, r), anchor: at };
+      if (r.to === 0) {
+        left.rest = rampEnd(c.anchorElapsed, r);
+        left.restAnchor = at;
+      }
       c.ramp = left;
     }
   }
