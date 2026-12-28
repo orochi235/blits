@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
-import { level } from '../../../src/engine/mix/signals/signals.js';
+import { input, level } from '../../../src/engine/mix/signals/signals.js';
 import { crossingWith } from '../../../src/engine/time/clock.js';
 import { endReached } from '../../../src/engine/time/map.js';
 import { clockAt } from '../../../src/engine/time/origin.js';
@@ -1240,4 +1240,26 @@ it('refuses two start sources on a cue or an owner but accepts an out-only ancho
   );
   expect(() => m.owns({ start: 300, anchor: { in: 600 } })).toThrow(/start or an anchored start/);
   expect(() => m.owns({ start: 300, anchor: { out: 600 } })).not.toThrow();
+});
+
+it.each([false, true])('refreshes an owner input on an early child read (gap %s)', (useGap) => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  m.sync(0);
+  const amount = level<Part>(0.25);
+  const signal = input<Part>((subject, setting) => amount(subject, setting) * setting.dt / 16, [amount]);
+  const owner = m.owns({ weight: useGap ? signal : amount });
+  const p = patch<Part, Pose>(1000, (_p, _subject, setting) => ({ x: setting.weight }), {
+    writes: ['x'],
+    velocity: () => ({ x: 0 }),
+  });
+  m.cue({ owner, patch: p });
+  m.probe(a);
+  m.sync(16);
+  m.probe(a);
+  const child = m.cue({ owner, patch: p });
+  amount.set(0.75);
+  const early = child.read(a, 0)?.value;
+  m.probe(a);
+  expect(early).toBeCloseTo(0.75, 12);
+  expect(child.weightOf(a)).toBeCloseTo(0.75, 12);
 });

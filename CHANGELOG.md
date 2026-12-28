@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Early child reads refresh changed owner inputs using the original frame gap.
+
 - Dry reads at zero weight turn off replacement bands for both keyed and function patches.
 
 - Retrying a failed patch sample keeps the frame gap without stepping again.
