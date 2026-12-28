@@ -71,7 +71,10 @@ export async function explainerChecks(browser, base) {
     assert.equal(await style(ledger.locator('tr.gone th').first(), 'opacity'), '1');
     const goneValue = ledger.locator('tr.gone td').first();
     assert.equal(await style(goneValue, 'opacity'), '1');
-    assert.equal(await style(goneValue, 'color'), await style(ledger.locator('thead th').first(), 'color'));
+    assert.equal(
+      await style(goneValue, 'color'),
+      await style(ledger.locator('thead th').first(), 'color'),
+    );
     assert.match(await style(page.locator('.timeline').first(), 'touch-action'), /pan-y/);
 
     await visit('guides/in-order/');
