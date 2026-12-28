@@ -23,7 +23,11 @@ export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) =
   let held = () => false;
   const on = (pick: P) => clock.has(pick.mixes[0]);
   const take = (pick: P) => {
+    // The focus gain belongs to the displayed preview. A restored mix may have parked mid-ramp.
+    const gain = current?.mixes[0].gain;
     current = pick;
+    if (gain !== undefined)
+      for (const mix of pick.mixes) if (mix.gain !== gain) mix.gain = gain;
     held = unrecorded(pick.mixes[0]);
   };
   const drop = (pick: P) => {

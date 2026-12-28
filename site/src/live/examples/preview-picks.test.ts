@@ -150,3 +150,28 @@ test('locks picks while a debugger holds the clock behind one it recorded', () =
   hold?.free();
   picks.close();
 });
+
+test.each([0, 1])('restores a pick at the current focus gain (%s) before drawing', (gain) => {
+  const { show, make, draw, picks } = setup(1000);
+  const first = make(1);
+  picks.keep(first);
+  picks.follow();
+  show.sync(20);
+  const before = show.seq;
+  show.sync(40);
+  first.mixes[0].gain = 0.5;
+  const second = make(2);
+  picks.keep(second);
+  expect(second.mixes[0].gain).toBe(0.5);
+  picks.follow();
+  second.mixes[0].gain = gain;
+  show.sync(60);
+  draw.mockImplementation((pick) => {
+    expect(pick).toBe(first);
+    expect(pick.mixes[0].gain).toBe(gain);
+  });
+  show.seek({ frame: before });
+  picks.follow();
+  expect(draw.mock.lastCall?.[0]).toBe(first);
+  picks.close();
+});
