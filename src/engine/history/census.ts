@@ -128,6 +128,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   freezesBefore: { back: 'fixed', copy: 'share' },
   freezesAfter: { back: 'fixed', copy: 'share' },
   opened: { back: 'clock', copy: 'share' },
+  bendsClock: { back: 'scratch', copy: 'blank' },
   waitedShown: { back: 'clock', copy: 'share' },
   startFloor: { back: 'logged', copy: 'share' },
   // A patch is warned of once.

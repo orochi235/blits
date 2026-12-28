@@ -366,6 +366,8 @@ export class Voice<I, O> {
   readonly freezesAfter: boolean;
   /** The mix time it first showed: when it was cued, or the first sync after. */
   opened = Number.NaN;
+  /** An owner’s direction can change or pause within the frame being visited. */
+  bendsClock = false;
   /** Whether it opened with its start still ahead, showing before it: its fade in counts from `opened`. */
   waitedShown = false;
   startFloor = -Infinity;
@@ -1173,6 +1175,7 @@ export class Voice<I, O> {
     }
     if (v.parted !== null) v.parted = new Map(v.parted);
     v.holder = null;
+    v.bendsClock = false;
     v.laned = false;
     v.seat = null;
     v.log = null;

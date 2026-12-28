@@ -9,6 +9,7 @@ import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
 import { elapsedWith, rampTurn } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
+import { nextBackward, nextForward } from '../time/map.js';
 import { localAt } from '../time/origin.js';
 import {
   descendants,
@@ -40,7 +41,6 @@ import type { Mixer } from './mixer.js';
 import { prunePlaces } from './plot.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
-import { exitBeforeTurn } from './turn-exit.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
 let frames = 0;
@@ -279,6 +279,22 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (voice.freezesBefore) openWaiting(mix, voice);
   }
   if (shifts(voice)) unfit(mix, voice, now);
+  const owner = voice.owner;
+  const aboveBends = owner?.bendsClock === true;
+  const turns = voice.turns;
+  if (voice.holding !== null) {
+    // The owner is visited before its children. A child reads this flag even after the owner's
+    // turn has been entered into its clock, so there is no search up the chain to qualify it.
+    const ramp = voice.ramp;
+    voice.bendsClock =
+      aboveBends ||
+      turns ||
+      (ramp !== null &&
+        ramp.to === 0 &&
+        ramp.from !== 0 &&
+        (owner === null ? mix.movedTo : ownerReading(owner, mix.movedTo)) <
+          voice.anchorNow + ramp.over);
+  }
   const t = localAt(voice, now);
   const willStart = voice.state === 'pending' && starts(voice, t, now);
   if (
@@ -304,16 +320,39 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       if (!Number.isNaN(left)) retire(mix, voice, left);
     }
   }
-  if (voice.state === 'live' && voice.out === null && voice.turns) {
-    const exit = exitBeforeTurn(voice, now);
-    if (exit !== undefined && exit.at < voice.outAt) {
-      voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
-      beginFade(
-        mix,
-        voice,
-        { back: exit.back, ran: true, stays: voice.owner !== null && mix.holdsQuiet },
-        Math.max(startOf(voice), exit.at),
-      );
+  let exit = Infinity;
+  if (
+    voice.state !== 'pending' &&
+    voice.state !== 'done' &&
+    voice.holding === null &&
+    (turns || aboveBends)
+  ) {
+    // A turning clock can have been outside its passes earlier in the frame, through any owner.
+    const from = willStart ? Math.max(mix.movedTo, startedAt(voice, now)) : mix.movedTo;
+    if (from < now) {
+      const end = voice.edge(false);
+      const startEdge = voice.edge(true);
+      const forward = Number.isFinite(end) ? nextForward(voice, end, from, now) : Infinity;
+      const backward = Number.isFinite(startEdge)
+        ? nextBackward(voice, startEdge, from, now)
+        : Infinity;
+      exit = Math.min(forward, backward);
+      if (exit < voice.outAt && voice.out === null && voice.state === 'live') {
+        const back = backward < forward;
+        voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
+        if (!(back ? voice.freezesBefore : voice.freezesAfter))
+          beginFade(
+            mix,
+            voice,
+            {
+              back,
+              ran: true,
+              opening: !back && owner !== null && heading(owner, exit, true) < 0,
+              stays: owner !== null && mix.holdsQuiet,
+            },
+            exit,
+          );
+      }
     }
   }
   // After it starts, so a fade due by now on a voice that started since the last frame begins.
@@ -329,7 +368,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver, authored: voice.outSet },
       Math.max(startedAt(voice, now), voice.outAt),
     );
-  if (voice.state !== 'pending') {
+  if (voice.state !== 'pending' && voice.state !== 'done') {
     if (voice.turns) turn(mix, voice, now);
     if (voice.state === 'live' && voice.out !== null && !voice.quietAt(now)) rouse(mix, voice, now);
     // Its passes run out at its end running forward, and at its start running back. A clock
@@ -349,8 +388,17 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     const over = back
       ? (atStart || (voice.skipped && !voice.rateWritten && voice.holding === null)) && !holds
       : voice.spent(at, false);
+    if (over || exit <= now) {
+      const out = voice.out;
+      const fadeEnd =
+        out === null ? Infinity : out.at + (out.rest ? (out.deadline ?? Infinity) : out.over);
+      if (
+        fadeEnd >= now ||
+        fadeEnd >= (exit <= now ? exit : Math.max(startOf(voice), Math.min(now, voice.endsAt())))
+      )
+        voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
+    }
     if (over) {
-      voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
       // The fade starts when its passes ran out, not at the frame that noticed, so it plays
       // the same at any frame rate and a read at another time can find it.
       if (voice.state === 'live' && voice.out === null) {

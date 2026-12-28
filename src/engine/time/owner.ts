@@ -121,10 +121,11 @@ export function orphan<I, O>(child: Voice<I, O>, now: number): Voice<I, O> | nul
  * Whether an owner holds a child at mix time `now` that is not kept quiet past its passes, nor
  * waits for a start its owner's clock, running back from at or before it, never turns to reach.
  */
-export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
+export function plays<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): boolean {
   // Where its owner's clock runs back from; Infinity for one that does not run back.
   let back = Number.NaN;
   for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
+    if (child === except) continue;
     if (child.state === 'pending') {
       if (Number.isNaN(back))
         back =
@@ -146,14 +147,14 @@ export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
  * its passes whose clock runs back toward its end, which comes back as it reaches it, the mirror
  * of a child waiting ahead of a clock running forward.
  */
-export function keeps<I, O>(owner: Voice<I, O>, now: number): boolean {
-  return plays(owner, now) || behind(owner, now);
+export function keeps<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): boolean {
+  return plays(owner, now, except) || behind(owner, now, except);
 }
 
 /** Whether an owner holds a quiet child, at any depth, whose clock runs back toward its end. */
-function behind<I, O>(owner: Voice<I, O>, now: number): boolean {
+function behind<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): boolean {
   for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
-    if (child.state !== 'live' || child.out?.stays !== true) continue;
+    if (child === except || child.state !== 'live' || child.out?.stays !== true) continue;
     if (child.holding !== null) {
       if (behind(child, now)) return true;
     } else if (

@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.
+
 - A replacement plot supersedes earlier placements during a seek or projected replay, including placements recorded inside a grouped call.
 
 - Idle pauses reclaim dropped indices and expire gridded subject history while preserving earlier retained frames.

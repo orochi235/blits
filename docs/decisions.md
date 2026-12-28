@@ -434,6 +434,7 @@ runs at the precision of its runtime.
   Turning back, by the voice's own rate or an owner's, takes none already reached off `marks`, as `Watched.marks` keeps one
   played past. One still ahead is listed only where the controls in force bring the clock forward through it.
 - **A replacement plot supersedes the placements it finds in force.** The plot stays off the tape. A placement already undone by a seek remains available to replay.
+- **Pass exhaustion and fade completion settle in clock order.** A turn or pause in an owner’s clock still counts edges crossed earlier in the frame. A frozen edge settles the pass without starting a fade.
 - **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):
   the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
   still to begin then never does, and no mark falls after it. An arc an owner takes back past its start leaves too, under

@@ -1241,3 +1241,71 @@ it('refuses two start sources on a cue or an owner but accepts an out-only ancho
   expect(() => m.owns({ start: 300, anchor: { in: 600 } })).toThrow(/start or an anchored start/);
   expect(() => m.owns({ start: 300, anchor: { out: 600 } })).not.toThrow();
 });
+
+describe('a voice settles the first exit crossed between frames', () => {
+  const part = (duration: number) =>
+    patch<Part, Pose>(duration, () => ({ y: 1 }), { writes: ['y'] });
+  for (const history of [false, true]) {
+    for (const kind of [
+      'freeze',
+      'authored',
+      'fade end',
+      'owner reverse',
+      'owner pause',
+      'owner reverse with sibling',
+      'owner pause with sibling',
+    ] as const) {
+      it(`${kind} gives the same settlement across a long frame, history ${history}`, async () => {
+        const run = async (fine: boolean) => {
+          const m = mix<Part, Pose>(
+            K,
+            history ? { history: { ms: 1000, tape } } : undefined,
+          ) as Mixer<Part, Pose>;
+          m.sync(0);
+          const owner = kind.startsWith('owner') ? m.owns({}) : undefined;
+          if (kind.endsWith('with sibling'))
+            m.cue({ patch: part(1000), owner, loop: true, freeze: 'before' });
+          const h = m.cue({
+            patch: part(kind === 'authored' ? 1000 : kind.startsWith('owner pause') ? 15 : 100),
+            freeze: kind === 'freeze' ? 'after' : undefined,
+            owner,
+          });
+          const voice = m.cued.find((voice) => voice.id === h.id);
+          let played: boolean | undefined;
+          void h.played.then((value) => {
+            played = value;
+          });
+          const frame = (at: number, between: number, to: number, change: () => void) => {
+            m.sync(at);
+            change();
+            if (fine) m.sync(between);
+            m.sync(to);
+          };
+          if (kind === 'freeze') frame(50, 150, 290, () => h.ramp(-1, 240));
+          else if (kind === 'authored') {
+            frame(100, 200, 450, () => {
+              h.ramp(-1, 100);
+              h.fade({ at: 400, over: 0 });
+            });
+          } else if (kind === 'fade end') frame(50, 75, 120, () => h.fade({ over: 20 }));
+          else if (kind.startsWith('owner reverse')) {
+            frame(90, 115, 210, () => {
+              h.ramp(-1, 80);
+              owner?.ramp(-1, 120);
+            });
+          } else {
+            frame(0, 25, 200, () => {
+              h.ramp(-1, 100);
+              owner?.ramp(0, 180);
+            });
+          }
+          await Promise.resolve();
+          return { played, out: voice?.out?.at, done: voice?.doneAt };
+        };
+        const expected = await run(true);
+        expect(expected.played).toBe(kind !== 'fade end');
+        expect(await run(false)).toEqual(expected);
+      });
+    }
+  }
+});
