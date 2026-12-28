@@ -23,7 +23,7 @@ function demo() {
     y: 0,
     toJSON: () => ({}),
   } as DOMRect);
-  const toggled = { count: 0 };
+  const toggled = { count: 0, el };
   release = onSpace({ el, toggle: () => toggled.count++ });
   return toggled;
 }
@@ -78,10 +78,40 @@ it('leaves Space to controls inside an open shadow root and to overflowing regio
 
 it('leaves repeats to the page if the initial press scrolled it', () => {
   const toggled = demo();
-  const figure = document.querySelector('figure')!;
+  const figure = toggled.el;
   const rect = figure.getBoundingClientRect();
   vi.mocked(figure.getBoundingClientRect).mockReturnValueOnce({ ...rect, bottom: 0 });
   expect(press(document.body).defaultPrevented).toBe(false);
   expect(press(document.body, { repeat: true }).defaultPrevented).toBe(false);
   expect(toggled.count).toBe(0);
+});
+
+it('leaves an offscreen demo alone after panning the visual viewport', () => {
+  const toggled = demo();
+  const viewport = vi.spyOn(window, 'visualViewport', 'get');
+  try {
+    viewport.mockReturnValue({
+      offsetLeft: 410,
+      offsetTop: 0,
+      width: 200,
+      height: 300,
+    } as VisualViewport);
+    expect(press(document.body).defaultPrevented).toBe(false);
+    expect(toggled.count).toBe(0);
+  } finally {
+    viewport.mockRestore();
+  }
+});
+
+it('keeps a second registration alive when the first is released twice', () => {
+  const initial = demo();
+  release?.();
+  const toggle = vi.fn();
+  const entry = { el: initial.el, toggle };
+  const first = onSpace(entry);
+  release = onSpace(entry);
+  first();
+  first();
+  press(document.body);
+  expect(toggle).toHaveBeenCalledOnce();
 });

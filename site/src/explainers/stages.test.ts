@@ -4,6 +4,7 @@ import type { ExplainerProps } from './kit/Explainer';
 import type { Ink } from './kit/ink';
 import { Player } from './kit/player';
 import type { Frame, Scene } from './kit/scene';
+import Mix from './Mix';
 import Role from './Role';
 import Voice from './Voice';
 
@@ -128,4 +129,18 @@ it.each([0, 0.06, 1])("keeps Role's curve labels inside the plot at gain %s", (g
         expect(labels.length).toBeGreaterThan(0);
         for (const { args } of labels) expect(args[2]).toBeLessThan(SIZE.h - 36);
       });
+});
+
+it('shows a Ripple pip only while it reaches a lamp, including after a seek back', () => {
+  played(Mix, {}, 0, (first, _half, config, player) => {
+    const col = (SIZE.w - 32) / 12;
+    const pip = 16 + col / 2 + Math.min(7, col / 5);
+    const reach = (frame: Frame<unknown, object>) =>
+      drawn(Mix, frame, config).filter(({ name, args }) => name === 'arc' && args[0] === pip);
+    expect(reach(first)).toHaveLength(0);
+    expect(reach(player.seek(1800).frame)).toHaveLength(1);
+    expect(reach(player.seek(4400).frame)).toHaveLength(0);
+    expect(reach(player.seek(7000).frame)).toHaveLength(0);
+    expect(reach(player.seek(1800).frame)).toHaveLength(1);
+  });
 });
