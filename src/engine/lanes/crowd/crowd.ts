@@ -8,6 +8,7 @@ import type { Subject } from '../../subject/subject.js';
 import { clampWeight, passAt, phaseAt, weighed } from '../../time/clock.js';
 import { isUnread } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
+import { stampSignal } from '../keys/fill.js';
 import { KeyRows } from '../keys/keyrows.js';
 import { Arg, keepProbed, type Laned, Per, type Positions, Row, SPARSE } from '../lane.js';
 import type { Lanes } from '../lanes.js';
@@ -360,8 +361,9 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       continue;
     }
     let w: number;
+    const signal = !fast && typeof voice.spec.weight === 'function';
     if (fast) w = hot[h + Hot.WEIGHT] as number;
-    else if (typeof voice.spec.weight === 'function') {
+    else if (signal) {
       // The envelope first: it may call out, and `signalled` reads `arg` as it starts.
       const fade = lanes.host.envelope(voice, data[o + Row.SINCE] as number);
       arg[Arg.ELAPSED] = elapsed;
@@ -392,6 +394,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
           slot,
           w,
         );
+      if (signal) stampSignal(record, now, voice.seeks);
       continue;
     }
     arg[Arg.ELAPSED] = elapsed;
@@ -399,6 +402,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     arg[Arg.WEIGHT] = w;
     if ((f & Flag.MOTION) === 0) {
       lanes.row(c, p, voice, slot);
+      if (signal && voice.built !== null) stampSignal(record, now, voice.seeks);
       continue;
     }
     // Met as `runMotion` meets one.

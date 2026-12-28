@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed keys easing leaves its weight signal’s last successful sample time intact.
+
 - Replacement bands change only when their subject is read.
 
 - Tween lane refills preserve the first held sample when a staggered subject is before its start.

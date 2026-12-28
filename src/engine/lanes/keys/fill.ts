@@ -218,18 +218,20 @@ export function signalled<I, O>(
       fade,
       voice.parts === null ? 1 : this.host.parting(voice, subject),
     ) * this.gain;
-  // The next signal measures dt from this read. A motion delta already read at this time
-  // still belongs to the subject, even when another fill asks its weight again.
+  // A motion delta already read at this time still belongs to the subject.
   if (
-    voice.built !== null ||
-    (voice.motion !== undefined &&
-      (rec.delta === null || rec.probed !== this.now || rec.seeks !== voice.seeks))
-  ) {
-    rec.probed = this.now;
-    rec.seeks = voice.seeks;
-    rec.delta = null;
-  }
+    voice.motion !== undefined &&
+    (rec.delta === null || rec.probed !== this.now || rec.seeks !== voice.seeks)
+  )
+    stampSignal(rec, this.now, voice.seeks);
   return true;
+}
+
+/** A signal read with no delta of its own, stamped after a keys read succeeds. */
+export function stampSignal(rec: Subject<unknown>, now: number, seeks: number): void {
+  rec.probed = now;
+  rec.seeks = seeks;
+  rec.delta = null;
 }
 
 /** What a subject's own ramp out of a voice leaves of its weight: 1 with none. */
@@ -388,7 +390,8 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
     lane.weighedSince = since;
   }
   let w: number;
-  if (typeof voice.spec.weight === 'function') {
+  const signal = typeof voice.spec.weight === 'function';
+  if (signal) {
     arg[Arg.ELAPSED] = elapsed;
     arg[Arg.PASS] = lane.pass;
     arg[Arg.FADE] = lane.fade;
@@ -404,7 +407,10 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
   this.folding = lane;
   this.rec = lane.records[p] ?? null;
   if (voice.built !== null) {
-    if (!(w > 0) && this.into === null) return false;
+    if (!(w > 0) && this.into === null) {
+      if (signal) stampSignal(this.rec as Subject<unknown>, this.now, voice.seeks);
+      return false;
+    }
     if (!lane.read || !same(elapsed, lane.readAt)) {
       this.readKeyed(voice, lane.phase, lane.delta, lane.scratch);
       lane.read = lane.memoKeys;
@@ -415,6 +421,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
       arg[Arg.WEIGHT] = w;
       this.fold(lane, slot);
     }
+    if (signal) stampSignal(this.rec as Subject<unknown>, this.now, voice.seeks);
     return true;
   }
   const rec = lane.records[p] as Subject<unknown>;

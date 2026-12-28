@@ -1189,3 +1189,40 @@ it('keeps the first held sample when a reverse tween refills', () => {
     [50, 50],
   ]);
 });
+
+it.each([false, true])(
+  'keeps the last successful signal timestamp after keys easing throws, named %s',
+  (named) => {
+    const runs = [false, true].map((lanes) => {
+      const { m, parts, read } = scene(lanes);
+      const first = parts[0] as Part;
+      let failing = false;
+      const authored = keys<Part, Pose>(100, [
+        { at: 0, delta: { x: 100 } },
+        {
+          at: 1,
+          delta: { x: 100 },
+          ease(u) {
+            if (failing) {
+              failing = false;
+              throw new Error('keys easing failed');
+            }
+            return u;
+          },
+        },
+      ]);
+      const weight = (_: Part, setting: { dt: number }) => Math.max(0.01, setting.dt / 100);
+      if (named) {
+        for (const part of parts) m.cue({ patch: authored, subjects: [part], weight });
+      } else m.cue({ patch: authored, weight });
+      read(0);
+      read(10);
+      failing = true;
+      m.sync(20);
+      expect(() => m.probe(first)).toThrow('keys easing failed');
+      m.sync(30);
+      return m.probe(first).x;
+    });
+    expect(runs).toEqual([20, 20]);
+  },
+);
