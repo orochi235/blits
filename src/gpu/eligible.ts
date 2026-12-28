@@ -49,11 +49,26 @@ export function codesOf<I, O>(mix: Mixer<I, O>): ChannelLookup {
 }
 
 /**
- * Whether a voice's own weight is the number 0 and the CPU does nothing for it at that weight. A
- * role member still places its role, a voice fading to rest is still asked, and a stepping patch,
- * a `from: 'current'` voice, an owner's child and a parting one keep state at weight 0.
+ * Why the subjects a voice meets decide where it ends, or null where they do not. A stagger over no
+ * named list is asked as subjects are met, at any weight, and its delays raise `latest` and lower
+ * `soonest`, which move an end the voice has, only where a host reads subjects.
  */
-export function idle<I, O>(voice: Voice<I, O>): boolean {
+function endsByMeeting<I, O>(voice: Voice<I, O>, answers: Answers<I>): string | null {
+  if (voice.named !== null || voice.spec.stagger === undefined) return null;
+  // Said before asking, which for a large list costs a call per subject and a store of answers.
+  if (Number.isFinite(voice.span))
+    return 'its stagger is asked as subjects are met, so when it ends depends on which were read';
+  if (voice.beginless || delayWindow(answers.of(voice as Voice<I, unknown>)).min >= 0) return null;
+  return 'its stagger is asked as subjects are met and gives some a negative delay, so where it ends running back depends on which were read';
+}
+
+/**
+ * Whether a voice's own weight is the number 0 and the CPU does nothing for it at that weight. A
+ * role member still places its role, a voice fading to rest is still asked, a stepping patch,
+ * a `from: 'current'` voice, an owner's child and a parting one keep state at weight 0, and a voice
+ * whose end the subjects it meets decide still meets them.
+ */
+export function idle<I, O>(voice: Voice<I, O>, answers: Answers<I>): boolean {
   return (
     typeof voice.spec.weight !== 'function' &&
     voice.weight === 0 &&
@@ -64,7 +79,8 @@ export function idle<I, O>(voice: Voice<I, O>): boolean {
     voice.spec.from !== 'current' &&
     voice.owner === null &&
     voice.parts === null &&
-    voice.parted === null
+    voice.parted === null &&
+    endsByMeeting(voice, answers) === null
   );
 }
 
@@ -110,10 +126,8 @@ function why<I, O>(
   const cannot = unstageable(mix, voice, codes, refused);
   if (cannot !== null) return cannot;
   if (!varies(voice as Voice<unknown, unknown>)) return null;
-  // Asked as met, its delays raise `latest` and lower `soonest` only where a host reads subjects.
-  // Said before asking, which for a large list costs a call per subject and a store of answers.
-  if (voice.named === null && voice.spec.stagger !== undefined && Number.isFinite(voice.span))
-    return 'its stagger is asked as subjects are met, so when it ends depends on which were read';
+  const ends = endsByMeeting(voice, answers);
+  if (ends !== null) return ends;
   const answer = answers.of(voice as Voice<I, unknown>);
   if (!answer.finite) return 'its stagger gives a subject a delay that is not a finite number';
   const delays = answer.delays;
@@ -123,13 +137,11 @@ function why<I, O>(
     return 'its stagger gives a subject a delay outside the GPU float range';
   if (max - min > MAX_DELAY_SPREAD)
     return 'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds';
-  return staggered(voice, delays);
+  return staggered(voice);
 }
 
 /** Why a voice that staggers its subjects cannot run on the GPU, or null where it can. */
-function staggered<I, O>(voice: Voice<I, O>, delays: Float64Array): string | null {
-  if (voice.named === null && !voice.beginless && delays.some((d) => d < 0))
-    return 'its stagger is asked as subjects are met and gives some a negative delay, so where it ends running back depends on which were read';
+function staggered<I, O>(voice: Voice<I, O>): string | null {
   if ((voice.fade.in ?? 0) > 0) {
     const curve = gpuCurve(voice.ease);
     // A fade in eases by the voice's easing.
@@ -186,7 +198,7 @@ export function eligibility<I, O>(
   const codes = codesOf(mix);
   for (const name of mix.names) if (!codes.has(name)) kept.add(name);
   // An owner writes nothing itself: its weight and clock reach the GPU through its children's rows.
-  const playing = mix.cued.filter((v) => v.holding === null && v.linked && !idle(v));
+  const playing = mix.cued.filter((v) => v.holding === null && v.linked && !idle(v, answers));
   const fit = new Set<Voice<I, O>>();
   for (const voice of playing) {
     const reason = why(mix, voice, codes, answers, refused);

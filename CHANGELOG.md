@@ -465,6 +465,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   longer blames a right one held at rate 0 on a jump while the mix runs. It went by the mix’s time, not by where the
   voice was.
 
+- A voice at weight 0 with a stagger over no named list ends on the GPU when it does on the CPU. The GPU met its
+  subjects without moving its end by their delays, so raising the weight late could find it gone. Its channels now
+  stay on the CPU, with a reason saying so.
+
 ## 3.1.1
 
 ### Fixed

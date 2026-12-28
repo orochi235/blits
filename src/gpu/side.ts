@@ -435,7 +435,7 @@ export class GpuSide<I> {
       (v) =>
         v.holding === null &&
         v.linked &&
-        idle(v) &&
+        idle(v, this.answers) &&
         (v.patch.writes as readonly string[]).some((name) => (gives ?? channels).has(name)),
     );
     for (const v of silent) this.answers.of(v);

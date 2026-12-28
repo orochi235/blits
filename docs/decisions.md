@@ -353,6 +353,10 @@ DevTools extension's are in their READMEs.
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
   so such a pair stays on the CPU whatever it reads. Equal weights, and any plainly apart, fold on the GPU.
+- **A voice at weight 0 keeps its channel on the CPU where the subjects it meets decide its end** (2026-12-28, scour
+  `core.gpu.answers` D47): an unnamed stagger on a voice that ends, or one that gives a negative delay. The CPU meets a
+  subject at any weight and moves the end by its delay, which a GPU fold does not. Moving it from the fold would have made
+  the end depend on which subjects are registered. It is the refusal the same voice has at any other weight.
 - **A twin check is done with a runner only on a subject whose whole value that runner gave, at weight 1** (2026-12-28,
   scour `core.gpu.timings` D41, D43 and D45). A fold several runners share says nothing certain of any one: errors can
   cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
