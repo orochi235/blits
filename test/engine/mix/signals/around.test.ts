@@ -44,6 +44,7 @@ const byHand =
     const dx = s.x - area.x;
     const dy = s.y - area.y;
     const d2 = dx * dx + dy * dy;
+    if (area.r === 0) return dx === 0 && dy === 0 ? shape(1) : 0;
     return area.r > 0 && d2 <= area.r * area.r ? shape(1 - Math.sqrt(d2) / area.r) : 0;
   };
 
