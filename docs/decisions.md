@@ -1030,3 +1030,6 @@ frames and retains the existing warning for missing frame times.
   both windows and was reported, and a leak that wrote rarely missed one and passed. Moving or adding windows trades one error for the
   other. `limit` is on the run, not the scene, so `make` can work it out from `opts.history.ms`. A `size` with no `limit` is a
   problem in itself, as falling back to the guess would keep both errors.
+
+- A live demo opened in an unfocused window settles to rest before it stops requesting frames,
+  just as it does when the window loses focus after the demo opens.
