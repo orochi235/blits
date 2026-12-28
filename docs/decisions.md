@@ -925,6 +925,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 
 ## Playground
 
+- Stagger previews and playback compile expressions at authored level values, then stage recorded
+  opening values and slider overrides before sampling subjects.
+
 Frame stepping goes back to a retained playback time. Without one, and when stepping forward, it moves by one host frame at the current rate, or one nominal mix frame when held.
 
 A recorded drag stays within one opening. A playhead jump splits it into segments with the held value at both sides of the jump. Segments are applied in recording order as one undo step.
