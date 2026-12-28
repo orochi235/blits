@@ -22,7 +22,9 @@
 .timeline-track {
   --track: var(--ink-soft);
   position: relative;
-  height: 36px;
+  display: grid;
+  align-items: center;
+  min-height: 36px;
   background: color-mix(in srgb, var(--track) 12%, transparent);
 }
 
@@ -54,10 +56,10 @@
 }
 
 .timeline-name {
-  position: absolute;
-  left: 6px;
-  top: 0;
-  font: 700 0.72rem / 36px var(--label);
+  position: relative;
+  padding: 4px 6px;
+  font: 700 0.72rem var(--label);
+  overflow-wrap: anywhere;
   color: var(--ink);
   text-shadow:
     0 0 2px var(--panel),
@@ -93,7 +95,7 @@
 }
 
 .timeline.closed .timeline-track {
-  height: 5px;
+  min-height: 5px;
 }
 
 .timeline.closed .timeline-name {
