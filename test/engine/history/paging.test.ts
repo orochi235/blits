@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../src/engine/history/paging.js';
 import { projectAll } from '../../../src/engine/history/tape/project.js';
+import { before } from '../../../src/engine/history/unpage-voice.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
@@ -900,4 +901,20 @@ describe('a store written before a span child kept what its `earliest` had answe
           expect(m.probe('a').x, `at ${t}`).toBe(live.get(t));
         }
       });
+});
+
+describe('restoring archived journal entries', () => {
+  it('fills gaps between resident frames and keeps all resident entries at a shared frame', () => {
+    const loaded = [
+      { seq: 2, value: 'old archive' },
+      { seq: 2, value: 'latest archive' },
+      { seq: 3, value: 'overlap' },
+    ];
+    const held = [
+      { seq: 1, value: 'seed' },
+      { seq: 3, value: 'early' },
+      { seq: 3, value: 'late' },
+    ];
+    expect(before(loaded, held)).toEqual([held[0], loaded[1], held[1], held[2]]);
+  });
 });

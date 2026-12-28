@@ -324,20 +324,26 @@ function lives(
 }
 
 /**
- * `loaded`, in the order it was made, ahead of `list`: those older than its first entry, the last
- * of any that share a frame, which is the one a read finds.
+ * Restores archived entries into gaps in the resident journal. A resident frame wins as a
+ * whole, and within the archive the last entry for each frame and phase wins.
  */
 export function before<T extends { seq: number }>(
   loaded: readonly T[],
   list: T[],
   same: (a: T, b: T) => boolean = (a, b) => a.seq === b.seq,
 ): T[] {
-  const first = list[0]?.seq ?? Number.POSITIVE_INFINITY;
   const out: T[] = [];
-  for (const e of loaded) {
-    if (!(e.seq < first)) continue;
-    if (out.length > 0 && same(out[out.length - 1] as T, e)) out[out.length - 1] = e;
-    else out.push(e);
+  let next = 0;
+  let restored = false;
+  for (const entry of loaded) {
+    while (next < list.length && (list[next] as T).seq < entry.seq) {
+      out.push(list[next++] as T);
+    }
+    if (list[next]?.seq === entry.seq) continue;
+    const previous = out[out.length - 1];
+    if (previous !== undefined && same(previous, entry)) out[out.length - 1] = entry;
+    else out.push(entry);
+    restored = true;
   }
-  return out.length === 0 ? list : [...out, ...list];
+  return restored ? out.concat(list.slice(next)) : list;
 }
