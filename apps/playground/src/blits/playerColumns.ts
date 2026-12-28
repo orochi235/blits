@@ -24,6 +24,30 @@ export function columnsFor(n: number, colorAxes = COLOR_AXES): Columns {
   };
 }
 
+/** A staging frame owns one buffer per channel for as long as it is reused. */
+class ScratchColumns implements Readonly<Columns> {
+  declare private readonly scratchBrand: void;
+  readonly offset: Float64Array;
+  readonly turn: Float64Array;
+  readonly scale: Float64Array;
+  readonly color: Float64Array;
+  readonly opacity: Float64Array;
+  readonly glow: Float64Array;
+
+  constructor(n: number, colorAxes: number) {
+    const columns = columnsFor(n, colorAxes);
+    this.offset = columns.offset;
+    this.turn = columns.turn;
+    this.scale = columns.scale;
+    this.color = columns.color;
+    this.opacity = columns.opacity;
+    this.glow = columns.glow;
+    Object.freeze(this);
+  }
+}
+
+export const scratchFor = (n: number, colorAxes = COLOR_AXES) => new ScratchColumns(n, colorAxes);
+
 /** A probe's pose, copied: probes write into a pose the mix reuses. */
 export const copied = (p: ReadPose): ReadPose => ({
   ...p,
@@ -43,7 +67,7 @@ export function tryPull(
   m: Mix<Subject, Mixed>,
   subjects: readonly Subject[],
   out: Columns,
-  scratch?: Columns,
+  scratch?: ScratchColumns,
 ): string | null {
   try {
     let colorAxes = colors.get(m);

@@ -7,7 +7,7 @@ import { movedElsewhere } from './follow';
 import { FRAME } from './frame';
 import { COLOR_AXES, type Mixed } from './kit';
 import { rememberAnnouncements } from './placed';
-import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
+import { type Columns, columnsFor, type FrameSample, sampleOf, scratchFor, tryPull } from './playerColumns';
 import { type Act, coalesceHold, cutBranch, type Op, prefixThrough } from './playerOps';
 import { namesAround } from './pointer';
 import type { Subject } from './stage';
@@ -60,7 +60,7 @@ export class Player {
   private offClock: (() => void) | undefined;
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
-  private scratch: Columns;
+  private scratch: ReturnType<typeof scratchFor>;
   private soloScratch: Columns;
   private capacity = COLOR_AXES;
   // Slider moves outlive a rebuild: a replay plays them at their current value.
@@ -92,7 +92,7 @@ export class Player {
     init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean; length?: number },
   ) {
     this.columns = columnsFor(subjects.length);
-    this.scratch = columnsFor(subjects.length);
+    this.scratch = scratchFor(subjects.length);
     this.soloScratch = columnsFor(subjects.length);
     this.isListed = init?.listed ?? true;
     const from = init?.from;
@@ -691,7 +691,7 @@ export class Player {
       const color = new Float64Array(n * this.capacity);
       color.set(this.columns.color);
       this.columns = { ...this.columns, color };
-      this.scratch = columnsFor(n, this.capacity);
+      this.scratch = scratchFor(n, this.capacity);
       this.soloScratch = columnsFor(n, this.capacity);
     }
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);

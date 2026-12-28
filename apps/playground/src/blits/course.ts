@@ -5,14 +5,12 @@ import { close, compile } from './compile';
 import type { Composition } from './composition';
 import { FRAME } from './frame';
 import type { ReadPose } from './kit';
-import { Player, tryPull } from './player';
+import { Player } from './player';
+import { scratchFor, tryPull } from './playerColumns';
 import type { Subject } from './stage';
 import { DEFAULT_PALETTE } from './stages/draw';
 import { Staging } from './staging';
 import { drawnWeight } from './weight';
-
-/** A pose as a mix gives it: a channel whose rule has no rest is absent until something writes it. */
-
 
 /** The channels a track can draw as a line, each read as one number off a pose. */
 const NUMBERS: readonly [string, (p: ReadPose) => number | undefined][] = [
@@ -113,7 +111,7 @@ export function* weighing(
     );
     const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
     const columns = Player.columnsFor(subjects.length, built.colorAxes);
-    const scratch = Player.columnsFor(subjects.length, built.colorAxes);
+    const scratch = scratchFor(subjects.length, built.colorAxes);
     let pulled = false;
     yield* frames(
       c,

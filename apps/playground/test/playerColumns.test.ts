@@ -1,7 +1,7 @@
 import { keys, mix, patch } from '@msb235/blits';
 import { close, compile } from '@pg/blits/compile';
 import { KIT, type Mixed } from '@pg/blits/kit';
-import { columnsFor, sampleOf, tryPull } from '@pg/blits/playerColumns';
+import { columnsFor, sampleOf, scratchFor, tryPull } from '@pg/blits/playerColumns';
 import type { Subject } from '@pg/blits/stage';
 import { expect, it } from 'vitest';
 import { comp, subjects, voice } from './helpers';
@@ -31,7 +31,7 @@ it('keeps the previous columns when a pull throws with aliasing scratch', () => 
     ),
   });
   m.sync(0);
-  const out = columnsFor(2);
+  const out = scratchFor(2);
   out.glow.fill(2);
   expect(tryPull(m, pair, out, out)).toBe('bad row');
   expect([...out.glow]).toEqual([2, 2]);
