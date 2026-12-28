@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A projected `from: current` cue can take its starting pose at the stop where it starts.
+
 - Timing reports anchors that the next sync will place while a reverse drive is held.
 
 - Projections use the current clock rate when choosing stops for host-pinned starts.

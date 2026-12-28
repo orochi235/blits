@@ -1,9 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
-import { patch } from '../../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -115,4 +115,16 @@ it('reports an anchor placement before a stirred sync on a held drive', () => {
   expect(timing.shows?.from).toBe(m.timing(waiting).shows?.from);
   expect(timing.shows?.from).toBe(100);
   expect(timing.state).toBe('shows');
+});
+
+it('takes the base of an unread retarget at its start', () => {
+  const m = mix<Part, { x?: number }>(kit<{ x?: number }>({ x: last({ lerp: (a, b, u) => (a ?? 0) * (1 - u) + (b ?? 0) * u }) }));
+  m.sync(0);
+  m.cue({ patch: patch(1000, (p) => ({ x: p * 10 }), { writes: ['x'] }) });
+  m.cue({ patch: keys(100, [{ at: 1, delta: { x: 10 } }]), from: 'current', start: 200 });
+  const projected = m.project(250).probe(a).x;
+  m.sync(200);
+  m.probe(a);
+  m.sync(250);
+  expect([projected, m.probe(a).x]).toEqual([6, 6]);
 });

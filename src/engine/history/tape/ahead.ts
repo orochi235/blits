@@ -42,7 +42,8 @@ export function playAhead(
   const depth = tape?.undoDepth() ?? 0;
   try {
     for (;;) {
-      const e = nextEvent(transport, c, t);
+      const carrying = carries(c);
+      const e = nextEvent(transport, c, t, carrying);
       // At `t` itself, a frame's read between its calls stops too.
       const to = e < t ? e : t;
       // Where a call there came before its frame's read, `to` was a frame of its mix.
@@ -55,7 +56,8 @@ export function playAhead(
           if (late.get(mix) === t && !frame.has(mix)) copy.stop = true;
         break;
       }
-      if (!carries(c) && !(frame.size > 0 && resting(c))) continue;
+      // A cue that just started can need the stop it was waiting for to take its base.
+      if (!carrying && !carries(c) && !(frame.size > 0 && resting(c))) continue;
       // Placed now, as the next move would place them, while a target that has just left is here.
       for (const m of c.members) if (m.anchored > 0) place(m);
       const next = restage(c);
@@ -109,13 +111,13 @@ function resting(c: Transport): boolean {
  * call the tape holds, and while a voice could carry state across one, a mark of a voice or one
  * announced. Infinity where there is none.
  */
-function nextEvent(transport: Transport, c: Transport, t: number): number {
+function nextEvent(transport: Transport, c: Transport, t: number, carrying: boolean): number {
   // Before the first sync the clock reads NaN, and every known event is still ahead.
   const now = Number.isNaN(c.now) ? Number.NEGATIVE_INFINITY : c.now;
   let e = Number.POSITIVE_INFINITY;
   const call = nextStamp(transport);
   if (call !== undefined) e = call.at;
-  if (!carries(c)) return e < t ? e : Number.POSITIVE_INFINITY;
+  if (!carrying) return e < t ? e : Number.POSITIVE_INFINITY;
   // Play never reaches the mix time a jump passes over: an event there, a start pinned to host time
   // before the jump moves it, comes after the jump plays again.
   let reach = e;
