@@ -391,10 +391,7 @@ export function equal(
       if (origins !== undefined) {
         if (a.offset !== b.offset || !sameView(x, y)) return false;
         pending.push([a.buffer, b.buffer, 'viewed']);
-      } else if (
-        Reflect.ownKeys(a.buffer).length > 0 ||
-        Reflect.ownKeys(b.buffer).length > 0
-      ) {
+      } else if (Reflect.ownKeys(a.buffer).length > 0 || Reflect.ownKeys(b.buffer).length > 0) {
         if (a.offset !== b.offset) return false;
         pending.push([a.buffer, b.buffer]);
       } else {
