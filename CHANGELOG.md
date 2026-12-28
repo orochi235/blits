@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`remapStretches` keeps a jump back at no length whatever the curve does next.** One that went on the same way, or held,
+  stretched the jump over that time, so a host crossing marks met those the jump passed late.
+
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
   span that does not freeze.

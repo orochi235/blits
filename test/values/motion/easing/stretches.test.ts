@@ -39,6 +39,24 @@ describe('remapStretches', () => {
     ]);
   });
 
+  it('keeps a jump back at no length when the curve goes on its way or holds after it', () => {
+    expect(plain({ linear: [0, [1, 0.5], [0.6, 0.5], 0] })).toEqual([
+      [0, 50, 0, 1000],
+      [50, 50, 1000, 600],
+      [50, 100, 600, 0],
+    ]);
+    expect(plain({ linear: [0, [1, 0.25, 0.5], [0, 0.5, 0.75], 1] })).toEqual([
+      [0, 50, 0, 1000],
+      [50, 50, 1000, 0],
+      [50, 100, 0, 1000],
+    ]);
+    expect(plain({ linear: [0, [1, 0.5], [0.8, 0.5], [0.6, 0.5], 0.6] })).toEqual([
+      [0, 50, 0, 1000],
+      [50, 50, 1000, 600],
+      [50, 100, 600, 600],
+    ]);
+  });
+
   it('runs a window that plays backward the other way', () => {
     expect(plain({ linear: [0, 1, 0] }, [800, 200])).toEqual([
       [0, 50, 800, 200],

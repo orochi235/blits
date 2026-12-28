@@ -621,6 +621,8 @@ DevTools extension's are in their READMEs.
   not carried through the frames, and a read back over one still says `'stepped'`.
 - **`remapStretches` gives a hold to the stretch before it** (2026-12-27, the agent's call), so a curve that never turns back has one
   stretch, and gives a jump against its way a stretch of no length, so every source time between is passed by one of them.
+  A hold right after such a jump goes to the stretch after it (2026-12-28, scour `core.motion.easing.easing` D65): the source took
+  no time to cross the marks the jump passed. So two stretches in a row can run the same way.
 - **blits-tone checks a known curve at least every `grid` ms** (2026-12-27, scour `tone~b1` D46). A `Bend` can run a host's own easing,
   and a few checks a piece flattened a bump that fell between them. `grid` is already the spacing promised where a shape is not known,
   so no second number is needed. The cost is reads of the bend, not of the mix.

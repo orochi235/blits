@@ -3,7 +3,8 @@ import { CURVES, type Curve, curveData } from './easing.js';
 import { type Remapped, remapFor } from './remap.js';
 
 /**
- * A stretch of a remap's pass over which its source time runs one way, or stands still.
+ * A stretch of a remap's pass over which its source time runs one way, or stands still. The one after
+ * a stretch of no length may run the same way it does.
  *
  * @category voice
  */
@@ -29,7 +30,8 @@ const NOISE = 1e-12;
  * included; `{ linear: [0, 1, 0] }` has two. Each starts where the one before it ended, so a host
  * that crosses the source's marks, such as a timeline that fires events, takes each stretch as a run
  * of its own and misses none between two frames. A curve that jumps against the way it was going has a
- * stretch of no length there. A function easing is read at 512 points, so a turn and its return
+ * stretch of no length there, whatever it does next: a hold goes with the stretch before it, but one
+ * right after such a jump with the stretch after. A function easing is read at 512 points, so a turn and its return
  * between two of them do not show.
  *
  * @category voice
@@ -39,18 +41,22 @@ export function remapStretches(remap: Remap, duration: number): readonly RemapSt
   const points = r.curve === null ? ends(null) : pointsOn(r.curve);
   const out: { at: [number, number]; source: [number, number] }[] = [];
   let way = 0;
+  // Whether the last stretch is a jump against the way before it, which nothing later joins.
+  let jumped = false;
   for (let i = 1; i < points.length; i++) {
     const a = place(r, points[i - 1] as Point);
     const b = place(r, points[i] as Point);
     const next = Math.sign(b.source - a.source);
     const last = out[out.length - 1];
-    if (last !== undefined && (next === 0 || way === 0 || next === way)) {
+    const goesOn = next === 0 || way === 0 || next === way;
+    if (last !== undefined && goesOn && !(jumped && b.at > a.at)) {
       last.at[1] = b.at;
       last.source[1] = b.source;
       way ||= next;
     } else {
       out.push({ at: [a.at, b.at], source: [a.source, b.source] });
       way = next;
+      jumped = last !== undefined && b.at === a.at;
     }
   }
   return out;
