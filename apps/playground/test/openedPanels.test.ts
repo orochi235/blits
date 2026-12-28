@@ -4,12 +4,19 @@ import { useComposition } from '@pg/app/useComposition';
 import { VoiceColumn, type VoiceColumnProps } from '@pg/app/VoiceColumn';
 import { compile } from '@pg/blits/compile';
 import { Player } from '@pg/blits/player';
-import { act, createElement } from 'react';
+import { act, createElement, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { comp, subjects, voice } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// Keep Lab's real persistence provider and bypass the split panes' browser geometry.
+vi.mock('@weasel-js/labkit', async (original) => ({
+  ...(await original<typeof import('@weasel-js/labkit')>()),
+  Split: ({ children, sidebar }: { children: ReactNode; sidebar: ReactNode }) =>
+    createElement('div', null, children, sidebar),
+}));
 
 it('drops the selected key on an open, and on undo and redo across one, and keeps it through an edit', () => {
   const made = (scale: number) =>
@@ -142,7 +149,7 @@ it('remembers score track visibility across playground remounts', async () => {
   const shows = async (label: string) => {
     await vi.waitFor(async () => {
       await act(async () => {});
-      expect(toggle()?.textContent, host.textContent?.slice(0, 350)).toContain(label);
+      expect(toggle()?.textContent).toContain(label);
     });
   };
   try {
