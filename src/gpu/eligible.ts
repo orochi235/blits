@@ -116,6 +116,10 @@ export function unstageable<I, O>(
   return null;
 }
 
+// WGSL division may err by 2.5 ULP. Below 2^22, that and the rounding of the
+// clock's high part fit within the kernel's one-pass correction.
+const RELATIVE_PASS_LIMIT = 2 ** 22;
+
 const PASS_OUT_OF_RANGE = 'its shader reads a pass index outside the signed 32-bit range';
 const outsidePass = (pass: number): boolean => pass < -0x80000000 || pass > 0x7fffffff;
 
@@ -149,10 +153,18 @@ function why<I, O>(
     return 'its stagger gives a subject a delay outside the GPU float range';
   if (max - min > MAX_DELAY_SPREAD)
     return 'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds';
+  const duration = voice.duration;
+  const anchor = delayAnchorOf(answer, duration);
+  if (
+    duration > 0 &&
+    Number.isFinite(duration) &&
+    Math.min(voice.passes, Math.max(Math.abs(min - anchor), Math.abs(max - anchor)) / duration) >=
+      RELATIVE_PASS_LIMIT
+  )
+    return 'its stagger spans too many relative passes for the GPU clock';
   if (readsPass) {
     if (outsideAt(voice, now, min) || outsideAt(voice, now, max)) return PASS_OUT_OF_RANGE;
     // A clipped base also corrupts an otherwise representable pass reached by subtracting a delay.
-    const anchor = delayAnchorOf(answer, voice.duration);
     const raw = voice.rawAt(now, anchor);
     if (!Number.isFinite(raw)) return staggered(voice);
     const pass = Math.floor(raw / voice.duration);

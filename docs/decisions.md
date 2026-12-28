@@ -4,6 +4,12 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Staggered GPU clocks must fit the relative pass in f32
+
+The GPU clock corrects its division by at most one pass. WGSL permits 2.5 ULP of
+division error, so the CPU folds a stagger once the relative pass can reach
+2^22. A finite loop's pass count also bounds the relative pass.
+
 ## Earliest times in together spans
 
 Each child in a `together` span starts according to its own floor. In a

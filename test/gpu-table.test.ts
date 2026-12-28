@@ -5,6 +5,7 @@ import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { Regions } from '../src/gpu/region.js';
+import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Col, ROW, type Slot, voiceTable } from '../src/gpu/table.js';
 import { Timings } from '../src/gpu/timings.js';
 import { unreadOf } from '../src/gpu/unread.js';
@@ -130,6 +131,23 @@ describe('voice table', () => {
     expect(e((c) => 18_000_001 * c.x).reasons.map((r) => r.why)).toContain(
       'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds',
     );
+  });
+
+  it('refuses relative passes beyond the precision of the stagger clock', () => {
+    const patch = shaderPatch<C, P>(0.5, {
+      writes: ['y'],
+      wgsl: 'out.y = phase;',
+      at: (phase) => ({ y: phase }),
+    });
+    const channels = (spread: number, loop: true | number) => {
+      const m = mix<C, P>(K);
+      m.sync(0);
+      m.cue({ patch, subjects: cells, loop, stagger: (c) => c.x * spread });
+      return elig(m).channels;
+    };
+    expect(channels(2 ** 21 - 1, true).has('y')).toBe(true);
+    expect(channels(2 ** 21, true).has('y')).toBe(false);
+    expect(channels(2 ** 21, 4).has('y')).toBe(true);
   });
 
   it('marks a staggered voice yet to start, at pass 0', () => {

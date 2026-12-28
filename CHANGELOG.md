@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- WebGPU leaves staggered loops on the CPU when their relative passes exceed shader clock precision.
+
 - Staggered WebGPU loops hide when their owner takes away their clock.
 
 - WebGPU stand-ins read inherited channel values and accept folded ink poses on color blend channels.
