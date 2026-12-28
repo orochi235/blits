@@ -1159,3 +1159,41 @@ it('projects owner weights from the host fields captured for each subject', () =
   expect(projected.probe(b).crawl).toBe(2);
   m.close();
 });
+
+it.each(['rate', 'ramp', 'owner', 'paused'] as const)(
+  'takes delayed retarget speed at departure after a %s change',
+  (change) => {
+    const m = mix<Part, Pose>(PART, { lanes: false, history: { ms: 1000, tape } });
+    const mover = m.cue({
+      patch: patch<Part, Pose>(0, () => ({ crawl: m.now }), { writes: ['crawl'] }),
+      role: 'r',
+    });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      m.probe(part);
+    }
+    mover.weight = 0;
+    const owner = change === 'owner' ? m.owns({}) : undefined;
+    const next = m.cue({
+      patch: keys<Part, Pose>(1000, [{ at: 1, delta: { crawl: 20 } }], { delayBy: () => 40 }),
+      from: 'current',
+      owner,
+      rate: change === 'paused' ? 0 : 1,
+      role: 'r',
+    });
+    expect(m.probe(part).crawl).toBe(20);
+    m.sync(30);
+    if (change === 'owner' && owner !== undefined) owner.rate = 2;
+    else if (change === 'ramp') next.ramp(2, 40);
+    else next.rate = 2;
+    const leaves =
+      change === 'ramp' ? 30 + (Math.sqrt(16_000) - 80) / 2 : change === 'paused' ? 50 : 45;
+    m.sync(leaves);
+    expect(m.probe(part).crawl).toBeCloseTo(20, 9);
+    m.sync(leaves + 0.01);
+    expect((m.probe(part).crawl - 20) / 0.01).toBeCloseTo(1, 2);
+    m.sync(100);
+    m.seek(leaves + 0.01);
+    expect((m.probe(part).crawl - 20) / 0.01).toBeCloseTo(1, 2);
+  },
+);

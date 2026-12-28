@@ -3,6 +3,7 @@ import type { Coverage } from '../../values/color/coverage.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
+import type { DelayedSlope, KeyLeaving } from '../../values/motion/key-bend.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
@@ -15,7 +16,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
-import { endReached } from '../time/map.js';
+import { endReached, firstSince } from '../time/map.js';
 import { clockSpeed } from '../time/owner.js';
 import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
@@ -432,7 +433,12 @@ export function keyed<I, O>(
   let leaving = held.keyLeaving;
   const built = voice.built as Built;
   if (base !== undefined && leaving?.base !== base && (slope !== undefined || built.paths))
-    leaving = held.keyLeaving = { base, starts: [], paths: [] };
+    leaving = held.keyLeaving = {
+      base,
+      starts: [],
+      paths: [],
+      delayed: slope === undefined ? undefined : delayedSlopes(voice),
+    };
   const nested = this.readDepth > 1;
   const scratch = nested ? [] : voice.scratch;
   // Its arrays are written as the stops are read, so an easing that throws leaves them no record's.
@@ -453,6 +459,29 @@ export function keyed<I, O>(
   held.delta = delta;
   if (!nested && scratch.length > 0) voice.holder = held;
   return delta;
+}
+
+/** Converts to voice-clock units at the first departure and holds that conversion. */
+function delayedSlopes<I, O>(
+  voice: Voice<I, O>,
+): NonNullable<NonNullable<Subject<unknown>['keyLeaving']>['delayed']> {
+  const cached: (DelayedSlope['speed'] | null | undefined)[] = [];
+  return ({ at, elapsed, speed }, index) => {
+    let value = cached[index];
+    if (value === undefined) {
+      const leaves = firstSince(voice, elapsed, at);
+      if (!(leaves <= voice.setting.timestamp)) return undefined;
+      const rate = clockSpeed(voice, leaves);
+      value =
+        rate > 0 && Number.isFinite(rate)
+          ? typeof speed === 'number'
+            ? speed / rate
+            : speed.map((v) => (typeof v === 'number' ? v / rate : undefined))
+          : null;
+      cached[index] = value;
+    }
+    return value ?? undefined;
+  };
 }
 
 /**
@@ -901,10 +930,9 @@ function signsFor(channel: Channel<unknown>, a: unknown[], b: unknown[]): number
 
 /**
  * How fast each numeric channel this voice writes was moving, from the subject's last two probed
- * poses, in units per ms of the voice's clock as it runs at mix time `at`: an angle the short way
- * round, and a quaternion from the earlier pose's sign nearer the later. A channel or axis that stayed put has none, so its first segment runs
- * as written rather than easing out of a standstill. Undefined where nothing was moving, or with
- * fewer than two poses on record, or a clock that is not running forward.
+ * poses. An angle takes the short way round and a quaternion aligns the earlier sign to the later.
+ * A track that is already leaving converts to its own clock now. One still waiting keeps the
+ * measured rates (adjusted for remap) until its clock actually reaches the delay.
  */
 export function slopeFor<I, O>(
   this: Mixer<I, O>,
@@ -916,20 +944,20 @@ export function slopeFor<I, O>(
   if (samples.length < 2) return undefined;
   const remap = voice.remap;
   const duration = voice.duration;
-  const raw = voice.rawAt(at, voice.subjects.get(subject)?.delay ?? 0);
+  const lag = voice.subjects.get(subject)?.delay ?? 0;
+  const raw = voice.rawAt(at, lag);
   const phase = phaseOf(voice.shownTime(raw, voice.before(raw, at), at), duration, voice.passes);
   const localSpeed = clockSpeed(voice, at);
-  if (!(localSpeed > 0 && Number.isFinite(localSpeed))) return undefined;
   const slope: Record<string, unknown> = {};
   let moving = false;
   for (const key of voice.patch.writes as Key<O>[]) {
     const delay = voice.built?.tracks.find((track) => track.channel === key)?.delay ?? 0;
-    const leaves =
-      remap !== null && duration > 0 && remap.to > remap.from && delay > sourceOf(remap, phase)
-        ? ownTime(remap, delay) / duration
-        : phase;
-    const speed =
-      localSpeed * (remap === null ? 1 : duration > 0 ? remapSlope(remap, leaves) / duration : 0);
+    const waiting = delay > 0 && delay > (remap === null ? raw : sourceOf(remap, phase));
+    const elapsed = waiting ? (remap === null ? delay : ownTime(remap, delay)) : undefined;
+    const leaves = elapsed === undefined ? phase : elapsed / duration;
+    const sourceSpeed =
+      remap === null ? 1 : duration > 0 ? remapSlope(remap, leaves) / duration : 0;
+    const speed = waiting ? sourceSpeed : localSpeed * sourceSpeed;
     if (!(speed > 0 && Number.isFinite(speed))) continue;
     const readings = samples.filter((s) => {
       const value = s.pose[key];
@@ -943,7 +971,8 @@ export function slopeFor<I, O>(
     if (typeof a === 'number' && typeof b === 'number') {
       const d = stepBetween(this.kit[key] as Channel<unknown>, a, b);
       if (still(a, a + d)) continue;
-      slope[key] = d / dt;
+      const value = d / dt;
+      slope[key] = elapsed === undefined ? value : { at, elapsed: elapsed + lag, speed: value };
       moving = true;
     } else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
       const ch = this.kit[key] as Channel<unknown>;
@@ -961,7 +990,7 @@ export function slopeFor<I, O>(
         return d / dt;
       });
       if (!moved) continue;
-      slope[key] = axes;
+      slope[key] = elapsed === undefined ? axes : { at, elapsed: elapsed + lag, speed: axes };
       moving = true;
     }
   }

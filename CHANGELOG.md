@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Delayed retargets leave at the measured speed even when their clock rate changes during the delay.
+
 - Fixed-step seeks restore the ticks, callback weights, and reduced-motion calls from each recorded read, including across handle rebuilds.
 - Fixed-step history stays bounded when a patch’s sampler throws.
 
