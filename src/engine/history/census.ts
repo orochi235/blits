@@ -497,6 +497,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   driving: { back: 'scratch', copy: 'blank' },
   // What a drop asks first, and a sync, a seek or a cue ends.
   outstanding: { back: 'scratch', copy: 'blank' },
+  traceStaggers: { back: 'scratch', copy: 'blank' },
   replaying: { back: 'scratch', copy: 'blank' },
   announced: { back: 'logged', copy: 'own' },
   nextId: { back: 'count', copy: 'share' },

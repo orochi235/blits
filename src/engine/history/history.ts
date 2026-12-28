@@ -606,7 +606,7 @@ export function leave<I, O>(
   departing = true,
 ): void {
   if (departing && !mix.projecting) {
-    clearReserved(voice, subject);
+    clearReserved(mix.transport, voice, subject);
     const journal = voice.staggers;
     if (journal !== null) {
       const { transport } = mix;

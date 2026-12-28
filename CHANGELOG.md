@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History-free traces release temporary stagger answers at the next frame.
+
 - Replayed drops and voice controls retain their original phase relative to the frame’s read.
 
 - An immediate subject fade preserves the state already available to existing projections.

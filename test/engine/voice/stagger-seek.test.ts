@@ -1040,3 +1040,19 @@ it('releases the unprobed revival’s journal when its voice expires', () => {
   expect(engine.gone).not.toContain(voiceOf(h));
   expect(engine.staggerJournals.size).toBe(0);
 });
+
+it('expires history-free trace reservations on sync and keeps adopted ones', () => {
+  const m = mix<Part, Pose>(K);
+  let delay = 20;
+  m.sync(0);
+  const v = voiceOf(m.cue({ patch: saw, stagger: () => delay }));
+  const engine = m as unknown as Mixer<Part, Pose>;
+  expect(delayAhead(engine, v, a, 'trace')).toBe(20);
+  expect(delayAhead(engine, v, b, 'trace')).toBe(20);
+  expect(delayAhead(engine, v, b, true)).toBe(20);
+  delay = 40;
+  expect(delayOf(engine, v, a)).toBe(20);
+  m.sync(50);
+  expect(delayOf(engine, v, a)).toBe(40);
+  expect(delayOf(engine, v, b)).toBe(20);
+});

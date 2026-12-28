@@ -2,18 +2,34 @@ import { Store } from '../../history/seek/store.js';
 import { placeOn, settleBranch } from '../../history/tape/stagger-branches.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { askIn } from '../../mix/refuse.js';
+import type { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../voice.js';
 import { trackStaggers, writesStaggers } from './ledger.js';
 import { Staggers } from './staggers.js';
 
 const reserved = new WeakMap<object, Store<unknown, number>>();
 
-export function clearReserved(voice: object, subject: unknown): void {
+export function clearReserved(t: Transport, voice: object, subject: unknown): void {
   reserved.get(voice)?.delete(subject);
+  t.traceStaggers?.get(voice)?.delete(subject);
 }
 
-export function reservedDelay(voice: object, subject: unknown): number | undefined {
-  return reserved.get(voice)?.get(subject);
+export function reservedDelay(t: Transport, voice: object, subject: unknown): number | undefined {
+  return reserved.get(voice)?.get(subject) ?? t.traceStaggers?.get(voice)?.get(subject);
+}
+
+function reserveIn(
+  byVoice: WeakMap<object, Store<unknown, number>>,
+  voice: object,
+  subject: unknown,
+  delay: number,
+): void {
+  let waits = byVoice.get(voice);
+  if (waits === undefined) {
+    waits = new Store();
+    byVoice.set(voice, waits);
+  }
+  waits.set(subject, delay);
 }
 
 /**
@@ -35,7 +51,7 @@ export function staggerKept<I, O>(
 ): number | undefined {
   if (voice.spec.stagger === undefined) return undefined;
   const kept = staggersOf(mix, voice);
-  if (kept === null) return reservedDelay(voice, subject);
+  if (kept === null) return reservedDelay(mix.transport, voice, subject);
   if (kept.wentBack) settleBranch(mix.transport);
   return kept.next(subject);
 }
@@ -54,7 +70,7 @@ export function staggerMet<I, O>(
   if (voice.spec.stagger === undefined || voice.named !== null) return;
   const kept = staggersOf(mix, voice);
   if (kept === null) {
-    clearReserved(voice, subject);
+    clearReserved(mix.transport, voice, subject);
     return;
   }
   writesStaggers(mix, kept);
@@ -88,9 +104,17 @@ export function delayAhead<I, O>(
   const kept = voice.staggers;
   const next = nextDelay(mix, voice, subject);
   if (next !== undefined) {
-    if (hold === true && kept !== null) {
-      writesStaggers(mix, kept);
-      kept.retainReservation(subject);
+    if (hold === true) {
+      if (kept !== null) {
+        writesStaggers(mix, kept);
+        kept.retainReservation(subject);
+      } else if (
+        !mix.projecting &&
+        mix.transport.traceStaggers?.get(voice)?.get(subject) !== undefined
+      ) {
+        mix.transport.traceStaggers.get(voice)?.delete(subject);
+        reserveIn(reserved, voice, subject, next);
+      }
     }
     return next;
   }
@@ -114,12 +138,8 @@ export function delayAhead<I, O>(
       placeOn(mix.transport),
     );
   } else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
-    let waits = reserved.get(voice);
-    if (waits === undefined) {
-      waits = new Store();
-      reserved.set(voice, waits);
-    }
-    waits.set(subject, delay);
+    const byVoice = hold === 'trace' ? (mix.transport.traceStaggers ??= new WeakMap()) : reserved;
+    reserveIn(byVoice, voice, subject, delay);
   }
   return delay;
 }
@@ -132,7 +152,7 @@ export function delayAheadUnmet<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subj
 function nextDelay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number | undefined {
   const kept = voice.staggers;
   if (kept?.wentBack) settleBranch(mix.transport);
-  return kept?.next(subject) ?? reservedDelay(voice, subject);
+  return kept?.next(subject) ?? reservedDelay(mix.transport, voice, subject);
 }
 
 /** The delay of this subject's own standing record, including while it is still waiting. */
