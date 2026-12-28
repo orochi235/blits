@@ -87,6 +87,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span whose owner is sought back while its children play keeps its layout when an earlier child ends again. It was fitted
+  again there, counting children still ahead of its clock as playing, so the others changed speed.
+
 - An owned clock write made during sleep is dated from the wake even if an owner seek has already put the child back on an earlier clock.
 
 - Paused history frees superseded same-time rate writes whose frames can no longer be restored.

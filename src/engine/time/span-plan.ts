@@ -13,7 +13,8 @@ import type { Fitting } from './spans.js';
 
 /**
  * Whether a span's clock went back over a child at span ms `local`: it holds one kept quiet that
- * ran back to its start, or that starts after `local`, which only a clock gone back leaves quiet.
+ * ran back to its start, or that starts after `local`, which only a clock gone back leaves quiet,
+ * or one still in its passes that a seek took back before its start.
  * Its layout up to there was made going forward, and stands until the clock passes it again.
  */
 export function ranBackOver<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, local: number): boolean {
@@ -24,7 +25,19 @@ export function ranBackOver<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, local: nu
       child.quietAt(mix.sampled)
     )
       return true;
+    else if (child.start > local && soughtBefore(mix, span, child)) return true;
   return false;
+}
+
+/**
+ * Whether a child that has started, and not left its passes, starts after where its span's clock
+ * stood at the last frame. One this frame started does too, as one its cue started can, with no
+ * clock gone back.
+ */
+function soughtBefore<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice<I, O>): boolean {
+  if (child.out !== null || child.state === 'pending' || child.state === 'done') return false;
+  if (cuedNow(child) || (mix.moving && child.begunSeq === mix.transport.seq)) return false;
+  return child.start > clockOf(span, mix.movedTo);
 }
 
 /**
