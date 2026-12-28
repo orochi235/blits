@@ -695,10 +695,12 @@ it('settles using the joint length of the straight and angular solve coordinates
   expect(s.read(p, 2000)?.value).toEqual(to);
 });
 
-it('requires a stored width for a tuple replacement member at the type boundary', () => {
+it('requires a stored width for an array replacement member at the type boundary', () => {
   const check = () => {
     // @ts-expect-error a tuple typed as a replacement does not carry a stored width
     vec([last<[number, number]>(), sum()]);
+    // @ts-expect-error an open array replacement does not carry a stored width either
+    vec([last<number[]>(), sum()]);
   };
   expect(check).toBeTypeOf('function');
 });

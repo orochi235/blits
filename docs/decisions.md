@@ -1194,3 +1194,9 @@ While a motion is working out a change, a nested read can see earlier changes. T
 
 Each bounce contact is a fixed breakpoint of the linear fit, with its exact phase and
 height. Error tolerance alone allowed the fitted bounce to miss the surface.
+
+### Stored widths for vector replacements
+
+A packed vector lays out each member at a fixed offset. Bare array replacements made with
+`last` carry no stored width, even when the replacement type is a tuple. Use
+`vec(n, last<number>())` to declare the width of a replacement array member.
