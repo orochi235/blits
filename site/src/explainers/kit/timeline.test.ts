@@ -171,3 +171,22 @@ it('seeks on a diagonal touch tap inside both slop bounds', () => {
   touch(el, 'pointerup', 16, 26);
   expect(sought).toEqual([160]);
 });
+
+it.each([
+  { names: ['', 'Tint', 'Pulse'], expected: 'Tracks Tint color, Pulse' },
+  { names: [''], expected: undefined },
+])('describes named tracks with their visible channel labels', ({ names, expected }) => {
+  const { el } = mount(
+    1000,
+    0,
+    names.map((name) => ({
+      name,
+      color: '',
+      at: [0, 1000],
+      weights: [1, 1],
+      channel: name === 'Tint' ? 'color' : undefined,
+    })),
+  );
+  const id = el.getAttribute('aria-describedby');
+  expect(id === null ? undefined : document.getElementById(id)?.textContent).toBe(expected);
+});

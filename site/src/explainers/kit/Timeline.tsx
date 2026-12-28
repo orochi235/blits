@@ -65,7 +65,14 @@ export function Timeline({
     return (Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) || 0) * duration;
   };
 
-  const description = open && tracks.length > 0 ? `${id}-tracks` : undefined;
+  const labels = useMemo(
+    () =>
+      tracks
+        .filter((track) => track.name)
+        .map((track) => (track.channel ? `${track.name} ${track.channel}` : track.name)),
+    [tracks],
+  );
+  const description = open && labels.length > 0 ? `${id}-tracks` : undefined;
   return (
     <>
       <div
@@ -196,7 +203,7 @@ export function Timeline({
       </div>
       {description !== undefined && (
         <p className="unseen" id={description}>
-          Tracks {tracks.map((track) => track.name).join(', ')}
+          Tracks {labels.join(', ')}
         </p>
       )}
     </>
