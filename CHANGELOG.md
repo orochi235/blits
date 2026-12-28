@@ -77,6 +77,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`remapStretches` finds a function easing's turns where they are.** It lost a peak it had read, ended a hold up to 4 ms early in a
+  1000 ms pass, and spread a jump back over the hold after it. A jump back in a function now has a stretch of no length, as the
+  same jump in a `linear` easing does.
+
 - **`remapStretches` keeps a jump back at no length whatever the curve does next.** One that went on the same way, or held,
   stretched the jump over that time, so a host crossing marks met those the jump passed late.
 
