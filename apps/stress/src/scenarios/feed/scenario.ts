@@ -16,7 +16,7 @@ interface Item {
   score: number;
   /** Index in `list`, or -1 while filtered out. */
   row: number;
-  /** Index in `all`. */
+  /** Index in `entered`, or -1 until its entrance has finished. */
   at: number;
   gone: boolean;
   /** Whether this departing item was visible when it left the feed. */
@@ -39,6 +39,7 @@ export const MAX_FEED_SIZE = 1000;
 const TARGET = 400;
 const ROW_PX = 20;
 const EVENT_FRAMES = 180;
+const ENTER_MS = 300;
 const FADE_MS = 200;
 const GRACE_FRAMES = 60;
 const HISTORY_MS = 10_000;
@@ -50,7 +51,7 @@ const SLACK = 2;
 const room = (mean: number) => Math.ceil(mean + 3 * Math.sqrt(mean) + 4);
 
 const entrance = keys<Item, Pose>(
-  300,
+  ENTER_MS,
   [
     { at: 0, delta: { y: -ROW_PX, alpha: 0, shown: 1 } },
     { at: 1, delta: { y: 0, alpha: 1, shown: 1 } },
@@ -64,8 +65,12 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   const rand: Rng = rng(seed);
   const perFrame = (size * PER_SIZE * FRAME_MS) / 1000;
   const target = Math.max(1, Math.round(TARGET * Math.min(1, size)));
-  /** The most items on the feed at once, which is also the height it is laid out at. */
-  const maxLive = room(target);
+  /**
+   * The most items on the feed at once, which is also the height it is laid out at. An item leaves
+   * only once it has entered, so at high churn the feed holds an entrance's worth of arrivals, and
+   * the frame's own, however far past the target that is.
+   */
+  const maxLive = room(Math.max(target, perFrame * (ENTER_MS / FRAME_MS + 1)));
   /** The most still fading out. They reuse rows of the list, so they need room only in the columns. */
   const maxLeaving = room((perFrame * FADE_MS) / FRAME_MS);
   const rows = maxLive + maxLeaving;
@@ -81,7 +86,13 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   });
   m.cue({ patch: move, target: (it) => !it.gone || it.visibleExit === true });
 
-  const all: Item[] = [];
+  /** The items on the feed that have finished entering, which departures are drawn from. */
+  const entered: Item[] = [];
+  /** Those still entering, a ring in the order they arrived, which is the order they finish in. */
+  const entering: Item[] = new Array(maxLive);
+  let first = 0;
+  let enteringCount = 0;
+  const live = () => entered.length + enteringCount;
   let list: Item[] = [];
   const leaving: Item[] = [];
   const pulled: Item[] = [];
@@ -122,10 +133,10 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       id: nextId++,
       score: rand.next(),
       row: list.length,
-      at: all.length,
+      at: -1,
       gone: false,
     };
-    all.push(it);
+    entering[(first + enteringCount++) % maxLive] = it;
     list.push(it);
     it.entrance = m.cue({
       patch: entrance,
@@ -135,12 +146,24 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     });
   }
 
+  /** Moves the items whose entrance the last sync finished over to `entered`. */
+  function promote(): void {
+    while (enteringCount > 0) {
+      const it = entering[first] as Item;
+      if (it.entrance?.state !== 'frozen') return;
+      first = (first + 1) % maxLive;
+      enteringCount--;
+      it.at = entered.length;
+      entered.push(it);
+    }
+  }
+
   function depart(): void {
-    const i = rand.int(all.length);
-    const it = all[i] as Item;
-    const last = all.pop() as Item;
+    const i = rand.int(entered.length);
+    const it = entered[i] as Item;
+    const last = entered.pop() as Item;
     if (last !== it) {
-      all[i] = last;
+      entered[i] = last;
       last.at = i;
     }
     if (it.row >= 0) {
@@ -184,11 +207,13 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   function reshuffle(): void {
     events++;
     const filter = events % 2 === 0;
+    const all = entered.slice();
+    for (let k = 0; k < enteringCount; k++) all.push(entering[(first + k) % maxLive] as Item);
     for (const it of all) {
       it.score += rand.next() - 0.5;
       it.row = -1;
     }
-    list = filter ? all.filter(() => rand.next() >= 1 / 3) : all.slice();
+    list = filter ? all.filter(() => rand.next() >= 1 / 3) : all;
     list.sort((a, b) => b.score - a.score || a.id - b.id);
     for (let row = 0; row < list.length; row++) retarget(list[row] as Item, row);
   }
@@ -217,23 +242,24 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   function advance(f: number, churn: boolean): void {
     frame = f;
     if (churn) {
-      const population = all.length;
+      const population = live();
       waiting += poisson(rand, perFrame);
-      for (; waiting > 0 && all.length < maxLive; waiting--) arrive();
-      if (all.length >= target) filled = true;
+      for (; waiting > 0 && live() < maxLive; waiting--) arrive();
+      if (live() >= target) filled = true;
       if (filled) {
         const due = Math.max(0, perFrame + (population - target) * 0.05);
-        // One with no room to fade leaves on a later frame, as the population over target raises `due`.
-        const out = Math.min(poisson(rand, due), all.length, maxLeaving - leaving.length);
+        // Only an item that has appeared can leave. One with no room to fade leaves on a later frame, as the population over target raises `due`.
+        const out = Math.min(poisson(rand, due), entered.length, maxLeaving - leaving.length);
         for (let k = 0; k < out; k++) depart();
       }
       if (f > 0 && f % EVENT_FRAMES === 0) reshuffle();
     }
     m.sync(f * FRAME_MS);
+    promote();
     release();
     const voices = m.voices().length;
     if (voices > maxVoices) maxVoices = voices;
-    const items = all.length + leaving.length;
+    const items = live() + leaving.length;
     if (voices - items > maxOver) maxOver = voices - items;
     const budget = items + STEADY_EXTRA + SLACK;
     if (voices > budget && !overBudget) {

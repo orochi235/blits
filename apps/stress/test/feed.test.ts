@@ -210,6 +210,65 @@ test('size ten keeps room for about 400 live items while more than 100 depart', 
   }
 });
 
+test.each([10, 200])('at size %i no item leaves before its entrance has finished', async (size) => {
+  const s = feed({ seed: 1, size });
+  const mix = watched()
+    .entries()
+    .find((entry) => entry.name === 'feed')?.mix;
+  if (!mix) throw new Error('expected a watched feed');
+  const cue = mix.cue.bind(mix);
+  const states = new Set<string>();
+  vi.spyOn(mix, 'cue').mockImplementation((spec) => {
+    const h = cue(spec);
+    const fade = h.fade.bind(h);
+    h.fade = (...args) => {
+      states.add(h.state);
+      return fade(...args);
+    };
+    return h;
+  });
+  try {
+    for (let f = 0; f < 60; f++) {
+      s.step(f);
+      await null;
+    }
+    expect(s.stats().departures).toBeGreaterThan(size * 30);
+    expect([...states]).toEqual(['frozen']);
+    expect(s.stats().waiting).toBeLessThan(size);
+  } finally {
+    s.close();
+  }
+});
+
+test('a fade that interrupts an entrance leaves from the opacity it reached', () => {
+  const { s, through } = controlled();
+  try {
+    through(8);
+    const entrances = watched()
+      .entries()
+      .find((entry) => entry.name === 'feed')
+      ?.mix.voices()
+      .filter((voice) => voice.state === 'live');
+    const before = opacities(s).at(-1) as number;
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(1);
+    for (const voice of entrances ?? []) if (voice.elapsed > 0) voice.fade({ over: 200 });
+    let last = Number.POSITIVE_INFINITY;
+    let peak = 0;
+    for (let f = 9; f <= 19; f++) {
+      through(f);
+      last = opacities(s).at(-1) as number;
+      peak = Math.max(peak, last);
+    }
+    expect(peak).toBeLessThan(1);
+    expect(last).toBeLessThan(before);
+    through(22);
+    expect(opacities(s).at(-1)).toBe(0);
+  } finally {
+    s.close();
+  }
+});
+
 test('a burst the feed has no room for is carried until every arrival is cued', async () => {
   const real = sampler.poisson;
   let sampled = 0;
