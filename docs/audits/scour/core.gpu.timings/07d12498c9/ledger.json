@@ -2,12 +2,9 @@
  "area": "core.gpu.timings",
  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
  "files": [
-  "src/gpu/facing.ts",
   "src/gpu/levels.ts",
   "src/gpu/origins.ts",
-  "src/gpu/strays.ts",
-  "src/gpu/timings.ts",
-  "src/gpu/twins.ts"
+  "src/gpu/timings.ts"
  ],
  "occasions": [
   {
@@ -861,6 +858,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D13"
    }
   },
   {
@@ -904,6 +905,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D14"
    }
   },
   {
@@ -957,6 +962,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D15"
    }
   },
   {
@@ -995,6 +1004,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D16"
    }
   },
   {
@@ -1036,6 +1049,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D17"
    }
   },
   {
@@ -1082,6 +1099,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D18"
    }
   },
   {
@@ -1127,6 +1148,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D19"
    }
   },
   {
@@ -1171,6 +1196,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D20"
    }
   },
   {
@@ -1203,6 +1232,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D21"
    }
   },
   {
@@ -1241,6 +1274,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D22"
    }
   },
   {
@@ -1532,10 +1569,845 @@
      12
     ]
    }
+  },
+  {
+   "id": "D48",
+   "claim": "Values admission leaves out staggered fade curves",
+   "where": "src/gpu/prepare.ts:46 (roomOf)",
+   "severity": "medium",
+   "scenario": "Fill the GPU values binding near its limit with shader table data, then add a staggered voice with a non-linear fade-in curve. Admission counts only the packed runner values, but prepare appends the fade curve. Regions can compact holes but cannot reduce the live entries, and submission attempts to bind a buffer beyond the device limit instead of leaving an over-budget voice on the CPU.",
+   "fix": [
+    "src/gpu/timings.ts"
+   ],
+   "size": "function",
+   "cause": "timing curve omitted from the values budget",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Hosted channel masks can put the values binding over its limit",
+   "where": "src/gpu/prepare.ts:62 (prepare)",
+   "severity": "medium",
+   "scenario": "With an older kernel ready, cue a new shader voice with no parameters while other voices already use the full values budget. Its packed values cost zero during admission, but hosting substitutes a mask with one float per GPU-capable channel. If the per-subject rows fit, prepare still submits the oversized values binding.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "stand-in values are not included in the binding check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D4",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D4",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The host fallback allocates and samples rows before checking their size",
+   "where": "src/gpu/prepare.ts:97 (prepare)",
+   "severity": "medium",
+   "scenario": "With a compiled kernel and a large registered list, cue several new parameterless shaders. Their normal GPU runners need no subject rows, so admission lets them all through. The stand-in path allocates and fills a full set of rows for every hosted voice before checking the total against the binding limit. A large enough frame can exhaust memory or throw in the typed-array allocation before reaching the fallback it already knows it needs.",
+   "fix": [
+    "src/gpu/hosted.ts",
+    "src/gpu/stand-in.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "stand-in row size is checked after materialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D7",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "One refused hosted voice suppresses unrelated GPU channels",
+   "where": "src/gpu/prepare.ts:104 (prepare)",
+   "severity": "medium",
+   "scenario": "Start with a compiled kernel for x and y, then cue a new shader on x whose JS implementation calls setting.keep. Hosting correctly refuses that voice, but the frame returns unhosted and dispatch publishes neither channel until compilation completes. The existing kernel could still fold y, whose voices and inputs were unaffected.",
+   "fix": [
+    "src/gpu/hosted.ts",
+    "src/gpu/side.ts",
+    "src/gpu/stand-in.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "design",
+   "cause": "one voice's host refusal aborts the whole stand-in fold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D8",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Motion mirror setup initializes subjects excluded by the voice.",
+   "where": "src/gpu/prepare.ts:71 (prepare)",
+   "severity": "medium",
+   "scenario": "Register a mixed list and cue a spring targeted at the subjects with a position field. Its subject-dependent initializer expects that field. prepare constructs a mirror for the full list before constructing its unread predicate. Mirror numbering calls the initializer even for excluded subjects and can throw. CPU probing checks reach first, and the kernel discards those rows.",
+   "fix": [
+    "src/gpu/mirrors.ts",
+    "src/gpu/mirror.ts",
+    "src/gpu/numbering.ts"
+   ],
+   "size": "design",
+   "cause": "reach is checked for motion advancement but omitted from mirror initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D14",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A rejected stand-in can commit live motion changes",
+   "where": "src/gpu/prepare.ts:85 (prepare)",
+   "severity": "medium",
+   "scenario": "A cached stand-in can fold a motion channel and host a newly cued shader channel, but the hosted rows exceed the binding limit. Give the motion a change due at the current time and call channel access → mirror preparation commits the change before hosted capacity is checked. If the candidate is rejected and no fallback folds the motion, the motion still advanced and can discard old stretches even though that channel had no live fold.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/side.ts",
+    "src/gpu/mirrors.ts",
+    "src/gpu/numbering.ts"
+   ],
+   "size": "design",
+   "cause": "speculative preparation mutates live motion state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D13",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D16",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A motion that reaches none of the registered subjects can overflow the dispatch stack",
+   "where": "src/gpu/prepare.ts:107 (prepare)",
+   "severity": "high",
+   "scenario": "Register a viewport's subjects, then cue a fresh scalar spring whose target predicate excludes them all. Leave its actual targets unprobed. Numbering skips every row, so the motion never learns its axes and the mirror's stride is zero. Prepare sees a mismatch with the scalar runner and unpacks it. The recursive dispatch repacks the identical scalar runner because the axes are still unknown and reuses the zero-stride mirror, repeating until the stack overflows. The channel should fold to its rest for those subjects.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/mirrors.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "an unknown stride is handled as a discovered incompatible stride",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D16",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A staggered motion commits a future retarget while its arc still holds the first frame",
+   "where": "src/gpu/prepare.ts:98 (prepare)",
+   "severity": "medium",
+   "scenario": "Give an arc a 200 ms enter, a 200 ms blend, and an active tween with a named subject stagger of −100 ms. At arc time 150 ms the active voice is audible through the blend but still pending, so the CPU and shader clocks show the first frame at elapsed 0. The mirror instead advances that subject to elapsed 100 and commits a queued retarget timed for elapsed 80. On a mix without history this can also replace the stretch used to show the first frame. The retarget should stay pending until the subject's shown time reaches it.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "staggered mirror advances by raw time during a first-frame hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D19",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A stand-in that gets rejected can still commit motion retargets",
+   "where": "src/gpu/prepare.ts:88 (prepare)",
+   "severity": "medium",
+   "scenario": "Compile a spring kernel for a mix with one channel, then cue a fresh spring using the same runner and queue an untimed retarget for a subject the new voice has never sampled. Also cue a new shader on that channel whose JS callback calls `setting.keep`. Preparing the stand-in advances the new spring and stamps the retarget before `Hosted.place` refuses the shader. The retry has no stand-in that can fold the channel. The unprobed subject's retarget has already started even though neither the GPU nor the CPU folded it.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "motion commits precede candidate acceptance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.timings",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D19",
+     "sightings": [
+      4,
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A staggered motion can consume a change while its arc still holds the first frame",
+   "where": "src/gpu/prepare.ts:90 (prepare)",
+   "severity": "medium",
+   "scenario": "Give an arc a 200 ms enter and a 100 ms blend into an active spring. Name its subjects, give one a stagger of −80 ms, and queue a spring set at voice time 40 ms. Read during the blend at arc time 175 ms, before active starts. The CPU and GPU table both hold the active voice at elapsed 0. Preparation hands the mirror raw time 0, from which the mirror subtracts −80 ms, so it advances the spring through the set at 40 ms while the voice should still be showing its original first frame. Without history the released stretch can also replace the original run.",
+   "fix": [
+    "src/gpu/mirror.ts"
+   ],
+   "size": "function",
+   "cause": "mirror preparation omits the pending voice's held-clock rule",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.timings",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D23",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A fresh motion that targets none of the registered subjects makes prepare recurse until the stack overflows",
+   "where": "src/gpu/prepare.ts:107 (prepare)",
+   "severity": "high",
+   "scenario": "Register a nonempty GPU subject list, then cue a fresh scalar tween with a target predicate that currently excludes the entire list. The mirror has no reachable subject from which to learn its axes, so the motion keeps n = -1 and the mirror has stride 0. prepare invalidates the otherwise valid scalar runner. dispatch immediately retries, packing the same runner and rebuilding the same zero-stride mirror until channel() throws. The voice should contribute nothing to those subjects and their channels should still fold.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "unknown motion width treated as a resolved mismatch without progress on retry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D39",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A fold can commit a due motion retarget even though the subject upload after it fails",
+   "where": "src/gpu/prepare.ts:161 (prepare, returned place callback)",
+   "severity": "medium",
+   "scenario": "Fold a spring, schedule a retarget for a later frame, and let the registered fieldsOf callback throw when the due frame is folded, as in the fields-unavailable failure path in test/gpu-readback.test.ts. The placement callback calls Mirror.prepare and advances the live motion before submit calls fieldsOf. The frame throws without dispatching, but the patch's pending change has already been committed. A failed fold should leave that change pending, as prepare already does for rejected stand-ins.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/submit.ts"
+   ],
+   "size": "function",
+   "cause": "motion commit precedes fallible host field collection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D43",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "When prepare rejects a stand-in because its table does not fit, a narrower stand-in that would fit cannot fold",
+   "where": "src/gpu/prepare.ts:158 (prepare)",
+   "severity": "medium",
+   "scenario": "Cache an x-only kernel and a kernel that folds x and y, then cue a new shader so the exact kernel is compiling. Give the current frame one role on x and eight distinct roles on y. The wider stand-in prepares a nine-role table and is picked before the role limit is checked, so dispatch returns with both channels unavailable. The cached x-only stand-in would have a one-role table and can fold x. The same early selection can skip a narrower stand-in when only the first candidate's table exceeds the storage binding limit.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "table fit is checked after committing to a stand-in candidate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D44",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A staggered incoming motion commits changes past its frozen first frame",
+   "where": "src/gpu/prepare.ts:98 (prepare)",
+   "severity": "medium",
+   "scenario": "Blend from a 100 ms enter part into a spring with a 40 ms arc blend. Give two named subjects delays of 0 and -50 ms and schedule a retarget for the second subject at voice time 25. At mix time 90, the incoming spring is visible at positive weight but still pending. The CPU and the shader show its first frame at voice time 0. The mirror instead advances the second subject to voice time 50 and commits its retarget early, changing the shared motion state while the voice is still frozen.",
+   "fix": [
+    "src/gpu/mirror.ts"
+   ],
+   "size": "function",
+   "cause": "staggered mirror preparation uses raw time while the voice holds its first frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D48",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An unusable wide stand-in can throw before a viable narrow one is tried",
+   "where": "src/gpu/prepare.ts:140 (prepare)",
+   "severity": "medium",
+   "scenario": "Use the wide and narrow cached kernels from test/gpu-stand-in.test.ts's nine-role case. If a hosted y callback throws when asked for a subject, prepare calls it for the wide choice before checking that choice's role count. The read of x throws even though the wide choice cannot dispatch and the narrower choice can fold x without hosting any y voice.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "hosted callbacks run before table acceptance",
+   "confidence": "sure",
+   "recurs": "D31",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D41",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The native values budget rules out shaders whose hosted rows fit",
+   "where": "src/gpu/prepare.ts:52 (roomOf)",
+   "severity": "low",
+   "scenario": "Use a compiled stand-in on a device with a 128 MiB storage binding limit and cue two new authored shaders writing the same channel on a small subject list. Each binds a 72 MiB lookup table. Admission removes the channel when the second native table makes their combined values exceed the limit. The stand-in needs only the masks and a few per-subject values because the JS callbacks already hold the tables, so it could still fold the channel.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/eligible.ts"
+   ],
+   "size": "design",
+   "cause": "admission charges native storage before considering hosted placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D44",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Closing during a due motion release can allocate GPU buffers after teardown",
+   "where": "src/gpu/prepare.ts:174 (prepare's place callback)",
+   "severity": "medium",
+   "scenario": "An already folded tween has a due retarget whose ms callback closes its GPU side. The callback runs in Mirror.prepare during place(), after the side's final off check. The dispatch then enters submit on the closed buffer manager and can allocate new GPU buffers and attempt to bind a missing subject buffer. Close should prevent further allocation and dispatch.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "final close check precedes motion callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D47",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Stand-ins that cannot fit still call initializers for previously unseen motion subjects",
+   "where": "src/gpu/prepare.ts:90 (prepare)",
+   "severity": "medium",
+   "scenario": "Use the buffer-limit stand-in case from gpu-stand-in.test.ts, then register an additional subject the spring has never met before requesting the over-limit fold. Mirror construction calls the spring's from or to initializer and caches its first run before Hosted.place can reject the frame's layout. If the initializer throws, it also aborts candidate selection before the capacity check. An over-limit stand-in should leave the subject's initialization until a read that can use it.",
+   "fix": [
+    "src/gpu/mirrors.ts",
+    "src/gpu/mirror.ts"
+   ],
+   "size": "design",
+   "cause": "mirror construction precedes candidate capacity checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D48",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Delayed voices can wrap their pass index after the base is clamped",
+   "where": "src/gpu/columns.ts:51 (passBits)",
+   "severity": "low",
+   "scenario": "Seek a repeating 1 ms shader voice with nonuniform subject delays beyond pass 2147483647, with a subject advanced by two passes. The CPU clock returns the actual pass, and the GPU clamps the base to the i32 maximum but then adds the per-subject offset as i32, producing a negative pass for that subject instead of saturating.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "pass saturation precedes the subject offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D7",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.runner",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D13",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Staggered fractional loops use the wrong pass before the end and the wrong phase at the end",
+   "where": "src/gpu/row-clock.ts:35 (rowClock)",
+   "severity": "medium",
+   "scenario": "A named, staggered voice with a 100 ms duration and loop: 1.5 freezes after. When the voice clock at delay zero is 125 ms, the row selects a base pass of 0.5 and encodes it as 1. A subject delayed 50 ms then receives pass 1 at elapsed 75 ms, where the CPU returns pass 0. Once the subject reaches 150 ms, the GPU returns phase 1 instead of phase 0.5.",
+   "fix": [
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/columns.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "fractional pass count used as a clock base and a whole-pass terminal phase assumed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       4,
+       5,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A staggered shader with infinite duration encodes a NaN clock",
+   "where": "src/gpu/row-clock.ts:37 (rowClock)",
+   "severity": "low",
+   "scenario": "Cue a `shaderPatch(Infinity, spec)` with a finite stagger and a shader that writes a value using `phase`. At 100 ms, its CPU phase and pass are both zero. The row computes `Infinity * 0` for its base and uploads NaN for its clock, then the shader clock uses the NaN in phase and pass arithmetic.",
+   "fix": [
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "function",
+   "cause": "infinite duration treated as a finite pass length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D5",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Long staggers can show a subject before its delay expires",
+   "where": "src/gpu/row-clock.ts:46 (rowClock)",
+   "severity": "low",
+   "scenario": "A looping 1000 ms voice with a subject delayed 18,000,001 ms reaches raw time 18,000,000 ms. The rebased row contains clock 0 and start -18,000,000. The f32 timing block rounds the delay to 18,000,000, so the GPU sees the subject at its start and shows phase 0. The CPU sees raw time -1 ms and hides the subject until its delay expires.",
+   "fix": [
+    "src/gpu/timings.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "absolute delays discard milliseconds before subtraction from the rebased clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D12",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A staggered row can assign an exact pass boundary to the preceding pass",
+   "where": "src/gpu/row-clock.ts:49 (rowClock)",
+   "severity": "medium",
+   "scenario": "Cue an endless 1000 ms shader loop with a subject delayed by 1500.3 ms. At mix time 2500.3 ms that subject is just inside pass 1 on the CPU. The GPU row base is 2000 and its packed clock is about 500.2999878. The packed delay is about 1500.3000488. Their subtraction is about -1000.000061, which selects pass 0 near phase 1. A shader that displays the pass index shows the previous pass at the boundary.",
+   "fix": [
+    "src/gpu/timings.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "clock and stagger round independently before boundary classification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D29",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A staggered loop can enter its next pass early on the GPU",
+   "where": "src/gpu/row-clock.ts:50 (rowClock)",
+   "severity": "medium",
+   "scenario": "Use the shader and named stagger from test/gpu/stagger.gpu.ts's fractional-stagger pass test, with a 1000 ms loop and the second subject delayed by 1500.3 ms. Sample at 2500.29999 ms, an ordinary fractional clock position just before its seam. CPU elapsed is 999.99999 ms, so the second subject is still in pass 0. The row uses base 2000. Even after adding the stored low parts, the shader rounds the rebased subject time of about -1000.00001 to -1000 in f32 and outputs pass 1. A repeating ramp can likewise jump from the last key to the first while the CPU is still before the seam.",
+   "fix": [
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "design",
+   "cause": "the compensated clock is rounded to one float before pass classification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D23",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A staggered backward loop can keep drawing after an owner takes away its clock",
+   "where": "src/gpu/row-clock.ts:54 (rowClock)",
+   "severity": "medium",
+   "scenario": "Run a named, staggered shader child with `loop: true`, `rate: -1`, and a nonzero fade-out under nested owners. Run the outer owner back across the inner owner's start after the child has played. The child can still have a fading row, but its raw time is now negative infinity. The CPU's beginless path hides it immediately. The row sets BEGINLESS without NO_CLOCK, so the shader's clock bypasses its before-start guard and can still contribute the child during that fade.",
+   "size": "line",
+   "cause": "missing-clock flag only recognizes NaN",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D25",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Rebasing a long stagger can corrupt a shader's exactly representable lag",
+   "where": "src/gpu/row-clock.ts:64 (rowClock)",
+   "severity": "low",
+   "scenario": "Use the documented shader lag input with a looping 1 ms shader patch and named delays of 16,777,217 and 16,777,218 ms. The delay anchor is 16,777,217 and the second subject's relative delay is 1. The table rounds the anchor to 16,777,216 before the kernel adds 1, which rounds back to 16,777,216. A shader returning lag gets that value for the second subject even though its correct lag of 16,777,218 is exactly representable in f32.",
+   "fix": [
+    "src/gpu/columns.ts",
+    "src/gpu/kernel.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "delay anchor rounds before reconstructing absolute lag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D29",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A stagger can erase a subject's pass and phase when the loop period is short",
+   "where": "src/gpu/row-clock.ts:41 (rowClock)",
+   "severity": "low",
+   "scenario": "Fold a named two-subject `loop: true` patch of duration 0.5 ms, with delays 0 and 10,000,000.5 ms. The delay spread fits the GPU's limit. At mix time 10,000,001.125 the late subject has elapsed 0.625 ms, so the CPU gives it pass 1 and phase 0.25. The shared base is pass 20,000,002. The late subject needs a relative pass of -20,000,001, which the shader's f32 quotient cannot represent. Even its correction by one rounds back to the same number. The late row reads pass 2 and phase 0 instead.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "shared pass base exceeds the precision of a subject's relative pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D30",
+    "sightings": [
+     9
+    ]
+   }
   }
  ],
  "lines": 946,
- "reviewAt": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+ "reviewAt": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
  "fixMoves": [
   {
    "run": 163,
@@ -1557,6 +2429,13 @@
    "from": "494838108b4fbb431569f3a697c51bfd24a0203c",
    "to": "2adb51625bcfdf7bf09faf10979ed36641730d20",
    "changed": true
+  },
+  {
+   "run": 774,
+   "after": 12,
+   "from": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+   "to": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1568,6 +2447,15 @@
    "from": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+   "to": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+   "changed": false
   }
  ]
 }

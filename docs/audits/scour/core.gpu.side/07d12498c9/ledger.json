@@ -2,11 +2,10 @@
  "area": "core.gpu.side",
  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
  "files": [
-  "src/gpu/engine.ts",
   "src/gpu/readback.ts",
+  "src/gpu/reasons.ts",
   "src/gpu/side.ts",
-  "src/gpu/twins.ts",
-  "src/gpu/webgpu.ts"
+  "src/gpu/stack-warnings.ts"
  ],
  "occasions": [
   {
@@ -106,6 +105,66 @@
    "at": "2026-12-09T20:08:21.575Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35931179999999996,
+   "minutes": 2.33495,
+   "at": "2026-12-27T08:55:00.561Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.38530770000000003,
+   "minutes": 2.4922,
+   "at": "2026-12-27T08:57:34.636Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3065334,
+   "minutes": 1.8484833333333335,
+   "at": "2026-12-27T08:59:27.600Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2738548,
+   "minutes": 1.72045,
+   "at": "2026-12-27T09:01:13.697Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.40807840000000006,
+   "minutes": 2.4585166666666667,
+   "at": "2026-12-27T09:03:43.735Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -185,18 +244,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    4,
-    8
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     4,
-     8
+     2
     ]
-   }
+   },
+   "late": [
+    4,
+    8
+   ]
   },
   {
    "id": "D4",
@@ -214,17 +273,18 @@
    "sightings": [
     1,
     2,
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5
+     3
     ]
-   }
+   },
+   "late": [
+    5
+   ]
   },
   {
    "id": "D5",
@@ -242,17 +302,18 @@
    "sightings": [
     1,
     2,
-    3,
-    9
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     9
+     3
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D6",
@@ -300,19 +361,19 @@
    "sightings": [
     1,
     2,
-    3,
-    5,
-    9
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5,
-     9
+     3
     ]
-   }
+   },
+   "late": [
+    5,
+    9
+   ]
   },
   {
    "id": "D8",
@@ -582,25 +643,22 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "late": [
     5,
     6,
     7,
     8,
     9
-   ],
-   "sources": {
-    "codex": [
-     3,
-     5,
-     6,
-     7,
-     8,
-     9
-    ]
-   },
-   "fix": [
-    "src/gpu/side.ts"
    ]
   },
   {
@@ -1012,6 +1070,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.runner",
+    "id": "D40"
    }
   },
   {
@@ -1077,10 +1139,420 @@
     "area": "core.gpu.kernel",
     "id": "D33"
    }
+  },
+  {
+   "id": "D39",
+   "claim": "A voice's first warning suppresses later warnings about different CPU fallback reasons.",
+   "where": "src/gpu/reasons.ts:38 (Reasons.note)",
+   "severity": "low",
+   "scenario": "A GPU voice is first kept on the CPU because its role blends three angle contributors, then later trips a different exclusion such as buffer room. The new reason appears in the list and is recorded as told, but warnOnce still sees the same voice object and suppresses it. A later voice with the same channels and new reason cannot warn either.",
+   "size": "line",
+   "cause": "warning deduplication keyed by voice instead of reason",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.weight",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.runner",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D17",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "GPU reasons list channels that the GPU is still folding",
+   "where": "src/gpu/reasons.ts:30 (Reasons.note)",
+   "severity": "medium",
+   "scenario": "Cue three shaders in one role, each writing a scalar angle and an opacity sum. The angle's three-way mean stays on the CPU while opacity can still fold on the GPU. Each angle reason lists both angle and opacity because Reasons.note takes its channel list from the whole patch.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility reasons do not carry the affected channel subset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.weight",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.runner",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D33",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A failed fold can leak an earlier frame's values into the next successful read",
+   "where": "src/gpu/side.ts:287 (GpuSide.refresh)",
+   "severity": "medium",
+   "scenario": "Read a shader channel successfully, then call `touch()` and read while the registered fields callback temporarily throws, as in the recovery fixture in `test/gpu-readback.test.ts`. Touch again and read after the callback recovers. The failed refresh skipped the no-output cleanup and touches do not advance the transport sequence, so the recovered read can return the old fold across a frame that had no output. It should read the recovered fold.",
+   "fix": [
+    "src/gpu/readback.ts"
+   ],
+   "size": "function",
+   "cause": "refresh failure leaves the preceding readback source eligible",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A read can reuse a copy older than the previous fold even when staging is free",
+   "where": "src/gpu/readback.ts:195 (Readback.read)",
+   "severity": "medium",
+   "scenario": "Read a shader channel with a field value of 1. Change the field to 2, call `touch()`, and request only `channel()`. Change it to 3, touch again, and request only `channel()`, then read the channel. The second turn had no outstanding want, so it did not copy the fold with value 2. The read finds the held value 1, which still qualifies by sequence because neither touch advanced it. The previous fold is already unavailable, so this read should copy the current fold with value 3.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/readback.ts"
+   ],
+   "size": "design",
+   "cause": "sequence recency does not identify which fold supplied a held copy",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Changing subject lists repeatedly bypasses the readback staging limit",
+   "where": "src/gpu/readback.ts:202 (Readback.read)",
+   "severity": "medium",
+   "scenario": "A renderer replaces the registered list as the viewport moves and requests a read after each replacement. If map completions fall behind, the first three reads fill the ring. Every relist removes the held copy, so each subsequent first read allocates another staging buffer even while all previous maps remain pending. In-flight staging allocations should have a bound under repeated relists.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/readback.ts"
+   ],
+   "size": "design",
+   "cause": "one-off buffers bypass the ring whenever there is no held copy",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Clearing the subject list retains full-size CPU readback arrays",
+   "where": "src/gpu/readback.ts:267 (Readback.forget)",
+   "severity": "medium",
+   "scenario": "Read a channel for a large registered list, let its map settle, then unregister every subject and keep the mix alive. Forgetting releases the held array into the spare cache and leaves existing spares there. Any old read still waiting can also return its array to that cache after the relist. Those old-list arrays remain allocated even if the side never has another subject to fold.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "readback reset returns arrays to a pool that outlives the registration",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "GPU stack diagnostics allocate a staging buffer for every fold while maps lag",
+   "where": "src/gpu/stack-warnings.ts:20 (StackWarnings.after)",
+   "severity": "medium",
+   "scenario": "In a development build, render a layered color channel whose stack usually fits. When the host dispatches several folds before earlier maps settle, every fold allocates and maps another staging buffer. A rule that never overflows never enters `reported`, so the diagnostic keeps adding in-flight buffers for as long as the producer stays ahead of the GPU. Diagnostic staging should have bounded backlog.",
+   "size": "design",
+   "cause": "the pending buffer set has no admission limit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "src/gpu/stack-warnings.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A stand-in kernel can exceed the device buffer limit after a relist",
+   "where": "src/gpu/side.ts:348 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "Compile a wide kernel over a small list, then register a larger list while a new voice leaves some of the old channels on the CPU. Choose a list size at which the narrower requested kernel fits, but the old kernel's full output does not. While the requested kernel compiles, the stand-in can give a shared channel, yet submission allocates space for all its outputs. The preflight checked only the requested layout, so `channel()` throws a range error instead of skipping the oversized candidate. An old kernel with more subject fields has the same problem before submission.",
+   "fix": [
+    "src/gpu/bounds.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "buffer limits are checked for the requested kernel instead of each actual candidate",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Ready can still reject after the mix no longer needs the failed kernel",
+   "where": "src/gpu/side.ts:322 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "Let a kernel for a shader voice fail to compile, then cue a CPU-only patch on every GPU-capable channel and request the new frame. The frame needs no GPU kernel, but the early return leaves `ready` pointing at the previous frame's rejection. With no kernel required, `ready` should resolve as it does after registering an empty list.",
+   "size": "function",
+   "cause": "the no-eligible-channel exit leaves the previous kernel selected",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Different channel lists can suppress each other's fallback warning",
+   "where": "src/gpu/reasons.ts:37 (Reasons.note)",
+   "severity": "low",
+   "scenario": "In a development mix, use CPU-only voices whose patches write `['x', 'a,b']` and `['x', 'a', 'b']`, with the same GPU refusal for `x` listed first. Both warnings serialize their channels as `x,a,b`. The second set of channels is still present in `reasons()` but never gets its own warning.",
+   "size": "line",
+   "cause": "the warning key joins channel names with an unescaped separator",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A stack diagnostic read failure escapes as an unhandled rejection",
+   "where": "src/gpu/stack-warnings.ts:32 (StackWarnings.after)",
+   "severity": "low",
+   "scenario": "A development fold queues an overflow flag read. If the map resolves and getting its mapped range then throws, the buffer is destroyed in `finally`, but the exception rejects the promise returned by the ignored `then` in `mapCopy`. The diagnostic should handle the failure without leaking a rejection to the host, as the regular readback does for a mapped-range failure.",
+   "fix": [
+    "src/gpu/readback.ts"
+   ],
+   "size": "function",
+   "cause": "the asynchronous diagnostic callback has cleanup but no exception handler",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Readback can return a fold from discarded history several frames after a rewind",
+   "where": "src/gpu/readback.ts:166 (Readback.turn)",
+   "severity": "medium",
+   "scenario": "On a taped mix, fold and read an animated channel at a late frame, seek back several frames, make a control edit that branches the tape, and sync several times before the next GPU call, staying earlier than the discarded fold's sequence. Read the channel. Its last fold on the old branch passes the one-sided sequence check, so readback can return that discarded frame even though it is several syncs away and no copy was skipped. The first read should use the new branch's fold when no recent copy on that branch is available.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "rewind leaves readback eligible for the discarded branch",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A failed fold can overwrite the last fold's CPU reasons",
+   "where": "src/gpu/side.ts:321 (GpuSide.dispatch)",
+   "severity": "low",
+   "scenario": "Fold a mix with one CPU-only voice and a GPU channel, then remove the CPU-only voice and touch a shader subject whose fields callback throws on its next call, as in the readback tests' fields failure path. Refresh replaces the previous reasons with an empty list before field upload throws. The reasons getter now claims no fallback for the last fold even though the attempt never submitted a replacement.",
+   "fix": [
+    "src/gpu/reasons.ts"
+   ],
+   "size": "function",
+   "cause": "reasons published before the fold outcome",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Closing the GPU side from a weight callback still starts kernel compilation",
+   "where": "src/gpu/side.ts:317 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "Cue an otherwise GPU-eligible shader with a per-subject weight signal that calls side.close() and returns 1. Call channel() for the first time. Close clears the kernel selection, but dispatch resumes after the signal and calls kernels.choose(), which starts compilation and replaces ready with that new request. The side's existing callback-close behavior should stop GPU work and keep teardown in effect.",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "dispatch continues after a callback tears down the side",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Equivalent CPU fallback warnings accumulate for different orders of the same writes",
+   "where": "src/gpu/reasons.ts:37 (Reasons.note)",
+   "severity": "low",
+   "scenario": "An editor regenerates CPU patches with the same channel writes in the order the user selected them. When those patches have the same fallback reason, writes ['x', 'y'] and ['y', 'x'] generate two warnings and two retained keys for the same channels and cause. A fixed kit can generate a combinatorial number of retained keys over its lifetime, including in production, where warnOnce emits nothing.",
+   "fix": [
+    "src/gpu/reasons.ts"
+   ],
+   "size": "function",
+   "cause": "warning identity includes write order and is retained even when warnings are disabled",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
   }
  ],
  "lines": 984,
- "reviewAt": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+ "reviewAt": "c0995dc5e41d55e862476fee7d7d6cf15a6fff7b",
  "fixMoves": [
   {
    "run": 35,
@@ -1101,6 +1573,13 @@
    "after": 8,
    "from": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
    "to": "3d0cd87936ad730a8d4adae018dd5f0ec58e612a",
+   "changed": true
+  },
+  {
+   "run": 314,
+   "after": 9,
+   "from": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "to": "8cb827404459236f2aab751685883e41bb6d6d19",
    "changed": true
   }
  ],
@@ -1149,6 +1628,16 @@
    "from": "cb7ce365ef2c8af37d88455ad5cc18ec93bbc44b",
    "to": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "8cb827404459236f2aab751685883e41bb6d6d19",
+   "to": "c0995dc5e41d55e862476fee7d7d6cf15a6fff7b",
+   "kept": 0.969,
+   "gained": 2,
+   "lost": 3
   }
  ]
 }

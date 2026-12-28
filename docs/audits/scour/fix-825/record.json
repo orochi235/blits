@@ -1,0 +1,408 @@
+{
+ "run": 825,
+ "areas": [
+  {
+   "area": "core.gpu.timings",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f7311dc4c56125161706cb48cf9f5bb87880aaba",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/gpu/eligible.ts",
+        "src/gpu/wgsl/timing.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/gpu/columns.ts",
+        "src/gpu/kernel.ts",
+        "src/gpu/wgsl/timing.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/gpu/row-clock.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Short staggered loops lose pass precision (scour) | fixed 0c5d6352e",
+       "sha": "0c5d6352e"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Rebasing corrupts a shader’s absolute lag (scour) | fixed de78a671e. Cost to review? One extra f32 per rebased delay level.",
+       "sha": "de78a671e"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] A backward loop draws without its owner clock (scour) | fixed 964ea9399",
+       "sha": "964ea9399"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour825-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3619766347826088,
+     "minutes": 3.134326086956522
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.reads",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f7311dc4c56125161706cb48cf9f5bb87880aaba",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/gpu/hosted.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/gpu/hosted.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/engine/history/seek/entry.ts",
+        "src/engine/history/seek/seek.ts",
+        "src/engine/history/tape/onseek.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/gpu/met.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/everyone.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Stand-ins skip inherited channel getters (scour) | fixed 256bfe00a",
+       "sha": "256bfe00a"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Stand-ins refuse folded ink poses (scour) | fixed 256bfe00a",
+       "sha": "256bfe00a"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Seek listeners fold before GPU clocks rewind (scour) | fixed 784d84efd",
+       "sha": "784d84efd"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] GPU clocks rewind to an off-grid time (scour) | fixed 784d84efd",
+       "sha": "784d84efd"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Seeking into a drop gap imports the next subject life’s clock (scour) | fixed 53142ab46. Cost to review? Accepted folds check retained drop histories for the first sample of each new life.",
+       "sha": "53142ab46"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] CPU fallback loses the restored GPU weight clock (scour) | fixed d6daa4592",
+       "sha": "d6daa4592"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] GPU clocks count unread CPU lane fills (scour) | fixed 62fea5fd2",
+       "sha": "62fea5fd2"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour825-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8446121478260871,
+     "minutes": 7.313427536231885
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.side",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f7311dc4c56125161706cb48cf9f5bb87880aaba",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/readback.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/gpu/readback.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/readback.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reads.ts",
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "src/gpu/bounds.ts",
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/gpu/readback.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reasons.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reasons.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reasons.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "src/gpu/stack-warnings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Readback returns a fold from discarded history (scour) | fixed f5ed86d92",
+       "sha": "f5ed86d92"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Readback reuses an older copy while staging is free (scour) | fixed f5ed86d92",
+       "sha": "f5ed86d92"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A failed fold leaves stale readback eligible (scour) | fixed f5ed86d92",
+       "sha": "f5ed86d92"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Repeated relists bypass the staging limit (scour) | fixed c540e69cc",
+       "sha": "c540e69cc"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Relisting retains old CPU readback arrays (scour) | fixed 10bf167d5",
+       "sha": "10bf167d5"
+      },
+      {
+       "id": "D52",
+       "verdict": "not a defect",
+       "line": "[D52] Closing in a weight callback starts compilation (scour) | not a defect (no longer applies). Dispatch already stops before choosing a kernel, confirmed with a throwaway test.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "[D47] `ready` still rejects when the fold needs no kernel (scour) | not a defect (no longer applies). All three refusal paths before kernel selection already clear the selected promise.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] A stand-in exceeds buffer limits after a relist (scour) | not a defect (no longer applies). Dispatch already checks each candidate’s output and subject buffers before preparing it.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A stack diagnostic throws an unhandled rejection (scour) | fixed 0f92d5c91",
+       "sha": "0f92d5c91"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Commas cause fallback warning keys to collide (scour) | fixed e638c278c",
+       "sha": "e638c278c"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Write order duplicates fallback warnings (scour) | fixed e638c278c. Cost to review? Development builds sort the affected channel names when forming the warning key.",
+       "sha": "e638c278c"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] A failed fold overwrites published fallback reasons (scour) | fixed fbd8458ef",
+       "sha": "fbd8458ef"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Stack diagnostic maps accumulate while the GPU lags (scour) | fixed 0f92d5c91",
+       "sha": "0f92d5c91"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour825-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.5685654173913044,
+     "minutes": 13.582079710144924
+    }
+   ]
+  }
+ ],
+ "commit": "f7311dc4c56125161706cb48cf9f5bb87880aaba",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T17:23:24.397Z"
+}

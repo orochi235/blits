@@ -1,0 +1,1738 @@
+{
+ "area": "core.gpu.reads",
+ "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+ "files": [
+  "src/gpu/hosted.ts",
+  "src/gpu/lay.ts",
+  "src/gpu/reads.ts",
+  "src/gpu/weight.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5461065,
+   "minutes": 3.04175,
+   "at": "2026-12-28T15:15:03.643Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5288788,
+   "minutes": 3.1948499999999997,
+   "at": "2026-12-28T15:18:17.121Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4911871,
+   "minutes": 2.4291666666666667,
+   "at": "2026-12-28T15:20:44.502Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6217629,
+   "minutes": 3.73385,
+   "at": "2026-12-28T15:24:31.495Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Dropping a subject leaves its GPU weight signal's elapsed step history in place",
+   "where": "src/gpu/reads.ts:225 (Reads.readAlike)",
+   "severity": "medium",
+   "scenario": "Fold a stateless shader voice with weight `(_, s) => Math.min(1, s.dt / 1000)` for two subjects at 900 ms. Drop one with `mix.drop` and read both again at 950 ms while they remain registered. The CPU remakes the dropped subject's record and reads a 950 ms gap from its origin. The GPU keeps sharing the 900 ms last-probe time and reads a 50 ms gap for both. Re-registering a list containing the same subject also carries the old timing through `relist`.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "subject drop never invalidates GPU weight timing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D2",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Returning from CPU fallback gives weight signals a gap across frames the CPU already sampled",
+   "where": "src/gpu/reads.ts:181 (Reads.read)",
+   "severity": "medium",
+   "scenario": "A GPU-folded shader voice uses weight `(_, s) => Math.min(1, s.dt / 100)`. Cue a CPU-only voice writing the same channel and sample its CPU fallback for several 16 ms frames. Once the blocker leaves, the GPU resumes the first voice with the last GPU probe time from before the blocker, so it can give the voice weight 1 where the CPU's last probe implies about 0.16.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/fold/weigh.ts",
+    "src/gpu/reads.ts"
+   ],
+   "size": "design",
+   "cause": "independent CPU and GPU probe timestamps without a handoff",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D3",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Per-subject weight underflow discards a valid contribution before it can be scaled",
+   "where": "src/gpu/reads.ts:59 (stored)",
+   "severity": "low",
+   "scenario": "A shader voice has a per-subject signal returning `1e-46` and its handle weight is set to `1e38`. The CPU obtains a weight of `1e-8`, which can produce a visible contribution from a large delta. The GPU rounds the signal to zero before multiplying and drops the contribution entirely.",
+   "fix": [
+    "src/gpu/table.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/unread.ts"
+   ],
+   "size": "design",
+   "cause": "raw signal narrowed to f32 before applying the voice scale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D4",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Unregistering every subject leaves retired voices held by the weight reader",
+   "where": "src/gpu/reads.ts:142 (Reads.relist)",
+   "severity": "low",
+   "scenario": "Fold per-subject-weight shader voices, then register an empty subject list and let those voices finish and leave the mix. Relisting retains each voice as a key with zero-length arrays. While the side stays open with no registered subjects, dispatch returns before the reader's only retirement sweep. The side keeps those voices and their reachable objects alive until a later nonempty dispatch or close.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "empty registration preserves voice keys and bypasses retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D7",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Per-subject GPU weight reads start dt too early while a voice holds its first frame",
+   "where": "src/gpu/reads.ts:44 (metAt)",
+   "severity": "low",
+   "scenario": "Play a staggered loop backwards with freeze-before off. During its fade out at the start, holdsFirst can be true while freezesBefore is false. First register and read a delayed subject during that fade, with its own origin still ahead in mix time. The CPU's meet uses the future origin as stepped, giving a negative first dt, while Reads uses now and gives zero. This changes the result for signals that branch on dt.",
+   "size": "function",
+   "cause": "first-read timestamp ignores the freezesBefore check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D8",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "GPU eligibility reads run state initializers and discard their results",
+   "where": "src/gpu/reads.ts:88 (Reads.setting.keep)",
+   "severity": "medium",
+   "scenario": "Give a GPU-capable patch a weight signal that uses setting.keep to create per-subject state, with an initializer that assigns the next ID from a counter. The GPU's first eligibility read calls the initializer for every reached subject and throws the states away. The CPU fallback initializes its own records again, so the same subjects receive different IDs depending on whether the host first asked for a GPU channel. The extra calls also repeat any resource acquisition the initializer performs.",
+   "size": "function",
+   "cause": "eligibility detection executes the refused initializer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D9",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Changing a level leaves an owner's children at the old weight for the rest of the frame",
+   "where": "src/gpu/weight.ts:38 (ownerRead)",
+   "severity": "medium",
+   "scenario": "Fold a child of an owner weighted by level(1), call level.set(0), and ask for the GPU channel again before the next sync. The reported input change triggers a fresh dispatch, but the owner cache returns 1 because the frame number stayed the same. A voice reading the same level directly resamples it and goes to zero during that dispatch.",
+   "size": "function",
+   "cause": "owner input cache keyed only by frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D10",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A compile-only evaluation advances the weight signal's sample clock",
+   "where": "src/gpu/reads.ts:214 (Reads.read)",
+   "severity": "medium",
+   "scenario": "Cue the first GPU shader on a mix at time 0 with weight `(_, s) => Math.min(1, s.dt / 100)`. Ask for its GPU channel at 20 ms while its first pipeline is compiling and no stand-in exists. The side returns no channel, but the read stamps 20 ms into the voice's sample history. If no CPU probe occurs and the first fold succeeds at 50 ms, its weight is 0.3 from the discarded read. Its first sample should count from the voice's start and weigh 0.5.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "sample timestamps are committed before a kernel is selected and a fold succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D15",
+      "sightings": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Falling back to CPU drops the weight signal's last GPU sample",
+   "where": "src/gpu/reads.ts:267 (Reads.readAlike)",
+   "severity": "medium",
+   "scenario": "Fold a looping shader with weight `(_, s) => Math.min(1, s.dt / 100)` on the GPU at 40 and 60 ms without probing on the CPU. At 80 ms cue a CPU-only patch that writes the same channel, then probe when the GPU channel becomes unavailable. The CPU starts with a fresh record and gives the signal a dt of 80 ms from the cue, producing weight 0.8. With continuous sampling the gap should be 20 ms and the weight 0.2.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/voice/records/held.ts",
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "GPU sample history stays private to Reads when CPU records take over",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D16",
+      "sightings": [
+       4,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Dropping a subject registered in several rows resets only one of those rows",
+   "where": "src/gpu/reads.ts:170 (Reads.drop)",
+   "severity": "low",
+   "scenario": "Register the same subject twice in a list ordered by draw instances, fold a voice with weight (subject, {dt}) => Math.min(1, dt / 100) at 40 ms, call mix.drop(subject), and fold again at 60 ms. The drop hook looks up one row for the subject and clears only that row's clock. That instance counts from the voice's start as a fresh CPU probe does, while the other instance counts from 40 ms and gets a different weight for the same subject.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/met.ts",
+    "src/gpu/answers.ts"
+   ],
+   "size": "function",
+   "cause": "subject-wide drop is applied to a single row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D20",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Frames that never fold a voice still advance its weight signal's sample clock",
+   "where": "src/gpu/reads.ts:267 (Reads.readAlike), src/gpu/reads.ts:344 (Reads.readApart)",
+   "severity": "medium",
+   "scenario": "Register subjects, cue a first shader voice with the dt-based gap signal from test/gpu/signals.gpu.ts, and request its channel at 16 ms while the kernel is compiling and there is no stand-in. No channel is returned, but Reads.read has already stored a sample at 16 ms. Once compilation completes, request the channel at 32 ms. The first actual GPU fold supplies dt of 16 ms, though the subject's first usable sample should count 32 ms from its origin. The same early mutation occurs for a staggered voice.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "candidate evaluation commits sample timing before kernel selection and submission",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.table",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D21",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Finished voices can retain their GPU weight arrays while the scene is idle.",
+   "where": "src/gpu/reads.ts:230 (Reads.read)",
+   "severity": "low",
+   "scenario": "Replace a batch of finished per-subject-weighted voices with an equally sized batch of held poses, with history off. The first fold of the new batch compares equal map sizes, skips pruning, and retains the old voices and their per-subject arrays. If the replacement poses stay at rest and the host draws through `channel()`, the standing fold can be reused indefinitely and the finished batch stays retained.",
+   "fix": [
+    "src/gpu/reads.ts"
+   ],
+   "size": "line",
+   "cause": "pruning compares counts instead of checking membership",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D24",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Seeking backward across a drop loses the subject's pre-drop GPU weight clock.",
+   "where": "src/gpu/reads.ts:171 (Reads.drop)",
+   "severity": "medium",
+   "scenario": "Fold a looping shader with weight `(_, s) => s.dt / 100` at 20 and 40 ms, drop its registered subject at 50 ms, and fold again at 60 ms. Seek back to 45 ms. The drop reset the subject's GPU timing to NaN and the next fold replaced it with its origin at 0. The backward seek leaves that 0 intact, so the signal receives 45 ms. A continuously probed CPU record restored from before the drop has its step at 20 ms and receives 25 ms.",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "drop overwrites weight timing without a history entry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D27",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Registering a CPU-probed subject resets its GPU signal clock to the voice origin",
+   "where": "src/gpu/reads.ts:220 (Reads.read)",
+   "severity": "medium",
+   "scenario": "Keep folding a weighted loop on the GPU for registered subject A while probing unregistered subject B on the CPU. Probe B at 80 ms, register A and B together, then submit at 100 ms. Relist starts B's clock empty and the active voice skips importing B's CPU probe. Its signal gets 100 ms for a voice cued at zero instead of 20 ms.",
+   "size": "function",
+   "cause": "CPU clock import is gated by voice activity instead of subject clock availability",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D28",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A failed replacement kernel can pin the retired voices' signal records.",
+   "where": "src/gpu/reads.ts:230 (Reads.read)",
+   "severity": "low",
+   "scenario": "Successfully fold a batch of short per-subject weighted shaders without history, let all of them retire, and cue an equally sized batch whose GPU kernel fails compilation and has no compatible stand-in. Each GPU attempt reads the replacement batch, but held.size equals by.size and no commit follows. The retired voices and their per-row timing and weight arrays stay in held throughout CPU fallback.",
+   "size": "line",
+   "cause": "cleanup uses map size as a proxy for key membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.weight",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D31",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "After a seek back, an older CPU record replaces the GPU weight signal's clock",
+   "where": "src/gpu/reads.ts:298 (Reads.resume)",
+   "severity": "medium",
+   "scenario": "Probe a looping GPU voice with a dt-dependent weight on the CPU at 20 ms, then read it only on the GPU at 60 and 100 ms. Seek back to 75 ms with history enabled. Reads.back preserves the 60 ms step and clears its probe timestamp. Reads.resume then imports the older CPU record because the GPU probe timestamp is NaN, so the next weight counts from the CPU record's earlier step instead of reporting dt = 15 ms.",
+   "size": "function",
+   "cause": "an invalidated probe timestamp is treated as absence of GPU step history",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/engine/fold/contribution.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D20",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Drop snapshots accumulate in memory when history is paged",
+   "where": "src/gpu/reads.ts:257 (Reads.read)",
+   "severity": "medium",
+   "scenario": "Keep a looping shader voice with a per-subject weight and a fixed registered list. With history.store enabled, periodically drop a registered subject and fold it again, as in the drop-and-refold sequence in test/gpu/signals.gpu.ts. Every cycle adds a snapshot. The paging path disables pruning and never hands those snapshots to the store, so the live mix retains every cycle in memory even as the corresponding frames are paged out.",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/engine/history/pack.ts",
+    "src/engine/history/paging.ts",
+    "src/types/history.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/history/seek/store.ts"
+   ],
+   "size": "design",
+   "cause": "drop history is retained in a GPU side table outside paging",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D21",
+    "sightings": [
+     2,
+     5,
+     8,
+     9
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D18",
+   "claim": "Reusing a registered subject within one frame grows the GPU drop log by an entry per reuse",
+   "where": "src/gpu/reads.ts:191 (Reads.drop)",
+   "severity": "low",
+   "scenario": "On a history-enabled GPU mix with a looping shader voice weighted by a per-subject function, advance past the first retained frame and fold a registered cell. Recycle that cell repeatedly by calling drop(cell) and requesting the GPU channel again before the next sync. Drop invalidates the GPU fold through the mix frame counter, but every drop has the same transport sequence. Each successful fold restores a sample and the next drop appends another snapshot at that same sequence. Seeking only distinguishes whether that entire sequence is ahead of the destination and restores the first snapshot when crossing it, so the additional snapshots can accumulate without adding any seekable state. This is especially persistent on a paused mix or with paged history.",
+   "size": "line",
+   "cause": "repeated drops append redundant snapshots for the same transport sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Turning a held voice backward can leave its GPU weight signal counting from a future start",
+   "where": "src/gpu/reads.ts:385 (Reads.readApart)",
+   "severity": "medium",
+   "scenario": "Start with the backward-fade case in test/gpu-reads-dt.test.ts, where a subject delayed by 20 ms shows at mix time 10 and its first weight read receives dt = -10. Turn the voice's rate negative and read again at the same mix time. The GPU retains the future step origin because the subject already has a step and its last probe is not earlier than now. CPU prime applies heldBack again to a future step in this case and counts from now, giving dt = 0.",
+   "fix": [
+    "src/gpu/reads.ts"
+   ],
+   "size": "function",
+   "cause": "held-clock correction runs only on first read",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D24",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Seeking back on a grid restores the GPU signal clock to an off-grid time",
+   "where": "src/gpu/reads.ts:144 (Reads.follow)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms grid, history, and a long-lived shader voice weighted by `(_, s) => s.dt / 100`. Fold at sampled times 300 and 400, then seek back to mix time 250. CPU history restores the record at sampled time 200. The GPU seek listener passes the exact time 250 to `back`, which clips the last step to 250. If the next fold is at sampled time 300, the signal sees a 50 ms gap instead of 100 ms. If folded immediately at the seek destination, the off-grid step is rejected and the signal can catch up from the original cue instead.",
+   "size": "line",
+   "cause": "rewind uses transport time instead of sampled mix time",
+   "confidence": "sure",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D26",
+    "sightings": [
+     6,
+     8
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D21",
+   "claim": "A transport seek listener can fold before GPU signal clocks rewind",
+   "where": "src/gpu/reads.ts:143 (Reads.follow)",
+   "severity": "medium",
+   "scenario": "On a shared transport with history, fold a long-lived shader voice at 300 and 400 ms with weight `(_, s) => Math.min(1, s.dt / 100)`. Seek back to 250 ms and ask for the channel in a transport `onSeek` listener. The transport calls its listeners before the mix listeners that rewind Reads, so the GPU still has a step at 300 and a probe at 400. It falls back to the cue origin, yields full weight, and caches that fold. Reading after the rewind instead would give zero weight because the prior step clips to 250.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/history/seek/entry.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "size": "design",
+   "cause": "internal rewind runs in a public listener",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D27",
+    "sightings": [
+     6,
+     8
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D22",
+   "claim": "A CPU fallback immediately after a seek loses the GPU weight clock",
+   "where": "src/gpu/reads.ts:165 (Reads.back)",
+   "severity": "medium",
+   "scenario": "Probe a looping GPU-capable voice with a per-subject dt-sensitive weight on the CPU at 20 ms to create a record. Fold it only on the GPU at 60 and 100 ms, then seek to 75 ms. The GPU clock retains its 60 ms origin and clears its probe timestamp. If the host probes the existing CPU record before another GPU fold, contribution rejects that sample because NaN fails its probe-time check. The signal sees the gap from the older CPU record instead of the 15 ms gap the GPU path gives it.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "CPU clock handoff rejects a sample invalidated by a seek",
+   "confidence": "sure",
+   "recurs": "D12",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D28",
+    "sightings": [
+     7,
+     8
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D23",
+   "claim": "Hosted shader patches run for subjects outside their target",
+   "where": "src/gpu/hosted.ts:165 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Compile a kernel, then cue a new shader patch targeted at one kind of registered subject, with a JS implementation that reads a field only that kind has. While the new kernel compiles, the host runner calls the patch for every registered subject and can throw on a subject the voice never reaches. The kernel's reach mask is applied after the JS calls, whereas CPU contribution checks reach before calling the patch.",
+   "fix": [
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "host sampling ignores reach",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Hosted shader patches always read zero from setting.weight",
+   "where": "src/gpu/hosted.ts:158 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Cue a shader patch at full weight with WGSL returning 1 and a matching JS implementation returning setting.weight. After an earlier kernel has compiled, the temporary host runner evaluates that JS implementation with setting.weight fixed at 0, so the voice contributes 0 until the new kernel finishes. A CPU sample of the same fully weighted voice supplies 1.",
+   "fix": [
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "host setting omits the computed subject weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D2",
+     "sightings": [
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D2",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The stand-in evaluates shader patches at silent weights.",
+   "where": "src/gpu/hosted.ts:164 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "A per-subject weight signal mutes subjects with no usable shader input. The CPU contribution and GPU kernel skip the patch for those subjects, but the stand-in calls JS at before applying the subject's weight. It can throw on missing input or refuse the whole standby fold when an otherwise uncalled branch uses keep or send.",
+   "fix": [
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "hosted evaluation runs before the subject's effective weight is applied",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D9",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D13",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The host runner cache grows across disposed mixes.",
+   "where": "src/gpu/hosted.ts:39 (hostRunner)",
+   "severity": "low",
+   "scenario": "Create and close GPU mixes whose numeric channels are named for the current document or imported fields, using different channel layouts over time. Every layout adds a generated host runner to the module-wide cache in runner.ts, which never evicts it. Closing a mix releases its kernels while these generated runners and their WGSL accumulate for the lifetime of the process.",
+   "fix": [
+    "src/gpu/runner.ts"
+   ],
+   "size": "function",
+   "cause": "host runners use a permanent cache keyed by user-defined layouts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D16",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Hosted shader callbacks always receive zero for dt",
+   "where": "src/gpu/hosted.ts:100 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Use the documented Setting.dt in a shader patch's JS callback. On the second sync 16 ms after the first, a subject sampled every frame should see 16 ms, or the configured cap. While a compiled kernel stands in for the patch's own kernel, the callback instead sees zero on every subject and frame. It also sees zero under reduced motion, where the documented setting is Infinity.",
+   "fix": [
+    "src/gpu/prepare.ts",
+    "src/gpu/side.ts",
+    "src/gpu/hosted.ts"
+   ],
+   "size": "design",
+   "cause": "hosted sampling has no subject timing records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Hosted rows survive an empty subject registration",
+   "where": "src/gpu/hosted.ts:151 (Hosted.place)",
+   "severity": "low",
+   "scenario": "Fold a large registered list through a stand-in with a hosted shader, then call subjects([], fieldsOf) and keep the GPU mix open. Dispatch exits on the empty list before Hosted.place can replace its row arrays, and relisting and the no-output cleanup only clear the mirrors. The CPU arrays for the old list remain allocated even across later empty frames.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "hosted layout omitted from relist and no-output cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D15",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Refused hosted sampling still executes keep initializers",
+   "where": "src/gpu/hosted.ts:106 (Hosted.setting.keep)",
+   "severity": "medium",
+   "scenario": "Cue a shader patch while a stand-in is compiled, with a JS at that uses Setting.keep to create a per-subject object on its first CPU probe. Hosted sampling executes the initializer for each reached audible subject, discards those objects, and refuses the voice. The fallback CPU probe executes the initializer again. The unsupported hosted read should stop at keep, so initialization happens only when there is a CPU record to hold it.",
+   "fix": [
+    "src/gpu/hosted.ts"
+   ],
+   "size": "function",
+   "cause": "refusal returns a freshly initialized value and continues sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D17",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An empty vector channel makes compilation of unrelated GPU channels fail",
+   "where": "src/gpu/hosted.ts:42 (hostRunner)",
+   "severity": "low",
+   "scenario": "Build a kit with a scalar `y: sum()` and an optional lane `empty: vec(0, sum())`. The same zero-width vector constructor is exercised in `test/engine/fold/vec-members.test.ts`. Keep the empty lane on the CPU with a function patch that writes it. Even though the GPU only folds `y`, the host runner includes every channel in the code lookup and emits `array<f32, 0>()` for `empty`. WGSL rejects the zero-length array, so `y` cannot fold either.",
+   "fix": [
+    "src/gpu/eligible.ts"
+   ],
+   "size": "line",
+   "cause": "zero-width channels enter the host runner's channel lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A one-axis angle vector cannot be folded through the shader stand-in",
+   "where": "src/gpu/hosted.ts:187 (Hosted.values)",
+   "severity": "low",
+   "scenario": "Use `vec([angle()])` for a rotation channel and cue a new shader patch while its kernel compiles. Its JS half returns `{ rotation: [45] }` for that channel, and its WGSL half assigns `out.rotation = 45.0` as required by the kernel's one-axis output type. The GPU recognizes this kit channel through its vector-of-angles rule, but the stand-in's width-one decoder accepts only a number. It refuses the voice and loses the rotation channel until compilation completes.",
+   "fix": [
+    "src/gpu/hosted.ts"
+   ],
+   "size": "function",
+   "cause": "input width is used as a proxy for the JS value shape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The host runner passes shader callbacks a frame delta of zero",
+   "where": "src/gpu/hosted.ts:182 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "A shader patch's JS fallback reads the public `setting.dt`, for example to choose its first-frame or advancing-frame value. Probe an advancing subject that was sampled 16 ms earlier and the CPU supplies 16 ms. When the same callback runs through the host runner while its pipeline compiles, it receives 0 on every frame and produces the first-frame value.",
+   "fix": [
+    "src/gpu/shader-patch.ts",
+    "src/gpu/hosted.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "the full callback setting is promised without providing a subject clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.timings",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D17",
+     "sightings": [
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Leaving out a channel named `constructor` can make the host refuse a hosted shader voice",
+   "where": "src/gpu/hosted.ts:185 (Hosted.values)",
+   "severity": "low",
+   "scenario": "Declare a numeric channel named `constructor` and a shader patch that writes it for only some subjects. For an omitted subject, delete the optional `constructor` property from the plain object typed as `Partial<Pose>` that `at` returns. The CPU folds no contribution from that channel. On the stand-in, the inherited `Object.prototype.constructor` reaches `numbersOf`, which refuses the voice and leaves its channel unavailable while the pipeline compiles.",
+   "size": "line",
+   "cause": "inherited properties counted as contributions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.timings",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D18",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A hosted shader runs its state initializers even when it refuses the voice",
+   "where": "src/gpu/hosted.ts:106 (Hosted.setting.keep)",
+   "severity": "medium",
+   "scenario": "A shader callback uses the documented `setting.keep` to create per-subject state on the CPU. While the shader compiles, the stand-in runs the initializer and discards its result, then refuses the voice. When the host probes the unavailable channel, the initializer runs again for the same voice and subject. The initializer should run once for the record that keeps its result.",
+   "size": "function",
+   "cause": "refusal is deferred until after executing the initializer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.timings",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D20",
+     "sightings": [
+      4,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Unregistering all subjects leaves the hosted frame's CPU arrays allocated",
+   "where": "src/gpu/hosted.ts:151 (Hosted.place)",
+   "severity": "medium",
+   "scenario": "Fold a large registered crowd through a stand-in while a new shader compiles, then unregister all subjects with `gpu.subjects([], fieldsOf)`. The side skips preparation for empty registration and leaves the previous stand-in's per-voice, per-subject typed arrays referenced by `Hosted.placed`. A long-lived mix can retain the entire frame's arrays until another successful preparation or device teardown.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "registration teardown omits hosted placements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.timings",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D24",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A hosted shader runs its state initializer before it refuses the sample",
+   "where": "src/gpu/hosted.ts:106 (Hosted.setting.keep)",
+   "severity": "medium",
+   "scenario": "While a new shader kernel compiles, its JS at uses the documented setting.keep(owner, init) to initialize a per-subject record. The stand-in calls init and discards the record, then refuses the voice. A CPU fallback probe of the same voice and subject calls init again. An initializer accounting for allocations or initializations sees two calls, where only the CPU sample should initialize the record.",
+   "size": "function",
+   "cause": "speculative keep executes the initializer without a record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D40",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Unregistering every subject leaves the previous hosted rows in place",
+   "where": "src/gpu/hosted.ts:151 (Hosted.place)",
+   "severity": "low",
+   "scenario": "Fold a newly cued shader through a stand-in over a large registered list, then unregister the list with subjects([]) while keeping the mix open. The side returns before preparation on every subsequent fold with no subjects, and registration does not clear Hosted. Its last per-subject arrays stay strongly referenced even after the hosted voice has ended. Unregistering the list should release those arrays.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "the cached hosted layout is cleared on close but survives subject unregistration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D46",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Shader stand-ins always pass a zero sampling gap to their CPU callback",
+   "where": "src/gpu/hosted.ts:182 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Keep a compiled kernel, then cue a new shader while reduced motion is active. Its WGSL can give a constant value for this mode and its JS callback can select the same value by testing `setting.dt === Infinity`, the documented reduced-motion gap. A normal CPU sample takes that branch, but the stand-in always supplies zero and takes the other branch until compilation finishes.",
+   "fix": [
+    "src/gpu/prepare.ts",
+    "src/gpu/reads.ts",
+    "src/gpu/shader-patch.ts"
+   ],
+   "size": "design",
+   "cause": "hosted sampling never populates the per-subject gap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D47",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The dt passed to a hosted shader patch leaves out frames where the voice was probed at zero weight",
+   "where": "src/gpu/hosted.ts:176 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "While a new shader compiles, fold it through a cached kernel with a per-subject weight of 1 at mix time 0, 0 at 16, and 1 at 32. A CPU probe on each of those frames records the silent probe at 16 and gives the patch dt = 16 at 32. The hosted path skips the silent subject before recording its read time and gives dt = 32 with no cap.",
+   "size": "function",
+   "cause": "silent rows bypass the probe clock update",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/hosted.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D35",
+    "sightings": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Hosted dt ignores recent CPU probes of a voice with shared records",
+   "where": "src/gpu/hosted.ts:186 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "With lanes enabled, cue a stateless, non-staggered shader on a sum channel. Probe a numbered subject on the CPU at mix time 16, then fold that subject through a cached stand-in at 32 while the new kernel compiles. For a voice that began at 0 and is still sharing records, the CPU's probe time is in its per-subject stamps. The hosted path looks only in voice.subjects and gives dt = 32 instead of 16 with no cap.",
+   "fix": [
+    "src/engine/voice/records/everyone.ts"
+   ],
+   "size": "function",
+   "cause": "CPU clock lookup omits shared subject stamps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D39",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Seeking back across a drop cannot restore the hosted subject clock",
+   "where": "src/gpu/hosted.ts:252 (Hosted.drop)",
+   "severity": "medium",
+   "scenario": "With history enabled, host a shader for a registered subject at mix times 16 and 32 without probing it on the CPU. Drop the subject later, then seek back to the frame at 32 while the same stand-in is available. A restored stateless read should count its dt from the retained step at 16. Hosted.drop erased the record, so the hosted callback counts from the voice's original start instead.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/reads.ts"
+   ],
+   "size": "design",
+   "cause": "hosted drop deletes timing without a rewind record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D40",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "CPU probes cannot inherit the sampling clock of a patch sampled on the stand-in, so a CPU probe after a hosted fold gets the wrong dt",
+   "where": "src/gpu/hosted.ts:215 (Hosted.commit)",
+   "severity": "medium",
+   "scenario": "Sample a shader on a stand-in at 20 and 40 ms, then probe the subject on the CPU for the first time at 60 ms, as a host can do after a stand-in stops supplying the channel. The hosted patch clock says the next dt is 20 ms, but the CPU has no record of those reads and counts from the cue. The GPU sample hook transfers only weight-signal clocks, so using a constant weight isolates the discrepancy.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "hosted sample times are only shared in the CPU-to-hosted direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D42",
+    "sightings": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The hosted shader skips the subject-specific host lookup",
+   "where": "src/gpu/hosted.ts:167 (Hosted.values)",
+   "severity": "low",
+   "scenario": "Use the subject-specific Mixer.hostFor pattern from test/rest.test.ts with a GPU shader whose JS callback reads the active flag from setting.host and whose WGSL reads the corresponding subject field. CPU probes resolve the host for each subject. A stand-in reads the shared voice setting before looping, so it uses an undefined or previously sampled subject's host and can throw or write the wrong value.",
+   "size": "line",
+   "cause": "hosted callback setup bypasses hostFor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D45",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Closing from a hosted shader callback leaves hosted rows retained",
+   "where": "src/gpu/hosted.ts:146 (Hosted.place)",
+   "severity": "low",
+   "scenario": "In the stand-in path, the JS shader calls side.close() from at. Close clears hosted state, but Hosted.values then stages the read and Hosted.place saves the full per-subject output array again. The side exits before submission and subsequent close calls do nothing, so a host retaining the closed side still retains those rows. The callback-triggered close should release them.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "staged data republished after clear",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D49",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Seeking into the gap after a subject drop carries a GPU weight clock from the subject's next life",
+   "where": "src/gpu/reads.ts:153 (Reads.back)",
+   "severity": "medium",
+   "scenario": "In a taped GPU mix, fold a long-running voice with a weight signal that uses `dt` at 20 and 40 ms, drop the registered subject at 50 ms, and fold it again at 60 and 70 ms. Seek to a kept frame at 55 ms, where the subject had yet to be sampled again. The drop snapshot is at or before the destination so the rewind skips it, then clamps the newer life's step from 60 to 55. The next GPU read at 55 gets `dt = 0`. The subject should read as newly met and count from the voice's origin, as on the first fold after the drop.",
+   "fix": [
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "the held clock has no subject-life boundary for rewind",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "GPU reads count a skipped CPU lane fill as a sample, so the weight signal's clock resumes from a time that was never sampled",
+   "where": "src/gpu/reads.ts:385 (Reads.resume)",
+   "severity": "medium",
+   "scenario": "Cue a GPU-compatible keys voice with a per-subject weight of `(_, s) => Math.min(1, s.dt / 100)`. Pull two subjects on the CPU at 20 ms, then at 30 ms probe only the second subject while the lane fills both. Start folding both on the GPU at 40 ms. The first subject's CPU record has a provisional probe at 30 ms and a real sample at 20 ms. Reads.resume imports 30 ms and the GPU weight comes out 0.1 instead of 0.2 for the first subject.",
+   "fix": [
+    "src/engine/voice/records/everyone.ts"
+   ],
+   "size": "function",
+   "cause": "clock handoff ignores the lane's provisional sample flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Hosted runners generate invalid WGSL for channels whose names are escaped",
+   "where": "src/gpu/hosted.ts:47 (hostRunner)",
+   "severity": "medium",
+   "scenario": "Add a shader writing a numeric channel named `var` to a mix with a warm stand-in kernel. The kernel declares `blits_var` in its output struct, but the hosted runner emits `out.var`. The module fails validation, including when the hosted runner is present but unused. The hosted runner should use the same member name as the struct.",
+   "size": "line",
+   "cause": "hosted output bypasses WGSL member name mapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The hosted stand-in cannot fold a shader whose JS callback returns a folded color pose",
+   "where": "src/gpu/hosted.ts:185 (Hosted.values)",
+   "severity": "low",
+   "scenario": "Use an existing five-number ink pose as a layer on a `color(overlay())` channel. A shader patch can return that pose from its JS callback and emit the equivalent four-component OKLab layer in WGSL. The CPU channel accepts the ink pose and converts it to a layer, and the compiled shader can fold the layer. While the shader compiles, the stand-in rejects the five-number pose because its input slot has width four, leaving the channel unavailable.",
+   "size": "function",
+   "cause": "hosted packing skips the channel's color contribution conversion",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A stand-in shader drops values inherited by its JS patch result",
+   "where": "src/gpu/hosted.ts:182 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Use a shader writing x whose WGSL assigns 1 and whose JS at returns an instance of a class with a pure x getter returning 1. The result satisfies Partial<{ x: number }>, and the CPU fold reads x through ordinary property access. During compilation the stand-in skips x because it is inherited, so a sum channel stays at 0 until the real kernel is ready.",
+   "size": "line",
+   "cause": "own-property test differs from CPU property access",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.gpu.table",
+  "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+  "reviewAt": "d9020e73610d47d190e37eaf5f27ac9552340c66",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.388711,
+    "minutes": 2.05735,
+    "at": "2026-12-22T00:53:37.304Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.4791149,
+    "minutes": 2.800883333333333,
+    "at": "2026-12-22T00:56:26.433Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.40747540000000004,
+    "minutes": 2.2375166666666666,
+    "at": "2026-12-22T00:58:41.988Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.35309690000000005,
+    "minutes": 1.9321666666666666,
+    "at": "2026-12-22T01:00:38.790Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.34773940000000003,
+    "minutes": 1.9219833333333334,
+    "at": "2026-12-22T01:02:34.981Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.569196,
+    "minutes": 3.8406666666666665,
+    "at": "2026-12-27T06:32:50.716Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.6216907,
+    "minutes": 4.357716666666667,
+    "at": "2026-12-27T06:37:16.525Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6140781,
+    "minutes": 3.668683333333333,
+    "at": "2026-12-27T06:41:00.011Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5424777999999999,
+    "minutes": 3.31665,
+    "at": "2026-12-27T06:44:25.489Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   }
+  ],
+  "after": 5,
+  "lines": 768,
+  "earlier": [
+   {
+    "area": "core.gpu.weight",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3932976,
+      "minutes": 3.1475,
+      "at": "2026-12-10T01:32:41.931Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.45728959999999996,
+      "minutes": 3.24505,
+      "at": "2026-12-10T01:35:57.529Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.5200876,
+      "minutes": 6.32245,
+      "at": "2026-12-10T01:42:17.606Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     }
+    ],
+    "after": 3,
+    "lines": 920
+   },
+   {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3448064,
+      "minutes": 2.63115,
+      "at": "2026-12-07T02:53:38.236Z",
+      "findings": 7
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2989476,
+      "minutes": 10.764733333333334,
+      "at": "2026-12-07T03:04:25.469Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 8
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.3321216,
+      "minutes": 2.57665,
+      "at": "2026-12-07T03:07:00.933Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.5602102,
+      "minutes": 3.0015833333333335,
+      "at": "2026-12-09T03:22:28.295Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.555149,
+      "minutes": 2.2863333333333333,
+      "at": "2026-12-09T03:24:46.226Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.4699673999999999,
+      "minutes": 2.1268833333333332,
+      "at": "2026-12-09T03:26:54.495Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     }
+    ],
+    "after": 6
+   }
+  ],
+  "kept": 0.903
+ },
+ "lines": 916
+}
