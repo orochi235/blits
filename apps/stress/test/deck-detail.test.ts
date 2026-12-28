@@ -1,4 +1,5 @@
 import type { Handle, Marked } from '@msb235/blits';
+import { watched as registry } from '@msb235/blits';
 import { build, FRAME_MS, SLIDE_MS } from '@stress/scenarios/deck/build';
 import { doneWatch } from '@stress/scenarios/deck/done';
 import { presenter } from '@stress/scenarios/deck/script';
@@ -103,6 +104,49 @@ test('a press settles once after the mix reaches the build end', () => {
   } finally {
     d.m.close();
   }
+});
+
+/** Plays a presenter, holding the mix for 90 frames from each frame in `holds`; lists where it pressed. */
+function pressed(holds: number[], frames: number) {
+  const d = build(1, 0.25, undefined);
+  try {
+    const p = presenter(1, d);
+    const entry = registry()
+      .entries()
+      .find((e) => Object.is(e.mix, d.m));
+    if (!entry) throw new Error('expected a watched deck');
+    const seek = vi.spyOn(d.m, 'seek');
+    const presses: { f: number; to: unknown; mids: number }[] = [];
+    let hold: ReturnType<typeof entry.hold> | undefined;
+    for (let f = 0; f < frames; f++) {
+      if (holds.includes(f)) hold = entry.hold();
+      if (holds.includes(f - 90)) {
+        const at = d.m.now;
+        hold?.free();
+        expect(d.m.now).toBe(at);
+      }
+      const before = seek.mock.calls.length;
+      p.act(f);
+      d.m.sync(f * FRAME_MS);
+      if (seek.mock.calls.length > before)
+        presses.push({ f, to: seek.mock.lastCall?.[0], mids: p.stats().mids });
+    }
+    expect(p.errors()).toEqual([]);
+    return presses;
+  } finally {
+    d.m.close();
+  }
+}
+
+test('a hold over a due press, and over a due second press, only puts them off', () => {
+  const free = pressed([], 3000);
+  const k = free.findIndex((x) => x.mids === 1);
+  const first = free[0]?.f as number;
+  const second = free[k]?.f as number;
+  expect(k).toBeGreaterThan(1);
+  // Each hold starts a frame before its press is due; the second is 90 frames later for the first.
+  const held = pressed([first - 1, second - 1 + 90], 3180);
+  expect(held).toEqual(free.map((x, i) => ({ ...x, f: x.f + (i < k ? 90 : 180) })));
 });
 
 test('large decks can seek to the start after the last slide has ended', () => {

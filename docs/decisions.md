@@ -896,3 +896,6 @@ frames and retains the existing warning for missing frame times.
   none, and neither does a rate a seek restores.
 - **One shuttle ramp has one duration, in host time** (2026-12-23, the agent's call): the mix's ramp takes
   host ms and the reel's takes mix ms, so the reel is given the mix time its mix covers meanwhile.
+- **The deck's presenter makes no press while a debugger holds the mix** (2026-12-27, the agent's call): a held
+  seek waits for `free`, so pressing on would land every press at once there. The script moves on by
+  the frames held, and draws nothing meanwhile, so a run with no hold plays as before.
