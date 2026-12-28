@@ -92,6 +92,7 @@ const CLIPS: Clip[] = [
     passes: 1.25,
     into: 300,
     stops: [1, 1.25],
+    backward: true,
     locked: true,
   },
 ];

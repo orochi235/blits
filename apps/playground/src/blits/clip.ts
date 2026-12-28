@@ -252,7 +252,9 @@ function plainClip(v: Voice, lane: number, backward: boolean, reduce: boolean): 
 function hatch(clip: Clip, freeze: Hatch, backward: boolean): void {
   clip.freezeBefore = freeze === (backward ? 'after' : 'before') || freeze === 'both';
   clip.freezeAfter = freeze === (backward ? 'before' : 'after') || freeze === 'both';
-  if (backward && freeze !== null) clip.hatch = freeze;
+  if (!backward) return;
+  clip.backward = true;
+  if (freeze !== null) clip.hatch = freeze;
 }
 
 /** Ends `clip` at `at`, its own fade out taking the last `fade` ms. */

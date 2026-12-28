@@ -104,8 +104,18 @@ describe('choosing a clip’s hatch', () => {
     expect(choose(before, null)).toEqual([null, false, false, false]);
   });
   it('keeps the edges of a backward clip swapped', () => {
-    const backward: Partial<Clip> = { hatch: 'before', freezeAfter: true };
-    expect(choose(backward, 'after')).toEqual(['after', true, false, false]);
+    let c = placed({ backward: true });
+    const shown = (['before', 'both', 'after', null, 'before'] as const).map((hatch) => {
+      c = edit(c, { kind: 'hatch', hatch });
+      return [hatchOf(c), c.freezeBefore, c.freezeAfter];
+    });
+    expect(shown).toEqual([
+      ['before', false, true],
+      ['both', true, true],
+      ['after', true, false],
+      [null, false, false],
+      ['before', false, true],
+    ]);
   });
   it('clears to its group’s', () => {
     const own: Partial<Clip> = { freezeBefore: true, groupHatch: 'after' };

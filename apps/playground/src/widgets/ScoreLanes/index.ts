@@ -14,6 +14,7 @@ export interface Clip {
   freezeBefore: boolean;
   freezeAfter: boolean;
   hatch?: Hatch;
+  backward?: true; // its clock runs back, so the score shows its freeze's edges the other way around
   inheritedHatch?: boolean;
   /** Motion clips cannot freeze outside their passes. */
   canHatch?: false;

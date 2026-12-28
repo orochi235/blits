@@ -172,6 +172,15 @@ it('retains the fitted child’s seek, pass boundaries, hits and end stops', () 
   expect(applyEdit(c, { clip: 'a', kind: 'passes', passes: 0.25 }, built).voices[0]?.loop).toBe(1);
 });
 
+it('says which clips run backward, whether or not they freeze', () => {
+  const at = (v: Partial<Voice>) => drawn(comp([once('a', v)])).clip('a')?.backward;
+  expect([at({ rate: -1 }), at({ rate: -1, freeze: 'both' }), at({})]).toEqual([
+    true,
+    true,
+    undefined,
+  ]);
+});
+
 it('draws reverse freeze edges in chronological order', () => {
   expect(
     drawn(comp([once('a', { start: 100, rate: -1, freeze: 'before' })])).clip('a'),

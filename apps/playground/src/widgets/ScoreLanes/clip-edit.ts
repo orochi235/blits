@@ -93,16 +93,12 @@ function cutAfter(next: Clip, cut: Cut, by: number): Cut {
 
 /** With hatch `chosen`, or its group's for none; a clip playing backward swaps the edges it shows. */
 function withHatch(clip: Clip, chosen: Hatch): Clip {
-  const { freezeBefore, freezeAfter } = clip;
-  const swapped =
-    (clip.hatch === 'before' && freezeAfter && !freezeBefore) ||
-    (clip.hatch === 'after' && freezeBefore && !freezeAfter);
   const hatch = chosen ?? clip.groupHatch ?? null;
   return {
     ...clip,
-    freezeBefore: hatch === 'both' || hatch === (swapped ? 'after' : 'before'),
-    freezeAfter: hatch === 'both' || hatch === (swapped ? 'before' : 'after'),
-    hatch: clip.hatch === undefined || hatch === null ? undefined : hatch,
+    freezeBefore: hatch === 'both' || hatch === (clip.backward ? 'after' : 'before'),
+    freezeAfter: hatch === 'both' || hatch === (clip.backward ? 'before' : 'after'),
+    hatch: hatch ?? undefined,
     inheritedHatch: chosen === null && hatch !== null ? true : undefined,
   };
 }
