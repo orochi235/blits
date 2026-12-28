@@ -73,6 +73,16 @@ describe('settling an explainer frame', () => {
           },
         },
       ],
+      events: () => [
+        {
+          at: 70,
+          afterSync: true,
+          run: (_mix, handles) => {
+            const handle = handles[0];
+            if (handle) handle.weight = 0.3;
+          },
+        },
+      ],
       ledger: { subject: () => 'lamp', channels: ['tag'] },
     };
     const player = new Player(scene, null, { name: 'settle-band', duration: 500 });
@@ -82,6 +92,9 @@ describe('settling an explainer frame', () => {
       const half = player.settled(frame, 0.5);
       expect(half.poses[0]?.tag).toBeUndefined();
       expect(half.alone[0]?.tag).toBeUndefined();
+      const continued = player.seek(150).frame;
+      expect(continued.poses[0]?.tag).toBe('on');
+      expect(continued.alone[0]?.tag).toBe('on');
     } finally {
       player.close();
     }

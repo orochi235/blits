@@ -524,13 +524,16 @@ export class Player<I, O, C> {
     try {
       this.poses = poses.slice();
       this.alone = alone.slice();
-      this.read((kept?.k ?? this.k) * FRAME, true, kept && this.seqs[kept.k]);
+      // A faded fold must not record band crossings or write state into the run.
+      const seq = kept ? this.seqs[kept.k] : this.main.mix.seq;
+      this.read((kept?.k ?? this.k) * FRAME, true, seq);
       return {
         ...frame,
         fade: gain,
         poses: this.poses,
         alone: this.alone,
-        weights: this.weights(),
+        // Projections keep their weights to themselves. Gain multiplies the sampled weights.
+        weights: frame.weights.map((weight) => weight * gain),
         past: (ms) => this.atPlayedGain(() => frame.past(ms)),
       };
     } finally {

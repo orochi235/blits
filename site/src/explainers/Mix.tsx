@@ -222,6 +222,7 @@ export default function Mix() {
         ctx.stroke();
 
         const painted = layers.map(({ key, color }) => ({ key, color: ink.voice(color) }));
+        const pips = frame.fade === 0 ? undefined : painted;
         frame.subjects.forEach((s, i) => {
           const pose = frame.poses[i];
           const cx = left + col * (i + 0.5);
@@ -234,7 +235,7 @@ export default function Mix() {
           }
           const parts = painted.map((l) => ({ color: l.color, v: pose?.[l.key] ?? 0 }));
           lamp(ctx, ink, cx, lampY, r, (pose?.height ?? 0) / FULL, blend(ink, parts));
-          painted.forEach((l, k) => {
+          pips?.forEach((l, k) => {
             if (!(frame.handles[k]?.weightOf(s) > 0)) return;
             const v = parts[k]?.v ?? 0;
             ctx.fillStyle = l.color;
