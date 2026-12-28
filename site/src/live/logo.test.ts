@@ -505,6 +505,32 @@ it('stays stopped when its first draw stops it', () => {
   expect(link.querySelectorAll('canvas')).toHaveLength(1);
 });
 
+it('lights its halo only where the pointer has said it is', () => {
+  sized();
+  const matches = vi.spyOn(link, 'matches').mockImplementation((q) => q === ':hover');
+  start();
+  expect(rainbow()).toBe(true);
+  expect(rig.near.at(-1)).toBe(0);
+  point('pointermove', { clientX: 1, clientY: 0.5 });
+  expect(rig.near.at(-1)).toBe(1);
+  // A sign made again keeps the halo.
+  setMedia('(prefers-color-scheme: dark)', true);
+  expect(rig.signs).toHaveLength(2);
+  expect(rig.near.at(-1)).toBe(1);
+  matches.mockRestore();
+});
+
+it('moves its halo to where the pointer enters', () => {
+  sized();
+  start();
+  point('pointerenter', { clientX: 1, clientY: 0.5 });
+  expect(rig.around).toEqual({ x: 0.5, y: 0, r: 5 });
+  point('pointerleave');
+  point('pointerenter', { clientX: 1.5, clientY: 0.5 });
+  expect(rig.around).toEqual({ x: 1, y: 0, r: 5 });
+  expect(rig.near.at(-1)).toBe(1);
+});
+
 it('stops drawing while Home’s clock stands still, and goes on when the player moves it', () => {
   const clock = transport();
   clock.sync(0);

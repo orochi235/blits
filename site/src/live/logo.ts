@@ -110,8 +110,10 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
     const elapsed = live?.hue.elapsed ?? Number.NaN;
     return Number.isFinite(elapsed) ? ((elapsed % CYCLE) + CYCLE) % CYCLE : place;
   };
-  // Where the pointer was last over the sign, in dots, kept for a sign made again.
+  // Where the pointer was last over the sign, in dots, and whether it has been: kept for a sign made
+  // again.
   const pointer = { x: 0, y: 0, r: REACH };
+  let placed = false;
   let clock: Parameters<Parameters<typeof watchLogoClock>[0]>[0];
   const unfollow = followLogo(at);
 
@@ -212,7 +214,7 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
       return dots[y * cols + x] ?? (dots[0] as Subject);
     };
     let under = nearest();
-    const follow = (e: PointerEvent) => {
+    const follow = (e: MouseEvent) => {
       const box = canvas.getBoundingClientRect();
       const pitch = box.width / (cols + 2 * sign.board.margin);
       const x = (e.clientX - box.left) / pitch - sign.board.margin - 0.5;
@@ -220,16 +222,18 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
       pointer.x = x;
       pointer.y = y;
+      placed = true;
       under = nearest();
     };
-    // Pointing at it or focusing it runs the rainbow; only the pointer brings up the halo. A sign made again takes up both from the link as it stands.
+    // Pointing at it or focusing it runs the rainbow; only the pointer brings up the halo, once it has
+    // said where it is. A sign made again takes up both from the link as it stands.
     let pointed = host.matches(':hover');
     let focused = host.matches(':focus');
     let rainbow = false;
     let glow = 0;
     const lit = () => {
       rainbow = !calm.matches && (pointed || focused);
-      glow = pointed && !calm.matches ? 1 : 0;
+      glow = pointed && placed && !calm.matches ? 1 : 0;
       sign.setLayer('rainbow', rainbow);
       near.set(glow);
     };
@@ -270,7 +274,8 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
         ['blur', () => (focused = false)],
       ] as const
     ).map(([type, set]) => {
-      const fn = () => {
+      const fn = (e: Event) => {
+        if (type === 'pointerenter') follow(e as MouseEvent);
         set();
         lit();
         changed();
@@ -282,7 +287,9 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
       for (const [type, fn] of hovers) host.removeEventListener(type, fn);
     });
     const move = (e: PointerEvent) => {
+      const known = placed;
       follow(e);
+      if (placed !== known) lit();
       due = true;
     };
     host.addEventListener('pointermove', move);
