@@ -1,5 +1,14 @@
 import { type BoundSpec, bind, type Channel, type Handle, type Kit, type Mix } from '@msb235/blits';
-import { Param, Player, PolySynth, Signal, type Synth, ToneAudioNode } from 'tone';
+import {
+  type BaseContext,
+  Param,
+  Player,
+  PolySynth,
+  Signal,
+  type Synth,
+  type ToneAudioBuffer,
+  ToneAudioNode,
+} from 'tone';
 import { Attempts } from './attempts.js';
 import type { Driven, Target } from './drive.js';
 
@@ -13,7 +22,7 @@ export interface Sound<N, I, O> {
   cue(spec: BoundSpec<Sound<N, I, O>, O>): Handle<I>;
   /**
    * A new node of the same class from this one's settings (`get()`), wired as a sound of its own:
-   * no voices or connections.
+   * no voices or connections. A copy of a `Player` with nothing loaded gets the next sample it loads.
    */
   copy(): Sound<N, I, O>;
   /**
@@ -185,20 +194,55 @@ function remake<N extends ToneAudioNode>(node: N): N {
       options: node.get() as never,
     });
   }
-  if (node instanceof Player && node.loaded) {
-    const original = node.buffer.get();
-    if (original !== undefined) {
-      const url = node.context.createBuffer(
-        original.numberOfChannels,
-        original.length,
-        original.sampleRate,
-      );
-      for (let i = 0; i < original.numberOfChannels; i++) {
-        const samples = original.getChannelData(i);
-        url.copyToChannel(node.reverse ? samples.slice().reverse() : samples, i);
-      }
-      return new make({ ...node.get(), context: node.context, url, autostart: false });
-    }
+  if (node instanceof Player) {
+    const twin = new make({
+      ...node.get(),
+      context: node.context,
+      url: samplesOf(node.buffer, node.context),
+      autostart: false,
+    });
+    if (!node.loaded) fillOnLoad(node.buffer, twin as unknown as Player);
+    return twin;
   }
   return new make({ ...node.get(), context: node.context });
+}
+
+/** A copy of what `source` has loaded, played forward; undefined for nothing yet. */
+function samplesOf(
+  source: ToneAudioBuffer,
+  context: BaseContext,
+): ReturnType<ToneAudioBuffer['get']> {
+  const original = source.get();
+  if (original === undefined) return undefined;
+  const { numberOfChannels, length, sampleRate } = original;
+  const copy = context.createBuffer(numberOfChannels, length, sampleRate);
+  for (let i = 0; i < numberOfChannels; i++) {
+    const samples = original.getChannelData(i);
+    copy.copyToChannel(source.reverse ? samples.slice().reverse() : samples, i);
+  }
+  return copy;
+}
+
+/**
+ * Gives `twin` a copy of the next sample `source` loads, unless it is disposed or has one by then.
+ * Tone does not say whether a load is under way, so a player with nothing loaded is taken to be.
+ */
+function fillOnLoad(source: ToneAudioBuffer, twin: Player): void {
+  const { context } = twin;
+  const before = source.onload;
+  const filling = (loaded: ToneAudioBuffer): void => {
+    // Another copy made since can hold this one in its chain, where it has nothing left to do.
+    if (source.onload === filling) source.onload = before;
+    try {
+      before.call(source, loaded);
+    } finally {
+      const samples = twin.disposed || twin.loaded ? undefined : samplesOf(source, context);
+      if (samples !== undefined) {
+        twin.buffer.set(samples);
+        // As a load of its own ends, which also fills a copy made of this one meanwhile.
+        twin.buffer.onload(twin.buffer);
+      }
+    }
+  };
+  source.onload = filling;
 }

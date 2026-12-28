@@ -627,6 +627,9 @@ DevTools extension's are in their READMEs.
 - **`wire` skips a channel that cannot hold one number** (2026-12-27, scour `tone~b1` D38), told by its `rest`, or by its `kind` where
   it has none. Reserving the parameter anyway cut the host's own automation and wrote nothing. A custom channel with neither cannot
   be told apart at wiring, so it stays wired.
+- **A copy of a `Player` with nothing loaded gets the next sample the player loads** (2026-12-27, scour `tone~b1` D47), over a silent
+  copy or a refusal, as `copy` already carries a loaded sample. Tone does not tell a load under way from an empty player, so an
+  empty one's copy waits too. It is filled through the source buffer's `onload`, which still calls the handler it had.
 
 ## Source layout
 

@@ -28,6 +28,7 @@ section here.
 - A sound's `drop` called inside a patch is refused whole. It unwired the node and left the voices playing, and a second
   `drop` did nothing.
 - A sound's `drop` that the tape plays again after a seek back ends the voices the seek restored. They played on.
+- A copy of a `Player` still loading gets the sample when the load ends. It stayed silent for good.
 
 ## 0.14.2
 

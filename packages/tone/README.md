@@ -42,6 +42,8 @@ tone.write();
   and wires it as a sound of its own, with no voices and no connections. Copies of the four classes
   above come out with equal settings, a `PolySynth` keeping its voice class, `maxPolyphony` and
   `volume`. A copy starts from the original's base values, not from what a voice is playing.
+  A copy of a `Player` has its own copy of the sample. Made before the player has loaded one, as mid-load, it
+  gets the next one the player loads, unless it is disposed or has a sample of its own by then.
 - **`sound.drop()`** ends the voices cued on it, unwires the node, puts each driven parameter back
   to its value when wired, and drops the subject from the mix. A `cue` after it throws, and the
   node can be wired again. It leaves the node connected.
