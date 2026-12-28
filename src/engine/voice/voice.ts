@@ -34,6 +34,7 @@ import { hasStarted } from '../time/origin.js';
 import {
   childPlayed,
   Holding,
+  keeps,
   heading,
   ownedElapsed,
   ownerPatch,
@@ -967,7 +968,7 @@ export class Voice<I, O> {
         this.freezesBefore &&
         !this.beginless &&
         elapsed <= this.soonest &&
-        (this.holding === null || !plays(this, t))
+        (this.holding === null || !keeps(this, t))
       )
         return 'frozen';
     } else if (this.freezesAfter && elapsed >= this.span + this.latest) return 'frozen';
