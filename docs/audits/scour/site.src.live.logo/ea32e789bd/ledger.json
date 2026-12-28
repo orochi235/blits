@@ -1,0 +1,1273 @@
+{
+ "area": "site.src.live.logo",
+ "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+ "files": [
+  "site/src/live/logo-rest.ts",
+  "site/src/live/logo.ts",
+  "site/src/live/sign.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2428281,
+   "minutes": 1.7649333333333332,
+   "at": "2026-12-27T16:24:53.509Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2459433,
+   "minutes": 1.63445,
+   "at": "2026-12-27T16:26:34.236Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.21394780000000002,
+   "minutes": 1.3002833333333332,
+   "at": "2026-12-27T16:27:54.401Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2587778,
+   "minutes": 1.91655,
+   "at": "2026-12-27T16:29:54.621Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2305281,
+   "minutes": 1.5920166666666669,
+   "at": "2026-12-27T16:31:35.820Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The logo's rainbow turns off while its link still has focus",
+   "where": "site/src/live/logo.ts:163 (start)",
+   "severity": "medium",
+   "scenario": "Tab to the logo link, move the pointer over it, and move it away while the link retains keyboard focus → pointerleave disables the rainbow. The logo should stay rainbow while focused, including when the pointer is elsewhere.",
+   "size": "function",
+   "cause": "pointer and focus events overwrite a shared flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Keyboard focus activates the pointer halo at stale coordinates",
+   "where": "site/src/live/logo.ts:159 (start)",
+   "severity": "low",
+   "scenario": "Tab to the logo link before ever hovering it → the halo rises around board coordinate (0,0), even though there is no pointer over the sign. After a previous hover, it instead rises around the last pointer position. Keyboard focus should enable the rainbow without lighting a pointer halo.",
+   "size": "function",
+   "cause": "focus and pointer presence control the same halo weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D4",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The logo can stop before painting its first frame",
+   "where": "site/src/live/logo.ts:181 (frame)",
+   "severity": "medium",
+   "scenario": "Let the logo module load after focus has moved to another window → bree reports the unsynced pass at time zero in scene 0, so the RAF takes the halt branch before invoking the drawing ticker. The rail has already hidden its fallback, leaving a blank logo until input resumes the loop. It should paint the standing wordmark once before stopping.",
+   "size": "function",
+   "cause": "idle detection mistakes the staged first scene for a painted frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D6",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Enabling reduced motion leaves the old animated logo program running",
+   "where": "site/src/live/logo.ts:129 (recolor)",
+   "severity": "medium",
+   "scenario": "Enable reduced motion while the logo runs an animated scene → setProgram stages the standing-only program for the next pass while the current pass still contains the remaining animated scenes with 14-second holds. The logo should switch to the reduced-motion program when the preference changes.",
+   "size": "line",
+   "cause": "program replacement is deferred until the current pass ends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D7",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Rebuilding the logo for a theme change loses active hover and focus",
+   "where": "site/src/live/logo.ts:216 (rebuild)",
+   "severity": "low",
+   "scenario": "Leave keyboard focus on the wordmark while the system theme changes → the new sign starts with rainbow off. The link retains focus and dispatches no new focus event, so the rainbow stays off until the user triggers a new interaction. A rebuild should preserve the link's active interaction state.",
+   "size": "function",
+   "cause": "theme rebuild installs fresh listeners without restoring current interaction state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D8",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The logo mix has no history for panel scrubbing",
+   "where": "site/src/live/logo.ts:109 (start)",
+   "severity": "medium",
+   "scenario": "Open the site with ?panel and seek back on the logo mix → createMarquee builds the named mix without history or a tape, so the panel cannot seek it as CLAUDE.md requires for site demos. The marquee needs a way to pass history to its mix.",
+   "fix": [
+    "site/vendor/bree/marquee.ts",
+    "site/vendor/bree/marquee-api.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "the marquee does not pass history options to its mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D9",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Blurring the logo bypasses the site's settle and rise behavior",
+   "where": "site/src/live/logo.ts:192 (playLogo)",
+   "severity": "medium",
+   "scenario": "Switch windows while the logo is standing or playing an effect → it either freezes at full brightness or plays through to another standing scene, and resumes at full brightness. CLAUDE.md requires the 400 ms voice fades on loss and return of focus.",
+   "size": "design",
+   "cause": "custom focus handling bypasses loop settling",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/src/live/loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D14",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D14",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D16",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The logo stops updating while another mix is steering its hue",
+   "where": "site/src/live/logo.ts:181 (frame)",
+   "severity": "medium",
+   "scenario": "Leave the home page's hue explainer playing without input past the logo's idle cutoff → the logo halts at a standing scene even with a steering callback set, so it no longer follows the explainer's changing hue. It should keep redrawing while the steering source advances.",
+   "size": "design",
+   "cause": "idle stop ignores external hue steering",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/hues.ts",
+    "site/src/explainers/Home.tsx",
+    "site/src/live/logo.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D19",
+    "sightings": [
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D27",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D5",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The coupled logo and homepage explainer advance on separate clocks",
+   "where": "site/src/live/logo.ts:187 (frame)",
+   "severity": "medium",
+   "scenario": "Pause the homepage hue explainer and leave the logo running → the logo seeks to the frozen explainer phase before bree syncs its separate mix, so the displayed hue also includes the logo's own time step, which varies with frame timing. Coupled demos must share a transport under CLAUDE.md and draw the same clock phase.",
+   "fix": [
+    "site/src/explainers/Home.tsx",
+    "site/src/explainers/hues.ts",
+    "site/vendor/bree/marquee.ts",
+    "site/vendor/bree/marquee-api.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "per-frame voice seeking between independent mixes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D20",
+    "sightings": [
+     1,
+     2
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D28",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D15",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The wordmark cannot react to reduced-motion changes while idle.",
+   "where": "site/src/live/logo.ts:134 (playLogo)",
+   "severity": "medium",
+   "scenario": "Let the wordmark stop drawing at an idle standing scene, then enable reduced motion while the browser remains focused. The media-query handler changes the program and hue weight but does not restart drawing, so the last colored frame stays on the canvas until unrelated input wakes it. The reduced-motion setting is supposed to take effect immediately.",
+   "size": "function",
+   "cause": "media-query change bypasses the idle wake path",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D21",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D29",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Focusing the logo starts a moving rainbow even when reduced motion is enabled.",
+   "where": "site/src/live/logo.ts:171 (playLogo)",
+   "severity": "medium",
+   "scenario": "Enable reduced motion and Tab to the rail logo → the program stands and the background hue voice has zero weight, but the focus handler still activates bree's looping hue-cycle layer. The wordmark keeps changing colors while focused.",
+   "size": "function",
+   "cause": "interaction layer ignores the motion preference",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D30",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D40",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The logo can discard a focus fade when it goes idle",
+   "where": "site/src/live/logo.ts:198 (playLogo)",
+   "severity": "medium",
+   "scenario": "Blur the page just before the 30-second idle threshold while the logo is in its standing scene. A settling frame can cross the threshold and stop the loop with the fade in progress. Focus creates a fresh loop with no reference to the old settle, allowing the program and hue voices to retire from the abandoned fade.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "idle shutdown tears down a settling loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D33",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The logo can revive a rainbow that was switched off during blur",
+   "where": "site/src/live/logo.ts:168 (playLogo)",
+   "severity": "medium",
+   "scenario": "Hover the logo, switch focus to another window, then move the pointer off the logo while it is settling. The layer's off path calls fade({ over: 0 }) on a voice that is already fading, which Blits ignores, and clears its handle. On focus, the settle revives that same voice even though the link is neither hovered nor focused. Bree no longer has the handle it would need to turn it off.",
+   "fix": [
+    "site/vendor/bree/layers.ts",
+    "site/src/live/settle.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "layer off drops a handle still retained by the settle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D34",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The idle logo can go blank when the pixel ratio changes.",
+   "where": "site/src/live/logo.ts:198 (playLogo)",
+   "severity": "medium",
+   "scenario": "After the logo goes idle, change the device pixel ratio without a pointer or keyboard event on the page. Bree's resolution listener resizes the backing canvas and resets the bitmap. The logo stopped drawing and never wakes for that event, while the rail still hides the fallback because the sign is marked lit.",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/vendor/bree/marquee-api.ts"
+   ],
+   "size": "function",
+   "cause": "backing-buffer reset has no draw wakeup",
+   "confidence": "sure",
+   "late": [
+    4,
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D35",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A stopped logo still supplies a stale hue phase.",
+   "where": "site/src/live/logo.ts:96 (playLogo)",
+   "severity": "low",
+   "scenario": "Start a logo, let its hue advance, then call its returned stop function. A later explainer that uses logoAt() still starts from the removed logo's final phase even though there is no running logo, because teardown leaves the registered reader in place.",
+   "fix": [
+    "site/src/explainers/hues.ts"
+   ],
+   "size": "function",
+   "cause": "global phase reader has no matching unregister operation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D40",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The logo exceeds its frame cap on a 70 Hz display.",
+   "where": "site/src/live/logo.ts:197 (playLogo)",
+   "severity": "low",
+   "scenario": "At 70 Hz, two frame intervals total about 28.57 ms and exceed the 28.33 ms threshold. The logo draws on every second frame, for 35 frames per second despite the documented cap of 30.",
+   "size": "line",
+   "cause": "fixed jitter allowance lowers the minimum frame interval",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D41",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The logo's idle deadline is timed by a separate wall clock instead of the mix's clock",
+   "where": "site/src/live/logo.ts:198 (frame)",
+   "severity": "medium",
+   "scenario": "Leave the page alone while the sign is standing and its mix is paused in the debug panel. Wall time alone parks the drawing loop after 30 seconds, although the mix's clock has not advanced. The repository requires the mix to own the demo's time.",
+   "size": "function",
+   "cause": "separate wall-clock deadline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D52",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Hue steering seeks the logo to the requested phase one frame too early",
+   "where": "site/src/live/logo.ts:212 (frame)",
+   "severity": "low",
+   "scenario": "Let the Home swatch steer the logo during ordinary playback. The logo seeks its hue voice to the swatch's sampled elapsed time at the logo's previous mix timestamp, then the marquee ticker syncs and advances the hue voice again before painting. The rendered logo reads the requested phase plus the elapsed time since its previous draw, rather than the phase supplied by the swatch.",
+   "fix": [
+    "site/vendor/bree/marquee.ts",
+    "site/vendor/bree/marquee-api.ts"
+   ],
+   "size": "function",
+   "cause": "voice seek runs before the marquee sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D53",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "With reduced motion enabled, the logo's pointer halo still animates",
+   "where": "site/src/live/logo.ts:169 (lit)",
+   "severity": "medium",
+   "scenario": "With reduced motion enabled, move the pointer onto or across the wordmark. The standing program and disabled rainbow still leave the halo enabled. Its owner slews up over 150 ms, the light follows the pointer, and it slews down over 500 ms on departure. Switching the preference on while hovering likewise leaves that layer active.",
+   "size": "function",
+   "cause": "reduced-motion gate omits the halo",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D58",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "When the logo program is rebuilt, it starts partway through its first pass instead of at the beginning",
+   "where": "site/src/live/logo.ts:112 (start)",
+   "severity": "medium",
+   "scenario": "Change the color scheme after the page has been open for over 14 seconds. Bree queues the standing scene and the subsequent scenes before the new mix's first sync. The program voices are timed from zero, so the first sync at the page's current frame timestamp skips the opening stand. Bree's pass readout anchors to the first sync, so the idle check also reads a different scene than the one actually on the board. The hue cue has the same zero-based start, so its saved phase also picks up the elapsed page time on rebuild.",
+   "fix": [
+    "site/vendor/bree/marquee.ts"
+   ],
+   "size": "function",
+   "cause": "program cued before its mix has a frame timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D59",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "On frames the logo does not paint, it also skips syncing its mix, so the mix's clock stalls",
+   "where": "site/src/live/logo.ts:199 (frame)",
+   "severity": "low",
+   "scenario": "On a 60 Hz display the RAF loop calls the logo each frame, but the 30 FPS paint guard returns before Bree's ticker callback, which is the only place the logo mix syncs. CLAUDE.md requires sync on every frame. An admitted draw advances the mix over the skipped frames all at once.",
+   "fix": [
+    "site/vendor/bree/marquee-api.ts",
+    "site/vendor/bree/marquee.ts"
+   ],
+   "size": "design",
+   "cause": "painting and clock sync share the throttled callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D60",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "With reduced motion enabled, the wordmark can blink between its standing passes",
+   "where": "site/src/live/logo.ts:44 (program)",
+   "severity": "medium",
+   "scenario": "Leave the page focused with reduced motion enabled and the pointer away from the wordmark. The standing-only scene still has a finite 14-second hold. On the frame that ends the pass, Bree syncs and draws after the scene retires. The pass completion promise only schedules its replacement for the next frame, leaving a blank frame between two identical standing poses.",
+   "fix": [
+    "site/vendor/bree/marquee.ts"
+   ],
+   "size": "function",
+   "cause": "finite standing program restarts one frame after retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D62",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A standing logo bypasses the blur fade",
+   "where": "site/src/live/logo.ts:267 (playLogo / frame)",
+   "severity": "medium",
+   "scenario": "Leave a non-Home page while its logo is napping in the first standing scene. The nap has removed the loop's blur listener, so the logo never starts the gain fade. If the window loses focus just before a frame decides to nap, stopping the loop instead clears the fade and restores full gain.",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/src/live/loop.ts"
+   ],
+   "size": "design",
+   "cause": "napping destroys the focus-settling loop",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The Home logo skips the required blur settle",
+   "where": "site/src/live/logo.ts:286 (playLogo / go)",
+   "severity": "medium",
+   "scenario": "Switch windows while the Home logo is animating. The logo loop explicitly disables settling and supplies no mixes to settle, so it stops at the last drawn pose instead of fading to rest over 400 ms as CLAUDE.md requires.",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "shared-clock loop opts out of settling",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A paused Home logo can miss a keyboard-focus repaint",
+   "where": "site/src/live/logo.ts:247 (playLogo / frame)",
+   "severity": "medium",
+   "scenario": "With Home's transport paused and the logo loop still between its last draw and its freeze check, tab onto the logo link. The handler enables the rainbow and calls thaw, but awake leaves drawn intact because the loop still exists. At the next eligible frame, the unchanged shared time and absent pointer cause the loop to stop before drawing the newly enabled layer.",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "clock-change test discards input invalidation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A stationary pointer can leave a bright halo frozen after it exits",
+   "where": "site/src/live/logo.ts:267 (playLogo / frame)",
+   "severity": "medium",
+   "scenario": "Hover over the standalone logo during its opening still stretch, keep the pointer stationary for over a second, then leave the link quickly. Pointerleave starts the halo's 500 ms fall, but the nap check only measures time since the last pointermove. It can stop drawing on the first frame of the fall and leave the halo visible until the next hue change.",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "nap eligibility measures pointer motion instead of the halo's fall",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Nap deadlines use mix milliseconds as wall milliseconds",
+   "where": "site/src/live/logo.ts:273 (playLogo / frame)",
+   "severity": "medium",
+   "scenario": "Pause the standalone logo's transport at rate 0 during its first standing stretch, as the logo test does. With a real standing span, the nap timer keeps firing even though the hue and scene can no longer reach their deadlines. At faster playback the same assumption oversleeps the boundary and skips the beginning of the sweep.",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "nap delay assumes forward playback at rate 1",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A theme rebuild leaves the caller's canvas detached after teardown",
+   "where": "site/src/live/logo.ts:354 (playLogo / rebuild)",
+   "severity": "low",
+   "scenario": "Mount the logo on a canvas, change the system theme, and let the replacement draw. Calling the returned disposer stops the replacement but leaves its clone in the DOM and the supplied canvas detached. Mounting again on the original element then draws off-DOM.",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "canvas replacement has no inverse at teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A failed theme rebuild leaves a stray canvas and queues the working sign for removal",
+   "where": "site/src/live/logo.ts:357 (playLogo / rebuild)",
+   "severity": "medium",
+   "scenario": "Change the system theme while WebGL cannot allocate a second context. The rebuild inserts a new canvas before attempting to create the replacement sign. If creation throws, the inserted canvas and pending retirement remain, and the next rebuild retires the working sign before it has a replacement.",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/src/components/Rail.astro"
+   ],
+   "size": "function",
+   "cause": "rebuild publishes the replacement before creation succeeds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A standalone logo can cancel its own blur settle by stopping while its gain is still changing",
+   "where": "site/src/live/logo.ts:267 (playLogo / frame)",
+   "severity": "medium",
+   "scenario": "Blur an off-Home page just before the first frame on which the logo would nap in the standing scene. The loop starts lowering gain, but the nap check sees the stationary pose and hue and stops the loop. Stopping clears the settle and resets gain to 1, so the logo never draws the settled frame.",
+   "size": "design",
+   "cause": "nap check ignores the active gain transition",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "site/src/live/loop.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "The logo uses a separate clock, not the mix's, to decide whether the halo has finished fading",
+   "where": "site/src/live/logo.ts:183 (playLogo / follow)",
+   "severity": "medium",
+   "scenario": "Move over the off-Home logo, stop moving while keeping the pointer there, then leave during a standing stretch. The last movement can already be more than a second old when the 500 ms halo fall begins. The next frame can nap immediately and leave a bright halo onscreen until the timer wakes it. The wall-clock test also runs out while the mix is paused.",
+   "size": "function",
+   "cause": "sleep eligibility uses time since pointer motion in place of the halo's mix state",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The logo's loop renders inside its sync callback instead of in a separate paint",
+   "where": "site/src/live/logo.ts:255 (playLogo / frame)",
+   "severity": "medium",
+   "scenario": "Change the standalone logo's transport while its loop is paused, including seeking from the panel. The loop's seek repaint calls the empty paint function, so it cannot display the changed pose through its repaint path. The logo routes all drawing through its frame callback and has to restart or wait for a frame instead of following the site's sync and paint contract.",
+   "size": "function",
+   "cause": "ticker rendering is wired as sync with a no-op paint callback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Seeking back to a past hover draws the halo at the current pointer position instead of the one from that time",
+   "where": "site/src/live/logo.ts:179 (playLogo / start)",
+   "severity": "medium",
+   "scenario": "Hover the left edge of the logo, move to the right edge, then seek back into the left-edge hover in the panel. The halo weight callback reads the same mutable pointer object, now at the right edge, when the historical pose is drawn. The seek should restore the illuminated dots from the earlier frame.",
+   "size": "design",
+   "cause": "pointer coordinates bypass the recorded mix inputs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A second rebuild can remove the last painted canvas before its successor has painted",
+   "where": "site/src/live/logo.ts:340 (playLogo / rebuild)",
+   "severity": "low",
+   "scenario": "Change theme or swap Home's clock twice before a replacement receives its first animation frame. The second rebuild calls the pending retirement immediately, removing the only canvas that has drawn. The remaining canvases are unpainted and the rail still considers the logo lit, so its fallback is hidden until a replacement finally draws.",
+   "size": "function",
+   "cause": "superseding a pending replacement retires the visible predecessor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Stopping the logo from its draw callback can restart the stopped logo",
+   "where": "site/src/live/logo.ts:259 (playLogo / frame)",
+   "severity": "medium",
+   "scenario": "A caller stops a one-shot logo from its onDraw callback while its first frame qualifies for a nap. Teardown stops the loop and destroys the sign. The frame resumes after the callback and can schedule a timer on this destroyed instance. When the timer fires, go registers a new loop even though the caller has stopped the logo.",
+   "size": "function",
+   "cause": "frame proceeds into sleep scheduling after a reentrant teardown",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The standalone logo can go idle while a hue sweep or hover layer is still on screen",
+   "where": "site/src/live/logo.ts:262 (playLogo → frame)",
+   "severity": "medium",
+   "scenario": "Move the pointer onto the standalone logo and leave it there for more than 30 seconds → the first qualifying frame in scene zero shuts the loop down even while the rainbow and halo are enabled. With the pointer off the logo, the same gate can stop a hue sweep partway through. A standing layout alone does not establish that the output is at rest.",
+   "size": "function",
+   "cause": "idle gate checks scene index alone",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A stationary pointer's halo starts at the top-left when the logo loads underneath it",
+   "where": "site/src/live/logo.ts:191 (start)",
+   "severity": "low",
+   "scenario": "Load a page with the cursor already over the middle of the logo and leave it still. The initial hover check turns the halo on, but the position remains at dot (0, 0) until the link gets a pointermove. Entering from outside can likewise reuse the previous position until a move is delivered.",
+   "size": "function",
+   "cause": "halo activation does not require a current pointer position",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.loop",
+  "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+  "reviewAt": "d6f99218be1e6361ef97e939748b955607fe5632",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2698924,
+    "minutes": 2.22545,
+    "at": "2026-12-07T19:47:55.797Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.34382319999999994,
+    "minutes": 2.8003333333333336,
+    "at": "2026-12-07T19:50:44.634Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3062828,
+    "minutes": 2.6455833333333336,
+    "at": "2026-12-07T19:53:24.241Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.5498974,
+    "minutes": 3.0755,
+    "at": "2026-12-11T17:45:46.702Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6557354,
+    "minutes": 3.9540833333333336,
+    "at": "2026-12-11T17:49:45.647Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   }
+  ],
+  "after": 5,
+  "lines": 919,
+  "earlier": [
+   {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.2443532,
+      "minutes": 3.0189833333333334,
+      "at": "2026-12-07T17:23:31.241Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.268586,
+      "minutes": 2.6618666666666666,
+      "at": "2026-12-07T17:26:11.619Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.34206519999999996,
+      "minutes": 2.9793166666666666,
+      "at": "2026-12-07T17:29:10.982Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 14
+     }
+    ],
+    "after": 3
+   },
+   {
+    "area": "site.src.live.loop",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.2398132,
+      "minutes": 1.8661666666666668,
+      "at": "2026-12-07T05:37:16.680Z",
+      "findings": 15
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2273368,
+      "minutes": 2.34035,
+      "at": "2026-12-07T05:39:37.915Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 16
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.26465,
+      "minutes": 1.9898166666666666,
+      "at": "2026-12-07T05:41:38.213Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 13
+     }
+    ],
+    "after": 3
+   }
+  ]
+ },
+ "reviewAt": "636b8f8d0acaa4eed9d0214ef8b0767eebf5624c",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea32e789bd40b23f7465644156630d9042d95388",
+   "to": "636b8f8d0acaa4eed9d0214ef8b0767eebf5624c",
+   "kept": 1
+  }
+ ],
+ "lines": 439
+}

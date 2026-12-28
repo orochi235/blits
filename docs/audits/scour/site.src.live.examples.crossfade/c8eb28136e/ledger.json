@@ -95,6 +95,54 @@
    "at": "2026-12-22T01:00:57.380Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2547522,
+   "minutes": 1.9122666666666666,
+   "at": "2026-12-27T23:05:13.841Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1873008,
+   "minutes": 1.3295833333333333,
+   "at": "2026-12-27T23:06:47.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3093133,
+   "minutes": 2.1799,
+   "at": "2026-12-27T23:09:06.765Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.26587669999999997,
+   "minutes": 1.6333666666666666,
+   "at": "2026-12-27T23:10:53.283Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -1200,6 +1248,100 @@
      5
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "A raised glow card extends its own hover target into the surrounding gap",
+   "where": "site/src/live/examples/glow.ts:40 (cardAt)",
+   "severity": "medium",
+   "scenario": "Hover a card until it rises 8 px, then move the mouse just above its original top edge while still over the raised face. The transformed face remains a hit-testable descendant of the wrapper, so the pointer still counts as over the card. Approaching that same spot from rest leaves the card dark. The fixed wrapper should define the hover area in either state.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "line",
+   "cause": "transformed face participates in pointer hit testing",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Clicking the empty glow stage fails to pause or resume it",
+   "where": "site/src/live/examples/glow.ts:57 (demo setup)",
+   "severity": "low",
+   "scenario": "Click the blank padding above the cards. The pointer cursor indicates the stage's pause action, but `d.on(row, 'pointerdown', ...)` adds `data-clicks` to the entire padded row. The stage ignores that click even though the click has no action there. The stage should pause or resume when its empty area is clicked.",
+   "size": "line",
+   "cause": "capture-release handler claims clicks across the whole row",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A touch dragged from the stage padding onto a card never lights it",
+   "where": "site/src/live/examples/glow.ts:57 (demo setup)",
+   "severity": "low",
+   "scenario": "On a touchscreen with implicit pointer capture, start a horizontal drag on the stage's top padding and slide onto a card. The padding belongs to the enclosing stage, outside the demo root. Capture stays on the stage, so the card never receives the boundary event that sets its hover weight. The card should rise and glow when the contact reaches it, as it does when the drag starts on another card.",
+   "fix": [
+    "site/src/live/examples/glow.ts",
+    "site/src/components/Live.tsx"
+   ],
+   "size": "function",
+   "cause": "card detection relies on boundary events suppressed by capture outside the demo root",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Hover Glow releases pointer capture held by sibling controls",
+   "where": "site/src/live/examples/glow.ts:58 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount Glow in a root that already contains a drag control, as the demo supports mounting alongside existing children. When that control explicitly captures a mouse pointer for a drag, its gotpointercapture event bubbles to the root. Glow releases the capture, so the control stops receiving drag events once the pointer leaves its bounds. The control should retain its capture.",
+   "fix": [
+    "site/src/live/examples/glow.ts"
+   ],
+   "size": "line",
+   "cause": "root capture listener releases capture without checking the owner or pointer type",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -1242,7 +1384,184 @@
    }
   ],
   "after": 3,
-  "lines": 345
+  "lines": 345,
+  "earlier": [
+   {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.37722659999999997,
+      "minutes": 1.7688333333333333,
+      "at": "2026-12-08T18:45:23.402Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.36242420000000003,
+      "minutes": 1.8506166666666666,
+      "at": "2026-12-08T18:47:16.117Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.4129794,
+      "minutes": 2.8112333333333335,
+      "at": "2026-12-08T18:50:06.044Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.3441554,
+      "minutes": 1.4633666666666667,
+      "at": "2026-12-08T18:51:36.117Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.34291459999999996,
+      "minutes": 1.475,
+      "at": "2026-12-08T18:53:05.964Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.43888340000000003,
+      "minutes": 2.0498333333333334,
+      "at": "2026-12-11T18:23:27.702Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 2
+     },
+     {
+      "n": 7,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/07-codex.md",
+      "costUsd": 0.357345,
+      "minutes": 1.72875,
+      "at": "2026-12-11T18:25:13.241Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 2
+     },
+     {
+      "n": 8,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/08-codex.md",
+      "costUsd": 0.3930886,
+      "minutes": 1.7008666666666665,
+      "at": "2026-12-11T18:26:56.806Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 2
+     },
+     {
+      "n": 9,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/09-codex.md",
+      "costUsd": 0.41646060000000007,
+      "minutes": 1.8195166666666667,
+      "at": "2026-12-11T18:28:47.546Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 1
+     }
+    ],
+    "after": 9,
+    "lines": 440
+   },
+   {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.2766864,
+      "minutes": 2.4804666666666666,
+      "at": "2026-12-07T05:37:26.896Z",
+      "findings": 11
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.39061239999999997,
+      "minutes": 2.2947166666666665,
+      "at": "2026-12-07T05:39:45.423Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 10
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.4030788,
+      "minutes": 3.3975999999999997,
+      "at": "2026-12-07T05:43:10.027Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 15
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
- "lines": 341
+ "lines": 341,
+ "reviewAt": "7071568156da664eb30cee5ef1c321457ef307f4",
+ "fixMoves": [
+  {
+   "run": 429,
+   "after": 8,
+   "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "to": "1066098154130b20c9cb6b1912c1de4a860eead3",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "1066098154130b20c9cb6b1912c1de4a860eead3",
+   "to": "1066098154130b20c9cb6b1912c1de4a860eead3",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "1066098154130b20c9cb6b1912c1de4a860eead3",
+   "to": "7071568156da664eb30cee5ef1c321457ef307f4",
+   "kept": 1
+  }
+ ]
 }
