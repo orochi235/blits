@@ -138,8 +138,10 @@ export function delayAhead<I, O>(
       placeOn(mix.transport),
     );
   } else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
-    const byVoice = hold === 'trace' ? (mix.transport.traceStaggers ??= new WeakMap()) : reserved;
-    reserveIn(byVoice, voice, subject, delay);
+    if (hold === 'trace') {
+      mix.transport.traceStaggers ??= new WeakMap();
+      reserveIn(mix.transport.traceStaggers, voice, subject, delay);
+    } else reserveIn(reserved, voice, subject, delay);
   }
   return delay;
 }
