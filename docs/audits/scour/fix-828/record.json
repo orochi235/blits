@@ -1,0 +1,542 @@
+{
+ "run": 828,
+ "areas": [
+  {
+   "area": "core.history.history",
+   "ledgerCommit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "59386e397974bcfb47b3b7767e005c03af5cf5bc",
+     "defects": [
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/baseline.ts",
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/frames.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": true,
+       "files": [
+        "src/engine/history/frames.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-touches.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Built-in driver output values compare equal despite changes | scour | fixed ad500d9c3, 88ec28d91",
+       "sha": "ad500d9c3"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Driver checks miss changes in shared references | scour | fixed ad500d9c3, 4bf0775df",
+       "sha": "ad500d9c3"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Handle writes accumulate controls while sync is stopped | scour | fixed f431159df",
+       "sha": "f431159df"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Journals retain discarded paused frames | scour | fixed f431159df",
+       "sha": "f431159df"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Off-grid pauses disable journal pruning | scour | fixed f431159df",
+       "sha": "f431159df"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Paused pruning drops journal rows before paging | scour | fixed f431159df",
+       "sha": "f431159df"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Grid sampling drops journals for retained frames | scour | fixed f431159df",
+       "sha": "f431159df"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Snapshots accumulate for discarded paused frames | scour | fixed f431159df",
+       "sha": "f431159df"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Repeated probes accumulate snapshots in one frame | scour | fixed f431159df",
+       "sha": "f431159df"
+      },
+      {
+       "id": "D71",
+       "verdict": "not a defect",
+       "line": "[D71] Replay moves late weight writes before the read | scour | not a defect (no longer applies). Controls, drops, and voice starts already use the shared replay-aware `beforeRead` helper.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Rewinds retain rest spells from the discarded future | scour | fixed 849e620f6",
+       "sha": "849e620f6"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] A paused scoped refresh overwrites the mix-wide baseline | scour | fixed 26ffb55e8",
+       "sha": "26ffb55e8"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Snapshots throw on callable replacement values | scour | fixed 57f319507",
+       "sha": "57f319507"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour828-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6171197137931035,
+     "minutes": 13.647654022988506
+    }
+   ]
+  },
+  {
+   "area": "core.history.census",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "59386e397974bcfb47b3b7767e005c03af5cf5bc",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/census.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Stopped-clock announcement filters are classified as blank | scour | fixed c9e20469c",
+       "sha": "c9e20469c"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Pending projection settlements are classified as scratch | scour | fixed 5cc400e6d",
+       "sha": "5cc400e6d"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour828-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.24878764827586206,
+     "minutes": 2.09963908045977
+    }
+   ]
+  },
+  {
+   "area": "core.history.paging",
+   "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "59386e397974bcfb47b3b7767e005c03af5cf5bc",
+     "defects": [
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/types/history.ts",
+        "src/engine/history/host-touches.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Unchanged `ImageData` appears changed | scour | fixed 5da2fe032",
+       "sha": "5da2fe032"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] A scoped probe overwrites other subjects’ host baseline | scour | fixed 26ffb55e8",
+       "sha": "26ffb55e8"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Paging freezes a future announcement too early | scour | fixed 45495bbe0",
+       "sha": "45495bbe0"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Paging discards the next beat a waiting voice can hear | scour | fixed d77d94258",
+       "sha": "d77d94258"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Minimal stores omit scoped changes between checkpoints | scour | fixed 6d85a6e76",
+       "sha": "6d85a6e76"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour828-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6219691206896552,
+     "minutes": 5.2490977011494255
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.restored",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "59386e397974bcfb47b3b7767e005c03af5cf5bc",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/leavings.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/leave-expiry.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/leavings.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/restored.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/restored.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Grid changes obstruct leaving expiry | scour | fixed 5ad24d6dc",
+       "sha": "5ad24d6dc"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Paused expiry erases state needed by an earlier frame | scour | fixed 5ad24d6dc",
+       "sha": "5ad24d6dc"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A second rewind preserves a future object-key rejection | scour | fixed e8f78f106",
+       "sha": "e8f78f106"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] A second rewind leaves future object-key records outside expiry | scour | fixed e8f78f106",
+       "sha": "e8f78f106"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Consumed string-key records stay pinned until another rewind | scour | fixed e8f78f106",
+       "sha": "e8f78f106"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour828-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6219691206896552,
+     "minutes": 5.2490977011494255
+    }
+   ]
+  },
+  {
+   "area": "core.history.unpage-voice",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "59386e397974bcfb47b3b7767e005c03af5cf5bc",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/types/history.ts",
+        "src/engine/history/paging.ts",
+        "src/engine/marks/listed.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A resident seed blocks archived snapshots inside a pause | scour | fixed c0b4d08d5",
+       "sha": "c0b4d08d5"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Archived rows attach to a later subject life | scour | fixed 4b805a5c2",
+       "sha": "4b805a5c2"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A replacement reset retains a superseded send count | scour | fixed 1ecf490be",
+       "sha": "1ecf490be"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] An archived announcement returns after its same-frame cut | scour | fixed af50ebe68",
+       "sha": "af50ebe68"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour828-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4975752965517241,
+     "minutes": 4.19927816091954
+    }
+   ]
+  }
+ ],
+ "commit": "59386e397974bcfb47b3b7767e005c03af5cf5bc",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T17:43:43.738Z"
+}

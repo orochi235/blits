@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.history.seek.restored` (3 files, 843 li
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.74). The next defect should cost about $0.36. `skulkr scour report core.history.seek.restored` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.95). The next defect should cost about $0.37. `skulkr ledger report core.history.seek.restored` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |        1 |   1 |       26 |  14 |   4 |       47.0 |   21.0 |    27.8% | $0.23 |    $0.09 |     1.3 |
 |   8 | codex  |        2 |   0 |       26 |  12 |   6 |       36.5 |   10.5 |    21.9% | $0.28 |    $0.10 |     1.7 |
 |   9 | codex  |        2 |   0 |       26 |  12 |   4 |       42.0 |   16.0 |    22.2% | $0.29 |    $0.11 |     1.9 |
+|  10 | codex  |        3 |   3 |       29 |  15 |   4 |       54.3 |   25.3 |    26.7% | $0.35 |    $0.11 |     2.2 |
+|  11 | codex  |        3 |   1 |       30 |  14 |   6 |       44.8 |   14.8 |    23.0% | $0.27 |    $0.12 |     1.4 |
+|  12 | codex  |        3 |   1 |       31 |  14 |   6 |       46.0 |   15.0 |    22.0% | $0.40 |    $0.13 |     2.3 |
+|  13 | codex  |        5 |   0 |       31 |  12 |   6 |       42.1 |   11.1 |    17.3% | $0.38 |    $0.14 |     2.3 |
 
 ## Estimates
 
@@ -32,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        3 |        3.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |         9 |       26 |        9.0 |   16.0 |    22.2% |       – |
+| codex       | Chao2     |         4 |        6 |        6.1 |    0.1 |     2.4% |       – |
+| all sources | Chao2     |        13 |       31 |       13.0 |   11.1 |    17.3% |       – |
 
 ## Defects
 
@@ -60,10 +64,15 @@ Each source's column counts the occasions that found the defect.
 | D17 | A seek reuses a target rejection recorded after the sought frame                                                                                                 | src/engine/history/seek/leavings.ts:64 (Leavings.at)                                                           |     4 |     1 | medium   |
 | D18 | A cue created after a booker's probe is counted in the frame that probe already read                                                                             | src/engine/history/seek/cut.ts:15 (beforeRead)                                                                 |     4 |     1 | medium   |
 | D19 | A later fade overwrites an earlier real target rejection, so historical reads before the fade lose the rejection                                                 | src/engine/history/seek/leavings.ts:65 (Leavings.at)                                                           |     5 |     1 | medium   |
-| D20 | While the clock is paused, drops and leavings keep piling up because pruning keys on mix time even though the tape is shedding the frames that could rewind them | src/engine/history/seek/places.ts:190 (Places.prune), src/engine/history/seek/leavings.ts:41 (Leavings.expire) |     5 |     1 | medium   |
+| D20 | While the clock is paused, drops and leavings keep piling up because pruning keys on mix time even though the tape is shedding the frames that could rewind them | src/engine/history/seek/places.ts:190 (Places.prune), src/engine/history/seek/leavings.ts:41 (Leavings.expire) |     5 |     3 | medium   |
 | D21 | Paging departures that share a frame drops the subject's earlier incarnation                                                                                     | src/engine/history/seek/leavings.ts:43 (Leavings.expire)                                                       |     5 |     1 | medium   |
 | D22 | A second projected drop brings the record back with its state from the first drop                                                                                | src/engine/history/seek/store.ts:192 (Along.delete)                                                            |     5 |     1 | medium   |
 | D23 | Without a tape, a historical projection loses a dropped subject's spatial index                                                                                  | src/engine/history/seek/places.ts:221 (Places.backTo)                                                          |     5 |     1 | medium   |
 | D24 | Seeking across a rejoin can restore a record from the rejoined life while the subject was still faded out                                                        | src/engine/history/seek/restored.ts:200 (Restored.from)                                                        |     6 |     3 | medium   |
 | D25 | Paused-frame expiry skips the supplied outgoing callback                                                                                                         | src/engine/history/seek/leavings.ts:75 (Leavings.expire)                                                       |     6 |     1 | low      |
 | D26 | Rewinding drops retains discarded string subjects beyond the history window                                                                                      | src/engine/history/seek/restored.ts:129 (Restored.back)                                                        |     7 |     3 | medium   |
+| D27 | A second rewind can keep a target rejection from a future frame for object subjects                                                                              | src/engine/history/seek/restored.ts:196 (Restored.sort)                                                        |    10 |     3 | medium   |
+| D28 | Reading or dropping a restored string subject leaves its old state pinned until another rewind                                                                   | src/engine/history/seek/restored.ts:276 (Restored.from)                                                        |    10 |     4 | medium   |
+| D29 | Aging out paused frames erases subject state needed by an earlier retained frame                                                                                 | src/engine/history/seek/leavings.ts:77 (Leavings.expire)                                                       |    10 |     2 | high     |
+| D30 | A second rewind leaves future records of object subjects outside history expiry, so they are retained past the window                                            | src/engine/history/seek/restored.ts:196 (Restored.sort)                                                        |    11 |     2 | medium   |
+| D31 | A grid change can leave expired records behind newer entries in the expiry queue, so they are not expired on time                                                | src/engine/history/seek/leavings.ts:39 (timedTo)                                                               |    12 |     1 | medium   |

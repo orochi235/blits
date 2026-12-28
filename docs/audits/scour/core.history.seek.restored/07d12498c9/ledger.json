@@ -104,6 +104,54 @@
    "at": "2026-12-23T01:18:34.900Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35458910000000005,
+   "minutes": 2.1808333333333336,
+   "at": "2026-12-27T09:16:13.519Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.27050640000000004,
+   "minutes": 1.4378166666666667,
+   "at": "2026-12-27T09:17:42.981Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.39854920000000005,
+   "minutes": 2.3411,
+   "at": "2026-12-27T09:20:08.912Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.38107040000000003,
+   "minutes": 2.28635,
+   "at": "2026-12-27T09:22:28.440Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -617,11 +665,15 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    12,
+    13
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     12,
+     13
     ]
    },
    "movedTo": {
@@ -779,10 +831,129 @@
      9
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "A second rewind can keep a target rejection from a future frame for object subjects",
+   "where": "src/engine/history/seek/restored.ts:196 (Restored.sort)",
+   "severity": "medium",
+   "scenario": "Probe an object subject that a stateless voice's target rejects, then drop it in a later frame. Seek to between the rejection and the drop, then seek to before the rejection without probing the subject in between. The first seek holds the rejection in `went`, but the second never reclassifies it because the subject is an object. A probe on the new branch restores the future rejection even if the target would now accept the subject. The same sequence with a string key discards the rejection and asks the target again.",
+   "size": "design",
+   "cause": "earlier seeks reclassify only primitive-keyed pending records",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/history/seek/leavings.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Reading or dropping a restored string subject leaves its old state pinned until another rewind",
+   "where": "src/engine/history/seek/restored.ts:276 (Restored.from)",
+   "severity": "medium",
+   "scenario": "Use string subject IDs with a stateful voice, drop many previously probed subjects, and seek to before the drops. Probe or drop those IDs again and continue forward beyond the history window. The old records leave `went`, but `standing` still holds each pre-rewind state and its snapshots until another rewind or a clear. The restored records should stop holding the old states after being read or dropped.",
+   "size": "design",
+   "cause": "the pending-record index keeps strong references after removal",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Aging out paused frames erases subject state needed by an earlier retained frame",
+   "where": "src/engine/history/seek/leavings.ts:77 (Leavings.expire)",
+   "severity": "high",
+   "scenario": "With a 100 ms in-memory history and tape, probe a subject on a stateful voice at mix time 50, pause at 60, and drop the subject in an early paused frame. Keep syncing at rate 0 until that frame ages out. The frame at 50 stays seekable because mix time is still 60, but the drop's leaving has been removed from both indexes. Seeking to 50 and probing starts the subject afresh instead of restoring its pre-drop state.",
+   "size": "design",
+   "cause": "frame expiry doubles as expiry of records needed by older frames",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/mix/move.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "A second rewind leaves future records of object subjects outside history expiry, so they are retained past the window",
+   "where": "src/engine/history/seek/restored.ts:196 (Restored.sort)",
+   "severity": "medium",
+   "scenario": "Keep an object subject in the host, probe it for the first time in a stateless voice, drop it, and rewind to between its first probe and drop. Rewind again to before its first probe without reading it, then branch and sync past the original drop and the history window. The object record was never queued for reclassification, so expiry never removes it and a later probe can reuse its old target or stagger answer. Repeat with host-retained objects and the voice keeps a record for each canceled life beyond history reach.",
+   "size": "design",
+   "cause": "only value keys are revisited for expiry",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A grid change can leave expired records behind newer entries in the expiry queue, so they are not expired on time",
+   "where": "src/engine/history/seek/leavings.ts:39 (timedTo)",
+   "severity": "medium",
+   "scenario": "On a shared transport, give a member its own 100 ms grid with origin 0. At transport time 90 ms enable a matching transport grid, which starts its cells at 90 ms, and drop a probed subject. At 95 ms turn the transport grid off and drop another probed subject. The member's own grid is back in force, so the leavings in frame order have sample times 90 and 0. Turn off the member grid and sync until the history cutoff lies between 0 and 90. The prefix scan stops at the first entry and leaves the second one unexpired and unpaged. Expiry must be able to select the older sample without discarding the first entry or reversing the order used for historical lookup.",
+   "size": "design",
+   "cause": "expiry assumes sampled times increase in frame order",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 843,
- "reviewAt": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
+ "reviewAt": "04945067ecbd95892e24d69abf7d3846c4288b8a",
  "fixMoves": [
   {
    "run": 100,
@@ -796,6 +967,13 @@
    "after": 5,
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "d5add8511f25e5c9e7e93be727de74ed8b2f6809",
+   "changed": true
+  },
+  {
+   "run": 459,
+   "after": 9,
+   "from": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
+   "to": "53a3ad73d5f156c529bd57e847be8aed09a82404",
    "changed": true
   }
  ],
@@ -817,6 +995,12 @@
    "to": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
    "kept": 0.836,
    "lost": 2
+  },
+  {
+   "after": 9,
+   "from": "53a3ad73d5f156c529bd57e847be8aed09a82404",
+   "to": "04945067ecbd95892e24d69abf7d3846c4288b8a",
+   "kept": 0.996
   }
  ]
 }

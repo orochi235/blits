@@ -113,6 +113,30 @@
    "at": "2026-12-23T04:15:39.551Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.293523,
+   "minutes": 1.6856833333333334,
+   "at": "2026-12-27T14:54:09.143Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2788016,
+   "minutes": 1.8956,
+   "at": "2026-12-27T14:56:27.653Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -127,7 +151,8 @@
     "src/engine/history/tape/project.ts",
     "src/engine/voice/voice.ts",
     "test/engine/history/seek/seek.test.ts",
-    "src/engine/history/tape/copy.ts"
+    "src/engine/history/tape/copy.ts",
+    "src/engine/voice/setting.ts"
    ],
    "size": "design",
    "cause": "time-dependent discovery recorded as host state",
@@ -137,14 +162,16 @@
     1,
     2,
     3,
-    6
+    6,
+    12
    ],
    "sources": {
     "codex": [
      1,
      2,
      3,
-     6
+     6,
+     12
     ]
    }
   },
@@ -469,16 +496,71 @@
      10
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "The census treats pending projection settlements as disposable between calls",
+   "where": "src/engine/history/census.ts:487 (transportFields)",
+   "severity": "medium",
+   "scenario": "Make a projection, then drop a subject before the next sync or cue, as in test/project-drop.test.ts. Clearing scratch fields between those calls, as the census directs, removes the only registry the drop consults. The drop then skips settling the projection's answer, and the host can read a different answer after the drop.",
+   "fix": [
+    "test/engine/history/census.test.ts"
+   ],
+   "size": "line",
+   "cause": "cross-call registry classified as scratch",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The census says projections discard the stopped clock's announcement filters",
+   "where": "src/engine/history/census.ts:448 (transportFields)",
+   "severity": "low",
+   "scenario": "Drop a mix from a shared transport and probe it at its stopped time with a role selected. The role probe takes the projectStopped path, which gives its copy the same heard-slot set and, with paging, the same stored-mark set. The census specifies blank for both fields, so enforcing it on this path would reject the engine's shared references and allow a copy to lose the limits on which announcements its clock heard.",
+   "fix": [
+    "test/engine/history/census.test.ts"
+   ],
+   "size": "line",
+   "cause": "stopped-clock snapshots classified as constructor defaults",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
   }
  ],
  "lines": 467,
- "reviewAt": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
+ "reviewAt": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
  "fixMoves": [
   {
    "run": 430,
    "after": 5,
    "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
    "to": "38bacd48a4f5693b4700a4a21292709b47ff9084",
+   "changed": true
+  },
+  {
+   "run": 506,
+   "after": 10,
+   "from": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
+   "to": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
    "changed": true
   }
  ],
@@ -500,6 +582,24 @@
    "from": "38bacd48a4f5693b4700a4a21292709b47ff9084",
    "to": "38bacd48a4f5693b4700a4a21292709b47ff9084",
    "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
+   "to": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
+   "changed": false
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "filed",
+   "after": 12,
+   "from": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
+   "to": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
+   "changed": false
   }
  ],
  "drifts": [
@@ -508,6 +608,12 @@
    "from": "38bacd48a4f5693b4700a4a21292709b47ff9084",
    "to": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
    "kept": 0.979
+  },
+  {
+   "after": 10,
+   "from": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
+   "to": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
+   "kept": 0.971
   }
  ]
 }

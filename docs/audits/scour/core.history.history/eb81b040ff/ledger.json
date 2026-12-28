@@ -4,9 +4,7 @@
  "files": [
   "src/engine/history/frames.ts",
   "src/engine/history/history.ts",
-  "src/engine/history/paging.ts",
-  "src/engine/history/sorted.ts",
-  "src/engine/history/then.ts"
+  "src/engine/history/sorted.ts"
  ],
  "occasions": [
   {
@@ -85,6 +83,66 @@
    "at": "2026-12-09T02:19:31.069Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6009036000000001,
+   "minutes": 3.4392333333333336,
+   "at": "2026-12-27T12:06:09.667Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.34271470000000004,
+   "minutes": 2.0200833333333335,
+   "at": "2026-12-27T12:08:13.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.42334,
+   "minutes": 2.425683333333333,
+   "at": "2026-12-27T12:10:43.184Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3838368,
+   "minutes": 2.217316666666667,
+   "at": "2026-12-27T12:13:01.461Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4382637,
+   "minutes": 2.7689166666666667,
+   "at": "2026-12-27T12:15:54.483Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1061,12 +1119,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    11
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     11
     ]
    }
   },
@@ -1406,6 +1466,863 @@
     "area": "core.history.unpage",
     "id": "D55"
    }
+  },
+  {
+   "id": "D50",
+   "claim": "Scoped touches keep allocating history frames after rendering stops probing.",
+   "where": "src/engine/history/host-touches.ts:28 (touchHost)",
+   "severity": "medium",
+   "scenario": "A host with input history enabled keeps syncing and calls `touch('player')` when the player's data changes, including while the player is offscreen and no patch declaring host fields is probed. Each touched frame adds a new map entry. Pruning runs only through the declared-host-field probe path, so the entries accumulate for the entire offscreen interval even after their frames have passed the history horizon.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "allocation runs on touch but eviction requires a patch read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D33",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D60"
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Scoped host snapshots accumulate during a long pause despite active probing.",
+   "where": "src/engine/history/host-touches.ts:55 (pruneHostTouches)",
+   "severity": "medium",
+   "scenario": "Sync at 0, then at 100, and hold the mix at 100 with rate 0 and a 50 ms memory window. Keep syncing at new host times, changing a declared host field and touching and probing one subject on each frame. Frame 0 remains the predecessor of the mix-time horizon at 50, while old paused frames are removed from the middle of the frame list. Their host snapshots have time 100 and sequence numbers newer than frame 0, so neither pruning condition can reclaim them during the pause.",
+   "size": "function",
+   "cause": "pruning tests the oldest retained sequence instead of whether a frame was evicted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D38",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D61"
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Replayed touch frames cannot page a replacement snapshot.",
+   "where": "src/engine/history/host-touches.ts:75 (restoreHostTouch)",
+   "severity": "medium",
+   "scenario": "Touch and probe a subject with input history, let the frame page out, then prepare and seek to that frame. Change a declared host field and touch and probe the same subject again before the next sync. The restored frame has no pages map, so the new snapshot stays only in RAM. Once it ages out again a subsequent load returns the old snapshot for that same subject and frame, so historical assessment uses stale host-change data.",
+   "size": "function",
+   "cause": "restored frames have no writable paging map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D41",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A second touch in one frame erases the host value used by the first step.",
+   "where": "src/engine/history/host-touches.ts:46 (recordHostTouch)",
+   "severity": "medium",
+   "scenario": "With input history and a fixed-step patch that reads a host field, probe one subject to log a baseline of 0 for the frame. Set the field to 1, touch a second subject, and probe it so it steps using 1. Restore the field to 0, touch and reprobe the second subject in the same frame. Touch does not rerun its step, but the second snapshot replaces the evidence that it stepped with 1. A reconstruction spanning that step can report exact because both the frame log and the surviving scoped snapshot show only 0.",
+   "fix": [
+    "src/engine/history/tape/doubt.ts"
+   ],
+   "size": "design",
+   "cause": "each subject frame stores only its last touched field values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D42",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D63"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Scoped host records lose their object identity when collection precedes paging.",
+   "where": "src/engine/history/host-touches.ts:58 (pruneHostTouches)",
+   "severity": "medium",
+   "scenario": "In a store-backed mix with input history, touch and probe a scene object keyed by its string ID. Release the object and let finalization run before the frame leaves memory. The touch frame still holds the key and snapshot, but pageOut now sees no weak reference and writes the record as a primitive subject. A later prepare and seek restores the snapshot into a strong store under the string ID instead of skipping the collected subject.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "subject kind inferred at eviction instead of capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D43",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D64"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Historical projection recomputes the bounds of an already committed glide.",
+   "where": "src/engine/history/then.ts:34 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Use a glide with a per-subject bounds callback, commit a push with the original bounds, and record a frame while the glide is moving. Change the bounds and commit another push at a later frame. Project the earlier frame. Filtering out the later push rebuilds the chain from its first stretch and lands the earlier push again. That calls the bounds callback with today's bounds and can change the projected value or velocity even though the original committed segment already contains the correct edges.",
+   "size": "function",
+   "cause": "surviving committed segments are reapplied after any cut",
+   "confidence": "sure",
+   "fix": [
+    "src/values/motion/laws/chain.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D78"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A historical motion read can keep a backdated set made after its frame",
+   "where": "src/engine/history/then.ts:30 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Start a tween at voice time 0 and probe a frame at voice time 60. In a later frame, set its subject at voice times -50 and 80, then probe so both changes commit. Project the frame at 60. The set at 80 triggers a rebuild, but the set at -50 is the first stretch and survives unconditionally. The projection should show the original tween.",
+   "fix": [
+    "src/engine/history/then.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional reuse of the earliest stretch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D29",
+       "sightings": [],
+       "from": {
+        "area": "core.history.history",
+        "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+        "id": "D15",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D79"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A historical motion read silently skips pending backdated changes",
+   "where": "src/engine/history/then.ts:44 (sampleThen)",
+   "severity": "medium",
+   "scenario": "A tween already has a retarget stretch starting at voice time 200. Queue a set at voice time 100 and keep it pending by syncing without probing that subject. After advancing another frame, project the intervening frame at voice time 300. The historical sampler starts from the 200 stretch and skips the pending set, while a probe at that frame would have inserted the set and rebuilt the retarget from it.",
+   "fix": [
+    "src/engine/history/then.ts"
+   ],
+   "size": "function",
+   "cause": "historical sampler omits the chain rebuild used by the live sampler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D30",
+       "sightings": [],
+       "from": {
+        "area": "core.history.history",
+        "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+        "id": "D16",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D80"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A backdated future motion change can become the starting state of an earlier projection",
+   "where": "src/engine/history/then.ts:30 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Probe a stationary glide starting at 0, then in a later frame schedule two sets for the same subject at voice times -10 and 20 and probe past both. The retained stretches are the new set at -10, the original stretch at 0, and the new set at 20. Project the earlier frame within the history window → the set at 20 triggers reconstruction, which takes the future set at -10 as its base and drops the original stretch because it has no change. The earlier frame reads the future position instead of 0.",
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/engine/history/then.ts"
+   ],
+   "size": "design",
+   "cause": "first by effective time is assumed to be the run's original stretch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D34",
+       "sightings": [],
+       "from": {
+        "area": "core.history.sorted",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D10",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D81"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Historical motion projection can cache initial runs for every requested ID.",
+   "where": "src/engine/history/then.ts:25 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Project a historical frame of a general motion voice over a succession of string IDs that are only inspected in projections. Each ID without a live run is inserted into that live patch's fresh-run cache, whose primitive entries are strong references. Dropping the projection does not free any of them, and the host has no live subjects for those IDs to drop as part of its normal lifetime management.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "read-only sampling uses the live first-run cache",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D18",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D36",
+       "sightings": [],
+       "from": {
+        "area": "core.history.sorted",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D14",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D82"
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Historical motion sampling drops untimed changes already made by the cut.",
+   "where": "src/engine/history/then.ts:36 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Set a motion subject to 10 without a timestamp before its first probe, then project a historical frame after that call while the subject is still unprobed live. The change is already in the run but is waiting for its first sample to stamp it. A live first probe applies it at that sample's voice time. Historical sampling instead breaks on its missing timestamp, or filters it out if a later change is also pending, and returns the initial value.",
+   "size": "function",
+   "cause": "historical replay only applies explicitly timed changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D37",
+       "sightings": [],
+       "from": {
+        "area": "core.history.sorted",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D15",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D83"
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A later tween change makes past projections recompute an already-recorded duration",
+   "where": "src/engine/history/then.ts:19 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Use the supported per-subject tween duration callback with a duration that can change between retargets. Commit a retarget at elapsed 20 with a 200 ms duration and probe at elapsed 70. Change the callback's answer to 400 ms, commit a second retarget at elapsed 100, then project the frame at 70. Filtering out the second retarget also rebuilds the first from scratch, asks the callback again, and uses 400 ms for the stretch that originally took 200 ms.",
+   "fix": [
+    "src/values/motion/laws/chain.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "rebuilding surviving stretches resamples their release-time configuration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D51",
+       "sightings": [],
+       "from": {
+        "area": "core.history.history",
+        "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+        "id": "D40",
+        "sightings": [
+         4
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D84"
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A historical motion read shows a sleeping change in frames before the change woke",
+   "where": "src/engine/history/then.ts:16 (sampleThen)",
+   "severity": "medium",
+   "scenario": "While a history-enabled mix is held at rate 0, sync an already-settled motion, check that the mix is inert before probing that frame, and call an untimed motion set. That frame's live probe still shows the old value. Sync again while still held to wake the change, and probe it to commit the new value. Projecting the earlier numbered frame then shows the new value because the segment's change still has the earlier frame's early stamp, and its retimed voice time is the same under the hold.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/engine/time/transport/doze.ts",
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "the motion change has a creation stamp but loses its distinct wake frame",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D55",
+       "sightings": [],
+       "from": {
+        "area": "core.history.history",
+        "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+        "id": "D49",
+        "sightings": [
+         7
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D85"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Input, control, host and band logs retain entries for discarded paused frames",
+   "where": "src/engine/history/history.ts:118 (prunePaused)",
+   "severity": "medium",
+   "scenario": "With a 100 ms history window, pause a mix after reaching a frame at host time 100, then repeatedly sync at host time 110, change a handle's weight, and probe. The frame list caps the repeated-timestamp suffix while retaining the frame at 100. The control log grows on each iteration. Changed input readings, host field snapshots and band state have the same retention problem. Pruning should remove entries in discarded frame ranges while preserving values needed to seed the retained frames.",
+   "size": "design",
+   "cause": "pruning checks the oldest sequence and misses holes in the retained run",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/history/frames.ts"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "Every-frame snapshots retain copies for discarded paused frames",
+   "where": "src/engine/history/history.ts:533 (remember)",
+   "severity": "medium",
+   "scenario": "Use `history: { ms: 100, every: 0 }` with a stateful patch. Pause after a frame at host time 100, then repeatedly sync at 110, seek the voice to a new position and probe the subject. The retained frame at 100 keeps the snapshot cutoff fixed even as the frame list discards intervening frames. Each new snapshot keeps another copy of the subject state. The snapshot log should retain the copies and seeds needed by readable frames.",
+   "size": "function",
+   "cause": "snapshot pruning assumes a contiguous paused frame run",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "An off-grid pause disables pruning of per-mix history",
+   "where": "src/engine/history/history.ts:124 (prunePaused)",
+   "severity": "medium",
+   "scenario": "Set a 100 ms sampling grid and pause at mix time 150 ms. Sync with increasing host timestamps while changing a voice's weight and probing a stateful patch with `history.every: 0`. The controls and snapshots are filed at sample time 100 ms. Their pruning searches for transport frames at 100 ms, although the paused frames being aged out are at 150 ms. If there is no frame at 100 ms the pruning is skipped. The logs keep growing while the clock is paused. They should use the retained transport frame sequences to prune records at the sampled time.",
+   "size": "design",
+   "cause": "sampled grid time used as a transport frame timestamp",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/history/frames.ts"
+   ]
+  },
+  {
+   "id": "D66",
+   "claim": "Repeated probes can accumulate unlimited snapshots in one numbered frame",
+   "where": "src/engine/history/history.ts:570 (remember)",
+   "severity": "medium",
+   "scenario": "With `history.every: 0` and a stateful patch, pause by stopping syncs and continue applying outside changes with `touch(subject)` and probing. Each touch invalidates the patch's cached sample, so each probe adds a snapshot at the same time and sequence. Reads select the last snapshot at that sequence, but neither pruning path removes its predecessors while this frame stands. Keep the readable snapshot for the frame instead of accumulating copies on every touch.",
+   "size": "function",
+   "cause": "snapshots append without coalescing one frame's repeated reads",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Handle writes accumulate control records without bound while sync is stopped",
+   "where": "src/engine/history/history.ts:104 (noteControls)",
+   "severity": "medium",
+   "scenario": "Use history without a tape, sync once, probe, and stop syncing while a slider keeps writing the handle's weight. Each write appends a late control entry at the same time and sequence. Strict reads exclude all those late entries and inclusive reads use only the latest one. The history window cannot advance while sync is stopped, so the control log grows with every slider event. Retain the last early and last late controls for the standing frame.",
+   "size": "function",
+   "cause": "append-only control logging within a single numbered frame",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ]
+  },
+  {
+   "id": "D68",
+   "claim": "History snapshots throw on callable pose values accepted by replacement channels",
+   "where": "src/engine/history/history.ts:494 (snapOf)",
+   "severity": "medium",
+   "scenario": "Use an in-memory history and a `last<() => string>()` channel. A sampler keeps a plain counter with `setting.keep` and returns a function in that channel. The live fold supports the replacement value, but the history snapshot calls strict `clone` on its delta and the probe throws. The same failure occurs when a `from: 'current'` voice takes a callable channel as its base. The sample-copy contract preserves callable values by reference, and the regular base capture already uses that policy.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "strict state cloning used for pose samples",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The driver checker treats different Date, Map, and Set values as equal",
+   "where": "src/engine/history/history.ts:55 (equal)",
+   "severity": "medium",
+   "scenario": "Have a checkDriver fixture sample a channel carrying a Date. If a seek returns new Date(0) where the baseline recorded new Date(1000), the checker's comparison sees two objects with no enumerable keys and reports a match. Date timestamps, Map entries, and Set members are all observable output.",
+   "fix": [
+    "src/engine/mix/debug/baseline.ts",
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "enumerable-key comparison ignores built-in value state",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Paused frames removed from the middle of memory never reach the history store",
+   "where": "src/engine/history/frames.ts:48 (Frames.push)",
+   "severity": "medium",
+   "scenario": "Use a mix with a tape and a history store, hold it at rate 0, and save the frame numbers while syncing for longer than history.ms of host time. Once 32 old frames qualify, push splices them directly out. The store only receives frames that outgoing returns before shed advances the head, so preparing one of the spliced frame numbers cannot recover it. The equal-host-timestamp compaction at line 55 discards frames through the same path.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "paused-run eviction bypasses frame paging",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Replaying a weight write can move it before the frame's recorded read",
+   "where": "src/engine/history/history.ts:104 (noteControls)",
+   "severity": "medium",
+   "scenario": "With a tape, probe a voice in a frame, then change its weight. Advance, seek back before that frame, and sync through it without making a live probe there. The tape preserves the original after-read phase in replayedBeforeRead, but noteControls reads mix.looked, which can still be false in the replayed frame. It logs the weight write as early, so a numbered projection of that frame can use the new weight instead of the one the original probe saw.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "line",
+   "cause": "controls logging bypasses the tape's read-phase override",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Paused input, host and band changes can be pruned before their numbered frames are paged to the store",
+   "where": "src/engine/history/history.ts:132 (prunePaused)",
+   "severity": "medium",
+   "scenario": "Record a changing input weight or a declared host field on each sync during a long rate-zero pause with inputs and a history store enabled. When the held-frame run ages out, prunePaused splices intermediate values at that time directly from the log, with no store write. Even archiving the removed frames would leave those numbered projections missing the inputs they actually read.",
+   "size": "function",
+   "cause": "paused log compaction bypasses paging",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A seek keeps rest spells from the discarded future",
+   "where": "src/engine/history/history.ts:158 (restedBy)",
+   "severity": "medium",
+   "scenario": "Let a subject rest during a rest fade, then fade the voice back in so that the rest spell is logged. Seek to a frame before the subject rested and branch by reviving the fading voice before it rests. Later project a numbered frame inside the old spell's time range on the new branch. restedBy copied the original spell array into the restored record, and the transport's new frame numbers are higher than the abandoned ones. restedIn can mark the subject as rested even though it never rested on the new branch.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "restore leaves future rest intervals attached",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Driver checks miss changes in shared references inside plain output",
+   "where": "src/engine/history/history.ts:63 (equal)",
+   "severity": "low",
+   "scenario": "A checkDriver scene returns { left: point, right: point } in standalone mode and { left: { x: 1 }, right: { x: 1 } } on a shared transport, where point is { x: 1 }. The values are plain data and snapshot preserves their references. The pair-set comparison accepts one source object matching two destination objects, so the check reports the same output even though a consumer changing left.x would observe two different behaviors. Baseline's array-prefix check also uses this comparison and can reuse an entry after its internal sharing changed.",
+   "size": "function",
+   "cause": "equality allows many-to-many object matches",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Grid sampling drops journals for frames still in the history window",
+   "where": "src/engine/history/history.ts:132 (past)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms grid with 100 ms history and write different voice weights after syncing at 110, 150, and 190. With the clock at 200, another weight write prunes the controls at sampled time 100 down to the last one (and any other writes in its frame). The transport still retains raw frames 110 and 150. A numbered seek to frame 110 should restore its own end-of-frame weight, but the surviving control entry for the cell is from frame 190 and cannot supply it. Host, input, band and snapshot pruning use the same cutoff.",
+   "size": "design",
+   "cause": "pruning by sampled time without checking retained frame numbers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The first scoped host refresh in a paused frame can become the mix-wide snapshot",
+   "where": "src/engine/history/history.ts:357 (recordHost)",
+   "severity": "medium",
+   "scenario": "With lanes off and history inputs on, probe A and B through a stateless patch that returns host.x = 1. Pause and sync once to start a new numbered frame at the same mix time. Set host.x = 2, touch only A, and probe both. A reads 2 while B's untouched delta still gives 1. Because A was the first actual host read in the new frame, recordHost also logs its refreshed fields as the frame's mix-wide values. Projecting that frame after advancing then gives B 2.",
+   "fix": [
+    "src/engine/history/host-touches.ts"
+   ],
+   "size": "function",
+   "cause": "scoped snapshot reused as the frame-wide baseline",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -1448,7 +2365,7 @@
   "after": 0
  },
  "lines": 913,
- "reviewAt": "aeecdb029f520e58d64f2756f849ea12a3b9e121",
+ "reviewAt": "83a530f93a459ddeb6257039b8e2d6bac48b473c",
  "fixMoves": [
   {
    "run": 93,
@@ -1456,6 +2373,29 @@
    "from": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
    "to": "aeecdb029f520e58d64f2756f849ea12a3b9e121",
    "changed": true
+  },
+  {
+   "run": 279,
+   "after": 7,
+   "from": "aeecdb029f520e58d64f2756f849ea12a3b9e121",
+   "to": "fc7db0ff2799b467d76d3feeed84ef4649039209",
+   "changed": true
+  },
+  {
+   "run": 292,
+   "after": 7,
+   "from": "fc7db0ff2799b467d76d3feeed84ef4649039209",
+   "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "to": "83a530f93a459ddeb6257039b8e2d6bac48b473c",
+   "kept": 0.923,
+   "lost": 2
   }
  ]
 }

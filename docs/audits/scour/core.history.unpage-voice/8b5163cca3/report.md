@@ -1,11 +1,11 @@
 # core.history.unpage-voice: saturation
 
-Repeated blind reviews of the area `core.history.unpage-voice` (6 files, 995 lines) at the frozen commit
+Repeated blind reviews of the area `core.history.unpage-voice` (4 files, 995 lines) at the frozen commit
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.20. `skulkr scour report core.history.unpage-voice` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next defect would cost about $0.53, over the limit of $0.41 (4× the $0.10 going rate). The next defect should cost about $0.53. `skulkr ledger report core.history.unpage-voice` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.36 |    $0.36 |     2.5 |
 |   2 | codex  |        3 |   2 |        3 |   2 |   1 |        3.3 |    0.3 |    25.0% | $0.37 |    $0.24 |     2.8 |
 |   3 | codex  |        3 |   2 |        5 |   3 |   2 |        6.5 |    1.5 |    25.7% | $0.33 |    $0.21 |     2.3 |
+|   4 | codex  |        2 |   2 |        7 |   5 |   2 |       11.7 |    4.7 |    43.9% | $0.61 |    $0.24 |     3.6 |
+|   5 | codex  |        2 |   1 |        8 |   5 |   3 |       11.3 |    3.3 |    35.0% | $0.56 |    $0.28 |     3.5 |
+|   6 | codex  |        3 |   1 |        9 |   5 |   3 |       12.5 |    3.5 |    28.8% | $0.49 |    $0.30 |     3.1 |
+|   7 | codex  |        2 |   0 |        9 |   4 |   4 |       10.7 |    1.7 |    18.8% | $0.47 |    $0.35 |     2.7 |
 
 ## Estimates
 
@@ -26,8 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       10 |       15.2 |    5.2 |    23.9% |       – |
-| all sources | Chao2     |         6 |       10 |        3.0 |    5.2 |    23.9% |       – |
+| codex       | Chao2     |         4 |        5 |        6.1 |    1.1 |    27.3% |       – |
+| all sources | Chao2     |        13 |       21 |        7.0 |    7.7 |    23.9% |       – |
 
 ## Defects
 
@@ -71,4 +75,8 @@ Each source's column counts the occasions that found the defect.
 | D34 | Batched history records can all retain the last state serialized by a patch.                                                      | src/engine/history/pack.ts:113 (packHeld)                                                            |     2 |     2 | medium   |
 | D35 | Re-paging a partially restored keep record loses identities already rebound to the live patch.                                    | src/engine/history/pack.ts:97 (packHeld)                                                             |     2 |     1 | medium   |
 | D36 | Re-paging a restored send row can append the same life repeatedly.                                                                | src/engine/history/sent-pages.ts:75 (pageSent)                                                       |     3 |     1 | low      |
-| D37 | Store-backed history can lose numbered frames from the middle of a long pause.                                                    | src/engine/history/unpage.ts:124 (preparedFrame), src/engine/history/unpage.ts:213 (unpageTransport) |     3 |     1 | medium   |
+| D37 | Store-backed history can lose numbered frames from the middle of a long pause.                                                    | src/engine/history/unpage.ts:124 (preparedFrame), src/engine/history/unpage.ts:213 (unpageTransport) |     3 |     2 | medium   |
+| D38 | A compact archive can restore a prior subject life's send count onto a later life                                                 | src/engine/history/unpage-voice.ts:309 (lives)                                                       |     4 |     1 | medium   |
+| D39 | An archived announcement made after a drop returns after a seek to before the drop                                                | src/engine/history/unpage.ts:165 (cut)                                                               |     4 |     4 | medium   |
+| D40 | A reset-only send row can retain the step count from the row it replaced                                                          | src/engine/history/unpage-voice.ts:244 (unlog)                                                       |     5 |     1 | medium   |
+| D41 | A retained snapshot seed blocks restoration of newer snapshots from a pause                                                       | src/engine/history/unpage-voice.ts:138 (unpageVoice)                                                 |     6 |     2 | medium   |

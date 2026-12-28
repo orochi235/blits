@@ -1,11 +1,11 @@
 # core.history.paging: saturation
 
-Repeated blind reviews of the area `core.history.paging` (6 files, 519 lines) at the frozen commit
+Repeated blind reviews of the area `core.history.paging` (7 files, 519 lines) at the frozen commit
 `26b67aeebd`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D68 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report core.history.paging` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.21. `skulkr ledger report core.history.paging` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        3 |   2 |       19 |  12 |   5 |       31.0 |   12.0 |    36.7% | $0.37 |    $0.11 |     2.7 |
 |   7 | codex  |        3 |   2 |       21 |  14 |   5 |       37.8 |   16.8 |    40.4% | $0.42 |    $0.12 |     3.0 |
 |   8 | codex  |        4 |   2 |       23 |  16 |   4 |       51.0 |   28.0 |    42.7% | $0.37 |    $0.13 |     2.5 |
+|   9 | codex  |        2 |   2 |       25 |  18 |   4 |       61.0 |   36.0 |    46.1% | $0.59 |    $0.14 |     4.3 |
+|  10 | codex  |        5 |   4 |       29 |  22 |   3 |      101.6 |   72.6 |    50.8% | $0.61 |    $0.14 |     4.4 |
 
 ## Estimates
 
@@ -31,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       12 |       48.0 |   36.0 |    52.6% |       – |
-| all sources | Chao2     |        16 |       43 |        8.0 |   45.3 |    30.6% |       – |
+| codex       | Chao2     |         2 |        7 |       17.5 |   10.5 |    75.0% |       – |
+| all sources | Chao2     |        18 |       49 |       10.0 |   80.6 |    35.2% |       – |
 
 ## Defects
 
@@ -72,7 +74,7 @@ Each source's column counts the occasions that found the defect.
 | D30 | A seek during an async prepare makes it resolve without preparing the requested time                                              | src/engine/history/paging.ts:229 (prepare)               |     – |     0 | medium   |
 | D31 | A valid keyOf callback cannot page boolean subjects                                                                               | src/engine/history/paging.ts:68 (Keys.key)               |     – |     0 | low      |
 | D32 | A historical motion read shows a sleeping change in frames before the change woke                                                 | src/engine/history/then.ts:16 (sampleThen)               |     – |     0 | medium   |
-| D33 | Scoped touches keep allocating history frames after rendering stops probing.                                                      | src/engine/history/host-touches.ts:28 (touchHost)        |     1 |     2 | medium   |
+| D33 | Scoped touches keep allocating history frames after rendering stops probing.                                                      | src/engine/history/host-touches.ts:28 (touchHost)        |     1 |     3 | medium   |
 | D34 | Paged history retains keyed primitive subjects after the host discards its history.                                               | src/engine/history/page-records.ts:56 (Keys.key)         |     1 |     3 | medium   |
 | D35 | Compacting named-score announcements makes them disappear from mix-local mark queries.                                            | src/engine/history/paged-marks.ts:31 (endMarks)          |     1 |     2 | medium   |
 | D36 | Cutting history can leave a mark gap for announcements removed by the cut.                                                        | src/engine/history/paging.ts:210 (pageTransport)         |     1 |     2 | medium   |
@@ -117,3 +119,17 @@ Each source's column counts the occasions that found the defect.
 | D75 | Unchanged shared buffers make fixed-step history look uncertain                                                                   | src/engine/history/host-equal.ts:33 (equal)              |     7 |     1 | low      |
 | D76 | Equal Error-valued host fields compare as different, so a fixed-step projection reports uncertainty                               | src/engine/history/host-equal.ts:39 (equal)              |     8 |     1 | low      |
 | D77 | A scoped touch made after a global touch can lose its historical host snapshot                                                    | src/engine/history/host-touches.ts:25 (touchHost)        |     8 |     1 | medium   |
+| D78 | Historical projection recomputes the bounds of an already committed glide.                                                        | src/engine/history/then.ts:34 (sampleThen)               |     – |     0 | medium   |
+| D79 | A historical motion read can keep a backdated set made after its frame                                                            | src/engine/history/then.ts:30 (sampleThen)               |     – |     0 | medium   |
+| D80 | A historical motion read silently skips pending backdated changes                                                                 | src/engine/history/then.ts:44 (sampleThen)               |     – |     0 | medium   |
+| D81 | A backdated future motion change can become the starting state of an earlier projection                                           | src/engine/history/then.ts:30 (sampleThen)               |     – |     0 | medium   |
+| D82 | Historical motion projection can cache initial runs for every requested ID.                                                       | src/engine/history/then.ts:25 (sampleThen)               |     – |     0 | medium   |
+| D83 | Historical motion sampling drops untimed changes already made by the cut.                                                         | src/engine/history/then.ts:36 (sampleThen)               |     – |     0 | medium   |
+| D84 | A later tween change makes past projections recompute an already-recorded duration                                                | src/engine/history/then.ts:19 (sampleThen)               |     – |     0 | medium   |
+| D85 | A historical motion read shows a sleeping change in frames before the change woke                                                 | src/engine/history/then.ts:16 (sampleThen)               |     – |     0 | medium   |
+| D86 | Paging can freeze a future announcement at an elapsed time the clock has never reached                                            | src/engine/history/paging.ts:209 (pageTransport)         |     9 |     1 | medium   |
+| D87 | The first scoped probe of a frame can overwrite the host baseline for other subjects                                              | src/engine/history/host-touches.ts:61 (recordHostTouch)  |     9 |     1 | medium   |
+| D88 | Compacting announcements keeps an unbounded in-memory copy of their index                                                         | src/engine/history/paging.ts:180 (noteGone)              |    10 |     1 | medium   |
+| D89 | Paging can discard the next beat a waiting voice can actually hear                                                                | src/engine/history/paging.ts:229 (pageTransport)         |    10 |     1 | medium   |
+| D90 | An unchanged ImageData input looks like a host change on each snapshot                                                            | src/engine/history/host-equal.ts:64 (equal)              |    10 |     1 | low      |
+| D91 | Preparing with a minimal store can hide scoped host changes between checkpoints                                                   | src/engine/history/paging.ts:315 (prepare)               |    10 |     1 | medium   |

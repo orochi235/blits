@@ -4,8 +4,6 @@
  "files": [
   "src/engine/history/leave-expiry.ts",
   "src/engine/history/pack.ts",
-  "src/engine/history/sent-pages.ts",
-  "src/engine/history/then.ts",
   "src/engine/history/unpage-voice.ts",
   "src/engine/history/unpage.ts"
  ],
@@ -42,6 +40,54 @@
    "at": "2026-12-20T01:11:55.472Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6059361000000001,
+   "minutes": 3.6387666666666667,
+   "at": "2026-12-27T08:43:02.124Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5551093,
+   "minutes": 3.546483333333333,
+   "at": "2026-12-27T08:46:37.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.49160040000000005,
+   "minutes": 3.1189,
+   "at": "2026-12-27T08:49:48.658Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.46580620000000006,
+   "minutes": 2.6838166666666665,
+   "at": "2026-12-27T08:52:32.040Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -131,6 +177,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D55"
    }
   },
   {
@@ -158,6 +208,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.paging",
+    "id": "D65"
    }
   },
   {
@@ -272,6 +326,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D56"
    }
   },
   {
@@ -315,6 +373,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D57"
    }
   },
   {
@@ -398,6 +460,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D58"
    }
   },
   {
@@ -478,6 +544,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D59"
    }
   },
   {
@@ -516,6 +586,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D60"
    }
   },
   {
@@ -599,6 +673,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D61"
    }
   },
   {
@@ -643,6 +721,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.history",
+    "id": "D62"
    }
   },
   {
@@ -1295,11 +1377,106 @@
    "recurs": "D23",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A compact archive can restore a prior subject life's send count onto a later life",
+   "where": "src/engine/history/unpage-voice.ts:309 (lives)",
+   "severity": "medium",
+   "scenario": "A stateful subject sends at 50 ms and is dropped. The same voice meets that subject again, but the new life emits no sends before it is dropped at 60 ms. With a store returning the documented minimum, prepare and project at 60 ms. The store gives back the leaving at 60 and the last sent row at 50, but not the leaving at 50. Restoration attaches the first life's send count to the second life's record. Preparing and seeking to 55 ms afterward can now use that count to suppress the second life's events on replay. The first life's row should remain archival data without becoming the second life's send count.",
+   "size": "function",
+   "cause": "life partition ignores the stored life identifier when a leaving is absent",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An archived announcement made after a drop returns after a seek to before the drop",
+   "where": "src/engine/history/unpage.ts:165 (cut)",
+   "severity": "medium",
+   "scenario": "On a stored transport, drop a mix and announce a late mark on the transport in the same frame. Sync further so the mark pages, then seek to the drop frame. The seek lands before the drop and removes the mark from live announcements, but the archive cut keeps every row with that frame number. Make a new host call to branch before the announcement, advance, then prepare and project older history. The store still returns the mark under its unique key and restoration installs it again, even though the new branch never announced it.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/types/history.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/marks/listed.ts"
+   ],
+   "size": "design",
+   "cause": "the archive cut cannot express the same-frame boundary used by the live seek",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A reset-only send row can retain the step count from the row it replaced",
+   "where": "src/engine/history/unpage-voice.ts:244 (unlog)",
+   "severity": "medium",
+   "scenario": "Archive a frame where a stateful patch sent events, then prepare and seek to that frame. While still in that frame, seek the voice back to its start and probe so it rebuilds without sending a step. Advance and prepare an older time shortly before the reset-only row pages out, so the cached load includes the archived positive count and is still fresh when paging appends the new row. On restore, unlog processes the original count and then adds the new reset without clearing the count. A seek to that frame reads the old count after the reset and can suppress sends from the rebuilt life.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "function",
+   "cause": "a replacement reset preserves a superseded count for its frame",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A retained snapshot seed blocks restoration of newer snapshots from a pause",
+   "where": "src/engine/history/unpage-voice.ts:138 (unpageVoice)",
+   "severity": "medium",
+   "scenario": "Use a stored mix with history.every set to 0 and take stateful snapshots during a pause using the handle-seek and probe pattern in test/engine/history/tape/project.test.ts. Stop probing while syncs age out those numbered frames, then probe once after several newer frames at the same mix time have been retained. The probe keeps a snapshot seed and pages snapshots between that seed and the first retained pause frame. Resume and advance without probing until the first retained pause frame itself pages out. Prepare that numbered frame and seek to it. Its latest snapshot is among the archived snapshots, but before() discards it because it is newer than the retained seed. The seek uses the older seed instead.",
+   "size": "function",
+   "cause": "snapshot restore assumes paging only removes a prefix",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
     ]
    }
   }
@@ -1344,7 +1521,67 @@
    }
   ],
   "after": 3,
-  "lines": 383
+  "lines": 383,
+  "earlier": [
+   {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.5158488000000001,
+      "minutes": 3.8781499999999998,
+      "at": "2026-12-09T19:48:30.929Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 2
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.4345744000000001,
+      "minutes": 3.51285,
+      "at": "2026-12-09T19:52:02.371Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 4
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.4632116,
+      "minutes": 3.9345,
+      "at": "2026-12-09T19:55:59.586Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
- "lines": 995
+ "lines": 995,
+ "reviewAt": "a06ce168256e3aefbe18e4aad8319ecc66a25d25",
+ "fixMoves": [
+  {
+   "run": 405,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "f3f58bee143fb482ce9ef05c7c5ee393f471610c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "f3f58bee143fb482ce9ef05c7c5ee393f471610c",
+   "to": "a06ce168256e3aefbe18e4aad8319ecc66a25d25",
+   "kept": 0.932
+  }
+ ]
 }
