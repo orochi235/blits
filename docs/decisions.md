@@ -212,6 +212,10 @@ DevTools extension's are in their READMEs.
   `core.deep` D40, D43 and D44). A clone that copies a callback with its data passes where the source, name, length and `prototype`
   read the same, since a clone that shares it is refused and one of the two has to pass. What a closure or a bind holds
   cannot be seen. A function that carries no data has nothing to copy, so it must be the same function.
+- **`checkPatch` takes a view a subject holds for the bytes it views** (2026-12-28, the scour ruling, `core.deep`
+  D50). Node's small Buffers share one pool, so comparing the whole buffer blamed a patch for a scratch Buffer of its
+  own. Bytes no view covers are the subject's only where it holds the buffer itself. The cost is that a write past a
+  view through `view.buffer` goes unseen.
 - **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
   owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
   docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got

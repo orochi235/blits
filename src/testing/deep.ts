@@ -277,8 +277,9 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
  * carries properties of its own: then the buffers and the view's place in them must match. Either
  * way both buffers must be shared ones or neither. A function compares by the data it carries and
  * by its code: the same function, or, where both carry data, one that reads the same (`sameCode`).
- * With `origins`, `b` is a snapshot taken of `a`: buffers always must match, and a method swapped
- * on a function goes unseen.
+ * With `origins`, `b` is a snapshot taken of `a`: a view's place and its buffer must be the ones it
+ * had, but bytes no view covers count only where the buffer is held some other way too, so a write
+ * to them through `view.buffer` goes unseen, as does a method swapped on a function.
  */
 export function equal(
   a: unknown,
@@ -288,8 +289,10 @@ export function equal(
 ): boolean {
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
-  // The third says the two are methods on a pair of functions.
-  const pending: [unknown, unknown, boolean?][] = [[a, b]];
+  // The third says the two are methods on a pair of functions, or buffers met through views on them.
+  const pending: [unknown, unknown, ('method' | 'viewed')?][] = [[a, b]];
+  // The buffers met so far only through views, whose other bytes are not compared.
+  const viewed = new Set<object>();
   const views: [ArrayBufferView, ArrayBufferView][] = [];
   // How many views each side has on a buffer, apart, since the two may look at one buffer.
   const viewedA = new Map<object, number>();
@@ -310,25 +313,23 @@ export function equal(
         ) {
           if (a.offset !== b.offset) return false;
           pending.push([a.buffer, b.buffer]);
-        } else {
-          const gone = detached(a.buffer);
-          if (gone !== detached(b.buffer) || (!gone && !sameBytes(bytesOf(v), bytesOf(w))))
-            return false;
-        }
+        } else if (!sameView(v, w)) return false;
       }
       continue;
     }
-    const [x, y, method] = pending.pop() as [unknown, unknown, boolean?];
+    const [x, y, how] = pending.pop() as (typeof pending)[number];
     if (!reference(x) || !reference(y)) {
       if (!Object.is(x, y)) return false;
       continue;
     }
     if (typeof x !== typeof y) return false;
-    if (typeof x === 'function' && origins === undefined && !sameCode(x, y, method)) return false;
+    if (typeof x === 'function' && origins === undefined && !sameCode(x, y, how === 'method'))
+      return false;
     if (origins !== undefined && origins.get(y) !== x) return false;
     const paired = ab.get(x);
     if (paired !== undefined) {
       if (paired !== y) return false;
+      if (how !== 'viewed' && viewed.delete(x) && !sameBuffer(x, y)) return false;
       continue;
     }
     if (ba.has(y)) return false;
@@ -353,21 +354,20 @@ export function equal(
       const a = capacity(x, shared);
       const b = capacity(y, shared);
       if (a.flexible !== b.flexible || a.max !== b.max) return false;
-      const gone = detached(x);
-      if (gone !== detached(y)) return false;
-      if (
-        !gone &&
-        !sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike))
-      )
-        return false;
+      if (how === 'viewed') {
+        if (detached(x) !== detached(y)) return false;
+        viewed.add(x);
+      } else if (!sameBuffer(x, y)) return false;
     } else if (ArrayBuffer.isView(x)) {
       if (!ArrayBuffer.isView(y)) return false;
       const a = viewOf(x);
       const b = viewOf(y);
       if (a.name !== b.name || a.length !== b.length || brand(a.buffer) !== brand(b.buffer))
         return false;
-      if (
-        origins !== undefined ||
+      if (origins !== undefined) {
+        if (a.offset !== b.offset || !sameView(x, y)) return false;
+        pending.push([a.buffer, b.buffer, 'viewed']);
+      } else if (
         Reflect.ownKeys(a.buffer).length > 0 ||
         Reflect.ownKeys(b.buffer).length > 0
       ) {
@@ -420,11 +420,29 @@ export function equal(
       )
         return false;
       if ('value' in dx)
-        pending.push([dx.value, dy.value, callable && typeof dx.value === 'function']);
+        pending.push([
+          dx.value,
+          dy.value,
+          callable && typeof dx.value === 'function' ? 'method' : undefined,
+        ]);
       else if (dx.get !== dy.get || dx.set !== dy.set) return false;
     }
   }
   return true;
+}
+
+/** Whether two buffers hold the same bytes, or are both detached. */
+function sameBuffer(x: object, y: object): boolean {
+  const gone = detached(x);
+  if (gone || detached(y)) return gone === detached(y);
+  return sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike));
+}
+
+/** Whether two views view the same bytes, or both lost theirs with their buffers. */
+function sameView(v: ArrayBufferView, w: ArrayBufferView): boolean {
+  const gone = detached(viewOf(v).buffer);
+  if (gone || detached(viewOf(w).buffer)) return gone === detached(viewOf(w).buffer);
+  return sameBytes(bytesOf(v), bytesOf(w));
 }
 
 /** The bytes a view views, its buffer being attached. */

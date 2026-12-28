@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` no longer reports a subject holding a small Node `Buffer` as changed when the patch makes a scratch `Buffer` of its own.
+  The two share a pool, and the whole pool was compared. A subject that holds a view but not its buffer now answers for the bytes viewed.
+
 - `checkPatch` finds a `SharedArrayBuffer` a `clone` shares while a worker toggles its first byte. A write put back at the wrong moment
   passed the two for separate memory.
 

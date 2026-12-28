@@ -835,3 +835,23 @@ it('finds shared storage where another thread writes one probe away and puts it 
     read.mockRestore();
   }
 });
+
+it('blames a patch for the bytes a subject views, not the rest of their pool', () => {
+  const pool = new ArrayBuffer(8);
+  const at = (offset: number) => new Uint8Array(pool, offset, 2);
+  let n = 0;
+  const writing = (bytes: Uint8Array) =>
+    touching(() => {
+      bytes[0] = ++n;
+    });
+  const one = { a: at(0) };
+  const two = { a: at(0), b: at(2) };
+  expect(checkPatch(writing(at(4)), { subject: one })).toEqual([]);
+  expect(checkPatch(writing(at(4)), { subject: two })).toEqual([]);
+  expect(checkPatch(writing(at(2)), { subject: two })).toEqual([changed]);
+  for (const subject of [
+    { a: at(0), pool },
+    { pool, a: at(0) },
+  ])
+    expect(checkPatch(writing(at(4)), { subject })).toEqual([changed]);
+});
