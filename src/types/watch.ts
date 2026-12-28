@@ -136,6 +136,12 @@ export interface Watched<I = unknown, O = unknown> {
    * freed. A copy of blits older than this one leaves it out.
    */
   readonly canPlay?: boolean;
+  /**
+   * Whether a grid written to `mix.grid` is this mix's alone: false once dropped, and while its shared
+   * transport has a grid of its own, which any other throws against. Under a hold ask `Hold.canSetGrid`.
+   * A copy of blits older than this one leaves it out.
+   */
+  readonly canSetGrid?: boolean;
 }
 
 /**
@@ -363,6 +369,12 @@ export interface Hold {
    * With no `mix`, or on a transport with a grid of its own, it sets the transport's.
    */
   setGrid<I, O, H>(grid: number, mix?: Mix<I, O, H>): void;
+  /**
+   * Whether `setGrid(grid, mix)` sets the grid `mix` reads by, to any grid, and no other mix's. False once freed, for a
+   * mix not on the clock, and on a transport with a grid of its own that other mixes share. A copy of
+   * blits older than this one leaves it out.
+   */
+  canSetGrid?<I, O, H>(mix: Mix<I, O, H>): boolean;
   /**
    * Gives the clock back to the host. The host's next sync carries on from where the hold left the
    * mix, and its clock calls made meanwhile are made, in order. A call made while the tape holds

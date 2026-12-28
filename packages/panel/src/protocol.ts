@@ -94,6 +94,11 @@ export interface HoldInfo {
   seek?: number;
   /** The picked mix's grid, ms; 0 for none. Older agents omit this. */
   grid?: number;
+  /**
+   * Whether the `grid` command sets the picked mix's grid. False where the mix has none to set, or the
+   * write would reach other mixes, as one to a grid they share does. Older agents omit this.
+   */
+  canSetGrid?: boolean;
   /** The time the picked mix samples at: `now` rounded down onto its grid. Older agents omit this. */
   shown?: number;
   /** Whether a held clock can move on by what the step button sends. Older agents omit this. */
@@ -140,7 +145,7 @@ export type Command =
   | { kind: 'hold'; on: boolean }
   | { kind: 'rate'; rate: number }
   | { kind: 'step'; ms: number }
-  /** Sets the picked mix's grid, ms; 0 turns it off. */
+  /** Sets the picked mix's grid, ms; 0 turns it off. Does nothing where `canSetGrid` is false. */
   | { kind: 'grid'; grid: number }
   /** `seq` numbers the seek, and `viewer` lets its sender recognize the acknowledgment. */
   | { kind: 'seek'; to: number; seq?: number; viewer?: string }

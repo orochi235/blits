@@ -212,6 +212,9 @@ export function register(mix: Any): void {
     get canPlay() {
       return !mix.dropped && transport.plays;
     },
+    get canSetGrid() {
+      return !mix.dropped && (!transport.shared || transport.grid === 0);
+    },
     get held() {
       return ctlOf(transport).held !== null;
     },

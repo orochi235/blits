@@ -984,3 +984,35 @@ describe('whether a held mix plays', () => {
     m.close();
   });
 });
+
+describe("whether a mix's grid can be set alone", () => {
+  it.each([
+    // [the transport's grid, the mix's own, another mix beside it, free, held]
+    [0, undefined, true, true, true],
+    [0, 40, true, true, true],
+    [100, undefined, true, false, false],
+    [100, undefined, false, false, true],
+    [100, 100, false, false, false],
+  ])('is answered as the write goes: %s, %s, %s', (shared, own, beside, free, held) => {
+    const t = transport({ grid: shared });
+    const m = mix<object, Pose>(K, { transport: t, ...(own !== undefined && { grid: own }) });
+    const other = beside ? mix<object, Pose>(K, { transport: t }) : null;
+    t.sync(0);
+    const e = entryOf(m);
+    expect(e.canSetGrid).toBe(free);
+    if (!free)
+      expect(() => {
+        m.grid = 50;
+      }).toThrow(/asks for a grid/);
+    const h = e.hold();
+    expect(h.canSetGrid?.(m)).toBe(held);
+    if (held) {
+      h.setGrid(50, m);
+      expect([m.grid, other?.grid ?? 0]).toEqual([50, 0]);
+    }
+    h.free();
+    expect(h.canSetGrid?.(m)).toBe(false);
+    m.close();
+    other?.close();
+  });
+});

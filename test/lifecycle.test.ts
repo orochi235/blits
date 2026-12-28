@@ -685,6 +685,7 @@ describe('what a host ended itself', () => {
         read: (e) => e.read(part),
         held: (e) => e.held,
         canPlay: (e) => e.canPlay,
+        canSetGrid: (e) => e.canSetGrid,
       },
     },
     'a freed hold': {
@@ -711,6 +712,7 @@ describe('what a host ended itself', () => {
         now: (h) => h.now,
         reach: (h) => h.reach,
         canStep: (h) => [0, 10].map((ms) => h.canStep(ms)),
+        canSetGrid: (h) => h.canSetGrid(h.mixes[0]),
       },
     },
     'a canceled booker': {

@@ -179,15 +179,21 @@ export function GridSelect({
   send,
 }: {
   hold: HoldInfo;
-  /** Whether a mix is picked whose agent knows grids. */
+  /** Whether a mix is picked. */
   mix: boolean;
   send: (c: Command) => void;
 }) {
   const grid = hold.grid ?? 0;
+  const fixed = hold.grid === undefined || hold.canSetGrid === false;
+  const why =
+    grid > 0
+      ? 'the grid is one its transport sets, for every mix there'
+      : 'this mix has no grid of its own to set';
   return (
     <select
       aria-label="grid"
-      disabled={!mix || hold.grid === undefined}
+      disabled={!mix || fixed}
+      title={mix && fixed ? why : undefined}
       value={grid}
       onChange={(e) => send({ kind: 'grid', grid: Number(e.currentTarget.value) })}
     >

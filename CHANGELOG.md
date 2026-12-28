@@ -48,6 +48,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- `Watched.canSetGrid` and `Hold.canSetGrid(mix)` answer whether a grid written to a mix, or set through a hold, is that mix's alone, and
+  not one its transport shares with others.
+
 - `Watched.canPlay` answers whether a mix's own clock moves as frames go by, so a debugger can tell a mix stopped at rate 0, which a hold
   at any rate leaves still, from one it can play.
 

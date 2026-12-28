@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 
-import { kit, mix, patch, sum, transport } from '@msb235/blits';
+import { kit, mix, patch, sum, transport, type Watched, watched } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
 import { stepOf } from '../src/step.js';
-import { gridsWith } from '../src/ui/Clock.js';
+import { GridSelect, gridsWith } from '../src/ui/Clock.js';
 import { gridOption } from '../src/ui/time.js';
 
 interface Pose {
@@ -79,6 +81,61 @@ describe('the panel over a gridded mix', () => {
     a.send({ kind: 'grid', grid: 50 });
     expect([picked.grid, other.grid]).toEqual([50, 40]);
     a.send({ kind: 'hold', on: false });
+  });
+
+  it.each([false, true])('leaves alone a grid other mixes share, held=%s', (held) => {
+    const t = transport({ grid: 100 });
+    const picked = mix<unknown, Pose>(K, { name: 'grid-shared', transport: t });
+    const other = mix<unknown, Pose>(K, { name: 'grid-beside', transport: t });
+    t.sync(0);
+    const { a, last } = setup();
+    const id = last('mixes')?.mixes.find((x) => x.name === 'grid-shared')?.id as number;
+    a.send({ kind: 'mix', id });
+    a.send({ kind: 'hold', on: held });
+    expect(last('hold')?.hold).toMatchObject({ grid: 100, canSetGrid: false });
+    a.send({ kind: 'grid', grid: 50 });
+    expect([picked.grid, other.grid, t.grid]).toEqual([100, 100, 100]);
+    // Alone on the clock, a hold's write reaches no other.
+    t.drop(other);
+    a.send({ kind: 'grid', grid: 50 });
+    expect(last('hold')?.hold.canSetGrid).toBe(held);
+    expect(picked.grid).toBe(held ? 50 : 100);
+    a.send({ kind: 'hold', on: false });
+  });
+
+  it('cannot set a grid on a mix from a release before grids', () => {
+    const m = mix<unknown, Pose>(K, { name: 'grid-none' });
+    m.sync(0);
+    const entry = watched()
+      .entries()
+      .find((e) => e.name === 'grid-none') as Watched;
+    const old = new Proxy(m, {
+      has: (of, key) => key !== 'grid' && key in of,
+      get: (of, key) => (key === 'grid' ? undefined : Reflect.get(of, key, of)),
+    });
+    Object.defineProperty(entry, 'mix', { value: old });
+    const { a, last } = setup();
+    a.send({ kind: 'mix', id: entry.id });
+    expect(last('hold')?.hold).toMatchObject({ grid: 0, canSetGrid: false });
+    a.send({ kind: 'grid', grid: 50 });
+    expect(m.grid).toBe(0);
+  });
+
+  it.each([
+    [{ grid: 0, canSetGrid: false }, true, /no grid/],
+    [{ grid: 100, canSetGrid: false }, true, /transport/],
+    [{ grid: 100, canSetGrid: true }, false, /^$/],
+    // An agent too old to say.
+    [{ grid: 100 }, false, /^$/],
+  ])('has its menu say why it is off: %o', (reading, off, why) => {
+    const hold = { state: 'free', rate: 1, now: 0, reach: 0, ...reading } as const;
+    const at = document.createElement('div');
+    at.innerHTML = renderToStaticMarkup(
+      createElement(GridSelect, { hold, mix: true, send: () => {} }),
+    );
+    const menu = at.querySelector('select') as HTMLSelectElement;
+    expect(menu.disabled).toBe(off);
+    expect(menu.title).toMatch(why);
   });
 });
 
