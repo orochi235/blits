@@ -446,6 +446,12 @@ DevTools extension's are in their READMEs.
   tape, and a ramp to 0 with less than a step left passed the guess. The agent asks for the interval its button
   sends. With a tape any step can be made, since it seeks. A refusal that depends on where the call is made, as inside
   a read, is left out: the answer is about the clock.
+- **A debugger asks the engine whether a mix plays, apart from whether it can step** (2026-12-27, scour
+  `panel.ui.Panel~b1` D23), through `Watched.canPlay`. The panel's note promised playback of any held mix, and a mix at
+  its own rate 0 stands still however fast the hold runs. `canStep` does not settle it: a ramp with less than a step
+  left refuses the step and still plays, and so does a mix yet to sync. It is on the mix's entry, not the hold, since
+  the note shows while the clock is free too. A recorded call ahead counts as playing, though it may be a cue that leaves the clock
+  stopped: only playing it tells.
 - **A debugger asks the engine which marks lie in a window of mix time** (2026-12-23, scour `panel.index~b1`
   D35, D37, D38), through `Watched.marks`. The panel worked host times out from `when`, `rate`, and `ramping`,
   and each fix there covered one more course of the clock. The query leaves out an announced mark only the

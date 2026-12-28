@@ -99,6 +99,11 @@ export interface HoldInfo {
   /** Whether a held clock can move on by what the step button sends. Older agents omit this. */
   canStep?: boolean;
   /**
+   * Whether the picked mix's own clock moves as frames go by, held at a rate above 0 or free. False for
+   * one stopped at rate 0. Older agents omit this, and so does one whose mix is from an older blits.
+   */
+  canPlay?: boolean;
+  /**
    * The seek answered last, by the `viewer` and `seq` it was sent with. Null where none has been, or
    * the last named no viewer. Older agents omit this.
    */

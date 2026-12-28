@@ -906,3 +906,81 @@ describe('whether a hold can step', () => {
     }
   });
 });
+
+describe('whether a held mix plays', () => {
+  type Play = (m: Mix<object, Pose>) => void;
+  const cases: [string, boolean, boolean, Play][] = [
+    ['running', false, true, (m) => m.sync(0)],
+    ['before its first sync', false, true, () => {}],
+    [
+      'stopped',
+      false,
+      false,
+      (m) => {
+        m.sync(0);
+        m.rate = 0;
+        m.sync(100);
+      },
+    ],
+    [
+      'stopped, with a tape and nothing ahead on it',
+      true,
+      false,
+      (m) => {
+        m.sync(0);
+        m.rate = 0;
+        m.sync(100);
+      },
+    ],
+    [
+      'sought back into a stop it later left',
+      true,
+      true,
+      (m) => {
+        m.sync(0);
+        m.sync(50);
+        m.rate = 0;
+        const { seq } = m;
+        m.sync(100);
+        m.rate = 1;
+        m.sync(200);
+        m.seek({ frame: seq + 1 });
+      },
+    ],
+    [
+      'on a ramp to 0, and 1 ms from its end',
+      false,
+      true,
+      (m) => {
+        m.sync(0);
+        m.ramp(0, 100);
+        m.sync(99);
+      },
+    ],
+    [
+      'past the end of a ramp to 0',
+      false,
+      false,
+      (m) => {
+        m.sync(0);
+        m.ramp(0, 100);
+        m.sync(100);
+      },
+    ],
+  ];
+  it.each(cases)('is answered as its frames go: %s', (_, taped, can, play) => {
+    const m = mix<object, Pose>(K, taped ? { history: { ms: 10_000, tape } } : {});
+    play(m);
+    const e = entryOf(m);
+    expect(e.canPlay).toBe(can);
+    const h = e.hold();
+    expect(e.canPlay).toBe(can);
+    h.rate = 1;
+    const from = m.now;
+    // The first sync only begins; the host's next ones play.
+    for (const ms of [300, 400, 500, 600]) m.sync(ms);
+    expect(!Object.is(m.now, from)).toBe(can);
+    h.free();
+    m.close();
+  });
+});

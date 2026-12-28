@@ -684,6 +684,7 @@ describe('what a host ended itself', () => {
         marks: (e) => e.marks(0, 100).map((k: Any) => k.mark),
         read: (e) => e.read(part),
         held: (e) => e.held,
+        canPlay: (e) => e.canPlay,
       },
     },
     'a freed hold': {

@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The note over a mix with no tape says its own clock is stopped where it is at rate 0. It offered playback, which a hold at any
+  rate cannot give such a mix.
 - A `Panel` whose source throws as it subscribes, as a `wireSource` over a wire that is down does, is let go of with the error. The source
   held on to it for as long as the source lived.
 - Refreshing a `wireSource` empties the panel until the page answers. It kept the last page's mixes, plots and clock controls, and a page

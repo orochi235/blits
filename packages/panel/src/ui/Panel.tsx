@@ -262,9 +262,13 @@ function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
   const duration =
     h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
-  const held = steppable(hold)
-    ? 'playback and stepping available while held'
-    : 'playback available while held';
+  // A tape makes a stopped clock steppable, and only without one is this shown.
+  const held =
+    hold.canPlay === false
+      ? 'its own clock is stopped'
+      : steppable(hold)
+        ? 'playback and stepping available while held'
+        : 'playback available while held';
   const note =
     h === null
       ? `no history · ${held}`

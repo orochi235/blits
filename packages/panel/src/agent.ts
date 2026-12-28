@@ -151,6 +151,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const hold = held();
     const entry = current();
     const grid = entry === null ? 0 : gridOf(entry);
+    const canPlay = entry?.canPlay;
+    const plays = canPlay === undefined ? {} : { canPlay };
     if (hold !== null) {
       const mix = entry?.mix;
       const now = hold.now;
@@ -170,6 +172,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
               mix.rate !== 0 ||
               mix.ramping != null ||
               entry?.history?.tape === true)),
+        ...plays,
         reach: hold.reach,
         seek: sought,
         seekAck,
@@ -182,6 +185,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       now,
       grid,
       shown: entry?.sampled ?? now,
+      ...plays,
       reach: now,
       seek: sought,
       seekAck,

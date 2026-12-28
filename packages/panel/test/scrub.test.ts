@@ -204,6 +204,25 @@ describe('the scrub bar', () => {
     await act(async () => root.unmount());
   });
 
+  it('promises playback only where the mix’s own clock runs, held or free', async () => {
+    const { root, emit } = await mount();
+    const note = async (hold: Extract<Event, { kind: 'hold' }>['hold']) => {
+      await act(async () => {
+        emit({ kind: 'hold', hold });
+        await frame();
+      });
+      return document.querySelector('.bp-note')?.textContent;
+    };
+    const free = { state: 'free', rate: 1, now: 1000, reach: 1000 } as const;
+    const stopped = 'no history · its own clock is stopped';
+    expect(await note({ ...free, canPlay: false })).toBe(stopped);
+    expect(await note({ ...held(1000, 0).hold, canStep: false, canPlay: false })).toBe(stopped);
+    const plays = 'no history · playback available while held';
+    expect(await note({ ...free, canPlay: true })).toBe(plays);
+    expect(await note({ ...held(1000, 0).hold, canStep: false, canPlay: true })).toBe(plays);
+    await act(async () => root.unmount());
+  });
+
   it('shows a held rate that is none of the presets', async () => {
     const { root, emit } = await mount();
     await act(async () => {
