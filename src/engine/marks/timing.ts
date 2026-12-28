@@ -184,6 +184,7 @@ function work<I, O>(
   let enters = Number.POSITIVE_INFINITY;
   let leaves = Number.NEGATIVE_INFINITY;
   /** When what is being taken in shows last, and when a fade of its own takes it out. */
+  let fadesDuring = false;
   let shownTo = Number.NEGATIVE_INFINITY;
   let gone = Number.POSITIVE_INFINITY;
   let from = Number.POSITIVE_INFINITY;
@@ -199,6 +200,7 @@ function work<I, O>(
       const shownHi = Math.min(hi, y, gone);
       if (!(shownHi > shownLo)) continue;
       if (shownLo < enters) enters = shownLo;
+      if (shownLo <= fades && fades < shownHi) fadesDuring = true;
       if (shownHi > shownTo) shownTo = shownHi;
     }
   };
@@ -207,13 +209,14 @@ function work<I, O>(
    * as far as nothing else cuts it; one begun after, as over a frozen frame, fades no pass.
    */
   const count = (): void => {
-    if (fadesOn && fades < shownTo)
+    if (fadesOn && fadesDuring)
       for (const [x, y] of shown)
         if (x <= shownTo && y > shownTo) shownTo = Math.max(shownTo, Math.min(y, gone));
     if (shownTo > leaves) leaves = shownTo;
   };
   /** Takes in the passes of subjects `soon` to `late` into the voice, leaving theirs in `from` and `to`. */
   const take = (soonest: number, latest: number): void => {
+    fadesDuring = false;
     shownTo = Number.NEGATIVE_INFINITY;
     from = Number.POSITIVE_INFINITY;
     to = Number.NEGATIVE_INFINITY;

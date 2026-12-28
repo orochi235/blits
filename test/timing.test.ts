@@ -1198,3 +1198,10 @@ describe('the rate a child runs at under an owner with an eased remap', () => {
     expect(h.state).toBe('done');
   });
 });
+
+it('does not extend a pass for a fade begun before it', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), seek: -200 });
+  h.fade({ at: 100, over: 700 });
+  expect(m.timing(h).shows).toEqual({ from: 200, to: 600 });
+});

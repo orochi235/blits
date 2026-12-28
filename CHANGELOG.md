@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Timing extends a subject’s stretch through a fade only if the fade begins while its passes are showing.
+
 - Timing reports a zero-length playing stretch when none of the requested subjects reach the voice.
 
 - Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.
