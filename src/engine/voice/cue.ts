@@ -163,7 +163,7 @@ function make<I, O>(
 ): Voice<I, O> {
   const patch = spec.patch;
   const anchor = spec.anchor;
-  const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
+  const anchored = anchorsStart(anchor);
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
   const local = owner === null ? mix.sampled : ownerReading(owner, mix.sampled);
   const start = cueStart(mix, spec, owner, local, anchored);
@@ -346,13 +346,17 @@ function taken<I, O>(
   return h;
 }
 
+function anchorsStart(anchor: { start?: unknown; in?: unknown } | undefined): boolean {
+  return anchor?.start !== undefined || anchor?.in !== undefined;
+}
+
 /** Where an unplaced cue first sits on its owner's clock (or the mix clock). */
 export function cueStart<I, O>(
   mix: Mixer<I, O>,
   spec: { start?: number; anchor?: { start?: unknown; in?: unknown } },
   owner: Voice<I, O> | null,
   local: number,
-  anchored = spec.anchor?.start !== undefined || spec.anchor?.in !== undefined,
+  anchored = anchorsStart(spec.anchor),
 ): number {
   return anchored || owner?.fitting
     ? Number.POSITIVE_INFINITY
@@ -586,7 +590,12 @@ function recue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const owner = voice.owner;
   const voices = [voice];
   const taking = replacing(mix, voices);
-  if (!owner?.fitting && startsAtCue(mix, voice, localNow(mix, voice))) voice.state = 'live';
+  if (
+    !owner?.fitting &&
+    !anchorsStart(voice.spec.anchor) &&
+    startsAtCue(mix, voice, localNow(mix, voice))
+  )
+    voice.state = 'live';
   enter(mix, owner, voices, taking);
 }
 
@@ -653,7 +662,7 @@ function join<I, O>(
   const spec = voice.spec;
   const owner = voice.owner;
   const anchor = spec.anchor;
-  const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
+  const anchored = anchorsStart(anchor);
   const motion = voice.motion;
   unpark(mix.transport, voice);
   regain(voice);
