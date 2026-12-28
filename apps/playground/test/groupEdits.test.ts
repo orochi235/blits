@@ -375,3 +375,14 @@ it('refuses a group anchor that closes a placement cycle', () => {
   const c = comp([], [a, b]);
   expect(setGroup(c, { ...b, anchor: { start: { with: 'a' } } })).toBe(c);
 });
+
+it('refuses promoting a blend from a together span into a queue', () => {
+  const c = {
+    ...comp(
+      [vv('a', { owner: 'inner', role: 'pair' }), vv('b', { owner: 'inner', role: 'pair' })],
+      [span('outer'), span('inner', { owner: 'outer', span: { order: 'together' } })],
+    ),
+    blends: { pair: { code: '() => 1' } },
+  };
+  expect(deleteGroup(c, 'inner')).toBe(c);
+});

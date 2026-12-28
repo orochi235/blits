@@ -37,6 +37,7 @@ it('drops the selected key on an open, and on undo and redo across one, and keep
     at = useComposition(start);
     return createElement(VoiceColumn, {
       comp: at.comp,
+      keptPasses: new Map(),
       opened: at.opened,
       onComp: at.set,
       onRequestFile: at.requestFile,
@@ -86,6 +87,7 @@ it('forgets the mix values a toggle turned off when another composition opens', 
     at = useComposition(start);
     return createElement(VoiceColumn, {
       comp: at.comp,
+      keptPasses: new Map(),
       opened: at.opened,
       onComp: at.set,
       player: { built: placed },

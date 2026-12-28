@@ -239,9 +239,10 @@ function advanceTurn(previous: Rotation | undefined, turn: number): Rotation | u
   if (!Number.isFinite(turn)) return undefined;
   if (previous === undefined) return { wrapped: turn, unwrapped: turn };
   const change = turn - previous.wrapped;
-  const step = Math.abs(change) > 180
-    ? change - 360 * Math.sign(change) * Math.ceil((Math.abs(change) - 180) / 360)
-    : change;
+  const step =
+    Math.abs(change) > 180
+      ? change - 360 * Math.sign(change) * Math.ceil((Math.abs(change) - 180) / 360)
+      : change;
   return { wrapped: turn, unwrapped: previous.unwrapped + step };
 }
 

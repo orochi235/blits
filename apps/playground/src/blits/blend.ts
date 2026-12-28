@@ -201,7 +201,12 @@ export function tryVoice(c: Composition, next: Voice, cued?: (id: string) => boo
   const synced = syncBlend(placed, (lead ?? next).id);
   const blended = blendBy(synced, next.role) !== undefined || blendBy(c, was?.role) !== undefined;
   const refused =
-    newBlendFault(c, synced, next.role) ?? (blended ? anchorsFault(c, synced, cued) : null);
+    newBlendFault(c, synced, next.role) ??
+    (next.from === 'current' && was?.from !== 'current' && next.patch.kind !== 'keys'
+      ? "from: 'current' needs a keys patch"
+      : blended
+        ? anchorsFault(c, synced, cued)
+        : null);
   return refused === null ? { comp: synced, refused } : { comp: c, refused };
 }
 

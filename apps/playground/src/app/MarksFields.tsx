@@ -40,7 +40,7 @@ export function atIn(pass: number | undefined) {
   const last = pass === undefined ? undefined : Math.max(0, pass - 1);
   return {
     max: pass,
-    clamp: (at: number) => inPass(at, pass) ? at : at > 0 ? (last ?? 0) : 0,
+    clamp: (at: number) => (inPass(at, pass) ? at : at > 0 ? (last ?? 0) : 0),
     fault: (at: number) => (inPass(at, pass) ? null : `past its ${pass} ms pass`),
   };
 }

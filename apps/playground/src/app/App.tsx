@@ -48,7 +48,12 @@ export function App() {
   const [loop, setLoop] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
   const takes = useTakes(player);
-  const { playing, play } = usePlayback(player, compRef, { loop, tick, scrubbing, onLap: takes.lap });
+  const { playing, play } = usePlayback(player, compRef, {
+    loop,
+    tick,
+    scrubbing,
+    onLap: takes.lap,
+  });
   const [recording, setRecording] = useState(false);
   const [live, setLive] = useState(false);
   const [seekBy, setSeekBy] = useState<SeekBy>('seek');
@@ -57,7 +62,7 @@ export function App() {
   useEffect(() => {
     player.seekBy = seekBy;
   }, [player, seekBy]);
-  const keptPasses = useMemo(() => ({ opened, counts: new Map<string, number>() }), [opened]);
+  const keptPasses = useMemo(() => new Map<string, number>(), [opened]);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>('plots');
   const faultKey = JSON.stringify(player.built.errors.flatMap((e) => (e.voice ? [e.voice] : [])));
@@ -169,7 +174,7 @@ export function App() {
         <VoiceColumn
           comp={comp}
           opened={opened}
-          keptPasses={keptPasses.counts}
+          keptPasses={keptPasses}
           onComp={set}
           onRequestFile={requestFile}
           voice={voice}

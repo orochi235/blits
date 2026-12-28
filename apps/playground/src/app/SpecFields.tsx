@@ -134,13 +134,6 @@ export const noted =
   (hint?: string, off?: string): LeafRenderer =>
   (row) => <NotedRow row={row} hint={hint} off={off} />;
 
-export const startRow: LeafRenderer = (row) => <StartRow row={row} />;
-
-function StartRow({ row }: { row: LeafContext }) {
-  const { spanned } = useSpec();
-  return <NotedRow row={row} hint={spanned ? 'the span places it; set start to 0' : undefined} />;
-}
-
 function NotedRow({ row, hint, off }: { row: LeafContext; hint?: string; off?: string }) {
   const burst = useBurst();
   const setValue = row.pref.kind === 'number' ? burst(row.setValue) : row.setValue;
@@ -170,7 +163,13 @@ const startRow: LeafRenderer = (row) => <StartRow row={row} />;
 
 function StartRow({ row }: { row: LeafContext }) {
   const { spanned } = useSpec();
-  return <NotedRow row={row} off={spanned ? 'a span places it' : 'its anchor places it'} />;
+  return (
+    <NotedRow
+      row={row}
+      hint={spanned && !row.disabled ? 'the span places it; set start to 0' : undefined}
+      off={spanned ? 'a span places it' : 'its anchor places it'}
+    />
+  );
 }
 
 /** The freeze row, whose unset choice says what the voice or group takes from its groups instead. */
@@ -330,7 +329,13 @@ export const looseErrorsRow =
   (claimed: (field: string, spec: Spec) => boolean): LeafRenderer =>
   (row) => <LooseErrors claimed={claimed} label={row.pref.name} />;
 
-function LooseErrors({ claimed, label }: { claimed: (field: string, spec: Spec) => boolean; label: string }) {
+function LooseErrors({
+  claimed,
+  label,
+}: {
+  claimed: (field: string, spec: Spec) => boolean;
+  label: string;
+}) {
   const spec = useSpec();
   const loose = spec.errors.filter((e) => e.voice === spec.x.id && !claimed(e.field, spec));
   if (loose.length === 0) return null;

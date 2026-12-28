@@ -198,7 +198,7 @@ export function stopsOf(p: Played, cue: number): { loop: number; passes: number 
     return passesIn(p, p.again(loop, of));
   };
   const stop = (loop: number, passes: number) => {
-    if (passes > 1e-9) out.push({ loop, passes });
+    if (passes > (even ? (out.at(-1)?.passes ?? 0) : 0) + 1e-9) out.push({ loop, passes });
   };
   // Adding a loop adds a pass, or none where something else ends it, so only the loops where one
   // turns into the other are asked about. Not so where a clip follows whichever subject is first.
@@ -220,6 +220,7 @@ export function stopsOf(p: Played, cue: number): { loop: number; passes: number 
   stop(1, first);
   between(1, first, MAX_PASSES, last);
   stop(MAX_PASSES, last);
+  if (even) return out;
   out.sort((a, b) => a.passes - b.passes);
   const distinct: typeof out = [];
   for (const candidate of out) {
@@ -354,9 +355,12 @@ export function clipOf(
     const lead = from - clip.start;
     if (lead > 0) clip.lead = lead;
     if (p.each) {
-      const until = Math.min(t.shows?.to ?? t.plays.to, anchored ? (placed.end ?? Infinity) : Infinity);
+      const until = Math.min(
+        t.shows?.to ?? t.plays.to,
+        anchored ? (placed.end ?? Infinity) : Infinity,
+      );
       clip.spread = playing(p).reduce(
-        (most, s) => s.from < until ? Math.max(most, s.from - from) : most,
+        (most, s) => (s.from < until ? Math.max(most, s.from - from) : most),
         0,
       );
       if (lead > 0) clip.spreadAt = lead;

@@ -5,7 +5,8 @@ import { type Composition, type Expr, passOf, type Voice } from '@pg/blits/compo
 import type { Faults } from '@pg/blits/expr';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
-import { ControlPanel, f } from '@weasel-js/labkit';
+import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
+import type { LeafContext } from '@weasel-js/ui';
 import { useCallback } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
@@ -28,7 +29,6 @@ import {
   sharedConfig,
   sharedNodes,
   specSchema,
-  startRow,
   useSpec,
   when,
   writtenShared,
@@ -55,128 +55,164 @@ const shared = sharedNodes(doc);
 /** Errors on fields that have no row of their own, shown in a list at the top. */
 /** Errors on fields with a plain row, by the row's path; the rest are listed loose. */
 const ROWED = { name: 'name', start: 'start', loop: 'repeat', role: 'role', from: 'fromCurrent' };
-const ELSEWHERE = new Set(['target', 'stagger', 'weight', 'owner', 'blend', 'patch', 'stops', 'writes', 'opts', 'at', 'state', 'step']);
+const ELSEWHERE = new Set([
+  'target',
+  'stagger',
+  'weight',
+  'owner',
+  'blend',
+  'patch',
+  'stops',
+  'writes',
+  'opts',
+  'at',
+  'state',
+  'step',
+]);
 const claimed = (field: string) =>
-  Object.hasOwn(ROWED, field) || ELSEWHERE.has(field) || field.startsWith('wave.') || field.startsWith('opts.');
+  Object.hasOwn(ROWED, field) ||
+  ELSEWHERE.has(field) ||
+  field.startsWith('wave.') ||
+  field.startsWith('opts.');
 
-function passNote(off: string): import('@weasel-js/labkit').LeafRenderer {
+function FromCurrentNote({ row }: { row: LeafContext }) {
+  const { refusal } = useSpec();
+  return noted(
+    undefined,
+    row.disabled ? (refusal('fromCurrent', true) ?? undefined) : undefined,
+  )(row);
+}
+
+function passNote(off: string): LeafRenderer {
   return (row) => <PassNote row={row} off={off} />;
 }
 
-function PassNote({ row, off }: { row: import('@weasel-js/ui').LeafContext; off: string }) {
-  return noted(undefined, passOf(useSpec().x) === undefined ? 'this patch has no pass to repeat' : off)(row);
+function PassNote({ row, off }: { row: LeafContext; off: string }) {
+  return noted(
+    undefined,
+    passOf(useSpec().x) === undefined ? 'this patch has no pass to repeat' : off,
+  )(row);
 }
 
-const schemaOf = (spanned: boolean) => specSchema({
-  name: shared.name,
-  errors: f.label('voice errors').render(looseErrorsRow(claimed)),
-  start: shared.start
-    .section('timing')
-    .enableIf(when<{ is: Is; anchored: boolean; start: number }>(
-      (c) => c.is.spanned ? c.start !== 0 : !c.anchored,
-    ))
-    .render(startRow),
-  // A voice plays backward below 0.
-  rate: f.number(1).range(spanned ? 0 : -4, 4).step(0.05).describe(d('rate')).section('timing'),
-  // Under a span, offered only to clear: a span fits a voice that ends.
-  repeat: f
-    .boolean(true)
-    .describe(d('loop'))
-    .section('timing')
-    .enableIf(when<{ is: Is; repeat: boolean }>((c) => c.is.hasPass && (!c.is.spanned || c.repeat)))
-    .render(passNote('a span needs it to end')),
-  passes: f
-    .number(1)
-    .step(1)
-    .describe(d('loop'))
-    .section('timing')
-    .enableIf(when<{ is: Is; repeat: boolean }>((c) => c.is.hasPass && !c.repeat))
-    .render(passNote('it repeats for good; this count comes back with repeat off')),
-  seek: shared.seek.section('timing').render(
-    optionalNumber({
-      placeholder: ({ x }) => (x.rate < 0 ? 'its end' : '0'),
-      hint: ({ x }) => `voice ms it starts at${x.rate < 0 ? ', playing back to 0' : ''}`,
-      step: 10,
-    }),
-  ),
-  stepMs: optional()
-    .label('stepMs')
-    .describe(d('stepMs'))
-    .section('timing')
-    .showIf(is((i) => i.stepped))
-    .render(
+const schemaOf = (spanned: boolean) =>
+  specSchema({
+    name: shared.name,
+    errors: f.label('voice errors').render(looseErrorsRow(claimed)),
+    start: shared.start
+      .section('timing')
+      .enableIf(
+        when<{ is: Is; anchored: boolean; start: number }>((c) =>
+          c.is.spanned ? c.start !== 0 : !c.anchored,
+        ),
+      ),
+    // A voice plays backward below 0.
+    rate: f
+      .number(1)
+      .range(spanned ? 0 : -4, 4)
+      .step(0.05)
+      .describe(d('rate'))
+      .section('timing'),
+    // Under a span, offered only to clear: a span fits a voice that ends.
+    repeat: f
+      .boolean(true)
+      .describe(d('loop'))
+      .section('timing')
+      .enableIf(
+        when<{ is: Is; repeat: boolean }>((c) => c.is.hasPass && (!c.is.spanned || c.repeat)),
+      )
+      .render(passNote('a span needs it to end')),
+    passes: f
+      .number(1)
+      .step(1)
+      .describe(d('loop'))
+      .section('timing')
+      .enableIf(when<{ is: Is; repeat: boolean }>((c) => c.is.hasPass && !c.repeat))
+      .render(passNote('it repeats for good; this count comes back with repeat off')),
+    seek: shared.seek.section('timing').render(
       optionalNumber({
-        placeholder: "the mix's",
-        hint: 'its own step interval; 0 steps by the frame',
-        min: 0,
-        step: 1,
+        placeholder: ({ x }) => (x.rate < 0 ? 'its end' : '0'),
+        hint: ({ x }) => `voice ms it starts at${x.rate < 0 ? ', playing back to 0' : ''}`,
+        step: 10,
       }),
     ),
-  catchUp: f
-    .enum('exact', [
-      { value: 'exact', label: 'exact (default)' },
-      { value: 'fresh', label: 'fresh' },
-    ])
-    .label('catchUp')
-    .describe(d('catchUp'))
-    .section('timing')
-    .showIf(is((i) => i.stepped))
-    .render(noted('from its origin, or from first sight')),
-  fadeIn: shared.fadeIn.section('fade'),
-  fadeOut: shared.fadeOut.section('fade'),
-  fadeEase: shared.fadeEase.section('fade'),
-  freeze: shared.freeze.section('blending'),
-  role: f.string('').describe(d('role')).section('blending'),
-  // Offered only to clear on another patch, which blits refuses it on.
-  fromCurrent: f
-    .boolean(false)
-    .label("from: 'current'")
-    .describe(d('from'))
-    .section('blending')
-    .enableIf(when<{ fromFault: string | null }>((c) => c.fromFault === null))
-    .render((row) => noted(undefined, useSpec().refusal('fromCurrent', true) ?? undefined)(row)),
-  blend: f
-    .custom<Expr | undefined>('blend', undefined)
-    .label('blend')
-    .describe(docOf('Mix.blend') ?? '')
-    .section('blending')
-    .showIf(is((i) => i.role))
-    .render(blendRow),
-  weight: f
-    .custom<number | Expr>('weight', 1)
-    .label('weight')
-    .describe(d('weight'))
-    .section('blending')
-    .showIf(is((i) => !i.blended))
-    .render(weightRow),
-  stagger: f
-    .string('')
-    .describe(d('stagger'))
-    .section('subjects')
-    .render(exprRow('(s) => s.col * 80')),
-  target: f
-    .string('')
-    .describe(d('target'))
-    .section('subjects')
-    .render(exprRow('(s) => s.row === 0')),
-  faults: f.label('faults').section('subjects').render(faultsRow),
-  owner: f.string('').describe(d('owner')).section('placement').render(ownerRow),
-  anchor: f
-    .custom<Placement | undefined>('anchor', undefined)
-    .label('anchor')
-    .describe(d('anchor'))
-    .section('placement')
-    .render(anchorRow),
-  hints: hintsGroup(is((i) => i.spanned)).section('placement'),
-  ...Object.fromEntries(
-    Object.entries(marksNodes(true, doc)).map(([k, n]) => [k, n.section('tags and marks')]),
-  ),
-  delete: f
-    .action(() => {})
-    .label('delete voice')
-    .section('tags and marks')
-    .render(deleteRow('delete voice')),
-});
+    stepMs: optional()
+      .label('stepMs')
+      .describe(d('stepMs'))
+      .section('timing')
+      .showIf(is((i) => i.stepped))
+      .render(
+        optionalNumber({
+          placeholder: "the mix's",
+          hint: 'its own step interval; 0 steps by the frame',
+          min: 0,
+          step: 1,
+        }),
+      ),
+    catchUp: f
+      .enum('exact', [
+        { value: 'exact', label: 'exact (default)' },
+        { value: 'fresh', label: 'fresh' },
+      ])
+      .label('catchUp')
+      .describe(d('catchUp'))
+      .section('timing')
+      .showIf(is((i) => i.stepped))
+      .render(noted('from its origin, or from first sight')),
+    fadeIn: shared.fadeIn.section('fade'),
+    fadeOut: shared.fadeOut.section('fade'),
+    fadeEase: shared.fadeEase.section('fade'),
+    freeze: shared.freeze.section('blending'),
+    role: f.string('').describe(d('role')).section('blending'),
+    // Offered only to clear on another patch, which blits refuses it on.
+    fromCurrent: f
+      .boolean(false)
+      .label("from: 'current'")
+      .describe(d('from'))
+      .section('blending')
+      .enableIf(when<{ fromFault: string | null }>((c) => c.fromFault === null))
+      .render((row) => <FromCurrentNote row={row} />),
+    blend: f
+      .custom<Expr | undefined>('blend', undefined)
+      .label('blend')
+      .describe(docOf('Mix.blend') ?? '')
+      .section('blending')
+      .showIf(is((i) => i.role))
+      .render(blendRow),
+    weight: f
+      .custom<number | Expr>('weight', 1)
+      .label('weight')
+      .describe(d('weight'))
+      .section('blending')
+      .showIf(is((i) => !i.blended))
+      .render(weightRow),
+    stagger: f
+      .string('')
+      .describe(d('stagger'))
+      .section('subjects')
+      .render(exprRow('(s) => s.col * 80')),
+    target: f
+      .string('')
+      .describe(d('target'))
+      .section('subjects')
+      .render(exprRow('(s) => s.row === 0')),
+    faults: f.label('faults').section('subjects').render(faultsRow),
+    owner: f.string('').describe(d('owner')).section('placement').render(ownerRow),
+    anchor: f
+      .custom<Placement | undefined>('anchor', undefined)
+      .label('anchor')
+      .describe(d('anchor'))
+      .section('placement')
+      .render(anchorRow),
+    hints: hintsGroup(is((i) => i.spanned)).section('placement'),
+    ...Object.fromEntries(
+      Object.entries(marksNodes(true, doc)).map(([k, n]) => [k, n.section('tags and marks')]),
+    ),
+    delete: f
+      .action(() => {})
+      .label('delete voice')
+      .section('tags and marks')
+      .render(deleteRow('delete voice')),
+  });
 
 export const SCHEMA = schemaOf(false);
 const SPANNED_SCHEMA = schemaOf(true);
@@ -282,8 +318,12 @@ export function VoicePanel(p: VoicePanelProps) {
     else if (path === 'blend') p.onBlend(value as Expr | undefined);
     else {
       keep(kept, v, path, value);
-      const next = spanned && path === 'start' ? 0
-        : spanned && path === 'rate' ? Math.max(0, value as number) : value;
+      const next =
+        spanned && path === 'start'
+          ? 0
+          : spanned && path === 'rate'
+            ? Math.max(0, value as number)
+            : value;
       p.onChange(written(v, path, next, kept));
     }
   };

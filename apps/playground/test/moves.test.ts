@@ -1,6 +1,6 @@
 import { compile } from '@pg/blits/compile';
 import { type Composition, type Level, MAX_MOVES } from '@pg/blits/composition';
-import { withLevelMoves } from '@pg/blits/edit';
+import { tuneLevel, withLevelMoves, withLevels } from '@pg/blits/edit';
 import { load } from '@pg/blits/load';
 import { createTake, valueAt, withTake } from '@pg/blits/moves';
 import { Player } from '@pg/blits/player';
@@ -31,7 +31,10 @@ describe('recorded level moves', () => {
     take.add(400, 0.4);
     expect(take.passes).toEqual([
       [{ at: 150, value: 0.3 }],
-      [{ at: 120, value: 0.9 }, { at: 400, value: 0.4 }],
+      [
+        { at: 120, value: 0.9 },
+        { at: 400, value: 0.4 },
+      ],
     ]);
     expect(withTake(level, take.passes).moves).toEqual([
       { at: 100, value: 0.5 },
@@ -54,9 +57,13 @@ describe('recorded level moves', () => {
   });
 
   it.each([0, MAX_MOVES + 2])('keeps a take at %i on a full level', (at) => {
-    const full = { ...level, moves: Array.from({ length: MAX_MOVES }, (_, i) => ({
-      at: i + 1, value: i % 2,
-    })) };
+    const full = {
+      ...level,
+      moves: Array.from({ length: MAX_MOVES }, (_, i) => ({
+        at: i + 1,
+        value: i % 2,
+      })),
+    };
     const result = withTake(full, [[{ at, value: 0.25 }]]);
     expect(result.moves).toHaveLength(MAX_MOVES);
     expect(result.moves).toContainEqual({ at, value: 0.25 });
@@ -97,6 +104,14 @@ describe('recorded level moves', () => {
     expect(p.columns.glow[0]).toBeCloseTo(0.25);
     p.release('x');
     expect(p.columns.glow[0]).toBeCloseTo(1);
+  });
+
+  it('keeps composition identity for unchanged levels and takes', () => {
+    const c: Composition = { ...comp([]), levels: [level] };
+    expect(withLevels(c, tuneLevel(c.levels, 0, { max: 1 }))).toBe(c);
+    expect(withLevels(c, tuneLevel(c.levels, 0, { value: 0 }))).toBe(c);
+    expect(withLevelMoves(c, 'x', [level.moves ?? []])).toBe(c);
+    expect(tuneLevel(c.levels, 0, { max: 0.75 })[0]?.moves?.at(-1)?.value).toBe(0.75);
   });
 
   it('are refused by load past MAX_MOVES, and cleared as one edit', () => {

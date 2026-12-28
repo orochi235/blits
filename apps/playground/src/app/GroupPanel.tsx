@@ -27,7 +27,6 @@ import {
   sharedConfig,
   sharedNodes,
   specSchema,
-  startRow,
   useSpec,
   when,
   writtenShared,
@@ -40,7 +39,10 @@ const showStart = when<{ spanned: boolean; start: number }>((c) => !c.spanned ||
 /** Errors on fields with a plain row, including a start that needs clearing under a span. */
 const ROWED = { name: 'name', rate: 'rate', start: 'start' };
 const claimed = (field: string) =>
-  Object.hasOwn(ROWED, field) || field === 'owner' || field === 'weight' || field.startsWith('span.fit.');
+  Object.hasOwn(ROWED, field) ||
+  field === 'owner' ||
+  field === 'weight' ||
+  field.startsWith('span.fit.');
 
 /**
  * Owner or span; a span holds no owner or motion voice and runs forward, and a group under a span
@@ -86,7 +88,7 @@ function schemaOf(kind: Group['kind']) {
     kind: f.enum(kind, ['owner', 'span']).render(kindRow),
     errors: f.label('group errors').render(looseErrorsRow(claimed)),
     // Under a span, which places it, a group has no start of its own.
-    start: shared.start.section('timing').showIf(showStart).render(startRow),
+    start: shared.start.section('timing').showIf(showStart),
     // An owner runs back below 0, and its members with it; a span lays them out forward only.
     rate: f
       .number(1)

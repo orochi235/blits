@@ -86,11 +86,7 @@ export function withLevels(c: Composition, levels: readonly Level[]): Compositio
  * The composition with level `name` given `take`'s moves over the ones it had, or with none for a
  * null take; a level it lacks or an empty take changes nothing.
  */
-export function withLevelMoves(
-  c: Composition,
-  name: string,
-  take: Take | null,
-): Composition {
+export function withLevelMoves(c: Composition, name: string, take: Take | null): Composition {
   const levels = c.levels.map((l) =>
     l.name !== name ? l : take === null ? withoutMoves(l) : withTake(l, take),
   );

@@ -65,8 +65,9 @@ function thin(moves: readonly Move[], count: number): readonly Move[] {
     change: Math.abs(move.value - (moves[i] as Move).value),
   }));
   middle.sort((a, b) => b.change - a.change);
-  return [first, ...middle.slice(0, count - 2).map(({ move }) => move), last]
-    .sort((a, b) => a.at - b.at);
+  return [first, ...middle.slice(0, count - 2).map(({ move }) => move), last].sort(
+    (a, b) => a.at - b.at,
+  );
 }
 
 /** Lay each pass over its range, giving the recorded moves first claim on the move budget. */
