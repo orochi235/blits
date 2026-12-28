@@ -1124,3 +1124,7 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 - **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
   loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
   the voice. History keeps that opening direction when it restores the controls.
+
+- **A pending voice with freeze before shows the frame it will open on.** A reverse cue's default
+  end position holds as it would with an explicit seek, while a child skipped by its fit retains
+  the fit's held-frame behavior.

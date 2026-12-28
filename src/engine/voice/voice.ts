@@ -1049,9 +1049,16 @@ export class Voice<I, O> {
     return this.freezesBefore || (out !== null && (out.back === true || out.opening === true));
   }
 
-  /** A handle seek while waiting holds the chosen frame; an owner opening holds its last. */
+  /** While waiting, a seek or a reverse opening holds its starting frame. */
   get readsHeldClock(): boolean {
-    return this.pendingSeek || this.out?.opening === true;
+    return (
+      this.pendingSeek ||
+      this.out?.opening === true ||
+      (this.opensBack &&
+        !this.skipped &&
+        (this.state === 'pending' ||
+          (this.state === 'fading' && this.begunSeq === Number.POSITIVE_INFINITY)))
+    );
   }
 
   /**

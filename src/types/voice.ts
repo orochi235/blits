@@ -191,9 +191,10 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    */
   stagger?: (subject: I) => number;
   /**
-   * Which edge frames a subject is shown while the voice is not playing. `before` shows the first
-   * frame before it starts, while the voice is pending and while the subject waits out its
-   * `stagger`; `after` shows the last frame of the last pass after a finite loop plays out; `both`
+   * Which frames a subject is shown while the voice is not playing. `before` holds the opening
+   * frame while the voice is pending, including a reverse cue’s end position or a seek. It holds
+   * the first frame while the subject waits out its `stagger`. `after` shows the last frame of the
+   * last pass after a finite loop plays out. `both`
    * shows both. A frozen subject's clock stands still: {@link Patch.at | `at`} is asked for the edge frame and {@link Patch.step | `step`}
    * does not run, past one last step to the end of the last pass. `fade.in` counts from the first
    * frame the voice shows. A voice freezing after stays, `frozen`, until `fade()` or an anchored

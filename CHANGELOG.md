@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A delayed reverse cue with freeze before shows its opening frame while it waits, including after a pending rate flip.
+
 - Before play, changing the rate of an endless loop updates its opening direction, and pausing a reverse cue holds its first frame.
 
 - The scheduler visits finite voices on the sample that reaches their completion edge even when clock inversion rounds to a later time.

@@ -689,3 +689,20 @@ it('holds a pending reverse voice at its start after pausing and resumes forward
   expect(m.probe(a).x).toBe(25);
   m.close();
 });
+
+it.each([false, true])('holds the opening frame of a delayed reverse cue with lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+  m.sync(0);
+  const p = patch<Part, Pose>(100, (_u, _a, { elapsed }) => ({ x: elapsed }), { writes: ['x'] });
+  const h = m.cue({ patch: p, start: 200, loop: 2, freeze: 'before', stagger: () => 20 });
+  m.sync(50);
+  h.rate = -1;
+  expect(m.project(150).probe(a).x).toBe(180);
+  m.sync(150);
+  expect(m.probe(a).x).toBe(180);
+  m.sync(200);
+  expect(m.probe(a).x).toBe(180);
+  m.seek(150);
+  expect(m.probe(a).x).toBe(180);
+  m.close();
+});
