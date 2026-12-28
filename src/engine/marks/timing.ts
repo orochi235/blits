@@ -88,7 +88,7 @@ function work<I, O>(
   const other = span !== voice.span;
   const endless = beginless(voice, span);
   const { own, by } = clockFor(voice, span, now);
-  const course = courseOf(voice, own, by);
+  const course = courseOf(voice, own, by, mix);
   const { stages } = course;
 
   const opens = opening(mix, course, now);

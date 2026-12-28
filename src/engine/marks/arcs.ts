@@ -311,6 +311,16 @@ export function arcCut<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number | und
   return Number.isFinite(at) && at <= leavesAt(mix, voice, voice.hold) ? at : undefined;
 }
 
+/** An enter held at its end plays on if its arc has a fade set to begin in that enter. */
+export function partStop<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
+  const { owner, stopsAt } = voice;
+  if (stopsAt < Infinity && owner?.out === null) {
+    const cut = arcCut(mix, owner);
+    if (cut !== undefined && arcFadePart(mix, owner, cut) === 0) return Infinity;
+  }
+  return stopsAt;
+}
+
 /** When a part leaves, at its own blend boundary or the arc's earlier end. */
 export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   const owner = child.owner;

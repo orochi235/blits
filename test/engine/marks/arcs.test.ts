@@ -532,3 +532,15 @@ it('keeps a passed handoff when a reversing arc will leave before its fade', () 
   h.fade({ at: 350, over: 50 });
   expect(marksOf(m, 'opening').end).toBe(100);
 });
+
+it('lets a scheduled fade release an enter before its clock stops', () => {
+  const m = make();
+  const arc = m.arc({
+    enter: { tags: ['opening'], patch: part('a', 300), duration: 100 },
+    hold: 300,
+  });
+  const [enter] = m.voices('opening');
+  expect(enter).toBeDefined();
+  arc.fade({ at: 50, over: 300 });
+  if (enter !== undefined) expect(m.timing(enter).plays?.to).toBe(300);
+});
