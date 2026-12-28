@@ -236,7 +236,7 @@ export function register(mix: Any): void {
       return !mix.dropped && (!transport.shared || transport.grid === 0);
     },
     get held() {
-      return ctlOf(transport).held !== null;
+      return !mix.dropped && ctlOf(transport).held !== null;
     },
     hold: () => {
       open();

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Report a dropped mix as free when a debugger holds its former transport.
+
 - Clarify that projections can hydrate live history and extend its horizon.
 
 - Document the transport history required by frame-based catch-up.

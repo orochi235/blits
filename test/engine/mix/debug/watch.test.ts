@@ -1099,3 +1099,18 @@ it('restores a paged stretch for every inspected voice sharing its motion', asyn
   expect(p.read('a', 900)).toEqual(before);
   m.close();
 });
+
+it('reports a dropped mix as free while a sibling holds the transport', () => {
+  const t = transport(taped);
+  const one = mix<Part, Pose>(K, { transport: t });
+  const two = mix<Part, Pose>(K, { transport: t });
+  const h = entryOf(one).hold();
+  try {
+    expect(entryOf(two).held).toBe(true);
+    t.drop(two);
+    expect(entryOf(two).held).toBe(false);
+    expect(entryOf(one).held).toBe(true);
+  } finally {
+    h.free();
+  }
+});
