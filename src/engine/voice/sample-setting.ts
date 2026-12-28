@@ -112,9 +112,7 @@ export class SampleSetting<S = unknown, H = unknown> implements Setting<S, H> {
 }
 
 /**
- * The setting a blend's selector is called with: the member's clock and host, its `keep` read only
- * if the selector asks. A class, not a literal with a getter: that made the `blend` bench row 1.7x
- * slower.
+ * The setting a blend's selector is called with. Its fields can also be copied with object spread.
  */
 export class SelectorSetting implements Setting {
   readonly elapsed: number;
@@ -125,19 +123,17 @@ export class SelectorSetting implements Setting {
   readonly state = undefined;
   readonly host: unknown;
   readonly send: Setting['send'];
+  readonly keep: Setting['keep'];
 
   constructor(
     readonly timestamp: number,
     dt: number,
-    private readonly from: Setting<unknown>,
+    from: Setting<unknown>,
   ) {
     this.elapsed = timestamp;
     this.dt = dt;
     this.host = from.host;
     this.send = from.send;
-  }
-
-  get keep(): Setting['keep'] {
-    return this.from.keep;
+    this.keep = from.keep;
   }
 }

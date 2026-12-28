@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Object-spread copies of patch and blend selector settings preserve access to state through `keep`.
+
 - Fading a subject leaves shared motion runs intact while another voice still reaches the subject, and ignores subjects outside the fading voice’s target.
 
 - Timing and untimed motion changes respect the stagger a subject already met, including a meeting made inside the stagger callback.

@@ -283,12 +283,34 @@ it('shares the restored selector state through a member taking over after a seek
 });
 
 describe("a blend selector's setting", () => {
+  it('preserves the patch setting’s state access and stagger when spread', () => {
+    const m = mix<Part, Pose>(K);
+    const s = { id: 'a' };
+    const owner = {};
+    const p = patch<Part, Pose>(
+      100,
+      (_p, _s, setting) => {
+        const copied = { ...setting };
+        expect(copied.keep(owner, () => 7)).toBe(setting.keep(owner, () => 9));
+        expect(copied).toHaveProperty('lag', 20);
+        return { crawl: 1 };
+      },
+      { writes: ['crawl'] },
+    );
+    m.cue({ patch: p, stagger: () => 20 });
+    m.sync(0);
+    m.probe(s);
+    m.sync(40);
+    expect(m.probe(s).crawl).toBe(1);
+  });
+
   it('keeps its frame gap in a copy, capped as the setting has it', () => {
     let reduce = false;
     const m = mix<Part, Pose>(K, { maxDt: 40, reduce: () => reduce });
     const seen: number[][] = [];
     m.blend([holds(1), holds(2)], (_s, setting) => {
       const copied = { ...setting };
+      expect(copied.keep).toBe(setting.keep);
       seen.push([copied.dt, setting.dt]);
       return 0;
     });
