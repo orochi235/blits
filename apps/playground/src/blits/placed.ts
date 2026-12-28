@@ -86,12 +86,11 @@ export function fadePeakOf(
     p.end === undefined ||
     fadeIn <= 0 ||
     fadeOut <= 0 ||
-    p.out <= start ||
     p.out >= start + fadeIn
   )
     return undefined;
   return {
-    at: p.out,
-    weight: Math.max(0, Math.min(1, curve(ease ?? 'linear')((p.out - start) / fadeIn))),
+    at: Math.max(start, p.out),
+    weight: Math.max(0, Math.min(1, curve(ease ?? 'linear')(Math.max(0, (p.out - start) / fadeIn)))),
   };
 }
