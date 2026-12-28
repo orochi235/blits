@@ -29,6 +29,8 @@ const push = <T>(list: T[], item: T) => {
 export class EventLog {
   /** Only the voices carrying this tag are booked and drained; undefined for all. */
   tag: string | undefined;
+  /** The tag last asked for, which stands while every tag is booked, to ask for again. */
+  chosen = '';
   booked: Booked[] = [];
   sent: Sent<Subject>[] = [];
   private booker: Booker | null = null;
@@ -64,6 +66,7 @@ export class EventLog {
 
   /** Switches the subscription on the current mix, preserving its playback. */
   retag(tag: string | undefined, built: Built, clock: () => number): void {
+    if (tag !== undefined) this.chosen = tag;
     if (this.tag === tag) return;
     this.tag = tag;
     this.attach(built, clock);

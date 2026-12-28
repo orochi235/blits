@@ -141,6 +141,14 @@ it('books and drains every voice, or only one tag, which can be the empty one', 
   expect(events.booked.every((b) => b.item.tags.includes('sound'))).toBe(true);
   expect(events.sent).toEqual([]);
 
+  act(() => only()?.click());
+  render();
+  expect(events.tag).toBeUndefined();
+  act(() => only()?.click());
+  render();
+  expect(events.tag).toBe('sound');
+  expect(field('tag to book and drain')?.value).toBe('sound');
+
   type('');
   expect(events.tag).toBe('');
 

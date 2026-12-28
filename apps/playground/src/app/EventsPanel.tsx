@@ -280,7 +280,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
     if (path === 'only' || path === 'tag') {
-      const text = path === 'tag' ? String(value) : '';
+      const text = path === 'tag' ? String(value) : events.chosen;
       player.setTag(value === false ? undefined : tagIn(comp, text));
       onActed();
     }
@@ -301,7 +301,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           schema={BOOKER}
           config={{
             only: events.tag !== undefined,
-            tag: events.tag ?? '',
+            tag: events.chosen,
             ahead: comp.book?.ahead ?? AHEAD,
             own: comp.book?.clock !== undefined,
             rate: comp.book?.clock?.rate ?? 1,
