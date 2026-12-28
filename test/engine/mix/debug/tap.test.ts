@@ -397,15 +397,27 @@ describe('a last watcher that stops and subscribes another as it is handed a fra
 
 it('keeps symbol-keyed fields in a watched pose for one watcher and for two, as typed', () => {
   const tag: unique symbol = Symbol('tag');
-  type Info = { info?: { x: number; nested: { y: number; [tag]: number }; [tag]: number } };
-  const value = { x: 1, nested: { y: 2, [tag]: 3 }, [tag]: 4 };
+  type Info = {
+    info?: {
+      x: number;
+      nested: { y: number; [tag]: number };
+      list: number[] & { [tag]: number };
+      [tag]: number;
+    };
+  };
+  const value = {
+    x: 1,
+    nested: { y: 2, [tag]: 3 },
+    list: Object.assign([1], { [tag]: 5 }),
+    [tag]: 4,
+  };
   const m = mix<Part, Info>(kit<Info>({ info: last() }));
   m.cue({ patch: patch<Part, Info>(1000, () => ({ info: value }), { writes: ['info'] }) });
   const e = entryOf(m);
   const seen: unknown[] = [];
   const keys = (f: WatchedFrame<Part, Info>) => {
-    const info = f.probed[0]?.pose.info as NonNullable<Info['info']>;
-    seen.push([info[tag].toFixed(), info.nested[tag].toFixed()]);
+    const info = f.probed[0]?.pose.info;
+    seen.push([info?.[tag].toFixed(), info?.nested[tag].toFixed(), info?.list[tag].toFixed()]);
   };
   e.watch(keys);
   m.sync(0);
@@ -415,7 +427,7 @@ it('keeps symbol-keyed fields in a watched pose for one watcher and for two, as 
   m.sync(16);
   m.probe(a);
   m.sync(32);
-  const read = ['4', '3'];
+  const read = ['4', '3', '5'];
   expect(seen).toEqual([read, read, read, read]);
   m.close();
 });
