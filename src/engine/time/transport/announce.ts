@@ -112,10 +112,13 @@ export function landAnnounced(transport: Transport, now: number, asking: number)
   const from = bookedFrom(transport);
   const { pace, u, history } = transport;
   if (history === undefined) {
-    transport.announced = transport.announced.filter(
-      (a) =>
-        a.at >= from || (asking < now && markAt(pace, a, u) >= asking) || unscanned(transport, a),
-    );
+    transport.announced = transport.announced.filter((a) => {
+      if (a.at >= from || unscanned(transport, a)) return true;
+      if (!(asking < now)) return false;
+      const at = markAt(pace, a, u);
+      // Marks on the held clock itself age by host time, even when a grid samples behind it.
+      return at >= asking && at < now;
+    });
     return;
   }
   const reach = transport.pager === null ? asking - history.ms : Number.NEGATIVE_INFINITY;
