@@ -4,7 +4,6 @@
  "files": [
   "src/engine/marks/course.ts",
   "src/engine/marks/listed.ts",
-  "src/engine/marks/scored.ts",
   "src/engine/marks/stamp.ts",
   "src/engine/marks/within.ts"
  ],
@@ -291,6 +290,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.marks.scored",
+    "id": "D1"
    }
   },
   {
@@ -329,6 +332,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.marks.scored",
+    "id": "D2"
    }
   },
   {
@@ -397,6 +404,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.marks.scored",
+    "id": "D3"
    }
   },
   {
@@ -430,6 +441,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.marks.scored",
+    "id": "D4"
    }
   },
   {
@@ -539,6 +554,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.marks.scored",
+    "id": "D5"
    }
   },
   {
@@ -673,6 +692,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.marks.scored",
+    "id": "D6"
    }
   },
   {
@@ -1514,13 +1537,20 @@
   "lines": 502
  },
  "lines": 777,
- "reviewAt": "40d4c35bcd6475a1ed05226828aa0e31e02dab7b",
+ "reviewAt": "1a5c4bedc0c2955028785522d78285274ff33936",
  "fixMoves": [
   {
    "run": 534,
    "after": 4,
    "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
    "to": "5611fb5569c8e356384946696293941a792569b0",
+   "changed": true
+  },
+  {
+   "run": 771,
+   "after": 10,
+   "from": "40d4c35bcd6475a1ed05226828aa0e31e02dab7b",
+   "to": "1a5c4bedc0c2955028785522d78285274ff33936",
    "changed": true
   }
  ],
@@ -1530,6 +1560,26 @@
    "from": "5611fb5569c8e356384946696293941a792569b0",
    "to": "40d4c35bcd6475a1ed05226828aa0e31e02dab7b",
    "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "to": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "to": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "changed": false
   }
  ]
 }

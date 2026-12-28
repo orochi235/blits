@@ -83,6 +83,66 @@
    "at": "2026-12-24T01:46:16.522Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5573634000000001,
+   "minutes": 3.65665,
+   "at": "2026-12-27T09:35:47.227Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4469922,
+   "minutes": 3.0117333333333334,
+   "at": "2026-12-27T09:38:51.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5184249000000001,
+   "minutes": 3.287633333333333,
+   "at": "2026-12-27T09:42:12.493Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4514959,
+   "minutes": 3.1630833333333332,
+   "at": "2026-12-27T09:45:26.377Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.48436690000000004,
+   "minutes": 2.67425,
+   "at": "2026-12-27T09:48:10.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -2589,6 +2649,225 @@
      6
     ]
    }
+  },
+  {
+   "id": "D88",
+   "claim": "Fading an arc can switch it to an exit part that has zero visibility",
+   "where": "src/engine/marks/arcs.ts:96 (shownPart)",
+   "severity": "medium",
+   "scenario": "Cue an active lasting 200 ms and an exit with an explicit duration of 0, with a 100 ms blend. At 170 ms the exit has zero weight because its segment is empty. Fade for 200 ms at that point. The fade treats the exit as already visible, keeps the old timeline, and retires the arc at 200 ms. The visible active should carry the fade.",
+   "size": "function",
+   "cause": "fade classification ignores empty segments",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "An open arc keeps an unbounded log of reduced-motion changes",
+   "where": "src/engine/marks/arcs.ts:227 (settleArcs)",
+   "severity": "medium",
+   "scenario": "Keep an ambient active arc open and drive its mix with a mutable `reduce` callback. Every toggle appends a timestamp and copies the existing array, including on a mix without history and an active-only arc without blend boundaries. Both the retained array and the work per toggle grow over the entire lifetime of the arc.",
+   "size": "design",
+   "cause": "per-arc toggle log has no retention limit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/voice.ts",
+    "src/engine/history/census.ts",
+    "src/engine/voice/gone/revive.ts"
+   ]
+  },
+  {
+   "id": "D90",
+   "claim": "An arc part that cannot play can still take out the voice it replaces",
+   "where": "src/engine/marks/arc-cue.ts:120 (cueArc)",
+   "severity": "medium",
+   "scenario": "After syncing, cue a tagged motion for a named subject. Cue an arc with no enter, a replacing spring for that subject as its active, `hold: 0`, and a finite exit. The active is placed at 0 so the replacement check passes and the donor loses its subject immediately. The active has an empty segment and never contributes. A part skipped by the arc should leave the donor alone.",
+   "size": "function",
+   "cause": "replacement validation checks cue position without checking the part's playable interval",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ]
+  },
+  {
+   "id": "D91",
+   "claim": "Marks publish a start for a pending arc whose scheduled fade cancels it before it starts",
+   "where": "src/engine/marks/marks.ts:51 (listedMarkOf)",
+   "severity": "medium",
+   "scenario": "After syncing at 0, cue a named top-level arc to start at 500 ms and schedule its fade at 400 ms over 50 ms. Before the fade, the mark list advertises its start at 500 even though the same list puts its end at 450. The arc retires without beginning, and its advertised start disappears. A pending arc already scheduled to finish before its start should have no listed start.",
+   "size": "function",
+   "cause": "pending-start filter checks owner limits without checking the voice's own scheduled cancellation",
+   "confidence": "sure",
+   "recurs": "D64",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A child can date a named mark before its first forward crossing when its owner turns forward",
+   "where": "src/engine/marks/marks.ts:329 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue an owner at rate -1 and seek 100. Give it a 300 ms child at local start 0, rate 1, seek 80 and a custom mark at 150. The child's clock starts at 180 and crosses 150 backward. At mix time 60, turn the owner forward, when the child reads 120. Its first forward crossing of 150 is mix time 90. markStart only detects a forward turn from the child's own initial rate, so insideOf takes the originOf path, which dates a position already passed at opening, instead of finding the forward crossing.",
+   "size": "function",
+   "cause": "initial direction ignores the owner's clock",
+   "confidence": "likely",
+   "recurs": "D43",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A fade scheduled after a reversing arc leaves a part moves that part's already-passed handoff mark",
+   "where": "src/engine/marks/arcs.ts:314 (partEnd)",
+   "severity": "medium",
+   "scenario": "With history, cue a named 100 ms enter and a 400 ms active with no blend. Sync to 150 ms, reverse the arc at rate -1, and schedule a fade at 350 ms. The arc returns to its start and leaves at 300 ms, so the fade will never begin. The enter's end was 100 ms, but partEnd interprets the late cut as a fade in the enter and reports its end at 300 ms. The already-passed handoff should stay at 100 ms.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "part timing honors a cut the arc's own timing rejects",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A custom mark reached after a voice turns forward disappears from the marks on the next reversal",
+   "where": "src/engine/marks/marks.ts:353 (markStart)",
+   "severity": "medium",
+   "scenario": "Extend the backward-voice test in test/engine/marks/arcs.test.ts. Cue a single 100 ms pass at rate -1 with seek: 80 and a mark at 50. Sync to 40, set rate to 1, and sync to 60. The mark was reached moving forward at mix time 50. Set rate back to -1 at 60. The current-direction check now selects the original 80 ms starting position and markElapsed rejects the mark as outside the only pass. The published mark should stay at 50.",
+   "fix": [
+    "src/engine/time/trim.ts"
+   ],
+   "size": "function",
+   "cause": "rebuilding the initial forward mark range depends on the current playback direction",
+   "confidence": "sure",
+   "recurs": "D71",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A voice that starts backward can move a custom mark it already reached to a later crossing",
+   "where": "src/engine/marks/marks.ts:330 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch at rate -1 with seek 80 and a custom mark at 50. At mix time 40 switch to rate 1, at 60 switch to -1, at 80 switch to 1, and sync to 100, all with history. The clock first crosses 50 going forward at mix time 50, then crosses it going forward again at 90. The turnedForward path uses crossing, which returns the last matching crossing, so the same mark moves to 90.",
+   "size": "function",
+   "cause": "last crossing used for a first-reach mark",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A staggered enter keeps moving during the hold when the arc has no active part",
+   "where": "src/engine/marks/arcs.ts:61 (stopOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms enter patch with a 50 ms subject stagger, a 300 ms hold, and no active. At 100 ms the staggered subject is midway through the patch. It continues to move through 150 ms during the hold, although the enter's pose should hold from 100 ms. The cutoff only compares the unstaggered span with the enter boundary.",
+   "size": "function",
+   "cause": "hold cutoff ignores subject delays",
+   "confidence": "sure",
+   "recurs": "D82",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "carried": {
@@ -2664,7 +2943,162 @@
    }
   ],
   "after": 6,
-  "lines": 781
+  "lines": 781,
+  "earlier": [
+   {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.5002392,
+      "minutes": 3.802366666666667,
+      "at": "2026-12-07T17:04:23.840Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.3919368,
+      "minutes": 5.725733333333333,
+      "at": "2026-12-07T17:10:08.490Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.32507800000000003,
+      "minutes": 2.3263666666666665,
+      "at": "2026-12-07T17:12:28.510Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.4974683999999999,
+      "minutes": 2.9212666666666665,
+      "at": "2026-12-08T17:57:29.664Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.5716574,
+      "minutes": 3.184833333333333,
+      "at": "2026-12-08T18:00:41.733Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.6040922000000001,
+      "minutes": 3.519166666666667,
+      "at": "2026-12-09T03:32:48.194Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 8
+     },
+     {
+      "n": 7,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/07-codex.md",
+      "costUsd": 0.7234349999999999,
+      "minutes": 4.31275,
+      "at": "2026-12-09T03:37:07.802Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 8
+     }
+    ],
+    "after": 7,
+    "lines": 1105
+   },
+   {
+    "area": "core.marks",
+    "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3384012,
+      "minutes": 2.852116666666667,
+      "at": "2026-12-07T03:35:59.541Z",
+      "findings": 16
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.400296,
+      "minutes": 3.582966666666667,
+      "at": "2026-12-07T03:39:35.659Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 18
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.31326560000000003,
+      "minutes": 2.5587,
+      "at": "2026-12-07T03:42:09.988Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 14
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
- "lines": 790
+ "lines": 790,
+ "reviewAt": "7d88952ff779647b6cab247c5788d5a6f38992c7",
+ "fixMoves": [
+  {
+   "run": 522,
+   "after": 7,
+   "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "to": "b7a9eab1e77af8ab655f8ca3d31266b0c8d1875d",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D71",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "b7a9eab1e77af8ab655f8ca3d31266b0c8d1875d",
+   "to": "b7a9eab1e77af8ab655f8ca3d31266b0c8d1875d",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "b7a9eab1e77af8ab655f8ca3d31266b0c8d1875d",
+   "to": "7d88952ff779647b6cab247c5788d5a6f38992c7",
+   "kept": 0.951
+  }
+ ]
 }

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.marks.arcs` (3 files, 790 lines) at the
 `20d1678c89`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D71 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report core.marks.arcs` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D88 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.33. `skulkr ledger report core.marks.arcs` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        8 |   5 |       18 |  12 |   4 |       32.4 |   14.4 |    39.6% | $0.55 |    $0.12 |     3.8 |
 |   6 | codex  |        3 |   1 |       19 |  13 |   3 |       42.5 |   23.5 |    41.0% | $0.34 |    $0.13 |     2.0 |
 |   7 | codex  |        3 |   0 |       19 |  12 |   4 |       34.4 |   15.4 |    33.8% | $0.27 |    $0.14 |     1.7 |
+|   8 | codex  |        4 |   4 |       23 |  16 |   4 |       51.0 |   28.0 |    41.5% | $0.56 |    $0.14 |     3.7 |
+|   9 | codex  |        4 |   1 |       24 |  14 |   7 |       36.4 |   12.4 |    31.1% | $0.45 |    $0.16 |     3.0 |
+|  10 | codex  |        5 |   2 |       26 |  16 |   4 |       54.8 |   28.8 |    33.7% | $0.52 |    $0.16 |     3.3 |
+|  11 | codex  |        5 |   1 |       27 |  16 |   5 |       50.3 |   23.3 |    30.1% | $0.45 |    $0.18 |     3.2 |
+|  12 | codex  |        5 |   1 |       28 |  16 |   6 |       47.6 |   19.6 |    27.2% | $0.48 |    $0.19 |     2.7 |
 
 ## Estimates
 
@@ -30,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        13 |       43 |       94.7 |   51.7 |    37.3% |       – |
-| all sources | Chao2     |        13 |       43 |        7.0 |   51.7 |    37.3% |       – |
+| codex       | Chao2     |         5 |        9 |       12.2 |    3.2 |    13.9% |       – |
+| all sources | Chao2     |        28 |       83 |       12.0 |   33.2 |    20.9% |       – |
 
 ## Defects
 
@@ -126,3 +131,12 @@ Each source's column counts the occasions that found the defect.
 | D85 | A backward arc stays live when a rate ramp stops exactly at zero                                                | src/engine/marks/arcs.ts:183 (settleArcs)     |     5 |     1 | medium   |
 | D86 | Releasing a paused arc can backdate its completion to the time it was paused                                    | src/engine/marks/arcs.ts:146 (release)        |     5 |     1 | medium   |
 | D87 | An arc part can survive its retirement boundary when a single frame skips over a clock turn                     | src/engine/marks/arcs.ts:200 (settleArcs)     |     6 |     1 | medium   |
+| D88 | Fading an arc can switch it to an exit part that has zero visibility                                            | src/engine/marks/arcs.ts:96 (shownPart)       |     8 |     5 | medium   |
+| D89 | An open arc keeps an unbounded log of reduced-motion changes                                                    | src/engine/marks/arcs.ts:227 (settleArcs)     |     8 |     5 | medium   |
+| D90 | An arc part that cannot play can still take out the voice it replaces                                           | src/engine/marks/arc-cue.ts:120 (cueArc)      |     8 |     5 | medium   |
+| D91 | Marks publish a start for a pending arc whose scheduled fade cancels it before it starts                        | src/engine/marks/marks.ts:51 (listedMarkOf)   |     8 |     2 | medium   |
+| D92 | A child can date a named mark before its first forward crossing when its owner turns forward                    | src/engine/marks/marks.ts:329 (insideOf)      |     9 |     1 | medium   |
+| D93 | A fade scheduled after a reversing arc leaves a part moves that part's already-passed handoff mark              | src/engine/marks/arcs.ts:314 (partEnd)        |    10 |     1 | medium   |
+| D94 | A custom mark reached after a voice turns forward disappears from the marks on the next reversal                | src/engine/marks/marks.ts:353 (markStart)     |    10 |     2 | medium   |
+| D95 | A voice that starts backward can move a custom mark it already reached to a later crossing                      | src/engine/marks/marks.ts:330 (insideOf)      |    11 |     1 | medium   |
+| D96 | A staggered enter keeps moving during the hold when the arc has no active part                                  | src/engine/marks/arcs.ts:61 (stopOf)          |    12 |     1 | medium   |
