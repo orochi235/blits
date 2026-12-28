@@ -125,6 +125,17 @@ describe('CodePane', () => {
     expect(shown()).toEqual([['2'], 'line 2: bad', 'true']);
   });
 
+  it.each([
+    ['s => {\u2028  @\n}', 2, 1],
+    ['a\u2029b\nc', 3, 2],
+    ['a\rb\r\nc', 3, 3],
+    ['a\nb', 9, 2],
+  ])('marks the row of %j its line %i is on', (value, errorLine, row) => {
+    const el = mount({ value, onCommit: () => {}, label: 'code', error: 'bad', errorLine });
+    expect(el.parentElement?.querySelector('li[class]')?.textContent).toBe(String(row));
+    expect(document.querySelector('[role=alert]')?.textContent).toBe(`line ${row}: bad`);
+  });
+
   it('sends a draft the parent turned down once, not again on blur', () => {
     const onCommit = vi.fn();
     const el = mount({ value: 'x', onCommit, label: 'code', error: 'bad' });

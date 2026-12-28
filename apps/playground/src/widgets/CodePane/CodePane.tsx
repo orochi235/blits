@@ -2,14 +2,14 @@ import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
 import { useDraft } from '../draft';
 import { asShown } from '../textarea';
 import s from './CodePane.module.css';
-import { lineCount } from './lines';
+import { lineCount, rowOf } from './lines';
 
 export interface CodePaneProps {
   value: string;
   onCommit(next: string): void;
   error?: string | null;
-  /** The line of `value` the error is on, named only while the text still reads as `value`. Null: the
-   *  message shows without a line. */
+  /** The line of `value` the error is on, counted as JavaScript counts lines and named by its row here,
+   *  only while the text still reads as `value`. Null: the message shows without a line. */
   errorLine?: number | null;
   label: string;
   rows?: number;
@@ -60,7 +60,8 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
     insert(e.currentTarget, '  ');
   };
   // The error was found in `value`, so an edit since can have moved its line.
-  const badLine = error && asShown(draft) === asShown(value) ? errorLine : null;
+  const badLine =
+    error && errorLine && asShown(draft) === asShown(value) ? rowOf(value, errorLine) : null;
   const lines = Math.max(rows, lineCount(draft));
   return (
     <div className={s.pane}>
