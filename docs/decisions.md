@@ -624,6 +624,9 @@ DevTools extension's are in their READMEs.
 - **blits-tone checks a known curve at least every `grid` ms** (2026-12-27, scour `tone~b1` D46). A `Bend` can run a host's own easing,
   and a few checks a piece flattened a bump that fell between them. `grid` is already the spacing promised where a shape is not known,
   so no second number is needed. The cost is reads of the bend, not of the mix.
+- **`wire` skips a channel that cannot hold one number** (2026-12-27, scour `tone~b1` D38), told by its `rest`, or by its `kind` where
+  it has none. Reserving the parameter anyway cut the host's own automation and wrote nothing. A custom channel with neither cannot
+  be told apart at wiring, so it stays wired.
 
 ## Source layout
 

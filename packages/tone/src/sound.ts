@@ -46,6 +46,15 @@ export interface Host<I, O> {
 const wired = new WeakMap<object, object>();
 const latest = new WeakMap<object, object>();
 
+/**
+ * Whether a channel can hold one number. A replacing one has no rest to tell by, so its kind says
+ * whether it holds a list; a custom one with neither is taken to hold a number.
+ */
+function holdsNumber({ rest, kind }: Channel<unknown>): boolean {
+  if (rest !== undefined) return rest === null || typeof rest === 'number';
+  return !/^(vec|color|ink)\(/.test(kind ?? '');
+}
+
 /** Checks the driver before allocating a node, and disposes the new node if wiring fails. */
 export function createSound<I, O, N extends ToneAudioNode>(
   host: Host<I, O>,
@@ -84,10 +93,12 @@ export function wire<I, O, N extends ToneAudioNode>(
   const targets: Driven<O>[] = [];
   // As the mix reads its kit, so a channel it folds is one wired here, enumerable or not.
   for (const name of Object.getOwnPropertyNames(kit) as (keyof O & string)[]) {
+    const channel = kit[name] as Channel<unknown>;
+    if (!holdsNumber(channel)) continue;
     const param = (node as unknown as Record<string, unknown>)[name];
     if (!(param instanceof Param || param instanceof Signal)) continue;
     const base = param.value as number;
-    const rest = (kit[name] as Channel<unknown>).rest;
+    const { rest } = channel;
     const move = rest === 0 ? (v: number) => base + v : rest === 1 ? (v: number) => base * v : null;
     targets.push([name, param, move]);
     bases.push([name, param, base]);

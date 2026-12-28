@@ -1,4 +1,16 @@
-import { type Kit, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
+import {
+  type Channel,
+  color,
+  type Kit,
+  kit,
+  last,
+  type Mix,
+  mix,
+  mul,
+  patch,
+  sum,
+  vec,
+} from '@msb235/blits';
 import { describe, expect, it, vi } from 'vitest';
 import { channels, drive, Tone } from './audio.js';
 
@@ -416,5 +428,43 @@ it('drives a parameter whose channel is a non-enumerable property of the kit', a
     m.sync(0);
     d.write();
     expect(s.node.detune.getValueAtTime(0.1)).toBeCloseTo(150, 6);
+  });
+});
+
+it.each([
+  ['a vec', vec(2, mul())],
+  ['a replacing vec', vec(2, last<number>())],
+  ['a replacing color', color(last())],
+])('leaves a parameter whose channel is %s to its host', async (_, gain) => {
+  await offline(() => {
+    const lists = kit<{ gain?: number[] }>({ gain: gain as Channel<number[]> } as never);
+    const m = mix<unknown, { gain?: number[] }>(lists);
+    const d = drive<unknown, { gain?: number[] }>(m, { clock: () => 0, kit: lists });
+    const node = new Tone.Gain(0.5);
+    node.gain.setValueAtTime(0.25, 0.1);
+    d.wire(node);
+    m.sync(0);
+    d.write();
+    expect(node.gain.getValueAtTime(0.2)).toBeCloseTo(0.25, 6);
+    const other = drive(mix<unknown, Pose>(K), { clock: () => 0 });
+    expect(() => other.attach({}, { gain: node.gain })).not.toThrow();
+  });
+});
+
+it.each([
+  ['resting at null', { ...last<number | null>(), rest: null, scale: (v: number | null) => v }],
+  ['with no rest', last<number>()],
+])('drives a parameter through a replacing channel %s', async (_, gain) => {
+  await offline(() => {
+    const one = kit<{ gain?: number }>({ gain: gain as Channel<number> } as never);
+    const m = mix<unknown, { gain?: number }>(one);
+    const d = drive<unknown, { gain?: number }>(m, { clock: () => 0, kit: one });
+    const s = d.wire(new Tone.Gain(0.5));
+    s.cue({
+      patch: patch<unknown, { gain?: number }>(0, () => ({ gain: 0.25 }), { writes: ['gain'] }),
+    });
+    m.sync(0);
+    d.write();
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(0.25, 6);
   });
 });

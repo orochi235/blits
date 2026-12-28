@@ -23,6 +23,8 @@ section here.
 - A bump in an easing of your own is no longer flattened where it falls between a curve's few checks. A curve is now
   checked at least every `grid` ms.
 - `wire` drives a parameter whose kit channel is a non-enumerable property, as the mix folds one.
+- `wire` leaves a parameter alone when its channel holds a list, such as a `vec` or a color. It reserved the parameter and
+  cut the host's automation on it, and never wrote a value.
 
 ## 0.14.2
 

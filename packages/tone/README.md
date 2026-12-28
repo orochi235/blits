@@ -54,7 +54,7 @@ tone.write();
 ### Which parameters a sound drives
 
 Each of the node's own properties that is a Tone `Param` or `Signal` and has a channel of the same
-name in the kit. Nested ones, such as a synth's `oscillator.frequency`, are not reached. The value
+name in the kit that can hold one number. One whose channel holds a list, such as a `vec` or a color, is left to you. Nested ones, such as a synth's `oscillator.frequency`, are not reached. The value
 a parameter has when wired is its base, and the channel moves it from there:
 
 | Channel's `rest` | The parameter gets |
