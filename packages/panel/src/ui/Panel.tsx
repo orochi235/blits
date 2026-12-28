@@ -23,8 +23,23 @@ const caseFold = (text: string) =>
     })
     .normalize('NFC');
 
+/**
+ * `text` with each dotted i as i, whatever other marks it has. A dot typed over another mark, as in
+ * i, acute, dot, is not the i's own.
+ */
+const undotted = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/i(\p{M}*?)\u0307/gu, (run, marks: string) =>
+      `i\u0307${marks}`.normalize('NFD') === run ? `i${marks}` : run,
+    )
+    .normalize('NFC');
+
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
-const folded = (label: string) => caseFold(label).replaceAll('i\u0307', 'i');
+const folded = (label: string) => {
+  const text = caseFold(label);
+  return text.includes('\u0307') ? undotted(text) : text;
+};
 
 export interface PanelProps {
   source: Source;

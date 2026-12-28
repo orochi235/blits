@@ -15,6 +15,7 @@ section here.
 
 ### Fixed
 
+- The subject filter finds a label whose İ has another mark by an i with that mark: `í` finds `İ` with an acute.
 - A press in a menu or dialog that a host's `bar` controls open through a React portal no longer drags the panel.
 - Switching mixes ends the outline of a subject hovered in the panel's list that the new mix does not know. The box stayed
   over it until the next hover.

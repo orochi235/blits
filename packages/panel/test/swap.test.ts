@@ -95,6 +95,8 @@ it('filters subject labels by Unicode case folding, and keeps dotless i apart', 
         { id: 8, label: 'kır' },
         { id: 9, label: 'Straße' },
         { id: 10, label: 'İzmir' },
+        { id: 11, label: 'İ\u0301ber' },
+        { id: 12, label: 'İ\u0323zar' },
       ],
     },
   ]);
@@ -126,6 +128,10 @@ it('filters subject labels by Unicode case folding, and keeps dotless i apart', 
     expect(labels()).toEqual(['Straße']);
     await search('izmir');
     expect(labels()).toEqual(['İzmir']);
+    await search('\u00edber');
+    expect(labels()).toEqual(['İ\u0301ber']);
+    await search('\u1ecbzar');
+    expect(labels()).toEqual(['İ\u0323zar']);
   } finally {
     await act(async () => root.unmount());
   }
