@@ -14,7 +14,9 @@ import { copyWakeClock } from './wakes.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
-  at: { mix: Mixer<unknown, unknown>; read: boolean }[];
+  at: Mixer<unknown, unknown>[];
+  /** Copies available for cross-mix reads, whose own mix did not sample at this stop. */
+  skipped?: WeakSet<Mixer<unknown, unknown>>;
   /** How many of `at` each subject has been read at. */
   met: Store<unknown, number>;
 }
@@ -71,10 +73,16 @@ export function playAhead(
         const read = moved || frame.has(mix);
         copyAhead(copy, on, true, !read);
         copy.stop = !frame.has(mix);
-        const stages = earlier.get(mix);
-        const stop = { mix: copy, read };
-        if (stages === undefined) earlier.set(mix, { at: [stop], met: new Store() });
-        else stages.at.push(stop);
+        let stages = earlier.get(mix);
+        if (stages === undefined) {
+          stages = { at: [], met: new Store() };
+          earlier.set(mix, stages);
+        }
+        stages.at.push(copy);
+        if (!read) {
+          stages.skipped ??= new WeakSet();
+          stages.skipped.add(copy);
+        }
         stood.delete(copy);
         stood.set(on, on.frame);
         copies.set(mix, on);

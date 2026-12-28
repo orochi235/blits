@@ -277,6 +277,9 @@ const tables: Record<string, string[]> = {
     'engine/voice/stagger/staggers.ts: reserved',
     'engine/voice/stagger/stray-subjects.ts: slots',
   ],
+  'the recorded grouped call that remakes the mix, as the tape lets it go': [
+    'engine/time/transport/joined.ts: journals',
+  ],
   'the voice or plan holding it, which goes with it': [
     'engine/mix/signals/blend.ts: members',
     'engine/mix/signals/blend.ts: reads',

@@ -218,7 +218,7 @@ export function projectAll(
   const byStage = new Map<Transport, Map<object, Mixer<unknown, unknown>>>();
   if (earlier !== null)
     for (const [live, stages] of earlier)
-      for (const { mix: copy } of stages.at) {
+      for (const copy of stages.at) {
         let stage = byStage.get(copy.transport);
         if (stage === undefined) {
           stage = new Map();
@@ -316,9 +316,11 @@ export function projectAll(
               // Counted as each stop is read, so a read that throws leaves the rest for a retry.
               const at = stages.at;
               for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
-                const stop = at[i];
-                if (stop === undefined || !stop.read) continue;
-                const stage = stop.mix;
+                const stage = at[i];
+                if (stage === undefined || stages.skipped?.has(stage)) {
+                  stages.met.set(subject, i + 1);
+                  continue;
+                }
                 const pose = fold(stage, subject);
                 // A replayed cue can still take its base from probes on the recorded run.
                 if (playedThrough === undefined || stage.now > playedThrough)
