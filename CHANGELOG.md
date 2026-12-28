@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Tape stamps follow entries discarded by custom tapes without eviction notices, and the surviving head retains its frame when several entries are removed.
+
 - A fade ending before the selected branch’s first call keeps other branches’ stagger answers intact.
 
 - An unread projection keeps its chosen branch’s stagger answers when the host switches branches or starts a new one.

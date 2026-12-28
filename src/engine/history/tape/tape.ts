@@ -195,7 +195,12 @@ export function record(
   const earlySlots = early.length === 0 ? undefined : early;
   const lateSlots = late.length === 0 ? undefined : late;
   const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, earlySlots, lateSlots });
-  if (made !== undefined) t.stamps.register(op, made);
+  if (made !== undefined) {
+    // A tape's operation owns its stamp even when the index can keep it only weakly.
+    t.stamps.register(op, made);
+    const previous = stampEntry(t, tape, depth - 1);
+    if (previous !== undefined) made.previous = new WeakRef(previous);
+  }
   const evictions = t.stamps.evictions;
   const cutting = nextStamp(t) !== undefined;
   tape.recordEntry([op], label);
@@ -203,8 +208,11 @@ export function record(
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
   const oldest = tape.timestampAt(0);
-  if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
-    t.stamps.prune(oldest, oldest === made?.k ? made : second, t.stamps.evictions > evictions);
+  if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth) {
+    let head = second?.k === oldest ? second : made;
+    while (head !== undefined && head.k > oldest) head = head.previous?.deref();
+    t.stamps.prune(oldest, head?.k === oldest ? head : undefined, t.stamps.evictions > evictions);
+  }
   if (recorded !== undefined) {
     const stamp = madeTo(tape);
     recorded(() => {
