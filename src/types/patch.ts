@@ -81,8 +81,8 @@ export type KeyValue<V> = unknown extends V
         : V;
 
 /**
- * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
- * edited through its `keys` would play differently from a copy of it.
+ * One stop of a `keys` patch. A patch and copies carrying the same `keys` play the stop values
+ * captured at construction.
  *
  * @category patch
  */
@@ -117,7 +117,7 @@ export type KeyLerps<O> = {
   }[keyof O] extends infer V
     ? unknown extends V
       ? (a: never, b: never, u: number) => unknown
-      : (a: NonNullable<V>, b: NonNullable<V>, u: number) => NonNullable<V>
+      : (a: Exclude<V, undefined>, b: Exclude<V, undefined>, u: number) => Exclude<V, undefined>
     : never;
 };
 

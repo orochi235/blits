@@ -5,6 +5,7 @@ import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { keysPack } from '../../../src/gpu/runners/keys-pack.js';
 import type { KeysOptions } from '../../../src/index.js';
+import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { evalKeys, keys, patch } from '../../../src/values/motion/patch.js';
 
 type Pose = { p: number[] };
@@ -207,6 +208,9 @@ describe("a path left from: 'current'", () => {
     'leaves at the speed the subject had under pace %s, and reads the same sought back and looped',
     (pace) => {
       const { m, read } = leave(curve, { pace, ease: 'ease-out' }, [0, 0], [0.3, -0.2], 2);
+      const departure = read(0.001).p;
+      expect((departure[0] as number) / 0.001).toBeCloseTo(0.3, 2);
+      expect((departure[1] as number) / 0.001).toBeCloseTo(-0.2, 2);
       const near = read(2).p;
       expect(near[0] as number).toBeCloseTo(0.6, 1);
       expect(near[1] as number).toBeCloseTo(-0.4, 1);
@@ -237,4 +241,97 @@ describe("a path left from: 'current'", () => {
     const want = evalKeys<P>(curve, ['p'], 0.75, 1000, {}).p as number[];
     expect(m.probe(s).p.slice(0, 2)).toEqual(want);
   });
+});
+
+it.each(['stop', 'path'] as const)('paces a cubic with stationary ends under %s pace', (pace) => {
+  const p = keys<null, Pose>(
+    1000,
+    [
+      { at: 0, delta: { p: [0, 0] }, handles: { p: { out: [0, 0] } } },
+      { at: 1, delta: { p: [10, 0] }, handles: { p: { in: [0, 0] } } },
+    ],
+    { pace },
+  );
+  for (const u of [0.000001, 0.999999]) {
+    expect(p.at(u, null, {} as never).p?.[0]).toBeCloseTo(10 * u, 8);
+  }
+});
+
+it('paces both sides of a cusp between the uniform length samples', () => {
+  // The cubic is x(t) = (t - 0.3)², so it travels 0.09 into the cusp and 0.49 back out.
+  const p = keys<null, Pose>(
+    1000,
+    [
+      { at: 0, delta: { p: [0.09, 0] }, handles: { p: { out: [-0.2, 0] } } },
+      { at: 1, delta: { p: [0.49, 0] }, handles: { p: { in: [1 / 3 - 0.8, 0] } } },
+    ],
+    { pace: 'stop' },
+  );
+  for (const distance of [0.089999, 0.09, 0.090001])
+    expect(p.at(distance / 0.58, null, {} as never).p?.[0]).toBeCloseTo(
+      Math.abs(distance - 0.09),
+      8,
+    );
+});
+
+it('paces a plain vector without overriding quaternion or angle interpolation', () => {
+  type P = { p: number[]; q: number[]; packed: number[]; heading: number };
+  const K = kit<P>({
+    p: vec(2, sum()),
+    q: quat(),
+    packed: vec([quat(), angle()]),
+    heading: angle(),
+  });
+  const start = { p: [0, 0], q: [0, 0, 0, 1], packed: [0, 0, 0, 1, 350] };
+  const end = { p: [10, 10], q: [0, 0, 1, 0], packed: [0, 0, 1, 0, 10] };
+  const stops = [
+    { at: 0, delta: start },
+    { at: 0.9, delta: { p: [10, 0] } },
+    { at: 1, delta: end },
+  ];
+  const face = { channel: 'heading', along: 'p' } as const;
+  const standalone = keys<object, P>(1000, stops, { kit: K, pace: 'path', face });
+  const sample = standalone.at(0.6, {}, undefined as never);
+  expect(sample.q).toEqual(K.q.lerp(start.q, end.q, 0.6));
+  expect(sample.packed).toEqual(K.packed.lerp(start.packed, end.packed, 0.6));
+  expect(sample.p).toEqual([10, 2]);
+  expect(sample.heading).toBeCloseTo(90);
+  const m = mix<object, P>(K, { history: { ms: 10_000, tape } });
+  const subject = {};
+  m.sync(0);
+  const prior = m.cue({
+    patch: patch<object, P>(0, () => start, { writes: ['p', 'q', 'packed'] }),
+    freeze: 'after',
+  });
+  m.probe(subject);
+  prior.fade({ over: 0 });
+  m.cue({ patch: keys<object, P>(1000, stops, { pace: 'path', face }), from: 'current' });
+  m.probe(subject);
+  m.sync(600);
+  const read = m.probe(subject);
+  expect(Math.hypot(...read.q)).toBeCloseTo(1, 10);
+  expect(Math.hypot(...read.packed.slice(0, 4))).toBeCloseTo(1, 10);
+  expect(read.p).toEqual([10, 2]);
+  expect(read.heading).toBeCloseTo(90);
+  m.sync(800);
+  m.seek(600);
+  expect(m.probe(subject)).toEqual(read);
+});
+
+it('faces along a turning vector’s lerp when pace skips that track', () => {
+  type P = { p: number[]; heading: number };
+  const K = kit<P>({ p: vec([angle(), sum()]), heading: angle() });
+  const from = [350, 0];
+  const to = [10, 10];
+  const p = keys<object, P>(
+    1000,
+    [
+      { at: 0, delta: { p: from } },
+      { at: 1, delta: { p: to } },
+    ],
+    { kit: K, pace: 'path', face: { channel: 'heading', along: 'p' } },
+  );
+  const at = p.at(0.4, {}, undefined as never);
+  expect(at.p).toEqual(K.p.lerp(from, to, 0.4));
+  expect(at.heading).toBeCloseTo((Math.atan2(10, 20) * 180) / Math.PI);
 });

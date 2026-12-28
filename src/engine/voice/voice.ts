@@ -3,7 +3,7 @@ import { type Curve, curve } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
-import { type Built, builtOf, intosOf, type Scratch } from '../../values/motion/patch.js';
+import { type Built, builtFor, intosOf, type Scratch } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
 import { rotationsOf } from '../fold/vec/members.js';
@@ -840,7 +840,7 @@ export class Voice<I, O> {
     // Every subject's stagger is known at cue, so a finite loop ends by them all, read or not.
     this.latest = this.named?.latest ?? 0;
     this.soonest = this.named?.soonest ?? 0;
-    this.built = patch.form === 'keys' && patch.keys ? builtOf(patch) : null;
+    this.built = patch.form === 'keys' && patch.keys ? builtFor(patch, slotOf, channels) : null;
     this.lerps = wrote.lerps;
     this.intos = this.built
       ? intosOf(

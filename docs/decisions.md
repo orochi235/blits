@@ -715,7 +715,16 @@ runs at the precision of its runtime.
   of its patch take them in through one function, so the two cannot differ.
 - **`keys` refuses handles on a track whose stops differ in length** (2026-12-27, the agent's call, scour `core.motion.patch`
   D44), rather than curving only the segments that fit: no segment into the odd stop has a meaning, and an option that
-  cannot act is refused, as handles are under `lerpBy`. A `pace` is for every track, so it passes over such a one.
+  cannot act is refused, as handles are under `lerpBy`. A handle also needs a value at its own stop (D49), even on a partial frame.
+  A `pace` is for every track, so it passes over tracks it cannot pace.
+- **A keyframe lerp receives null where its channel admits it** (scour `core.motion.patch` D51).
+  Only undefined means a stop omits a value.
+- **A keys patch and copies carrying its fields use the same authored data** (scour `core.motion.patch` D53 and D60).
+  The stop list identifies a private snapshot, and each channel callback carries the answers already taken from it.
+  A copy can supply a different stop list or callback.
+- **A keyframe path uses channels that interpolate along plain axes** (scour `core.motion.patch` D54).
+  Pace passes over other channels, including rotations and vectors with turning members. Handles there are refused.
+  A face follows the same placement as its track and takes the heading from its lerp when it has no path.
 - **A `face` channel takes no delay of its own** (2026-12-27, the agent's call, scour `core.motion.patch` D36). Its angle is the
   way the followed track moves at each phase, so a separate delay would show a heading the subject is not traveling. An
   equal delay, or 0, passes, so a `delayBy` that answers every channel alike still works.
@@ -736,6 +745,9 @@ runs at the precision of its runtime.
 - **A retarget's bend on a rotation is a turn** (2026-12-27, the agent's call, scour `core.motion.patch` D43): the rate it lacks,
   seen from the base, composes with the interpolated value, as a motion on a `quat` moves on the rotation vector from a
   base. Making each component's sum unit length again is weaker, since a large bend can pass near zero.
+- **A retarget bends only a continuous value domain** (2026-12-28, scour `core.motion.patch` D55 and D61):
+  a replacement step or packed color stays in the channel’s value domain. A lerp that jumps at
+  departure has no finite speed to match.
 - **A remap of length 0 over a window that moves is refused** (2026-12-27, scour `core.motion.easing.easing` D49): jumping
   straight to `to` was the other choice. A duration of 0 means endless throughout the engine, and a loop of 0 ms passes has no
   pass or phase to read. A window of one time keeps its length of 0, as the hold it is.

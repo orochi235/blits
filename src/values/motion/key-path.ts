@@ -24,7 +24,7 @@ export interface KeyHandles {
  */
 export type KeyPace = 'stop' | 'path';
 
-/** Samples of a curved segment's length, at evenly spaced parameters. */
+/** Uniform subdivisions of a paced curve, split further at possible cusps. */
 const SAMPLES = 64;
 
 /** One segment of a path track, into the stop at its index: its two control points where it bends. */
@@ -32,11 +32,19 @@ interface Span {
   /** The control points, absolute, or null where the segment runs straight. */
   c1: Float64Array | null;
   c2: Float64Array | null;
-  /** Its length so far at each of `SAMPLES + 1` evenly spaced parameters; null where it runs straight. */
-  lengths: Float64Array | null;
+  /** Arc-length approximation for each parameter interval of a curve. */
+  arc: Arc | null;
   len: number;
   start?: Float64Array;
   end?: Float64Array;
+}
+
+interface Arc {
+  ts: number[];
+  lengths: Float64Array;
+  /** Endpoint speeds, in units of each interval’s length per unit of its local parameter. */
+  left: Float64Array;
+  right: Float64Array;
 }
 
 /** A vector track's stops as a path, built once at `keys()`. */
@@ -134,7 +142,7 @@ function offset(
 }
 
 function straight(a: readonly number[], b: readonly number[]): Span {
-  return { c1: null, c2: null, lengths: null, len: distance(a, b) };
+  return { c1: null, c2: null, arc: null, len: distance(a, b) };
 }
 
 function distance(a: ArrayLike<number>, b: ArrayLike<number>): number {
@@ -152,22 +160,79 @@ function curved(
   c1: Float64Array,
   c2: Float64Array,
 ): Span {
-  const lengths = new Float64Array(SAMPLES + 1);
-  let prev = Float64Array.from(a);
-  const at = new Float64Array(a.length);
-  for (let i = 1; i <= SAMPLES; i++) {
-    cubic(a, c1, c2, b, i / SAMPLES, at);
-    lengths[i] = (lengths[i - 1] as number) + distance(prev, at);
-    prev = Float64Array.from(at);
-  }
+  const arc = arcOf(a, c1, c2, b);
   return {
     c1,
     c2,
-    lengths,
-    len: lengths[SAMPLES] as number,
+    arc,
+    len: arc.lengths[arc.ts.length - 1] as number,
     start: unitToward(a, c1, c2, b),
     end: unitToward(b, c2, c1, a, -1),
   };
+}
+
+/**
+ * Integrate speed once per interval, then approximate the distance within it by a monotone
+ * cubic with the actual endpoint speeds. Splitting at a zero of any nonconstant derivative
+ * component that can contain a cusp keeps the speed smooth on either side of the cusp.
+ */
+function arcOf(
+  a: readonly number[],
+  c1: Float64Array,
+  c2: Float64Array,
+  b: readonly number[],
+): Arc {
+  const coeffs = a.map((x, i) => {
+    const d0 = 3 * ((c1[i] as number) - x);
+    const d1 = 3 * ((c2[i] as number) - (c1[i] as number));
+    const d2 = 3 * ((b[i] as number) - (c2[i] as number));
+    return [d2 - 2 * d1 + d0, 2 * (d1 - d0), d0] as const;
+  });
+  const speed = (t: number) => {
+    let squares = 0;
+    for (const [q, l, c] of coeffs) {
+      const v = (q * t + l) * t + c;
+      squares += v * v;
+    }
+    return Math.sqrt(squares);
+  };
+  const ts = Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES);
+  // Every cusp is a root on any axis with a nonzero derivative polynomial.
+  const axis = coeffs.find(([q, l, c]) => q !== 0 || l !== 0 || c !== 0);
+  if (axis !== undefined) {
+    for (const t of roots(...axis)) if (t > 0 && t < 1 && !ts.includes(t)) ts.push(t);
+    ts.sort((x, y) => x - y);
+  }
+  const lengths = new Float64Array(ts.length);
+  const left = new Float64Array(ts.length);
+  const right = new Float64Array(ts.length);
+  let v0 = speed(0);
+  for (let i = 1; i < ts.length; i++) {
+    const t0 = ts[i - 1] as number;
+    const t1 = ts[i] as number;
+    const half = (t1 - t0) / 2;
+    const mid = (t0 + t1) / 2;
+    // Three-point Gauss–Legendre quadrature on this interval.
+    const offset = half * Math.sqrt(3 / 5);
+    const mean = (5 * (speed(mid - offset) + speed(mid + offset)) + 8 * speed(mid)) / 18;
+    lengths[i] = (lengths[i - 1] as number) + 2 * half * mean;
+    const v1 = speed(t1);
+    const scale = Math.max(mean, (v0 + v1) / 3);
+    if (scale > 0) {
+      left[i] = v0 / scale;
+      right[i] = v1 / scale;
+    }
+    v0 = v1;
+  }
+  return { ts, lengths, left, right };
+}
+
+function roots(q: number, l: number, c: number): number[] {
+  if (q === 0) return l === 0 ? [] : [-c / l];
+  const discriminant = l * l - 4 * q * c;
+  if (discriminant < 0) return [];
+  const turn = -(l + (l < 0 ? -1 : 1) * Math.sqrt(discriminant)) / 2;
+  return turn === 0 ? [0] : [turn / q, c / turn];
 }
 
 /** The normalized direction of the first noncoincident control point. */
@@ -209,12 +274,11 @@ function cubic(
 }
 
 /** The parameter at which a curved span has covered `s` of its length. */
-function paramAt(lengths: Float64Array, s: number): number {
+function paramAt({ ts, lengths, left, right }: Arc, s: number): number {
   if (s <= 0) return 0;
-  const total = lengths[SAMPLES] as number;
-  if (s >= total) return 1;
   let lo = 0;
-  let hi = SAMPLES;
+  let hi = ts.length - 1;
+  if (s >= (lengths[hi] as number)) return 1;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
     if ((lengths[mid] as number) <= s) lo = mid;
@@ -222,7 +286,23 @@ function paramAt(lengths: Float64Array, s: number): number {
   }
   const l0 = lengths[lo] as number;
   const l1 = lengths[hi] as number;
-  return (lo + (l1 > l0 ? (s - l0) / (l1 - l0) : 0)) / SAMPLES;
+  const t0 = ts[lo] as number;
+  const t1 = ts[hi] as number;
+  if (s === l0) return t0;
+  const share = (s - l0) / (l1 - l0);
+  const a = left[hi] as number;
+  const b = right[hi] as number;
+  const q = 3 - 2 * a - b;
+  const c = a + b - 2;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 32; i++) {
+    const u = (low + high) / 2;
+    const distance = ((c * u + q) * u + a) * u;
+    if (distance < share) low = u;
+    else high = u;
+  }
+  return t0 + (t1 - t0) * ((low + high) / 2);
 }
 
 /**
@@ -238,12 +318,11 @@ export function alongSpan(
 ): number[] {
   const span = path.spans[k] as Span;
   const out = new Array<number>(path.axes);
-  if (span.c1 === null || span.c2 === null || span.lengths === null) {
+  if (span.c1 === null || span.c2 === null || span.arc === null) {
     for (let i = 0; i < path.axes; i++)
       out[i] = (a[i] as number) + ((b[i] as number) - (a[i] as number)) * eased;
     return out;
   }
-  const t = path.pace === undefined ? eased : paramAt(span.lengths, eased * span.len);
   if (path.pace !== undefined && (eased < 0 || eased > 1)) {
     const start = eased < 0;
     const edge = start ? a : b;
@@ -251,7 +330,10 @@ export function alongSpan(
     const extra = (start ? eased : eased - 1) * span.len;
     for (let i = 0; i < out.length; i++)
       out[i] = (edge[i] as number) + (direction[i] as number) * extra;
-  } else cubic(a, span.c1, span.c2, b, t, out);
+  } else {
+    const t = path.pace === undefined ? eased : paramAt(span.arc, eased * span.len);
+    cubic(a, span.c1, span.c2, b, t, out);
+  }
   return out;
 }
 
@@ -271,11 +353,11 @@ export function tangentAt(
 ): number[] {
   const span = path.spans[k] as Span;
   const n = path.axes;
-  if (span.c1 === null || span.c2 === null || span.lengths === null) {
+  if (span.c1 === null || span.c2 === null || span.arc === null) {
     for (let i = 0; i < n; i++) out[i] = (b[i] as number) - (a[i] as number);
     return out;
   }
-  const t = path.pace === undefined ? eased : paramAt(span.lengths, eased * span.len);
+  const t = path.pace === undefined ? eased : paramAt(span.arc, eased * span.len);
   const c1 = span.c1;
   const c2 = span.c2;
   // Its derivatives in turn, less a factor each, until one is not zero.

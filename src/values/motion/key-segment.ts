@@ -51,8 +51,8 @@ export function locate(
   phase: number,
 ): number {
   if (n === 0) return -2;
-  if (phase <= (ats[off] as number)) return -1;
   if (phase >= (ats[off + (n - 1) * stride] as number)) return n;
+  if (phase <= (ats[off] as number)) return -1;
   return firstPast(ats, off, stride, 1, n - 1, phase);
 }
 
@@ -159,7 +159,7 @@ export function place(track: Track, path: KeyPath | null, phase: number, base: u
   const last = n === 1 ? first : (all[all.length - 1] as Point).at;
   // Its ends are held as they were authored, whatever its easing gives there.
   if (phase <= first || phase >= last) {
-    seg.k = phase <= first ? 0 : n - 1;
+    seg.k = phase >= last ? n - 1 : 0;
     seg.a = stopAt(track, base, seg.k);
     return AT;
   }

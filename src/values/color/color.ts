@@ -1,4 +1,5 @@
 import {
+  discreteLerp,
   doubles,
   lerpNumber,
   lerpsInPlace,
@@ -74,6 +75,8 @@ export function mixHex(a: number, b: number, u: number): number {
   const h = hueAt(ah, ac, slotH[sb] as number, bc, u);
   return fromOklch(lerpNumber(al, slotL[sb] as number, u), lerpNumber(ac, bc, u), h);
 }
+
+discreteLerp(mixHex);
 
 /** The hue `u` of the way from `ah` to `bh` the short way round, a gray end taking the other's. */
 function hueAt(ah: number, ac: number, bh: number, bc: number, u: number): number {

@@ -213,3 +213,61 @@ describe('keys facing along a path', () => {
     expect(m.probe('a').r).toBeCloseTo(90, 9);
   });
 });
+
+it('takes a heading from a lerp that reuses its result', () => {
+  const result = [0, 0];
+  const p = keys<unknown, Pose>(
+    1000,
+    [
+      { at: 0, delta: { p: [0, 0] } },
+      { at: 1, delta: { p: [0, 10] } },
+    ],
+    {
+      face: { channel: 'r', along: 'p' },
+      lerpBy: (c) => {
+        const lerps: import('../../../src/types.js').KeyLerps<Pose> = {
+          p: (_a, _b, u) => {
+            result[1] = 10 * u;
+            return result;
+          },
+        };
+        return lerps[c];
+      },
+    },
+  );
+  expect(r(p, 0.5)).toBeCloseTo(90, 8);
+});
+
+it.each([0.5, 0.4999, 0.4998])('keeps the heading when a member lerp probes at %s', (sample) => {
+  const a = { delay: 0 };
+  const b = { delay: 200 };
+  let nested = false;
+  let enabled = false;
+  const x = {
+    ...sum(),
+    lerp(from: number, to: number, u: number) {
+      if (enabled && !nested && Math.abs(u - sample) < 1e-8) {
+        nested = true;
+        m.probe(b);
+        nested = false;
+      }
+      return from + (to - from) * u;
+    },
+  };
+  const m = mix<typeof a, Pose>(kit({ p: vec([x, sum()]), r: sum() }), { lanes: false });
+  m.sync(0);
+  m.cue({
+    patch: keys<typeof a, Pose>(
+      1000,
+      [
+        { at: 0, delta: { p: [0, 0] } },
+        { at: 1, delta: { p: [10, 10] } },
+      ],
+      { face: { channel: 'r', along: 'p' } },
+    ),
+    stagger: (subject) => subject.delay,
+  });
+  m.sync(500);
+  enabled = true;
+  expect(m.probe(a).r).toBeCloseTo(45, 8);
+});

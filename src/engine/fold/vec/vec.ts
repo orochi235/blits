@@ -3,10 +3,12 @@ import type { Channel, Omissible } from '../../../types.js';
 import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
   checkArrayWidth,
+  discreteLerp,
   doubles,
   endsKept,
   keepsEnds,
   type LerpInto,
+  lerpIsDiscrete,
   lerpsInPlace,
   type Numeric,
   numericOf,
@@ -83,6 +85,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
   keepsEnds(channel.lerp, () => endsKept(of.lerp));
+  discreteLerp(channel.lerp, () => lerpIsDiscrete(of.lerp, 0));
   inners.set(channel, of);
   widen(channel as Channel<unknown>, n);
   remember(
@@ -270,6 +273,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
   keepsEnds(channel.lerp, () => list.every((of) => endsKept(of.lerp)));
+  discreteLerp(channel.lerp, (axis) => lerpIsDiscrete((list[axis] as Channel<number>).lerp, 0));
   perAxis.set(channel, list);
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list as Channel<unknown>[]);

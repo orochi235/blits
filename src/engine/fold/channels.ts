@@ -226,6 +226,18 @@ export function endsKept(lerp: object): boolean {
   return valid === true || valid?.() === true;
 }
 
+const discrete = shared<object, true | ((axis: number) => boolean)>('lerp-discrete@1');
+
+/** Marks a lerp whose values cannot be bent by arithmetic, possibly on only some axes. */
+export function discreteLerp(lerp: object, axes: true | ((axis: number) => boolean) = true): void {
+  discrete.set(lerp, axes);
+}
+
+export function lerpIsDiscrete(lerp: object, axis: number): boolean {
+  const axes = discrete.get(lerp);
+  return axes === true || axes?.(axis) === true;
+}
+
 keepsEnds(lerpNumber);
 
 /** Vouches for a stock channel made outside this module, as `color` makes its own. */
@@ -462,6 +474,7 @@ export function last<V>(opts?: LastOptions<V>): Channel<V> {
   if (opts?.lerp !== undefined) return { kind: undefined, merge: (_a, b) => b, lerp: opts.lerp };
   const lerp = (a: V, b: V, u: number) => (u < 0.5 ? a : b);
   keepsEnds(lerp);
+  discreteLerp(lerp);
   const channel: Channel<V> = { kind: 'last', merge: (_a, b) => b, lerp };
   rememberKind(channel as Channel<unknown>);
   return channel;

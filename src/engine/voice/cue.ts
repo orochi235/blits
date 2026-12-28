@@ -13,7 +13,7 @@ import { remapFor, remapLength } from '../../values/motion/easing/remap.js';
 import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';
 import { motionOf } from '../../values/motion/motion.js';
-import { builtOf } from '../../values/motion/patch.js';
+import { builtFor } from '../../values/motion/patch.js';
 import { checkFold } from '../fold/blank.js';
 import { checkedCatchUp } from '../fold/catch-up.js';
 import { compatibleKind } from '../fold/channels.js';
@@ -487,8 +487,8 @@ export function checkPatch<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   const patch = spec.patch;
   waveWrites(patch);
   // A copy of a keys patch is built, and so checked, here rather than partway into the cue.
-  if (patch.form === 'keys' && patch.keys) builtOf(patch);
   playable(mix, spec);
+  if (patch.form === 'keys' && patch.keys) builtFor(patch, mix.slotOf, mix.channels);
   if (spec.from === 'current' && patch.form !== 'keys')
     throw new Error("blits: from: 'current' needs a keys patch");
   const owner = patch === (ownerPatch as Patch<I, O, unknown>);
