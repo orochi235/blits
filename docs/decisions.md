@@ -735,6 +735,10 @@ DevTools extension's are in their READMEs.
 
 - **Priorities**: the vocabulary first, consumers' docs second, the npm pitch third. Astro, since
   it is mostly documents.
+- A live demo opened in an unfocused window settles to rest before it stops requesting frames,
+  just as it does when the window loses focus after the demo opens.
+- Retheme starts an incoming Cycle at the hue currently shown by the brand role. Its opening
+  Cycle starts at the authored phase, and a Cycle leaving the role holds its hue during the handoff.
 - **An explainer's transport defaults to boomerang** (2026-10-28).
 - **An explainer settles to rest on blur over the frame it stopped on** (2026-11-08): its own mix
   (`site/src/explainers/kit/settle.ts`) fades the held poses to rest over 400 ms while explainer time

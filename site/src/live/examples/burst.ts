@@ -1,6 +1,7 @@
 import { type Handle, kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { unrecorded } from '../play';
 
 interface Spark {
   /** Where its burst went off, as a share of the canvas's width. */
@@ -83,7 +84,9 @@ export default demo((d) => {
 
   // One voice per click, for one pass: when it ends the voice leaves the mix, and a seek back
   // brings it back.
+  const locked = unrecorded(m);
   d.on(canvas, 'click', (e) => {
+    if (locked()) return;
     if (m.voices('click burst').length >= MAX_CLICKS) return;
     const box = canvas.getBoundingClientRect();
     const sparks = sparksAt((e.clientX - box.left) / box.width, e.clientY - box.top);

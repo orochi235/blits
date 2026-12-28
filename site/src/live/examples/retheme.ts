@@ -8,11 +8,13 @@ import {
   oklab,
   patch,
   saturation,
+  toHex,
   transport,
 } from '@msb235/blits';
 import { demo } from '../demo';
 import { handoff } from '../handoff';
 import { frameTime } from '../loop';
+import { unrecorded } from '../play';
 
 /** One color token of one element: the custom property it sets, and the color it was designed in. */
 interface Token {
@@ -140,14 +142,19 @@ export default demo((d) => {
   const picked = () =>
     m.voices('brand').length === 0 ? undefined : BRANDS.findIndex((b) => shown('brand', b.name));
   const muted = () => shown('mute', 'Disabled');
+  const locked = unrecorded(m);
   const press = () => {
+    const lock = locked();
     const i = picked();
     const off = muted();
     brandButtons.forEach((el, j) => {
       el.ariaPressed = String(j === i);
+      el.disabled = lock;
     });
     cycleButton.ariaPressed = String(i === -1);
     muteButton.ariaPressed = String(off);
+    cycleButton.disabled = lock;
+    muteButton.disabled = lock;
   };
   const scene = (i: number) => {
     const b = BRANDS[i];
@@ -161,16 +168,35 @@ export default demo((d) => {
     };
   };
   const pick = (i: number) => {
-    if (picked() === i) return;
+    if (locked() || picked() === i) return;
+    const leaving = m.voices('brand');
+    const entering = scene(i);
+    let seek = 0;
+    const token = tokens[0];
+    if (i === -1 && leaving.length > 0 && token !== undefined) {
+      // Start the moving hue where this handoff begins, even if the stage is settled to rest.
+      const { gain } = m;
+      m.gain = 1;
+      try {
+        const brand = m.probe(token).brand;
+        if (brand !== undefined) {
+          const [, a = 0, b = 0] = oklab(toHex(brand, token.base));
+          const phase = Math.atan2(b, a) / (2 * Math.PI);
+          seek = ((phase + 1) % 1) * CYCLE;
+        }
+      } finally {
+        m.gain = gain;
+      }
+    }
     const byBrand = BRANDS.map((b) => m.voices(b.name));
     // Freeze a departing cycle at its current hue so the short arc cannot change mid-handoff.
     if (i >= 0) for (const voice of m.voices('Cycle')) voice.rate = 0;
     handoff(
       m,
       tokens,
-      m.voices('brand'),
+      leaving,
       (h) => scene(byBrand.findIndex((voices) => voices.includes(h))),
-      scene(i),
+      { ...entering, seek },
       fade,
     );
   };
@@ -180,6 +206,7 @@ export default demo((d) => {
   d.on(cycleButton, 'click', () => pick(-1));
 
   d.on(muteButton, 'click', () => {
+    if (locked()) return;
     const on = !muted();
     const mutedVoices = new Set(m.voices('Disabled'));
     const scene = (disabled: boolean) => {

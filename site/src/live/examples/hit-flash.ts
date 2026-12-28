@@ -179,6 +179,7 @@ export default gpuDemo((d, ready) => {
       for (const { n, b } of modeButtons) b.ariaPressed = String(n === pick.mode);
     });
     const choose = (mode: Mode) => {
+      if (picks.locked()) return;
       const on = picks.current === undefined || autoOn();
       // Room for eight flashes laid on one cell at once.
       const m = mix<Cell, Flash>(
@@ -206,6 +207,7 @@ export default gpuDemo((d, ready) => {
     };
     for (const { n, b } of modeButtons) d.on(b, 'click', () => choose(n));
     d.on(double, 'click', () => {
+      if (picks.locked()) return;
       hit(1);
       hit(1, 70);
     });
@@ -227,11 +229,13 @@ export default gpuDemo((d, ready) => {
       });
     };
     d.on(auto, 'click', () => {
+      if (picks.locked()) return;
       if (autoOn()) {
         for (const v of autos()) if (v.state !== 'fading') v.fade({ over: FLASH });
       } else autoHits();
     });
     d.on(el, 'click', (e) => {
+      if (picks.locked()) return;
       const box = el.getBoundingClientRect();
       const x = Math.floor(((e.clientX - box.left) / box.width) * COLS);
       const y = Math.floor(((e.clientY - box.top) / box.height) * ROWS);
@@ -247,6 +251,12 @@ export default gpuDemo((d, ready) => {
     const draw = device === null ? drawer(el, cells) : () => grid?.draw();
     const paint = () => {
       picks.follow();
+      const locked = picks.locked();
+      if (locked !== auto.disabled) {
+        for (const { b } of modeButtons) b.disabled = locked;
+        double.disabled = locked;
+        auto.disabled = locked;
+      }
       auto.ariaPressed = String(autoOn());
       draw(picks.current?.mixes[0]);
     };

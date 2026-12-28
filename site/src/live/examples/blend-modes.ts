@@ -41,6 +41,7 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, type GridBody, gpuGrid, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
 
@@ -259,6 +260,7 @@ export default gpuDemo((d, ready) => {
     // made again for each pick, since a probe pays for every channel in its kit. Both run on one
     // transport, whose history keeps two sweeps so the debug panel can seek back through them.
     const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     const m = mix<Cell, Tint>(
       kit<Tint>(MODES),
       d.options('blend-modes', { transport: show, ...engine }),
@@ -343,6 +345,7 @@ export default gpuDemo((d, ready) => {
       picked(pick);
     });
     const choose = (name: Mode) => {
+      if (picks.locked()) return;
       const at = place();
       const view = mix<Cell, Tint>(
         kit<Tint>({ [name]: MODES[name] }),
@@ -363,6 +366,10 @@ export default gpuDemo((d, ready) => {
     });
     const paint = () => {
       picks.follow();
+      const locked = picks.locked();
+      if (locked !== thumbs[0]?.button.disabled) {
+        for (const t of thumbs) t.button.disabled = locked;
+      }
       scrub.value = String(place());
       draw();
     };

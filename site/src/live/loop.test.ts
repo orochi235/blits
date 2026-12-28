@@ -410,3 +410,117 @@ describe('what makes it paint', () => {
     expect(paint).toHaveBeenCalledOnce();
   });
 });
+
+it('settles when opened away and rises when focused', () => {
+  focused = false;
+  const { m } = looping();
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  step(400);
+  expect(m.gain).toBe(0);
+  expect(queue.size).toBe(0);
+  regain();
+  step(800);
+  expect(m.gain).toBe(1);
+  stop();
+  m.close();
+});
+
+it.each([true, false])('settles after hold and blur in either order (%s)', (holdFirst) => {
+  const { m } = looping();
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  step(16);
+  if (holdFirst) setHeld(root, true);
+  blur();
+  if (!holdFirst) {
+    step(116);
+    setHeld(root, true);
+    expect(m.gain).toBeLessThan(1);
+  }
+  setHeld(root, false);
+  step(516);
+  expect(m.gain).toBe(0);
+  regain();
+  step(916);
+  expect(m.gain).toBe(1);
+  stop();
+  m.close();
+});
+
+it('draws the setup pose when held before the opening frame', () => {
+  const { m } = looping();
+  const paint = vi.fn();
+  const { stop } = loop(m, root, (now) => m.sync(now), paint);
+  setHeld(root, true);
+  step(16);
+  expect(paint).toHaveBeenCalledOnce();
+  expect(m.now).toBe(0);
+  stop();
+  m.close();
+});
+
+it('rebases a sleeping clock when blur wakes it to settle', () => {
+  const m = mix<Dot, { x: number }>(DOT);
+  m.sync(0);
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  step(16);
+  expect(queue.size).toBe(0);
+  clock = 5000;
+  blur();
+  step(5016);
+  expect(m.timestamp).toBe(5016);
+  expect(m.now).toBe(16);
+  stop();
+  m.close();
+});
+
+it('plays on when resumed before a paused redraw', () => {
+  const { m, h } = looping();
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  step(16);
+  setHeld(root, true);
+  h.seek(500);
+  setHeld(root, false);
+  step(100);
+  step(132);
+  expect(h.elapsed).toBe(532);
+  stop();
+  m.close();
+});
+
+it('wakes a sleeping clock from a wrapped input', () => {
+  const m = mix<Dot, { x: number }>(DOT);
+  const stage = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  step(16);
+  expect(queue.size).toBe(0);
+  stage.act(() => m.cue({ patch: sweep, subjects: [{ i: 0 }], loop: true }));
+  step(32);
+  step(48);
+  expect(m.now).toBe(32);
+  stage.stop();
+  m.close();
+});
