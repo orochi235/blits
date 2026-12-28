@@ -1,7 +1,7 @@
 import { kit, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { Player } from './player';
-import { advance, Playhead } from './playhead';
+import { Playhead } from './playhead';
 import { FRAME, type Scene } from './scene';
 
 type Pose = { x: number };
@@ -25,13 +25,6 @@ const mixOf = (p: Player<string, Pose, object>) =>
   (p as unknown as { main: { mix: Mix<string, Pose> } }).main.mix;
 
 describe('where an explainer run stands', () => {
-  it('plays a boomerang there and back, a loop round, and a single run to its end', () => {
-    expect(advance(900, 300, 1, 1000, 'boomerang')).toEqual({ t: 800, way: -1, ended: false });
-    expect(advance(100, 300, -1, 1000, 'boomerang')).toEqual({ t: 200, way: 1, ended: false });
-    expect(advance(900, 300, 1, 1000, 'loop')).toEqual({ t: 200, way: 1, ended: false });
-    expect(advance(900, 300, 1, 1000, 'once')).toEqual({ t: 1000, way: 1, ended: true });
-  });
-
   it('plays on by the whole time between frames, and not the time it was paused', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-sync', duration: 2000 });
     const head = new Playhead(p, 2000);
@@ -186,21 +179,22 @@ describe('where an explainer run stands', () => {
     try {
       const m = mixOf(p);
       for (let now = 0; now <= 1000; now += FRAME) head.sync(now, 'boomerang');
-      // It turns on the end's own frame.
+      // It turns at 1000, so the next frame is already on the way back.
       head.sync(1100, 'boomerang');
       expect(m.rate).toBe(-1);
-      expect(head.t).toBeCloseTo(1000, 0);
+      expect(head.t).toBeCloseTo(900, 0);
       head.sync(1300, 'boomerang');
-      expect(head.t).toBeCloseTo(800, 0);
+      expect(head.t).toBeCloseTo(700, 0);
       // A debugger's rate reaches the way back.
       m.rate = -2;
       head.sync(1400, 'boomerang');
-      expect(head.t).toBeCloseTo(600, 0);
+      expect(head.t).toBeCloseTo(500, 0);
+      // It reaches the start at 1650, and plays forward from there.
       head.sync(1700, 'boomerang');
-      expect(head.t).toBe(0);
+      expect(head.t).toBeCloseTo(50, 0);
       expect(m.rate).toBe(1);
       head.sync(1800, 'boomerang');
-      expect(head.t).toBeCloseTo(100, 0);
+      expect(head.t).toBeCloseTo(150, 0);
     } finally {
       p.close();
     }
@@ -301,6 +295,164 @@ describe('where an explainer run stands', () => {
     expect(head.moved()?.t).toBeGreaterThan(1000);
     expect(head.t).toBe(1000);
     p.close();
+  });
+
+  describe.each([
+    ['alone', false],
+    ['with a ledger', true],
+  ])('turning where a frame crosses the end of the run, %s', (_, ledger) => {
+    const run = (duration: number, events?: Scene<string, Pose, object>['events']) => {
+      const scene = {
+        ...sceneWith(),
+        events,
+        ...(ledger
+          ? { ledger: { subject: (s: string[]) => s[0] as string, channels: ['x'] } }
+          : {}),
+      } as Scene<string, Pose, object>;
+      const p = new Player(scene, {}, { name: 'playhead-turn', duration });
+      const { clock } = p as unknown as { clock: { rate: number } };
+      return { p, clock, head: new Playhead(p, duration) };
+    };
+
+    it('plays the whole of a slow frame', () => {
+      const { p, head } = run(5000);
+      head.sync(0, 'loop');
+      head.sync(100, 'loop');
+      head.sync(1300, 'loop');
+      expect(head.t).toBeCloseTo(1300);
+      p.close();
+    });
+
+    it('carries what is left of the frame past a turn at either end, and past both', () => {
+      const { p, head } = run(1000);
+      head.sync(0, 'boomerang');
+      head.sync(990, 'boomerang');
+      head.sync(1017, 'boomerang');
+      expect(head.t).toBeCloseTo(983);
+      head.sync(1960, 'boomerang');
+      expect(head.t).toBeCloseTo(40);
+      head.sync(2060, 'boomerang');
+      expect(head.t).toBeCloseTo(60);
+      head.sync(2950, 'boomerang');
+      // The end at 3000 and the start at 4000, in one frame.
+      head.sync(4050, 'boomerang');
+      expect(head.t).toBeCloseTo(50);
+      expect(p.rate).toBe(1);
+      // Five laps there and back, and 100 ms.
+      head.sync(14150, 'boomerang');
+      expect(head.t).toBeCloseTo(150);
+      p.close();
+    });
+
+    it('wraps a loop from a frame long enough to have aged its opening out', () => {
+      const { p, clock, head } = run(400);
+      for (let now = 0; now <= 100; now += 10) head.sync(now, 'loop');
+      clock.rate = 2;
+      head.sync(240, 'loop');
+      expect(head.t).toBeCloseTo(380);
+      // 10 ms to the end, then 890 at rate 2: four laps and 180 ms.
+      head.sync(1140, 'loop');
+      expect(head.t).toBeCloseTo(180);
+      expect(p.rate).toBe(2);
+      p.close();
+    });
+
+    it.each(['loop', 'boomerang'] as const)(
+      'runs an event at an end between two frames before a %s turns',
+      (repeat) => {
+        let ends = 0;
+        const { p, head } = run(1010, () => [
+          { at: 1010, run: (_m, _h, solo) => void (solo === undefined && ends++) },
+        ]);
+        head.sync(0, repeat);
+        head.sync(995, repeat);
+        head.sync(1012, repeat);
+        expect(ends).toBe(1);
+        expect(head.t).toBeCloseTo(repeat === 'loop' ? 2 : 1008);
+        head.sync(1022, repeat);
+        expect(head.t).toBeCloseTo(repeat === 'loop' ? 12 : 998);
+        p.close();
+      },
+    );
+
+    it('waits at an end between two frames until time passes', () => {
+      const { p, head } = run(1010);
+      head.seek(1010);
+      head.sync(5000, 'loop');
+      expect(head.t).toBe(1010);
+      head.sync(5020, 'loop');
+      expect(head.t).toBeCloseTo(20);
+      p.close();
+    });
+
+    it('plays on from a scrub on the way back, at the rate the scrub leaves', () => {
+      const { p, head } = run(1000);
+      head.sync(0, 'boomerang');
+      for (let now = 10; now <= 1300; now += 10) head.sync(now, 'boomerang');
+      expect(head.t).toBeCloseTo(700);
+      head.seek(400);
+      head.sync(1310, 'boomerang');
+      expect(head.t).toBeCloseTo(400);
+      const way = Math.sign(p.rate);
+      head.sync(1360, 'boomerang');
+      expect(head.t).toBeCloseTo(400 + 50 * way);
+      head.seek(800);
+      head.sync(1370, 'boomerang');
+      const after = Math.sign(p.rate);
+      head.sync(1420, 'boomerang');
+      expect(head.t).toBeCloseTo(800 + 50 * after);
+      p.close();
+    });
+
+    it('holds a pose on the way back at rate 0, and goes the way the next rate says', () => {
+      const { p, clock, head } = run(1000);
+      head.sync(0, 'boomerang');
+      head.sync(1300, 'boomerang');
+      expect(head.t).toBeCloseTo(700);
+      clock.rate = 0;
+      head.sync(1400, 'boomerang');
+      head.sync(1500, 'boomerang');
+      expect(head.t).toBeCloseTo(700);
+      expect(p.rate).toBe(0);
+      clock.rate = -1;
+      head.sync(1600, 'boomerang');
+      expect(head.t).toBeCloseTo(600);
+      clock.rate = 0;
+      head.sync(1700, 'boomerang');
+      clock.rate = 1;
+      head.sync(1800, 'boomerang');
+      expect(head.t).toBeCloseTo(700);
+      p.close();
+    });
+
+    it.each([990, 1300])('stays where a debugger holds it at %s, and goes on from there', (at) => {
+      const { p, head } = run(1000);
+      head.sync(0, 'boomerang');
+      head.sync(at, 'boomerang');
+      const held = head.t;
+      const way = Math.sign(p.rate);
+      const h = watched()
+        .entries()
+        .find((entry) => entry.name === 'playhead-turn')
+        ?.hold();
+      let now = at;
+      for (; now < at + 1500; now += 20) head.sync(now, 'boomerang');
+      expect(head.t).toBeCloseTo(held);
+      h?.free();
+      head.sync(now, 'boomerang');
+      head.sync(now + 5, 'boomerang');
+      expect(head.t).toBeCloseTo(held + 5 * way);
+      p.close();
+    });
+
+    it('plays forward from where it stands once asked to stop turning back', () => {
+      const { p, head } = run(1000);
+      head.sync(0, 'boomerang');
+      head.sync(1300, 'boomerang');
+      head.sync(1400, 'loop');
+      expect(head.t).toBeCloseTo(800);
+      p.close();
+    });
   });
 
   it('hushes the scene when it pauses', () => {
