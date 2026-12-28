@@ -48,7 +48,10 @@ export function ChannelTiming({ patch: p, onChange }: { patch: Keys; onChange(p:
   };
   const column = (patch: boolean) =>
     f.group({
-      delay: (patch ? f.number(0).enableIf(() => false) : f.number(0).range(0, Math.max(p.period, 60000)).input())
+      delay: (patch
+        ? f.number(0).enableIf(() => false)
+        : f.number(0).range(0, Math.max(p.period, 60000)).input()
+      )
         .step(10)
         .suffix('ms')
         .describe(docOf('KeysOptions.delayBy') ?? ''),

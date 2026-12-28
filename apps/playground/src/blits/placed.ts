@@ -58,7 +58,9 @@ function readAnnouncements(built: Built, out: Landings): Landings {
 }
 
 /** The engine's last known landing for each authored announcement. */
-export function placedAnnouncements(built: Built): ReadonlyMap<Announced, { host: number; at: number }> {
+export function placedAnnouncements(
+  built: Built,
+): ReadonlyMap<Announced, { host: number; at: number }> {
   return kept.get(built) ?? readAnnouncements(built, new Map());
 }
 

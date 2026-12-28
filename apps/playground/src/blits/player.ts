@@ -1,10 +1,10 @@
 import type { Doubt, Handle, Mix, Patch } from '@msb235/blits';
-import { rememberAnnouncements } from './placed';
 import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import { COLOR_AXES, type Mixed } from './kit';
+import { rememberAnnouncements } from './placed';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
