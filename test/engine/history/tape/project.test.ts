@@ -9,6 +9,8 @@ import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
+import { memoryStore } from '../../../store.js';
+
 interface Pose {
   x: number;
   gain: number;
@@ -1579,7 +1581,7 @@ describe('a child its owner is sought into after the frame was read', () => {
     child.weight = 0.3;
     const log = m.cued.find((v) => v.handle === child)?.log ?? [];
     const late = log.filter((e) => e.seq === m.seq);
-    expect(late.length).toBeGreaterThanOrEqual(4);
+    expect(late).toHaveLength(1);
     expect(late.every((e) => !e.sync)).toBe(true);
     m.sync(200);
     expect(m.project(100).probe(a).x).toBe(40);
@@ -1933,3 +1935,95 @@ it.each([false, true])(
     expect(projected.probe('b').x).toBe(0);
   },
 );
+
+it('keeps only the readable snapshot when a subject is touched in a standing frame', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100, every: 0 } }) as Mixer<Part, Pose>;
+  const key = {};
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      (_p, _s, settings) => ({
+        x: ++settings.keep(key, () => ({ count: 0 })).count,
+      }),
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const frame = m.seq;
+  for (let i = 1; i <= 100; i++) {
+    m.touch(a);
+    expect(m.probe(a).x).toBe(i);
+  }
+  const snapshots = m.cued[0]?.subjects.get(a)?.snaps;
+  expect(snapshots).toHaveLength(1);
+  m.sync(10);
+  expect(m.project({ frame }).probe(a).x).toBe(100);
+});
+
+it('keeps only the early and latest late controls when a handle changes without sync', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100 } }) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }) });
+  m.sync(0);
+  const frame = m.seq;
+  h.weight = 0.75;
+  expect(m.probe(a).x).toBe(7.5);
+  for (let i = 0; i < 100; i++) h.weight = i % 2 ? 0.25 : 0.5;
+  expect(m.cued[0]?.log?.filter((e) => e.seq === frame)).toHaveLength(2);
+  m.sync(10);
+  expect(m.project({ frame }).probe(a).x).toBe(7.5);
+});
+
+it.each([false, true])(
+  'bounds and archives journals in a discarded paused run, off grid: %s',
+  (offGrid) => {
+    const store = memoryStore();
+    const m = mix<Part, Pose>(K, {
+      history: { ms: 40, every: 0, store, tape },
+      keyOf: (subject) => subject.id,
+      grid: offGrid ? 100 : undefined,
+    }) as Mixer<Part, Pose>;
+    const h = m.cue({
+      patch: patch<Part, Pose, { x: number }>(0, (_p, _s, settings) => ({ x: settings.state.x }), {
+        writes: ['x'],
+        state: () => ({ x: 0 }),
+        step: (state, dt) => {
+          state.x += dt;
+        },
+        pack: (state) => state.x,
+        unpack: (data) => ({ x: data as number }),
+      }),
+    });
+    m.sync(0);
+    m.sync(115);
+    m.probe(a);
+    m.rate = 0;
+    for (let i = 0; i < 200; i++) {
+      m.sync(offGrid ? 116 + i : 116);
+      h.weight = i % 2 ? 0.25 : 0.5;
+      h.seek(i);
+      m.probe(a);
+    }
+    const voice = m.cued[0];
+    expect(voice?.log?.length).toBeLessThan(90);
+    expect(voice?.subjects.get(a)?.snaps?.length).toBeLessThan(90);
+    const streams = new Set([...store.held.values()].map((r) => r.stream));
+    expect(streams.has('controls')).toBe(true);
+    expect(streams.has('snap')).toBe(true);
+  },
+);
+
+it('retains controls for numbered frames sharing an old grid cell', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100 }, grid: 100 });
+  const h = m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }) });
+  m.sync(0);
+  m.sync(110);
+  h.weight = 0.25;
+  m.probe(a);
+  const frame = m.seq;
+  for (const t of [150, 190, 200]) {
+    m.sync(t);
+    h.weight = t / 200;
+    m.probe(a);
+  }
+  expect(m.project({ frame }).probe(a).x).toBe(2.5);
+});

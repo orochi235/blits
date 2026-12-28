@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History journals keep the values readable by retained numbered frames, archive values removed inside a pause, and coalesce repeated writes and snapshots in a standing frame.
+
 - Restoring an archive keeps send counts and input records with the subject life that recorded them.
 
 - Projecting a frame keeps subject-only host refreshes separate from the mix-wide host fields.
