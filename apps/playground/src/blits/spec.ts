@@ -16,7 +16,7 @@ import {
 } from '@msb235/blits';
 import { placesStart } from './anchor';
 import { isPackedRgb } from './color';
-import { type Expr, isExpr, type PatchSource, type Voice } from './composition';
+import { type Expr, isExpr, type Motion, type PatchSource, type Voice } from './composition';
 import { type Compiled, compileExpr, compileNumberSignal, type Faults, type Scope } from './expr';
 import { FRAME } from './frame';
 import { type ChannelName, COLOR_WRITTEN, KIT, type Mixed, type Pose } from './kit';
@@ -142,7 +142,7 @@ type Fail = (field: string, error: string) => void;
 type Fault = (wrong: string) => void;
 
 const PER_SUBJECT = new Set(['to', 'from', 'velocity']);
-const OPTIONS = {
+export const OPTIONS: Record<Motion['kind'], readonly string[]> = {
   spring: ['to', 'from', 'velocity', 'stiffness', 'damping', 'mass', 'settle'],
   glide: ['from', 'velocity', 'ms', 'settle', 'bounds', 'stiffness'],
   tween: ['from', 'to', 'ms'],
@@ -183,7 +183,7 @@ function boundsRefusalOf(channel: ChannelName, kit: Kit<Mixed>): (out: unknown) 
 }
 
 /** What a motion option gives a subject its expression throws on: a value the channel can take. */
-function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number | number[] {
+export function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number | number[] {
   if (key === 'ms') return FRAME;
   if (channel === 'color') return Array(COLOR_WRITTEN).fill(0);
   const rest = (kit[channel].rest ?? KIT[channel].rest) as number | number[] | undefined;
@@ -306,7 +306,7 @@ function patchOf(
   for (const k of REQUIRED[p.kind]) if (p.opts[k] === undefined) bad(`opts.${k}`, 'is required');
   const opts: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(p.opts)) {
-    if (!(OPTIONS[p.kind] as readonly string[]).includes(k)) {
+    if (!OPTIONS[p.kind].includes(k)) {
       bad(`opts.${k}`, `is not supported by ${p.kind}`);
       continue;
     }
@@ -334,6 +334,8 @@ function patchOf(
       else ok = false;
     }
   }
+  if (p.kind === 'glide' && p.opts.stiffness !== undefined && p.opts.bounds === undefined)
+    bad('opts.stiffness', 'give the glide bounds to set its stiffness');
   if (!ok) return undefined;
   if (p.kind === 'tween' && p.ease) opts.ease = p.ease;
   // The validated channel chooses the shape at runtime, including for expression results.

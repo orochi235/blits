@@ -29,7 +29,7 @@ export function waveNodes() {
         .range(-1000, 1000)
         .input()
         .step(1),
-      phase: f.number(0).label('phase').describe(doc('phase')).step(0.05),
+      phase: f.number(0).label('phase').describe(doc('phase')).range(0, 1).input().step(0.05),
       depth: f
         .group(Object.fromEntries(SWINGS.map((ch) => [ch, f.custom<null>('depth', null)])))
         .label("depth, either side of each channel's rest")

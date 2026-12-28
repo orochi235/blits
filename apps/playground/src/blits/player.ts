@@ -6,6 +6,7 @@ import type { Scope } from './expr';
 import { movedElsewhere } from './follow';
 import { FRAME } from './frame';
 import { COLOR_AXES, type Mixed } from './kit';
+import { rememberAnnouncements } from './placed';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import { namesAround } from './pointer';
@@ -46,7 +47,9 @@ export class Player {
   seekBy: SeekBy = 'seek';
   /** What the full mix booked and sent since it was last built. */
   readonly events = new EventLog();
-  readonly columns: Columns;
+  columns: Columns;
+  /** Color stride of the last complete frame. */
+  colorAxes = COLOR_AXES;
   // What the host did since the transport was made, which a replay does again; cut back on a seek back.
   private ops: Op[] = [];
   // Host time at the last sync; it only goes forward, even across a seek.
@@ -59,8 +62,9 @@ export class Player {
   private offSeek: (() => void) | undefined;
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
-  private readonly scratch: Columns;
-  private readonly soloScratch: Columns;
+  private scratch: Columns;
+  private soloScratch: Columns;
+  private capacity = COLOR_AXES;
   // Slider moves outlive a rebuild: a replay plays them at their current value.
   private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
@@ -89,6 +93,9 @@ export class Player {
      */
     init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean; length?: number },
   ) {
+    this.columns = columnsFor(subjects.length);
+    this.scratch = columnsFor(subjects.length);
+    this.soloScratch = columnsFor(subjects.length);
     this.isListed = init?.listed ?? true;
     const from = init?.from;
     if (from) {
@@ -101,10 +108,6 @@ export class Player {
     }
     if (init) this.author(init.levels);
     this.built = this.fresh();
-    const colorAxes = Math.max(COLOR_AXES, this.built.colorAxes);
-    this.columns = Player.columnsFor(subjects.length, colorAxes);
-    this.scratch = Player.columnsFor(subjects.length, colorAxes);
-    this.soloScratch = Player.columnsFor(subjects.length, colorAxes);
     if (from) this.replay(from.ops, Math.min(from.t, init?.length ?? Infinity), from.lastHost);
     else this.apply({ kind: 'sync', at: 0 });
     this.emit();
@@ -361,6 +364,12 @@ export class Player {
     this.applyPlaybackGain(this.built);
   }
 
+  /** Shows the current mix gain while playback is stopped. */
+  redraw(): void {
+    this.shown();
+    this.emit();
+  }
+
   private applyPlaybackGain(built: Built): void {
     const set = (mix: Mix<Subject, Mixed>) => {
       const gain = 'reduced' in mix && mix.reduced === true ? this.reducedGain : this.playbackGain;
@@ -540,6 +549,7 @@ export class Player {
       this.events.cut(now);
       this.samples = this.samples.filter((s) => s.t <= this.lapped + t);
     }
+    rememberAnnouncements(this.built);
     this.pull();
     this.events.drain(this.built);
     this.t = t;
@@ -561,7 +571,8 @@ export class Player {
       blamed.add(error);
     }
     const error = tryPull(mix, this.subjects, this.columns, this.scratch);
-    if (error !== null && !blamed.has(error)) this.report(null, error);
+    if (error === null) this.colorAxes = this.built.colorAxes;
+    else if (!blamed.has(error)) this.report(null, error);
   }
 
   private report(voice: string | null, error: string): void {
@@ -626,6 +637,15 @@ export class Player {
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
     if (this.playbackGain !== 1 || this.reducedGain !== 1) this.applyPlaybackGain(built);
+    if (built.colorAxes > this.capacity) {
+      this.capacity = built.colorAxes;
+      const n = this.subjects.length;
+      const color = new Float64Array(n * this.capacity);
+      color.set(this.columns.color);
+      this.columns = { ...this.columns, color };
+      this.scratch = columnsFor(n, this.capacity);
+      this.soloScratch = columnsFor(n, this.capacity);
+    }
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
     this.staging.reset();
     if (this.at !== null) built.pointer.move(this.at.x, this.at.y);
@@ -682,7 +702,6 @@ export class Player {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return;
     const sample = sampleOf(this.built, subject, (id, error) => this.report(id, error));
-    if (sample === undefined) return;
     const h = this.samples;
     const t = this.lapped + this.t;
     if (h.length > 0 && (h[h.length - 1] as Sample).t === t) h.pop();

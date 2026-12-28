@@ -2,6 +2,7 @@ import { elapsedForPhase, phaseOf } from '@pg/app/PatchPanel';
 import { compile } from '@pg/blits/compile';
 import type { Voice } from '@pg/blits/composition';
 import { describe, expect, it } from 'vitest';
+import { playheadOf } from '../../../src/engine/voice/handle';
 import { comp, group, subjects, voice } from './helpers';
 
 const patch: Voice['patch'] = {
@@ -18,7 +19,7 @@ const at = (t: number, a: Partial<Voice>, groups?: Parameters<typeof comp>[1]) =
   const b = compile(comp([voice({ id: 'a', patch, ...a })], groups), subjects, { listed: false });
   b.transport.sync(t);
   const handle = b.handles.get('a');
-  return phaseOf(handle?.elapsed, 1000, handle?.rate ?? 1, a.loop ?? true);
+  return phaseOf(handle?.elapsed, 1000, handle?.rate ?? 1, a.loop ?? true, playheadOf(handle));
 };
 
 describe("the keys timeline's playhead", () => {
@@ -89,7 +90,7 @@ describe('seeking within the current keys pass', () => {
   it('stays inside the current pass when scrubbing to either edge in reverse', () => {
     const start = elapsedForPhase(0, 1300, 1000, -1, 2);
     const end = elapsedForPhase(1000, 1300, 1000, -1, 2);
-    expect(start).toBeGreaterThan(1000);
+    expect(start).toBe(1000);
     expect(phaseOf(start, 1000, -1, 2)).toBeCloseTo(0);
     expect(end).toBe(2000);
     expect(phaseOf(end, 1000, -1, 2)).toBeCloseTo(1000);
@@ -100,4 +101,58 @@ describe('seeking within the current keys pass', () => {
     expect(t).toBeLessThan(1500);
     expect(phaseOf(t, 1000, 1, 1.5)).toBeCloseTo(500);
   });
+});
+
+it.each([
+  { rate: 1, loop: true, freeze: 'before', seek: -250, expected: 0 },
+  { rate: -1, loop: false, freeze: 'before', expected: 0 },
+  { rate: -1, loop: false, freeze: 'before', seek: 250, expected: 250 },
+] as const)(
+  'follows the frame sampled by a pending voice ($rate, $seek)',
+  ({ expected, ...opts }) => {
+    const b = compile(comp([voice({ id: 'a', patch, start: 500, ...opts })]), subjects, {
+      listed: false,
+    });
+    b.transport.sync(0);
+    const h = b.handles.get('a');
+    if (!h || !subjects[0]) throw new Error('missing voice or subject');
+    expect(phaseOf(h.elapsed, 1000, h.rate, opts.loop, playheadOf(h))).toBe(expected);
+    expect(b.mix.probe(subjects[0]).turn).toBeCloseTo(expected * 0.09);
+  },
+);
+
+it.each([
+  { rate: -1, loop: 2, seek: 500, end: 1000, exact: false },
+  { rate: -1, loop: true, seek: -500, end: 0, exact: false },
+  { rate: 1, loop: false, freeze: 'after', seek: 500, end: 1000, exact: true },
+] as const)('seeks to the last-key side of a pass ($rate, $loop)', ({ end, exact, ...opts }) => {
+  const b = compile(comp([voice({ id: 'a', patch, ...opts })]), subjects, { listed: false });
+  b.transport.sync(0);
+  const h = b.handles.get('a');
+  if (!h || !subjects[0]) throw new Error('missing voice or subject');
+  const seek = elapsedForPhase(1000, h.elapsed, 1000, h.rate, opts.loop, playheadOf(h));
+  if (exact) expect(seek).toBe(end);
+  else expect(seek).toBeLessThan(end);
+  h.seek(seek);
+  expect(b.mix.probe(subjects[0]).turn).toBeCloseTo(90);
+});
+
+it('follows an inherited pending hold and updates it after a live seek', () => {
+  const b = compile(
+    comp(
+      [voice({ id: 'a', patch, owner: 'g', start: 500, rate: -1, loop: false })],
+      [group({ id: 'g', freeze: 'before' })],
+    ),
+    subjects,
+    { listed: false },
+  );
+  b.transport.sync(0);
+  const h = b.handles.get('a');
+  if (!h || !subjects[0]) throw new Error('missing voice or subject');
+  const shown = () => phaseOf(h.elapsed, 1000, h.rate, false, playheadOf(h));
+  expect(shown()).toBe(0);
+  expect(b.mix.probe(subjects[0]).turn).toBe(0);
+  h.seek(250);
+  expect(shown()).toBe(250);
+  expect(b.mix.probe(subjects[0]).turn).toBeCloseTo(22.5);
 });

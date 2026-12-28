@@ -1,3 +1,4 @@
+import { withVoice } from '@pg/blits/blend';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { groupsFull } from '@pg/blits/edit';
 import {
@@ -5,6 +6,7 @@ import {
   deleteGroup,
   deleteVoice,
   joinGroup,
+  setAnnounced,
   setGroup,
   tryDeleteVoice,
 } from '@pg/blits/groupEdits';
@@ -374,4 +376,20 @@ it('refuses a group anchor that closes a placement cycle', () => {
   const b = group({ id: 'b' });
   const c = comp([], [a, b]);
   expect(setGroup(c, { ...b, anchor: { start: { with: 'a' } } })).toBe(c);
+});
+
+it('preserves the last target of an unchanged anchor across voice and announced mark edits', () => {
+  const lead = vv('beat');
+  const follower = vv('hit', { anchor: { start: { with: 'beat' } } });
+  const beat = { name: 'beat', at: 100 };
+  const voiced = comp([lead, follower]);
+  const marked = { ...comp([follower]), announced: [beat] };
+  const both = { ...voiced, announced: [beat] };
+
+  expect(withVoice(voiced, { ...lead, name: 'other' })).toBe(voiced);
+  expect(setAnnounced(marked, [])).toBe(marked);
+  expect(setAnnounced(marked, [{ ...beat, name: 'other' }])).toBe(marked);
+  expect(setAnnounced(marked, [{ ...beat, at: 200 }])).not.toBe(marked);
+  expect(withVoice(both, { ...lead, name: 'other' })).not.toBe(both);
+  expect(setAnnounced(both, [])).not.toBe(both);
 });

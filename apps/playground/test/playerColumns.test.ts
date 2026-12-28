@@ -64,7 +64,7 @@ it('reads the picked subject’s updated weights after its independent probe', (
     picked,
     () => {},
   );
-  expect(sampled?.full.glow).toBe(3);
+  expect(sampled.full?.glow).toBe(3);
   expect(sampled?.weights.get('signal')).toBe(0.75);
   close(built);
 });

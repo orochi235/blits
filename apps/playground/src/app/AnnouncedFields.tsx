@@ -1,5 +1,5 @@
 import { type Announced, type Composition, MAX_ANNOUNCED } from '@pg/blits/composition';
-import { withKey } from '@pg/blits/keyed';
+import { setAnnounced } from '@pg/blits/groupEdits';
 import {
   type ConfigEntry,
   ControlPanel,
@@ -35,7 +35,9 @@ function marksSchema(count: number, add: { current: () => void }) {
     .label('add mark')
     .render(actionRow)
     .enableIf((c) => c.full !== true);
-  shape.note = f.label('a top-level voice anchored {"start": {"with": "beat"}} waits for it');
+  shape.note = f.label(
+    'a top-level voice anchored {"start": {"with": "beat"}} waits for it when both use the same score',
+  );
   return resolveConfigSchema(f.schema(shape));
 }
 
@@ -49,8 +51,7 @@ export function AnnouncedFields({
 }) {
   const burst = useBurst();
   const list = comp.announced ?? [];
-  const set = (next: Announced[]) =>
-    onChange(withKey(comp, 'announced', next.length > 0 ? next : undefined));
+  const set = (next: Announced[]) => onChange(setAnnounced(comp, next));
   const tune = (i: number, change: Partial<Announced>) =>
     set(list.map((a, k) => (k === i ? { ...a, ...change } : a)));
   const add = useLatest(() =>

@@ -2,6 +2,7 @@ import { compile } from '@pg/blits/compile';
 import type { Composition } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { CHANNELS } from '@pg/blits/kit';
+import { placedAnnouncements } from '@pg/blits/placed';
 import { type Columns, Player, WINDOW } from '@pg/blits/player';
 import { subjectsOf } from '@pg/blits/stage';
 import { describe, expect, it, vi } from 'vitest';
@@ -72,7 +73,10 @@ describe('Player', () => {
     expect(() => p.pick(0)).not.toThrow();
     expect(() => p.sync(16)).not.toThrow();
     expect(p.built.errors).toContainEqual(expect.objectContaining({ error: 'bad subject pose' }));
-    expect(p.getSnapshot()).toEqual({ picked: 0, samples: [] });
+    const { picked, samples } = p.getSnapshot();
+    expect(picked).toBe(0);
+    expect(samples.map((s) => s.t)).toEqual([0, 16]);
+    expect(samples.every((s) => s.full === undefined && s.weights.size === 0)).toBe(true);
   });
 
   it('rejects invalid seek times without replacing the live build', () => {
@@ -588,7 +592,7 @@ describe('Player', () => {
     expect(h.samples[h.samples.length - 1]?.t).toBe(p.t);
     expect((h.samples[0]?.t ?? 0) >= p.t - WINDOW).toBe(true);
     const last = h.samples[h.samples.length - 1];
-    expect(last?.solos.get('sp')?.offset).toEqual(last?.full.offset);
+    expect(last?.solos.get('sp')?.offset).toEqual(last?.full?.offset);
     expect(last?.weights.get('sp')).toBeGreaterThan(0);
     p.seek(1000);
     const back = p.getSnapshot().samples;
@@ -598,8 +602,8 @@ describe('Player', () => {
     const before = p.getSnapshot();
     p.rebuild();
     expect(p.getSnapshot()).not.toBe(before);
-    expect(p.getSnapshot().samples.map((x) => x.full.offset)).toEqual(
-      before.samples.map((x) => x.full.offset),
+    expect(p.getSnapshot().samples.map((x) => x.full?.offset)).toEqual(
+      before.samples.map((x) => x.full?.offset),
     );
     stop();
     expect(seen.length).toBeGreaterThan(2);
@@ -637,7 +641,7 @@ it('refreshes the columns and plots after an immediate live change while paused'
   });
   expect(p.t).toBe(before);
   expect(p.columns.glow[0]).toBe(0);
-  expect(p.getSnapshot().samples.at(-1)?.full.glow).toBe(0);
+  expect(p.getSnapshot().samples.at(-1)?.full?.glow).toBe(0);
   p.list(false);
 });
 
@@ -685,3 +689,58 @@ it('includes all the loops crossed between two frames in plot time', () => {
   expect(p.getSnapshot().samples.at(-1)?.t).toBeCloseTo(elapsed, 9);
   p.list(false);
 });
+
+it('grows ordered color buffers through edits and retains capacity on a narrower rule', () => {
+  const colored = Array.from({ length: 6 }, (_, i) =>
+    voice({
+      id: `color-${i}`,
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { color: 0xff0000 + i } }] },
+    }),
+  );
+  let c = compOf(colored.slice(0, 5));
+  const p = new Player(() => compile(c, subjects, { solos: true, listed: false }), subjects);
+  c = { ...c, rules: { color: { rule: 'overlay', type: 'color' } } };
+  p.rebuild();
+  expect(p.columns.color[1]).toBe(5);
+  expect(p.built.errors).toEqual([]);
+  c = { ...c, voices: colored };
+  p.rebuild();
+  expect(p.columns.color[1]).toBe(6);
+  expect(p.built.errors).toEqual([]);
+  const capacity = p.columns.color.length;
+  c = { ...c, rules: {} };
+  p.rebuild();
+  expect(p.colorAxes).toBe(p.built.colorAxes);
+  expect(p.columns.color.length).toBe(capacity);
+  expect(p.built.errors).toEqual([]);
+});
+
+it('keeps an authored mark landing after the engine lets go of the announcement', () => {
+  const c = { ...compOf([]), length: 500, announced: [{ name: 'beat', at: 100 }] };
+  const p = new Player(() => compile(c, subjects, { listed: false }), subjects);
+  p.sync(100);
+  expect([...placedAnnouncements(p.built).values()]).toEqual([{ host: 100, at: 100 }]);
+  for (let host = 200; host <= 3000; host += 100) p.sync(host);
+  expect(p.built.mix.marks(-Infinity, Infinity).some((m) => m.name === 'beat')).toBe(false);
+  expect([...placedAnnouncements(p.built).values()]).toEqual([{ host: 100, at: 100 }]);
+  p.rebuild();
+  expect([...placedAnnouncements(p.built).values()]).toEqual([{ host: 100, at: 100 }]);
+});
+
+it.each(['seek', 'replay'] as const)(
+  'keeps playback gain across a lap by %s and a rebuild',
+  (seekBy) => {
+    const p = player();
+    p.seekBy = seekBy;
+    p.setPlaybackGain(0.25);
+    for (let host = 100; host <= 500; host += 100) p.sync(host);
+    p.lap(400);
+    expect(p.built.mix.gain).toBe(0.25);
+    expect([...p.built.solos.values()].map((mix) => mix.gain)).toEqual([0.25]);
+    p.setPlaybackGain(0);
+    p.rebuild();
+    expect(p.built.mix.gain).toBe(0);
+    expect([...p.built.solos.values()].map((mix) => mix.gain)).toEqual([0]);
+    p.list(false);
+  },
+);

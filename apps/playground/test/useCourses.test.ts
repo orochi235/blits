@@ -57,3 +57,37 @@ it('drops the tracks of another composition once closed, where none replace them
   expect(tracks.has('a')).toBe(true);
   expect(tracks).not.toBe(drawn);
 });
+
+it('clears channel lines immediately when the subject is cleared and keeps scoring weights', () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('requestIdleCallback', undefined);
+  const c = at(0);
+  c.voices[0] = voice({
+    id: 'a',
+    patch: {
+      kind: 'keys',
+      period: 400,
+      stops: [
+        { at: 0, delta: { glow: 0 } },
+        { at: 1, delta: { glow: 1 } },
+      ],
+    },
+  });
+  let tracks: ReadonlyMap<string, Track> = new Map();
+  function Probe({ subject }: { subject: number | null }) {
+    tracks = useCourses(c, subjects, subject, true, 0);
+    return null;
+  }
+  root = createRoot(document.createElement('div'));
+  const show = (subject: number | null) =>
+    act(() => root?.render(createElement(Probe, { subject })));
+  show(0);
+  act(() => vi.runAllTimers());
+  expect(tracks.get('a')?.channel).toBe('glow');
+  show(null);
+  expect(tracks.get('a')?.channel).toBeUndefined();
+  expect(tracks.get('a')?.weights).toBeDefined();
+  show(0);
+  act(() => vi.runAllTimers());
+  expect(tracks.get('a')?.channel).toBe('glow');
+});

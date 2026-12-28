@@ -8,14 +8,22 @@ import {
   type Voice,
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
-import { heldChannels, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
+import {
+  heldChannels,
+  isDisplayKey,
+  seedEmptyTracks,
+  stopOfKey,
+  stopsOf,
+  tracksOf,
+} from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
-import type { FieldError } from '@pg/blits/spec';
+import { type FieldError, fallbackOf, OPTIONS } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
 import type { SampledTrack } from '@weasel-js/animator';
 import { ControlPanel, f, type LeafRenderer, resolveConfigSchema } from '@weasel-js/labkit';
 import { Timeline } from '@weasel-js/ui';
 import { type CSSProperties, useMemo, useState } from 'react';
+import type { SampledPlayhead } from '../../../../src/engine/voice/handle';
 import s from './App.module.css';
 import { ChannelTiming } from './ChannelTiming';
 import { docOf } from './docs';
@@ -30,13 +38,6 @@ type Kind = PatchSource['kind'];
 
 const KINDS: readonly Kind[] = ['keys', 'fn', 'wave', 'spring', 'glide', 'tween'];
 const MOTIONS: readonly Motion['kind'][] = ['spring', 'glide', 'tween'];
-
-/** Every option each motion takes, required ones first; an empty field leaves blits' default. */
-const OPTIONS: Record<Motion['kind'], readonly string[]> = {
-  spring: ['to', 'from', 'velocity', 'stiffness', 'damping', 'mass', 'settle'],
-  glide: ['from', 'velocity', 'ms', 'settle', 'bounds'],
-  tween: ['from', 'to', 'ms'],
-};
 
 /** Errors on the patch as a whole, which no single field shows; so are errors on options it has no field for. */
 const WHOLE = new Set(['patch', 'stops', 'writes', 'opts']);
@@ -62,15 +63,18 @@ export function phaseOf(
   period: number,
   rate: number,
   loop?: Voice['loop'],
+  playhead?: SampledPlayhead,
 ): number {
   if (!(period > 0) || elapsed === undefined) return 0;
   const passes = passesOf(loop);
   if (Number.isNaN(elapsed))
     return rate < 0 ? 0 : period * (Number.isFinite(passes) ? passes % 1 || 1 : 1);
-  return (
-    period *
-    phaseAt(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, period, passes, rate < 0)
-  );
+  return period * phaseAt(visibleClock(elapsed, playhead), period, passes);
+}
+
+function visibleClock(elapsed: number, playhead: SampledPlayhead | undefined): number {
+  if (playhead && Number.isFinite(playhead.elapsed)) return playhead.elapsed;
+  return playhead?.beginless ? elapsed : Math.max(0, elapsed);
 }
 
 /** Seek within the current pass, staying on its side of a boundary shared with another pass. */
@@ -80,22 +84,25 @@ export function elapsedForPhase(
   period: number,
   rate: number,
   loop: Voice['loop'],
+  playhead?: SampledPlayhead,
 ): number {
   if (!(period > 0)) return 0;
   const passes = passesOf(loop);
-  const where = Number.isFinite(elapsed) ? (elapsed as number) : 0;
-  const pass = passAt(
-    Number.isFinite(passes) ? Math.max(0, where) : where,
-    period,
-    passes,
-    rate < 0,
+  const where = visibleClock(
+    elapsed !== undefined && Number.isFinite(elapsed) ? elapsed : 0,
+    playhead,
   );
+  const pass = passAt(where, period, passes);
   const start = pass * period;
-  const end = Math.min((pass + 1) * period, passes * period);
+  const span = passes * period;
+  const end = Math.min((pass + 1) * period, span);
   const at = Math.min(start + Math.max(0, phase), end);
   const step = Math.max(Number.MIN_VALUE, Math.abs(at) * Number.EPSILON);
-  if (rate >= 0 && at === end) return Math.max(start, end - step);
-  if (rate < 0 && at === start && start > 0) return Math.min(end, start + step);
+  const direction = playhead?.direction ?? rate;
+  if (at === end && (end < span || (direction >= 0 && !playhead?.after)))
+    return Math.max(start, end - step);
+  if (at === 0 && pass === 0 && direction < 0 && !playhead?.before && !playhead?.beginless)
+    return Math.min(end, step);
   return at;
 }
 
@@ -215,6 +222,7 @@ export interface PatchPanelProps {
   /** The voice's clock, its handle's `elapsed`; undefined when it is not cued. */
   elapsed: number | undefined;
   rate?: number;
+  playhead?: SampledPlayhead;
   onSeek?(elapsed: number): void;
   onChange(v: Voice): void;
 }
@@ -225,6 +233,7 @@ export function PatchPanel({
   errors,
   elapsed,
   rate = v.rate,
+  playhead,
   onChange,
   onSeek,
 }: PatchPanelProps) {
@@ -238,7 +247,7 @@ export function PatchPanel({
   const err = (field: string) => mine.find((e) => e.field === field);
   const whole = wholeErrors(mine, p);
   const period = periodOf(p) ?? 0;
-  const phase = phaseOf(elapsed, period, rate, v.loop);
+  const phase = phaseOf(elapsed, period, rate, v.loop, playhead);
 
   const config = {
     kind: p.kind,
@@ -255,7 +264,10 @@ export function PatchPanel({
 
   const setConfig = (path: string, value: unknown) => {
     const [head, ...rest] = path.split('.');
-    if (path === 'kind') return set(blank(value as Kind));
+    if (path === 'kind') {
+      setSelectedKey(null);
+      return set(blank(value as Kind));
+    }
     if ((path === 'period' || path === 'fnPeriod') && !isMotion(p)) {
       const min = p.kind === 'wave' ? 1 : 0;
       if (Number.isFinite(value) && (value as number) >= min)
@@ -302,6 +314,7 @@ export function PatchPanel({
       ease: p.ease,
       easeBy: p.easeBy,
       delayBy: p.delayBy,
+      graph: mode === 'graph',
     });
     const held = heldChannels(p.stops, p.period, p.delayBy);
     const selectedTrack = tracks.findIndex((track) => track.label === selectedKey?.channel);
@@ -341,20 +354,29 @@ export function PatchPanel({
                 : null
             }
             onSelectionChange={(next) => {
-              const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
+              const track = next && tracks[next.trackPath[0] ?? -1];
+              const channel =
+                track && next && !isDisplayKey(track.keys[next.keyIndex]?.easing)
+                  ? track.label
+                  : undefined;
               setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
             }}
-            onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
+            onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop, playhead))}
             renderKeyEditor={(editor) => {
+              if (isDisplayKey(editor.key.easing)) return null;
               const stop = stopOfKey(editor.key.easing);
               const channel = editor.track.label as ChannelName;
               const own = p.easeBy?.[channel];
+              const shared = stop && Object.keys(stop.delta).filter((ch) => ch !== channel);
               return (
                 <KeyEditor
                   editor={editor}
                   curve={
                     stop && {
                       value: stop.ease,
+                      description: shared?.length
+                        ? `Shared with ${shared.join(', ')} at this stop. Set a channel’s own ease under per channel. It applies where a stop has no ease.`
+                        : '',
                       inherit:
                         own === undefined
                           ? `patch (${easeName(p.ease)})`
@@ -394,7 +416,7 @@ export function PatchPanel({
     renderers['keys.ease'] = () => (
       <EaseField
         label="ease"
-        description="Every segment no stop overrides."
+        description={docOf('KeysOptions.ease') ?? ''}
         value={p.ease}
         onChange={(ease) => set(withKey(p, 'ease', ease))}
       />
@@ -419,7 +441,7 @@ export function PatchPanel({
             row={row}
             placeholder={
               k === 'to' || k === 'from' || k === 'velocity'
-                ? `${JSON.stringify(kit[p.channel].rest ?? 0)} or (s) => …`
+                ? `${JSON.stringify(fallbackOf(p.channel, k, kit))} or (s) => …`
                 : k === 'bounds'
                   ? '[min, max]'
                   : 'default'

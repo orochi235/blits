@@ -69,7 +69,7 @@ interface Sampled<T> {
 export function useCourses(
   comp: Composition,
   subjects: readonly Subject[],
-  subject: number,
+  subject: number | null,
   open: boolean,
   opened: number,
   backdrop?: string,
@@ -84,7 +84,7 @@ export function useCourses(
   );
   useEffect(
     () =>
-      open
+      open && subject !== null
         ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (run) =>
             setTraced({ run, subjects, backdrop }),
           )
@@ -107,10 +107,27 @@ export function useCourses(
     traced.subjects === subjects &&
     traced.run.subject === subject &&
     traced.backdrop === backdrop;
+  // The opening the weights belong to: the latest that showed their composition, since reopening equal
+  // content keeps it and replays nothing.
+  const scope = useRef({ weighed, opened });
+  if (weighed?.run.comp === comp) scope.current = { weighed, opened };
+  const scoped = scope.current.weighed === weighed && scope.current.opened === opened;
+  const weightsOnly = useMemo(
+    () =>
+      subject === null && scoped && weighed?.subjects === subjects
+        ? tracksOf(weighed.run, null)
+        : NONE,
+    [subject, weighed, subjects, scoped],
+  );
   const fresh = ready ? lined : null;
   const last = useRef({ opened, tracks: NONE, comp, subjects });
   if (fresh !== null) last.current = { opened, tracks: fresh, comp, subjects };
   else if (last.current.opened !== opened) last.current = { opened, tracks: NONE, comp, subjects };
+  if (subject === null) {
+    const tracks = open || weighed?.run.comp === comp ? weightsOnly : NONE;
+    last.current = { opened, tracks, comp, subjects };
+    return tracks;
+  }
   const kept = last.current;
   return open || (kept.comp === comp && kept.subjects === subjects) ? kept.tracks : NONE;
 }

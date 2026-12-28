@@ -932,10 +932,12 @@ Mike, 2026-12-27. The playground accepts fixed mix steps of at least 0.1 ms in t
   field, the window losing focus, or another edit makes it an undo step. It rests on a timer only while nothing is held.
   A key or the wheel used while a button is held steps in a burst of its own, and the button's next repeat starts
   another (2026-12-27, scour `apps.playground.app.EventsPanel` D63, D66).
+- **Voice and announced mark edits preserve the last target of an unchanged anchor** (2026-12-28, scour
+  `apps.playground.app.App` D35), as group edits do.
 - **Undo and redo across an opened preset, link or file unfold the score** (2026-12-23, scour
   `apps.playground.app.drafting` D54), as opening one does: a group in the composition that comes back may share an id
   with one folded in the other. Undo within one composition keeps its folds. Opening the composition already showing is
-  no undo step, but starts its folds over. The Voice tab's panels start over at the same times, dropping a selected key
+  no undo step, but starts its folds over. The Voice tab's panels start over at the same times, clearing the selected voice or group, dropping a selected key
   and what a live control holds (2026-12-25, scour `apps.playground.app.RulesPanel` D19). The diagrams do too, dropping
   Flow's channel fold and folded cards, while each opening keeps the places its nodes were dragged to (2026-12-27,
   scour `apps.playground.app.DiagramTabs` D12, D14) for as long as undo or redo can reach it (2026-12-27, scour

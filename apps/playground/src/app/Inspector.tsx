@@ -16,7 +16,7 @@ export interface InspectorProps {
 
 export function Inspector({ player, comp }: InspectorProps) {
   const { picked, samples: h } = useSyncExternalStore(player.subscribe, player.getSnapshot);
-  if (picked === null || h.length === 0)
+  if (picked === null)
     return <p className={s.row}>Click a subject on the stage to plot its channels.</p>;
   const doubts = player.doubts();
   const times = h.map((x) => x.t);
@@ -24,9 +24,10 @@ export function Inspector({ player, comp }: InspectorProps) {
   // A voice that gave this subject no weight in the window would only draw a flat line at rest.
   const voices = comp.voices.filter((v) => h.some((x) => (x.weights.get(v.id) ?? 0) > 0));
   const groups = [...new Set(voices.flatMap((v) => ancestorsOf(comp, v.id)))];
-  const weighed = (xs: readonly { id: string; hue: number }[]): Series[] =>
+  const weighed = (xs: readonly { id: string; name: string; hue: number }[]): Series[] =>
     xs.map((x) => ({
       id: x.id,
+      label: x.name,
       hue: x.hue,
       values: h.map((y) => y.weights.get(x.id) ?? Number.NaN),
     }));
@@ -63,6 +64,7 @@ export function Inspector({ player, comp }: InspectorProps) {
           );
         const series: Series[] = voices.map((v) => ({
           id: `voice:${v.id}`,
+          label: v.name,
           hue: v.hue,
           values: h.map((x) => plotted(x.solos.get(v.id), ch)),
         }));

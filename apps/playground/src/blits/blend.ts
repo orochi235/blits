@@ -199,9 +199,7 @@ export function tryVoice(c: Composition, next: Voice, cued?: (id: string) => boo
   const joined = was?.role !== next.role;
   const lead = joined ? placed.voices.find((v) => v.role === next.role && v.id !== next.id) : next;
   const synced = syncBlend(placed, (lead ?? next).id);
-  const blended = blendBy(synced, next.role) !== undefined || blendBy(c, was?.role) !== undefined;
-  const refused =
-    newBlendFault(c, synced, next.role) ?? (blended ? anchorsFault(c, synced, cued) : null);
+  const refused = newBlendFault(c, synced, next.role) ?? anchorsFault(c, synced, cued);
   return refused === null ? { comp: synced, refused } : { comp: c, refused };
 }
 
