@@ -43,6 +43,8 @@ export interface Laned {
   values: Float64Array;
   /** An array channel's rest, which a copy starts from as the general path's does. */
   start: readonly number[];
+  /** Where a motion's sample is held at `axes` long for a channel folding by its own rule. */
+  exact?: Float64Array;
   /** A copy of `start` is a spread of it: no `copy` of the channel's to call, no fields to keep. */
   spreads: boolean;
   /** Its place among the laned channels. */

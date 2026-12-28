@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion on a blend mode's channel shows on lanes where it holds a folded pose, such as `color(multiply())`'s. Once any mix had played a
+  motion on more than four axes, the pose was read as no color.
+
 - A motion on a `vec` with an `ink()` member keeps the chroma of a pose that blended two hues. A tween, spring or glide from one dropped to a
   duller color on its first frame. The chroma now moves on its own axis, with its own speed.
 

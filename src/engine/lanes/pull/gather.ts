@@ -412,10 +412,22 @@ export function foldDelta<I, O>(
   }
 }
 
+/**
+ * A motion's sample at the channel's own length, which its `fold` can tell poses apart by: the
+ * buffer it was read into is as long as the widest motion any mix has played.
+ */
+function exactly(ch: Laned, xs: Float64Array): Float64Array {
+  const n = ch.axes;
+  if (xs.length === n) return xs;
+  ch.exact ??= new Float64Array(n);
+  for (let a = 0; a < n; a++) ch.exact[a] = xs[a] as number;
+  return ch.exact;
+}
+
 /** Folds a motion sample's axes, kept apart from `foldInto` so neither reads two array kinds. */
 export function foldRun<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, xs: Float64Array): void {
   if (!ch.plain) {
-    this.unplain(ch, slot, ch.scalar ? xs[0] : xs);
+    this.unplain(ch, slot, ch.scalar ? xs[0] : exactly(ch, xs));
     return;
   }
   const w = this.arg[Arg.WEIGHT] as number;
