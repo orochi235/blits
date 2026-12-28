@@ -24,7 +24,7 @@ import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import type { Bounds } from '../../time/span-staggers.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
-import { type Stint, stintCount } from '../../time/stints.js';
+import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
 import { end } from '../phase.js';
@@ -419,6 +419,7 @@ export function reviveVoice<I, O>(
   );
   confine(mix, voice);
   voice.stints = d.given === undefined ? stintsLeft(d) : (d.stints ?? null);
+  restoredOrders(voice.stints);
   const stalls = stallsOf(d.stalls);
   const log = d.log?.map((c) => unpackControls(c, stalls)) ?? null;
   voice.take({ ...d, stalls }, log);

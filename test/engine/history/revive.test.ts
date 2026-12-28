@@ -2,7 +2,8 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { Store } from '../../../src/engine/history/seek/store.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { type PackedVoice, reviveVoice } from '../../../src/engine/voice/gone/revive.js';
 import type { HistoryOptions, Paged } from '../../../src/types.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring } from '../../../src/values/motion/motion.js';
@@ -501,4 +502,27 @@ it.each([
       m.seek(20);
     })(),
   ).rejects.toThrow(why);
+});
+
+it('orders a new owner seek after a same-time clock write from a restored store', () => {
+  const store = memoryStore();
+  const m = archive(store, () => ({ patch: voice() })) as Mixer<string, P>;
+  m.sync(0);
+  const h = m.cue({ patch: voice(), as: as('child') });
+  m.sync(20);
+  h.rate = 2;
+  m.probe('a');
+  h.fade({ over: 0 });
+  m.sync(250);
+  const packed = pages(store, 'voice', h.id)[0]?.data as PackedVoice;
+  const savedOrder = 1e9;
+  const stints = packed.stints?.map((s) => ({ ...s, order: savedOrder }));
+  expect(stints?.length).toBeGreaterThan(1);
+  const owner = m.owns({ name: 'owner' });
+  const restored = reviveVoice(m, h.id, { ...packed, stints }, new Set()).voice;
+  expect(restored.stints?.at(-1)?.order).toBe(savedOrder);
+  owner.seek(50, { state: 'keep' });
+  expect(m.cued.find((v) => v.spec.name === 'owner')?.stints?.at(-1)?.order).toBeGreaterThan(
+    savedOrder,
+  );
 });

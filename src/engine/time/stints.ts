@@ -68,6 +68,12 @@ export function orderOf(stint: Stint): number {
   return stint.order ?? stint.n - Number.MAX_SAFE_INTEGER / 2;
 }
 
+/** Reserve the write orders in a restored list before any voice writes again. */
+export function restoredOrders(stints: readonly Stint[] | null): void {
+  if (stints === null) return;
+  for (const stint of stints) written = Math.max(written, orderOf(stint));
+}
+
 /** The next order, past that of the last stint in a list, which another session's store can put ahead. */
 function nextOrder(last: Stint | undefined): number {
   written = Math.max(written, last === undefined ? 0 : orderOf(last)) + 1;

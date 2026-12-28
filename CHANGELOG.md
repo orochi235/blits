@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- After loading history, new same-time clock writes are ordered after all restored writes.
+
 - Nested anchored fades subtract each inherited opening hold only once.
 
 - A nested ramp dates crossings in mix-time order when an owner above it reverses.
