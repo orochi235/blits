@@ -809,6 +809,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.app.DiagramTabs` D15). So do the score's tracks, which are empty until the new ones are done, and
   the player, which plays what was opened without the changes made live before, even where it is what was already
   showing (2026-12-27, scour `apps.playground.app.SpecFields` D39).
+- **The playground's tag preset says what its query hears** (2026-12-27, the agent's call, scour
+  `apps.playground.blits.blend` D90): "start after the first voice, group or mark tagged "lead"". A query by tag has no
+  voices-only form, and naming today's first voice instead would stop showing a tag query.
 - **The latest thing asked to open wins** (2026-12-23, scour `apps.playground.app.EventsPanel` D23): a file asks as it is
   chosen, not once it is read, so a preset, link or file opened during a slow read stays, and the read that lost
   neither opens nor reports a fault. An edit made during the read is no such request: the file opens over it, and undo

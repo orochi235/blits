@@ -424,7 +424,7 @@ export const PLACEMENTS: Record<string, Preset> = {
     beat: true,
     withoutVoice: true,
   },
-  'start after the first voice tagged "lead"': {
+  'start after the first voice, group or mark tagged "lead"': {
     make: () => ({ start: { after: { tag: 'lead', resolver: 'first' } } }),
     withoutVoice: true,
   },
