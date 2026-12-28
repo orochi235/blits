@@ -160,16 +160,20 @@ function checks(scene: DriverScene): string[] {
   } catch (e) {
     return [`threw playing alone: ${describe(e)}`];
   }
-  /** The first frame `play` puts out other than `expected` says, as a sentence's end. */
+  /**
+   * The first frame `play` puts out other than `expected` says, as a sentence's end. With nothing
+   * expected it plays to the end, as output put out anew is no reason to stop short of a throw.
+   */
   const first = (
     play: (f: number) => unknown,
     from: number,
-    expected: (f: number) => unknown,
+    expected?: (f: number) => unknown,
     to = frames,
   ) => {
     for (let f = from; f <= to; f++) {
       const got = play(f);
-      if (!same(got, expected(f))) return `${show(got)} at frame ${f}, where ${show(expected(f))}`;
+      if (expected !== undefined && !same(got, expected(f)))
+        return `${show(got)} at frame ${f}, where ${show(expected(f))}`;
     }
     return undefined;
   };
@@ -237,18 +241,16 @@ function checks(scene: DriverScene): string[] {
     for (let f = 0; f <= frames; f++) sought.frame(f);
     const back = Math.floor(frames / 4);
     sought.seek(frames, back);
-    if (scene.restores) {
-      const off = first(
-        (f) => (f === back ? sought.draw() : sought.frame(f)),
-        back,
-        (f) => want.at(f),
+    // Drawn where it lands for every scene, as a host that scrubs does.
+    const off = first(
+      (f) => (f === back ? sought.draw() : sought.frame(f)),
+      back,
+      scene.restores ? (f) => want.at(f) : undefined,
+    );
+    if (off !== undefined)
+      problems.push(
+        `after a seek back to frame ${back}, drawing and playing on puts out ${off} played first`,
       );
-      if (off !== undefined)
-        problems.push(
-          `after a seek back to frame ${back}, drawing and playing on puts out ${off} played first`,
-        );
-      // Played to the end, as output it may put out anew is no reason to stop short of a throw.
-    } else for (let f = back + 1; f <= frames; f++) sought.frame(f);
   } catch (e) {
     problems.push(`threw across a seek: ${describe(e)}`);
   }

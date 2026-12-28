@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`checkDriver` draws a driver that doesn't restore where its seek lands.** A host that scrubs calls `frame` there, and the check
+  went straight on to the next frame, so a driver that threw on that draw passed.
+
 - **`checkDriver` reports a driver whose `close` throws.** It dropped the error and returned no problem, so a driver that failed to
   free what it holds passed.
 
