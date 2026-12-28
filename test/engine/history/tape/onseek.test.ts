@@ -1094,7 +1094,10 @@ it('schedules a jump while the recorded pace is paused', () => {
 
 it('does not count a seek from a reverse playback listener as played time', () => {
   const t = transport({ history }) as Transport;
-  const m = mix<object, { x: number }>(K, { transport: t }) as unknown as Mixer<object, { x: number }>;
+  const m = mix<object, { x: number }>(K, { transport: t }) as unknown as Mixer<
+    object,
+    { x: number }
+  >;
   t.sync(0);
   t.sync(200);
   t.seek(100);
