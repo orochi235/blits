@@ -808,8 +808,8 @@ describe('trace boundaries and fitted segments', () => {
     expect(along(run, 251)).toBeCloseTo(m.project(251).probe(a).x);
   });
 
-  it('keeps stagger for planning, projecting, and later play', () => {
-    const m = mix<Part, Pose>(K);
+  it('keeps stagger for planning, projecting, and later play under history', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
     m.sync(0);
     let calls = 0;
     m.cue({
@@ -822,6 +822,25 @@ describe('trace boundaries and fitted segments', () => {
     m.sync(150);
     expect(m.probe(a).x).toBe(1);
     expect(calls).toBe(1);
+  });
+
+  it('keeps stagger for the frame it was planned in without history, and asks again after', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    let calls = 0;
+    m.cue({
+      patch: keys<Part, Pose>(1000, [{ at: 0, delta: { x: 1 } }]),
+      stagger: () => (++calls === 1 ? 100 : 200),
+    });
+    expect(along(m.trace(0, 300).of(a, 'x'), 150)).toBeCloseTo(1);
+    expect(m.project(150).probe(a).x).toBe(1);
+    expect(calls).toBe(1);
+    m.sync(150);
+    expect(m.probe(a).x).toBe(0);
+    expect(calls).toBe(2);
+    m.sync(200);
+    expect(m.probe(a).x).toBe(1);
+    expect(calls).toBe(2);
   });
 
   it('samples an easing when its steps exceed the breakpoint budget', () => {

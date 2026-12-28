@@ -256,3 +256,27 @@ describe('a staggered voice that plays on', () => {
       expect(voice.early?.size).toBeLessThan(400);
     });
 });
+
+it.skipIf(globalThis.gc === undefined)(
+  'lets a faded object go while continuing to exclude a held object',
+  async () => {
+    const m = mix<Dot, P>(kit<P>({ x: sum() }), { lanes: false });
+    const h = m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }), loop: true });
+    const kept: Dot = { id: 'kept' };
+    m.sync(0);
+    const fade = (dot: Dot) => {
+      expect(m.probe(dot).x).toBe(1);
+      h.fade({ subject: dot, over: 0 });
+      return new WeakRef(dot);
+    };
+    fade(kept);
+    const gone = fade({ id: 'gone' });
+    for (let i = 1; i <= 10; i++) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      globalThis.gc?.();
+      m.sync(i * 10);
+    }
+    expect(gone.deref()).toBeUndefined();
+    expect(m.probe(kept).x).toBe(0);
+  },
+);

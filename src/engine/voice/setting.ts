@@ -99,7 +99,7 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
   state: unknown = undefined;
   /** The `Arg.MARK` a lane last filled `timestamp`, `elapsed` and `pass` under; 0 once anything else writes them. */
   mark = 0;
-  private kept: Setting['keep'] | null = null;
+  #kept: Setting['keep'] | null = null;
   #elapsed = 0;
   #pass = 0;
   /** The mix time and delay `elapsed` and `pass` are owed for; NaN once they are worked out. */
@@ -111,7 +111,7 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
     readonly send: (event: unknown) => void,
     private readonly voice: Voice<I, O>,
   ) {
-    Object.defineProperties(this, TIMES);
+    Object.defineProperties(this, FIELDS);
   }
 
   /** The stagger of the subject whose patch or signal is being read. */
@@ -120,8 +120,8 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
   }
 
   get keep(): Setting['keep'] {
-    if (this.kept === null) this.kept = keeping(this.voice);
-    return this.kept;
+    if (this.#kept === null) this.#kept = keeping(this.voice);
+    return this.#kept;
   }
 
   /** Sets `elapsed` and `pass` together, dropping any owed. */
@@ -207,7 +207,9 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
 }
 
 /** One descriptor for every setting, so they share a map. */
-const TIMES: PropertyDescriptorMap = {
+const FIELDS: PropertyDescriptorMap = {
+  keep: { ...Object.getOwnPropertyDescriptor(VoiceSetting.prototype, 'keep'), enumerable: true },
+  lag: { ...Object.getOwnPropertyDescriptor(VoiceSetting.prototype, 'lag'), enumerable: true },
   elapsed: {
     get(this: VoiceSetting<unknown, unknown>) {
       return VoiceSetting.elapsedOf(this);

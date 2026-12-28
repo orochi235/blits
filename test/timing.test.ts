@@ -837,8 +837,8 @@ describe('a placement a host call has moved is answered as the next sync will ma
     expect(from()).toEqual([200, 150]);
   });
 
-  it('with each stagger asked once', () => {
-    const m = made();
+  it('with each stagger asked once, where history keeps the answers', () => {
+    const m = made({ history: { ms: 1000, tape: createHistory } });
     const a = target(m);
     let asked = 0;
     const h = m.cue({ patch: on(), anchor: { start: mark }, stagger: () => 10 * ++asked });
@@ -850,6 +850,25 @@ describe('a placement a host call has moved is answered as the next sync will ma
     for (const s of [1, 0]) m.probe(s);
     expect(asked).toBe(2);
     expect(m.timing(h, { subjects: [0, 1] })).toEqual(said);
+  });
+
+  it('with each stagger asked once a frame until its subject is met, without history', () => {
+    const m = made();
+    const a = target(m);
+    let asked = 0;
+    const h = m.cue({ patch: on(), anchor: { start: mark }, stagger: () => 10 * ++asked });
+    for (const t of [0, 100]) m.sync(t);
+    a.rate = 2;
+    const said = m.timing(h, { subjects: [0, 1] });
+    expect(m.timing(h, { subjects: [0, 1] })).toEqual(said);
+    expect(asked).toBe(2);
+    m.sync(400);
+    for (const s of [1, 0]) m.probe(s);
+    expect(asked).toBe(4);
+    const met = m.timing(h, { subjects: [0, 1] });
+    m.sync(410);
+    expect(m.timing(h, { subjects: [0, 1] })).toEqual(met);
+    expect(asked).toBe(4);
   });
 });
 

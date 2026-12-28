@@ -609,7 +609,7 @@ export function leave<I, O>(
   departing = true,
 ): void {
   if (departing && !mix.projecting) {
-    clearReserved(voice, subject);
+    clearReserved(mix.transport, voice, subject);
     const journal = journalOf(mix, voice, 'write');
     if (journal !== null) {
       const { transport } = mix;

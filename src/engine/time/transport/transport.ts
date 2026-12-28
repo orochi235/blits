@@ -5,6 +5,7 @@ import { hasLeavings } from '../../history/leave-expiry.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import type { SeekEffects } from '../../history/seek/effects.js';
 import { seek } from '../../history/seek/entry.js';
+import type { Store } from '../../history/seek/store.js';
 import { listen } from '../../history/tape/onseek.js';
 import type { Outstanding } from '../../history/tape/outstanding.js';
 import { projectAll } from '../../history/tape/project.js';
@@ -216,6 +217,8 @@ export class Transport implements TransportApi {
   drive: Drive | null = null;
   /** The projections a drop has to have answer first; null where none may be outstanding. */
   outstanding: Outstanding | null = null;
+  /** Stagger answers reserved by a history-free trace, scoped to the current frame. */
+  traceStaggers: WeakMap<object, Store<unknown, number>> | null = null;
   /** True while a sync seeks by `drive`, so the seek leaves the drive's clock where it is. */
   driving = false;
   /** True while the tape makes a recorded call again, so it is not recorded twice. */
@@ -979,6 +982,7 @@ export class Transport implements TransportApi {
       this.stamps.frameCall = undefined;
     }
     const seq = ++this.seq;
+    this.traceStaggers = null;
     const history = this.history;
     if (history !== undefined)
       this.frames.push({ seq, at, u: this.u, k: madeTo(this.tape) }, history.ms);

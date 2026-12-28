@@ -3,10 +3,17 @@ import { absent, Numbers } from '../../subject/numbers.js';
 
 export class StraySubjects<I> {
   private readonly slots = new Store<I, number>();
-  private readonly numbers = new Numbers<I>({ forget() {} });
+  private readonly numbers = new Numbers<I>(this);
+  size = 0;
+
+  forget(): void {
+    this.size--;
+  }
 
   add(subject: I): void {
+    if (this.slots.has(subject)) return;
     this.slots.set(subject, this.numbers.take(subject));
+    this.size++;
   }
 
   delete(subject: I): void {

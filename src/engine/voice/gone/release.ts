@@ -1,6 +1,7 @@
 import { scoredCut, unholdEmpty } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { Ref } from '../ref.js';
+import { writesStaggers } from '../stagger/ledger.js';
 import type { Voice } from '../voice.js';
 import { forgetVoiceReleases } from './lives.js';
 
@@ -16,6 +17,11 @@ function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.motion.passOut(mix.owner, voice.id);
   }
   mix.parters.delete(voice);
+  // Its other answers stay for the branches that hold them, until history lets go of each.
+  if (voice.staggers !== null) {
+    writesStaggers(mix, voice.staggers);
+    voice.staggers.releaseReservations();
+  }
   mix.departed.add(mix, voice);
   mix.markIx.drop(mix, voice);
   // Last, since the departed index and the mark index read the voice as they take it off.

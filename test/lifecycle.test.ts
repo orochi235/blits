@@ -1200,10 +1200,15 @@ describe("a subject whose number a shared motion patch gave up, still played by 
     }
     return { shown, fresh };
   };
-  /** How `a` is taken out, and how many voices of the mix play it once a retarget has come. */
-  const leaves: [string, number, (m: Any, patch: Any, a: Dot) => () => void][] = [
+  /**
+   * How `a` is taken out, where it is at 400, and how many voices of the mix play it once a retarget
+   * has come.
+   */
+  const leaves: [string, number, number, (m: Any, patch: Any, a: Dot) => () => void][] = [
     [
-      'a fade of the voice cued last',
+      'goes on with its run after a fade of the voice cued last',
+      // The voice cued first still plays it, 300 ms into the retarget to 30 made at 10.1.
+      10.1 + 0.3 * (30 - 10.1),
       // The retarget brings the subject back into the voice it faded out of.
       2,
       (m, patch, a) => {
@@ -1212,7 +1217,8 @@ describe("a subject whose number a shared motion patch gave up, still played by 
       },
     ],
     [
-      'a drop from the mix that cued last',
+      'starts afresh after a drop from the mix that cued last',
+      10.4,
       1,
       (_, patch, a) => {
         const other: Any = mix<Dot, Pose>(KIT);
@@ -1223,14 +1229,14 @@ describe("a subject whose number a shared motion patch gave up, still played by 
     ],
   ];
 
-  describe.each(leaves)('after %s', (_, playing, leave) => {
+  describe.each(leaves)('%s', (_, at400, playing, leave) => {
     it.each([
       ['over every subject', false],
       ['of one subject each', true],
-    ])('starts afresh and takes retargets, for voices %s', (_, named) => {
+    ])('and takes retargets, for voices %s', (_, named) => {
       const { shown, fresh } = play(true, named, leave);
       expect(shown).toEqual(play(false, named, leave).shown);
-      expect(fresh[0]).toBeCloseTo(10.4);
+      expect(fresh[0]).toBeCloseTo(at400);
       expect(fresh[2]).toBeCloseTo(100.4);
       expect(shown.at(-1)?.[0]).toBe(200 * playing);
     });

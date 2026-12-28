@@ -613,7 +613,58 @@ it('removes every stray subject entry once a shared motion has stopped playing',
   second.fade({ over: 0 });
   m.sync(80);
   expect(m.strays.get(a)).toBeUndefined();
+  expect(motion.read(a, 50)).toBeDefined();
+  m.drop(a);
   expect(motion.read(a, 50)).toBeUndefined();
+});
+
+it('drops a retained run after its only voice retires', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const h = m.cue({ patch: motion, subjects: [a] });
+  m.probe(a);
+  h.fade({ over: 0 });
+  m.sync(40);
+  expect(motion.read(a, 50)).toBeDefined();
+  m.drop(a);
+  expect(motion.read(a, 50)).toBeUndefined();
+});
+
+it('keeps the other retained run when the last stray is dropped before retirement', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const first = m.cue({ patch: motion, subjects: [a] });
+  const second = m.cue({ patch: motion, subjects: [b] });
+  m.probe(a);
+  m.probe(b);
+  first.fade({ over: 0 });
+  m.sync(40);
+  m.drop(a);
+  second.fade({ over: 0 });
+  m.sync(80);
+  expect(motion.read(b, 50)).toBeDefined();
+});
+
+it('preserves a run on another mix when the patch’s last two voices retire here', () => {
+  const other = mix<Part, Pose>(K);
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  other.sync(0);
+  other.cue({ patch: motion, subjects: [a] });
+  m.sync(0);
+  const first = m.cue({ patch: motion, subjects: [a] });
+  const second = m.cue({ patch: motion, subjects: [b] });
+  other.probe(a);
+  motion.set(a, 30);
+  const run = motion.read(a, 50);
+  expect(run).toBeDefined();
+  first.fade({ over: 0 });
+  m.sync(40);
+  second.fade({ over: 0 });
+  m.sync(80);
+  expect(motion.read(a, 50)).toEqual(run);
 });
 
 it('removes a broad stray after seeking behind all its shared motion cues', () => {
@@ -1039,4 +1090,104 @@ it('restores a saved branch’s stagger answers after its voice is paged out and
   m.seek(140);
   m.probe(b);
   expect(voiceOf(h).subjects.get(b)?.delay).toBe(20);
+});
+
+it('keeps the stagger journal bounded when repeatedly detaching a branch at one frame', () => {
+  const journal = new Staggers<string>();
+  journal.give('common', 0, 1, 10, -1);
+  journal.give('future', 40, 2, 20, -1, -1, { k: 1, t: 40, u: 2, seq: 2 });
+  journal.back(1);
+  for (let i = 0; i < 128; i++) {
+    const future = journal.fork({ k: 1, t: 0, u: 1, seq: 1 });
+    expect(future).toBeDefined();
+    if (future !== undefined) journal.rejoin(future);
+  }
+  expect(journal.next('future')).toBe(20);
+  const slots = Reflect.get(journal, 'list') as unknown[];
+  expect(slots.length).toBeLessThan(34);
+});
+
+it('preserves a remade stagger answer before its pending departure when filing history', () => {
+  const journal = new Staggers<string>();
+  const first = { k: 1, t: 20, u: 2, seq: 2 };
+  const drop = { k: 1, t: 40, u: 3, seq: 3 };
+  const next = { k: 1, t: 60, u: 4, seq: 4 };
+  journal.give('a', 20, 2, 20, -1, -1, first);
+  journal.leave('a', 40, 3, -1, -1, false, drop);
+  journal.give('a', 60, 4, 40, -1, -1, next);
+  journal.back(1);
+  journal.meet('a', 20, 2, 20, -1, -1, first);
+  journal.back(1);
+  expect(journal.next('a')).toBe(20);
+
+  const restored = Staggers.unpack(
+    journal.pack((subject) => subject),
+    (key) => key,
+  );
+  expect(restored.next('a')).toBe(20);
+
+  const future = journal.fork({ k: 0, t: 0, u: 1, seq: 1 });
+  if (future === undefined) throw new Error('expected a detached future');
+  journal.rejoin(future);
+  expect(journal.next('a')).toBe(20);
+});
+
+it.each([false, true])(
+  'uses the standing stagger even before a subject starts (history=%s)',
+  (history) => {
+    const m = mix<Part, Pose>(K, history ? kept() : {});
+    let inside = false;
+    let asks = 0;
+    m.sync(0);
+    const v = voiceOf(
+      m.cue({
+        patch: saw,
+        stagger(subject) {
+          asks++;
+          if (inside) return 150;
+          inside = true;
+          m.probe(subject);
+          inside = false;
+          return 20;
+        },
+      }),
+    );
+    const engine = m as unknown as Mixer<Part, Pose>;
+    expect(delayAhead(engine, v, a, true)).toBe(150);
+    expect(v.subjects.get(a)?.delay).toBe(150);
+    expect(delayAhead(engine, v, a, false)).toBe(150);
+    expect(asks).toBe(2);
+  },
+);
+
+it('releases the unprobed revival’s journal when its voice expires', () => {
+  const m = mix<Part, Pose>(K, kept(100));
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const h = m.cue({ patch: motion, stagger: () => 20 });
+  m.sync(40);
+  m.probe(a);
+  h.fade({ subject: a, over: 0 });
+  motion.to(a, 30);
+  h.fade({ over: 0 });
+  for (let t = 50; t <= 400; t += 50) m.sync(t);
+  const engine = m as unknown as Mixer<Part, Pose>;
+  expect(engine.gone).not.toContain(voiceOf(h));
+  expect(engine.staggerJournals.size).toBe(0);
+});
+
+it('expires history-free trace reservations on sync and keeps adopted ones', () => {
+  const m = mix<Part, Pose>(K);
+  let delay = 20;
+  m.sync(0);
+  const v = voiceOf(m.cue({ patch: saw, stagger: () => delay }));
+  const engine = m as unknown as Mixer<Part, Pose>;
+  expect(delayAhead(engine, v, a, 'trace')).toBe(20);
+  expect(delayAhead(engine, v, b, 'trace')).toBe(20);
+  expect(delayAhead(engine, v, b, true)).toBe(20);
+  delay = 40;
+  expect(delayOf(engine, v, a)).toBe(20);
+  m.sync(50);
+  expect(delayOf(engine, v, a)).toBe(40);
+  expect(delayOf(engine, v, b)).toBe(20);
 });

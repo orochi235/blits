@@ -455,6 +455,26 @@ export class Motions<I> {
     return Number.NaN;
   }
 
+  /** Whether a voice other than the one parting still plays this subject. */
+  playedElsewhere(subject: I, owner: MotionOwner, id: number): boolean {
+    const latest = this.owner;
+    if (
+      latest !== null &&
+      (latest !== owner || this.ownerId !== id) &&
+      latest.reaches(this.ownerId, subject)
+    )
+      return true;
+    const others = this.others;
+    if (others !== null)
+      for (const player of others)
+        if (
+          (player.owner !== owner || player.id !== id) &&
+          player.owner.reaches(player.id, subject)
+        )
+          return true;
+    return false;
+  }
+
   /**
    * The voice whose clock `subject` is on: the one `frame` answers from, else the latest cued that
    * plays the patch on it, if yet to meet it. Undefined where none does.

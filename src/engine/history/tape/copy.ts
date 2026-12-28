@@ -233,6 +233,7 @@ class Link implements Asked<unknown> {
   readonly up: Link | undefined;
   /** The voice in the live mix the copies descend from. */
   readonly live: Voice<unknown, unknown>;
+  private readonly liveTransport: Mixer<unknown, unknown>['transport'];
   private readonly preview: Asked<unknown> | undefined;
   /** The copy's `made` as it was made. */
   made = 0;
@@ -250,6 +251,7 @@ class Link implements Asked<unknown> {
   ) {
     this.up = links.get(voice);
     this.live = this.up?.live ?? voice;
+    this.liveTransport = this.up?.liveTransport ?? mix.transport;
     this.preview = this.up?.preview ?? previewAnswers(this.live);
     this.line = this.up?.line ?? new Store();
     this.at = this.up === undefined ? 0 : this.up.at + 1;
@@ -274,7 +276,9 @@ class Link implements Asked<unknown> {
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;
     return (
-      reservedDelay(live, subject) ?? this.preview?.delay(subject) ?? live.asked?.delay(subject)
+      reservedDelay(this.liveTransport, live, subject) ??
+      this.preview?.delay(subject) ??
+      live.asked?.delay(subject)
     );
   }
 

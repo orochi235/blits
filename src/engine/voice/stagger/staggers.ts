@@ -124,8 +124,6 @@ export class Staggers<I> {
   private ordered = true;
   private reserved = new Map<I, Entry<I>>();
   private head = 0;
-  /** Replay consumption can leave spent entries behind answers still inside the window. */
-  private consumed = 0;
   /** By subject, the entries a replay has still to make, next first. */
   private ahead = new Store<I, Entry<I>[]>();
   /** By subject, its latest entry where the mix now stands. */
@@ -157,10 +155,7 @@ export class Staggers<I> {
           : {}),
       });
     };
-    for (let i = this.head; i < this.list.length; i++) {
-      const e = this.list[i];
-      if (e !== undefined && e.state !== SPENT) packEntry(e);
-    }
+    for (const e of this.replayOrder()) packEntry(e);
     for (const e of this.reserved.values()) packEntry(e, true);
     return { entries, ...(Number.isFinite(this.sought) ? { sought: this.sought } : {}) };
   }
@@ -214,7 +209,6 @@ export class Staggers<I> {
     while (found === undefined && queue.length > 0) {
       const e = queue.shift() as Entry<I>;
       this.spend(e);
-      this.consumed++;
       if (!isLeaving(e)) found = e;
     }
     if (queue.length === 0) this.ahead.delete(subject);
@@ -331,13 +325,11 @@ export class Staggers<I> {
       for (;;) {
         const e = queue.shift() as Entry<I>;
         this.spend(e);
-        this.consumed++;
         if (isLeaving(e)) break;
       }
     } else
       while (queue !== undefined && (queue[0]?.at ?? Number.NaN) <= at) {
         this.spend(queue.shift() as Entry<I>);
-        this.consumed++;
       }
     if (queue?.length === 0) this.ahead.delete(subject);
     const had = this.last.get(subject);
@@ -383,6 +375,11 @@ export class Staggers<I> {
     if (e !== undefined) delete e.trace;
   }
 
+  /** Lets go of the answers kept for meetings to come, as history lets go of the voice. */
+  releaseReservations(): void {
+    for (const subject of this.reserved.keys()) this.takeReservation(subject);
+  }
+
   private takeReservation(subject: I): number | undefined {
     const e = this.reserved.get(subject);
     if (e === undefined) return undefined;
@@ -399,8 +396,20 @@ export class Staggers<I> {
 
   /** The queued answers a retained projection can read after the journal changes branches. */
   future(): Future<I> | undefined {
-    const entries = this.list.slice(this.head).filter((e): e is Entry<I> => e?.state === AHEAD);
+    const entries = [...this.replayOrder()].filter((e) => e.state === AHEAD);
     return entries.length === 0 ? undefined : new Future(entries);
+  }
+
+  /** Standing entries keep their journal order. Future entries follow each subject's replay queue. */
+  private *replayOrder(): IterableIterator<Entry<I>> {
+    for (let i = this.head; i < this.list.length; i++) {
+      const e = this.list[i];
+      if (e?.state === GIVEN) yield e;
+      else if (e?.state === AHEAD) {
+        const queue = this.ahead.get(e.subject);
+        if (queue?.[0] === e) yield* queue;
+      }
+    }
   }
 
   /**
@@ -409,13 +418,16 @@ export class Staggers<I> {
    */
   fork(parting: Place): Future<I> | undefined {
     const future: Entry<I>[] = [];
+    for (const e of this.replayOrder()) {
+      if (e.state === AHEAD && !sharedBy(e, parting)) future.push(e);
+    }
+    if (future.length === 0) return undefined;
     for (let i = this.head; i < this.list.length; i++) {
       const e = this.list[i];
       if (e?.state !== AHEAD || sharedBy(e, parting)) continue;
-      future.push(e);
       this.remove(i, e);
     }
-    return future.length === 0 ? undefined : new Future(future);
+    return new Future(future);
   }
 
   /** Puts a branch's future, which `fork` took off, back ahead of where the mix stands. */
@@ -434,7 +446,6 @@ export class Staggers<I> {
     this.ordered = true;
     this.reserved = new Map();
     this.head = 0;
-    this.consumed = 0;
     this.ahead = new Store();
     this.last = new Store();
     this.size = 0;
@@ -442,7 +453,7 @@ export class Staggers<I> {
 
   /** Returns how to put the journal back as it stands now. */
   save(): () => void {
-    const { ordered, consumed, sought, size } = this;
+    const { ordered, sought, size } = this;
     const list = this.list.slice(this.head);
     const states = list.map((e) => e?.state ?? SPENT);
     const reserved = new Map(this.reserved);
@@ -452,7 +463,7 @@ export class Staggers<I> {
         subjects.set(e.subject, [this.ahead.get(e.subject)?.slice(), this.last.get(e.subject)]);
     return () => {
       this.clear();
-      Object.assign(this, { ordered, consumed, sought, size, list, reserved });
+      Object.assign(this, { ordered, sought, size, list, reserved });
       list.forEach((e, i) => {
         if (e !== undefined) e.state = states[i] as Entry<I>['state'];
       });
@@ -538,7 +549,8 @@ export class Staggers<I> {
   /** Lets go of entries no longer covered by either the time or frame window. */
   prune(reach: number, first = -Infinity): void {
     const list = this.list;
-    const compact = !this.ordered || this.consumed >= 32;
+    const live = this.size - this.reserved.size;
+    const compact = !this.ordered || list.length - this.head - live >= 32;
     for (let i = this.head; i < list.length; i++) {
       const e = list[i];
       if (e === undefined) continue;
@@ -553,7 +565,6 @@ export class Staggers<I> {
     if (compact || (this.head >= SLACK && this.head * 2 >= list.length)) {
       this.list = list.filter((e) => e !== undefined);
       this.head = 0;
-      this.consumed = 0;
     }
   }
 

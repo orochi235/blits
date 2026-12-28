@@ -122,6 +122,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Velocity reads use pass zero before a frozen start and give zero after a staggered subject finishes its passes.
 
 - Sibling waves inheriting options from an unplayed patch each take their own snapshot.
+- History-free traces release temporary stagger answers at the next frame.
+
+- Replayed drops and voice controls retain their original phase relative to the frame’s read.
+
+- An immediate subject fade preserves the state already available to existing projections.
+
+- Long-lived voices let collected object subjects go after their subject fades finish.
+
+- Canceling a fade before a voice has shown a frame lets it start with its ordinary envelope.
+
+- A stagger reservation from an unprobed motion revival no longer keeps an expired voice’s journal registered.
+
+- Object-spread copies of patch and blend selector settings preserve access to state through `keep`.
+
+- Fading a subject leaves shared motion runs intact while another voice still reaches the subject, and ignores subjects outside the fading voice’s target.
+
+- Timing and untimed motion changes respect the stagger a subject already met, including a meeting made inside the stagger callback.
+
+- Branch switches and archived voices preserve the order of stagger answers and subject departures during replay.
+
+- Retiring a motion voice preserves its runs for explicit-time reads and for a later subject drop, even when several voices or mixes played the patch.
+
+- Repeated switches between saved branches no longer grow the stagger journal at a fixed frame.
+
+- An immediate subject fade also removes the frozen frame before a scheduled start.
 
 - GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.
 

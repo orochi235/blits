@@ -141,7 +141,9 @@ runs at the precision of its runtime.
   2026-11-12), in the order it gave them, so a replay or a read ahead hands back what the live mix
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
-  keep an entry for every subject ever dropped.
+  keep an entry for every subject ever dropped. Without history, an answer a `trace` or `timing`
+  asked for lasts only its frame (2026-12-28, scour `core.voice.stagger` D25), so a subject met in a
+  later frame is asked again.
 - **A GPU voice keeps its `target` answers over a drop for as long as history reaches** (2026-12-28, scour
   `core.gpu.answers` D44). A seek back gives each registered subject the answer that stood at the frame sought, and lets go
   of any made after it. One dropped before that frame and not met again by then is asked afresh. A record the CPU holds
@@ -643,7 +645,7 @@ runs at the precision of its runtime.
   all or nothing. Where the mix holds a host's `fit` and a child waiting on an anchor, a cue that places by anchors or
   goes into a span is played out first on copies of the mixes, by the code that then plays it live. A cue also rehearses
   when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children.
-- **A drop leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
+- **A drop or immediate subject fade leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
   core.history.tape.copy D24): ending a projection at a drop was the other choice, and hands a host that keeps one a wrong answer
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
   drop costs a read for each one still held, and nothing where there is none.
@@ -1194,3 +1196,20 @@ While a motion is working out a change, a nested read can see earlier changes. T
 
 Each bounce contact is a fixed breakpoint of the linear fit, with its exact phase and
 height. Error tolerance alone allowed the fitted bounce to miss the surface.
+
+### Motion runs after retirement
+
+Retirement leaves motion runs available to explicit-time reads. A mix remembers the patches it
+played by weak reference so a later subject drop can release those runs, subject to the patch's
+current mix ownership.
+
+### Shared runs during subject fades
+
+A subject fade releases the motion run only when no other active voice playing the patch reaches
+the subject. The mix that owns the patch's clock performs the release.
+
+### Canceling a fade before the voice starts
+
+A pending voice that has shown nothing starts with its ordinary envelope after a rise cancels its
+fade. A voice that freezes before its start can already show a frame and keeps a ramp to preserve
+continuity.

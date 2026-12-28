@@ -33,6 +33,17 @@ describe('fades', () => {
     m.close();
   });
 
+  it('immediately excludes a subject from the frozen frame before a scheduled start', () => {
+    const m = mix<Part, Pose>(K);
+    const a = part();
+    const b = part();
+    const h = m.cue({ patch: one(), start: 500, freeze: 'before' });
+    h.fade({ subject: a, over: 0 });
+    m.sync(0);
+    expect(m.probe(b).x).toBe(1);
+    expect(m.probe(a).x).toBe(0);
+  });
+
   it('restores automatic scheduling after reversing a scheduled fade', () => {
     const m = mix<Part, Pose>(K);
     const a = part();
@@ -486,4 +497,32 @@ it('reads a subject afresh after a projected rise and second rest fade', () => {
   expect(m.probe(b).x).toBe(1);
   expect(m.project(50).probe(a).x).toBe(1);
   m.close();
+});
+
+it('lets the last voice reaching a subject release the shared spring', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const s = spring<Part, Pose>('x', { from: 0, to: 0 });
+  const a = part();
+  const first = m.cue({ patch: s, subjects: [a] });
+  const second = m.cue({ patch: s, subjects: [a] });
+  m.sync(0);
+  m.probe(a);
+  s.to(a, 10, 0);
+  m.sync(60);
+  m.probe(a);
+  const before = s.read(a, 60);
+  expect(before).toBeDefined();
+  second.fade({ subject: a, over: 0 });
+  expect(s.read(a, 60)).toEqual(before);
+  first.fade({ subject: a, over: 0 });
+  expect(s.read(a, 60)).toBeUndefined();
+});
+
+it('ignores a subject fade when the target rejects that subject', () => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  const h = m.cue({ patch: one(), target: () => false });
+  m.sync(0);
+  h.fade({ subject: a, over: 0 });
+  expect(VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>)?.parted).toBeNull();
 });

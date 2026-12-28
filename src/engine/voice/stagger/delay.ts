@@ -2,17 +2,33 @@ import { Store } from '../../history/seek/store.js';
 import { placeOn } from '../../history/tape/stagger-branches.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { askIn } from '../../mix/refuse.js';
+import type { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../voice.js';
 import { journalOf } from './ledger.js';
 
 const reserved = new WeakMap<object, Store<unknown, number>>();
 
-export function clearReserved(voice: object, subject: unknown): void {
+export function clearReserved(t: Transport, voice: object, subject: unknown): void {
   reserved.get(voice)?.delete(subject);
+  t.traceStaggers?.get(voice)?.delete(subject);
 }
 
-export function reservedDelay(voice: object, subject: unknown): number | undefined {
-  return reserved.get(voice)?.get(subject);
+export function reservedDelay(t: Transport, voice: object, subject: unknown): number | undefined {
+  return reserved.get(voice)?.get(subject) ?? t.traceStaggers?.get(voice)?.get(subject);
+}
+
+function reserveIn(
+  byVoice: WeakMap<object, Store<unknown, number>>,
+  voice: object,
+  subject: unknown,
+  delay: number,
+): void {
+  let waits = byVoice.get(voice);
+  if (waits === undefined) {
+    waits = new Store();
+    byVoice.set(voice, waits);
+  }
+  waits.set(subject, delay);
 }
 
 /**
@@ -34,7 +50,7 @@ export function staggerKept<I, O>(
 ): number | undefined {
   if (voice.spec.stagger === undefined) return undefined;
   const kept = journalOf(mix, voice);
-  if (kept === null) return reservedDelay(voice, subject);
+  if (kept === null) return reservedDelay(mix.transport, voice, subject);
   return kept.next(subject);
 }
 
@@ -52,7 +68,7 @@ export function staggerMet<I, O>(
   if (voice.spec.stagger === undefined || voice.named !== null) return;
   const kept = journalOf(mix, voice, 'create');
   if (kept === null) {
-    clearReserved(voice, subject);
+    clearReserved(mix.transport, voice, subject);
     return;
   }
   kept.meet(
@@ -78,15 +94,29 @@ export function delayAhead<I, O>(
   hold: boolean | 'trace',
   swept = false,
 ): number {
+  const standing = standingDelay(voice, subject);
+  if (standing !== undefined) return standing;
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
-  const kept = journalOf(mix, voice);
-  const next = kept?.next(subject) ?? reservedDelay(voice, subject);
+  const next = nextDelay(mix, voice, subject);
   if (next !== undefined) {
-    if (hold === true && kept !== null) journalOf(mix, voice, 'write')?.retainReservation(subject);
+    if (hold === true) {
+      if (voice.staggers !== null) journalOf(mix, voice, 'write')?.retainReservation(subject);
+      else if (
+        !mix.projecting &&
+        mix.transport.traceStaggers?.get(voice)?.get(subject) !== undefined
+      ) {
+        mix.transport.traceStaggers.get(voice)?.delete(subject);
+        reserveIn(reserved, voice, subject, next);
+      }
+    }
     return next;
   }
   const delay = asked(mix, voice, subject);
+  if (voice.spec.stagger !== undefined) {
+    const met = standingDelay(voice, subject);
+    if (met !== undefined) return met;
+  }
   const into = hold ? journalOf(mix, voice, 'create') : null;
   if (into !== null) {
     into.hold(
@@ -101,14 +131,28 @@ export function delayAhead<I, O>(
       placeOn(mix.transport),
     );
   } else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
-    let waits = reserved.get(voice);
-    if (waits === undefined) {
-      waits = new Store();
-      reserved.set(voice, waits);
-    }
-    waits.set(subject, delay);
+    if (hold === 'trace') {
+      mix.transport.traceStaggers ??= new WeakMap();
+      reserveIn(mix.transport.traceStaggers, voice, subject, delay);
+    } else reserveIn(reserved, voice, subject, delay);
   }
   return delay;
+}
+
+/** A speculative answer for the GPU planner, which checks for meetings around callbacks itself. */
+export function delayAheadUnmet<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
+  return nextDelay(mix, voice, subject) ?? asked(mix, voice, subject);
+}
+
+function nextDelay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number | undefined {
+  return journalOf(mix, voice)?.next(subject) ?? reservedDelay(mix.transport, voice, subject);
+}
+
+/** The delay of this subject's own standing record, including while it is still waiting. */
+function standingDelay<I, O>(voice: Voice<I, O>, subject: I): number | undefined {
+  if (voice.sharing || voice.parted?.has(subject)) return undefined;
+  const held = voice.subjects.get(subject);
+  return held?.reaches ? held.delay : undefined;
 }
 
 /** A subject's answer from what a gpu side or a read ahead keeps for the voice, else `stagger`'s. */

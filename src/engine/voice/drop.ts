@@ -14,6 +14,7 @@ import { leaveVoice, unrecord } from './fade.js';
 import { goneIndex } from './gone/gone.js';
 import { headOf, unlink } from './records/chain.js';
 import { unkey, unmeet } from './records/held.js';
+import { dropFromPlayed } from './stagger/strays.js';
 import type { Voice } from './voice.js';
 
 const maskedPoses = new WeakSet<object>();
@@ -89,12 +90,9 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
     }
     const strays = this.strays.get(subject);
     if (strays !== undefined)
-      for (const motion of strays) {
-        this.straySubjects.get(motion)?.delete(subject);
-        this.releaseIn(motion, subject, kept);
-      }
+      for (const motion of strays) this.straySubjects.get(motion)?.delete(subject);
     this.strays.delete(subject);
-    for (const motion of this.strayAll) this.releaseIn(motion, subject, kept);
+    dropFromPlayed(this, subject, kept);
     if (taping(this)) this.recordDrop(subject);
   } finally {
     transport.unhush();
