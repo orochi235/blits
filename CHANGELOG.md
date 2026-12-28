@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.
+
 - GPU angle keys use CPU folding when a held easing level rounds across the half-turn cut.
 
 - GPU ink keys preserve which stop supplies the hue when chroma is near the gray cutoff.

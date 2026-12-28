@@ -2,11 +2,12 @@ import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
 import { GRAY, lchPair } from '../../values/color/lch.js';
 import { shortWay } from '../../values/geometry/turns.js';
-import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
+import { CURVE_WIDTH, CURVES } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { type ChannelLookup, gpuCurve, type Packed } from '../runner.js';
 import { angleStop, heldAngleStrays } from '../turns.js';
 import { type ChannelCode, codeFor } from '../wgsl/channels.js';
+import { keyClock, phaseOf } from './key-clock.js';
 import { keysRunner, widthOf } from './keys.js';
 
 /** A stop's value as `width` numbers, or undefined where the GPU cannot read it. */
@@ -68,18 +69,18 @@ function sameLerp(
 }
 
 /**
- * A `keys` patch's runner and numbers: its duration, then per track in channel order its delay,
- * its stop count, and per stop its phase, its curve and its value.
+ * A `keys` patch's runner and numbers in channel order. Each track gives its phase floor and
+ * stop count, then each stop's voice phase, easing and value.
  */
 export function keysPack(patch: object, channels: ChannelLookup): Packed | undefined {
   const p = patch as Patch<unknown, Record<string, unknown>, unknown>;
   if (p.form !== 'keys' || p.keys === undefined) return undefined;
   const built = builtOf(p);
   if (!Number.isFinite(Math.fround(built.duration))) return { why: 'its duration exceeds f32' };
-  const values: number[] = [built.duration];
+  const values: number[] = [];
   const codes: ChannelCode[] = [];
   // A curve whose numbers outrun its slot, by where its head sits: the rest goes after every track.
-  const tails: [head: number, rest: readonly number[]][] = [];
+  const tails: [head: number, slot: number, rest: readonly number[]][] = [];
   const tracks = [...built.tracks].sort((a, b) =>
     a.channel < b.channel ? -1 : a.channel > b.channel ? 1 : 0,
   );
@@ -95,7 +96,14 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
       return { why: 'its stop count does not fit exactly in f32' };
     if (!Number.isFinite(Math.fround(track.delay))) return { why: 'its track delay exceeds f32' };
     const width = widthOf(code);
-    values.push(track.delay, track.all.length);
+    const { duration } = built;
+    const at = (p: number) => phaseOf(p, track.delay, duration);
+    const snap = duration !== 0 && track.delay >= duration;
+    const floor = at(0);
+    if (!snap && Math.fround(floor) >= 1)
+      return { why: 'its track delay rounds to the full duration' };
+    values.push(snap ? 1 : floor, track.all.length);
+    let previous: number[] | undefined;
     const pair = code.keyHue === undefined ? undefined : new Float64Array(8);
     let prior: ArrayLike<number> | undefined;
     let angles: number[] | undefined;
@@ -106,17 +114,25 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
       if ('why' in curve) return curve;
       const v = stopOf(pt.value, code, width);
       if (v === undefined) return { why: 'a stop holds a value the GPU cannot read' };
-      const packed = Math.fround(pt.at);
-      if (k > 0 && packed === phase && pt.at !== track.all[k - 1]?.at)
+      const next = at(pt.at);
+      const packed = Math.fround(next);
+      if (!Number.isFinite(packed)) return { why: 'a stop phase exceeds f32' };
+      if (k > 0 && packed === Math.fround(phase) && pt.at !== track.all[k - 1]?.at)
         return { why: 'distinct stop phases round to the same f32' };
-      phase = packed;
-      values.push(packed);
-      if (curve.length > CURVE_WIDTH) tails.push([values.length, curve.slice(CURVE_WIDTH)]);
       const stop = Array.from(v);
       if (stop.some((x) => !Number.isFinite(Math.fround(x))))
         return { why: 'a stop holds a value outside the finite f32 range' };
-      for (let i = 0; i < CURVE_WIDTH; i++) values.push(curve[i] as number);
       const turn = code.keyTurn;
+      const timed =
+        previous === undefined ? curve : keyClock(curve, phase, next, previous, stop, turn);
+      if ('why' in timed) return timed;
+      previous = stop;
+      phase = next;
+      values.push(packed);
+      const steps = timed[0] === CURVES.steps;
+      if (timed.length > CURVE_WIDTH)
+        tails.push([values.length, steps ? 4 : 1, timed.slice(CURVE_WIDTH)]);
+      for (let i = 0; i < CURVE_WIDTH; i++) values.push(timed[i] as number);
       if (turn === undefined) for (const x of stop) values.push(x);
       else {
         for (const x of stop) values.push(angleStop(x, turn));
@@ -143,11 +159,11 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
     }
     codes.push(code);
   }
-  for (const [head, rest] of tails) {
+  for (const [head, slot, rest] of tails) {
     const offset = values.length - head;
     if (Math.fround(offset) !== offset)
       return { why: 'a curve offset does not fit exactly in f32' };
-    values[head + 1] = offset;
+    values[head + slot] = offset;
     for (const value of rest) values.push(value);
   }
   return {

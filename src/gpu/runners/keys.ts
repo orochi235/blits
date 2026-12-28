@@ -1,14 +1,24 @@
-import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
+import { CURVE_WIDTH, CURVES } from '../../values/motion/easing/easing.js';
 import { type ChannelLookup, cachedRunner, type Runner } from '../runner.js';
 import { type ChannelCode, freeTravel, helpersOf, lerpWgsl } from '../wgsl/channels.js';
 import { EASING_WGSL } from '../wgsl/easing.js';
 
-/** `shift` and `locate` in `patch.ts`; `locate` gives 0 where the CPU's gives -1. */
+/** Selects a stop or eases between two stops on the voice's own clock. */
 const KEYS_WGSL = /* wgsl */ `
-fn blits_keys_shift(delay: f32, phase: f32, duration: f32) -> f32 {
-  if (delay == 0.0 || duration == 0.0) { return phase; }
-  if (delay >= duration) { return select(0.0, 1.0, phase >= 1.0); }
-  return max(0.0, (phase * duration - delay) / (duration - delay));
+fn blits_keys_ease(at: u32, a: f32, b: f32, p: f32) -> f32 {
+  let kind = u32(values[at]);
+  if (kind == ${CURVES.points}u) { return blits_ease_points(at, p); }
+  let u = (p - a) / (b - a);
+  if (kind == ${CURVES.steps}u) {
+    let n = u32(values[at + 1u]);
+    let jumps = f32(n) + values[at + 3u];
+    let edges = at + u32(values[at + 4u]);
+    var k = min(n - 1u, u32(u * f32(n)));
+    if (k + 1u < n && p >= values[edges + k]) { k += 1u; }
+    else if (k > 0u && p < values[edges + k - 1u]) { k -= 1u; }
+    return min(jumps, f32(k) + values[at + 2u]) / jumps;
+  }
+  return blits_ease(at, u);
 }
 
 fn blits_keys_locate(s: u32, stride: u32, n: u32, p: f32) -> u32 {
@@ -45,7 +55,8 @@ function track(name: string, code: ChannelCode): string {
           : lerpWgsl(code, w, 'kv', 'ka', 'kb', 'ke');
   return [
     '{',
-    'let p = blits_keys_shift(values[t], phase, dur);',
+    'let floor = values[t];',
+    'let p = select(max(floor, phase), select(0.0, 1.0, phase >= 1.0), floor >= 1.0);',
     'let n = u32(values[t + 1u]);',
     'let s = t + 2u;',
     `var kv: array<f32, ${w}>;`,
@@ -56,7 +67,7 @@ function track(name: string, code: ChannelCode): string {
     '} else {',
     `let a0 = s + (lo - 1u) * ${stride}u;`,
     `let b0 = s + lo * ${stride}u;`,
-    'let ke = blits_ease(b0 + 1u, (p - values[a0]) / (values[b0] - values[a0]));',
+    'let ke = blits_keys_ease(b0 + 1u, values[a0], values[b0], p);',
     `var ka: array<f32, ${w}>;`,
     `var kb: array<f32, ${w}>;`,
     `for (var j = 0u; j < ${w}u; j++) { ka[j] = values[a0 + ${v}u + j]; kb[j] = values[b0 + ${v}u + j]; }`,
@@ -77,11 +88,9 @@ export function keysRunner(
 ): Runner {
   return cachedRunner(channels, `keys:${writes.join(',')}`, () => ({
     helpers: [EASING_WGSL, KEYS_WGSL, ...codes.flatMap((c) => helpersOf(c.helpers))],
-    wgsl: [
-      'let dur = values[blits_base];',
-      'var t = blits_base + 1u;',
-      ...writes.map((n, k) => track(n, codes[k] as ChannelCode)),
-    ].join(' '),
+    wgsl: ['var t = blits_base;', ...writes.map((n, k) => track(n, codes[k] as ChannelCode))].join(
+      ' ',
+    ),
     writes,
     fields: [],
   }));

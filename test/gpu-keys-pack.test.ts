@@ -41,7 +41,7 @@ const lookup = new Map([
 const pack = (patch: object) => packOf(patch, lookup);
 
 describe('packing a keys patch', () => {
-  it('packs the duration, then per track its delay, stop count, and each stop', () => {
+  it('packs the phase floor, stop count, and each stop per track', () => {
     const k = keys<unknown, O>(1000, [
       { at: 0, delta: { v: 0 } },
       { at: 0.5, delta: { v: 2 }, ease: 'ease-in' },
@@ -51,9 +51,7 @@ describe('packing a keys patch', () => {
     if (got === undefined || !('values' in got))
       throw new Error(`not packed: ${JSON.stringify(got)}`);
     expect(got.values).toEqual(
-      Float32Array.from([
-        1000, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0.5, 1, 0.42, 0, 1, 1, 2, 1, 0, 0, 0, 0, 0, 1,
-      ]),
+      Float32Array.from([0, 3, 0, 0, 0, 0, 0, 0, 0, 0.5, 1, 0.42, 0, 1, 1, 2, 1, 0, 0, 0, 0, 0, 1]),
     );
     expect(got.runner.writes).toEqual(['v']);
   });
@@ -69,7 +67,7 @@ describe('packing a keys patch', () => {
     expect(pack(k)).toMatchObject({ runner: { writes: ['v'] } });
   });
 
-  it('packs tracks in channel order, each with its delay and its axes', () => {
+  it('packs tracks in channel order, each with its phase floor and its axes', () => {
     const k = keys<unknown, O>(
       500,
       [
@@ -81,7 +79,33 @@ describe('packing a keys patch', () => {
     const got = pack(k);
     if (got === undefined || !('values' in got)) throw new Error('not packed');
     expect([...got.values]).toEqual([
-      500, 0, 2, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0, 0, 3, 4, 100, 1, 1, 0, 0, 0, 0, 0, 5,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      4,
+      Math.fround(0.2),
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5,
     ]);
   });
   it('moves the points of a linear easing after every track, its head pointing to them', () => {
@@ -92,7 +116,7 @@ describe('packing a keys patch', () => {
     const got = pack(k);
     if (got === undefined || !('values' in got)) throw new Error('not packed');
     const values = [...got.values];
-    const head = 1 + 2 + 7 + 1;
+    const head = 2 + 7 + 1;
     expect(values.slice(head, head + 5)).toEqual([3, values.length - 6 - head, 3, 0, 0]);
     expect(values.slice(-6)).toEqual([0, 0, 0.25, 0.5, 1, 1]);
   });
@@ -453,3 +477,32 @@ it.each([360, 2 * Math.PI])(
     }
   },
 );
+
+it.each([
+  [0.9, 0.9001, 0],
+  [0, 1, 999],
+])(
+  'keeps a continuous segment on the CPU when its voice clock strays (%s to %s, delay %s)',
+  (a, b, delay) => {
+    const p = keys<unknown, O>(
+      1000,
+      [
+        { at: a, delta: { v: 0 } },
+        { at: b, delta: { v: 100 } },
+      ],
+      { delayBy: () => delay },
+    );
+    expect(pack(p)).toEqual({ why: 'a keys segment rounds to a different line in f32' });
+  },
+);
+
+it('packs a step edge in the voice phase so its exact midpoint takes the jump', () => {
+  const p = keys<unknown, O>(1000, [
+    { at: 0.4, delta: { v: 0 } },
+    { at: 0.6, delta: { v: 100 }, ease: { steps: 2 } },
+  ]);
+  const got = pack(p);
+  if (got === undefined || !('values' in got)) throw new Error('not packed');
+  expect(got.values.at(-1)).toBe(0.5);
+  expect(got.runner.wgsl).toContain('blits_keys_ease');
+});

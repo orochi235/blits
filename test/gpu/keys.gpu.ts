@@ -201,9 +201,11 @@ test('keys: an almost half-turn keeps its authored direction before and at the e
 test('keys: a long piecewise-linear easing after a large stop list', async (d) => {
   const k = kit<{ s: number }>({ s: sum() });
   const subjects = [{}];
-  const points = new Array<number>(150_000).fill(0.5);
-  points[0] = 0;
-  points[points.length - 1] = 1;
+  const points = new Array<number | readonly [number, number]>(150_000).fill(0.5);
+  points[0] = [0, 0];
+  points[1] = [0.5, 0.25];
+  points[points.length - 2] = [0.5, 0.75];
+  points[points.length - 1] = [1, 1];
   const stops: Keyframe<{ s: number }>[] = Array.from({ length: 10_000 }, (_, index) => ({
     at: index / 9999,
     delta: { s: index === 0 ? 0 : 1 },
@@ -245,4 +247,51 @@ test('GPU keys at an interior stop take its value before easing', async (device)
   close(x[0] as number, 10, 'interior key');
   side.close();
   m.close();
+});
+
+test('GPU keys take steps and doubled linear inputs at a paused voice phase', async (device) => {
+  type Pose = { step: number; linear: number };
+  const subject = {};
+  const k = kit<Pose>({ step: sum(), linear: sum() });
+  const g = mix<object, Pose>(k, { engine: gpu({ device }) });
+  const c = mix<object, Pose>(k, { engine: mixer });
+  const p = keys<object, Pose>(1000, [
+    { at: 0.4, delta: { step: 0, linear: 0 } },
+    { at: 0.6, delta: { step: 100 }, ease: { steps: 2 } },
+    {
+      at: 0.6,
+      delta: { linear: 100 },
+      ease: {
+        linear: [
+          [0, 0, 0.5],
+          [1, 0.5, 1],
+        ],
+      },
+    },
+  ]);
+  try {
+    for (const m of [g, c]) {
+      m.sync(0);
+      m.cue({ patch: p });
+    }
+    const side = gpuOf(g);
+    side.subjects([subject], () => ({}));
+    side.channel('step');
+    await side.ready;
+    for (const now of [499, 500, 516]) {
+      for (const m of [g, c]) {
+        m.sync(now);
+        if (now === 500) m.ramp(0, 0);
+      }
+      for (const channel of ['step', 'linear'] as const) {
+        const out = side.channel(channel);
+        if (out === null) throw new Error(`${channel} is on the CPU`);
+        const values = await readBack(device, out.buffer, out.offset, 4);
+        close(values[0] as number, c.probe(subject)[channel], `${channel} at ${now}`);
+      }
+    }
+  } finally {
+    g.close();
+    c.close();
+  }
 });

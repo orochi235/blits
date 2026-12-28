@@ -378,6 +378,9 @@ runs at the precision of its runtime.
     input is still a jump the GPU takes.
     Two inputs that round together go by it as well (2026-12-28, scour `core.gpu.timings` D47): a plateau between them stays
     on the GPU, and a steep ramp, which packing makes a jump, does not.
+    Keys apply this rule to their segments in the voice clock, scaled by the values they interpolate.
+    Track delays, stops and easing edges are mapped to that clock before rounding. A GPU phase that
+    rounds onto an easing jump counts as reaching it.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
