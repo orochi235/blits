@@ -70,7 +70,7 @@
 
 .live .rig-row input[type='range'] {
   flex: 1;
-  min-width: 8rem;
+  min-width: min(100%, 8rem);
 }
 
 .live .rig-chip {
@@ -157,6 +157,7 @@
 
 .live .mock-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
 }
 

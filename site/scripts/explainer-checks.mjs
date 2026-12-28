@@ -69,7 +69,12 @@ export async function explainerChecks(browser, base) {
     assert.ok(bounds.right <= 320, 'the ledger scrolls within the phone viewport');
     assert.ok(bounds.inner > bounds.outer, 'wide values remain available by scrolling');
     assert.equal(await style(ledger.locator('tr.gone th').first(), 'opacity'), '1');
-    assert.equal(await style(ledger.locator('tr.gone td').first(), 'opacity'), '0.4');
+    const goneValue = ledger.locator('tr.gone td').first();
+    assert.equal(await style(goneValue, 'opacity'), '1');
+    assert.equal(
+      await style(goneValue, 'color'),
+      await style(ledger.locator('thead th').first(), 'color'),
+    );
     assert.match(await style(page.locator('.timeline').first(), 'touch-action'), /pan-y/);
 
     await visit('guides/in-order/');
@@ -153,6 +158,34 @@ export async function explainerChecks(browser, base) {
       'status text and Fetch both fit at 280 pixels',
     );
 
+    for (const [width, fontSize] of [
+      [320, 32],
+      [200, 16],
+    ]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+      }, fontSize);
+      await page.locator('.live-stage').first().scrollIntoViewIfNeeded();
+      const fetch = page.getByRole('button', { name: 'Fetch builds' });
+      const builds = page.locator('.status-row').filter({ has: fetch });
+      await fetch.dispatchEvent('click');
+      assert.ok(
+        await builds.evaluate((row) => {
+          const list = row.closest('.status-list').getBoundingClientRect();
+          const name = document.createRange();
+          name.selectNodeContents(row.children[1]);
+          const label = name.getBoundingClientRect();
+          const state = row.querySelector('.status-state').getBoundingClientRect();
+          const action = row.querySelector('button').getBoundingClientRect();
+          const overlapsState =
+            label.right > state.left && label.bottom > state.top && label.top < state.bottom;
+          return !overlapsState && action.left >= list.left && action.right <= list.right;
+        }),
+        `the query name and Fetch fit at ${width}px with a ${fontSize}px root font`,
+      );
+    }
+
     await page.setViewportSize({ width: 320, height: 844 });
     await visit('guides/scrubbing/');
     const slider = page.getByRole('slider', { name: 'Mix time' });
@@ -221,7 +254,7 @@ export async function explainerChecks(browser, base) {
         el.after(copy);
         const widths = [0, 1].map((glow) => {
           copy.style.setProperty('--glow', String(glow));
-          return getComputedStyle(copy).outlineWidth;
+          return getComputedStyle(copy, '::after').borderTopWidth;
         });
         copy.remove();
         return widths;

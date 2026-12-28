@@ -7,16 +7,19 @@
   border: 1px solid var(--rule);
   border-radius: 6px;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .live .in-order-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.35rem 1rem;
 }
 
 .live .in-order-heading {
+  min-width: 0;
   margin: 0;
   font: 700 1.3rem / 1.3 var(--label);
 }
