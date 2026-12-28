@@ -1171,3 +1171,15 @@ it('selects a group or clip that starts as the score ends by its label, having n
   }
   expect(onSelect.mock.calls).toEqual([['g'], ['a']]);
 });
+
+it('holds a group’s heading to the label column, clear of a fallen span’s status', () => {
+  const long = { ...group, start: 0, label: 'Entrance and settle · span', depth: 3 };
+  const svg = mount({ headers: [long, { ...long, id: 'f', lane: 1, fell: true }] });
+  const widths = [...svg.querySelectorAll('text')]
+    .filter((t) => t.textContent === long.label)
+    .map((t) => t.getAttribute('clip-path')?.slice(5, -1))
+    .map((id) => numberAttr(svg.querySelector(`[id="${id}"] rect`), 'width'));
+  expect(widths[0]).toBe(140);
+  const status = [...svg.querySelectorAll('text')].find((t) => t.textContent === 'fell');
+  expect(widths[1]).toBeLessThan(numberAttr(status, 'x') - 'fell'.length * 7);
+});

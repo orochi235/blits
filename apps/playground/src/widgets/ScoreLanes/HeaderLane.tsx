@@ -1,6 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
 import { barOf, headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
@@ -10,6 +10,8 @@ import { TrackLayers } from './TrackLayers';
 
 const BAR_H = 8;
 const FOLD_W = 14;
+/** Room a fallen span's status takes at the label column's right edge. */
+const FELL_W = 40;
 
 export interface HeaderLaneProps {
   header: Header;
@@ -39,6 +41,7 @@ export function HeaderLane(p: HeaderLaneProps) {
   const { header: hd, scale, laneTop, laneH, duration } = p;
   const mid = laneTop + laneH / 2;
   const foldX = 6 + INDENT * hd.depth;
+  const labelClip = `score-heading-${useId().replace(/[^\w-]/g, '')}`;
   const bar = headerExtent(hd, scale);
   const visible = barOf(hd, scale, duration) !== undefined;
   const label = hd.pending
@@ -62,6 +65,17 @@ export function HeaderLane(p: HeaderLaneProps) {
       : null;
   return (
     <g className={p.selected ? `${s.header} ${s.selected}` : s.header}>
+      <defs>
+        <clipPath id={labelClip}>
+          <rect
+            x={0}
+            y={laneTop}
+            width={Math.max(0, p.labelW - (hd.fell ? FELL_W : 0))}
+            height={laneH}
+          />
+        </clipPath>
+      </defs>
+      <title>{label}</title>
       <rect className={s.headerBand} x={0} y={laneTop} width={WIDTH} height={laneH} />
       {p.track && (
         <TrackLayers
@@ -95,6 +109,7 @@ export function HeaderLane(p: HeaderLaneProps) {
       )}
       <text
         className={s.headerLabel}
+        clipPath={`url(#${labelClip})`}
         x={foldX + FOLD_W}
         y={mid + 4}
         aria-hidden={visible || undefined}
