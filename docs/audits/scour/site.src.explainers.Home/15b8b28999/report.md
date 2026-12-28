@@ -1,11 +1,11 @@
 # site.src.explainers.Home: saturation
 
-Repeated blind reviews of the area `site.src.explainers.Home` (6 files, 931 lines) at the frozen commit
+Repeated blind reviews of the area `site.src.explainers.Home` (5 files, 931 lines) at the frozen commit
 `15b8b28999`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.22. `skulkr scour report site.src.explainers.Home` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
+Stopped: D46 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr ledger report site.src.explainers.Home` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,9 +18,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       13 |  13 |       13 |  13 |   0 |          – |      – |        – | $0.19 |    $0.01 |     1.8 |
 |   2 | codex  |       14 |   2 |       15 |   4 |  11 |       15.4 |    0.4 |     2.4% | $0.24 |    $0.03 |     2.3 |
 |   3 | codex  |       12 |   3 |       18 |   6 |   3 |       22.0 |    4.0 |    10.3% | $0.25 |    $0.04 |     2.1 |
-|   4 | codex  |        7 |   6 |       24 |  12 |   3 |       42.0 |   18.0 |    22.4% | $0.58 |    $0.05 |     2.7 |
-|   5 | codex  |        8 |   4 |       28 |  13 |   5 |       41.5 |   13.5 |    20.2% | $0.48 |    $0.06 |     2.8 |
-|   6 | codex  |        6 |   0 |       28 |  10 |   5 |       36.3 |    8.3 |    13.9% | $0.44 |    $0.08 |     2.1 |
+|   4 | codex  |        7 |   6 |       24 |  12 |   3 |       42.0 |   18.0 |    22.9% | $0.58 |    $0.05 |     2.7 |
+|   5 | codex  |        8 |   4 |       28 |  13 |   5 |       41.5 |   13.5 |    20.6% | $0.48 |    $0.06 |     2.8 |
+|   6 | codex  |        6 |   0 |       28 |  10 |   5 |       36.3 |    8.3 |    14.1% | $0.44 |    $0.08 |     2.1 |
+|   7 | codex  |        7 |   7 |       35 |  17 |   5 |       59.8 |   24.8 |    23.5% | $0.31 |    $0.07 |     2.2 |
+|   8 | codex  |       10 |   8 |       43 |  23 |   7 |       76.1 |   33.1 |    27.8% | $0.46 |    $0.07 |     3.3 |
+|   9 | codex  |        6 |   0 |       43 |  19 |   9 |       60.8 |   17.8 |    20.7% | $0.36 |    $0.08 |     2.5 |
+|  10 | codex  |        7 |   3 |       46 |  20 |  10 |       64.0 |   18.0 |    20.2% | $0.32 |    $0.08 |     2.0 |
+|  11 | codex  |        8 |   3 |       49 |  22 |  10 |       71.0 |   22.0 |    20.8% | $0.34 |    $0.08 |     2.2 |
 
 ## Estimates
 
@@ -29,7 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         6 |       28 |        6.0 |    8.3 |    13.9% |       – |
+| codex       | Chao2     |         5 |       21 |       32.5 |   11.5 |    26.1% |       – |
+| all sources | Chao2     |        11 |       49 |       11.0 |   22.0 |    20.8% |       – |
 
 ## Defects
 
@@ -43,7 +49,7 @@ Each source's column counts the occasions that found the defect.
 | D4  | Late mute settings reverse the run before the voices finish leaving                                           | site/src/explainers/Mix.tsx:176 (scene.events)   |     1 |     3 | low      |
 | D5  | The handover chart creates unnamed mixes                                                                      | site/src/explainers/Role.tsx:46 (curve)          |     1 |     3 | low      |
 | D6  | The Role plot labels unequal channel results as the same                                                      | site/src/explainers/Role.tsx:200 (Role draw)     |     1 |     3 | medium   |
-| D7  | The comparison lamp disagrees with the live mix at the same weight                                            | site/src/explainers/Role.tsx:106 (Role draw)     |     1 |     4 | medium   |
+| D7  | The comparison lamp disagrees with the live mix at the same weight                                            | site/src/explainers/Role.tsx:106 (Role draw)     |     1 |     3 | medium   |
 | D8  | The gate controls allow overlap instead of a hysteresis band                                                  | site/src/explainers/Signal.tsx:18 (config)       |     1 |     1 | medium   |
 | D9  | Gate guides use a different vertical scale from the signal trace                                              | site/src/explainers/Signal.tsx:76 (Signal draw)  |     1 |     3 | medium   |
 | D10 | Signal lamps show stale samples after debug-panel seeks                                                       | site/src/explainers/Signal.tsx:107 (Signal draw) |     1 |     2 | medium   |
@@ -81,3 +87,24 @@ Each source's column counts the occasions that found the defect.
 | D42 | The jump-start easing marker shows a jump before the first key has moved                                      | site/src/explainers/Patch.tsx:366 (Patch)        |     – |     0 | low      |
 | D43 | Patch puck trails vanish for the whole backward half of default playback                                      | site/src/explainers/Patch.tsx:212 (sampleTrail)  |     – |     0 | low      |
 | D44 | Patch puck trails stay lit after the explainer settles to rest instead of fading out                          | site/src/explainers/Patch.tsx:266 (rail)         |     – |     0 | low      |
+| D45 | Patch's puck trails are built outside the engine's sampled motion instead of being read from it               | site/src/explainers/Patch.tsx:201 (trailOf)      |     7 |     4 | medium   |
+| D46 | The easing marker disagrees with the plotted jump-start curve                                                 | site/src/explainers/Patch.tsx:360 (Patch)        |     7 |     5 | low      |
+| D47 | Voice requests a fade again on replay although the tape already recorded it                                   | site/src/explainers/Voice.tsx:83 (scene)         |     7 |     4 | medium   |
+| D48 | Home's tinted swatches disappear before snapping to their untinted color                                      | site/src/explainers/Home.tsx:110 (Home)          |     7 |     2 | low      |
+| D49 | Role's Multiply comparison plots its live markers outside the chart during settle                             | site/src/explainers/Role.tsx:180 (Role)          |     7 |     3 | low      |
+| D50 | Voice rewrites the most recent historical weight on its graph while settling                                  | site/src/explainers/Voice.tsx:129 (Voice)        |     7 |     2 | low      |
+| D51 | Role's caption promises a Multiply flare or Max dip at gains where the curves coincide                        | site/src/explainers/Role.tsx:118 (Role)          |     7 |     1 | low      |
+| D52 | Patch's puck trails are drawn ahead of the pucks instead of behind them on the return leg                     | site/src/explainers/Patch.tsx:207 (trailOf)      |     8 |     1 | medium   |
+| D53 | Patch's plot markers stay at full strength while their pucks settle to rest                                   | site/src/explainers/Patch.tsx:340 (Patch)        |     8 |     1 | low      |
+| D54 | Toggling Pulse or Wave shifts the Tint timeline without shifting Tint itself, so the two disagree             | site/src/explainers/Home.tsx:62 (scene)          |     8 |     1 | medium   |
+| D55 | After the logo is rebuilt mid-run, a Home edit can detach it from the shared clock                            | site/src/explainers/Home.tsx:68 (scene.attach)   |     8 |     1 | medium   |
+| D56 | A failed logo rebuild leaves Home's clock published after setup aborts                                        | site/src/explainers/hues.ts:54 (shareLogoClock)  |     8 |     1 | low      |
+| D57 | The Role handover starts before the scrubber reaches one second                                               | site/src/explainers/Role.tsx:39 (leaving)        |     8 |     2 | low      |
+| D58 | The Role curve annotation overlaps the halfway label at zero gain                                             | site/src/explainers/Role.tsx:234 (Role)          |     8 |     1 | low      |
+| D59 | Voice's trace cursor trails the latest sample when the time falls between frame-grid points                   | site/src/explainers/Voice.tsx:156 (Voice)        |     8 |     2 | low      |
+| D60 | Role's comparison marker follows the selected handover's weight instead of its own handover's weight          | site/src/explainers/Role.tsx:122 (Role)          |    10 |     1 | low      |
+| D61 | One of the logo's hue changes reaches all five swatches at once                                               | site/src/explainers/Home.tsx:47 (tint)           |    10 |     1 | low      |
+| D62 | Seeking the Tint voice leaves the logo turning at the old phase, out of step with Tint                        | site/src/explainers/Home.tsx:68 (scene.attach)   |    10 |     2 | low      |
+| D63 | A paused Home logo can stay on its old hue during a forward scrub                                             | site/src/explainers/hues.ts:62 (shareLogoClock)  |    11 |     1 | medium   |
+| D64 | Role's multiply handover changes when the demo settles                                                        | site/src/explainers/Role.tsx:123 (Role)          |    11 |     1 | medium   |
+| D65 | The panel browser check skips all four explainers                                                             | site/src/explainers/Home.tsx:87 (Home)           |    11 |     1 | low      |

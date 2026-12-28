@@ -3,9 +3,8 @@
  "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
  "files": [
   "site/src/explainers/Home.tsx",
-  "site/src/explainers/Mix.tsx",
+  "site/src/explainers/Patch.tsx",
   "site/src/explainers/Role.tsx",
-  "site/src/explainers/Signal.tsx",
   "site/src/explainers/Voice.tsx",
   "site/src/explainers/hues.ts"
  ],
@@ -74,6 +73,66 @@
    "at": "2026-12-11T17:57:38.404Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3102669,
+   "minutes": 2.212833333333333,
+   "at": "2026-12-27T22:48:41.915Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.45897340000000003,
+   "minutes": 3.306216666666667,
+   "at": "2026-12-27T22:52:09.943Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3628987,
+   "minutes": 2.5359166666666666,
+   "at": "2026-12-27T22:54:59.095Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3201659,
+   "minutes": 2.02895,
+   "at": "2026-12-27T22:57:08.961Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3426888,
+   "minutes": 2.1718333333333333,
+   "at": "2026-12-27T22:59:29.565Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -258,19 +317,20 @@
    "sightings": [
     1,
     2,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4
+     3
     ]
    },
    "fix": [
     "site/src/explainers/Role.tsx"
+   ],
+   "late": [
+    4
    ]
   },
   {
@@ -1131,10 +1191,468 @@
      10
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "Patch's puck trails are built outside the engine's sampled motion instead of being read from it",
+   "where": "site/src/explainers/Patch.tsx:201 (trailOf)",
+   "severity": "medium",
+   "scenario": "Play the Patch explainer and the ghosts move every paint by subtracting hand-computed offsets from the current handle time and evaluating raw patches. With the default boomerang playback the mix reverses over its tape but the handles retain positive rates, so the visible trail still samples toward earlier times instead of trailing the reverse motion. CLAUDE.md requires demo motion to come from the engine, and the trail should reflect the direction and samples that actually played.",
+   "size": "design",
+   "cause": "synthetic frame-loop trail uses voice rate as playback direction",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "The easing marker disagrees with the plotted jump-start curve",
+   "where": "site/src/explainers/Patch.tsx:360 (Patch)",
+   "severity": "low",
+   "scenario": "Set Curve to steps, Jump to start, and scrub to the beginning. For four steps the curve begins at 0.25 but the marker in “The easing” is drawn at 0. The exact keyframe value belongs on the keys plot, while the easing marker should show the easing function at its marked input.",
+   "size": "line",
+   "cause": "easing endpoints overridden with identity values",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Voice requests a fade again on replay although the tape already recorded it",
+   "where": "site/src/explainers/Voice.tsx:83 (scene)",
+   "severity": "medium",
+   "scenario": "Play past the default 4.5 s fade, scrub back before it, and play forward across it. The handle records fade on the input tape, but the event's replays flag makes Player.due dispatch it again across an already played interval, adding a host write over a replayed action. The fade should come from the tape on an existing branch, with the event dispatched when playing a new branch.",
+   "size": "line",
+   "cause": "recorded action marked as unrecorded",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Home's tinted swatches disappear before snapping to their untinted color",
+   "where": "site/src/explainers/Home.tsx:110 (Home)",
+   "severity": "low",
+   "scenario": "Leave Tint on and switch focus away while the explainer is playing. The settle scales ink coverage down continuously. While coverage is positive the swatch draws only the translucent tint over the canvas background, so it almost disappears. At zero coverage the swatch suddenly draws in ink.soft. Partial coverage should reveal the same swatch color that is visible at zero coverage.",
+   "size": "function",
+   "cause": "base fill only drawn at zero coverage",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Role's Multiply comparison plots its live markers outside the chart during settle",
+   "where": "site/src/explainers/Role.tsx:180 (Role)",
+   "severity": "low",
+   "scenario": "With the default Multiply and gain 0.06, switch focus away while playing. The static curves peak at 0.2809 and make the ceiling about 0.337, but the settled gain moves both live markers toward Multiply's rest of 1. The unconditional marker draws then run above the chart into the lamps or off the canvas, and the lamp scale saturates before rest. Scale or indicate settled values within the chart bounds.",
+   "size": "function",
+   "cause": "chart extent excludes values produced by settle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Voice rewrites the most recent historical weight on its graph while settling",
+   "where": "site/src/explainers/Voice.tsx:129 (Voice)",
+   "severity": "low",
+   "scenario": "Switch focus away while the first dot is at full weight. No play time elapses, but as the stage settles, the graph substitutes the current faded weight for the final historical sample at its old timestamp. It draws a steep drop within the already recorded run that disappears when focus returns. The trace should continue to show the recorded weights at their recorded times.",
+   "size": "line",
+   "cause": "display settle substituted for a recorded sample",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Role's caption promises a Multiply flare or Max dip at gains where the curves coincide",
+   "where": "site/src/explainers/Role.tsx:118 (Role)",
+   "severity": "low",
+   "scenario": "Set Gain each voice writes to 1 with Multiply. Both plotted curves are constant at 1 but the caption still says the stacked voices flare. Set gain to 0 with Max and both curves are constant at 0 while the caption says the stacked voices dip. The caption should agree with the selected setup or qualify when those effects occur.",
+   "size": "line",
+   "cause": "unconditional description of gain-dependent behavior",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Patch's puck trails are drawn ahead of the pucks instead of behind them on the return leg",
+   "where": "site/src/explainers/Patch.tsx:207 (trailOf)",
+   "severity": "medium",
+   "scenario": "Watch the default Boomerang playback on its way back. The player reverses the transport while each handle's own rate stays positive, so the trail samples lower elapsed phases the puck is moving toward instead of the higher phases it just passed. The trail is synthesized from phase arithmetic instead of reading the played frames.",
+   "size": "function",
+   "cause": "authored samples substitute for played history",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Patch's plot markers stay at full strength while their pucks settle to rest",
+   "where": "site/src/explainers/Patch.tsx:340 (Patch)",
+   "severity": "low",
+   "scenario": "Switch away from the window while the pucks are above zero. During focus settling, the rails use the scaled pose and move toward zero, while both plot dots resample the unscaled patch value. The dots and pucks then show different values for the same channels at the same playhead positions.",
+   "size": "line",
+   "cause": "markers bypass the displayed pose",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Toggling Pulse or Wave shifts the Tint timeline without shifting Tint itself, so the two disagree",
+   "where": "site/src/explainers/Home.tsx:62 (scene)",
+   "severity": "medium",
+   "scenario": "Let the Home stage play several seconds, then turn Pulse off with Tint still enabled. The control regenerates the timeline with a new preview player whose Tint starts at the logo's phase at the time of the click. The live Tint keeps its original cue, so the color band now predicts different hues at the same scrub positions.",
+   "size": "function",
+   "cause": "live phase read by a scene factory used for previews",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "After the logo is rebuilt mid-run, a Home edit can detach it from the shared clock",
+   "where": "site/src/explainers/Home.tsx:68 (scene.attach)",
+   "severity": "medium",
+   "scenario": "Let Home play, change the OS color scheme so the logo joins again on a fresh mix, then scrub to the start and toggle Pulse. The toggle records a weight write before the replacement logo joined. The transport drops mixes that joined on the replaced branch, leaving the current logo detached while the Home stage plays on.",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/src/explainers/hues.ts"
+   ],
+   "size": "design",
+   "cause": "replacement logo joins on a rewindable branch",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A failed logo rebuild leaves Home's clock published after setup aborts",
+   "where": "site/src/explainers/hues.ts:54 (shareLogoClock)",
+   "severity": "low",
+   "scenario": "The sidebar logo is already watching when Home mounts. If its fresh marquee fails to initialize during the watcher notification, the exception leaves the new transport in the module's clock slot. Home's player cleans up its mixes but never received the attachment's close callback, so a later subscriber is handed the abandoned transport.",
+   "size": "function",
+   "cause": "clock published before notification can fail",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The Role handover starts before the scrubber reaches one second",
+   "where": "site/src/explainers/Role.tsx:39 (leaving)",
+   "severity": "low",
+   "scenario": "Scrub to exactly 1 s. The player first syncs at one frame interval and subtracts that lead from the timeline, but the handover reads the raw mix timestamp. It is already about 16.7 ms into the transition when the timeline reaches the end of the all-A hold.",
+   "size": "function",
+   "cause": "handover uses absolute mix time",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The Role curve annotation overlaps the halfway label at zero gain",
+   "where": "site/src/explainers/Role.tsx:234 (Role)",
+   "severity": "low",
+   "scenario": "Set Gain each voice writes to 0 and leave the channel on Multiply. The role curve is at the bottom of the plot and the pile-up curve rises above it. The annotation for the role is drawn 20 px below the plot bottom, just 2 px above the halfway label at the same x position.",
+   "size": "line",
+   "cause": "curve label placed outside the plot on an axis label",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Voice's trace cursor trails the latest sample when the time falls between frame-grid points",
+   "where": "site/src/explainers/Voice.tsx:156 (Voice)",
+   "severity": "low",
+   "scenario": "Pause the explainer or scrub to a time between sample-grid points. The latest weight in the trace is plotted at the exact sample time, but the vertical cursor uses the earlier grid time in frame.t. The trace extends to the right of the cursor even though it shows only values through the current frame.",
+   "size": "line",
+   "cause": "cursor and samples use different timestamps",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Role's comparison marker follows the selected handover's weight instead of its own handover's weight",
+   "where": "site/src/explainers/Role.tsx:122 (Role)",
+   "severity": "low",
+   "scenario": "At the halfway point, lower B's weight in the selected handover through the debug panel. Comparison B still gives its separate subject half weight, and that subject's lamp still shows its halfway value. The open comparison marker nevertheless moves horizontally with selected B. Its x coordinate should still show the comparison handover's own weight.",
+   "size": "function",
+   "cause": "shared marker coordinate for two independent handovers",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "One of the logo's hue changes reaches all five swatches at once",
+   "where": "site/src/explainers/Home.tsx:47 (tint)",
+   "severity": "low",
+   "scenario": "Watch the second hue turn, from 45° to 150°. The brand schedule staggers this turn vertically on the logo, but Home gives all five swatches y = 0, so their colors turn together. The patch's description says each change sweeps across the swatches.",
+   "size": "function",
+   "cause": "single-row coordinates collapse a vertical sweep",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Seeking the Tint voice leaves the logo turning at the old phase, out of step with Tint",
+   "where": "site/src/explainers/Home.tsx:68 (scene.attach)",
+   "severity": "low",
+   "scenario": "Open the debug panel on Home and seek the main mix's Tint handle forward by one hue interval. The swatches change hue while the logo retains its original phase. The logo reads Tint's elapsed time only when it joins the transport, so both continue at the new offset even though the shared clock is intended to keep them in step.",
+   "fix": [
+    "site/src/explainers/hues.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "common transport with independent voice phases",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A paused Home logo can stay on its old hue during a forward scrub",
+   "where": "site/src/explainers/hues.ts:62 (shareLogoClock)",
+   "severity": "medium",
+   "scenario": "Pause Home, let the header logo stop requesting frames, then scrub forward into a hue that Home has not played yet. Player.at reports moving(false) and advances the shared transport by sync calls through those new frames. The share drops that notification, and those syncs need not emit a seek or wake. The swatches update while the header logo stays painted at its previous clock position.",
+   "fix": [
+    "site/src/explainers/kit/Player.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "redraw notification gated on playback intent",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Role's multiply handover changes when the demo settles",
+   "where": "site/src/explainers/Role.tsx:123 (Role)",
+   "severity": "medium",
+   "scenario": "Keep Same role and Multiply selected with the default gain of 0.06, scrub to halfway and pause. The ledger subject's settled gain is rebuilt as a product of its two solo gains. As soon as settling begins, that promotes roughly 0.281 to the starting point of the fade in place of the folded 0.06. The selected lamp jumps and can show the same gain as the comparison during the settle.",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "size": "function",
+   "cause": "settling reconstructs a role as independent contributions",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The panel browser check skips all four explainers",
+   "where": "site/src/explainers/Home.tsx:87 (Home)",
+   "severity": "low",
+   "scenario": "Run the panel check required by CLAUDE.md. Its manifest has no entries for Home, Patch, Role, or Voice, so it can pass without checking whether these explainers appear in the panel or respond to panel pause and seek.",
+   "fix": [
+    "site/scripts/panel-demos.json"
+   ],
+   "size": "design",
+   "cause": "explainers omitted from the panel check manifest",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 931,
- "reviewAt": "573d46f693c0b996978ade47e1770175854b43a4",
+ "reviewAt": "a11ee47a221bc59517063da2cde7a503b6013812",
  "fixMoves": [
   {
    "run": 63,
@@ -1156,6 +1674,23 @@
    "from": "60db08398f1cccedceee73c25953627c7de2f229",
    "to": "573d46f693c0b996978ade47e1770175854b43a4",
    "changed": true
+  },
+  {
+   "run": 371,
+   "after": 6,
+   "from": "573d46f693c0b996978ade47e1770175854b43a4",
+   "to": "cd65739ffefe963f4f960f9a0e7f6326077fc187",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "cd65739ffefe963f4f960f9a0e7f6326077fc187",
+   "to": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "kept": 1,
+   "gained": 1,
+   "lost": 2
   }
  ]
 }

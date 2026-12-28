@@ -1,0 +1,297 @@
+{
+ "run": 746,
+ "areas": [
+  {
+   "area": "site.src.explainers.Home",
+   "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "990847be8232003a7d79d6314baa22abfd1990f3",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Role.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Role.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Role.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Role.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Voice.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Role.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Voice.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Voice.tsx"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Home.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Home.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Home.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/scene.ts",
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Patch.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/Patch.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "site/scripts/panel-demos.json"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/hues.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed 15f94ed5f7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "15f94ed5f7"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed b7f6ca0ac8 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b7f6ca0ac8"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed a05cd635da (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a05cd635da"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 52b36e930f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "52b36e930f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 52b36e930f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "52b36e930f"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 9451ee9865 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9451ee9865"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 293946ea74 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "293946ea74"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed afb0af6cae (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "afb0af6cae"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed b03adab246 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b03adab246"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed 004c937d12 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "004c937d12"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 058c6f2092 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "058c6f2092"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 83a846f432 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "83a846f432"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed 83a846f432 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "83a846f432"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 1c82664ac5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "1c82664ac5"
+      },
+      {
+       "id": "D65",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed ac60764736 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ac60764736"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour746-site.src.explainers.Home-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.49098333333333
+    },
+    {
+     "n": 2,
+     "on": "87dfadf70cabb7af60231755b026f7593e376456",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Player.ts",
+        "site/src/live/logo.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/settle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- `[D63]` A paused Home logo stays on its old hue during a forward scrub (scour): fixed a927a738e. `shareLogoClock`'s `moving` now calls every `onMove` listener on each call and no longer takes the `playing` argument. A pause wakes the logo for one frame at most.",
+       "sha": "a927a738e"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- `[D64]` Role's multiply handover jumps when the demo settles (scour): fixed 54ea3feaa. `settled()` rebuilds the ledger subject's `mul` value from its solo values only where the unsettled solos multiply to the unsettled fold. Otherwise it scales the sampled fold. Cost: while a frame with a `mul` ledger channel settles, that check adds one more pass over the voices' solo values for that one subject. Live frames return before it.",
+       "sha": "54ea3feaa"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour746-site.src.explainers.Home-b2",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.3109091999999998,
+     "minutes": 23.843416666666666
+    }
+   ]
+  }
+ ],
+ "commit": "990847be8232003a7d79d6314baa22abfd1990f3",
+ "on": "main",
+ "started": "2026-12-28T01:17:19.613Z"
+}
