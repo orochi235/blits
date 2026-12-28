@@ -8,6 +8,7 @@ import {
   oklab,
   patch,
   saturation,
+  toHex,
   transport,
 } from '@msb235/blits';
 import { demo } from '../demo';
@@ -177,9 +178,12 @@ export default demo((d) => {
       const { gain } = m;
       m.gain = 1;
       try {
-        const [, a = 0, b = 0] = m.probe(token).brand ?? [];
-        const phase = Math.atan2(b, a) / (2 * Math.PI);
-        seek = ((phase + 1) % 1) * CYCLE;
+        const brand = m.probe(token).brand;
+        if (brand !== undefined) {
+          const [, a = 0, b = 0] = oklab(toHex(brand, token.base));
+          const phase = Math.atan2(b, a) / (2 * Math.PI);
+          seek = ((phase + 1) % 1) * CYCLE;
+        }
       } finally {
         m.gain = gain;
       }
