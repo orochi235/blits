@@ -379,9 +379,13 @@ function firstStart<I, O>(
   least: number,
 ): number {
   const { start } = voice;
-  // Under history one its owner ran back past waits on, while something else keeps that owner.
-  const waits =
-    mix.holdsQuiet && (above.above !== null || (above.voice.holding?.children.length ?? 0) > 1);
+  // One still waiting comes through its owner's clock running back past 0 wherever that turns and gets
+  // to its start, as `leftUnstarted` has it. One gone without starting left there, but under history,
+  // where it waits on while something else keeps that owner.
+  const left =
+    voice.state === 'done' &&
+    !Number.isFinite(voice.begunSeq) &&
+    !(mix.holdsQuiet && (above.above !== null || (above.voice.holding?.children.length ?? 0) > 1));
   for (const s of above.stages)
     for (const [lo, hi] of on ?? [ALWAYS]) {
       const a = Math.max(s.from, lo, least);
@@ -393,7 +397,7 @@ function firstStart<I, O>(
         const t = reachChild(s, above.voice, start);
         // It can get there just as the stage ends, where a ramp turns it back.
         if (t < b || (t === b && childTime(s, above.voice, b) >= start)) return Math.max(a, t);
-      } else if (s.way < 0 && !waits && childTime(s, above.voice, b) <= 0) return Infinity;
+      } else if (s.way < 0 && left && childTime(s, above.voice, b) <= 0) return Infinity;
     }
   return Infinity;
 }

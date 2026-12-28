@@ -380,14 +380,18 @@ describe('writes made as it plays', () => {
     expect(m.timing(h).shows).toEqual({ from: 0, to: 700 });
   });
 
-  it('never start a child its owner ran back past 0 without', () => {
+  it('start a child where its owner turns past 0 and comes to it', () => {
     const m = made();
     const owner = m.owns({ rate: -0.5, seek: 100 });
     const h = m.cue({ owner, patch: on(), start: 125 });
     m.sync(0);
     m.sync(175);
     owner.ramp(0.5, 175);
-    expect(m.timing(h).state).toBe('never');
+    expect(m.timing(h).shows).toEqual({ from: 575, to: 1375 });
+    m.sync(574);
+    expect(h.state).toBe('pending');
+    m.sync(575);
+    expect(h.state).toBe('live');
   });
 
   it('leave a gap while an owner sits before its own start', () => {
@@ -1068,4 +1072,59 @@ it('throws for a handle from another mix', () => {
   n.cue({ patch: on() });
   expect(() => n.timing(m.cue({ patch: on() }))).toThrow(/handle this mix returned/);
   expect(() => m.timing({} as never)).toThrow(/handle this mix returned/);
+});
+
+describe('a child still to start as its owner runs back to 0', () => {
+  /** When `timing` has the child start, asked as the ramp is set and through playback, and when it does. */
+  function turned(over: number, nested: boolean) {
+    const m = made();
+    m.sync(0);
+    const outer = nested ? m.owns({ seek: 100 }) : undefined;
+    if (outer !== undefined) m.cue({ patch: on(), loop: true, owner: outer });
+    const g = m.owns(outer === undefined ? { seek: 100 } : { owner: outer });
+    m.cue({ patch: on(), loop: true, owner: g });
+    const child = m.cue({ patch: on(50), owner: g, start: 200 });
+    const runs = outer ?? g;
+    runs.rate = -1;
+    runs.ramp(1, over);
+    const said: (number | undefined)[] = [];
+    let began: number | undefined;
+    for (let t = 0; t <= 1200; t += 5) {
+      m.sync(t);
+      if (began === undefined && child.state === 'live') began = t;
+      if (began === undefined && t % 50 === 0 && child.state === 'pending')
+        said.push(m.timing(child).shows?.from);
+    }
+    return { said, began, state: child.state };
+  }
+
+  it.each([
+    ['touches 0', 400, false],
+    ['dips below 0', 480, false],
+    ['dips below 0, under another', 480, true],
+  ])('starts where the clock comes back to it: %s', (_, over, nested) => {
+    const { said, began } = turned(over, nested);
+    expect(began).toBeDefined();
+    expect(said.length).toBeGreaterThan(5);
+    for (const from of said) {
+      expect(from).toBeLessThanOrEqual(began as number);
+      expect(from).toBeGreaterThan((began as number) - 5);
+    }
+  });
+
+  it('never starts where the clock turns but stops short of it', () => {
+    const m = made();
+    m.sync(0);
+    const g = m.owns({ seek: 100 });
+    m.cue({ patch: on(), loop: true, owner: g });
+    const child = m.cue({ patch: on(50), owner: g, start: 200 });
+    g.rate = -1;
+    g.ramp(1, 480);
+    m.sync(300);
+    g.ramp(0, 100);
+    expect(m.timing(child).shows).toBeUndefined();
+    for (let t = 305; t <= 900; t += 5) m.sync(t);
+    expect(child.state).not.toBe('live');
+    expect(m.timing(child).shows).toBeUndefined();
+  });
 });

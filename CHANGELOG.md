@@ -81,6 +81,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing` gives when a voice starts and shows where its owner's clock runs back to 0 or past it, then turns and
+  comes to its start, as playback does; it had the voice never starting.
+
 - `marks`, `Watched.marks` and a booker list an announced mark that a clock running back has left ahead of it at the
   host time it was announced for, passed or still to come, where each sync moved it later; a debugger plots one
   passed since the clock was told to turn back at the mix time it was passed at. One announced for a time ahead
