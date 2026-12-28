@@ -25,6 +25,7 @@ interface Selection<I> {
 }
 
 const NONE: ReadonlySet<never> = new Set();
+const NO_KERNEL = Promise.resolve();
 const CACHE_SIZE = 8;
 const COMPILE_LIMIT = 2;
 
@@ -46,7 +47,7 @@ export function runnersOf<I>(voices: readonly Voice<I, unknown>[], codes: Channe
 /** Kernels for recent frames, keyed by the active runners and channels; any subject count folds on one. */
 export class Kernels {
   /** Resolves once the kernel last asked for has compiled; rejects if it failed. */
-  ready: Promise<void> = Promise.resolve();
+  ready: Promise<void> = NO_KERNEL;
   private readonly built = new Map<string, Pending>();
   private readonly pending = new Map<string, Pending>();
   private readonly failed = new Map<string, Pending>();
@@ -176,7 +177,7 @@ export class Kernels {
   unselect(): void {
     this.waiting?.settle();
     this.waiting = null;
-    this.ready = Promise.resolve();
+    this.ready = NO_KERNEL;
   }
 
   /** Forgets every kernel. */
