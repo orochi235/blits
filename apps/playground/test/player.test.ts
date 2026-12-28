@@ -686,3 +686,21 @@ it('keeps an authored mark landing after the engine lets go of the announcement'
   p.rebuild();
   expect([...placedAnnouncements(p.built).values()]).toEqual([{ host: 100, at: 100 }]);
 });
+
+it.each(['seek', 'replay'] as const)(
+  'keeps playback gain across a lap by %s and a rebuild',
+  (seekBy) => {
+    const p = player();
+    p.seekBy = seekBy;
+    p.gain = 0.25;
+    for (let host = 100; host <= 500; host += 100) p.sync(host);
+    p.lap(400);
+    expect(p.built.mix.gain).toBe(0.25);
+    expect([...p.built.solos.values()].map((mix) => mix.gain)).toEqual([0.25]);
+    p.gain = 0;
+    p.rebuild();
+    expect(p.built.mix.gain).toBe(0);
+    expect([...p.built.solos.values()].map((mix) => mix.gain)).toEqual([0]);
+    p.list(false);
+  },
+);

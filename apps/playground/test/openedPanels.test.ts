@@ -121,29 +121,38 @@ it('forgets the mix values a toggle turned off when another composition opens', 
   }
 });
 
-it('remembers score track visibility across playground remounts', () => {
+it('remembers score track visibility across playground remounts', async () => {
   const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
   const host = document.body.appendChild(document.createElement('div'));
-  localStorage.clear();
+  const stored = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    get length() {
+      return stored.size;
+    },
+    key: (i: number) => [...stored.keys()][i] ?? null,
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  });
   let root = createRoot(host);
   const toggle = () =>
     [...host.querySelectorAll('button')].find((button) =>
       /^(Hide|Show) tracks$/.test(button.textContent ?? ''),
     );
   try {
-    act(() => root.render(createElement(App)));
+    await act(async () => root.render(createElement(App)));
     expect(toggle()?.textContent).toBe('Hide tracks');
-    act(() => toggle()?.click());
+    await act(async () => toggle()?.click());
     expect(toggle()?.textContent).toBe('Show tracks');
-    expect(Object.keys(localStorage).some((key) => key.includes('blits-playground'))).toBe(true);
+    expect([...stored.keys()].some((key) => key.includes('blits-playground'))).toBe(true);
     act(() => root.unmount());
     root = createRoot(host);
-    act(() => root.render(createElement(App)));
+    await act(async () => root.render(createElement(App)));
     expect(toggle()?.textContent).toBe('Show tracks');
   } finally {
     act(() => root.unmount());
     host.remove();
-    localStorage.clear();
+    vi.unstubAllGlobals();
     focused.mockRestore();
   }
 });
