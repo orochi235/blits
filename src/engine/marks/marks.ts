@@ -13,7 +13,7 @@ import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
-import { arcFadePart, arcMark, leavesAt, partEnd } from './arcs.js';
+import { arcCut, arcFadePart, arcMark, leavesAt, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
@@ -101,8 +101,9 @@ export function markOf<I, O>(
 ): number | undefined {
   // An enter its arc is to hold plays on through a fade set to begin in it.
   const { owner, stopsAt } = voice;
-  if (stopsAt < Infinity && owner?.out === null && Number.isFinite(owner.outAt)) {
-    if (arcFadePart(mix, owner, owner.outAt) === 0) {
+  if (stopsAt < Infinity && owner?.out === null) {
+    const cut = arcCut(mix, owner);
+    if (cut !== undefined && arcFadePart(mix, owner, cut) === 0) {
       voice.stopsAt = Number.POSITIVE_INFINITY;
       try {
         return markOf(mix, voice, mark, uncut);
@@ -117,7 +118,10 @@ export function markOf<I, O>(
     if ((mark !== 'out' && mark !== 'end') || voice.part >= 0) return undefined;
     return unplacedMark(mix, voice, mark, uncut);
   }
-  if (voice.part >= 0 && start > partEnd(mix, voice)) return undefined;
+  if (voice.part >= 0) {
+    const opened = mark === 'start' ? start : Math.min(start, openedAt(voice));
+    if (opened > partEnd(mix, voice)) return undefined;
+  }
   if (mark === 'start') return start;
   if (voice.state === 'done' && mark === 'end')
     return Math.min(voice.doneAt, limitOf(mix, voice, uncut));

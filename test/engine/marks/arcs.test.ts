@@ -518,3 +518,17 @@ it('releases an inert arc on the wake frame', () => {
   m.sync(1000);
   expect(marksOf(m, 'arc').end).toBe(1000);
 });
+
+it('keeps a passed handoff when a reversing arc will leave before its fade', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.arc({
+    enter: { name: 'opening', patch: part('a', 100) },
+    active: { patch: part('b', 400) },
+    hold: 400,
+  });
+  at(m, 0);
+  at(m, 150);
+  h.rate = -1;
+  h.fade({ at: 350, over: 50 });
+  expect(marksOf(m, 'opening').end).toBe(100);
+});

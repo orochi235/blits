@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A fade scheduled after a reversing arc leaves no longer moves its parts’ handoff marks.
+
 - Mark listings stay current when an arc is released or a part is canceled.
 
 - Nested mark reads during index settlement see marks from the voices directly.

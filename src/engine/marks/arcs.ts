@@ -304,13 +304,20 @@ function retireAs<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void 
   retire(mix, voice, at);
 }
 
+/** The fade that takes an arc out, if it begins before the arc leaves by its clock. */
+export function arcCut<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number | undefined {
+  if (voice.out !== null) return voice.out.at;
+  const at = voice.outAt;
+  return Number.isFinite(at) && at <= leavesAt(mix, voice, voice.hold) ? at : undefined;
+}
+
 /** When a part leaves, at its own blend boundary or the arc's earlier end. */
 export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   const owner = child.owner;
   const arc = owner?.arc;
   if (child.part < 0 || owner == null || arc == null) return Number.POSITIVE_INFINITY;
   const end = arcMark(mix, owner, startOf(owner), 'end') ?? Number.POSITIVE_INFINITY;
-  const cut = owner.out?.at ?? owner.outAt;
+  const cut = arcCut(mix, owner) ?? Infinity;
   const part = Number.isFinite(cut) ? fadePart(mix, owner, cut) : 2;
   if (child.part > part) return Math.min(cut, end);
   const hold = part < 2 ? Infinity : owner.hold;
@@ -385,9 +392,7 @@ export function arcMark<I, O>(
   };
   const done = voice.state === 'done' ? voice.doneAt : Number.POSITIVE_INFINITY;
   const out = voice.out;
-  // A fade set for after it leaves by its own clock never begins.
-  const set = Number.isFinite(voice.outAt) && leavesAt(mix, voice, voice.hold) >= voice.outAt;
-  const cut = out !== null ? out.at : set ? voice.outAt : undefined;
+  const cut = arcCut(mix, voice);
   const skips = cut !== undefined && fadePart(mix, voice, cut) < 2;
   const natural = leavesAt(mix, voice, skips ? Number.POSITIVE_INFINITY : voice.hold);
   const last = Math.min(done, natural);
