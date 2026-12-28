@@ -982,3 +982,27 @@ it('answers every numbered toggle and reports the arm owner separately', () => {
     { kind: 'circles', on: false, answer: { viewer: 'first', seq: 5 } },
   ]);
 });
+
+it('reports the mix clock direction while free and while held at rate zero', () => {
+  const m = mix<unknown, Pose>(K, { history: { ms: 10_000, tape } });
+  disposers.push(() => m.close());
+  m.sync(0);
+  m.sync(100);
+  m.rate = -1;
+  const page = agent();
+  disposers.push(() => page.dispose());
+  const read = () => {
+    const events: Event[] = [];
+    page.subscribe((e) => events.push(e))();
+    return events.find((e) => e.kind === 'hold')?.hold;
+  };
+  expect(read()).toMatchObject({ state: 'free', backward: true });
+  page.send({ kind: 'hold', on: true });
+  page.send({ kind: 'rate', rate: 0 });
+  expect(read()).toMatchObject({ state: 'held', rate: 0, backward: true });
+  page.send({ kind: 'hold', on: false });
+  m.rate = 0;
+  expect(read()?.backward).toBeUndefined();
+  m.rate = 1;
+  expect(read()?.backward).toBeUndefined();
+});
