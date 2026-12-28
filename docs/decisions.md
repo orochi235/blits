@@ -28,7 +28,10 @@ changes can still take the preceding fold when staging is available.
 
 The GPU clock corrects its division by at most one pass. WGSL permits 2.5 ULP of
 division error, so the CPU folds a stagger once the relative pass can reach
-2^22. A finite loop's pass count also bounds the relative pass.
+2^22, after rebasing the delay window where needed. A finite loop's pass count
+also bounds the relative pass. A rebased timing block packs the original delay
+as the shader's absolute lag, rounded once on the CPU. Unrebased blocks use
+their existing delay levels for lag.
 
 ## Earliest times in together spans
 

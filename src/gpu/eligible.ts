@@ -4,7 +4,14 @@ import { reading } from '../engine/mix/signals/reading.js';
 import { envelope, passAt, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { remapped } from '../values/motion/easing/remap.js';
-import { type Answers, delayAnchorOf, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
+import {
+  type Answers,
+  delayAnchorOf,
+  delayWindow,
+  MAX_DELAY_SPREAD,
+  RELATIVE_PASS_LIMIT,
+  varies,
+} from './answers.js';
 import { overRoom } from './bounds.js';
 import { facing, misordered } from './facing.js';
 import { IDENT } from './kernel.js';
@@ -115,10 +122,6 @@ export function unstageable<I, O>(
   if (voice.bound !== null) return 'it is bounded';
   return null;
 }
-
-// WGSL division may err by 2.5 ULP. Below 2^22, that and the rounding of the
-// clock's high part fit within the kernel's one-pass correction.
-const RELATIVE_PASS_LIMIT = 2 ** 22;
 
 const PASS_OUT_OF_RANGE = 'its shader reads a pass index outside the signed 32-bit range';
 const outsidePass = (pass: number): boolean => pass < -0x80000000 || pass > 0x7fffffff;
