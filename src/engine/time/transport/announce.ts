@@ -106,17 +106,19 @@ function unscanned(transport: Transport, a: Announced): boolean {
  * Once no anchors are left to place, releases announcements outside history and booking windows. Without
  * history they go by host time, which only rises, where a clock alone can run back.
  */
-export function landAnnounced(transport: Transport, reach: number): void {
+export function landAnnounced(transport: Transport, now: number, asking: number): void {
   if (transport.announced.length === 0) return;
   stampAnnounced(transport);
   const from = bookedFrom(transport);
-  if (transport.history === undefined) {
+  const { pace, u, history } = transport;
+  if (history === undefined) {
     transport.announced = transport.announced.filter(
-      (a) => a.at >= from || unscanned(transport, a),
+      (a) =>
+        a.at >= from || (asking < now && markAt(pace, a, u) >= asking) || unscanned(transport, a),
     );
     return;
   }
-  const { pace, u } = transport;
+  const reach = transport.pager === null ? asking - history.ms : Number.NEGATIVE_INFINITY;
   const limit = from === u ? reach : Math.min(reach, pace === null ? from : pace.reading(from));
   transport.announced = transport.announced.filter(
     (a) => markAt(pace, a, u) >= limit || unscanned(transport, a),

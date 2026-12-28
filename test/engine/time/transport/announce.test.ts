@@ -167,3 +167,19 @@ describe('a clock alone, with no history', () => {
     expect(clocks(t)).toBeLessThan(4);
   });
 });
+
+for (const reverse of [false, true]) {
+  it(`expires a backdated announcement while a member's grid holds, reversed ${reverse}`, () => {
+    const t = transport({ history: { ms: 20, tape } });
+    const k = kit<{ x: number }>({ x: sum() });
+    mix(k, { transport: t, grid: reverse ? 100 : undefined });
+    mix(k, { transport: t, grid: reverse ? undefined : 100 });
+    t.sync(0);
+    t.sync(100);
+    t.announce('expired', { at: 60, score: 's' });
+    t.announce('future', { at: 120, score: 's' });
+    t.sync(110);
+    const held = (t as unknown as { announced: { name: string }[] }).announced;
+    expect(held.map((mark) => mark.name)).toEqual(['future']);
+  });
+}

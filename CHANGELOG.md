@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shared announcements and departure marks age from the earliest sampling mix even when the final member holds its frame.
+
 - Cross-mix anchors and first-frame pins settle before voices start, including on gridded mixes and in replay.
 
 - Nested probe, pull and rest reads during a role probe use the isolated mix and leave live subject records alone.

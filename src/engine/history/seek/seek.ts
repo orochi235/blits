@@ -15,7 +15,7 @@ import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { boundsCue } from '../../time/cue-layer.js';
-import { sampleOf } from '../../time/grid.js';
+import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
 import { unfixAhead } from '../../time/transport/announce.js';
@@ -548,8 +548,9 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
   for (const m of transport.members) m.grids?.cut(seq);
   transport.u = u;
   transport.now = t;
-  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t);
-  passDepartures(transport.members, t);
+  const asking = earliestSample(transport.members, t);
+  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t, asking);
+  passDepartures(transport.members, asking);
   cut(transport, seq, stays);
   return remade;
 }
@@ -558,9 +559,9 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
  * Puts one mix back as it stood at `t`, the time it samples at the end of frame `seq`, its
  * transport's clock already there; `on` past that frame's own time, where it moves on to `t`.
  */
-function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void {
+function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, asking: number): void {
   mix.places?.back(seq);
-  mix.departed.back(seq, departureReach(mix, t));
+  mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];

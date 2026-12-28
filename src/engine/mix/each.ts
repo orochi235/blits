@@ -1,4 +1,5 @@
-import { sampleOf } from '../time/grid.js';
+import { earliestSample, sampleOf } from '../time/grid.js';
+import { landAnnounced } from '../time/transport/announce.js';
 import { departureReach } from '../voice/gone/departed.js';
 import type { Mixer } from './mixer.js';
 import { moveTogether, waits } from './move.js';
@@ -12,9 +13,18 @@ export function moveEach<I, O>(
   now: number,
   moves: (mix: Mixer<I, O>) => boolean = () => true,
 ): void {
-  const going = mixes.filter(moves);
-  moveTogether(going, now);
-  passDepartures(mixes, now);
+  const transport = mixes[0]?.transport;
+  if (transport === undefined) return;
+  const asking = earliestSample(mixes, now);
+  const outer = transport.askingAt;
+  transport.askingAt = asking;
+  try {
+    moveTogether(mixes.filter(moves), now);
+    passDepartures(mixes, asking);
+    landAnnounced(transport, now, asking);
+  } finally {
+    transport.askingAt = outer;
+  }
 }
 
 /** Whether a frame lands what waits: any but one where host time moved with nothing holding the mix clock. */
@@ -44,5 +54,5 @@ function shows<I, O>(mix: Mixer<I, O>, was: number, now: number): boolean {
 
 /** Advance the departure cutoff after every mix has placed for the frame. */
 export function passDepartures<I, O>(mixes: readonly Mixer<I, O>[], now: number): void {
-  for (const m of mixes) m.departed.pass(departureReach(m, sampleOf(m, now)));
+  for (const m of mixes) m.departed.pass(departureReach(m, now));
 }

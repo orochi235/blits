@@ -24,7 +24,7 @@ import { unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
-import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
+import { stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, risenAt, schedule } from '../voice/due.js';
 import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
@@ -100,8 +100,6 @@ function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
 }
 
 function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
-  if (mix.transport.history !== undefined && placesLast(mix))
-    landAnnounced(mix.transport, mix.transport.keepsFrom());
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
   const queued = !mix.projecting && !mix.walkAll;
   const visit = queued ? popDue(mix, now) : mix.cued;
@@ -141,13 +139,6 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   else effects.defer(() => forget(mix));
   mix.named.sweep();
   mix.goneIx.named.sweep();
-}
-
-/** Whether no later mix on the transport is still to place its anchors on the marks it holds. */
-function placesLast<I, O>(mix: Mixer<I, O>): boolean {
-  const members = mix.transport.members as readonly unknown[];
-  const i = members.indexOf(mix);
-  return i < 0 || i === members.length - 1;
 }
 
 /** Takes the span children waiting their turn, then lets go of spans and arcs that are over. */

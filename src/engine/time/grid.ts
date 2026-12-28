@@ -316,3 +316,10 @@ function nextSettingAfter(shared: GridLine | null, own: GridLine | null, t: numb
     own?.after(t) ?? Number.POSITIVE_INFINITY,
   );
 }
+
+/** The earliest sampling time of any member reading a shared clock. */
+export function earliestSample<I, O>(mixes: readonly Mixer<I, O>[], now: number): number {
+  let earliest = now;
+  for (const mix of mixes) earliest = Math.min(earliest, sampleOf(mix, now));
+  return earliest;
+}

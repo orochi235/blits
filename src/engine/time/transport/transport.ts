@@ -146,6 +146,8 @@ export class Transport implements TransportApi {
   woken = false;
   /** The mix clock at the last sync or seek. */
   now = Number.NaN;
+  /** Earliest sampling time while a shared frame is being placed and visited. */
+  askingAt: number | undefined;
   /**
    * The number of the frame being played: each sync and seek begins one, and so does each host
    * time the tape plays calls again at.
@@ -799,7 +801,7 @@ export class Transport implements TransportApi {
         for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
       }
     const reach = this.keepsFrom();
-    if (history === undefined || this.members.length === 0) landAnnounced(this, reach);
+    if (!begun && this.members.length === 0) landAnnounced(this, now, now);
     // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
     // behind reach is never played again: those made before the frame a seek to reach lands in.
     // A store's reach has no end, and it keeps the tape whole.
