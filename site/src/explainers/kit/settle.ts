@@ -1,7 +1,6 @@
-import { type Kit, kit, mix, sum, tween } from '@msb235/blits';
+import { kit, mix, sum, tween } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { useEffect, useRef, useState } from 'react';
-import type { Frame } from './scene';
 import { SETTLE } from './settle-ms';
 
 interface Shown {
@@ -130,69 +129,4 @@ export function useSettle(name: string, rest: boolean): number {
     };
   }, [name, rest]);
   return shown;
-}
-
-/**
- * `frame` with each pose, the solo poses the ledger shows included, weighed toward rest by `w`
- * through each channel's own `scale`. A channel with no `scale`, such as `last()`, drops out at
- * `off` or below, as the mix drops it: `off` is the mix's `band.off`, 0 by default. Its `played`
- * poses and `history` stay as they were.
- *
- * Settled factors no longer multiply to the settled product, so where the `focus` subject's solo
- * values multiplied to its `mul` value, its settled value is the product of the settled ones, as the
- * ledger lists them. Voices that fold another way, as in one role, settle from the value they made.
- */
-export function settled<I, O>(
-  kitOf: Kit<O>,
-  frame: Frame<I, O>,
-  w: number,
-  off = 0,
-  focus = -1,
-): Frame<I, O> {
-  if (w >= 1) return frame;
-  const channels = kitOf as Record<
-    string,
-    {
-      kind?: string;
-      rest?: unknown;
-      merge(a: unknown, b: unknown): unknown;
-      scale?(v: unknown, w: number): unknown;
-    }
-  >;
-  const weigh = (pose: O): O => {
-    const out: Record<string, unknown> = {};
-    for (const [key, v] of Object.entries(pose as Record<string, unknown>)) {
-      const channel = channels[key];
-      if (v === undefined) out[key] = v;
-      else if (channel?.scale !== undefined) out[key] = channel.scale(v, w);
-      else if (w > off) out[key] = v;
-    }
-    return out as O;
-  };
-  const poses = frame.poses.map(weigh);
-  const alone = frame.alone.map(weigh);
-  const ledgerPose = poses[focus] as Record<string, unknown> | undefined;
-  if (ledgerPose) {
-    for (const key of Object.keys(ledgerPose)) {
-      const channel = channels[key];
-      if (channel?.kind !== 'mul' || ledgerPose[key] === undefined) continue;
-      const product = (solos: O[]) => {
-        let value = channel.rest;
-        for (const solo of solos as Record<string, unknown>[]) {
-          if (solo[key] !== undefined) value = channel.merge(value, solo[key]);
-        }
-        return value as number;
-      };
-      const fold = (frame.poses[focus] as Record<string, unknown>)[key] as number;
-      if (Math.abs(product(frame.alone) - fold) <= 1e-9 * Math.max(1, Math.abs(fold))) {
-        ledgerPose[key] = product(alone);
-      }
-    }
-  }
-  return {
-    ...frame,
-    fade: (frame.fade ?? 1) * w,
-    poses,
-    alone,
-  };
 }

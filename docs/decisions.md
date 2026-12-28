@@ -774,7 +774,7 @@ runs at the precision of its runtime.
 - **An explainer's transport defaults to boomerang** (2026-10-28).
 - **An explainer settles to rest on blur over the frame it stopped on** (2026-11-08): its own mix
   (`site/src/explainers/kit/settle.ts`) fades the held poses to rest over 400 ms while explainer time
-  holds, so the run its player replays never holds a fade.
+  holds. The held poses are read through the run mixes’ gain, so the run its player replays never holds a fade.
 - **An explainer plays a long frame, and only a pause stops its time** (2026-12-27, scour `site.src.explainers.kit.scene`
   D42, D43, D44, D46, D49, D50), reversing the halt after a frame longer than 1 s (2026-12-11). That halt kept a slow
   frame from aging a loop's opening out of history. The frame is now split at each end of the run it crosses, so the mix

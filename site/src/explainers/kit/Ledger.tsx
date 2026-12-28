@@ -68,7 +68,7 @@ export function Ledger<I, O>({
                   )}
                 </th>
                 <td className="num">
-                  {frame.weights[i] === undefined ? '' : fmt(frame.weights[i] * (frame.fade ?? 1))}
+                  {frame.weights[i] === undefined ? '' : fmt(frame.weights[i])}
                 </td>
                 {channels.map((c) => (
                   <td key={c} className="num">

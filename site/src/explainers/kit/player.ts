@@ -494,11 +494,46 @@ export class Player<I, O, C> {
     return this.frame();
   }
 
-  private frame(): Frame<I, O> {
+  /** Reads the held fold through the engine, leaving the run and its recorded poses intact. */
+  settled(frame: Frame<I, O>, gain: number): Frame<I, O> {
+    if (gain === 1 || this.closed || this.k < 0) return frame;
+    const kept = this.hidden ? this.lastNow(this.k, true) : undefined;
+    if (this.hidden && kept === undefined) return frame;
+    const poses = this.poses;
+    const alone = this.alone;
+    const own = this.own;
+    this.own = true;
+    try {
+      this.main.mix.gain = gain;
+      for (const solo of this.solos) solo.mix.gain = gain;
+      this.poses = poses.slice();
+      this.alone = alone.slice();
+      this.read((kept?.k ?? this.k) * FRAME, true, kept && this.seqs[kept.k]);
+      return {
+        ...frame,
+        fade: gain,
+        poses: this.poses,
+        alone: this.alone,
+        weights: this.weights(),
+      };
+    } finally {
+      this.poses = poses;
+      this.alone = alone;
+      this.main.mix.gain = 1;
+      for (const solo of this.solos) solo.mix.gain = 1;
+      this.own = own;
+    }
+  }
+
+  private weights(): number[] {
     const ledger = this.scene.ledger;
-    const weights = ledger
-      ? this.main.handles.map((h) => h.weightOf(ledger.subject(this.subjects)))
-      : [];
+    if (!ledger) return [];
+    const focus = ledger.subject(this.subjects);
+    return this.main.handles.map((h) => h.weightOf(focus));
+  }
+
+  private frame(): Frame<I, O> {
+    const weights = this.weights();
     // Copies, so a frame kept stays as it was when later frames are played.
     const poses = this.poses.slice();
     const { now, rate } = this.main.mix;

@@ -1,81 +1,77 @@
-import { type Channel, kit, last, mix, mul, patch, sum } from '@msb235/blits';
+import { kit, last, mul, patch } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
-import type { Frame } from './scene';
-import { Settle, settled } from './settle';
+import { Player } from './player';
+import type { Scene } from './scene';
+import { Settle } from './settle';
 import { SETTLE } from './settle-ms';
 
-type Pose = { x: number };
-
-const frameOf = <O>(poses: O[], alone: O[] = []): Frame<string, O> => ({
-  t: 0,
-  now: 0,
-  subjects: poses.map((_, i) => `s${i}`),
-  poses,
-  played: poses,
-  past: () => undefined,
-  voices: [],
-  alone,
-  handles: [],
-  on: [],
-  weights: [],
-  history: [],
-  hidden: false,
-});
-
 describe('settling an explainer frame', () => {
-  it("calls a channel's scale on the channel, as the engine does", () => {
-    const rested = {
-      ...sum(),
-      rest: 0,
-      scale(this: { rest: number }, v: number, w: number) {
-        return this.rest + (v - this.rest) * w;
-      },
-    } as Channel<number>;
-    const f = settled(kit<Pose>({ x: rested }), frameOf([{ x: 1 }]), 0.5);
-    expect(f.poses[0]?.x).toBe(0.5);
-  });
-
-  it('settles the solo poses the ledger shows with the folded ones', () => {
-    const f = settled(kit<Pose>({ x: sum() }), frameOf([{ x: 1 }], [{ x: 1 }, { x: 0.5 }]), 0);
-    expect(f.poses).toEqual([{ x: 0 }]);
-    expect(f.alone).toEqual([{ x: 0 }, { x: 0 }]);
-  });
-
   it.each([
-    ['apart', undefined],
-    ['in one role', 'handover'],
-  ])('settles two half-weighted mul voices %s from the value they folded to', (_, role) => {
-    const k = kit<Pose>({ x: mul() });
-    const probe = (voices: number) => {
-      const m = mix<string, Pose>(k, { name: 'settle-mul', listed: false });
-      for (let i = 0; i < voices; i++) {
-        const quiet = patch<string, Pose>(0, () => ({ x: 0.06 }), { writes: ['x'] });
-        m.cue({ patch: quiet, role, subjects: ['s0'], weight: 0.5 });
-      }
-      m.sync(0);
-      const pose = { ...m.probe('s0') };
-      m.close();
-      return pose;
+    [0.06, 0.5, 0.53, 0.765 ** 2],
+    [0, 1, 0.5, 0.25],
+  ])('settles roles and independent factors at gain %s and weight %s', (x, weight, role, apart) => {
+    type Pose = { x: number };
+    const quiet = patch<string, Pose>(0, () => ({ x }), { writes: ['x'] });
+    const scene: Scene<string, Pose, null> = {
+      kit: kit({ x: mul() }),
+      subjects: () => ['role', 'apart'],
+      voices: () =>
+        ['role', 'apart'].flatMap((subject) =>
+          ['a', 'b'].map((name) => ({
+            name: subject + name,
+            spec: {
+              patch: quiet,
+              role: subject === 'role' ? subject : undefined,
+              subjects: [subject],
+              weight,
+            },
+          })),
+        ),
+      ledger: { subject: () => 'apart', channels: ['x'] },
+      record: ({ poses }) => poses.map((pose) => pose.x),
     };
-    const frame = frameOf([probe(2)], [probe(1), probe(1)]);
-    const at = (w: number) => settled(k, frame, w, 0, 0);
-    expect(at(1 - 1e-9).poses[0]?.x).toBeCloseTo(frame.poses[0]?.x as number, 6);
-    expect(at(0).poses[0]?.x).toBe(1);
-    // Only voices apart are the factors of what they fold to.
-    const half = at(0.5);
-    const factors = half.alone.reduce((product, solo) => product * solo.x, 1);
-    if (role === undefined) expect(half.poses[0]?.x).toBeCloseTo(factors, 9);
-    else expect(half.poses[0]?.x).toBeCloseTo((1 + (frame.poses[0]?.x as number)) / 2, 9);
+    const player = new Player(scene, null, { name: 'settle-mul', duration: 500 });
+    try {
+      player.seek(200);
+      const frame = player.seek(100).frame;
+      const half = player.settled(frame, 0.5);
+      expect(half.poses[0]?.x).toBeCloseTo(role, 9);
+      expect(half.poses[1]?.x).toBeCloseTo(apart, 9);
+      expect(half.alone.reduce((product, solo) => product * (solo.x ?? 1), 1)).toBeCloseTo(
+        apart,
+        9,
+      );
+      expect(half.played).toEqual(frame.poses);
+      expect(half.history).toEqual(frame.history);
+    } finally {
+      player.close();
+    }
   });
 
-  it('drops a channel with no scale at rest, as the mix drops a voice faded out', () => {
-    type Tagged = { x: number; tag?: string };
-    const k = kit<Tagged>({ x: sum(), tag: last<string>() });
-    const f = frameOf<Tagged>([{ x: 1, tag: 'a' }], [{ x: 1, tag: 'a' }]);
-    expect(settled(k, f, 0.5).poses[0]?.tag).toBe('a');
-    expect(settled(k, f, 0).poses[0]?.tag).toBeUndefined();
-    expect(settled(k, f, 0).alone[0]?.tag).toBeUndefined();
-    expect(settled(k, f, 0.2, 0.25).poses[0]?.tag).toBeUndefined();
+  it('drops a rest-less contribution below its effective off weight', () => {
+    type Pose = { tag?: string };
+    const scene: Scene<string, Pose, null> = {
+      kit: kit({ tag: last<string>() }),
+      subjects: () => ['lamp'],
+      options: () => ({ band: { on: 0.4, off: 0.25 } }),
+      voices: () => [
+        {
+          name: 'tag',
+          spec: { patch: patch(0, () => ({ tag: 'on' }), { writes: ['tag'] }), weight: 0.45 },
+        },
+      ],
+      ledger: { subject: () => 'lamp', channels: ['tag'] },
+    };
+    const player = new Player(scene, null, { name: 'settle-band', duration: 500 });
+    try {
+      const frame = player.seek(100).frame;
+      expect(frame.poses[0]?.tag).toBe('on');
+      const half = player.settled(frame, 0.5);
+      expect(half.poses[0]?.tag).toBeUndefined();
+      expect(half.alone[0]?.tag).toBeUndefined();
+    } finally {
+      player.close();
+    }
   });
 
   it('shows where a debugger seeks a settle at rest, and plays on from there', () => {

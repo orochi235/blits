@@ -139,7 +139,7 @@ export default function Role() {
         const split = size.w * 0.33;
         const compact = size.w * 0.15 < 82;
         [size.w * 0.09, size.w * 0.24].forEach((x, i) => {
-          const w = (frame.weights?.[i] ?? (i === 0 ? 1 - k : k)) * (frame.fade ?? 1);
+          const w = frame.weights[i] ?? (i === 0 ? 1 - k : k) * (frame.fade ?? 1);
           lamp(ctx, ink, x, cy, r, w, ink.voice(`v${i + 1}`));
           label(ctx, i === 0 ? 'A' : 'B', x, cy - r - 12, ink.ink, 'center');
           label(

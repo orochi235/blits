@@ -27,7 +27,7 @@ import { type Players, usePlayers } from './players';
 import { REPEATS, type Repeat } from './playhead';
 import { usePref } from './prefs';
 import type { Frame, Scene } from './scene';
-import { settled, useSettle } from './settle';
+import { useSettle } from './settle';
 import { onSpace } from './space';
 import { Timeline } from './Timeline';
 import { onIn } from './voice-switches';
@@ -106,14 +106,9 @@ interface Shown<I, O, C> {
   f: Frame<I, O>;
   other?: Frame<I, O>;
   t: number;
+  view: Frame<I, O>;
+  twinView?: Frame<I, O>;
 }
-
-/** `shown`'s frame settled toward rest by `w`, through its own scene's channels. */
-const settledOf = <I, O, C>({ by, f }: Shown<I, O, C>, w: number): Frame<I, O> => {
-  const { ledger } = by.scene;
-  const focus = ledger ? f.subjects.indexOf(ledger.subject(f.subjects)) : -1;
-  return settled(by.scene.kit, f, w, by.scene.options?.(by.config).band?.off, focus);
-};
 
 const noConfig = { defaults: () => ({}) } as unknown as Schema<never>;
 
@@ -206,14 +201,33 @@ function ExplainerBody<I, O, C>({
   // Leaving the window, it settles to rest over the frame it stopped on, and rises from it.
   const shown = useSettle(`${name}: settle`, playing && visible && !focused);
 
+  const gain = useRef(shown);
+  const display = useCallback(
+    (by: Players<I, O, C>, f: Frame<I, O>, other: Frame<I, O> | undefined): Shown<I, O, C> => ({
+      by,
+      f,
+      other,
+      t: by.head.t,
+      view: by.main.settled(f, gain.current),
+      twinView: other && by.twin?.settled(other, gain.current),
+    }),
+    [],
+  );
+  useEffect(() => {
+    gain.current = shown;
+    store.update((current) =>
+      current?.by === players ? display(current.by, current.f, current.other) : current,
+    );
+  }, [shown, players, store, display]);
+
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
   const show = useCallback(
     (by: Players<I, O, C>, f: Frame<I, O>, other?: Frame<I, O>) => {
       at.current = by.head.t;
-      store.set({ by, f, other: other ?? by.twin?.seek(by.head.t), t: by.head.t });
+      store.set(display(by, f, other ?? by.twin?.seek(by.head.t)));
     },
-    [store],
+    [store, display],
   );
   useEffect(() => {
     if (players) show(players, players.head.seek(at.current));
@@ -261,7 +275,7 @@ function ExplainerBody<I, O, C>({
       if (f) at.current = players.head.t;
       store.update((current) =>
         current?.by === players
-          ? { ...current, f: f ?? current.f, other: other ?? current.other, t: players.head.t }
+          ? display(players, f ?? current.f, other ?? current.other)
           : current,
       );
     };
@@ -275,20 +289,7 @@ function ExplainerBody<I, O, C>({
       for (const off of offs) off?.();
       cancelAnimationFrame(id);
     };
-  }, [players, playing, visible, focused, store]);
-
-  // Settled once a frame, so the stage and the ledger show the same one.
-  const viewOf = useMemo(() => {
-    let last: Shown<I, O, C> | null = null;
-    let view: Frame<I, O> | null = null;
-    return (frame: Shown<I, O, C>): Frame<I, O> => {
-      if (frame !== last) {
-        last = frame;
-        view = settledOf(frame, shown);
-      }
-      return view as Frame<I, O>;
-    };
-  }, [shown]);
+  }, [players, playing, visible, focused, store, display]);
 
   const dark = useDark();
   const ratio = usePixelRatio();
@@ -297,22 +298,14 @@ function ExplainerBody<I, O, C>({
     const el = canvas.current;
     const frame = store.get();
     if (!frame || !el || size.w === 0) return;
-    const view = viewOf(frame);
     el.width = Math.round(size.w * ratio);
     el.height = Math.round(size.h * ratio);
     const ctx = el.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
-    const { by } = frame;
-    const other = frame.other;
-    const twinScene = by.twinScene;
-    const twinView =
-      other &&
-      twinScene &&
-      settled(twinScene.kit, other, shown, twinScene.options?.(by.config).band?.off);
-    draw(ctx, view, size, readInk(el), by.config, twinView ?? undefined);
-  }, [store, viewOf, size, draw, shown, dark, ratio]);
+    draw(ctx, frame.view, size, readInk(el), frame.by.config, frame.twinView);
+  }, [store, size, draw, dark, ratio]);
   useEffect(() => {
     paint();
     return store.subscribe(paint);
@@ -408,12 +401,11 @@ function ExplainerBody<I, O, C>({
           {(frame) => {
             const ledger = frame?.by.scene.ledger;
             if (!frame || !ledger) return null;
-            const view = viewOf(frame);
             return (
               <Ledger
-                frame={view}
+                frame={frame.view}
                 channels={ledger.channels}
-                focus={view.subjects.indexOf(ledger.subject(view.subjects))}
+                focus={frame.view.subjects.indexOf(ledger.subject(frame.view.subjects))}
                 format={format}
                 toggles={toggles?.map((g) => ({
                   name: g.name,
