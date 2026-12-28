@@ -120,11 +120,11 @@ const marksIn = (value: unknown): Mark[] =>
     : Object.entries((value as Record<string, number> | undefined) ?? {});
 
 /** The typed list as the spec's `marks`, leaving out each mark with a fault. */
-function marksOf(draft: unknown): Record<string, number> | undefined {
+export function marksOf(draft: unknown): Record<string, number> | undefined {
   const marks = marksIn(draft);
-  const kept = marks
-    .filter(([name], i) => markFault(marks, i, name) === null)
-    .map(([name, at]) => [name as string, at] as const);
+  const kept = marks.flatMap(([name, at], i) =>
+    name !== null && markFault(marks, i, name) === null ? [[name, at] as const] : [],
+  );
   return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 }
 

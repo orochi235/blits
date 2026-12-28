@@ -533,3 +533,30 @@ it('keeps the owner weight at the opening of its child’s fade', () => {
   expect(weights.get('kid')?.[0]).toBe(0);
   expect(weights.get('g')?.[0]).toBe(0.75);
 });
+
+it.each([1, -1])('unwraps a double-weight angle spin in direction %i', (direction) => {
+  const c = {
+    ...comp([
+      held('spin', {
+        loop: true,
+        weight: 2,
+        patch: {
+          kind: 'fn',
+          period: 500,
+          writes: ['turn'],
+          at: `p => ({ turn: ${direction * 360} * p })`,
+        },
+      }),
+    ]),
+    length: 1500,
+    rules: { turn: { rule: 'angle' as const } },
+  };
+  const track = coursesOf(c, subjects, 0, 4).get('spin');
+  expect(track?.channel).toBe('turn');
+  expect(track?.values?.map(Math.round)).toEqual([
+    0,
+    direction * 720,
+    direction * 1440,
+    direction * 2160,
+  ]);
+});
