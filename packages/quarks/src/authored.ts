@@ -1,4 +1,11 @@
-import { ConstantColor, ConstantValue, IntervalValue, type ParticleSystem } from 'three.quarks';
+import {
+  ConstantColor,
+  ConstantValue,
+  type EmissionState,
+  IntervalValue,
+  type Matrix4,
+  type ParticleSystem,
+} from 'three.quarks';
 import type { Emission } from './channels.js';
 
 type Scalar = 'speed' | 'size' | 'life';
@@ -11,6 +18,17 @@ type Tint = { gen: ConstantColor; rgba: readonly number[] };
 
 /** Which of the driver's channels a host's kit holds, and so which fields the driver writes. */
 export type Applies = Readonly<Record<Scalar | 'tint', boolean>>;
+
+/**
+ * Whose generators are scaled now, for a birth under way on any driver. quarks runs host code as each
+ * particle is born, which may reach another driver, and two systems may share one generator.
+ */
+let bearing: Authored | undefined;
+
+/** Whether a driver is emitting particles now. */
+export function birthing(): boolean {
+  return bearing !== undefined;
+}
 
 /**
  * A system's start values as the host authored them, captured so scaling never compounds: written
@@ -56,7 +74,9 @@ export class Authored {
         throw new Error(
           `blits-quarks: ${FIELD[name]} and startLength share one generator, so scaling one would scale both; give each its own`,
         );
-      if (gen instanceof ConstantValue) ranges[name] = { gen, value: gen.value };
+      const held = bearing?.rangeOf(gen);
+      if (held !== undefined) ranges[name] = held;
+      else if (gen instanceof ConstantValue) ranges[name] = { gen, value: gen.value };
       else if (gen instanceof IntervalValue) ranges[name] = { gen, a: gen.a, b: gen.b };
       else
         throw new Error(
@@ -68,10 +88,40 @@ export class Authored {
       if (!(system.startColor instanceof ConstantColor))
         throw new Error('blits-quarks: startColor has to be a ConstantColor to tint');
       const c = system.startColor.color;
-      tint = { gen: system.startColor, rgba: [c.x, c.y, c.z, c.w] };
+      tint = bearing?.tintOf(system.startColor) ?? {
+        gen: system.startColor,
+        rgba: [c.x, c.y, c.z, c.w],
+      };
     }
     this.ranges = ranges;
     this.tint = tint;
+  }
+
+  /** The authored value of `gen`, where this scales it. */
+  private rangeOf(gen: unknown): Range | undefined {
+    for (const name of SCALARS) if (this.ranges[name]?.gen === gen) return this.ranges[name];
+    return undefined;
+  }
+
+  private tintOf(gen: unknown): Tint | undefined {
+    return this.tint?.gen === gen ? (this.tint as Tint) : undefined;
+  }
+
+  /** Whether this one's system is emitting now. */
+  get birthing(): boolean {
+    return bearing === this;
+  }
+
+  /** Emits what `state` owes at `matrix`, scaled by `pose`, and puts the authored values back. */
+  birth(pose: Partial<Emission>, state: EmissionState, matrix: Matrix4): void {
+    bearing = this;
+    try {
+      this.apply(pose);
+      this.system.emit(0, state, matrix);
+    } finally {
+      bearing = undefined;
+      this.restore();
+    }
   }
 
   apply(pose: Partial<Emission>): void {
@@ -93,17 +143,18 @@ export class Authored {
     }
   }
 
+  /** Puts the authored values back, but for a generator a birth under way holds, which that birth puts back. */
   restore(): void {
     for (const name of SCALARS) {
       const range = this.ranges[name];
-      if (range === undefined) continue;
+      if (range === undefined || bearing?.rangeOf(range.gen) !== undefined) continue;
       if ('value' in range) range.gen.value = range.value;
       else {
         range.gen.a = range.a;
         range.gen.b = range.b;
       }
     }
-    if (this.tint !== null) {
+    if (this.tint !== null && bearing?.tintOf(this.tint.gen) === undefined) {
       const [r, g, b, a] = this.tint.rgba as [number, number, number, number];
       this.tint.gen.color.set(r, g, b, a);
     }
