@@ -82,7 +82,8 @@ export function wire<I, O, N extends ToneAudioNode>(
 
   const bases: [string, Target, number][] = [];
   const targets: Driven<O>[] = [];
-  for (const name of Object.keys(kit) as (keyof O & string)[]) {
+  // As the mix reads its kit, so a channel it folds is one wired here, enumerable or not.
+  for (const name of Object.getOwnPropertyNames(kit) as (keyof O & string)[]) {
     const param = (node as unknown as Record<string, unknown>)[name];
     if (!(param instanceof Param || param instanceof Signal)) continue;
     const base = param.value as number;

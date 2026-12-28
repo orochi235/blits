@@ -22,6 +22,7 @@ section here.
   more ramps. It could stand twelve times that off.
 - A bump in an easing of your own is no longer flattened where it falls between a curve's few checks. A curve is now
   checked at least every `grid` ms.
+- `wire` drives a parameter whose kit channel is a non-enumerable property, as the mix folds one.
 
 ## 0.14.2
 

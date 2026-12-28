@@ -1,4 +1,4 @@
-import { kit, type Mix, mix, patch, sum } from '@msb235/blits';
+import { type Kit, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
 import { describe, expect, it, vi } from 'vitest';
 import { channels, drive, Tone } from './audio.js';
 
@@ -399,5 +399,22 @@ it('copies a loaded player with its sample data', async () => {
       source.node.buffer.get()?.getChannelData(0),
     );
     expect(copied.buffer.get()).not.toBe(source.node.buffer.get());
+  });
+});
+
+it('drives a parameter whose channel is a non-enumerable property of the kit', async () => {
+  await offline((_m, _d) => {
+    const hidden = kit<Pose>(
+      Object.defineProperty({ volume: sum(), gain: mul() }, 'detune', {
+        value: sum(),
+      }) as Kit<Pose>,
+    );
+    const m = mix<unknown, Pose>(hidden);
+    const d = drive<unknown, Pose>(m, { clock: () => 0, kit: hidden });
+    const s = d.wire(new Tone.Oscillator({ detune: 50 }));
+    s.cue({ patch: hold({ detune: 100 }) });
+    m.sync(0);
+    d.write();
+    expect(s.node.detune.getValueAtTime(0.1)).toBeCloseTo(150, 6);
   });
 });
