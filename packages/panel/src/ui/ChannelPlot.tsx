@@ -1,5 +1,5 @@
 import { modelToPlot, Plot2D } from '@weasel-js/ui';
-import { type PointerEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type PointerEvent, useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { hueColor } from './hue.js';
 import { hugeTick, inSpan, insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
 
@@ -54,7 +54,7 @@ export function ChannelPlot({
   const [under, setUnder] = useState<readonly string[]>([]);
   const group = useRef<SVGGElement>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
-  const hitTest = () => {
+  const hitTest = useCallback(() => {
     const el = group.current;
     const at = pointer.current;
     if (el === null || at === null) return;
@@ -66,7 +66,7 @@ export function ChannelPlot({
     setUnder((was) =>
       was.length === ids.length && was.every((id, i) => id === ids[i]) ? was : ids,
     );
-  };
+  }, [series]);
   const point = (e: PointerEvent<SVGGElement>) => {
     pointer.current = { x: e.clientX, y: e.clientY };
     hitTest();
@@ -76,7 +76,8 @@ export function ChannelPlot({
     setUnder([]);
   };
   // The browser can hit-test the new strokes only after their geometry reaches the DOM.
-  useLayoutEffect(() => hitTest());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: all inputs that can redraw the strokes
+  useLayoutEffect(hitTest, [hitTest, times, width, height, xMin, xMax, yMin, yMax, unit]);
   const nameOf = (ser: Series) => ser.label ?? ser.id;
   const together = series
     .filter((ser) => under.includes(ser.id))
