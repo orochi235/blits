@@ -38,6 +38,9 @@ export interface CueContext {
   cued?: ReadonlySet<string>;
   errors: FieldError[];
   faults: Map<string, Faults>;
+  /** Takes the fields of each voice and group whose expressions compiled, by id; a blend's selector
+   *  is its members' `blend`. An item left out before its fields were compiled has none here. */
+  compiled?: Map<string, Set<string>>;
 }
 
 type GroupSpec = SpanSpec<Subject>;
@@ -49,6 +52,7 @@ function groupSpecOf(
   scope: Scope,
   faults: Faults[],
   steps: Map<number, Faults>,
+  compiled?: Set<string>,
 ): Made<GroupSpec> {
   const errors: FieldError[] = [];
   const fail = (field: string, error: string, line: number | null) =>
@@ -59,6 +63,7 @@ function groupSpecOf(
     if ('error' in r) fail('weight', r.error, r.line);
     else {
       faults.push(r.faults);
+      compiled?.add('weight');
       weight = r.fn;
     }
   }
@@ -163,6 +168,14 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
   const fail = (x: Voice | Group, field: string, error: string) =>
     report({ voice: x.id, field, error, line: null });
 
+  const compiledOf = (id: string): Set<string> | undefined => {
+    const known = cx.compiled?.get(id);
+    if (known !== undefined || cx.compiled === undefined) return known;
+    const fields = new Set<string>();
+    cx.compiled.set(id, fields);
+    return fields;
+  };
+
   const ready = (x: Voice | Group): Ready | undefined => {
     if (cx.cued !== undefined && !cx.cued.has(x.id)) return undefined;
     const earlier = named.get(x.name);
@@ -182,7 +195,9 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     const list: Faults[] = [];
     const steps = new Map<number, Faults>();
     const r: Made<Spec | GroupSpec> =
-      'patch' in x ? specOf(x, cx.scope, list, cx.kit) : groupSpecOf(x, cx.scope, list, steps);
+      'patch' in x
+        ? specOf(x, cx.scope, list, cx.kit, compiledOf(x.id))
+        : groupSpecOf(x, cx.scope, list, steps, compiledOf(x.id));
     if (refused.length > 0 || 'errors' in r) {
       report(...refused, ...('errors' in r ? r.errors : []));
       return undefined;
@@ -251,6 +266,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         report({ voice: id, field: 'blend', error: by.error, line: by.line });
       return;
     }
+    for (const { id } of members) compiledOf(id)?.add('blend');
     try {
       const handles = cueBlend(m, members, by.fn, cx.only);
       out.blendMembers.set(

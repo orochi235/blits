@@ -43,6 +43,8 @@ export interface Built {
   /** By voice or group id. */
   faults: Map<string, Faults>;
   errors: FieldError[];
+  /** The fields of each voice and group whose expressions compiled, by id. */
+  compiled: ReadonlyMap<string, ReadonlySet<string>>;
   /** How far ahead the player's booker reads, ms: the composition's `book.ahead`, or `AHEAD`. */
   ahead: number;
   /** How fast the booker's own clock runs against the host's: `book.clock.rate`, or null for the host's. */
@@ -88,6 +90,7 @@ export function compile(
   const kit = kitFor(c);
   const errors: FieldError[] = [];
   const faults = new Map<string, Faults>();
+  const compiled = new Map<string, Set<string>>();
 
   const pointer = Pointer.centerOf(c.stage);
   const bounded = usesAround(c);
@@ -124,7 +127,15 @@ export function compile(
     return {
       m,
       scope: mixScope,
-      ...cueAll(own, m, { scope: mixScope, kit, only, errors, faults, cued }),
+      ...cueAll(own, m, {
+        scope: mixScope,
+        kit,
+        only,
+        errors,
+        faults,
+        cued,
+        ...(only === null ? { compiled } : {}),
+      }),
     };
   };
   const full = make(null);
@@ -153,6 +164,7 @@ export function compile(
     levels: scope.levels,
     faults,
     errors,
+    compiled,
     ahead: c.book?.ahead ?? AHEAD,
     bookRate: c.book?.clock?.rate ?? null,
     colorAxes: colorAxesOf(kit.color.rest),

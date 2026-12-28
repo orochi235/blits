@@ -160,6 +160,9 @@ export interface SignalFlow extends Flow {
   rests: ReadonlyMap<ChannelName, string>;
 }
 
+/** Whether an expression compiled, or failed to; `unchecked` where the compile never reached it. */
+export type Check = 'compiled' | 'failed' | 'unchecked';
+
 export const edgeId = (from: string, to: string, label?: string, port?: string): string =>
   JSON.stringify([from, to, label, port]);
 
@@ -282,13 +285,19 @@ export class Builder {
   }
 
   /** Signal dependencies of a callback that runs in its owner rather than as a separate step. */
-  feed(owner: string, field: string, code: string, failed = false): void {
+  feed(owner: string, field: string, code: string, check: Check): void {
     const parsed = parseExpression(code);
     if (parsed === null) return;
     const { root, source } = parsed;
     const path = `${owner}:patch:${field}`;
     try {
-      for (const input of this.inputs(root, source, path, freeReferences(root), !failed))
+      for (const input of this.inputs(
+        root,
+        source,
+        path,
+        freeReferences(root),
+        check === 'compiled',
+      ))
         this.edge(input, owner);
     } catch {
       this.discard(path);
@@ -297,8 +306,13 @@ export class Builder {
     }
   }
 
-  /** The node of an expression, attached to its voice or owner's flow. */
-  field(owner: string, field: (typeof STEPS)[number], expr: Expr, failed = false): string {
+  /**
+   * The node of an expression, attached to its voice or owner's flow. Only one known to have compiled
+   * gives its source.
+   */
+  field(owner: string, field: (typeof STEPS)[number], expr: Expr, check: Check): string {
+    let failed = check === 'failed';
+    const reusable = check === 'compiled';
     const path = `${owner}:${field}`;
     const parsed = parseExpression(expr.code);
     let inputs: string[] = [];
@@ -306,9 +320,9 @@ export class Builder {
       try {
         const free = freeReferences(parsed.root);
         const whole =
-          !failed && this.signal(parsed.root, parsed.source, `${path}:0`, free, true, true);
+          !failed && this.signal(parsed.root, parsed.source, `${path}:0`, free, reusable, true);
         if (whole) return whole;
-        inputs = this.inputs(parsed.root, parsed.source, `${path}:e`, free, !failed);
+        inputs = this.inputs(parsed.root, parsed.source, `${path}:e`, free, reusable);
       } catch {
         this.discard(path);
         failed = true;
@@ -320,7 +334,7 @@ export class Builder {
       label: clip(bodyOf(parsed, expr.code)),
       ...(!parsed || failed ? { faulted: true } : {}),
     });
-    if (parsed && !failed && field === 'weight') this.code.set(id, expr.code);
+    if (reusable && !failed && field === 'weight') this.code.set(id, expr.code);
     for (const input of inputs) this.edge(input, id);
     return id;
   }

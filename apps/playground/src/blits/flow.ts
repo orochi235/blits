@@ -1,7 +1,7 @@
 import type { Flow } from '@pg/widgets/FlowDiagram/types';
 import { blendOf, stopOf } from './blend';
 import { type Composition, isExpr, patchExprs } from './composition';
-import { Builder, type SignalFlow, STEPS } from './flowSignals';
+import { Builder, type Check, type SignalFlow, STEPS } from './flowSignals';
 import { CHANNELS, type ChannelName, DEFAULT_RULES, kitFor } from './kit';
 import { outlineOf } from './outline';
 import { groupParams, voiceParams } from './params';
@@ -28,6 +28,13 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
     fields.add(field);
     errors.set(voice, fields);
   }
+  /** What the compile found of a field: one of an item left out before it got there is unchecked. */
+  const checkOf = (id: string, field: string): Check =>
+    errors.get(id)?.has(field)
+      ? 'failed'
+      : outline.compiled.get(id)?.has(field)
+        ? 'compiled'
+        : 'unchecked';
   const ownerOf = (x: { id: string; owner?: string }): string | undefined => {
     const d = outline.voices.get(x.id);
     return d === undefined ? x.owner : d.owner === undefined ? undefined : outline.ids.get(d.owner);
@@ -70,7 +77,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       ...(faulted.has(g.id) ? { faulted: true } : {}),
     });
     const steps: Step[] = isExpr(g.weight)
-      ? [['weight', b.field(id, 'weight', g.weight, errors.get(g.id)?.has('weight'))]]
+      ? [['weight', b.field(id, 'weight', g.weight, checkOf(g.id, 'weight'))]]
       : [];
     out.set(g.id, chain(id, g.hue, steps));
   }
@@ -93,7 +100,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       ...(faulted.has(v.id) ? { faulted: true } : {}),
     });
     for (const [field, code] of patchExprs(v.patch))
-      b.feed(id, field, code, errors.get(v.id)?.has(field));
+      b.feed(id, field, code, checkOf(v.id, field));
     const steps: Step[] = [];
     for (const field of STEPS) {
       const e = v[field];
@@ -105,12 +112,12 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
             `blend:${role}`,
             'weight',
             by,
-            members.some((m) => errors.get(m.id)?.has('blend')),
+            checkOf(v.id, 'blend'),
           ),
           stopOf(members.indexOf(v), members.length),
         ]);
       } else if (isExpr(e))
-        steps.push([field, b.field(id, field, e, errors.get(v.id)?.has(field))]);
+        steps.push([field, b.field(id, field, e, checkOf(v.id, field))]);
     }
     const end = chain(id, v.hue, steps);
     const owner = ownerOf(v);

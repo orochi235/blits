@@ -547,6 +547,31 @@ it('preserves literal whitespace in a flow label', () => {
   expect(node(c, 'expr:voice:v:weight')?.label).toBe('level("lead  voice")(s)');
 });
 
+it('offers no source of an expression the compile never reached', () => {
+  const broken = {
+    kind: 'fn' as const,
+    period: 500,
+    writes: ['glow' as const],
+    at: '(p) => ({',
+  };
+  const signals = (c: Composition) =>
+    [...flowOf(c).code.keys()].filter((id) => !id.startsWith('level:'));
+  const blend = {
+    ...comp([
+      voice({ id: 'a', name: 'a', role: 'cross' }),
+      voice({ id: 'b', name: 'b', role: 'cross', patch: broken }),
+    ]),
+    blends: { cross: { code: '0.5' } },
+  };
+  expect(signals(blend)).toEqual([]);
+  const twice = comp([voice({ id: 'a' }), voice({ id: 'b', weight: { code: '0.5' } })]);
+  expect(signals(twice)).toEqual([]);
+  const works = { ...blend, voices: blend.voices.map((v) => ({ ...v, patch: voice({}).patch })) };
+  expect(signals({ ...works, blends: { cross: { code: '() => 0.5' } } })).toEqual([
+    'expr:blend:cross:weight',
+  ]);
+});
+
 it.each(['0.5', 'async () => level("a")()', '(gate(level("a"), 0.5), 0.5)'])(
   'draws an invalid weight without offering its source for wiring (%s)',
   (code) => {
