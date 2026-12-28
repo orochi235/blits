@@ -142,6 +142,7 @@ const keepReasons: Record<string, string[]> = {
   ],
   'a record of what was drawn last, to skip drawing it again': [
     'live/examples/stack-order.ts: drawnAt',
+    'live/examples/stack-order.ts: drawnStamp',
     'live/guides/in-order.ts: count',
   ],
   'set once and looked up after': [

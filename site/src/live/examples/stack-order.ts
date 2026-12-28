@@ -399,18 +399,25 @@ export default gpuDemo((d, ready) => {
         v.image.data.set([hex >> 16, (hex >> 8) & 0xff, hex & 0xff, 255], i * 4);
       });
     };
-    // Counting probes both mixes on the CPU, so with a GPU drawing it is done four times a second,
-    // and again for a new pair or where the clock has stopped.
-    const counted = { pair: undefined as Pair | undefined, at: Number.NaN };
+    // Counting probes both mixes on the CPU, so with a GPU drawing it is done four times a second
+    // while frames play, where a later one counts again. No later frame need follow any other paint:
+    // of a new pair, a step of the settle's gain, a clock that has stopped, or a seek under a
+    // debugger's hold, where the time moves and the timestamp doesn't. Each of those counts at once.
+    const counted = { pair: undefined as Pair | undefined, at: Number.NaN, gain: Number.NaN };
     let drawnAt = Number.NaN;
+    let drawnStamp = Number.NaN;
     const due = (pair: Pair, at: number) =>
       device === null ||
       pair !== counted.pair ||
-      Math.floor(at / 250) !== Math.floor(counted.at / 250) ||
-      (at === drawnAt && at !== counted.at);
+      pair.mixes[0].gain !== counted.gain ||
+      (at !== counted.at &&
+        (Math.floor(at / 250) !== Math.floor(counted.at / 250) ||
+          at === drawnAt ||
+          show.timestamp === drawnStamp));
     const count = (pair: Pair, at: number) => {
       counted.pair = pair;
       counted.at = at;
+      counted.gain = pair.mixes[0].gain;
       probe(pair.mixes[0], fixed);
       probe(pair.mixes[1], yours);
       const share = differing(fixed.image, yours.image, diff.image);
@@ -426,6 +433,7 @@ export default gpuDemo((d, ready) => {
       if (pair === undefined) return;
       if (due(pair, show.now)) count(pair, show.now);
       drawnAt = show.now;
+      drawnStamp = show.timestamp;
       for (const g of grids) g.draw();
       ctxs.forEach((ctx, i) => {
         ctx.putImageData(([fixed, yours, diff][i] as View).image, 0, 0);

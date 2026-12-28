@@ -1,17 +1,20 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDevice } from '../../../../test/gpu-device';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
 import flash from './hit-flash';
 import board from './light-board';
 import stack from './stack-order';
 
-const gpu = vi.hoisted(() => ({ wait: Promise.resolve(null) }));
+const gpu = vi.hoisted(() => ({ wait: Promise.resolve(null) as Promise<object | null> }));
 
 vi.mock('../gpu-grid', async (load) => ({
   ...(await load<object>()),
   gpuDevice: () => gpu.wait,
+  // What a device draws is the browser's; the readout beside it is counted here.
+  gpuGrid: () => ({ draw() {}, destroy() {} }),
 }));
 
 const image = (width: number, height: number) => ({
@@ -280,4 +283,55 @@ it('keeps a recorded comparison from a swap or a mode picked while held behind i
   } finally {
     hold.free();
   }
+});
+
+describe('the difference readout beside a GPU', () => {
+  const share = (root: HTMLElement) =>
+    parseFloat(root.querySelector('.rig-read')?.textContent ?? '');
+  const onGpu = async () => {
+    gpu.wait = Promise.resolve(fakeDevice().device);
+    const { root, button } = await start(stack);
+    await vi.waitFor(() => expect(entry('stack-order-cued')).toBeDefined());
+    vi.advanceTimersByTime(520);
+    return { root, button };
+  };
+
+  it('follows the settle on blur, and its return on focus, while paused', async () => {
+    const { root, button } = await onGpu();
+    button('Pause').click();
+    vi.advanceTimersByTime(64);
+    const was = share(root);
+    expect(was).toBeGreaterThan(0);
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    window.dispatchEvent(new Event('blur'));
+    vi.advanceTimersByTime(600);
+    expect(share(root)).toBe(0);
+    vi.mocked(document.hasFocus).mockReturnValue(true);
+    window.dispatchEvent(new Event('focus'));
+    vi.advanceTimersByTime(600);
+    expect(share(root)).toBe(was);
+  });
+
+  it('counts each seek of a held clock, however near the last', async () => {
+    await onGpu();
+    const held = entry('stack-order-cued');
+    if (!held) throw new Error('missing stack mix');
+    const probes = vi.spyOn(held.mix, 'probe');
+    const hold = held.hold();
+    try {
+      vi.advanceTimersByTime(64);
+      const now = held.mix.now;
+      const bucket = Math.floor(now / 250) * 250;
+      for (const to of [bucket + 10, bucket + 5]) {
+        probes.mockClear();
+        hold.seek(to);
+        expect(probes).toHaveBeenCalled();
+      }
+      probes.mockClear();
+      vi.advanceTimersByTime(320);
+      expect(probes).not.toHaveBeenCalled();
+    } finally {
+      hold.free();
+    }
+  });
 });
