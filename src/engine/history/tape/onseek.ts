@@ -77,11 +77,16 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   const was = outer !== undefined;
   const by: PlacedIn = outer ?? { made: undefined };
   if (!was) forkStaggers(this);
-  const before = new Set(
-    transport.tape === undefined || was ? [] : transport.members.filter(beforeRead),
-  );
+  const kept = transport.tape !== undefined && !was;
+  const phase = new Map<number, boolean>();
+  const sleeping = new Set<Mixer<unknown, unknown>>();
+  const dropped = transport.dropped.length;
   const from = transport.nextId;
-  const sleeping = transport.tape === undefined || was ? [] : transport.members.filter(dozing);
+  if (kept)
+    for (const m of transport.members) {
+      phase.set(m.slot, beforeRead(m));
+      if (dozing(m)) sleeping.add(m);
+    }
   // Hushed, so an onWake listener runs once the call is taped, and what it does is taped apart.
   transport.hushed++;
   try {
@@ -91,13 +96,23 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
     } finally {
       if (!was) calling.delete(transport);
       // One can fall asleep in `fn` too, where it reads the mix as inert, and only before it changes it.
-      if (transport.tape !== undefined && !was)
-        for (const m of transport.members) if (dozing(m) && !sleeping.includes(m)) sleeping.push(m);
-      // What `fn` made before it threw is kept, so it is made again too.
-      recordCall(this, label, fn, from, transport.nextId, sleeping, before, by);
+      if (kept) {
+        for (const m of transport.members) noteMember(m);
+        for (let i = dropped; i < transport.dropped.length; i++) {
+          const drop = transport.dropped[i];
+          if (drop !== undefined) noteMember(drop.mix);
+        }
+        // What `fn` made before it threw is kept, so it is made again too.
+        recordCall(this, label, fn, from, transport.nextId, sleeping, phase, by);
+      }
     }
   } finally {
     transport.unhush();
+  }
+
+  function noteMember(m: Mixer<unknown, unknown>): void {
+    if (!phase.has(m.slot)) phase.set(m.slot, true);
+    if (dozing(m)) sleeping.add(m);
   }
 }
 
@@ -107,8 +122,8 @@ function recordCall<I, O>(
   fn: () => void,
   from: number,
   to: number,
-  sleeping: readonly Mixer<unknown, unknown>[],
-  before: ReadonlySet<Mixer<unknown, unknown>>,
+  sleeping: ReadonlySet<Mixer<unknown, unknown>>,
+  phase: ReadonlyMap<number, boolean>,
   by: PlacedIn,
 ): void {
   const transport = mix.transport;
@@ -139,7 +154,7 @@ function recordCall<I, O>(
     },
     false,
     sleeping,
-    before,
+    phase,
   );
   // One made inside another is the outer call's, which is recorded after it.
   if (made !== undefined) by.made = made;

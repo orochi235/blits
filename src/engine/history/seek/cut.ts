@@ -1,3 +1,7 @@
+import { Ambient } from '../../../nest.js';
+import type { Woke } from '../../time/transport/doze.js';
+import type { Transport } from '../../time/transport/transport.js';
+
 /** Where history is cut for a seek or read: what frame `seq` made, and before it, is kept. */
 export interface Cut {
   seq: number;
@@ -24,12 +28,31 @@ export function within(cut: Cut, seq: number, early = false): boolean {
   return seq < cut.seq || (seq === cut.seq && (!cut.strict || early));
 }
 
-/** The read phase of a recorded call while it is being made again. */
-export const replayedBeforeRead = new WeakMap<object, boolean>();
+interface CallCircumstances {
+  readonly transport: Transport;
+  readonly grouped: boolean;
+  readonly phase: ReadonlyMap<number, boolean>;
+  readonly sleeps: ReadonlyMap<number, Woke>;
+}
 
-/** Whether a change made to `mix` now comes before its frame's read, so a read of that frame shows it. */
-export function beforeRead(mix: { readonly syncing: boolean; readonly looked: boolean }): boolean {
-  return replayedBeforeRead.get(mix) ?? !mix.looked;
+export const circumstances = new Ambient<CallCircumstances | undefined>(undefined);
+
+type CallMix = { readonly transport: Transport; readonly slot: number };
+
+export function replayWake(mix: CallMix): Woke | undefined {
+  const call = circumstances.now;
+  return call?.transport === mix.transport ? call.sleeps.get(mix.slot) : undefined;
+}
+
+/** Whether a change belongs to the frame's first read. A grouped callback can read it on the way. */
+export function beforeRead(
+  mix: CallMix & { readonly moving: boolean; readonly looked: boolean },
+): boolean {
+  if (mix.moving) return true;
+  const call = circumstances.now;
+  if (call?.transport !== mix.transport) return !mix.looked;
+  const early = call.phase.get(mix.slot);
+  return call.grouped ? !mix.looked && early !== false : (early ?? !mix.looked);
 }
 
 /**

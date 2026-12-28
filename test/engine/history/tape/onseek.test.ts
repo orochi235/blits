@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { cuedEarly } from '../../../../src/engine/history/seek/cut.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Handle, Mix, Sought } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
@@ -342,6 +343,82 @@ describe('call', () => {
     const view = m.project({ frame });
     expect(view.probe(early).x).toBe(1);
     expect(view.probe(late).x).toBe(0);
+  });
+
+  it.each(['seek', 'sync'] as const)('replays the initial phase on a remade or dropped mix by %s', (by) => {
+    for (const drop of [false, true]) {
+      const t = transport({ history });
+      const a = mix(K, { transport: t });
+      const dot = {};
+      const constant = patch<object, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
+      t.sync(0);
+      t.sync(50);
+      let b = mix(K, { transport: t });
+      a.call('join', () => {
+        if (!drop) b = mix(K, { transport: t });
+      });
+      t.sync(100);
+      b.probe(dot);
+      const early: boolean[] = [];
+      a.call('cue', () => {
+        b.cue({ patch: constant, subjects: [dot] });
+        const voice = (b as Mixer<object, { x: number }>).cued[0];
+        if (voice !== undefined) early.push(cuedEarly(voice));
+        if (drop) t.drop(b);
+      });
+      t.sync(200);
+      t.seek(drop ? 50 : 0);
+      if (by === 'seek') t.seek(200);
+      else t.sync(t.timestamp + (drop ? 150 : 200));
+      expect(early, drop ? 'dropped mix' : 'remade mix').toEqual([false, false]);
+    }
+  });
+
+  it.each(['seek', 'sync'] as const)('keeps a remade mix’s wake when replayed by %s', (by) => {
+    for (const createWithCue of [false, true]) {
+      const t = transport({ history });
+      const a = mix(K, { transport: t });
+      const dot = {};
+      t.sync(0);
+      t.sync(50);
+      let b: Mix<object, { x: number }> | undefined;
+      if (!createWithCue) a.call('join', () => { b = mix(K, { transport: t }); });
+      t.sync(100);
+      if (b !== undefined) expect(b.inert).toBe(true);
+      a.call('cue', () => {
+        if (createWithCue) {
+          b = mix(K, { transport: t });
+          void b.inert;
+        }
+        b?.cue({ patch: ramp, subjects: [dot] });
+      });
+      t.sync(200);
+      t.sync(300);
+      const shown = b?.probe(dot).x;
+      expect(shown).toBeCloseTo(0.1);
+      t.seek(0);
+      if (by === 'seek') t.seek(300);
+      else t.sync(t.timestamp + 300);
+      expect(b?.probe(dot).x, createWithCue ? 'joined inside cue' : 'joined earlier').toBeCloseTo(shown as number);
+    }
+  });
+
+  it.each(['seek', 'sync'] as const)('keeps a late standalone control out of a replayed frame read by %s', (by) => {
+    const m = mix<object, { x: number }>(K, { history });
+    const dot = {};
+    const constant = patch<object, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
+    m.sync(0);
+    const voice = m.cue({ patch: constant });
+    m.sync(100);
+    expect(m.probe(dot).x).toBe(1);
+    voice.weight = 0;
+    m.sync(200);
+    expect(m.project(100).probe(dot).x).toBe(1);
+    m.seek(0);
+    if (by === 'seek') m.seek(200);
+    else m.sync(m.timestamp + 200);
+    expect(m.project(100).probe(dot).x).toBe(1);
+    expect(m.probe(dot).x).toBe(0);
   });
 
   it('replays two frames at the same host time without adding another frame', () => {

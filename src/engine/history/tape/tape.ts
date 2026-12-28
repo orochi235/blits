@@ -7,7 +7,7 @@ import { dropReplaced, latestOf } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
+import { beforeRead, circumstances } from '../seek/cut.js';
 import type { PlacedIn } from '../seek/places.js';
 import { branchAhead, branchStarted, forkBranch, selectBranch } from './stagger-branches.js';
 
@@ -139,8 +139,8 @@ export function record(
   label: string,
   again: (stage: Stage) => void,
   jump = false,
-  sleeping?: readonly Mixer<unknown, unknown>[],
-  groupBefore?: ReadonlySet<Member>,
+  sleeping?: ReadonlySet<Member>,
+  groupPhase?: ReadonlyMap<number, boolean>,
   recorded?: (ahead: () => boolean) => void,
 ): Made | undefined {
   const tape = on.tape;
@@ -152,44 +152,34 @@ export function record(
   const mixes =
     sleeping === undefined ? [...(on.members ?? [on as unknown as Member])] : [...t.members];
   const slept = sleeping ?? (on.members === undefined ? mixes.filter(dozing) : []);
+  const sleeps = new Map<number, Woke>();
   for (const m of slept) {
     m.woke ??= { at: Number.NaN, from: m.sampled, seq: t.seq };
-    again = inSleep(m, m.woke, again);
+    sleeps.set(m.slot, m.woke);
   }
-  // A call made before anything read its mix this frame shows in that frame's read.
-  const before = mixes.filter(groupBefore === undefined ? beforeRead : (m) => groupBefore.has(m));
-  const after = mixes.filter((m) => !before.includes(m));
+  const grouped = groupPhase !== undefined;
+  const phase = groupPhase ?? new Map(mixes.map((m) => [m.slot, beforeRead(m)]));
   const op: TapeOp = {
     label,
     apply() {
       const call = playing.now;
-      if (call === undefined || call.stage === live) {
-        const prior = mixes.map((m) => [m, replayedBeforeRead.get(m), m.looked] as const);
-        if (groupBefore === undefined) {
-          for (const m of before) replayedBeforeRead.set(m, true);
-          for (const m of after) replayedBeforeRead.set(m, false);
-        } else {
-          for (const m of mixes) {
-            replayedBeforeRead.delete(m);
-            m.looked = !groupBefore.has(m);
-          }
+      const stage = call?.stage ?? live;
+      const onto = stage.transport(t);
+      if (call?.reads !== undefined)
+        for (const m of mixes) {
+          if (phase.get(m.slot)) call.reads.frame.add(m);
+          else call.reads.late.set(m, call.at);
         }
-        try {
-          makeAgain(again, live, call);
-        } finally {
-          for (const [m, phase, looked] of prior) {
-            if (groupBefore !== undefined) m.looked ||= looked;
-            if (phase === undefined) replayedBeforeRead.delete(m);
-            else replayedBeforeRead.set(m, phase);
-          }
-        }
-        return;
+      const prior =
+        grouped && stage === live ? onto.members.map((m) => [m, m.looked] as const) : undefined;
+      if (prior !== undefined) for (const [m] of prior) m.looked = false;
+      try {
+        circumstances.within({ transport: onto, phase, grouped, sleeps }, () =>
+          makeAgain(again, stage, call),
+        );
+      } finally {
+        if (prior !== undefined) for (const [m, looked] of prior) m.looked ||= looked;
       }
-      if (call.reads !== undefined) {
-        for (const m of before) call.reads.frame.add(m);
-        for (const m of after) call.reads.late.set(m, call.at);
-      }
-      makeAgain(again, call.stage, call);
     },
     invert: () => undone,
   };
@@ -199,8 +189,11 @@ export function record(
   const depth = tape.undoDepth();
   const first = depth > 0 ? tape.timestampAt(0) : undefined;
   const second = first === undefined ? undefined : stampEntry(t, tape, 1);
-  const earlySlots = before.length > 0 ? before.map((m) => m.slot) : undefined;
-  const lateSlots = after.length > 0 ? after.map((m) => m.slot) : undefined;
+  const early: number[] = [];
+  const late: number[] = [];
+  for (const [slot, before] of phase) (before ? early : late).push(slot);
+  const earlySlots = early.length === 0 ? undefined : early;
+  const lateSlots = late.length === 0 ? undefined : late;
   const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, earlySlots, lateSlots });
   if (made !== undefined) t.stamps.register(op, made);
   const evictions = t.stamps.evictions;
@@ -247,27 +240,6 @@ function makeAgain(
   } catch (e) {
     call.failure ??= { error: e };
   }
-}
-
-/** A call made in a sleep, made again as counting from the sync that ended the sleep. */
-function inSleep(
-  mix: Mixer<unknown, unknown>,
-  woke: Woke,
-  again: (stage: Stage) => void,
-): (stage: Stage) => void {
-  return (stage) => {
-    const m = stage.mix(mix);
-    if (m === undefined) return again(stage);
-    const { wokeTo, wokeBy } = m;
-    m.wokeTo = woke.at;
-    m.wokeBy = woke;
-    try {
-      again(stage);
-    } finally {
-      m.wokeTo = wokeTo;
-      m.wokeBy = wokeBy;
-    }
-  };
 }
 
 /** Whether a replay is already walking this transport's tape. */

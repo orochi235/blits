@@ -32,6 +32,7 @@ import type {
   VelocityQuery,
   VoiceSpec,
 } from '../../types.js';
+import { replayWake } from '../history/seek/cut.js';
 import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
@@ -379,9 +380,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Told when the sleep this mix is in ends, for the calls the tape keeps. */
   woke: Woke | null = null;
   /** While the tape plays a call made in a sleep again: the mix time that sleep ended at. */
-  wokeTo = Number.NaN;
+  get wokeTo(): number {
+    return replayWake(this)?.at ?? Number.NaN;
+  }
   /** That sleep, for a fade the call begins to wait on; null otherwise. */
-  wokeBy: Woke | null = null;
+  get wokeBy(): Woke | null {
+    return replayWake(this) ?? null;
+  }
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
   stirs = 0;
 

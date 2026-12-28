@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Grouped calls replay each mix’s read phase and wake time by slot, including mixes remade during replay. Late standalone controls stay out of the recorded frame’s first read.
+
 - A projection keeps each mix’s sample and sleeping cues until that mix advances on its grid.
 
 - Replay waits out a grouped rebase’s recorded pause before making the resume frame’s calls.
