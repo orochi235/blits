@@ -147,7 +147,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     // A hold's own grid is its transport's, and one from before `setGrid` sets no other.
     return (
       hold.canSetGrid?.(e.mix) ??
-      (hold.mixes.length === 1 || ('setGrid' in hold && (hold as Hold).grid === 0))
+      ('grid' in hold && (hold.mixes.length === 1 || (hold.setGrid !== undefined && hold.grid === 0)))
     );
   };
   /** The grid each listed mix was last sent with, so a change resends the list. */
@@ -677,8 +677,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           if (e !== null && gridSets(e, hold)) {
             // A mix from a release before `setGrid` holds with the transport's grid alone.
             if (hold === null) e.mix.grid = c.grid;
-            else if ('setGrid' in hold) hold.setGrid(c.grid, e.mix);
-            else (hold as Hold).grid = c.grid;
+            else if (hold.setGrid !== undefined) hold.setGrid(c.grid, e.mix);
+            else if ('grid' in hold) hold.grid = c.grid;
           }
         } catch {}
         sendHold();

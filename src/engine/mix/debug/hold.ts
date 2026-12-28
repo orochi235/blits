@@ -20,7 +20,7 @@ function runQueued(calls: (() => void)[]): void {
     }
 }
 
-export function hold(t: Transport): Hold {
+export function hold(t: Transport): Required<Hold> {
   refuseInAnyRead(t.members, 'hold');
   const c = ctlOf(t);
   if (c.held !== null) throw new Error('blits: that mix is held already; free it first');
@@ -173,7 +173,7 @@ export function hold(t: Transport): Hold {
   const live = () => {
     if (freed) throw new Error('blits: that hold was freed');
   };
-  const handle: Hold = {
+  const handle: Required<Hold> = {
     get mixes() {
       return [...t.members] as Hold['mixes'];
     },

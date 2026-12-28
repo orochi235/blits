@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Only offer held grid writes when the loaded blits release supports them.
+
 ### Added
 
 - A `renewed` event, which a `wireSource` sends its subscribers when `refresh()` asks the page for its state again,

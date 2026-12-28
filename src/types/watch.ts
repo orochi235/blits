@@ -53,9 +53,9 @@ export interface Watched<I = unknown, O = unknown> {
   readonly reach: number;
   /**
    * The time the mix samples at: `mix.now` rounded down onto its {@link Mix.grid | `grid`}, and
-   * `mix.now` itself with none.
+   * `mix.now` itself with none. Older copies of blits may omit this.
    */
-  readonly sampled: number;
+  readonly sampled?: number;
   /**
    * The time the mix samples at when its clock reads mix time `at`: `at` rounded down onto the grid in
    * force then, which {@link Watched.read | `read`} reads at. A copy of blits older than this one
@@ -363,13 +363,14 @@ export interface Hold {
   /**
    * The held transport's grid, as `Transport.grid` reads it. Written here, it is set at once, as
    * the hold's own seek is, and kept off the tape; the host's grid writes wait for `free`.
+   * Older copies of blits may omit this. Check `'grid' in hold` before writing it.
    */
-  grid: number;
+  grid?: number;
   /**
    * Sets the grid of `mix` alone, one of `mixes`, at once and off the tape as writing `grid` does.
-   * With no `mix`, or on a transport with a grid of its own, it sets the transport's.
+   * With no `mix`, or on a transport with a grid of its own, it sets the transport's. Older copies of blits may omit this.
    */
-  setGrid<I, O, H>(grid: number, mix?: Mix<I, O, H>): void;
+  setGrid?<I, O, H>(grid: number, mix?: Mix<I, O, H>): void;
   /**
    * Whether `setGrid(grid, mix)` sets the grid `mix` reads by, to any grid, and no other mix's. False once freed, for a
    * mix not on the clock, and on a transport with a grid of its own that other mixes share. A copy of

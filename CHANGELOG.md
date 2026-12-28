@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Mark sampled time and hold grid controls optional in the shared debugger protocol so older entries can be checked before use.
+
 - Registry history defaults reject stores because independent clocks can overwrite or cut one another’s archives.
 
 - Distinguish transport joins in different frames with the same host timestamp after a seek.
