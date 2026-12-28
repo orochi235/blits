@@ -308,6 +308,14 @@ it('takes a negative coverage’s chroma away along with the rest of its color',
   });
 });
 
+it('gives ease overshoot past gray the chroma ink(last()) widens to', () => {
+  const four = ink(last()).lerp(oklab(RED), oklab(0x808080), 1.1);
+  const five = ink().lerp(oklab(RED), oklab(0x808080), 1.1);
+  const widened = ink().scale?.(four, 1) as number[];
+  expect(five[3]).toBeGreaterThan(0.01);
+  for (let i = 0; i < 5; i++) expect(five[i]).toBeCloseTo(widened[i] as number, 12);
+});
+
 it.each([false, true])('sums a role’s signed coverage as a voice’s, lanes %s', (lanes) => {
   const cells = [{ id: 'a' }, { id: 'b' }];
   const m = mix<Part, Pose>(kit<Pose>({ tint: ink() }), { lanes });

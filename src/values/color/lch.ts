@@ -270,8 +270,10 @@ function solveLch(
     vo[2] = (rC * sin + nC * rh * cos) * nw + b * rw;
     vo[width - 1] = rw;
     if (width === 5) {
-      xo[3] = nC * nw;
-      vo[3] = rC * nw + nC * rw;
+      // Past gray the way turns to the opposite hue, at a chroma still above 0.
+      const sign = nC < 0 ? -1 : 1;
+      xo[3] = sign * nC * nw;
+      vo[3] = sign * (rC * nw + nC * rw);
     }
     if (law[0] === EASED && left(ease as Curve, progress(t, at, ms)) === 1)
       for (let i = 0; i < width; i++) xo[i] = x0[x + i] as number;

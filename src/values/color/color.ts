@@ -157,7 +157,8 @@ function lerpInk(x: number[], y: number[], u: number): number[] {
     lerpNumber(p[0] as number, p[4] as number, u) * w,
     Math.cos(h) * Cw,
     Math.sin(h) * Cw,
-    Cw,
+    // Past gray the way turns to the opposite hue, at a chroma still above 0.
+    Math.abs(Cw),
     w,
   ];
 }

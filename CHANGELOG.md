@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An ease or a spring that runs past gray on `ink()` holds a chroma above 0. It held one below 0, which took color away from the other
+  voices.
+
 - A tween on `ink()` retargeted in flight starts at the color it had. One released while an ease held its coverage below 0 took the new
   target's color at once, and one released close to gray took the new target's hue.
 
