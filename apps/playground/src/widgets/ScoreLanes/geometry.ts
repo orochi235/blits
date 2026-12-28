@@ -224,15 +224,14 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
   );
 }
 
+/** Where one of the clip's passes ends and the next begins, inside the score up to `viewEnd`. */
 export function passLines(c: Clip, viewEnd: number): number[] {
   if (c.pass <= 0) return [];
   const end = Math.min(shownEnd(c), passEnd(c), viewEnd);
+  const first = bodyStart(c) + c.pass - (c.into ?? 0);
+  const before = Math.max(0, Math.floor(-first / c.pass) + 1);
   const out: number[] = [];
-  for (
-    let t = bodyStart(c) + c.pass - (c.into ?? 0);
-    t < end - 1e-9 && out.length < MAX_PASSES;
-    t += c.pass
-  )
+  for (let t = first + before * c.pass; t < end - 1e-9 && out.length < MAX_PASSES; t += c.pass)
     out.push(t);
   return out;
 }

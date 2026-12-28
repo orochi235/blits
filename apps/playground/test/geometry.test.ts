@@ -85,6 +85,13 @@ describe('geometry', () => {
     expect(passLines(clip({ passes: 3 }), 5000)).toEqual([500, 1000]);
     expect(passLines(clip({ pass: 0, passes: 1 }), 5000)).toEqual([]);
   });
+  it('puts no divider before the score begins, nor counts one', () => {
+    const early = clip({ start: -2000, pass: 1000, passes: 5 });
+    expect(passLines(early, 5000)).toEqual([1000, 2000]);
+    expect(passLines({ ...early, start: -2500 }, 5000)).toEqual([500, 1500]);
+    const long = clip({ start: -100_000, pass: 100, passes: Number.POSITIVE_INFINITY });
+    expect(passLines(long, 300)).toEqual([100, 200]);
+  });
   it('draws a clip with a lead from where its first pass begins', () => {
     const led = clip({ start: 100, lead: 200, passes: 2 });
     expect(clipEnd(led)).toBe(1300);
