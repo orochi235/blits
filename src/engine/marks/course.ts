@@ -435,6 +435,14 @@ function standsAt<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): boolean 
 
 const ALWAYS: Span = [-Infinity, Infinity];
 
+/** Whether the mix clock runs back, or last did where it stands: only a drive runs it so. */
+function backs<I, O>({ clock }: Mixer<I, O>): boolean {
+  const { rate, drive } = clock;
+  return rate === 0
+    ? drive !== null && (drive.clock.ramp?.to || drive.clock.lastWay || 1) < 0
+    : rate < 0;
+}
+
 /**
  * How fast the voice's clock runs at mix time `t`, per host ms, and whether a ramp or a remap bends it
  * from there on. One that has `left` by `t` is read on every clock as it ran up to then, the mix's
@@ -449,8 +457,10 @@ export function paceAt<I, O>(
   let { rate, bent } = left
     ? pacedAt(course.voice.leftOn ?? paceUpTo(mix.pace, t), t)
     : { rate: mix.clock.rate, bent: mix.clock.ramping !== null };
+  const back = !left && backs(mix);
   // Each stage's leg is what its clock did over that stretch; the voice's live clock may since differ.
-  const at = left ? course.stages.find((s) => t <= s.to) : stageAt(course.stages, t);
+  // Where two meet, one that has left is on the one it came by, and one run back on the one it goes to.
+  const at = left || back ? course.stages.find((s) => t <= s.to) : stageAt(course.stages, t);
   for (let s: Stage<I, O> | null = at ?? null; s !== null; s = s.under) {
     const { leg } = s;
     if (leg.curve !== null) bent = true;
@@ -458,8 +468,18 @@ export function paceAt<I, O>(
     if (s.owner === null || s.under === null) break;
     const voice = s.owner;
     if (voice.remap === null) continue;
-    if (voice.remap.curve !== null) bent = true;
-    rate *= childSpeed(voice.remap, readStage(s.under, t), s.under.turn < 0);
+    const reads = readStage(s.under, t);
+    const behind = s.under.turn < 0 !== back;
+    // One that has left is read on the side it came from.
+    const down = behind !== left;
+    const { curve, length } = voice.remap;
+    // Past the window the remap runs straight, and a clock moving away from it meets the curve no more.
+    if (
+      curve !== null &&
+      (behind ? reads > 0 || (left && reads === 0) : reads < length || (left && reads === length))
+    )
+      bent = true;
+    rate *= childSpeed(voice.remap, reads, down);
   }
   // Never -0, which a clock held under one running back would read.
   return { rate: rate === 0 ? 0 : rate, bent };

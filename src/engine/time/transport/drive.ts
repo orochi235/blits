@@ -89,7 +89,7 @@ export function driven(transport: Transport, timestamp: number): void {
     logRun(drive);
     // From where it got there, so the log has none of an upswing it never made.
     const anchorNow = Math.min(stop, drive.wall);
-    drive.clock = { anchorNow, anchorElapsed: floor, rate: 0, ramp: null };
+    drive.clock = { anchorNow, anchorElapsed: floor, rate: 0, ramp: null, lastWay: -1 };
   }
   if (t !== transport.now) {
     let tell: () => void;

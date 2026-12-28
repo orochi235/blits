@@ -81,6 +81,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing` reads an owner's eased remap on the side its clock runs on: with the mix running back, a child's `rate` at
+  a corner of the curve is the one it goes on at, and a child that has left has the rate it left at. A child gives its
+  `pass` length once its owner's clock is past the remap's window and moving away.
+
 - `timing` gives when a voice starts and shows where its owner's clock runs back to 0 or past it, then turns and
   comes to its start, as playback does; it had the voice never starting.
 

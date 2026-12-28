@@ -1128,3 +1128,69 @@ describe('a child still to start as its owner runs back to 0', () => {
     expect(m.timing(child).shows).toBeUndefined();
   });
 });
+
+describe('the rate a child runs at under an owner with an eased remap', () => {
+  /** Slope 0.5 to the corner at 50, 1.5 from it to 100, and 1 outside. */
+  const remap = {
+    window: [0, 100] as [number, number],
+    length: 100,
+    curve: { linear: [0, 0.25, 1] },
+  };
+  const slopes = { 0: [1, 0.5], 50: [0.5, 1.5], 100: [1.5, 1] } as const;
+
+  it.each([
+    [0, 1],
+    [50, 1],
+    [100, 1],
+    [50, -1],
+    [100, -1],
+  ] as const)('is the one it goes on at, its owner at %s at rate %s', (at, way) => {
+    const [under, over] = slopes[at];
+    for (const mixWay of [1, -1]) {
+      const m = made({ history: { ms: 1e4, tape: createHistory } });
+      m.sync(0);
+      // 200 ms in, its clock reads `at`.
+      const owner = m.owns({ rate: way, seek: at - way * 200, remap });
+      const h = m.cue({ owner, patch: on(100), loop: true, freeze: 'both' });
+      m.sync(200);
+      m.rate = mixWay;
+      const down = way * mixWay < 0;
+      const t = m.timing(h);
+      expect(t.rate).toBeCloseTo(way * mixWay * (down ? under : over), 9);
+      // Straight on from here only where it moves away from the window.
+      expect(t.pass).toBe(at === (down ? 0 : 100) ? 100 : undefined);
+    }
+  });
+
+  it.each([
+    [50, 1],
+    [100, 1],
+    [50, -1],
+    [0, -1],
+  ] as const)('is the one it came by once it has left, its owner at %s at rate %s', (at, way) => {
+    const m = made();
+    const owner = m.owns({ rate: way, seek: at - way * 40, remap });
+    m.cue({ owner, patch: on(), loop: true });
+    const h = m.cue({ owner, patch: on(1e4), rate: 1, loop: true });
+    m.sync(0);
+    h.fade({ at: 40, over: 0 });
+    m.sync(40);
+    m.sync(60);
+    expect(h.state).toBe('done');
+    const t = m.timing(h);
+    expect(t.rate).toBeCloseTo(way * slopes[at][way > 0 ? 0 : 1], 9);
+    expect(t.pass).toBeUndefined();
+  });
+
+  it('has a pass length past the window, moving away from it', () => {
+    const m = made();
+    const eased = { window: [0, 400] as [number, number], length: 400, curve: 'ease-in' as const };
+    const owner = m.owns({ remap: eased });
+    const h = m.cue({ owner, patch: on(100), start: 500 });
+    for (const t of [0, 450, 520, 700]) {
+      m.sync(t);
+      expect(m.timing(h)).toMatchObject({ rate: 1, pass: 100 });
+    }
+    expect(h.state).toBe('done');
+  });
+});
