@@ -28,6 +28,11 @@ interface Stretch {
 
 const stretches = shared<Space, readonly Stretch[]>('member-stretches@1');
 
+/** Whether two stretches of one width solve alike: by one space, or as stacks moving one way. */
+function sameSolver(x: Space | null, y: Space | null): boolean {
+  return x === y || (x?.stack !== undefined && x.stack === y?.stack);
+}
+
 /** Stock vector channels can build two equivalent spaces over the same member solvers. */
 export function sameSpace(x: Space | null, y: Space | null): boolean {
   if (x === y) return true;
@@ -38,7 +43,10 @@ export function sameSpace(x: Space | null, y: Space | null): boolean {
     a !== undefined &&
     b !== undefined &&
     a.length === b.length &&
-    a.every((p, i) => p.at === b[i]?.at && p.axes === b[i]?.axes && p.space === b[i]?.space)
+    a.every((p, i) => {
+      const q = b[i] as Stretch;
+      return p.at === q.at && p.axes === q.axes && sameSolver(p.space, q.space);
+    })
   );
 }
 
@@ -247,6 +255,21 @@ export function spaceOfMembers(
     return joint ? Math.max(most, landsAfter(law, width, distances, speeds)) : most;
   };
   const release: ReleaseVelocity = (law, values, velocities) => {
+    const settle = law[1] as number;
+    if (settle < 0) {
+      let speed = 0;
+      for (const part of parts) {
+        const rates = part.space?.releaseRates;
+        const end = part.at + part.axes;
+        if (rates === undefined) {
+          for (let i = part.at; i < end; i++) speed = Math.hypot(speed, velocities[i] as number);
+        } else {
+          const own = rates(values.slice(part.at, end), velocities.slice(part.at, end));
+          for (let i = 0; i < own.length; i++) speed = Math.hypot(speed, own[i] as number);
+        }
+      }
+      return speed <= -settle ? velocities.map(() => 0) : velocities;
+    }
     const out = velocities.slice();
     const straightAxes: number[] = [];
     for (const part of parts) {
@@ -267,7 +290,12 @@ export function spaceOfMembers(
       out[straightAxes[i] as number] = straight[i] as number;
     return out;
   };
+  const prepared = parts.filter((p) => p.space?.prepare !== undefined);
+  const prepare: NonNullable<Space['prepare']> = (value, at, velocity) => {
+    for (const part of prepared) part.space?.prepare?.(value, at + part.at, velocity);
+  };
   const space: Space = {
+    ...(prepared.length === 0 ? {} : { prepare }),
     is: `holds a member that ${inner.join(' and a member that ')}`,
     values: `${last.at + last.axes} numbers, each member's in its own space`,
     axes: last.at + last.axes,

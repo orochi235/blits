@@ -1042,3 +1042,22 @@ describe('a read of a function patch with state', () => {
     expect(h.read(a, 500)).toEqual({ value: 50, velocity: 100 });
   });
 });
+
+it.each([undefined, 10])('reads a fresh first-probe weight on the step grid %s', (stepMs) => {
+  const a = { id: 'a' };
+  const m = mix<Part, Pose>(K, { lanes: false, stepMs });
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (_u, _subject, setting) => ({ x: setting.weight }), {
+      writes: ['x'],
+      step: () => {},
+      velocity: () => ({ x: 0 }),
+    }),
+    catchUp: 'fresh',
+    weight: (_subject, setting) => Number(setting.dt > 0),
+  });
+  m.sync(100);
+  expect(h.read(a, 0)?.value).toBe(0);
+  m.probe(a);
+  expect(h.weightOf(a)).toBe(0);
+});

@@ -79,6 +79,8 @@ const COLORS: Record<string, { wgsl: string } | { cpu: string }> = {
   lchPair: { wgsl: 'blits_lerp_lch' },
   releaseLch: { cpu: 'a color motion in LCH stays on the CPU' },
   releaseInk: { cpu: 'a color motion in LCH stays on the CPU' },
+  releaseRatesLch: { cpu: 'a color motion in LCH stays on the CPU' },
+  releaseRatesInk: { cpu: 'a color motion in LCH stays on the CPU' },
   closedLch: { cpu: 'a color motion in LCH stays on the CPU' },
   closedInk: { cpu: 'a color motion in LCH stays on the CPU' },
 };

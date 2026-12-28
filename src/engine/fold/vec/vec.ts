@@ -44,7 +44,6 @@ export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) 
 function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
   checkArrayWidth('vec', n);
   const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
-  const scale = of.scale;
   const fill = of.rest ?? 0;
   const lerpTo = (out: number[] | undefined, a: number[], b: number[], u: number): number[] => {
     const o = out?.length === n ? out : new Array<number>(n);
@@ -61,25 +60,29 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
       return out;
     },
     scale:
-      scale === undefined
+      of.scale === undefined
         ? undefined
         : (v, w) => {
             const out = new Array<number>(n);
-            for (let i = 0; i < n; i++) out[i] = scale.call(of, v[i] ?? fill, w);
+            for (let i = 0; i < n; i++)
+              out[i] = (of as Required<Channel<number>>).scale(v[i] ?? fill, w);
             return out;
           },
     fold:
-      scale === undefined
+      of.scale === undefined
         ? undefined
         : (into, v, w) => {
             for (let i = 0; i < n; i++)
-              into[i] = of.merge(into[i] ?? fill, scale.call(of, v[i] ?? fill, w));
+              into[i] = of.merge(
+                into[i] ?? fill,
+                (of as Required<Channel<number>>).scale(v[i] ?? fill, w),
+              );
             return into;
           },
     lerp: (a, b, u) => lerpTo(undefined, a, b, u),
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
-  if (endsKept(of.lerp)) keepsEnds(channel.lerp);
+  keepsEnds(channel.lerp, () => endsKept(of.lerp));
   inners.set(channel, of);
   widen(channel as Channel<unknown>, n);
   remember(
@@ -164,6 +167,11 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  * rather than its numbers. Its rest is its members' rests end to end, and a role folds a wide member
  * whole, each alternative weighed by its weight on that member's first axis.
  *
+ * A packed member’s copier can initialize its fold accumulator. Only the resulting numbers
+ * are stored, so any extra state attached to the accumulator lasts for that fold call.
+ *
+ * Use `vec(n, last<number>())` for a replacement array member of width `n`.
+ *
  * An angle axis answers unwrapped, as `angle` does: in no fixed range, continuing from where its
  * motion started. A host that compares or shows it wraps it itself.
  *
@@ -173,9 +181,7 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
   axes: A & {
     readonly [K in keyof A]: A[K] extends Replacement<infer V>
       ? V extends readonly number[]
-        ? number extends V['length']
-          ? A[K]
-          : never
+        ? never
         : A[K]
       : A[K];
   },
@@ -263,7 +269,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
     lerp: (a, b, u) => lerpTo(undefined, a, b, u),
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
-  if (list.every((of) => endsKept(of.lerp))) keepsEnds(channel.lerp);
+  keepsEnds(channel.lerp, () => list.every((of) => endsKept(of.lerp)));
   perAxis.set(channel, list);
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list as Channel<unknown>[]);

@@ -7,7 +7,14 @@ import {
 } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
-import { closedSphere, landsAfterSphere, placedSphere, sphereSide } from './sphere.js';
+import {
+  closedSphere,
+  landsAfterSphere,
+  placedSphere,
+  releaseRatesSphere,
+  releaseSphere,
+  sphereSide,
+} from './sphere.js';
 import { shortWay } from './turns.js';
 
 /** A rotation: a motion turns it about an axis, never off the unit sphere. */
@@ -17,7 +24,8 @@ const SPHERE: Space = {
   axes: 4,
   closed: closedSphere,
   placed: placedSphere,
-  releaseVelocity: (_law, _x, v) => v,
+  releaseVelocity: releaseSphere,
+  releaseRates: releaseRatesSphere,
   landsAfter: landsAfterSphere,
 };
 

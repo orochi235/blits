@@ -300,6 +300,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // What each channel named so far looks like, the same whenever it is asked.
   pullColumns: { back: 'host', copy: 'blank' },
   pullTrail: { back: 'derived', copy: 'blank' },
+  pullAt: { back: 'derived', copy: 'blank' },
+  prevPullAt: { back: 'derived', copy: 'blank' },
   probes: { back: 'derived', copy: 'blank' },
   poseHost: { back: 'fixed', copy: 'share' },
   relinks: { back: 'count', copy: 'blank' },

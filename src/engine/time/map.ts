@@ -1029,7 +1029,7 @@ function firstRead<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean):
 }
 
 /** The mix time from `from`, where it was short of it, that a voice's clock first read `elapsed`. */
-function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
+export function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
   const ran = search(voice, elapsed, 1, from, Infinity, FIRST, Infinity);
   const jumped = firstJump(voice, elapsed, from, ran);
   const back = firstReturn(voice, elapsed, from, jumped);

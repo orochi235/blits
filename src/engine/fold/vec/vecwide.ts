@@ -13,7 +13,7 @@ import {
   vouch,
   widen,
 } from '../channels.js';
-import { checkWidth, memberValue } from './member-value.js';
+import { checkWidth, foldMemberValue, memberValue } from './member-value.js';
 import { arrayMember, boundsOf, remember } from './members.js';
 
 /** A member's part of a value: read past its end as the member's rest. */
@@ -30,6 +30,7 @@ interface Part {
   b: number[];
   out: number[];
   into: LerpInto | undefined;
+  lerp: Channel<unknown>['lerp'];
   /** How `foldAt` folds a one-axis member: by `foldNumber`'s op, the short way round, or neither. */
   op: 'sum' | 'mul' | 'max' | undefined;
   turn: number;
@@ -67,6 +68,7 @@ export function vecWide(
       b: doubles(axes, 0),
       out: doubles(axes, 0),
       into: array ? lerpInto(of) : undefined,
+      lerp: of.lerp,
       op: array ? undefined : scalarOp(of),
       turn: array ? 0 : (numericGeometry(of)?.turn ?? 0),
     });
@@ -101,7 +103,7 @@ export function vecWide(
         const pb = memberValue(p, y, scratch(p.b, p.axes));
         paste(
           p,
-          p.into
+          p.into && p.lerp === p.of.lerp
             ? (p.into(scratch(p.out, p.axes), pa, pb, u) as number[])
             : (p.of as Arr).lerp(pa, pb, u),
           o,
@@ -172,7 +174,7 @@ export function vecWide(
               const of = p.of as Arr;
               const held = memberValue(p, into, scratch(p.a, p.axes));
               const part = memberValue(p, v, scratch(p.b, p.axes));
-              paste(p, of.fold ? of.fold(held, part, w) : of.merge(held, of.scale(part, w)), into);
+              paste(p, foldMemberValue(of, held, part, w), into);
             }
             return into;
           } finally {
@@ -214,7 +216,7 @@ export function vecWide(
           const held = scratch(p.a, p.axes);
           for (let i = 0; i < p.axes; i++) held[i] = values[at + i] as number;
           const part = memberValue(p, v, scratch(p.b, p.axes));
-          const r = of.fold ? of.fold(held, part, w) : of.merge(held, of.scale(part, w));
+          const r = foldMemberValue(of, held, part, w);
           for (let i = 0; i < p.axes; i++) values[at + i] = r[i] as number;
         }
       } finally {

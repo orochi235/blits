@@ -210,18 +210,21 @@ export function reusesHeld(channel: Channel<unknown>): boolean {
   );
 }
 
-const kept = shared<object, true>('lerp-keeps-ends@1');
+const kept = shared<object, true | (() => boolean)>('lerp-keeps-ends@1');
 
 /**
  * Marks a stock lerp that gives back the stops as written at 0 and 1. Any other lerp's ends are
  * read from it, as an angle's far stop lies the short way round.
  */
-export function keepsEnds(lerp: object): void {
-  kept.set(lerp, true);
+export function keepsEnds(lerp: object, valid: true | (() => boolean) = true): void {
+  kept.set(lerp, valid);
 }
 
 /** Whether a lerp's ends are the stops it is given; see `keepsEnds`. */
-export const endsKept = (lerp: object): boolean => kept.has(lerp);
+export function endsKept(lerp: object): boolean {
+  const valid = kept.get(lerp);
+  return valid === true || valid?.() === true;
+}
 
 keepsEnds(lerpNumber);
 

@@ -1106,13 +1106,15 @@ at a tween jump or glide crossing before rounding the time used to evaluate its 
 
 ## Capped fixed steps on seek
 
-A seek reconstructs each subject from the capped step batches taken when that subject was read.
-A seek between reads takes any remaining due steps as one new capped batch. With a store, each copy
-of a record is paged with the reads made up to the next copy, and a record paged whole with all of
-its own (2026-12-27, scour `core.fold.step-sends` D10). They used to stay in memory, so a subject read
-only now and then came back stepped at every transport frame, in another state. When the reads do
-not reach the restored state, as from a store written before that, the mix falls back to transport
-frames and retains the existing warning for missing frame times.
+A seek reconstructs each subject from the fixed-step batches taken when that subject was read,
+including each capped batch of a catch-up read. A batch records the frame, cursor range, weight,
+and whether it ran one reduced-motion callback. It belongs to the subject’s generation, identified
+by its step origin and rebuild count. A known log can be empty when no steps have run. A seek
+between reads restores the recorded batches first, then takes any remaining due steps as one new
+capped batch. With a store, each copy of a record is paged with the reads made up to the next copy.
+Older pages with ending ticks still replay those boundaries. When the reads do not reach the
+restored state, the mix falls back to transport frames and retains the warning for missing times.
+A sampler that throws after stepping still keeps the state copy due at that frame.
 
 ## Stress demos
 
@@ -1256,3 +1258,8 @@ Reads and copies made inside the callback use the prior frame’s answer until t
 ### An empty arc part contributes no takeover or blend
 
 It leaves a replacement donor playing, and a fade is carried by a part that has a playable segment (scour `core.marks.arcs` D88 and D90).
+### Stored widths for vector replacements
+
+A packed vector lays out each member at a fixed offset. Bare array replacements made with
+`last` carry no stored width, even when the replacement type is a tuple. Use
+`vec(n, last<number>())` to declare the width of a replacement array member.

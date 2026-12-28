@@ -252,11 +252,23 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
   if (this.n < 0) this.size((run.stretches[0] as Segment).x0.length);
   const s = this.take(subject);
   this.runs[this.base(s) + RunField.FLAGS] = run.flags & ~(OLDER | PENDING);
-  const latest = run.stretches[run.stretches.length - 1] as Segment;
+  const prepare = this.space?.prepare;
+  const stretches =
+    prepare === undefined
+      ? run.stretches
+      : run.stretches.map((segment) => {
+          const x0 = segment.x0.slice();
+          const v0 = segment.v0.slice();
+          const to = segment.to.slice();
+          prepare(x0, 0, v0);
+          prepare(to, 0);
+          return { ...segment, x0, v0, to };
+        });
+  const latest = stretches[stretches.length - 1] as Segment;
   this.write(s, latest);
-  if (run.stretches.length > 1) {
+  if (stretches.length > 1) {
     if (this.older === null) this.older = [undefined];
-    this.older[s] = run.stretches.slice(0, -1);
+    this.older[s] = stretches.slice(0, -1);
     this.flag(s, OLDER, true);
   }
   if (run.pending !== undefined) {

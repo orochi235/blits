@@ -13,7 +13,14 @@ import type {
   Velocities,
 } from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
-import { bendKey, derivativeAt, type KeyLeaving, type Lerp, pathOn } from './key-bend.js';
+import {
+  bendKey,
+  type DelayedSlope,
+  derivativeAt,
+  type KeyLeaving,
+  type Lerp,
+  pathOn,
+} from './key-bend.js';
 import { checkFace, type Face, faceAt, faceTrack, type KeyFace } from './key-face.js';
 import { alongSpan, type KeyHandles, type KeyPace, type KeyPath, pathOf } from './key-path.js';
 import { AT, authored, NOTHING, place, seg, shifted } from './key-segment.js';
@@ -392,11 +399,16 @@ function read(
   // Leaving a retarget's base, bend what its easing spans so it starts at the slope the subject had:
   // add c·u(1−u)², which is 0 at both ends, flat at the end, and fixes the slope at the start.
   if (slope === undefined || !first) return value;
+  const speed =
+    typeof slope === 'object' && !Array.isArray(slope)
+      ? leaving?.delayed?.(slope as DelayedSlope, index)
+      : slope;
+  if (speed === undefined) return value;
   const e0 = ease ? startSlope(ease) : 1;
   if (!Number.isFinite(e0)) return value;
   const start = derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue);
   const fresh = path !== null || value === lastRead.wrote;
-  return bendKey(value, slope, start, e0, span * len, u, fresh, turns, base);
+  return bendKey(value, speed, start, e0, span * len, u, fresh, turns, base);
 }
 
 const NONE: readonly number[] = [];

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- `vec([...])` rejects widthless array replacements, which were laid out as a single number. Use `vec(n, last<number>())` as the member.
+
 - Nonnumeric means require a `lerp` callback. The numeric fallback produced invalid values for objects and strings.
 - A kit or patch kit requires optional fields for means and vectors of omissible channels. A pose can omit these fields when no voice writes them.
 
@@ -145,6 +147,28 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Staggered WebGPU loops hide when their owner takes away their clock.
 
 - WebGPU stand-ins read inherited channel values and accept folded ink poses on color blend channels.
+- Packed ordered colors move through OKLab, with ordered ink taking the short way around hue.
+
+- Delayed retargets leave at the measured speed even when their clock rate changes during the delay.
+
+- Fixed-step seeks restore the ticks, callback weights, and reduced-motion calls from each recorded read, including across handle rebuilds.
+- Fixed-step history stays bounded when a patch’s sampler throws.
+
+- Vector drifts with length settling use one speed across straight, hue, and rotation coordinates.
+
+- Retargeting uses pull speed only when the subject and channel appear in both recent pull frames.
+
+- Isolated weight reads and spatial cutoff diagnostics count elapsed time from the same origin as probes.
+
+- Vector rest reads honor custom equality on scalar, wide, and nested members.
+
+- Packed vector folds initialize custom member accumulators with the member’s copier.
+
+- Vectors honor changes to a member’s scale or interpolation after construction.
+
+- A one-second step cap keeps all sixty ticks on a 60 Hz grid.
+
+- Wide vectors reject short contributions when a cue supplies axis weights.
 
 - Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.
 - A replacement plot supersedes earlier placements during a seek or projected replay, including placements recorded inside a grouped call.

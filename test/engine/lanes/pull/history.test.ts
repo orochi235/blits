@@ -593,3 +593,36 @@ describe.each(
     expect(m.probe(a).y).toBeCloseTo(20, 9);
   });
 });
+
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+  [true, true],
+])(
+  'requires the channel and subject in the latest pull (tracking=%s, empty=%s)',
+  (retargets, empty) => {
+    type Pose = { x: number };
+    const [a, b] = parts as [Part, Part, ...Part[]];
+    const m = mix<Part, Pose>(kit<Pose>({ x: sum() }), { retargets });
+    const ramp = m.cue({
+      patch: keys<Part, Pose>(1000, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 1000 } },
+      ]),
+    });
+    if (retargets)
+      m.cue({ from: 'current', patch: keys(1, [{ at: 1, delta: { x: 0 } }]), weight: 0 });
+    const x = new Float64Array(1);
+    for (const t of [10, 20, 30]) {
+      m.sync(t);
+      if (empty && t === 30) m.pull([a], {});
+      else m.pull([t === 30 ? b : a], { x });
+    }
+    ramp.weight = 0;
+    m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 0 } }]) });
+    expect(m.probe(a).x).toBeCloseTo(20, 9);
+    m.sync(31);
+    expect(m.probe(a).x).toBeLessThan(20);
+  },
+);

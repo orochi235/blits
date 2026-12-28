@@ -1,61 +1,126 @@
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 
-/** Frame number, mix time and ending tick for each capped read of one subject life. */
+// Flat rows keep the log to six numbers per batch, without allocating per step.
+export const BATCH_WIDTH = 6;
+export enum Batch {
+  Seq,
+  At,
+  /** First tick, or the cursor time left by a reduced callback. */
+  First,
+  Last,
+  Weight,
+  /** Zero for fixed ticks, one for a reduced read, two for its catch-up frame. */
+  Reduced,
+}
+
 export interface StepBatches {
   since: number;
   rebuilt: number;
+  /** First frame for which this generation's reads are known. */
+  seq: number;
   covered: number;
   head: number;
   rows: number[];
+  /** A proof that all recorded callbacks used the same weight and ordinary steps. */
+  weight?: number | null;
 }
 
-export function noteBatch<I, O>(mix: Mixer<I, O>, held: Subject<unknown>, from: number): void {
-  mix.stepBatches ??= new WeakMap();
-  let log = mix.stepBatches.get(held);
-  if (log === undefined || log.since !== held.since || log.rebuilt !== held.rebuilt) {
-    log = { since: held.since, rebuilt: held.rebuilt, covered: from, head: 0, rows: [] };
-    mix.stepBatches.set(held, log);
-  }
-  const { rows } = log;
-  if (rows[rows.length - 3] === mix.seq) rows[rows.length - 1] = held.ticks;
-  else rows.push(mix.seq, mix.sampled, held.ticks);
+function matches(log: StepBatches, held: Subject<unknown>): boolean {
+  return log.since === held.since && log.rebuilt === held.rebuilt;
+}
 
-  // A seek steps on from a copy of the record, so only the reads since its oldest copy matter. By
-  // their numbers, since the last copy before memory's reach is kept however old it is.
-  const oldest = held.snaps?.[0]?.seq ?? Number.NEGATIVE_INFINITY;
-  while (log.head < rows.length && (rows[log.head] as number) <= oldest) {
-    log.covered = rows[log.head + 2] as number;
-    log.head += 3;
+function generation(logs: StepBatches[], held: Subject<unknown>): StepBatches | undefined {
+  for (let i = logs.length - 1; i >= 0; i--) {
+    const log = logs[i] as StepBatches;
+    if (matches(log, held)) return log;
   }
-  if (log.head >= 192 && log.head * 2 >= rows.length) {
+  return undefined;
+}
+
+export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): StepBatches {
+  mix.stepBatches ??= new WeakMap();
+  let logs = mix.stepBatches.get(held);
+  if (logs === undefined) {
+    logs = [];
+    mix.stepBatches.set(held, logs);
+  }
+  let log = logs[logs.length - 1];
+  if (log === undefined || !matches(log, held)) {
+    log = {
+      since: held.since,
+      rebuilt: held.rebuilt,
+      seq: mix.seq,
+      covered: held.ticks,
+      head: 0,
+      rows: [],
+    };
+    logs.push(log);
+  }
+
+  // A new generation makes earlier ones irrelevant once every retained copy is newer.
+  const oldest = held.snaps?.[0]?.seq ?? Number.NEGATIVE_INFINITY;
+  while (logs.length > 1 && (logs[1] as StepBatches).seq <= oldest) logs.shift();
+  const { rows } = log;
+  while (log.head < rows.length && (rows[log.head] as number) <= oldest) {
+    log.covered = rows[log.head + Batch.Last] as number;
+    log.head += BATCH_WIDTH;
+  }
+  if (log.head >= 64 * BATCH_WIDTH && log.head * 2 >= rows.length) {
     rows.splice(0, log.head);
     log.head = 0;
   }
+  return log;
 }
 
-/** The reads a page holds: each one's frame number, mix time and ending tick, from tick `covered`. */
-export interface PackedBatches {
+export function noteBatch<I, O>(
+  mix: Mixer<I, O>,
+  log: StepBatches,
+  first: number,
+  last: number,
+  weight: number,
+  reduced: 0 | 1 | 2 = 0,
+): void {
+  log.weight = reduced || (log.weight !== undefined && log.weight !== weight) ? null : weight;
+  const { rows } = log;
+  const prev = rows.length - BATCH_WIDTH;
+  if (
+    !reduced &&
+    prev >= log.head &&
+    rows[prev + Batch.Seq] === mix.seq &&
+    rows[prev + Batch.Reduced] === 0 &&
+    rows[prev + Batch.Last] === first - 1 &&
+    rows[prev + Batch.Weight] === weight
+  )
+    rows[prev + Batch.Last] = last;
+  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced);
+}
+
+interface PackedGeneration {
+  since: number;
+  rebuilt: number;
+  seq: number;
   covered: number;
   rows: number[];
 }
 
-/** The capped reads of `held` a page of it takes; undefined for none. */
+/** Version 1 pages kept only triples of frame, time and ending tick. */
+export interface PackedBatches {
+  covered: number;
+  rows: number[];
+  version?: 2;
+  seq?: number;
+  other?: PackedGeneration[];
+}
+
 export function packBatches<I, O>(
   mix: Mixer<I, O>,
   held: Subject<unknown>,
 ): PackedBatches | undefined {
-  const log = mix.stepBatches?.get(held);
-  if (log === undefined || log.since !== held.since || log.rebuilt !== held.rebuilt)
-    return undefined;
-  return { covered: log.covered, rows: log.rows.slice(log.head) };
+  return packBatchesAfter(mix, held, held, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
 }
 
-/**
- * The capped reads of `live` made since its copy `copy` was kept in frame `seq`, and by frame `to`,
- * where its next copy is: what a seek steps on from that copy by. Undefined where the log does not
- * reach back to the copy, or `live` was rebuilt since.
- */
+/** The reads after a copy and up to its next copy, including rebuilds inside that interval. */
 export function packBatchesAfter<I, O>(
   mix: Mixer<I, O>,
   live: Subject<unknown>,
@@ -63,43 +128,68 @@ export function packBatchesAfter<I, O>(
   seq: number,
   to: number,
 ): PackedBatches | undefined {
-  const log = mix.stepBatches?.get(live);
-  if (
-    log === undefined ||
-    log.since !== copy.since ||
-    log.rebuilt !== copy.rebuilt ||
-    log.covered > copy.ticks
-  )
-    return undefined;
-  const rows: number[] = [];
-  for (let i = log.head; i < log.rows.length; i += 3) {
-    const at = log.rows[i] as number;
-    if (at > to) break;
-    if (at > seq) rows.push(at, log.rows[i + 1] as number, log.rows[i + 2] as number);
-  }
-  return { covered: copy.ticks, rows };
+  const logs = mix.stepBatches?.get(live);
+  if (logs === undefined) return undefined;
+  const own = generation(logs, copy);
+  const other: PackedGeneration[] = [];
+  for (const log of logs)
+    if (log !== own && log.seq > seq && log.seq <= to)
+      other.push({
+        since: log.since,
+        rebuilt: log.rebuilt,
+        seq: log.seq,
+        covered: log.covered,
+        rows: between(log, seq, to),
+      });
+  const known = own !== undefined && (live === copy || own.covered <= copy.ticks);
+  if (!known && other.length === 0) return undefined;
+  return {
+    version: 2,
+    covered: known && live === copy ? own.covered : copy.ticks,
+    rows: known ? between(own, seq, to) : [],
+    seq: known ? own.seq : undefined,
+    ...(other.length === 0 ? {} : { other }),
+  };
 }
 
-/** Gives a record made again from a page the reads paged with it. */
+function between(log: StepBatches, seq: number, to: number): number[] {
+  const { rows } = log;
+  let first = log.head;
+  while (first < rows.length && (rows[first] as number) <= seq) first += BATCH_WIDTH;
+  let end = first;
+  while (end < rows.length && (rows[end] as number) <= to) end += BATCH_WIDTH;
+  return rows.slice(first, end);
+}
+
 export function unpackBatches<I, O>(
   mix: Mixer<I, O>,
   held: Subject<unknown>,
-  { covered, rows }: PackedBatches,
+  packed: PackedBatches,
 ): void {
+  const { covered, rows, version, seq, other } = packed;
+  const logs: StepBatches[] =
+    other?.map((log) => ({ ...log, head: 0, rows: log.rows.slice() })) ?? [];
+  if (version !== 2 || seq !== undefined) {
+    const expanded: number[] = [];
+    if (version !== 2)
+      for (let i = 0; i < rows.length; i += 3)
+        expanded.push(rows[i] as number, rows[i + 1] as number, 0, rows[i + 2] as number, 0, 0);
+    logs.push({
+      since: held.since,
+      rebuilt: held.rebuilt,
+      weight: null,
+      covered,
+      head: 0,
+      seq: seq ?? Number.NEGATIVE_INFINITY,
+      rows: version === 2 ? rows.slice() : expanded,
+    });
+  }
+  logs.sort((a, b) => a.seq - b.seq);
   mix.stepBatches ??= new WeakMap();
-  mix.stepBatches.set(held, {
-    since: held.since,
-    rebuilt: held.rebuilt,
-    covered,
-    head: 0,
-    rows: rows.slice(),
-  });
+  mix.stepBatches.set(held, logs);
 }
 
-/**
- * Puts the reads paged with copies of `live`, oldest first, back before those memory kept, as far
- * back as they join up: past a copy paged with none, as an older store's is, nothing does.
- */
+/** Gives a live record the reads that were paged with its older copies. */
 export function rejoinBatches<I, O>(
   mix: Mixer<I, O>,
   live: Subject<unknown>,
@@ -107,28 +197,34 @@ export function rejoinBatches<I, O>(
 ): void {
   const batches = mix.stepBatches;
   if (batches === null) return;
-  let log = batches.get(live);
-  if (log !== undefined && (log.since !== live.since || log.rebuilt !== live.rebuilt)) return;
+  const logs = batches.get(live) ?? [];
   for (let i = copies.length - 1; i >= 0; i--) {
-    const paged = batches.get(copies[i] as Subject<unknown>);
-    if (paged === undefined) continue;
-    if (paged.since !== live.since || paged.rebuilt !== live.rebuilt) return;
-    const { rows, covered } = paged;
-    const last = rows.length === 0 ? covered : (rows[rows.length - 1] as number);
-    // With no reads in memory, the last paged have to run up to where the record stands.
-    if (last < (log === undefined ? live.ticks : log.covered)) return;
-    const kept: number[] = log === undefined ? [] : log.rows.slice(log.head);
-    const first = kept.length === 0 ? Number.POSITIVE_INFINITY : (kept[0] as number);
-    let end = 0;
-    while (end < rows.length && (rows[end] as number) < first) end += 3;
-    log = {
-      since: live.since,
-      rebuilt: live.rebuilt,
-      covered: Math.min(covered, log?.covered ?? covered),
-      head: 0,
-      rows: rows.slice(0, end).concat(kept),
-    };
-    batches.set(live, log);
+    const copy = copies[i] as Subject<unknown>;
+    for (const paged of batches.get(copy) ?? []) {
+      const log = logs.find(
+        (candidate) => candidate.since === paged.since && candidate.rebuilt === paged.rebuilt,
+      );
+      if (log === undefined) {
+        logs.push({ ...paged, rows: paged.rows.slice() });
+        continue;
+      }
+      const { rows, covered } = paged;
+      const last =
+        rows.length === 0 ? covered : (rows[rows.length - BATCH_WIDTH + Batch.Last] as number);
+      if (last < log.covered) continue;
+      const first = (log.rows[log.head] as number | undefined) ?? Number.POSITIVE_INFINITY;
+      log.rows = between(paged, Number.NEGATIVE_INFINITY, first - 1).concat(
+        log.rows.slice(log.head),
+      );
+      log.head = 0;
+      log.covered = Math.min(log.covered, covered);
+      log.seq = Math.min(log.seq, paged.seq);
+      if (log.weight !== paged.weight) log.weight = null;
+    }
+  }
+  if (logs.length > 0) {
+    logs.sort((a, b) => a.seq - b.seq);
+    batches.set(live, logs);
   }
 }
 
@@ -138,36 +234,26 @@ export function cutBatches<I, O>(
   live: Subject<unknown>,
   seq: number,
 ): void {
-  const log = mix.stepBatches?.get(live);
-  if (log === undefined) return;
-  const { rows, head } = log;
-  let end = rows.length;
-  while (end > head && (rows[end - 3] as number) > seq) end -= 3;
-  if (held === live) rows.length = end;
-  else mix.stepBatches?.set(held, { ...log, head: 0, rows: rows.slice(head, end) });
+  const logs = mix.stepBatches?.get(live);
+  if (logs === undefined) return;
+  const kept = held === live ? logs : [];
+  for (const log of logs) {
+    if (log.seq > seq) break;
+    const { rows, head } = log;
+    let end = rows.length;
+    while (end > head && (rows[end - BATCH_WIDTH] as number) > seq) end -= BATCH_WIDTH;
+    if (held === live) rows.length = end;
+    else kept.push({ ...log, head: 0, rows: rows.slice(head, end) });
+  }
+  if (held === live) {
+    while ((kept[kept.length - 1]?.seq ?? -Infinity) > seq) kept.pop();
+  } else mix.stepBatches?.set(held, kept);
 }
 
-/** Fills the historical batch boundaries before the final, possibly new, read. */
-export function batchEnds<I, O>(
-  mix: Mixer<I, O>,
-  held: Subject<unknown>,
-  at: number,
-  due: number,
-  ends: number[],
-): boolean {
-  const log = mix.stepBatches?.get(held);
-  if (
-    log === undefined ||
-    log.since !== held.since ||
-    log.rebuilt !== held.rebuilt ||
-    log.covered > held.ticks
-  )
-    return false;
-  const { rows } = log;
-  for (let i = log.head; i < rows.length; i += 3) {
-    const end = rows[i + 2] as number;
-    if ((rows[i + 1] as number) >= at || end >= due) break;
-    if (end > held.ticks) ends.push(end);
-  }
-  return true;
+/** Reads retained for this restored generation, including a known empty history. */
+export function batchesOf<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): StepBatches | undefined {
+  const logs = mix.stepBatches?.get(held);
+  if (logs === undefined) return undefined;
+  const log = generation(logs, held);
+  return log !== undefined && log.covered <= held.ticks ? log : undefined;
 }

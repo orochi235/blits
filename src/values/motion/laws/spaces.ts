@@ -2,9 +2,19 @@ import { membersOf } from '../../../engine/fold/vec/members.js';
 import { spaceOfMembers } from '../../../engine/fold/vec/memberspace.js';
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
+import { blendRuleOf } from '../../color/blend-modes.js';
 import { roundsHue } from '../../color/color.js';
-import { closedInk, closedLch, releaseInk, releaseLch } from '../../color/lch.js';
+import {
+  closedInk,
+  closedLch,
+  releaseInk,
+  releaseLch,
+  releaseRatesInk,
+  releaseRatesLch,
+} from '../../color/lch.js';
+import { prepareStackMotion } from '../../color/stacked-modes.js';
 import type { Curve } from '../easing/easing.js';
+import { closed } from './closed.js';
 
 /** Residual lengths in a space's solve coordinates, accumulated without snapping. */
 export interface SettleMeasure {
@@ -74,8 +84,14 @@ export interface Space {
   /** What a motion on it moves, for an error. */
   readonly values: string;
   readonly axes: number;
+  /** For a packed color stack, how it moves: two of one width and way solve alike, built apart. */
+  readonly stack?: 'hue' | 'straight';
   readonly closed: ClosedIn;
+  /** Canonicalizes a stretch stop and, at launch, its tangent before storage. */
+  readonly prepare?: (value: number[], at: number, velocity?: number[]) => void;
   readonly releaseVelocity?: ReleaseVelocity;
+  /** Drift launch velocity in solve coordinates, for a composite length decision. */
+  readonly releaseRates?: (value: number[], velocity: number[]) => ArrayLike<number>;
   /** Optional. For a space where one value has two forms, which its numbers alone cannot tell apart. */
   readonly form?: FormIn;
   /** Optional. `closed` split where a crowd can keep its first half: each stretch's start placed once,
@@ -134,6 +150,7 @@ export const HUE: Space = {
   axes: 4,
   closed: closedLch,
   releaseVelocity: releaseLch,
+  releaseRates: releaseRatesLch,
 };
 
 /** Ink's five-number form inside a packed vector. Standalone motion still takes compact stops. */
@@ -143,7 +160,57 @@ const PACKED_INK: Space = {
   axes: 5,
   closed: closedInk,
   releaseVelocity: releaseInk,
+  releaseRates: releaseRatesInk,
 };
+
+/** A stack is averaged at release, so its solve only sees compact color plus numeric padding. */
+function packedStack(axes: number, round: boolean): Space {
+  const solve: ClosedIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure) => {
+    const still = round
+      ? closedLch(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure)
+      : closed(
+          law,
+          ease,
+          4,
+          at,
+          ms,
+          x0,
+          x,
+          v0,
+          v,
+          to,
+          g,
+          t,
+          xo,
+          vo,
+          undefined,
+          0,
+          measure === undefined,
+          measure,
+        );
+    xo.fill(0, 4, axes);
+    vo.fill(0, 4, axes);
+    return still;
+  };
+  return {
+    ...(round ? HUE : {}),
+    stack: round ? 'hue' : 'straight',
+    is: round ? HUE.is : 'moves a stacked color through OKLab',
+    values: 'ordered color stacks or padded OKLab values',
+    axes,
+    closed: solve,
+    prepare: (value, at, velocity) => prepareStackMotion(axes, value, at, velocity),
+    ...(round
+      ? {
+          releaseVelocity: (law, value, velocity) => {
+            const kept = releaseLch(law, value, velocity);
+            if (kept !== velocity) for (let i = 0; i < 4; i++) velocity[i] = kept[i] as number;
+            return velocity;
+          },
+        }
+      : {}),
+  };
+}
 
 const spaces = shared<object, Space>('motion-space@1');
 
@@ -159,6 +226,8 @@ export function spaceOf(channel: Channel<unknown>): Space | undefined {
   const members = membersOf(channel);
   if (members === undefined || !members.some((m) => m.axes > 1)) return undefined;
   const space = spaceOfMembers(members, (m) => {
+    const rule = blendRuleOf(m.of);
+    if (rule?.kind === 'stack') return packedStack(m.axes, rule.round === true);
     const own = spaceOf(m.of);
     return m.axes === 5 && own === HUE ? PACKED_INK : own;
   });

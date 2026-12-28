@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { BATCH_WIDTH } from '../../../../src/engine/fold/step-batches.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import type { BookedHit, Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
@@ -1635,4 +1636,186 @@ it('restores capped steps only on frames that read the subject', () => {
   expect(m.probe(a).x).toBe(2);
   m.sync(140);
   expect(m.probe(a).x).toBe(4);
+});
+
+it('takes sixty fixed steps under a one-second cap on a 60 Hz grid', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, stepMs: 1000 / 60, maxDt: 1000 });
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose, { steps: number }>(
+      0,
+      (_phase, _subject, setting) => ({ x: setting.state.steps }),
+      {
+        writes: ['x'],
+        state: () => ({ steps: 0 }),
+        step: (state) => {
+          state.steps++;
+        },
+      },
+    ),
+  });
+  expect(m.probe(a).x).toBe(0);
+  m.sync(1000);
+  expect(m.probe(a).x).toBe(60);
+});
+
+function countedSteps(
+  opts: { maxDt?: number; historyMs?: number; frames?: boolean; reduce?: () => boolean } = {},
+  step: (at: number, dt: number, weight: number) => number = () => 1,
+) {
+  const m = mix<Part, Pose>(K, {
+    lanes: false,
+    stepMs: 10,
+    maxDt: opts.maxDt,
+    reduce: opts.reduce,
+    history: { ms: opts.historyMs ?? 500, every: 200, tape },
+  });
+  m.sync(0);
+  const h = m.cue({
+    catchUp: opts.frames ? 'frames' : 'exact',
+    patch: patch<Part, Pose, { steps: number }>(
+      0,
+      (_, __, setting) => ({ x: setting.state.steps }),
+      {
+        writes: ['x'],
+        state: () => ({ steps: 0 }),
+        step: (state, dt, _subject, setting) => {
+          state.steps += step(setting.timestamp, dt, setting.weight);
+        },
+      },
+    ),
+  });
+  const count = () => m.probe(a).x;
+  expect(count()).toBe(0);
+  return { m, h, count };
+}
+
+it('does not invent intermediate reads before the first recorded fixed batch', () => {
+  const { m, count } = countedSteps({ maxDt: 20 });
+  for (let t = 10; t <= 120; t += 10) m.sync(t);
+  m.seek(100);
+  expect(count()).toBe(2);
+});
+
+it('replays only the completed part of a capped batch that threw', () => {
+  let broken = true;
+  const { m, count } = countedSteps({ maxDt: 20 }, (at) => {
+    if (at === 100 && broken) throw new Error('step');
+    return 1;
+  });
+  m.sync(100);
+  expect(count).toThrow('step');
+  broken = false;
+  m.sync(120);
+  expect(count()).toBe(3);
+  m.sync(140);
+  m.seek(120);
+  expect(count()).toBe(3);
+});
+
+it('restores a read in the generation before a handle rebuild', () => {
+  const { m, h, count } = countedSteps({ maxDt: 20 });
+  for (let t = 10; t <= 120; t += 10) {
+    m.sync(t);
+    if (t === 100) expect(count()).toBe(2);
+  }
+  h.seek(0);
+  count();
+  m.seek(100);
+  expect(count()).toBe(2);
+});
+
+it('restores recorded batches before stepping the first new frame after a seek', () => {
+  const { m, count } = countedSteps({ maxDt: 20 });
+  for (const [time, steps] of [
+    [40, 2],
+    [80, 4],
+    [100, 6],
+    [120, 8],
+  ] as const) {
+    m.sync(time);
+    expect(count()).toBe(steps);
+  }
+  m.seek(100);
+  m.sync(160);
+  expect(count()).toBe(8);
+});
+
+it('restores the weights that historical steps received', () => {
+  const { m, h, count } = countedSteps({ maxDt: 20 }, (_, __, weight) => weight);
+  h.weight = 0.5;
+  m.sync(40);
+  expect(count()).toBe(0.5);
+  h.weight = 1;
+  m.sync(80);
+  expect(count()).toBe(3);
+  m.sync(100);
+  m.seek(80);
+  expect(count()).toBe(3);
+});
+
+it('restores one reduced callback in place of its fixed ticks', () => {
+  let reduced = false;
+  const { m, count } = countedSteps({ maxDt: 20, reduce: () => reduced }, (_, dt) =>
+    dt === Infinity ? 100 : 1,
+  );
+  reduced = true;
+  m.sync(43);
+  expect(count()).toBe(100);
+  reduced = false;
+  m.sync(50);
+  expect(count()).toBe(101);
+  m.sync(60);
+  m.seek(50);
+  expect(count()).toBe(101);
+});
+
+it('steps a new branch with its own weight', () => {
+  const { m, h, count } = countedSteps({}, (_, __, weight) => weight);
+  m.sync(50);
+  expect(count()).toBe(5);
+  m.seek(0);
+  h.weight = 0.5;
+  m.sync(100);
+  expect(count()).toBe(1.25);
+});
+
+it('replays a catch-up read after the intervening frames expired', () => {
+  const { m, count } = countedSteps({ maxDt: 20, historyMs: 150, frames: true });
+  for (let t = 10; t <= 250; t += 10) {
+    m.sync(t);
+    if (t === 100) expect(count()).toBe(10);
+  }
+  m.seek(100);
+  expect(count()).toBe(10);
+});
+
+it('keeps fixed-step history bounded when the sampler always throws', () => {
+  const m = mix<Part, Pose>(K, {
+    lanes: false,
+    stepMs: 10,
+    maxDt: 20,
+    history: { ms: 50, every: 20, tape },
+  }) as Mixer<Part, Pose>;
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      () => {
+        throw new Error('sampler');
+      },
+      {
+        writes: ['x'],
+        step: () => {},
+      },
+    ),
+  });
+  for (let t = 0; t <= 1000; t += 10) {
+    m.sync(t);
+    expect(() => m.probe(a)).toThrow('sampler');
+  }
+  const held = m.chains.get(a);
+  expect(held?.snaps?.length).toBeGreaterThan(1);
+  const log = held === undefined ? undefined : m.stepBatches?.get(held)?.at(-1);
+  expect(log).toBeDefined();
+  expect((log?.rows.length ?? 0) - (log?.head ?? 0)).toBeLessThanOrEqual(8 * BATCH_WIDTH);
 });

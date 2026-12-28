@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import {
   foldAtOf,
@@ -14,7 +15,8 @@ import { role } from '../../../src/engine/fold/roles/rolefold.js';
 import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
-import { ink, oklab } from '../../../src/values/color/color.js';
+import { color, ink, oklab } from '../../../src/values/color/color.js';
+import { overlay } from '../../../src/values/color/stack-rules.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
 import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
@@ -643,13 +645,20 @@ it('uses the circular mean on an angle held inside a vector member', () => {
   expect(shortWay(m.probe({ id: 0 }).v[0] as number, 360)).toBeCloseTo(0);
 });
 
-it.each([false, true])(
-  'refuses a compact ink member that would borrow the next axis (lanes=%s)',
-  (lanes) => {
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+])(
+  'refuses a compact ink member that would borrow the next axis (lanes=%s, weighted=%s)',
+  (lanes, weighted) => {
     const channel = vec([ink(), sum()]) as unknown as Channel<number[]>;
     const v = [...oklab(0xff0000), 2];
     const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
-    m.cue({ patch: patch(100, () => ({ v }), { writes: ['v'] }) });
+    m.cue({
+      patch: patch(100, () => ({ v }), { writes: ['v'] }),
+      axes: weighted ? { v: [1, 1, 1, 1, 1, 1] } : undefined,
+    });
     m.sync(0);
     expect(() => m.probe({ id: 0 })).toThrow(/vec needs 6 stored axes/);
   },
@@ -688,10 +697,173 @@ it('settles using the joint length of the straight and angular solve coordinates
   expect(s.read(p, 2000)?.value).toEqual(to);
 });
 
-it('requires a stored width for a tuple replacement member at the type boundary', () => {
+it('requires a stored width for an array replacement member at the type boundary', () => {
   const check = () => {
     // @ts-expect-error a tuple typed as a replacement does not carry a stored width
     vec([last<[number, number]>(), sum()]);
+    // @ts-expect-error an open array replacement does not carry a stored width either
+    vec([last<number[]>(), sum()]);
   };
   expect(check).toBeTypeOf('function');
+});
+
+it('uses the current scale of a repeated vector member in both folds', () => {
+  const axis = sum();
+  const channel = vec(2, axis) as unknown as Channel<number[]>;
+  axis.scale = (v, w) => v * w * w;
+  for (const axes of [undefined, { v: [1, 1] }]) {
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+    m.cue({ patch: patch(100, () => ({ v: [8, 4] }), { writes: ['v'] }), weight: 0.5, axes });
+    m.sync(0);
+    expect(m.probe({ id: 0 }).v).toEqual([2, 1]);
+  }
+});
+
+it('uses the current lerp of a nested vector member', () => {
+  const inner = vec(2, sum());
+  const outer = vec([inner, sum()]);
+  inner.lerp = (a, b, u) => (u < 1 ? a : b);
+  expect(outer.lerp([0, 0, 0], [10, 20, 30], 0.5)).toEqual([0, 0, 15]);
+});
+
+it.each(['plain', 'lanes', 'axes', 'role'] as const)(
+  'initializes a packed custom accumulator with its copier (%s)',
+  (path) => {
+    const member = vec(2, sum());
+    const copied = new WeakSet<number[]>();
+    member.copy = (v) => {
+      const out: [number, number] = [...v];
+      copied.add(out);
+      return out;
+    };
+    member.fold = (out, v) => {
+      expect(copied.has(out)).toBe(true);
+      out[0] += v[0];
+      out[1] += v[1];
+      return out;
+    };
+    const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+    if (path === 'role') {
+      const out = new Float64Array(3);
+      role(channel)([3, 4, 5], [1, 1, 1], 1, out, 0);
+      expect(Array.from(out)).toEqual([3, 4, 5]);
+      return;
+    }
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: path === 'lanes' });
+    m.cue({
+      patch: patch(100, () => ({ v: [3, 4, 5] }), { writes: ['v'] }),
+      axes: path === 'axes' ? { v: [1, 1, 1] } : undefined,
+    });
+    m.sync(0);
+    expect(m.probe({ id: 0 }).v).toEqual([3, 4, 5]);
+  },
+);
+
+it.each([false, true])('lets packed members define their own rest (lanes=%s)', (lanes) => {
+  const loose = sum();
+  loose.equals = (v, rest) => Math.abs(v - rest) < 0.01;
+  const strict = vec(2, sum());
+  strict.equals = (v, rest) => v[0] === rest[0] && v[1] === rest[1];
+  const channel = vec([angle(), vec([loose, strict])]) as unknown as Channel<number[]>;
+  expect(restsAt(channel as Channel<unknown>, [360, 0.005, 0, 0])).toBe(true);
+  expect(restsAt(channel as Channel<unknown>, [0, 0, 1e-10, 0])).toBe(false);
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
+  const subject = { id: 0 };
+  m.cue({ patch: patch(100, () => ({ v: [0, 0.005, 0, 0] }), { writes: ['v'] }) });
+  m.sync(0);
+  m.probe(subject);
+  expect(m.atRest(subject)).toBe(true);
+});
+
+it('settles a drift by the joint speed of its straight and rotation axes', () => {
+  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+  const launch = (speed: number, settleBy?: 'length') => {
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const identity = [0, ...about(0, 0)];
+    const s = spring<Part, Wide, number[]>('v', {
+      from: identity,
+      to: identity,
+      velocity: [speed, speed / 2, 0, 0, 0],
+      stiffness: 0,
+      damping: 0,
+      settle: 0.1,
+      settleBy,
+    });
+    const p = { id: 0 };
+    m.cue({ patch: s, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    return s.read(p, 1000)?.value;
+  };
+  close(launch(0.08, 'length') as number[], [0.08, ...about(0, 0.08)]);
+  close(launch(0.05, 'length') as number[], [0, ...about(0, 0)]);
+  close(launch(0.08) as number[], [0, ...about(0, 0)]);
+});
+
+it.each([
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+])('travels packed ordered colors as one color (hue=%s, lanes=%s)', (hue, lanes) => {
+  const member = (hue ? ink : color)(overlay({ layers: 2 })) as unknown as Required<
+    Channel<number[]>
+  >;
+  const channel = vec([sum(), member, quat()]) as unknown as Channel<number[]>;
+  const red = member.scale(oklab(0xff0000), 1);
+  const blue = member.merge(member.scale(oklab(0x0000ff), 0.5), member.scale(oklab(0x0000ff), 0.5));
+  const rotation = about(0, 0);
+  const from = [0, ...red, ...rotation];
+  const to = [10, ...blue, ...rotation];
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
+  const p = { id: 0 };
+  m.cue({
+    patch: tween<Part, Wide, number[]>('v', { from, to, ms: 100, ease: (u) => u }),
+    subjects: [p],
+  });
+  for (const t of [25, 50, 75]) {
+    m.sync(t);
+    close(m.probe(p).v, [t / 10, ...member.lerp(red, blue, t / 100), ...rotation], 6);
+  }
+});
+
+it('keeps a packed ordered ink spring continuous through a retarget and seek', () => {
+  const member = ink(overlay({ layers: 2 })) as unknown as Required<Channel<number[]>>;
+  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const red = [...member.scale(oklab(0xff0000), 1), 0];
+  const blue = [...member.scale(oklab(0x0000ff), 1), 2];
+  const green = [...member.scale(oklab(0x00ff00), 1), 3];
+  const m = mix<Part, Wide>(kit({ v: channel }), { history: { ms: 500, tape } });
+  const p = { id: 0 };
+  const motion = spring<Part, Wide, number[]>('v', { from: red, to: blue });
+  m.cue({ patch: motion, subjects: [p] });
+  m.sync(0);
+  m.probe(p);
+  m.sync(50);
+  const before = m.probe(p).v;
+  motion.to(p, green, 50);
+  close(m.probe(p).v, before, 6);
+  m.sync(100);
+  const after = m.probe(p).v;
+  expect(after).not.toEqual(before);
+  m.sync(150);
+  m.seek(100);
+  close(m.probe(p).v, after, 6);
+});
+
+it('shares a motion between vecs built apart over stacks of one width and way, and no others', () => {
+  const packed = (hue: boolean, layers: number) =>
+    vec([sum(), (hue ? ink : color)(overlay({ layers }))]) as unknown as Channel<number[]>;
+  const onto = (first: Channel<number[]>, second: Channel<number[]>) => {
+    const zeros = (first.rest as number[]).slice();
+    const motion = spring<Part, Wide, number[]>('v', { from: zeros, to: [1, ...zeros.slice(1)] });
+    const p = { id: 0 };
+    mix<Part, Wide>(kit({ v: first })).cue({ patch: motion, subjects: [p] });
+    return () => mix<Part, Wide>(kit({ v: second })).cue({ patch: motion, subjects: [p] });
+  };
+  for (const hue of [false, true]) {
+    expect(onto(packed(hue, 2), packed(hue, 2))).not.toThrow();
+    expect(onto(packed(hue, 2), packed(!hue, 2))).toThrow();
+    expect(onto(packed(hue, 2), packed(hue, 3))).toThrow();
+  }
 });

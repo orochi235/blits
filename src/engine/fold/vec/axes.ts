@@ -2,7 +2,7 @@ import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry } from '../channels.js';
 import type { RoleScratch } from '../roles/role.js';
-import { memberValue } from './member-value.js';
+import { checkWidth, copyMemberValue, foldMemberValue, memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
 
 /** By kit slot, the weight a voice gives each axis of a `vec` channel; undefined at full weight. */
@@ -99,7 +99,10 @@ function foldMembersApart(
   w: number,
   ws: readonly number[] | undefined,
 ): number[] {
-  for (const m of membersOf(channel) as readonly Member[]) {
+  const members = membersOf(channel) as readonly Member[];
+  const last = members[members.length - 1] as Member;
+  checkWidth(v, last.at + last.axes);
+  for (const m of members) {
     const wa = ws === undefined ? w : w * (ws[m.at] as number);
     if (wa > 0) foldMember(m, into, v, wa);
   }
@@ -116,10 +119,8 @@ function foldMember(m: Member, into: number[], v: ArrayLike<number>, w: number):
   }
   const of = m.of as Channel<number[]>;
   const held = memberValue(m, into);
-  const part = memberValue(m, v);
-  const r = of.fold
-    ? of.fold(held, part, w)
-    : of.merge(held, (of.scale as (v: number[], w: number) => number[]).call(of, part, w));
+  const part = copyMemberValue(m, v);
+  const r = foldMemberValue(of, held, part, w);
   for (let i = 0; i < m.axes; i++) into[m.at + i] = r[i] as number;
 }
 

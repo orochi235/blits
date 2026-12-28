@@ -6,12 +6,20 @@ import type { Track } from './patch.js';
 export type Lerp = (a: never, b: never, u: number) => unknown;
 type Derivative = number | number[] | null;
 
+/** A departure that had yet to happen when the retarget captured its base. */
+export interface DelayedSlope {
+  readonly at: number;
+  readonly elapsed: number;
+  readonly speed: number | (number | undefined)[];
+}
+
 /** What each track leaving a `from: 'current'` base works out once, by its index, kept while that base holds. */
 export interface KeyLeaving {
   /** How it leaves the base, per unit of its easing. */
   starts: (Derivative | undefined)[];
   /** The path it travels from the base, or null where the base is no point of it. */
   paths: (KeyPath | null | undefined)[];
+  delayed?: (slope: DelayedSlope, index: number) => DelayedSlope['speed'] | undefined;
 }
 
 // Three forward samples remove the first-order error without reading outside the lerp's domain.

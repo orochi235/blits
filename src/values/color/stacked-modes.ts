@@ -140,6 +140,40 @@ export function stackColor(v: ArrayLike<number>): number[] | undefined {
   return [L * k, A * k, B * k, total < 1 ? total : 1];
 }
 
+/** Converts a stored stack and its tangent to a compact premultiplied color, padded in place. */
+export function prepareStackMotion(
+  width: number,
+  values: number[],
+  at: number,
+  velocity?: number[],
+): void {
+  if (!((values[at] as number) < 0)) return;
+  const stack = values.slice(at, at + width);
+  const color = stackColor(stack);
+  if (color === undefined) return;
+  if (velocity !== undefined) {
+    let peak = 0;
+    const end = 2 + 4 * (stack[1] as number);
+    for (let i = 2; i < end; i++) peak = Math.max(peak, Math.abs(velocity[at + i] as number));
+    if (peak > 0) {
+      // The stack header is metadata. Differentiate the layer components and their opacities.
+      const h = 1e-5 / Math.max(1, peak);
+      for (let i = 2; i < end; i++)
+        stack[i] = (stack[i] as number) + h * (velocity[at + i] as number);
+      const next = stackColor(stack) as number[];
+      for (let i = 2; i < end; i++)
+        stack[i] = (stack[i] as number) + h * (velocity[at + i] as number);
+      const later = stackColor(stack) as number[];
+      for (let i = 0; i < 4; i++)
+        velocity[at + i] =
+          (4 * (next[i] as number) - (later[i] as number) - 3 * (color[i] as number)) / (2 * h);
+    } else velocity.fill(0, at, at + 4);
+    velocity.fill(0, at + 4, at + width);
+  }
+  for (let i = 0; i < 4; i++) values[at + i] = color[i] as number;
+  values.fill(0, at + 4, at + width);
+}
+
 /** A stock ordered role travels in OKLab, clipping only when its final contribution is folded. */
 const roleTravel = shared<object, Channel<number[]>['lerp']>('stack-role-travel@1');
 

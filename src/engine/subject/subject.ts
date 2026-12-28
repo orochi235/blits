@@ -89,6 +89,7 @@ export interface Ahead<S> {
    */
   sentTicks: number;
   leftSent: number;
+  leftWeight?: number | null;
 }
 
 /**
