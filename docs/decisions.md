@@ -672,6 +672,9 @@ DevTools extension's are in their READMEs.
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
   `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix
   it holds together. Its raw and grid lanes share one transport.
+- **A dot in the scrubbing guide takes one hop at a time** (2026-12-27, the agent's call, scour
+  `site.src.live.guides.in-order` D27): a press while it is hopping does nothing, as a push in the physics guide does.
+  Hops sum, so a second would carry the dot off the stage, and handing over to a new one would snap it in mid-air.
 - **The sequence example keeps a bounded history** (2026-12-21, the agent's call, scour `site.src.live.examples.sequence`
   D34): three run lengths, not `Infinity`, so a run held under the panel cannot grow it without end. The slider's range
   comes from `horizon`, and a wrap whose opening has left the history starts the run again rather than seek to it.
