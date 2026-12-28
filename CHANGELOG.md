@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projecting an unread motion subject leaves its first live stretch to its first live probe.
+
 - State kept by a throwing patch or weight callback belongs to the subject whose read created it.
 
 - Array callback patches receive the same lane assignment and outline reason whether a probe occurs between cues.

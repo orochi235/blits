@@ -238,14 +238,17 @@ export function projectAll(
       reading.copies = spatial;
     }
   };
+  const firstRuns: NonNullable<typeof reading.traceRuns> = reading.traceRuns ?? new Map();
   const read = <T>(mix: Mixer<unknown, unknown>, f: () => T): T => {
     // A probe nested in another projection's read hands that read its own context back. Kept in
     // locals: a copy of `reading` was an object a probe, `back` 1000×3 120 kB a frame.
     const live = reading.live;
     const outerAhead = reading.ahead;
     const outerBack = reading.back;
+    const outerRuns = reading.traceRuns;
     const outerRetimed = reading.retimed;
     reading.live = false;
+    reading.traceRuns = firstRuns;
     reading.ahead = stood.ahead.size > 0 ? stood.ahead : null;
     reading.back = back;
     reading.retimed = retimed;
@@ -255,6 +258,7 @@ export function projectAll(
     } finally {
       mix.endRead();
       reading.live = live;
+      reading.traceRuns = outerRuns;
       reading.ahead = outerAhead;
       reading.back = outerBack;
       reading.retimed = outerRetimed;

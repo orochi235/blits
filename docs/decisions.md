@@ -1053,3 +1053,7 @@ The center takes `ease(1)` as the radius shrinks to zero. Only a subject exactly
   (2026-12-28, scour `core.lanes.qualify` D16 and D20). A fitting writer can support a
   callback on a channel closed by a third voice. A named callback on a crowd needs support
   of its own. Probing between cues gives the same lane decisions and reasons as cueing them together.
+
+- **A projection owns the first stretch it samples for an unread motion subject**
+  (2026-12-28, scour `core.lanes.keys` D20). Its stages and repeated probes share that stretch.
+  The subject’s first live read still takes the starting values in effect when it runs.

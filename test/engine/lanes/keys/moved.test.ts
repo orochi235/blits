@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { tween } from '../../../../src/values/motion/motion.js';
+import { motionOf, tween } from '../../../../src/values/motion/motion.js';
 
 interface Pose {
   x: number;
@@ -40,4 +40,30 @@ describe("a motion patch's number for a subject, kept on the record", () => {
     expect(x).toBeLessThan(11);
     expect(one.probe(b).x).toBeLessThan(51);
   });
+});
+
+it('keeps an unread motion’s first stretch private to the projection', () => {
+  const part = { start: 0 };
+  const m = mix<Part, Pose>(K);
+  let starts = 0;
+  const patch = tween<Part, Pose>('x', {
+    from(subject) {
+      starts++;
+      return subject.start;
+    },
+    to: 100,
+    ms: 100,
+    ease: 'linear',
+  });
+  m.cue({ patch });
+  m.sync(0);
+  const projection = m.project(50);
+  expect(projection.probe(part).x).toBe(50);
+  expect(motionOf(patch)?.known(part)).toBeUndefined();
+  expect(patch.read(part)).toBeUndefined();
+  part.start = 20;
+  expect(projection.probe(part).x).toBe(50);
+  expect(starts).toBe(1);
+  expect(m.probe(part).x).toBe(20);
+  expect(starts).toBe(2);
 });
