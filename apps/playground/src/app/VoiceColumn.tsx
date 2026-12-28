@@ -11,6 +11,7 @@ import type { Player } from '@pg/blits/player';
 import type { Subject } from '@pg/blits/stage';
 import { Button, MenuButton, type MenuButtonItem } from '@weasel-js/ui';
 import { Fragment, type RefObject } from 'react';
+import { playheadOf } from '../../../../src/engine/voice/handle';
 import s from './App.module.css';
 import { LevelsPanel } from './CompositionControls';
 import { FileButtons } from './FileButtons';
@@ -157,7 +158,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           errors={p.player.built.errors}
           elapsed={handle?.elapsed}
           rate={handle?.rate}
-          playhead={handle?.playhead}
+          playhead={voice.patch.kind === 'keys' ? playheadOf(handle) : undefined}
           onSeek={
             seeks
               ? (elapsed) => {

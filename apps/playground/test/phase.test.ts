@@ -2,6 +2,7 @@ import { elapsedForPhase, phaseOf } from '@pg/app/PatchPanel';
 import { compile } from '@pg/blits/compile';
 import type { Voice } from '@pg/blits/composition';
 import { describe, expect, it } from 'vitest';
+import { playheadOf } from '../../../src/engine/voice/handle';
 import { comp, group, subjects, voice } from './helpers';
 
 const patch: Voice['patch'] = {
@@ -18,7 +19,7 @@ const at = (t: number, a: Partial<Voice>, groups?: Parameters<typeof comp>[1]) =
   const b = compile(comp([voice({ id: 'a', patch, ...a })], groups), subjects, { listed: false });
   b.transport.sync(t);
   const handle = b.handles.get('a');
-  return phaseOf(handle?.elapsed, 1000, handle?.rate ?? 1, a.loop ?? true, handle?.playhead);
+  return phaseOf(handle?.elapsed, 1000, handle?.rate ?? 1, a.loop ?? true, playheadOf(handle));
 };
 
 describe("the keys timeline's playhead", () => {
@@ -115,7 +116,7 @@ it.each([
     b.transport.sync(0);
     const h = b.handles.get('a');
     if (!h || !subjects[0]) throw new Error('missing voice or subject');
-    expect(phaseOf(h.elapsed, 1000, h.rate, opts.loop, h.playhead)).toBe(expected);
+    expect(phaseOf(h.elapsed, 1000, h.rate, opts.loop, playheadOf(h))).toBe(expected);
     expect(b.mix.probe(subjects[0]).turn).toBeCloseTo(expected * 0.09);
   },
 );
@@ -129,7 +130,7 @@ it.each([
   b.transport.sync(0);
   const h = b.handles.get('a');
   if (!h || !subjects[0]) throw new Error('missing voice or subject');
-  const seek = elapsedForPhase(1000, h.elapsed, 1000, h.rate, opts.loop, h.playhead);
+  const seek = elapsedForPhase(1000, h.elapsed, 1000, h.rate, opts.loop, playheadOf(h));
   if (exact) expect(seek).toBe(end);
   else expect(seek).toBeLessThan(end);
   h.seek(seek);
@@ -148,7 +149,7 @@ it('follows an inherited pending hold and updates it after a live seek', () => {
   b.transport.sync(0);
   const h = b.handles.get('a');
   if (!h || !subjects[0]) throw new Error('missing voice or subject');
-  const shown = () => phaseOf(h.elapsed, 1000, h.rate, false, h.playhead);
+  const shown = () => phaseOf(h.elapsed, 1000, h.rate, false, playheadOf(h));
   expect(shown()).toBe(0);
   expect(b.mix.probe(subjects[0]).turn).toBe(0);
   h.seek(250);

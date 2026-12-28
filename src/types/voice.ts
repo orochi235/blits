@@ -685,19 +685,6 @@ export interface Handle<I = unknown> {
    */
   readonly elapsed: number;
   /**
-   * The unstaggered clock as the sampler sees it, and the bounds this cue can hold.
-   * Undefined when the handle has no cued voice. Its elapsed is NaN where no frame shows.
-   */
-  readonly playhead?:
-    | {
-        elapsed: number;
-        beginless: boolean;
-        before: boolean;
-        after: boolean;
-        direction: number;
-      }
-    | undefined;
-  /**
    * Moves the rate to `rate` linearly over `over` ms on the owner's clock, or on the mix clock for
    * a top-level voice. A pause or a slow-motion then eases in
    * rather than snapping. The voice clock integrates the ramp, so its position stays continuous and

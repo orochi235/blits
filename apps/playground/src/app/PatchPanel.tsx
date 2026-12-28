@@ -1,4 +1,4 @@
-import { type Handle, type Kit, passAt, passesOf, phaseAt } from '@msb235/blits';
+import { type Kit, passAt, passesOf, phaseAt } from '@msb235/blits';
 import {
   isMotion,
   type Motion,
@@ -23,6 +23,7 @@ import type { SampledTrack } from '@weasel-js/animator';
 import { ControlPanel, f, type LeafRenderer, resolveConfigSchema } from '@weasel-js/labkit';
 import { Timeline } from '@weasel-js/ui';
 import { type CSSProperties, useMemo, useState } from 'react';
+import type { SampledPlayhead } from '../../../../src/engine/voice/handle';
 import s from './App.module.css';
 import { ChannelTiming } from './ChannelTiming';
 import { docOf } from './docs';
@@ -52,8 +53,6 @@ export function wholeErrors(mine: readonly FieldError[], p: PatchSource): FieldE
   );
 }
 
-type Playhead = Handle['playhead'];
-
 /**
  * Where a voice whose clock reads `elapsed` is in its patch of `period`, so the keys timeline
  * follows its seek, owner, span placement, loop count and direction. A voice done (NaN) rests at
@@ -64,7 +63,7 @@ export function phaseOf(
   period: number,
   rate: number,
   loop?: Voice['loop'],
-  playhead?: Playhead,
+  playhead?: SampledPlayhead,
 ): number {
   if (!(period > 0) || elapsed === undefined) return 0;
   const passes = passesOf(loop);
@@ -73,7 +72,7 @@ export function phaseOf(
   return period * phaseAt(visibleClock(elapsed, playhead), period, passes);
 }
 
-function visibleClock(elapsed: number, playhead: Playhead): number {
+function visibleClock(elapsed: number, playhead: SampledPlayhead | undefined): number {
   if (playhead && Number.isFinite(playhead.elapsed)) return playhead.elapsed;
   return playhead?.beginless ? elapsed : Math.max(0, elapsed);
 }
@@ -85,7 +84,7 @@ export function elapsedForPhase(
   period: number,
   rate: number,
   loop: Voice['loop'],
-  playhead?: Playhead,
+  playhead?: SampledPlayhead,
 ): number {
   if (!(period > 0)) return 0;
   const passes = passesOf(loop);
@@ -223,7 +222,7 @@ export interface PatchPanelProps {
   /** The voice's clock, its handle's `elapsed`; undefined when it is not cued. */
   elapsed: number | undefined;
   rate?: number;
-  playhead?: Playhead;
+  playhead?: SampledPlayhead;
   onSeek?(elapsed: number): void;
   onChange(v: Voice): void;
 }
