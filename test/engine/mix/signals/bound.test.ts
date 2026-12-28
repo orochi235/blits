@@ -598,3 +598,20 @@ it.each([{ x: 0, r: 1 }, { find: () => 0 }])(
     }
   },
 );
+
+it('carries a sampled finder into a current-time projection', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const [a, b] = grid() as [Dot, Dot, ...Dot[]];
+  m.plot([a, b], xyOf([a, b]));
+  let selected = 0;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    within: { find: (out) => { out[0] = selected; return 1; } },
+  });
+  m.sync(0);
+  const live = m.probe(a).gain;
+  selected = 1;
+  expect(m.project(m.now).probe(a).gain).toBe(live);
+  expect(m.probe(a).gain).toBe(live);
+});

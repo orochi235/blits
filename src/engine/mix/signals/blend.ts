@@ -1,5 +1,5 @@
 import type { Setting, Signal } from '../../../types.js';
-import { Store } from '../../history/seek/store.js';
+import { Filled, Store } from '../../history/seek/store.js';
 import type { Subject } from '../../subject/subject.js';
 import { SelectorSetting } from '../../voice/sample-setting.js';
 import type { Voice } from '../../voice/voice.js';
@@ -17,7 +17,7 @@ export interface Blend<I, O> {
   readonly role: symbol;
   by: Signal<I>;
   stops: number;
-  readonly moved: (() => boolean) | undefined;
+  readonly moved: ((remember?: boolean) => boolean) | undefined;
   reported: number;
   revision: number;
   selectorKeeps: WeakSet<object>;
@@ -83,11 +83,14 @@ export function blendOf<I, O>(
 export type BlendMember<I, O> = Voice<I, O> & { blend: { of: Blend<I, O> } };
 
 /** Gives a projection's copies blends of their own, so its reads never overwrite the mix's. */
-export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
+export function ownBlends<I, O>(
+  voices: Voice<I, O>[],
+  current?: { live: number; copy: number },
+): void {
   const own = new Map<Blend<I, O>, Blend<I, O>>();
   for (const v of voices) {
     if (v.blend === null) continue;
-    ownBlend(own, v as BlendMember<I, O>).members.push(v);
+    ownBlend(own, v as BlendMember<I, O>, current).members.push(v);
   }
 }
 
@@ -95,11 +98,21 @@ export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
 export function ownBlend<I, O>(
   own: Map<Blend<I, O>, Blend<I, O>>,
   v: BlendMember<I, O>,
+  current?: { live: number; copy: number },
 ): Blend<I, O> {
   const live = v.blend.of;
   let of = own.get(live);
   if (of === undefined) {
     of = blendOf(live.id, live.by, live.stops, live.role);
+    if (current !== undefined) {
+      of.reported = live.reported;
+      of.revision = live.revision + (live.moved?.(false) === true ? 1 : 0);
+      const { live: frame, copy } = current;
+      of.reads = new Filled((subject) => {
+        const cell = live.reads.get(subject);
+        return cell?.frame === frame ? { ...cell, frame: copy } : undefined;
+      });
+    }
     own.set(live, of);
   }
   v.blend = { ...v.blend, of };

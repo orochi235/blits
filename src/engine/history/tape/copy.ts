@@ -141,7 +141,7 @@ export function copyVoices<I, O>(
     if (at !== undefined) pin(c, copy, at);
     return copy;
   });
-  ownBlends(c.cued);
+  ownBlends(c.cued, current ? { live: mix.frame, copy: c.frame } : undefined);
   if (mix.owners !== null) rewire(c.cued, seq);
 }
 

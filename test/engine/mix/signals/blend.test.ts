@@ -323,3 +323,15 @@ it('shares the selector revision between lanes and the general fold', () => {
   expect(m.probe(parts[0] as Part).crawl).toBeCloseTo(8);
   expect(cell?.heard).not.toBe(before);
 });
+
+it('carries the live frame selector read into a current-time projection', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
+  m.blend([holds(0), holds(10)], by);
+  m.sync(0);
+  const live = m.probe(a).crawl;
+  expect(live).toBeCloseTo(1);
+  expect(m.project(m.now).probe(a).crawl).toBe(live);
+  expect(m.probe(a).crawl).toBe(live);
+});

@@ -124,7 +124,7 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.bound.reads = new Map();
 }
 
-/** A projection owns its membership cache, optionally carrying the live frame's sampled ball. */
+/** A projection owns its membership cache, optionally carrying the live frame's sampled membership. */
 export function copyBound<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -139,6 +139,13 @@ export function copyBound<I, O>(
     copy.z = bound.z;
     copy.r = bound.r;
     copy.r2 = bound.r2;
+  }
+  if (current && bound.finder !== null && bound.markedIn === bound.mix.frame) {
+    copy.found = bound.found.slice(0, bound.count);
+    copy.count = bound.count;
+    copy.hitAt = bound.hitAt.slice();
+    copy.marks = bound.marks;
+    copy.markedIn = mix.frame;
   }
   return copy;
 }

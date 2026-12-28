@@ -36,7 +36,7 @@ export function eachBall(weight: unknown, fn: (ball: Ball, input: SpatialInput) 
 }
 
 /** Tracks the same geometry changes in a cached blend selector as a lane fill. */
-export function watchBalls(weight: unknown): (() => boolean) | undefined {
+export function watchBalls(weight: unknown): ((remember?: boolean) => boolean) | undefined {
   const seen: {
     input: SpatialInput;
     x: number;
@@ -57,7 +57,7 @@ export function watchBalls(weight: unknown): (() => boolean) | undefined {
     });
   });
   if (seen.length === 0) return undefined;
-  return () => {
+  return (remember = true) => {
     let moved = false;
     for (const before of seen) {
       const { ball, mix } = before.input;
@@ -70,6 +70,7 @@ export function watchBalls(weight: unknown): (() => boolean) | undefined {
         before.revision === mix.placeRevision
       )
         continue;
+      if (!remember) return true;
       before.revision = mix.placeRevision;
       before.x = x;
       before.y = y;
