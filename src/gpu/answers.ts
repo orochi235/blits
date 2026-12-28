@@ -1,5 +1,5 @@
 import { Store } from '../engine/history/seek/store.js';
-import { settleBranch } from '../engine/history/tape/stagger-branches.js';
+import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Mixer } from '../engine/mix/mixer.js';
 import { askIn } from '../engine/mix/refuse.js';
 import type { Named } from '../engine/subject/named.js';
@@ -370,7 +370,7 @@ export class Answers<I> {
     };
     const known = this.knownOf(voice);
     const sought = known?.sought === true;
-    if (named === null && voice.staggers?.wentBack) settleBranch(this.mix.transport);
+    if (named === null) journalOf(this.mix, voice);
     const asks = this.asks;
     for (let i = 0; i < n; i++) {
       const s = list[i] as I;

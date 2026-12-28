@@ -925,3 +925,36 @@ describe('a host call that ends unrecorded after a seek back', () => {
     expect(m.probe(a).x).toBeGreaterThan(0);
   });
 });
+
+it.each(['seek', 'sync'] as const)('leaves a sibling branch’s stagger answers intact when a fade ends by %s', (by) => {
+  const m = mix<Part, Pose>(K, kept());
+  let delay = 0;
+  m.sync(0);
+  const h = m.cue({ patch: drift(), stagger: () => delay });
+  const v = voiceOf(h);
+  m.probe(a);
+  m.sync(40);
+  h.fade({ subject: a, over: 100 });
+  m.sync(80);
+  m.sync(140);
+  m.sync(150);
+  m.announce('first branch');
+  m.seek(80);
+  m.sync(m.timestamp + 50);
+  m.drop(a);
+  delay = 20;
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+  m.seek(80);
+  const first = m.tape?.branches().find(({ label }) => label === 'announce');
+  const second = m.tape?.branches().find(({ label }) => label === 'drop');
+  expect(first).toBeDefined();
+  expect(second).toBeDefined();
+  m.tape?.switchBranch(first?.id as number);
+  if (by === 'seek') m.seek(140);
+  else m.sync(m.timestamp + 60);
+  m.seek(80);
+  m.tape?.switchBranch(second?.id as number);
+  m.probe(b);
+  expect(v.staggers?.queued(a).map((entry) => entry.leaves ? 'left' : entry.delay)).toEqual(['left', 20]);
+});

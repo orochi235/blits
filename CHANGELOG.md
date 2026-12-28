@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A fade ending before the selected branch’s first call keeps other branches’ stagger answers intact.
+
 - An unread projection keeps its chosen branch’s stagger answers when the host switches branches or starts a new one.
 
 - Grouped calls replay each mix’s read phase and wake time by slot, including mixes remade during replay. Late standalone controls stay out of the recorded frame’s first read.

@@ -10,7 +10,7 @@ import { schedule } from '../voice/due.js';
 import { packControls } from '../voice/gone/controls.js';
 import type { WholeRecord } from '../voice/records/record.js';
 import { clearReserved } from '../voice/stagger/delay.js';
-import { trackStaggers, writesStaggers } from '../voice/stagger/ledger.js';
+import { journalOf } from '../voice/stagger/ledger.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import type { Frames } from './frames.js';
 import { logHost, packLogged, pruneHostTouches, recordHostTouch } from './host-touches.js';
@@ -607,10 +607,9 @@ export function leave<I, O>(
 ): void {
   if (departing && !mix.projecting) {
     clearReserved(voice, subject);
-    const journal = voice.staggers;
+    const journal = journalOf(mix, voice, 'write');
     if (journal !== null) {
       const { transport } = mix;
-      writesStaggers(mix, journal);
       journal.leave(
         subject,
         mix.sampled,
@@ -620,7 +619,6 @@ export function leave<I, O>(
         held?.reaches === true,
         placeOn(transport),
       );
-      if (journal.size > 0) trackStaggers(mix, journal);
     }
   }
   const history = mix.opts.history;
