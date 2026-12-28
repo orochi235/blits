@@ -237,3 +237,10 @@ it.each([
     }
   },
 );
+
+it.each(['angle', 'mean', 'last'] as const)(
+  'draws %s, which takes no bounds, the same with them',
+  (rule) => {
+    expect(stampCurves({ rule, bounds: [0, 720] }, 4)).toEqual(stampCurves({ rule }, 4));
+  },
+);

@@ -831,6 +831,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **A mean's stamp counts the value already held at weight 1** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.FoldStamp` D10), the default weight, so a voice at weight 1 goes halfway, as a second voice does in
   the mix. Holding it at the voice's own weight would go halfway at any weight above 0, and jump at 0.
+- **A stamp ignores bounds on a rule that takes none** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.FoldStamp` D11), as the channel does, over splitting `NumberRuleSpec` in two: the rules panel
+  drops such bounds and `load` refuses them, so the split would only restate those checks.
 
 ## GPU stagger clock edges
 

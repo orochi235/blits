@@ -16,8 +16,11 @@ const SPAN: Record<NumberRule, readonly [number, number]> = {
  *  bound shows it. */
 const WITHIN: readonly NumberRule[] = ['max', 'min', 'norm'];
 
-/** What the stamp sweeps for a rule: its span, widened to take in its bounds. */
-function sweepOf({ rule, bounds }: NumberRuleSpec): readonly [number, number] {
+/** What the stamp sweeps for a rule: its span, widened to take in the bounds its channel holds it to. */
+function sweepOf(
+  rule: NumberRule,
+  bounds: readonly [number, number] | undefined,
+): readonly [number, number] {
   const [lo, hi] = SPAN[rule];
   if (bounds === undefined) return SPAN[rule];
   const past = WITHIN.includes(rule) ? (bounds[1] - bounds[0]) / 4 : 0;
@@ -44,7 +47,7 @@ export function stampCurves(
 ): StampCurve[] {
   const { rule } = spec;
   const channel = numberChannel(spec);
-  const [lo, hi] = sweepOf(spec);
+  const [lo, hi] = sweepOf(rule, channel.bounds);
   const [min, max] = channel.bounds ?? [-Infinity, Infinity];
   const shown =
     rule === 'angle'
