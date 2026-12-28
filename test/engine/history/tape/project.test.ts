@@ -224,7 +224,7 @@ describe('project ahead', () => {
 
 describe('project back', () => {
   it('keeps callable replacement values in a stateful history snapshot', () => {
-    type CallbackPose = { callback: () => string };
+    type CallbackPose = { callback?: () => string };
     const callbacks = kit<CallbackPose>({ callback: last() });
     const m = mix<Part, CallbackPose>(callbacks, { history: { ms: 100, every: 0 } });
     const owner = {};
