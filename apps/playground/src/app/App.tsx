@@ -91,7 +91,7 @@ export function App() {
   }));
   const [tracksOpen, toggleTracks] = useTracksOpen();
   const [accent, setAccent] = useState<string>();
-  const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen, opened, accent);
+  const tracks = useCourses(comp, subjects, shown, tracksOpen, opened, accent);
   const scrub = (t: number) => {
     player.seek(Math.min(Math.max(t, 0), comp.length));
     tick();

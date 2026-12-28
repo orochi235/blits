@@ -69,7 +69,7 @@ interface Sampled<T> {
 export function useCourses(
   comp: Composition,
   subjects: readonly Subject[],
-  subject: number,
+  subject: number | null,
   open: boolean,
   opened: number,
   backdrop?: string,
@@ -84,7 +84,7 @@ export function useCourses(
   );
   useEffect(
     () =>
-      open
+      open && subject !== null
         ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (run) =>
             setTraced({ run, subjects, backdrop }),
           )
@@ -107,10 +107,19 @@ export function useCourses(
     traced.subjects === subjects &&
     traced.run.subject === subject &&
     traced.backdrop === backdrop;
+  const weightsOnly = useMemo(
+    () =>
+      subject === null && weighed !== null && weighed.subjects === subjects
+        ? tracksOf(weighed.run, null)
+        : NONE,
+    [subject, weighed, subjects],
+  );
   const fresh = ready ? lined : null;
   const last = useRef({ opened, tracks: NONE, comp, subjects });
   if (fresh !== null) last.current = { opened, tracks: fresh, comp, subjects };
   else if (last.current.opened !== opened) last.current = { opened, tracks: NONE, comp, subjects };
+  if (subject === null)
+    return open || weighed?.run.comp === comp ? weightsOnly : NONE;
   const kept = last.current;
   return open || (kept.comp === comp && kept.subjects === subjects) ? kept.tracks : NONE;
 }
