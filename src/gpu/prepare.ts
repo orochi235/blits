@@ -47,7 +47,7 @@ export function roomOf<I>(
   const p = packOf(v.patch, codes) as Extract<Packed, { runner: Runner }>;
   const rows = p.perSubject === undefined ? 0 : n * (p.runner.stride ?? 0);
   const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
-  const block = answer === null ? 0 : sizeOf(answer, (v.fade.in ?? 0) > 0);
+  const block = answer === null ? 0 : sizeOf(answer, (v.fade.in ?? 0) > 0, v.duration);
   const curve = answer === null ? 0 : (fadeCurve(v, answer)?.length ?? 0);
   const reads = perSubject(v) ? n : 0;
   return { values: p.values.length + curve, persub: rows + block + reads };
@@ -62,7 +62,7 @@ function fitsHosted<I>(p: Preparing<I>): boolean {
   for (const [k, v] of voices.entries()) {
     const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
     if (answer !== null) {
-      persub += sizeOf(answer, (v.fade.in ?? 0) > 0);
+      persub += sizeOf(answer, (v.fade.in ?? 0) > 0, v.duration);
       if (runners[k] !== ROLE_PLACEHOLDER) values += fadeCurve(v, answer)?.length ?? 0;
     }
     persub += reads.preciseOf(v)?.length ?? 0;

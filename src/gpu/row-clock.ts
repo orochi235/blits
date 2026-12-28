@@ -62,8 +62,6 @@ export function rowClock<I, O>(
   rows[o + Col.START_ERROR] = lost(-base);
   rows[o + Col.SPAN_ERROR] = finite ? lost(span - base) : 0;
   rows[o + Col.DURATION_ERROR] = lost(duration);
-  rows[o + Col.DELAY_ANCHOR] = timing.delayAnchor;
-  rows[o + Col.DELAY_ANCHOR_ERROR] = lost(timing.delayAnchor);
   bits[o + Col.PASS_BASE] = passBits(first);
   bits[o + Col.LAST_PASS] = passBits(finite ? passes - 1 : 0);
 

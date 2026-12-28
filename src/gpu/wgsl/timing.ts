@@ -205,11 +205,7 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
   if (any(subject_clock != c.elapsed)) {
     clock_lag = blits_diff(subject_clock, c.elapsed, flags);
   }
-  let lag = blits_diff(
-    vec2f(delay, delay_low),
-    vec2f(-${col(Col.DELAY_ANCHOR)}, -${col(Col.DELAY_ANCHOR_ERROR)}),
-    flags,
-  ).x;
+  let lag = persub[${u32At(Col.LAGS)} + at];
   return BlitsTake(true, w, c.phase, c.pass_index, lag, clock_lag);
 }
 `;

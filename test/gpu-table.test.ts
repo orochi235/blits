@@ -413,6 +413,7 @@ describe('voice table', () => {
         delays: far,
         delayAnchor: 0,
         delayError: far + 10,
+        lags: far,
         mask: far + 2,
         shown: far + 4,
         codes: far + 8,
