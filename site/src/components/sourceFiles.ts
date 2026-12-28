@@ -1,6 +1,8 @@
 import ts from 'typescript';
 import site from '../../tsconfig.json';
 
+type Dependency = { spec: string; raw?: boolean };
+
 type Read = (path: string) => string | undefined;
 
 /**
@@ -33,20 +35,21 @@ function checkPackage(from: string, spec: string): void {
 }
 
 /** Reads actual relative and `@brand/*` or `@pg/*` dependencies, including literal dynamic imports and import types. */
-function dependencies(path: string, code: string): string[] {
+function dependencies(path: string, code: string): Dependency[] {
   const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest);
-  const deps: string[] = [];
+  const deps: Dependency[] = [];
   const add = (spec: ts.Node | undefined) => {
     if (!spec || !ts.isStringLiteralLike(spec)) return;
     const text = spec.text;
+    const query = new URLSearchParams(text.match(/\?([^#]*)/)?.[1]);
     // A URL import supplies an asset's address, not another source module.
-    if (/[?&]url(?:[=&]|$)/.test(text)) return;
+    if (query.has('url')) return;
     if (/^\.{1,2}(?:\/|$)/.test(text)) {
-      deps.push(text);
+      deps.push({ spec: text, raw: query.has('raw') });
       return;
     }
     const alias = Object.keys(ALIASES).find((a) => text.startsWith(a));
-    if (alias !== undefined) deps.push(text);
+    if (alias !== undefined) deps.push({ spec: text, raw: query.has('raw') });
     else checkPackage(path, text);
   };
   const visit = (node: ts.Node) => {
@@ -116,12 +119,19 @@ function cssDependencies(code: string): string[] {
  */
 export function sourceFiles(entry: string, read: Read): string[] {
   const seen = new Set([entry]);
-  for (const path of seen) {
+  const modules = new Set(seen);
+  for (const path of modules) {
     const code = read(path);
     if (code === undefined) throw new Error(`Source: no explainer at src/explainers/${path}`);
     if (path.endsWith('.json')) continue;
-    const deps = path.endsWith('.css') ? cssDependencies(code) : dependencies(path, code);
-    for (const spec of deps) seen.add(resolve(path, spec, read));
+    const deps = path.endsWith('.css')
+      ? cssDependencies(code).map((spec): Dependency => ({ spec }))
+      : dependencies(path, code);
+    for (const { spec, raw } of deps) {
+      const hit = resolve(path, spec, read);
+      seen.add(hit);
+      if (!raw) modules.add(hit);
+    }
   }
   return [...seen];
 }

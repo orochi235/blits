@@ -133,3 +133,18 @@ it('allows the blits entry and separate packages', () => {
     sourceFiles('Main.tsx', () => "import '@msb235/blits'; import '@msb235/blits-panel';"),
   ).toEqual(['Main.tsx']);
 });
+
+it.each([
+  ["import './sample.ts?raw';", false],
+  ["import './sample.ts?raw'; import './sample.ts';", true],
+  ["import './sample.ts'; import './sample.ts?raw';", true],
+])('walks modules but only lists raw text for %s', (code, follow) => {
+  const files = new Map([
+    ['Main.tsx', code],
+    ['sample.ts', "import './helper';"],
+    ...(follow ? [['helper.ts', ''] as const] : []),
+  ]);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(
+    follow ? ['Main.tsx', 'sample.ts', 'helper.ts'] : ['Main.tsx', 'sample.ts'],
+  );
+});
