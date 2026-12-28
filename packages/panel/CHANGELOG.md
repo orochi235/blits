@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The plot lookahead uses raw mix time, so a grid cannot clip marks the page sent within that window.
+
 - The plan shades and labels the time ahead on the left when a mix runs backward, including under a debugger hold.
 
 - Plan labels keep accented letters and joined emoji intact when truncated.

@@ -125,17 +125,19 @@ export function axisOf(
   head: number,
   times: readonly number[],
   marks: readonly MarkInfo[],
+  now = head,
 ): [number, number] {
   const first = times[0];
   const last = times[times.length - 1];
   if (!Number.isFinite(head)) return [first ?? 0, Math.max((first ?? 0) + 1, last ?? 1)];
-  let earliest = first ?? head - AHEAD_MS;
-  let furthest = head + AHEAD_MS;
+  const clock = Number.isFinite(now) ? now : head;
+  let earliest = first ?? clock - AHEAD_MS;
+  let furthest = clock + AHEAD_MS;
   for (const m of marks) {
     if (m.at < earliest) earliest = m.at;
     if (m.at > furthest) furthest = m.at;
   }
-  const from = Math.min(first ?? head, Math.max(head - WINDOW_MS, earliest));
-  const to = Math.max(Math.min(furthest, head + AHEAD_CAP_MS), last ?? head);
+  const from = Math.min(first ?? head, head, Math.max(clock - WINDOW_MS, earliest));
+  const to = Math.max(Math.min(furthest, clock + AHEAD_CAP_MS), last ?? head, head);
   return [from, Math.max(from + 1, to)];
 }

@@ -33,6 +33,7 @@ export function Plots({
   voices,
   marks,
   playhead,
+  now,
   backward,
   picked,
   mix,
@@ -42,6 +43,7 @@ export function Plots({
   voices: VoiceInfo[];
   marks: MarkInfo[];
   playhead: number;
+  now?: number;
   backward?: true | undefined;
   picked: boolean;
   mix: boolean;
@@ -50,7 +52,7 @@ export function Plots({
   const series = useMemo(() => samples.series(), [samples, drawn]);
   const { times, values, colors, weights, panelRead } = series;
   const head = Number.isFinite(playhead) ? playhead : (times[times.length - 1] ?? Number.NaN);
-  const range = axisOf(head, picked ? times : [], marks);
+  const range = axisOf(head, picked ? times : [], marks, now);
   const plan = mix && (
     <Plan marks={marks} voices={voices} range={range} playhead={head} backward={backward} />
   );

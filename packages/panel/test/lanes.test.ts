@@ -115,3 +115,9 @@ it('keeps only the spans in the visible time window on a shared track', () => {
   ).toEqual([[100, [2]]]);
 });
 
+it('caps the lookahead from raw mix time and keeps the sampled playhead in view', () => {
+  const marks = [{ at: 40_025, voice: null, name: 'soon', mark: null, track: null, tags: [] }];
+  expect(axisOf(10_000, [], marks, 10_050)[1]).toBe(40_025);
+  expect(axisOf(10_050, [], marks)[1]).toBe(40_025);
+  expect(axisOf(0, [], [], 10_050)[0]).toBe(0);
+});
