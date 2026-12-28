@@ -142,6 +142,7 @@
 
 .live .picker {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 0.6rem;
   padding: 0 1rem 1.25rem;
@@ -166,7 +167,7 @@
 .live .picker-scale {
   display: grid;
   gap: 0.15rem;
-  width: 10rem;
+  width: min(100%, 10rem);
   font: 500 0.7rem var(--label);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -185,7 +186,7 @@
 
 .live .picker-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.5rem), 1fr));
   gap: 0.5rem;
   width: 100%;
 }
@@ -199,7 +200,8 @@
   background: none;
   font: 500 0.72rem var(--label);
   color: var(--ink);
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -213,18 +215,20 @@
 
 .live .picker-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   width: 100%;
 }
 
 .live .picker-controls .switch {
-  min-width: 5rem;
+  min-width: min(5rem, 100%);
+  max-width: 100%;
   margin: 0;
 }
 
 .live .picker-controls input[type='range'] {
-  flex: 1;
+  flex: 1 1 4rem;
   min-width: 0;
 }
 
