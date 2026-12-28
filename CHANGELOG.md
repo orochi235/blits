@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `color()` or `ink()` value with no coverage contributes nothing. A key whose ease ran past its start to a coverage of exactly 0 kept
+  some lightness and hue, which tinted the other voices. The GPU's `color()` did the same.
+
 - `checkPatch` refuses a `clone` that splits memory the state holds through two `SharedArrayBuffer` objects, as two `structuredClone`s of
   one give. A write through one no longer showed through the other.
 

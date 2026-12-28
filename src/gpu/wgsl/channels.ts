@@ -285,7 +285,7 @@ fn blits_inverted_tag(tag: f32) -> bool { return ${tagged((mode) => mode.invert)
 
 const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
   let w = x[3] + (y[3] - x[3]) * u;
-  if (w < 0.0) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
+  if (w <= 0.0) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   return array<f32, 4>(mix(x[0], y[0], u), mix(x[1], y[1], u), mix(x[2], y[2], u), w);
 }`;
 

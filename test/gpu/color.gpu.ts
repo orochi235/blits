@@ -285,6 +285,27 @@ for (const [name, channel] of [
       4,
     ));
 
+test('color(): a key an ease takes to exactly no coverage leaves the voice under it alone', (d) =>
+  agreeArrays(
+    d,
+    () => color(),
+    keyed([
+      { stops: [{ at: 0, delta: { c: lab(0.45, -0.03, -0.19) } }] },
+      {
+        stops: [
+          { at: 0, delta: { c: lab(0.63, 0.22, 0.13, 0.5) } },
+          {
+            at: 1,
+            delta: { c: lab(0.45, -0.03, -0.19) },
+            ease: { linear: [0, [-1, 0.4], [-1, 0.6], 1] },
+          },
+        ],
+      },
+    ]),
+    [0, 200, 500, 999],
+    4,
+  ));
+
 test('a layered hue key preserves a near-neutral stop at zero easing progress', (d) =>
   agreeArrays(
     d,

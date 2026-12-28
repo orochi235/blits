@@ -83,7 +83,7 @@ function hueAt(ah: number, ac: number, bh: number, bc: number, u: number): numbe
 
 const PAIR = new Float64Array(8);
 
-/** Straight OKLab travel with transparent coverage at an easing undershoot. */
+/** Straight OKLab travel, transparent where an easing undershoot leaves no coverage. */
 function lerpLab(x: number[], y: number[], u: number): [number, number, number, number] {
   return lerpLabInto([0, 0, 0, 0], x, y, u) as [number, number, number, number];
 }
@@ -93,7 +93,7 @@ function lerpLabInto(out: unknown[] | undefined, from: unknown, to: unknown, u: 
   const y = to as ArrayLike<number>;
   const result = out?.length === 4 ? out : [0, 0, 0, 0];
   const w = lerpNumber(x[3] ?? 0, y[3] ?? 0, u);
-  if (w < 0) return result.fill(0);
+  if (w <= 0) return result.fill(0);
   for (let i = 0; i < 3; i++) result[i] = lerpNumber(x[i] ?? 0, y[i] ?? 0, u);
   result[3] = w;
   return result;
@@ -109,8 +109,8 @@ export function lerpsCoverage(channel: Channel<unknown>): boolean {
 
 /** Two OKLab colors with coverage, interpolated in OKLCH: color by `u`, coverage by `u` alongside. */
 function lerpLch(x: number[], y: number[], u: number): number[] {
-  if (u === 0) return (x[3] as number) < 0 ? [0, 0, 0, 0] : x.slice();
-  if (u === 1) return (y[3] as number) < 0 ? [0, 0, 0, 0] : y.slice();
+  if (u === 0) return (x[3] as number) <= 0 ? [0, 0, 0, 0] : x.slice();
+  if (u === 1) return (y[3] as number) <= 0 ? [0, 0, 0, 0] : y.slice();
   const p = PAIR;
   lchPair(x, 0, y, 0, p);
   const w = Math.max(0, lerpNumber(p[3] as number, p[7] as number, u));
@@ -143,7 +143,7 @@ function lerpInk(x: number[], y: number[], u: number): number[] {
   if (u === 0 || u === 1) {
     const value = u === 0 ? x : y;
     const out = doubles(5, 0);
-    return (value[value.length > 4 ? 4 : 3] as number) < 0 ? out : inked(value, 1, out);
+    return (value[value.length > 4 ? 4 : 3] as number) <= 0 ? out : inked(value, 1, out);
   }
   const p = PAIR;
   lchPair(x, 0, y, 0, p, x.length > 4 ? 5 : 4, y.length > 4 ? 5 : 4);

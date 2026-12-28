@@ -143,6 +143,20 @@ it.each([color(), color(last()), ink(), ink(last())])(
   },
 );
 
+it.each([color(), color(last()), ink(), ink(last())])(
+  'contributes nothing at no coverage, whatever color it was given ($kind)',
+  (channel) => {
+    const half = oklab(RED).map((x) => x / 2);
+    const none = [0.5, 0.2, 0.1, 0];
+    for (const pose of [
+      channel.lerp(half, oklab(BLUE), -1),
+      channel.lerp(none, oklab(BLUE), 0),
+      channel.lerp(oklab(BLUE), none, 1),
+    ])
+      for (const x of pose) expect(x).toBeCloseTo(0, 15);
+  },
+);
+
 it.each([false, true])('clamps color coverage undershoot in keys (lanes=%s)', (lanes) => {
   const k = kit<Pose>({ tint: color() });
   const m = mix<Part, Pose>(k, { lanes });
