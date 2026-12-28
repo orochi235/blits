@@ -37,6 +37,29 @@ vi.mock('@msb235/blits-quarks', async (actual) => ({
   drive: () => ({ attach() {}, detach() {}, write() {} }),
 }));
 
+/** The page loaded anew with its script; `frame` runs what it asked the next animation frame for. */
+async function load() {
+  vi.resetModules();
+  const html = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');
+  document.body.innerHTML = html.slice(html.indexOf('<main'), html.indexOf('</main>') + 7);
+  let next: (now: number) => void = () => {};
+  vi.stubGlobal('requestAnimationFrame', (fn: typeof next) => {
+    next = fn;
+    return 0;
+  });
+  await import('../src/main.js');
+  return {
+    frame: (now: number) => next(now),
+    start: () => (document.getElementById('start') as HTMLButtonElement).click(),
+    mix: () => {
+      const shows = watched()
+        .entries()
+        .filter((e) => e.name === 'show');
+      return shows[shows.length - 1]?.mix as Mix<unknown, unknown>;
+    },
+  };
+}
+
 describe('the fireworks page', () => {
   it('starts the show once, however often "Start the show" is clicked while audio resumes', async () => {
     const html = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');
@@ -71,6 +94,22 @@ describe('the fireworks page', () => {
       .filter((e) => e.name === 'show');
     const m = shows[shows.length - 1]?.mix as Mix<unknown, unknown>;
     expect(m.ramping?.to ?? m.rate).toBe(2);
+    vi.unstubAllGlobals();
+  });
+
+  it('lets the speed thumb follow the mix again after a drag released in another window', async () => {
+    const page = await load();
+    audio.resume();
+    page.start();
+    await vi.waitFor(() => expect(document.getElementById('start')?.hidden).toBe(true));
+    const rate = document.getElementById('rate') as HTMLInputElement;
+    rate.dispatchEvent(new Event('pointerdown'));
+    page.mix().rate = 0.5;
+    page.frame(performance.now());
+    expect(rate.valueAsNumber).toBe(1);
+    window.dispatchEvent(new Event('blur'));
+    page.frame(performance.now());
+    expect(rate.valueAsNumber).toBe(0.5);
     vi.unstubAllGlobals();
   });
 });

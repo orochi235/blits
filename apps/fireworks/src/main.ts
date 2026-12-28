@@ -52,6 +52,8 @@ const drop = () => {
 };
 window.addEventListener('pointerup', drop);
 window.addEventListener('pointercancel', drop);
+// A release in another window is never heard here.
+window.addEventListener('blur', drop);
 rate.addEventListener('input', () => {
   m.ramp(rate.valueAsNumber, RAMP_MS);
 });
