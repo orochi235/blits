@@ -1,15 +1,21 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
+import type { GpuDevice } from '@msb235/blits/gpu';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fakeDevice } from '../../../../test/gpu-device';
 import { fakeClock } from '../test-clock';
 import blendModes from './blend-modes';
 import numberRules from './number-rules';
 import whiteBalance from './white-balance';
 
-const request = vi.hoisted(() => vi.fn<() => Promise<null>>());
+const { request, grid } = vi.hoisted(() => ({
+  request: vi.fn<() => Promise<GpuDevice | null>>(),
+  grid: vi.fn<() => { draw(): void; destroy(): void }>(),
+}));
 vi.mock('../gpu-grid', async (load) => ({
   ...(await load<object>()),
   gpuDevice: request,
+  gpuGrid: grid,
 }));
 
 let restore: () => void;
@@ -17,7 +23,8 @@ let root: HTMLElement;
 let stop: (() => void) | undefined;
 beforeEach(() => {
   restore = fakeClock();
-  request.mockResolvedValue(null);
+  request.mockReset().mockResolvedValue(null);
+  grid.mockReset();
   root = document.body.appendChild(document.createElement('div'));
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
@@ -128,4 +135,18 @@ it('rejects weight edits behind the panel position and accepts them after releas
   expect(inputs.every((input) => !input.disabled)).toBe(true);
   for (const input of inputs) edit(input);
   expect(entry.mix.voices().map((voice) => voice.weight)).toEqual([0.5, 0.5]);
+});
+
+it('destroys the grids it opened when a later canvas fails', async () => {
+  request.mockResolvedValueOnce(fakeDevice().device);
+  const destroy = vi.fn();
+  grid.mockReturnValueOnce({ draw: vi.fn(), destroy }).mockImplementationOnce(() => {
+    throw new Error('the browser could not provide a WebGPU canvas context.');
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  stop = numberRules(root);
+  await Promise.resolve();
+  expect(grid).toHaveBeenCalledTimes(2);
+  expect(destroy).toHaveBeenCalledOnce();
+  expect(root.querySelector('[role=alert]')?.textContent).toContain('WebGPU canvas context');
 });
