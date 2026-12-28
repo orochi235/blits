@@ -13,7 +13,7 @@ import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { putTime, SECOND } from './anchors.js';
 import { join } from './region.js';
-import { angleStop } from './runners/keys-pack.js';
+import { angleStop } from './turns.js';
 import { BRANCH_SHIFT, Branch, LENGTH_SETTLED, releaseLowAt } from './wgsl/closed.js';
 import { MAX_F32 } from './wgsl/literal.js';
 

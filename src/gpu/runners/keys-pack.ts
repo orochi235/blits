@@ -5,6 +5,7 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { type ChannelLookup, gpuCurve, type Packed } from '../runner.js';
+import { angleStop, heldAngleStrays } from '../turns.js';
 import { type ChannelCode, codeFor } from '../wgsl/channels.js';
 import { keysRunner, widthOf } from './keys.js';
 
@@ -66,14 +67,6 @@ function sameLerp(
   );
 }
 
-/** Keeps a stop rounded to the same side of the half-turn cut as the authored angle. */
-export function angleStop(value: number, turn: number): number {
-  const wrapped = shortWay(value, turn);
-  const half = Math.fround(turn) / 2;
-  const rounded = Math.fround(wrapped);
-  return rounded >= half ? Math.fround(half - Math.max(half * 2 ** -24, 2 ** -149)) : rounded;
-}
-
 /**
  * A `keys` patch's runner and numbers: its duration, then per track in channel order its delay,
  * its stop count, and per stop its phase, its curve and its value.
@@ -131,6 +124,8 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
           const x = stop[i] as number;
           const prev = angles?.[i] ?? x;
           const endpoint = angleStop(prev, turn) + shortWay(x - prev, turn);
+          if (angles !== undefined && heldAngleStrays(prev, x, turn, endpoint, curve))
+            return { why: 'a held angle crosses a different half-turn cut in f32' };
           if (!Number.isFinite(Math.fround(endpoint)))
             return { why: 'an unwrapped stop exceeds f32' };
           values.push(endpoint);

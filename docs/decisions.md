@@ -1143,3 +1143,5 @@ Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps o
 ### Subject registration during a GPU fold
 
 A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
+
+A stepped or flat linear angle key can hold a level on the other side of the half-turn cut after f32 packing. It stays on the CPU under the same rule as held facing angles. A smooth angle can still move through the cut on the GPU.

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU angle keys use CPU folding when a held easing level rounds across the half-turn cut.
+
 - GPU ink keys preserve which stop supplies the hue when chroma is near the gray cutoff.
 
 - GPU motion rows preserve the side of a half-turn cut for an angle held at its release or goal.

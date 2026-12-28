@@ -3,7 +3,8 @@ import { lchPair } from '../values/color/lch.js';
 import { meanTurn, shortWay } from '../values/geometry/turns.js';
 import { builtOf } from '../values/motion/patch.js';
 import { widthOf } from './runners/keys.js';
-import { angleStop, hueStop, stopOf } from './runners/keys-pack.js';
+import { hueStop, stopOf } from './runners/keys-pack.js';
+import { angleStop, shortWay32 } from './turns.js';
 import { differs, RELATIVE } from './twins.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -15,14 +16,6 @@ const WEIGHTS = [
 ] as const;
 
 const f32 = Math.fround;
-
-/** `blits_short_way` in `channels.ts`, in f32 as the kernel runs it. */
-function shortWay32(d: number, turn: number): number {
-  let s = f32(d - f32(turn * Math.floor(f32(f32(d / turn) + 0.5))));
-  if (s >= turn / 2) s = f32(s - turn);
-  if (s < -turn / 2) s = f32(s + turn);
-  return s;
-}
 
 /** `blits_role_turn` in `channels.ts`, in f32 as the kernel runs it. */
 function roleTurn32(x: number, y: number, wx: number, wy: number, turn: number): number {
