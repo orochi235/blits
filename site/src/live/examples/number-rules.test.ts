@@ -40,7 +40,29 @@ it.each([
   stop = run(root);
   await Promise.resolve();
   vi.advanceTimersByTime(32);
-  const entry = watched().entries().find((e) => e.name === name);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === name);
   expect(entry).toBeDefined();
   expect(entry?.mix.voices()[0]?.elapsed).toBeLessThan(40);
+});
+
+it('enables rule choices only once they can be made', async () => {
+  let finish: (device: null) => void = () => {};
+  request.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  stop = numberRules(root);
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('.picker-strip button')];
+  expect(buttons.length).toBeGreaterThan(0);
+  expect(buttons.every((button) => button.disabled)).toBe(true);
+  finish(null);
+  await Promise.resolve();
+  expect(buttons.every((button) => !button.disabled)).toBe(true);
+  const last = buttons.at(-1);
+  last?.click();
+  vi.advanceTimersByTime(16);
+  expect(last?.ariaPressed).toBe('true');
 });
