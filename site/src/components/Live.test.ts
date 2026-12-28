@@ -164,7 +164,7 @@ it.each(['commit', 'failure', 'stop'])('preserves a restarting stage until %s', 
     await act(async () => {
       if (outcome === 'commit') delete output.dataset.pending;
       else output.dataset.failed = '';
-      await window.happyDOM.whenAsyncComplete();
+      await vi.waitFor(() => expect(stage().style.minHeight).toBe(''));
     });
   }
   expect(stage().style.minHeight).toBe(outcome === 'stop' ? '260px' : '');
@@ -252,4 +252,25 @@ it('focuses Run again if the keyboard Play request fails', async () => {
   act(() => play.click());
   expect(button().textContent).toBe('Run again');
   expect(document.activeElement).toBe(button());
+});
+
+it('runs the demo after its download succeeds on retry', async () => {
+  await render('guides/scrubbing.ts');
+  await loaded();
+  show(true);
+  expect(button().textContent).toBe('Run again');
+
+  vi.doMock('../live/guides/scrubbing.ts', () => ({
+    default(root: HTMLElement) {
+      root.textContent = 'scrubbing';
+      return () => root.replaceChildren();
+    },
+  }));
+  try {
+    act(() => button().click());
+    await loaded();
+    expect(stage().textContent).toBe('scrubbing');
+  } finally {
+    vi.doUnmock('../live/guides/scrubbing.ts');
+  }
 });
