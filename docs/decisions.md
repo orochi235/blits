@@ -1171,3 +1171,5 @@ A fold belongs to one subject registration. A host callback that replaces it aba
 - **Timing dates passes on the same clock as marks** (scour `core.marks.timing` D36, D39 and D42). Timing waits for an unreachable start and omits a pass the clock never reaches. A reached pass can still have an infinite end.
 
 - **A reducer reading its mix sees the last sampled reduction** (scour `core.marks.timing` D41). Reads and copies made inside the callback use the prior frame’s answer until the callback returns.
+
+- **An empty arc part contributes no takeover or blend** (scour `core.marks.arcs` D88 and D90). It leaves a replacement donor playing, and a fade is carried by a part that has a playable segment.

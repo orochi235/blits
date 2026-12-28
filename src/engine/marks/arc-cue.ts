@@ -7,7 +7,7 @@ import { heading, ownerReading } from '../time/owner.js';
 import { checkCue, checkPlaced, cueParts, cueStart, ownerOf, startsNow } from '../voice/cue.js';
 import { finiteRate } from '../voice/handle.js';
 import { checkReplaces } from '../voice/replaces.js';
-import { Arc } from './arcs.js';
+import { Arc, playsPart } from './arcs.js';
 
 /** An arc's parts in the order they play: its enter, its active and its exit. */
 const PARTS = ['enter', 'active', 'exit'] as const;
@@ -116,6 +116,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
       // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
       const at = starts[p] as number;
+      if (!playsPart(arc, held, p)) delete child.replaces;
       const checked = checkCue(mix, child);
       checkReplaces(checked, immediate && (at < elapsed || (at === elapsed && !backward)));
       checkPlaced(mix, checked, []);

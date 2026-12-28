@@ -544,3 +544,31 @@ it('lets a scheduled fade release an enter before its clock stops', () => {
   arc.fade({ at: 50, over: 300 });
   if (enter !== undefined) expect(m.timing(enter).plays?.to).toBe(300);
 });
+
+it('lets the active part carry a fade near an empty exit', () => {
+  const m = make();
+  const h = m.arc({
+    hold: 200,
+    blend: 100,
+    active: { patch: part('b', 200) },
+    exit: { patch: part('c', 100), duration: 0 },
+  });
+  at(m, 0);
+  at(m, 170);
+  h.fade({ over: 200 });
+  expect(at(m, 250)[1]).toBeGreaterThan(0);
+  expect(h.state).toBe('fading');
+});
+
+it('leaves the donor alone when its replacement is an empty active part', () => {
+  const m = make();
+  const donor = m.cue({ patch: part('a', 500), subjects: [r], tags: ['donor'] });
+  at(m, 0);
+  m.arc({
+    hold: 0,
+    active: { patch: spring<Row, Pose>('a', { to: 1 }), subjects: [r], replaces: 'donor' },
+    exit: { patch: part('c', 100) },
+  });
+  at(m, 20);
+  expect(donor.weightOf(r)).toBe(1);
+});
