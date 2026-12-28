@@ -1,3 +1,4 @@
+import { Loans } from '../nest.js';
 import {
   BOUND,
   backsAtRest,
@@ -34,28 +35,15 @@ function clearOf(x: number, settle: number): number {
 }
 
 // The release test uses the CPU solver; only its settle decision is kept.
-let releaseScratch = new Float64Array(0);
+const releases = new Loans((n) => new Float64Array(n));
 function releaseSettled(law: ArrayLike<number>, n: number, seg: Segment): boolean {
-  if (releaseScratch.length < n) releaseScratch = new Float64Array(n);
-  return closed(
-    law,
-    undefined,
-    n,
-    seg.at,
-    seg.ms,
-    seg.x0,
-    0,
-    seg.v0,
-    0,
-    seg.to,
-    0,
-    seg.at,
-    releaseScratch,
-    releaseScratch,
-    seg.edges,
-    0,
-    false,
-  );
+  const out = releases.take(n);
+  try {
+    const { at, ms, x0, v0, to, edges } = seg;
+    return closed(law, undefined, n, at, ms, x0, 0, v0, 0, to, 0, at, out, out, edges, 0, false);
+  } finally {
+    releases.give();
+  }
 }
 
 /**
