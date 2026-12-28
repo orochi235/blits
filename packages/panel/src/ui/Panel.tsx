@@ -71,7 +71,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   /** Whether the sidebar shows, and with it the pick button. */
   const open = docked || place.open;
   /** Again where the page is heard to have taken an arm after all: the off for it was lost. */
-  const armed = s.arm.owned && s.arm.viewer === viewer;
+  const armed = s.arm.owners.has(viewer);
   useLayoutEffect(() => {
     if (!open && armed) disarm(source, viewer);
   }, [open, armed, source, viewer]);
@@ -159,7 +159,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         heard(source, e);
         anew();
       } else {
-        if (e.kind === 'arming') heard(source, e);
+        if (e.kind === 'arming' || e.kind === 'circles') heard(source, e);
         dispatch(e);
       }
     };
@@ -175,7 +175,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [source, observe, viewer]);
 
   const send = (command: Command) => {
-    if (command.kind === 'arm') ask(source, viewer, command.on);
+    if (command.kind === 'arm' || command.kind === 'circles')
+      ask(source, viewer, command.kind, command.on);
     else source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);

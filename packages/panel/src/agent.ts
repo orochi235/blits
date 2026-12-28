@@ -320,12 +320,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       follow();
     }
   };
-  const circle = (on: boolean) => {
+  const circle = (on: boolean, answer: Extract<Command, { kind: 'circles' }>['request']) => {
     circling = on;
     ringed = false;
     // Draws them; turned off, they are cleared after.
     sendVoices();
-    emit({ kind: 'circles', on });
+    emit({ kind: 'circles', on, ...(answer === undefined ? {} : { answer }) });
     if (!on) drawCircles();
   };
 
@@ -567,7 +567,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     sendVoices();
   };
 
-  const arming = (on: boolean): Event => ({ kind: 'arming', on, ...armedBy });
+  type ArmRequest = Extract<Command, { kind: 'arm' }>['request'];
+  let answeringArm: ArmRequest;
+  const arming = (on: boolean, answer?: ArmRequest): Event => ({
+    kind: 'arming',
+    on,
+    ...armedBy,
+    ...(answer === undefined ? {} : { answer }),
+  });
   const page = picking(opts, {
     unit: (fn) => delivery.unit(fn),
     follow,
@@ -585,7 +592,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     },
     arming: (on) => {
       // First: the app's `labelOf` runs in the refresh, and can throw or disarm.
-      emit(arming(on));
+      const answer = answeringArm;
+      answeringArm = undefined;
+      emit(arming(on, answer));
       if (on) sendSubjects();
     },
     picked: (s, e) => {
@@ -600,22 +609,31 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   });
   const { arm, outline } = page;
 
-  const armFor = ({ on, seq, viewer }: Extract<Command, { kind: 'arm' }>) => {
+  const armFor = ({ on, seq, viewer, request }: Extract<Command, { kind: 'arm' }>) => {
     const armed = page.armed();
     // Each viewer counts its own, so `seq` says nothing between two of them.
     const other = viewer !== armedBy.viewer;
-    // A panel closing takes back its own arm, not another's or one that names no viewer. An off that
-    // names none ends any.
-    if (!on && armed && other && viewer !== undefined) return;
+    // A named off only ends that viewer's arm.
+    if (!on && armed && other && viewer !== undefined) {
+      if (request !== undefined) emit(arming(armed, request));
+      return;
+    }
     if (on && (!armed || other || (seq ?? 0) > (armedBy.seq ?? 0))) {
-      const taken = armed && other;
       armedBy = {
         ...(seq === undefined ? {} : { seq }),
         ...(viewer === undefined ? {} : { viewer }),
       };
-      if (taken) emit(arming(true));
     }
-    arm(on);
+    if (on === armed) {
+      if ((on && other) || request !== undefined) emit(arming(armed, request));
+      return;
+    }
+    answeringArm = request;
+    try {
+      arm(on);
+    } finally {
+      answeringArm = undefined;
+    }
   };
 
   const send = delivery.unit((c: Command) => {
@@ -677,7 +695,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         armFor(c);
         return;
       case 'circles':
-        circle(c.on);
+        circle(c.on, c.request);
         return;
       case 'outline':
         outline(subjectOf(c.subject), c.viewer);

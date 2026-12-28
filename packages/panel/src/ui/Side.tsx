@@ -91,6 +91,7 @@ export function Side({
   const mix = s.mixes.find((m) => m.id === s.mix);
   /** What was asked for last until the page answers, so a second press takes back the first. */
   const arming = s.arm.asked ?? s.arming;
+  const circles = s.arm.circles ?? s.circles;
   const circled = (v: VoiceInfo) => v.circled ?? v.bounded;
   return (
     <div className="bp-side">
@@ -133,11 +134,11 @@ export function Side({
         <h3 className="bp-head">voices</h3>
         <button
           type="button"
-          className={s.circles ? 'bp-on' : ''}
-          aria-pressed={s.circles}
-          disabled={!s.circles && !s.voices.some(circled)}
+          className={circles ? 'bp-on' : ''}
+          aria-pressed={circles}
+          disabled={!circles && !s.voices.some(circled)}
           title="draw each bounded voice's circle on the page"
-          onClick={() => send({ kind: 'circles', on: !s.circles })}
+          onClick={() => send({ kind: 'circles', on: !circles })}
         >
           ◯ circles
         </button>

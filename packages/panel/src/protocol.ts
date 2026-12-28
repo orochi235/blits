@@ -130,16 +130,23 @@ export type Event =
   /**
    * `viewer` and `seq`: those of the `arm` which armed picking, once disarmed too, so its sender knows
    * it. Sent again where another viewer arms picking that is armed already.
+   * The optional `answer` names the toggle handled, even when picking stayed as it was.
    */
-  | { kind: 'arming'; on: boolean; seq?: number; viewer?: string }
-  /** Whether the page draws each bounded voice's circle. */
-  | { kind: 'circles'; on: boolean }
+  | { kind: 'arming'; on: boolean; seq?: number; viewer?: string; answer?: ToggleRequest }
+  /** Whether the page draws each bounded voice's circle. Older agents omit `answer`. */
+  | { kind: 'circles'; on: boolean; answer?: ToggleRequest }
   /**
    * The connection to the page was renewed, and the state as it stands follows: a command still
    * unanswered may never have arrived. A `wireSource` sends it on `refresh`, to each subscriber that
    * has heard anything; an agent in the panel's own page never does.
    */
   | { kind: 'renewed' };
+
+/** Identifies a toggle command independently of the owner of the page's pick arm. */
+export interface ToggleRequest {
+  viewer: string;
+  seq: number;
+}
 
 export type Command =
   | { kind: 'mix'; id: number | null }
@@ -156,8 +163,8 @@ export type Command =
    * both. One that turns picking off and names a viewer does nothing where another's arm stands; one
    * that names none always turns it off.
    */
-  | { kind: 'arm'; on: boolean; seq?: number; viewer?: string }
-  | { kind: 'circles'; on: boolean }
+  | { kind: 'arm'; on: boolean; seq?: number; viewer?: string; request?: ToggleRequest }
+  | { kind: 'circles'; on: boolean; request?: ToggleRequest }
   /**
    * Outlines a subject on the page. Each panel uses a distinct viewer key per pointer; the newest
    * remaining hover shows. A null ends the named key's hover, or all hovers if unnamed.

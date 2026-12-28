@@ -955,3 +955,30 @@ it('says whether picking is armed though the labels it refreshes throw or disarm
   expect(last('arming')?.on).toBe(false);
   expect(click()).toBe(true);
 });
+
+it('answers every numbered toggle and reports the arm owner separately', () => {
+  const page = agent();
+  disposers.push(() => page.dispose());
+  const events: Event[] = [];
+  page.subscribe((event) => events.push(event));
+  events.length = 0;
+  const first = { viewer: 'first', seq: 1 };
+  const second = { viewer: 'second', seq: 1 };
+  const ignored = { viewer: 'first', seq: 2 };
+  const cancel = { viewer: 'first', seq: 3 };
+  const idle = { viewer: 'first', seq: 4 };
+  page.send({ kind: 'arm', on: true, ...first, request: first });
+  page.send({ kind: 'arm', on: true, ...second, request: second });
+  page.send({ kind: 'arm', on: false, viewer: first.viewer, request: ignored });
+  page.send({ kind: 'arm', on: false, request: cancel });
+  page.send({ kind: 'arm', on: false, request: idle });
+  page.send({ kind: 'circles', on: false, request: { viewer: 'first', seq: 5 } });
+  expect(events.filter((e) => e.kind === 'arming' || e.kind === 'circles')).toEqual([
+    { kind: 'arming', on: true, ...first, answer: first },
+    { kind: 'arming', on: true, ...second, answer: second },
+    { kind: 'arming', on: true, ...second, answer: ignored },
+    { kind: 'arming', on: false, ...second, answer: cancel },
+    { kind: 'arming', on: false, ...second, answer: idle },
+    { kind: 'circles', on: false, answer: { viewer: 'first', seq: 5 } },
+  ]);
+});

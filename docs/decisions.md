@@ -873,10 +873,11 @@ runs at the precision of its runtime.
   connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
   `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
   counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
-- **A second press of the pick button cancels a pick still on its way to the page** (the agent's call, 2026-12-26, scour
-  `panel.ui.Panel~b1` ids D9, D12), since it is a request to stop. The button shows what was asked for last until the page
-  answers. An `arming` off that names no viewer or `seq` ends a panel's arm only once the page was heard to take it:
-  the current agent labels the off that follows an arm, so an unlabeled one is older than it.
+- **A second press takes back a pick or circles command still on its way to the page.** The button
+  shows the newest outstanding request across its source's panels. The agent answers every numbered
+  toggle, even when the page state stays the same. An older agent can settle only the oldest
+  outstanding toggle of that kind, when its event matches. Sending an off leaves picking owned
+  until the page confirms it ended or was taken over.
 - **The page side settles whose outline shows too** (2026-12-26, scour `panel.ui.Panel~b1` ids D4, D15), as it does whose
   arm stands. `outline` names its `viewer`, and the page keeps each viewer's hover: the latest shows, and one that ends
   falls back to the latest left whose subject the mix still has. A null with no viewer, from an older panel, clears them
