@@ -87,6 +87,11 @@ describe('the panel over a gridded mix', () => {
     const t = transport({ grid: 100 });
     const picked = mix<unknown, Pose>(K, { name: 'grid-shared', transport: t });
     const other = mix<unknown, Pose>(K, { name: 'grid-beside', transport: t });
+    // The next case finds its mix by name, and would find this one if it stayed listed.
+    disposers.push(
+      () => picked.close(),
+      () => other.close(),
+    );
     t.sync(0);
     const { a, last } = setup();
     const id = last('mixes')?.mixes.find((x) => x.name === 'grid-shared')?.id as number;
