@@ -137,18 +137,24 @@ it('remembers score track visibility across playground remounts', async () => {
   let root = createRoot(host);
   const toggle = () =>
     [...host.querySelectorAll('button')].find((button) =>
-      /^(Hide|Show) tracks$/.test(button.textContent ?? ''),
+      /^(Hide|Show) tracks$/.test(button.textContent?.trim() ?? ''),
     );
+  const shows = async (label: string) => {
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(toggle()?.textContent?.trim()).toBe(label);
+    });
+  };
   try {
     await act(async () => root.render(createElement(App)));
-    expect(toggle()?.textContent).toBe('Hide tracks');
+    await shows('Hide tracks');
     await act(async () => toggle()?.click());
-    expect(toggle()?.textContent).toBe('Show tracks');
+    await shows('Show tracks');
     expect([...stored.keys()].some((key) => key.includes('blits-playground'))).toBe(true);
     act(() => root.unmount());
     root = createRoot(host);
     await act(async () => root.render(createElement(App)));
-    expect(toggle()?.textContent).toBe('Show tracks');
+    await shows('Show tracks');
   } finally {
     act(() => root.unmount());
     host.remove();
