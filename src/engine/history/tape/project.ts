@@ -499,7 +499,7 @@ export function recall<I, O>(
     if (c !== undefined && copy !== undefined && !(h.since <= snap.at)) origin(c, copy, h);
     h.from = h.stepped;
     if (copy !== undefined && snap.at === t && snap.seq === cut.seq && snap.held.delta !== null) {
-      h.delta = copySample(snap.held.delta) as typeof h.delta;
+      h.delta = copySample(snap.held.delta) as Record<string, unknown>;
       noteSavedSample(h, h.delta);
       const weighed = snap.held.deltaWeight;
       h.deltaWeight = weighed !== undefined && !Number.isNaN(weighed) ? weighed : snap.held.weight;
