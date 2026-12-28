@@ -295,3 +295,36 @@ test('GPU keys take steps and doubled linear inputs at a paused voice phase', as
     c.close();
   }
 });
+
+test('GPU keys leave narrow or late continuous segments to the CPU', async (device) => {
+  type Pose = { x: number };
+  const subject = {};
+  for (const [a, b, delay, now, value] of [
+    [0.9, 0.9001, 0, 900.025, 25],
+    [0, 1, 999, 999.001, 0.1],
+  ] as const) {
+    const k = kit<Pose>({ x: sum() });
+    const m = mix<object, Pose>(k, { engine: gpu({ device }) });
+    const p = keys<object, Pose>(
+      1000,
+      [
+        { at: a, delta: { x: 0 } },
+        { at: b, delta: { x: 100 } },
+      ],
+      { delayBy: () => delay },
+    );
+    try {
+      m.sync(0);
+      m.cue({ patch: p });
+      const side = gpuOf(m);
+      side.subjects([subject], () => ({}));
+      m.sync(now);
+      side.channel('x');
+      await side.ready;
+      if (side.channel('x') !== null) throw new Error('the steep segment was folded on the GPU');
+      close(m.probe(subject).x, value, `CPU segment at ${now}`);
+    } finally {
+      m.close();
+    }
+  }
+});
