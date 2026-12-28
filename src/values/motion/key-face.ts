@@ -1,4 +1,5 @@
 import { type LerpInto, numericOf } from '../../engine/fold/channels.js';
+import { Loans } from '../../nest.js';
 import { refuse } from '../../refuse.js';
 import type { Channel } from '../../types.js';
 import { type KeyLeaving, type Lerp, pathOn } from './key-bend.js';
@@ -257,8 +258,11 @@ function heading(
 const STEP = 1e-4;
 /** What a difference of samples may come to by rounding alone, as a share of what they hold. */
 const ROUNDING = 1e-13;
-const sampleRows: [number[], number[], number[]][] = [];
-let sampleDepth = 0;
+const samples = new Loans<[number[], number[], number[]]>(() => [
+  [0, 0],
+  [0, 0],
+  [0, 0],
+]);
 
 /** The heading of a segment its lerp interpolates from `a` to `b`, `u` of the way along, into `way`. */
 function lerpWay(
@@ -271,13 +275,7 @@ function lerpWay(
 ): number[] {
   const behind = back ? u >= 2 * STEP : u + 2 * STEP > 1;
   const step = behind ? -STEP : STEP;
-  const depth = sampleDepth++;
-  sampleRows[depth] ??= [
-    [0, 0],
-    [0, 0],
-    [0, 0],
-  ];
-  const [x, y, z] = sampleRows[depth];
+  const [x, y, z] = samples.take();
   try {
     const p = lerpSample(by, into, a, b, u, x) as number[];
     const q = lerpSample(by, into, a, b, u + step, y) as number[];
@@ -287,7 +285,7 @@ function lerpWay(
     if (still(way)) for (let i = 0; i < 2; i++) way[i] = change(p, q, r, i, 0) / step;
     return way;
   } finally {
-    sampleDepth--;
+    samples.give();
   }
 }
 
