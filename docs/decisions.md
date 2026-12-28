@@ -626,6 +626,11 @@ DevTools extension's are in their READMEs.
 - **blinken keeps its own authoring shape** (`EffectSpec`, pieces `{ move | mod }`) and compiles it to
   a blits show (2026-12-09, the agent's call): renaming pieces to `kind:` would touch about 46 files
   and saved links, and change nothing that plays.
+- **An explainer's voice switch is a weight write on its mix's tape** (2026-12-27, scour `site.src.explainers.kit.player`
+  D64, `site.src.explainers.kit.Explainer` D68, D79). Going back past it, by boomerang, loop, scrub or the panel's seek,
+  brings the voice back and ticks its checkbox, and playing past it again switches both off. It had outlived the tape,
+  which let the checkbox and the swatches disagree. A control that makes the players again starts them with the voices
+  as they stood.
 - **The time explainer's twin stays a mix of its own** (2026-11-21), not on a shared `transport()`
   with the main mix: it shows a mix that does not call `rebase()` beside one that does, and a
   shared transport would rebase both.

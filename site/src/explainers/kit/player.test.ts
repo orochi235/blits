@@ -746,7 +746,10 @@ it('switches a live voice and its ledger mix without replacing the other handles
     expect(muted.handles[0]?.rate).toBe(0.5);
     expect(muted.alone[1]?.x).toBe(0);
     expect(muted.now).toBe(initial.now);
-    expect(p.at(100).alone[1]?.x).toBe(0);
+    expect(muted.on).toEqual([true, false]);
+    // The switch is on the tape: gone before it was made, and made again past it.
+    expect(p.at(100)).toMatchObject({ on: [true, true], alone: [{}, { x: 2 }] });
+    expect(p.at(250)).toMatchObject({ on: [true, false], alone: [{}, { x: 0 }] });
     const unmuted = p.setVoiceEnabled('constant', true);
     expect(unmuted.handles[1]).toBe(initial.handles[1]);
     expect(unmuted.alone[1]?.x).toBe(2);
@@ -842,7 +845,8 @@ it('keeps same-name voices separate and combines only explicitly named tracks', 
     },
     ledger: { subject: (s) => s[0] as string, channels: ['x'] },
   };
-  const tracks = tracksOf(withLedger, {}, 500, 'shared-track-course');
+  const courses = coursesOver(withLedger, {}, 500, 'shared-track-course');
+  const tracks = tracksOf(withLedger, {}, 500, courses);
   expect(tracks.map((track) => track.name)).toEqual(['Accent', 'Accent', 'Accent']);
   expect(new Set(tracks.map((track) => track.key)).size).toBe(3);
 });
@@ -914,7 +918,8 @@ it('uses a scrub placeholder without building a player for an empty scene', () =
       throw new Error('the placeholder needs no subjects');
     },
   };
-  expect(tracksOf(empty, {}, 1000, 'empty-course')).toEqual([
+  const courses = coursesOver(empty, {}, 1000, 'empty-course');
+  expect(tracksOf(empty, {}, 1000, courses)).toEqual([
     { name: '', color: '', at: [0, 1000], weights: [1, 1] },
   ]);
 });
@@ -1234,6 +1239,27 @@ it('traces a voice switched off while paused as the frame shows it', () => {
     expect(f.poses[0]?.x).toBe(0);
     expect(f.history).toHaveLength(before.length);
     expect(f.history.at(-1)).toMatchObject({ t: 200, values: [0] });
+  } finally {
+    p.close();
+  }
+});
+
+it('starts a voice switched off at no weight, and switches it on to the weight it was cued with', () => {
+  const p = new Player(
+    ledgered({
+      ...scene,
+      voices: () => scene.voices({}).map((v) => ({ ...v, spec: { ...v.spec, weight: 0.5 } })),
+    }),
+    {},
+    { name: 'off at first', duration: 1000, off: new Set(['rise']) },
+  );
+  try {
+    expect(p.at(0).on).toEqual([false]);
+    expect(p.at(250)).toMatchObject({ on: [false], poses: [{ x: 0 }], alone: [{ x: 0 }] });
+    const on = p.setVoiceEnabled('rise', true);
+    expect(on.handles[0]?.weight).toBe(0.5);
+    expect(on.poses[0]?.x).toBeCloseTo(0.25, 1);
+    expect(p.at(0)).toMatchObject({ on: [false], poses: [{ x: 0 }] });
   } finally {
     p.close();
   }

@@ -14,6 +14,7 @@ const frameOf = <O>(poses: O[], alone: O[] = []): Frame<string, O> => ({
   voices: [],
   alone,
   handles: [],
+  on: [],
   weights: [],
   history: [],
   hidden: false,

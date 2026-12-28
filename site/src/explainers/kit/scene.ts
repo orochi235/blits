@@ -77,6 +77,8 @@ export interface Frame<I, O> {
   /** Per voice, the ledger subject's pose with that voice alone in the mix. */
   alone: O[];
   handles: Handle[];
+  /** Whether each voice is switched on, as its own weight on the mix says. */
+  on: boolean[];
   /** Each voice’s sampled weight for the ledger subject. */
   weights: number[];
   /** What `record` returned, oldest first, one entry per frame. */

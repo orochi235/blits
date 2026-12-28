@@ -13,7 +13,7 @@ import {
   type SceneEvent,
   type VoiceDef,
 } from './scene';
-import { VoiceSwitches } from './voice-switches';
+import { isOn, VoiceSwitches } from './voice-switches';
 
 interface Played<I, O> {
   mix: Mix<I, O>;
@@ -54,6 +54,8 @@ export interface PlayerOptions {
    * the start.
    */
   listed?: boolean;
+  /** The voices, by name, to start with switched off. */
+  off?: ReadonlySet<string>;
 }
 
 /**
@@ -168,6 +170,7 @@ export class Player<I, O, C> {
           this.reopen();
         }),
       );
+      for (const name of opts.off ?? []) this.switch(name, false);
       this.watch = watched()
         .entries()
         .find((e) => (e.mix as unknown) === this.main.mix);
@@ -307,12 +310,7 @@ export class Player<I, O, C> {
   setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
     this.own = true;
     try {
-      this.voices.forEach((voice, i) => {
-        if (voice.name !== name) return;
-        this.switches.set(this.main.handles[i] as Handle, on);
-        const solo = this.solos[i]?.handles[0];
-        if (solo) this.switches.set(solo, on);
-      });
+      this.switch(name, on);
       if (this.k >= 0) {
         this.forget(this.k);
         const t = this.k * FRAME;
@@ -324,6 +322,24 @@ export class Player<I, O, C> {
     } finally {
       this.own = false;
     }
+  }
+
+  private switch(name: string, on: boolean): void {
+    this.voices.forEach((voice, i) => {
+      if (voice.name !== name) return;
+      this.switches.set(this.main.handles[i] as Handle, on);
+      const solo = this.solos[i]?.handles[0];
+      if (solo) this.switches.set(solo, on);
+    });
+  }
+
+  /** Whether each voice is switched on as the mix stands, by name. */
+  get switched(): Map<string, boolean> {
+    const on = new Map<string, boolean>();
+    this.voices.forEach(({ name }, i) => {
+      on.set(name, on.get(name) === true || isOn(this.main.handles[i] as Handle));
+    });
+    return on;
   }
 
   /** The main mix's rate: below 0 while it plays back over its tape. */
@@ -430,6 +446,7 @@ export class Player<I, O, C> {
       voices: this.voices,
       alone: this.alone.slice(),
       handles: this.main.handles,
+      on: this.main.handles.map(isOn),
       weights,
       history: this.history.slice(-Math.max(HISTORY, Math.ceil((this.end ?? 0) / FRAME) + 1)),
       hidden: this.hidden,
@@ -648,15 +665,6 @@ export class Player<I, O, C> {
       }
     }
     const k = Math.max(0, frameOf(now - lead));
-    if (this.sought) {
-      const own = this.own;
-      this.own = true;
-      try {
-        this.switches.restore();
-      } finally {
-        this.own = own;
-      }
-    }
     this.sought = false;
     if (k < this.k) this.reopen();
     this.forget(k);
@@ -704,7 +712,6 @@ export class Player<I, O, C> {
       return;
     }
     this.forget(last.k);
-    this.switches.restore();
     this.seqs[last.k] = main.seq;
     this.k = k;
     this.stand = { lead: last.lead, t: k * FRAME };

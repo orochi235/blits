@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { usePlayers } from './players';
 import type { Scene } from './scene';
+import { offAt } from './voice-switches';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -16,6 +17,22 @@ afterEach(() => {
 });
 
 type Pose = { x: number };
+
+it('carries the voices switched off to the next players, but for a setting just edited', () => {
+  const toggles = [
+    { name: 'A', color: 'v1', key: 'a' },
+    { name: 'B', color: 'v2', key: 'b' },
+  ] as const;
+  const first = { a: true, b: false, speed: 1 };
+  expect(offAt(toggles, first, null)).toEqual(new Set(['B']));
+  const on = new Map([
+    ['A', false],
+    ['B', true],
+  ]);
+  expect(offAt(toggles, { ...first, speed: 2 }, { config: first, on })).toEqual(new Set(['A']));
+  expect(offAt(toggles, { ...first, b: true }, { config: first, on })).toEqual(new Set(['A']));
+  expect(offAt([], first, { config: first, on })).toEqual(new Set());
+});
 
 describe("an explainer's players", () => {
   it('leave nothing attached that they do not close, under StrictMode too', () => {
