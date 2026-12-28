@@ -57,3 +57,24 @@ it('still reaches what was played after a drag back is let go', async () => {
     finish();
   }
 });
+
+it('holds from a seek key that moves nothing until focus leaves, and not on another key', async () => {
+  const { mix, slider, finish } = await played(1000);
+  const press = (key: string) => slider.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  try {
+    slider.focus();
+    press('Tab');
+    vi.advanceTimersByTime(100);
+    const at = mix.now;
+    expect(at).toBeGreaterThan(1000);
+    press('End');
+    vi.advanceTimersByTime(500);
+    expect(mix.now).toBe(at);
+    slider.blur();
+    vi.advanceTimersByTime(100);
+    expect(mix.now).toBeGreaterThan(at);
+    expect(mix.now - at).toBeLessThan(150);
+  } finally {
+    finish();
+  }
+});

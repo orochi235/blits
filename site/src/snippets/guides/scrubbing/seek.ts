@@ -52,6 +52,13 @@ scrubber.addEventListener('pointerdown', (event) => {
   pointer = event.pointerId;
   paused = true;
 });
+// A key at the end of the range moves nothing and fires no `input`, so the hold starts on the press.
+const SEEKS = /^(Arrow(Left|Right|Up|Down)|Page(Up|Down)|Home|End)$/;
+scrubber.addEventListener('keydown', (event) => {
+  if (scrubber.disabled || !SEEKS.test(event.key)) return;
+  keyboardScrub = true;
+  paused = true;
+});
 scrubber.addEventListener('input', () => {
   if (scrubber.disabled) return;
   keyboardScrub = pointer === null;
