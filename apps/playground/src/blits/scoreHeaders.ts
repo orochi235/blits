@@ -12,6 +12,16 @@ export interface Laying {
   reduce?: boolean;
 }
 
+/**
+ * Where group `g` ends by its members, anchor and fade, its members' passes over at `playsTo`. Its
+ * `end` mark stops at its owner's end, so a fade out that cuts short is measured from where it began.
+ */
+function endOf(g: Group, p: Placed | undefined, playsTo: number | undefined): number {
+  if (playsTo === undefined) return Number.POSITIVE_INFINITY;
+  if (p?.end === undefined) return playsTo;
+  return p.out !== undefined && p.out < p.end ? Math.max(p.end, p.out + (g.fade.out ?? 0)) : p.end;
+}
+
 /** Group `g`'s header: its extent where blits put it, its fades, and a span's budget and fit. */
 export function headerOf(
   g: Group,
@@ -34,7 +44,7 @@ export function headerOf(
     hue: g.hue,
     start,
     // A coast is no end: a member that freezes there still plays after it.
-    end: t?.plays?.to ?? Number.POSITIVE_INFINITY,
+    end: endOf(g, p, t?.plays?.to),
     folded,
   };
   const { out, end } = g.anchor ?? {};
@@ -61,8 +71,10 @@ export function headerOf(
     if (fade > 0) h.fadeOut = fade;
     else delete h.fadeOut;
   }
-  // A group running back past this one's start stops it there, with no fade.
-  if (t?.shows !== undefined && t.shows.to < h.end) {
+  // A group running back past this one's start stops it there, with no fade. One that shows to the
+  // end of its members' passes is stopped by nothing, though an anchor holds it on past them.
+  const passesTo = t?.plays?.to ?? Number.POSITIVE_INFINITY;
+  if (t?.shows !== undefined && t.shows.to < Math.min(h.end, passesTo)) {
     h.end = t.shows.to;
     delete h.endsWithMembers;
     delete h.fadeOut;
