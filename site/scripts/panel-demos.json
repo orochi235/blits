@@ -71,7 +71,8 @@
     "page": "guides/scrubbing",
     "of": "guides/scrubbing.ts",
     "mixes": ["scrubbing"],
-    "press": ".scrub-dot >> nth=0"
+    "press": ".scrub-dot >> nth=0",
+    "locks": "the dots are off while the panel holds the mix behind a recorded hop, as a hop then would not be recorded"
   },
   {
     "page": "guides/status-lights",
