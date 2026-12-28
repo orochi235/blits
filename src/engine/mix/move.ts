@@ -557,7 +557,12 @@ function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   const was = standing(voice);
   if (voice.owner !== null) voice.clockSince = at;
   voice.anchorElapsed = elapsedWith(voice, at);
-  voice.ramp = { from: 0, to: r.to, over: voice.anchorNow + r.over - at };
+  voice.ramp = {
+    from: 0,
+    to: r.to,
+    over: voice.anchorNow + r.over - at,
+  };
+  if (voice.owner !== null) voice.ramp.opening = was;
   voice.anchorNow = at;
   voice.lastWay = Math.sign(r.to);
   turned(voice, was, at, now);

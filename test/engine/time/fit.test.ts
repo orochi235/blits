@@ -39,6 +39,65 @@ const length = (s: SpanClaim, kids: Claim[], fit = defaultFit) =>
   layout(s, kids, fit(s, kids, plain(s, kids))).length;
 
 describe('layout', () => {
+  it('reaches a finite tight fit alongside a child that already fills the budget', () => {
+    const s = span(100, { order: 'together' });
+    for (const floor of [99.9995, 99.9999999]) {
+      const kids = [kid(100), kid(1000, { floor, faster: Infinity })];
+      const { plan, fell } = settle(s, kids, defaultFit, 'instant');
+      expect(fell).toBe(false);
+      expect(plan.skip[1]).toBe(false);
+    }
+  });
+
+  it('finds a fitting slowdown with a huge finite or infinite hint', () => {
+    const s = span(200);
+    for (const slower of [Number.MAX_VALUE, Infinity]) {
+      const kids = [kid(100, { slower })];
+      const { plan, fell } = settle(s, kids, defaultFit, 'instant');
+      expect(fell).toBe(false);
+      expect(plan.rate[0]).toBeCloseTo(0.5);
+    }
+  });
+
+  it('passes only skippable children to the next fit as skipped', () => {
+    const s = span(100);
+    const kids = [kid(200, { canSkip: false }), kid(100)];
+    const fit = pipe(conclude(), (_span, _kids, plan) => {
+      expect(plan.skip).toEqual([false, true]);
+      return plan;
+    });
+    expect(fit(s, kids, plain(s, kids)).skip).toEqual([false, true]);
+  });
+
+  it('retimes large batches without passing the children as arguments', () => {
+    const kids = Array<Claim>(150_000).fill(kid(100, { faster: 2, slower: 2 }));
+    for (const budget of [50, 200]) {
+      const s = span(budget, { order: 'together' });
+      expect(rescale(s, kids, plain(s, kids)).rate[0]).toBeCloseTo(100 / budget);
+    }
+  });
+
+  it('does not spill until there is a claim to place', () => {
+    const s = span(-50);
+    expect(settle(s, [], plain, 'instant').fell).toBe(false);
+    expect(settle(s, [kid(100)], plain, 'instant').fell).toBe(true);
+  });
+
+  it('jumps to a past floor under conclude and instant spill', () => {
+    const s = span(10);
+    const kids = [kid(100, { floor: -20 })];
+    for (const fit of [conclude(), plain]) {
+      const { plan } = settle(s, kids, fit, 'instant');
+      expect(layout(s, kids, plan)).toEqual({ at: [-20], length: 0 });
+    }
+  });
+
+  it('places together children by their own floors', () => {
+    const s = span(1000, { order: 'together' });
+    const kids = [kid(100, { floor: 200 }), kid(100), kid(100, { floor: -20 })];
+    expect(layout(s, kids, plain(s, kids)).at).toEqual([200, 0, -20]);
+  });
+
   it('queues, staggers and runs together', () => {
     const kids = [kid(100), kid(100), kid(100)];
     expect(layout(span(1000), kids, plain(span(1000), kids)).at).toEqual([0, 100, 200]);

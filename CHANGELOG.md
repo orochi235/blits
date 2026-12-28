@@ -108,6 +108,40 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - GPU folds allocate and retain the output buffer usage required to reset overflow diagnostics.
 
 - GPU pipeline failures report the pipeline error when shader diagnostics are empty.
+- A span whose owner is sought back while its children play keeps its layout when an earlier child ends again. It was fitted
+  again there, counting children still ahead of its clock as playing, so the others changed speed.
+
+- An owned clock write made during sleep is dated from the wake even if an owner seek has already put the child back on an earlier clock.
+
+- Paused history frees superseded same-time rate writes whose frames can no longer be restored.
+
+- After loading history, new same-time clock writes are ordered after all restored writes.
+
+- Nested anchored fades subtract each inherited opening hold only once.
+
+- A nested ramp dates crossings in mix-time order when an owner above it reverses.
+
+- Timing queries, booked calls and held clocks preserve the exact endpoint of a ramp to rest.
+
+- Motion history reads use the current history window when its length changes within a frame.
+
+- Restoring a sleep leaves earlier wakes at the same mix time intact.
+
+- A forward child seek or rate change made at the same owner time as a backward write leaves that older write in effect behind the boundary.
+
+- Refitting a staggered span keeps a successor at the same point in its predecessor’s playback when the rate stays the same.
+
+- A span can find a finite speed that just fits its budget and can fill spare time with very large slowdown hints.
+
+- Fits piped after `conclude` see non-skippable children as still playing.
+
+- A span can retime large batches without exceeding the JavaScript argument limit.
+
+- A span waiting past its budget for unresolved anchors reports no spill until there is a child to place.
+
+- A child cued with a past earliest time keeps that start time when `conclude` or instant spill jumps it to its last frame.
+
+- Children in a `together` span start independently of the other children’s earliest times.
 
 - A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
 

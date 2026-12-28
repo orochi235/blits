@@ -648,11 +648,11 @@ it('lays the next child out after the last to start, not the last cued', () => {
   expect([startOf(m, 'a'), startOf(m, 'b')]).toEqual([[800], [500]]);
   m.sync(850);
   m.cue({ patch: write(100), owner: s, name: 'c' });
-  expect(startOf(m, 'c')).toEqual([1125]);
+  expect(startOf(m, 'c')).toEqual([1100]);
   m.seek(400);
   m.sync(400);
   m.sync(900);
-  expect(startOf(m, 'c')).toEqual([1125]);
+  expect(startOf(m, 'c')).toEqual([1100]);
 });
 
 it.each([true, false])(
@@ -821,7 +821,7 @@ describe('conclude under a span', () => {
       m.cue({ patch: write(100), owner: s, name: 'late' });
       m.span({ owner: s, duration: 200, name: 'next' });
       const live = ['late', 'next'].map((name) => startOf(m, name));
-      expect(live).toEqual([[100], [order === 'queue' ? 400 : 250]]);
+      expect(live).toEqual([[100], [order === 'queue' ? 400 : 200]]);
       m.sync(200);
       m.seek(50);
       m.sync(250);
@@ -1023,4 +1023,16 @@ describe('a stagger met in the frame a span’s child was cued in', () => {
         expect(read).toBeCloseTo(m.probe({ id: 'r' }).x, 9);
       },
     );
+});
+
+it('keeps a staggered successor at the same playback point when refitting', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ order: 'stagger' });
+  m.cue({ patch: write(1000), owner: s });
+  m.cue({ patch: write(1000), owner: s, name: 'second' });
+  expect(startOf(m, 'second')).toEqual([500]);
+  m.sync(200);
+  m.cue({ patch: write(1000), owner: s });
+  expect(startOf(m, 'second')).toEqual([500]);
 });

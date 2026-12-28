@@ -64,7 +64,7 @@ function legsOf(clock: Clock, from = -Infinity, to = Infinity, by = 0): Leg[] {
   add(-Infinity, at, straight(at, e, ramp.from, first));
   add(at, turn, { ...straight(at, e, first), curve });
   if (turned) add(turn, done, { ...straight(at, e, last), curve });
-  const end = e + ((ramp.from + ramp.to) * ramp.over) / 2;
+  const end = elapsedWith(clock, done) + by;
   add(done, Infinity, straight(done, end, ramp.to, last));
   return out;
 }

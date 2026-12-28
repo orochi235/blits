@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { originOf } from '../../../../src/engine/time/map.js';
+import { elapsedAt } from '../../../../src/engine/time/origin.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys } from '../../../../src/values/motion/patch.js';
@@ -557,4 +558,25 @@ describe('a motion change made asleep, sought to before its wake', () => {
         expect([waking, look(m)]).toEqual([want.get(200), want.get(250)]);
       });
     }
+});
+
+it('dates a sleeping child write at wake even when its owner sought behind it', () => {
+  const { m, at } = rig(true);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: hold(), subjects: [part], freeze: 'after' });
+  at(100);
+  owner.rate = 0;
+  at(200);
+  expect(m.inert).toBe(true);
+  child.rate = 2;
+  owner.seek(50, { state: 'keep' });
+  expect(child.rate).toBe(1);
+  at(300);
+  const voice = (m as Mixer<Part, Pose>).cued.find((v) => v.owner !== null) as Voice<Part, Pose>;
+  expect(voice.stints?.at(-1)).toMatchObject({ since: 300, from: 100, rate: 2 });
+  expect(elapsedAt(voice, 250)).toBeCloseTo(100);
+  owner.rate = 1;
+  at(360);
+  expect(child.rate).toBe(2);
+  expect(child.elapsed).toBeCloseTo(120);
 });

@@ -288,7 +288,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
         voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
         voice.rate = r;
         voice.poseOpening();
-        if (voice.stints !== null) entered(voice, was, clockBoundary(voice), this.#host.mixNow());
+        if (voice.stints !== null)
+          entered(voice, was, clockBoundary(voice), this.#host.mixNow(), false, true);
       } else if (voice.ramp === null && voice.rate === r) {
         // Its clock runs on unchanged, and only a change it would take again goes.
         const mixNow = this.#host.mixNow();
@@ -336,7 +337,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
         voice.pendingSeek = true;
         voice.pendingKeep = options?.state === 'keep';
         if (voice.stints !== null)
-          entered(voice, was, clockBoundary(voice), this.#host.mixNow(), true);
+          entered(voice, was, clockBoundary(voice), this.#host.mixNow(), true, true);
       } else {
         const u = this.#host.nowFor(voice);
         const before = elapsedWith(voice, u);

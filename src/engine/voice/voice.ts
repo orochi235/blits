@@ -246,7 +246,7 @@ export class Voice<I, O> {
    */
   anchorNow: number;
   anchorElapsed = 0;
-  ramp: { from: number; to: number; over: number } | null = null;
+  ramp: Clock['ramp'] = null;
   out: Ramp | null = null;
   /** A fade out turned around, still climbing back; null once back in, or never turned. */
   back: Rise | null = null;
