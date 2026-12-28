@@ -50,7 +50,7 @@ want to be tied to vite"). Four tabs used up the browser's six connections. Each
 to skulkr's local `main` (`ac6cac43`), not pushed, and running on :5214. The `dashboard-socket` worktree and branch in `~/src/skulkr` can go
 once he is happy with it.
 
-- **Not seen yet:** a live `scour` `changed` push on the real server. The tests cover it, and the page also polls.
+- **Seen working on the real server:** map pushes for blits, and a `scour` `changed` push for astv.
 - **Restart the dashboard only under his `msb` account:** `CLAUDE_CONFIG_DIR=~/.claude-msb emilia up dashboard -- npm run dev`, in
   `~/src/skulkr/dashboard`. The drains follow the account it starts as (`~/.local/state/skulkr/dashboard.json`). A restart from a `pw`
   session moved them to `pw` for five minutes, and jobs started then ran on it; Mike has been told.
