@@ -15,8 +15,9 @@
 
 .live .scrub-column {
   position: relative;
-  flex: 0 0 1.5rem;
-  height: 1.5rem;
+  flex: 0 1 1.5rem;
+  min-width: 0;
+  aspect-ratio: 1;
 }
 
 .live .scrub-dot,
