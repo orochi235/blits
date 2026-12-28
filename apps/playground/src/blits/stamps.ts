@@ -37,7 +37,7 @@ export function stampWeights(flow: Flow, weights: ReadonlyMap<string, number>): 
   return moved ? { ...flow, nodes } : flow;
 }
 
-/** The stage laid out as a grid, and a number for each of its subjects in the stage's order. */
+/** The stage laid out as a grid, and a number for each of its subjects in screen order. */
 export interface Grid {
   cols: number;
   rows: number;
@@ -88,7 +88,12 @@ export function delaysOf(
   if (values === null) return null;
   const cols = comp.stage.kind === 'dots' ? comp.stage.cols : subjects.length;
   const rows = comp.stage.kind === 'dots' ? comp.stage.rows : 1;
-  return { cols, rows, values };
+  return { cols, rows, values: comp.stage.kind === 'letters'
+    ? subjects.reduce<number[]>((screen, s) => {
+        screen[s.col] = values[s.index] as number;
+        return screen;
+      }, [])
+    : values };
 }
 
 const ms = (n: number) => `${Math.round(n)} ms`;
