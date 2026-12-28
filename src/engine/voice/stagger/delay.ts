@@ -86,8 +86,7 @@ export function delayAhead<I, O>(
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
   const kept = voice.staggers;
-  if (kept?.wentBack) settleBranch(mix.transport);
-  const next = kept?.next(subject) ?? reservedDelay(voice, subject);
+  const next = nextDelay(mix, voice, subject);
   if (next !== undefined) {
     if (hold === true && kept !== null) {
       writesStaggers(mix, kept);
@@ -123,6 +122,17 @@ export function delayAhead<I, O>(
     waits.set(subject, delay);
   }
   return delay;
+}
+
+/** A speculative answer for the GPU planner, which checks for meetings around callbacks itself. */
+export function delayAheadUnmet<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
+  return nextDelay(mix, voice, subject) ?? asked(mix, voice, subject);
+}
+
+function nextDelay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number | undefined {
+  const kept = voice.staggers;
+  if (kept?.wentBack) settleBranch(mix.transport);
+  return kept?.next(subject) ?? reservedDelay(voice, subject);
 }
 
 /** The delay of this subject's own standing record, including while it is still waiting. */

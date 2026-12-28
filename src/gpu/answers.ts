@@ -6,7 +6,7 @@ import type { Named } from '../engine/subject/named.js';
 import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
 import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js';
-import { delayAhead, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
+import { delayAheadUnmet, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
 import type { Voice } from '../engine/voice/voice.js';
 
 /** A voice's `stagger` and `target` answers for the registered subjects, in registration order. */
@@ -447,7 +447,7 @@ export class Answers<I> {
     const kept = voice.staggers?.next(s) ?? had;
     if (kept !== undefined) return kept;
     this.asks++;
-    const delay = delayAhead(this.mix, voice, s, false);
+    const delay = delayAheadUnmet(this.mix, voice, s);
     met = this.metAs(voice, s);
     return met === undefined ? delay : met;
   }
