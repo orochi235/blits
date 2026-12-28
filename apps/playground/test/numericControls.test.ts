@@ -123,6 +123,22 @@ it('applies a relative edit to the held bound after an idle commit was refused',
   }
 });
 
+it('takes a lower bound equal to the upper, which holds the channel at one value', () => {
+  const onChange = vi.fn();
+  const host = show(createElement(RulesPanel, { comp: comp([]), onChange }));
+  const field = host.querySelector<HTMLInputElement>('input[aria-label="opacity lower bound"]');
+  if (!field) throw new Error('missing lower bound input');
+  act(() => {
+    field.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, '1');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.blur();
+  });
+  expect(onChange).toHaveBeenCalledWith(
+    expect.objectContaining({ rules: { opacity: { rule: 'mul', bounds: [1, 1] } } }),
+  );
+});
+
 /** The voice panel over a voice of `weight`, showing each edit made. */
 function weighted(weight: Voice['weight']) {
   const onChange = vi.fn((v: Voice) => act(() => root?.render(panel(v))));

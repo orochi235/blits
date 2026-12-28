@@ -88,6 +88,13 @@ export interface NumberRuleSpec {
   bounds?: [number, number];
 }
 
+/**
+ * Whether `v` is a pair of bounds a number rule folds within, as blits takes them: finite, since a
+ * saved file holds nothing else, and not crossed. Equal ones hold the channel at one value.
+ */
+export const isBounds = (v: unknown): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n)) && v[0] <= v[1];
+
 const BLENDS = {
   multiply,
   screen,

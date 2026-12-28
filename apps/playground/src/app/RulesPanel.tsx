@@ -6,6 +6,7 @@ import {
   type ColorRuleSpec,
   DEFAULT_RULES,
   foldsAlike,
+  isBounds,
   kitOf,
   type NumberRule,
   type NumberRuleSpec,
@@ -184,7 +185,7 @@ export function RulesPanel({
       // Bounds that would cross are refused, and the field shows what it held.
       const edit = (i: 0 | 1) => (n: number) => {
         const next: [number, number] = i === 0 ? [n, hi] : [lo, n];
-        if (next[0] < next[1]) set(ch, { ...spec, bounds: next } as Rules[typeof ch]);
+        if (isBounds(next)) set(ch, { ...spec, bounds: next } as Rules[typeof ch]);
       };
       const field = (i: 0 | 1) => (
         <PropertyControl

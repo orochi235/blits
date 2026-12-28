@@ -23,7 +23,7 @@ import {
 import { isEase } from './easing';
 import { levelsOk } from './edit';
 import { parentOf, treeFault } from './groups';
-import { CHANNELS, COLOR_RULES, rulesFor, SWINGS, UNBOUNDED } from './kit';
+import { CHANNELS, COLOR_RULES, isBounds, rulesFor, SWINGS, UNBOUNDED } from './kit';
 import { lettersIn } from './stage';
 
 type Rec = Record<string, unknown>;
@@ -237,14 +237,12 @@ const bookSettings = (v: unknown) =>
   opt(v.ahead, (x) => num(x) && x >= 0 && x <= MAX_AHEAD) &&
   opt(v.clock, (c) => obj(c) && num(c.rate) && c.rate > 0 && c.rate <= MAX_CLOCK_RATE);
 
-const bounds = (v: unknown) =>
-  Array.isArray(v) && v.length === 2 && v.every(num) && (v[0] as number) < (v[1] as number);
 const numberRule =
   (...rules: string[]) =>
   (v: unknown) =>
     obj(v) &&
     rules.includes(v.rule as string) &&
-    opt(v.bounds, bounds) &&
+    opt(v.bounds, isBounds) &&
     !(UNBOUNDED.includes(v.rule as never) && v.bounds !== undefined);
 const RULE_CHECKS: Record<string, (v: unknown) => boolean> = {
   offset: numberRule(...rulesFor('offset')),
