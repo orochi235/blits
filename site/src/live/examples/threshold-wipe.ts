@@ -214,8 +214,7 @@ export default gpuDemo((d, ready) => {
       picks.keep({ ...chosen, mixes: [m], sweep, side });
     };
     d.stops(() => {
-      const pick = () => {};
-      locked = () => false;
+      remix = undefined;
       grid?.destroy();
       picks.close();
     });
