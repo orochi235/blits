@@ -208,6 +208,31 @@ it('puts the gain back when stopped during a settle', () => {
   m.close();
 });
 
+it('rises the whole way back over a clock at rate 0, and only then sleeps', () => {
+  const m = mix<Dot, { x: number }>(DOT, { name: 'paused rise' });
+  m.sync(0);
+  m.cue({ patch: sweep, subjects: [{ i: 0 }], loop: true });
+  m.rate = 0;
+  const playing = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+  );
+  for (let t = 16; t <= 64; t += 16) step(t);
+  focused = false;
+  window.dispatchEvent(new Event('blur'));
+  for (let t = 80; t <= 600; t += 16) step(t);
+  expect(m.gain).toBe(0);
+  focused = true;
+  window.dispatchEvent(new Event('focus'));
+  for (let t = 616; t <= 1200; t += 16) step(t);
+  expect(m.gain).toBe(1);
+  expect(queue.size).toBe(0);
+  playing.stop();
+  m.close();
+});
+
 it('settles after a seek back without cutting the calls recorded ahead', () => {
   const m = mix<Dot, { x: number }>(DOT, {
     name: 'taped settle',
