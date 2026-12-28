@@ -115,7 +115,9 @@ it.each(['touch', 'pen'])(
     const stop = glow(root);
     const press = (el: HTMLElement) => {
       el.setPointerCapture(4);
-      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 4, pointerType }));
+      el.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, pointerId: 4, pointerType }),
+      );
       return el.hasPointerCapture(4);
     };
     try {
