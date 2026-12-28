@@ -113,3 +113,11 @@ it('follows transitive local stylesheet imports', () => {
     'colors.css',
   ]);
 });
+
+it('lists JSON data without following text inside it', () => {
+  const files = new Map([
+    ['Main.tsx', "import './data.json';"],
+    ['data.json', '{"example": "import whatever from nowhere"}'],
+  ]);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(['Main.tsx', 'data.json']);
+});

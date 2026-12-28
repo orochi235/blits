@@ -113,6 +113,7 @@ export function sourceFiles(entry: string, read: Read): string[] {
   for (const path of seen) {
     const code = read(path);
     if (code === undefined) throw new Error(`Source: no explainer at src/explainers/${path}`);
+    if (path.endsWith('.json')) continue;
     const deps = path.endsWith('.css') ? cssDependencies(code) : dependencies(path, code);
     for (const spec of deps) seen.add(resolve(path, spec, read));
   }

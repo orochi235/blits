@@ -13,9 +13,10 @@ interface Props {
 
 const files = import.meta.glob<string>(
   [
-    '../explainers/**/*.{ts,tsx,js,jsx,css}',
+    '../explainers/**/*.{ts,tsx,js,jsx,css,json}',
     '../../../brand/**/*.{js,jsx,ts,tsx,css}',
-    '../../../apps/playground/src/**/*.{ts,tsx,js,jsx,css}',
+    '../../../apps/playground/src/**/*.{ts,tsx,js,jsx,css,json}',
+    '!../../../apps/playground/src/generated/**',
   ],
   { query: '?raw', import: 'default', eager: true },
 );
@@ -30,7 +31,7 @@ const deps = rest.sort((a, b) => rank(a) - rank(b));
 const repo = 'https://github.com/orochi235/blits/blob/main';
 const name = (path: string) => (path.startsWith('../') ? repoPathOf(path) : path);
 const lang = (path: string) =>
-  path.endsWith('.css') ? 'css' : path.endsWith('.tsx') ? 'tsx' : path.endsWith('.jsx') ? 'jsx' : path.endsWith('.js') ? 'js' : 'ts';
+  path.endsWith('.json') ? 'json' : path.endsWith('.css') ? 'css' : path.endsWith('.tsx') ? 'tsx' : path.endsWith('.jsx') ? 'jsx' : path.endsWith('.js') ? 'js' : 'ts';
 const themes = { light: 'github-light', dark: 'github-dark' } as const;
 ---
 <details class="source" data-pagefind-ignore>
