@@ -36,6 +36,7 @@ import { Named } from '../subject/named.js';
 import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
+import { defaultFit } from '../time/fit.js';
 import { hasStarted } from '../time/origin.js';
 import { adopt, Holding, heading, ownerPatch, ownerReading, startsOn } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
@@ -230,9 +231,10 @@ function take<I, O>(
     const own = span === null ? null : trialOwn(mix, span);
     const all = parts.length === 0 ? voices : [...voices, ...parts];
     const places = owner?.fitting != null || all.some((v) => v.spec.anchor !== undefined);
-    const rehearsed = places && !mix.projecting && floorsMayMove(mix, voices);
-    if (!rehearsed && owner?.fitting) trialFit(mix, owner, voices);
     const taking = replacing(mix, all);
+    const rehearsed =
+      !mix.projecting && ((places && floorsMayMove(mix, voices)) || replacementFits(taking));
+    if (!rehearsed && owner?.fitting) trialFit(mix, owner, voices);
     if (taking !== undefined && !mix.projecting && !transport.replaying)
       checkLoans(mix, all, taking);
     if (rehearsed) rehearse(mix, voices, parts, taking, own);
@@ -250,6 +252,18 @@ function take<I, O>(
     dropTrial();
     mix.endCall(reduced);
   }
+}
+
+/** Whether a takeover can refit a span that asks the host for its layout. */
+function replacementFits<I, O>(
+  taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
+): boolean {
+  if (taking === undefined) return false;
+  for (const { going } of taking.values())
+    for (const donor of going.keys())
+      for (let owner = donor.owner; owner !== null; owner = owner.owner)
+        if (owner.fitting !== null && owner.fitting.fit !== defaultFit) return true;
+  return false;
 }
 
 /**

@@ -592,3 +592,36 @@ it('refuses distinct kit channels after stock arithmetic changes', () => {
   for (const [changed, stock] of pairs) verify(changed, stock);
   verify(vector, vec(1, sum()));
 });
+
+it('refuses a replacement whole when removing its span child makes fit throw', () => {
+  const m = mix<Part, Pose>(K);
+  const subject = { id: 'a' };
+  let refuseFit = false;
+  const owner = m.span({
+    duration: 500,
+    order: 'together',
+    fit: (_span, _children, plan) => {
+      if (refuseFit) throw new Error('cannot fit survivors');
+      return plan;
+    },
+  });
+  m.sync(0);
+  const donor = m.cue({
+    patch: patch<Part, Pose>(500, () => ({ x: 2 }), { writes: ['x'] }),
+    owner,
+    subjects: [subject],
+    tags: ['donor'],
+  });
+  m.cue({ patch: patch<Part, Pose>(500, () => ({ x: 1 }), { writes: ['x'] }), owner });
+  m.sync(50);
+  const before = m.voices().length;
+  const replacement = spring<Part, Pose>('x', { from: 0, to: 0 });
+  refuseFit = true;
+  expect(() => m.cue({ patch: replacement, subjects: [subject], replaces: 'donor' })).toThrow(
+    /cannot fit survivors/,
+  );
+  expect(donor.state).toBe('live');
+  expect(m.voices().length).toBe(before);
+  expect(motionOf<Part>(replacement)?.loanFor(subject)).toBeUndefined();
+  m.close();
+});

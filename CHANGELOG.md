@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A replacement cue leaves its donor and motion unchanged if refitting the donor’s span fails.
+
 - The due queue releases peak heap storage after a temporary burst and sizes timed and every-frame pruning independently.
 
 - A delayed reverse cue with freeze before shows its opening frame while it waits, including after a pending rate flip.
