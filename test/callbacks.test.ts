@@ -1339,14 +1339,20 @@ describe('known and not yet fixed', () => {
 });
 
 for (const retryAt of [50, 70]) {
-  for (const history of [false, true]) {
-    it(`retries a retiring child's fit at ${retryAt}, history ${history}`, () => {
+  for (const [history, nested] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ] as const) {
+    it(`retries a retiring child's fit at ${retryAt}, history ${history}, nested ${nested}`, () => {
       const run = (throws: boolean) => {
         const m = mix<Part, Pose>(K(), history ? past : undefined);
         let armed = false;
         let accepted = 0;
         m.sync(0);
+        const outer = nested ? m.span({ order: 'together' }) : undefined;
         const span = m.span({
+          owner: outer,
           order: 'together',
           fit: (_span, _kids, plan) => {
             if (armed) {

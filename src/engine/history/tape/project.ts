@@ -391,6 +391,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, doneEarly(v)),
     ),
   );
+  c.owesFit = false;
   // A child that played after the cut no longer counts toward its copied owner's completion.
   const unplayed = new Set<number>();
   // Not pinned again: the controls kept give each start where the mix's rate had moved it.
@@ -404,6 +405,11 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
         (subject) => recall(mix, v, subject, t, cut, c, copy),
         controlsAt(log, cut),
       );
+      const fitting = copy.fitting;
+      if (fitting?.owed !== undefined) {
+        if (within(cut, fitting.owed.seq, false)) c.owesFit = true;
+        else fitting.owed = undefined;
+      }
       if (!begunEarly(v)) noteBegun(copy, false);
       if (copy.reopen(cut.seq - (cut.strict ? 1 : 0))) unplayed.add(copy.id);
       if (then !== undefined) copy.setting.host = then;

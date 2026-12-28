@@ -28,7 +28,6 @@ import {
 import { placedBy, staggersOf } from './span-staggers.js';
 import { entered, type Standing, standing, unlisted } from './stints.js';
 
-/** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
 interface OwedFit {
   readonly from: number;
   readonly historical: boolean;
@@ -36,6 +35,7 @@ interface OwedFit {
   readonly seq: number;
 }
 
+/** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
 export class Fitting {
   owed: OwedFit | undefined;
   readonly budget: number;

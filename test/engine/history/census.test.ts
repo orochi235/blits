@@ -160,6 +160,7 @@ const UNMOVED: string[] = [
   // seek.test.ts read what they give.
   'mix.lanes',
   'mix.lastPoses',
+  'mix.owesFit', // Only set when a retiring child’s fit throws.
   'mix.sends',
   'mix.stepBatches',
   // Empty again by the end of every sync.
