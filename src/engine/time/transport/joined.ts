@@ -12,6 +12,7 @@ type Member = Mixer<unknown, unknown>;
 /** Where on its transport's tape a mix joined: its host time, and the last call before it. */
 interface Joined {
   u: number;
+  seq: number;
   /** The stamp of the last call on the tape when it joined. */
   k: number;
   after: Made | undefined;
@@ -26,6 +27,13 @@ interface Run {
   mixes: Member[];
   readonly slots: number[];
   readonly journals: Member['staggerJournals'][];
+}
+
+/** The recorded frame a seek restored, and the number given to its new landing. */
+const landings = new WeakMap<Transport, { u: number; seq: number; landing: number }>();
+
+export function restoreJoinOrder(t: Transport, u: number, seq: number): void {
+  landings.set(t, { u, seq, landing: t.seq + 1 });
 }
 
 const joins = new WeakMap<Member, Joined>();
@@ -54,6 +62,7 @@ export function noteJoin(t: Transport, mix: Member): number | undefined {
   const depth = tape.undoDepth();
   joins.set(mix, {
     u: Number.isNaN(t.u) ? Number.NEGATIVE_INFINITY : t.u,
+    seq: t.seq,
     k: madeTo(tape),
     after: depth === 0 ? undefined : stampEntry(t, tape, depth - 1),
     run,
@@ -127,6 +136,10 @@ export function joinedHere(t: Transport, mix: Member): boolean {
   const tape = t.tape;
   if (j === undefined || tape === undefined || Number.isNaN(t.u)) return true;
   if (t.u < j.u) return false;
+  const at = landings.get(t);
+  if (t.u === j.u && at?.u === t.u && j.seq < at.landing) {
+    if (j.seq > at.seq + Math.max(0, t.seq - at.landing)) return false;
+  }
   const cursor = tape.undoDepth();
   // The calls up to the one it joined after, then the first call past it, made after it joined.
   const next = tape.depthAt(j.k);
