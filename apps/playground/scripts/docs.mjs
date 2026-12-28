@@ -19,21 +19,22 @@ const textOf = (comment) =>
     .trim();
 const out = {};
 /** An object type's members, through unions and intersections. */
-const membersIn = (type) =>
+const membersIn = (type, visited = new Set()) =>
   type?.type === 'reflection'
     ? (type.declaration.children ?? [])
     : type?.type === 'union' || type?.type === 'intersection'
-      ? type.types.flatMap(membersIn)
+      ? type.types.flatMap((branch) => membersIn(branch, visited))
       : type?.type === 'reference'
-        ? (type.reflection?.children ?? [])
+        ? membersOf(type.reflection, visited)
         : [];
 /** A declaration's members: an interface's own, a type alias's object types', a function's options'. */
-const membersOf = (decl) => {
-  if (decl === undefined) return [];
+const membersOf = (decl, visited = new Set()) => {
+  if (decl === undefined || visited.has(decl)) return [];
+  visited.add(decl);
   if (decl.children) return decl.children;
-  if (decl.type) return membersIn(decl.type);
+  if (decl.type) return membersIn(decl.type, visited);
   const params = decl.signatures?.[0]?.parameters ?? [];
-  return params.flatMap((p) => membersIn(p.type));
+  return params.flatMap((p) => membersIn(p.type, visited));
 };
 for (const name of [
   'VoiceSpec',
