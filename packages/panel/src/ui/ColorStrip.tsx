@@ -108,7 +108,9 @@ export function ColorStrip({
   const at = inSpan(playhead, [xMin, xMax]) ? x(playhead) : null;
   const last = visible.at(-1);
   const px =
-    at !== null && last !== undefined && at >= last.x0 && at <= last.x1 ? last.x1 + 0.5 : at;
+    at !== null && last !== undefined && last.x1 - last.x0 <= 1 && at >= last.x0 && at <= last.x1
+      ? last.x1 + 0.5
+      : at;
   const row = (j: number) =>
     j === 0 ? { y: 0, h: SHOWN } : { y: SHOWN + (j - 1) * (LAYER + GAP) + GAP, h: LAYER };
   const bands = Array.from({ length: layers + 1 }, (_, j) => ({
