@@ -4,6 +4,12 @@ import { Player } from './player';
 import { FRAME, type Scene } from './scene';
 import type { Track } from './Timeline';
 
+/** Builds the live and sampled runs together so both start from the same scene settings. */
+export function scenePair<I, O, C>(scene: (config: C) => Scene<I, O, C>, config: C) {
+  const built = scene(config);
+  return { built, preview: built.fork?.() ?? scene(config) };
+}
+
 /** One voice across a run: its weight, and the channel of its own that moves most, if one does. */
 export interface Course {
   /** When each sample was taken, ms into the run; every list below is at these. */

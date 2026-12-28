@@ -31,6 +31,8 @@ export interface SceneEvent<I, O> {
 /** Everything an explainer declares; the kit owns the mix, the clock and the replay. */
 export interface Scene<I, O, C> {
   kit: Kit<O>;
+  /** Creates an independent run with the same initial settings when they came from outside config. */
+  fork?(): Scene<I, O, C>;
   subjects(config: C): I[];
   voices(config: C): VoiceDef<I, O>[];
   /** Options for every mix the kit makes; the kit owns the clock, history, name and listing. */

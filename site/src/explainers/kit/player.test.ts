@@ -1,6 +1,6 @@
 import { color, kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
-import { coursesOver, tracksOf } from './courses';
+import { coursesOver, scenePair, tracksOf } from './courses';
 import { inert } from './inert';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
@@ -1403,6 +1403,44 @@ it('starts a voice switched off at no weight, and switches it on to the weight i
     expect(p.at(0)).toMatchObject({ on: [false], poses: [{ x: 0 }] });
   } finally {
     p.close();
+  }
+});
+
+it('samples a separate host and keeps other tracks when a voice is muted', () => {
+  const { built, preview } = scenePair(() => {
+    let level = 0;
+    return {
+      ...scene,
+      kit: kit<Pose>({ x: sum() }),
+      voices: () => {
+        const voice = scene.voices({})[0] as ReturnType<typeof scene.voices>[number];
+        return [
+          voice,
+          {
+            ...voice,
+            name: 'input',
+            spec: {
+              ...voice.spec,
+              patch: patch<string, Pose>(500, () => ({ x: level }), { writes: ['x'] }),
+            },
+          },
+        ];
+      },
+      ledger: { subject: () => 's', channels: ['x'] as const },
+      beforeSync: (t: number) => {
+        if (t >= 100) level = 1;
+      },
+    };
+  }, {});
+  const courses = coursesOver(preview, {}, 200, 'separate host');
+  const live = new Player(built, {}, { name: 'live host', duration: 200 });
+  try {
+    expect(live.seek(0).frame.alone[1]?.x).toBe(0);
+    const tracks = tracksOf(preview, {}, 200, courses);
+    const muted = tracksOf(preview, {}, 200, courses, new Set(['rise']));
+    expect(muted[1]).toEqual(tracks[1]);
+  } finally {
+    live.close();
   }
 });
 

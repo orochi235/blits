@@ -56,8 +56,12 @@ const tint = patch<Swatch, Pose>(
 
 function scene(): Scene<Swatch, Pose, Config> {
   // Read once, so the player and the tracks' preview start Tint at one place in the pass.
-  const seek = logoAt();
+  return atPhase(logoAt());
+}
+
+function atPhase(seek: number): Scene<Swatch, Pose, Config> {
   return {
+    fork: () => atPhase(seek),
     kit: PART,
     subjects: () => swatches,
     voices: (): VoiceDef<Swatch, Pose>[] => [
