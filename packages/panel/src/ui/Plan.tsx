@@ -47,13 +47,14 @@ export function Plan({ marks, voices, range, playhead, backward, width = 320 }: 
   let bottom = 0;
   const shown = lanes.slice(0, MAX_LANES).map((lane) => {
     const ends: number[] = [];
-    const bars = lane.spans.flatMap((span) => {
-      if (!hasBar(span, xMin, xMax)) return [];
+    const bars: { span: Span; row: number }[] = [];
+    for (const span of lane.spans) {
+      if (!hasBar(span, xMin, xMax)) continue;
       const same = ends.findIndex((end) => end <= span.from);
       const row = same === -1 ? ends.length : same;
       ends[row] = span.to;
-      return [{ span, row }];
-    });
+      bars.push({ span, row });
+    }
     const y = bottom;
     const height = LANE + Math.max(0, ends.length - 1) * BAR_STEP;
     bottom += height;

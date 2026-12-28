@@ -97,21 +97,20 @@ export function hasBar(span: Span, lo: number, hi: number): boolean {
 export function lanesIn(lanes: readonly Lane[], [lo, hi]: readonly [number, number]): Lane[] {
   return lanes
     .flatMap((lane) => {
-      const visible = lane.spans.flatMap((span) => {
-        if (hasBar(span, lo, hi)) return [{ span, at: Math.max(lo, span.from) }];
-        let at = Number.POSITIVE_INFINITY;
+      let from = Number.POSITIVE_INFINITY;
+      const spans = lane.spans.filter((span) => {
+        if (hasBar(span, lo, hi)) {
+          from = Math.min(from, Math.max(lo, span.from));
+          return true;
+        }
+        let firstMark = Number.POSITIVE_INFINITY;
         for (const mark of span.marks)
-          if (mark.at >= lo && mark.at <= hi) at = Math.min(at, mark.at);
-        return at === Number.POSITIVE_INFINITY ? [] : [{ span, at }];
+          if (mark.at >= lo && mark.at <= hi) firstMark = Math.min(firstMark, mark.at);
+        from = Math.min(from, firstMark);
+        return firstMark !== Number.POSITIVE_INFINITY;
       });
-      const first = visible[0];
-      if (first === undefined) return [];
-      visible.sort(
-        (a, b) => a.at - b.at || a.span.from - b.span.from || a.span.voice - b.span.voice,
-      );
-      return [
-        { ...lane, spans: visible.map(({ span }) => span), from: visible[0]?.at ?? first.at },
-      ];
+      // Bars retain their start order, and LaneRow orders the visible ticks by time.
+      return spans.length === 0 ? [] : [{ ...lane, spans, from }];
     })
     .sort((a, b) => a.from - b.from || (a.spans[0]?.voice ?? 0) - (b.spans[0]?.voice ?? 0));
 }
