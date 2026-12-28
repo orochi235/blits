@@ -221,6 +221,30 @@ describe('project ahead', () => {
 });
 
 describe('project back', () => {
+  it('keeps callable replacement values in a stateful history snapshot', () => {
+    type CallbackPose = { callback: () => string };
+    const callbacks = kit<CallbackPose>({ callback: last() });
+    const m = mix<Part, CallbackPose>(callbacks, { history: { ms: 100, every: 0 } });
+    const owner = {};
+    const callback = () => 'recorded';
+    const subject = { id: 'a' };
+    m.cue({
+      patch: patch<Part, CallbackPose>(
+        0,
+        (_p, _s, settings) => {
+          settings.keep(owner, () => ({ reads: 0 })).reads++;
+          return { callback };
+        },
+        { writes: ['callback'] },
+      ),
+    });
+    m.sync(0);
+    expect(m.probe(subject).callback).toBe(callback);
+    const frame = m.seq;
+    m.sync(20);
+    expect(m.project({ frame }).probe(subject).callback).toBe(callback);
+  });
+
   it('needs history for a voice that keeps state, and only reaches as far back as it keeps', () => {
     const a = { id: 'a' };
     const without = mix<Part, Pose>(K);

@@ -1,7 +1,7 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
 import { packBatchesAfter } from '../fold/step-batches.js';
 import { scoreTouched } from '../marks/scored.js';
-import { clone, cloneApart } from '../mix/debug/clone.js';
+import { clone, cloneApart, copySample } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { BandMark, Snap, Subject } from '../subject/subject.js';
 import { elapsedWith } from '../time/clock.js';
@@ -232,8 +232,8 @@ export function copyHeld<I, O>(
     seeks: h.seeks,
     rebuilt: h.rebuilt,
     copied: h.copied,
-    base: h.base === undefined ? undefined : clone(h.base),
-    slope: h.slope === undefined ? undefined : clone(h.slope),
+    base: h.base === undefined ? undefined : (copySample(h.base) as typeof h.base),
+    slope: h.slope === undefined ? undefined : (copySample(h.slope) as typeof h.slope),
     keyLeaving: undefined,
     kept,
     unkept,
@@ -307,8 +307,8 @@ export function copyHeldInto<I, O>(
   into.ticks = h.ticks;
   into.rebuilt = h.rebuilt;
   into.copied = h.copied;
-  into.base = h.base === undefined ? undefined : clone(h.base);
-  into.slope = h.slope === undefined ? undefined : clone(h.slope);
+  into.base = h.base === undefined ? undefined : (copySample(h.base) as typeof h.base);
+  into.slope = h.slope === undefined ? undefined : (copySample(h.slope) as typeof h.slope);
   into.keyLeaving = undefined;
   const { kept, unkept } = keepsOf(h);
   into.kept = kept;
@@ -498,7 +498,7 @@ function snapOf<I, O>(
   copied.seeks = held.seeks;
   // A sampler may have already advanced kept state to produce this delta.
   if (held.kept !== null && held.delta !== null) {
-    copied.delta = clone(held.delta);
+    copied.delta = copySample(held.delta) as typeof held.delta;
     copied.deltaWeight = held.deltaWeight;
     copied.steppedFrom = held.steppedFrom;
   }
