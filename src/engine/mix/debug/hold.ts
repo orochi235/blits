@@ -122,7 +122,10 @@ export function hold(t: Transport): Hold {
       }
       break;
     }
-    if (!freed) for (const m of t.members) m.stir();
+    if (!freed)
+      hushed(() => {
+        for (const m of t.members) m.stir();
+      });
   };
 
   c.held = {

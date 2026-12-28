@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A held step wakes the remaining mixes when a wake listener drops its own mix.
+
 - Bound diagnostics check a placed unit subject keyed by `undefined`.
 
 - An around selector gives the first blend member its full share outside the ball.

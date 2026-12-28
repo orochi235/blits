@@ -1016,3 +1016,19 @@ describe("whether a mix's grid can be set alone", () => {
     other?.close();
   });
 });
+
+it.each([false, true])('wakes a sibling when the first stepped mix drops itself, tape %s', (recorded) => {
+  const t = transport(recorded ? { history: { ms: 1000, tape } } : {});
+  const first = mix<object, Pose>(K, { transport: t });
+  const second = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  const h = entryOf(first).hold();
+  let wakes = 0;
+  first.onWake(() => t.drop(first));
+  second.onWake(() => wakes++);
+  h.step(10);
+  expect(wakes).toBe(1);
+  h.free();
+  first.close();
+  second.close();
+});
