@@ -478,6 +478,20 @@ describe('what the census says nothing reads', () => {
   const clear = (o: object, names: readonly string[], blank: State) => {
     for (const k of names) state(o)[k] = blank[k];
   };
+  it('keeps a pending projection available to a later drop after clearing scratch', () => {
+    const want = scene({});
+    const have = scene({});
+    want.until(LATER);
+    have.until(LATER);
+    const expected = want.m.project(BACK);
+    const pending = have.m.project(BACK);
+    expect(have.t.outstanding).not.toBeNull();
+    clear(have.t, holds(transportFields, 'scratch'), blankTransport());
+    expect(have.t.outstanding).not.toBeNull();
+    have.m.drop(parts[0] as Part);
+    expect(pending.probe(parts[0] as Part)).toEqual(expected.probe(parts[0] as Part));
+  });
+
   it('keeps the wake scheduled by a seek into sleep', async () => {
     const play = async (clearStale: boolean) => {
       const make = smalls.find((make) => make().name === 'woken') as () => Small;
@@ -721,7 +735,13 @@ describe('a projection’s copy takes of each field what the census says', () =>
         const after = takeAll(s);
         const moved = (fields: Fields, was: Taken, now: Taken, name: string) =>
           Object.keys(fields)
-            .filter((k) => fields[k]?.back !== 'scratch' && was.get(k)?.says !== now.get(k)?.says)
+            .filter(
+              (k) =>
+                // Making the projection registers it on the live transport.
+                !(name === 'transport' && k === 'outstanding') &&
+                fields[k]?.back !== 'scratch' &&
+                was.get(k)?.says !== now.get(k)?.says,
+            )
             .map((k) => `${name}.${k}: ${was.get(k)?.says} → ${now.get(k)?.says}`.slice(0, 400));
         expect([
           ...moved(mixFields, before.mix, after.mix, 'mix'),

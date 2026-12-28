@@ -501,8 +501,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   // A drive runs on from where the seek landed.
   drive: { back: 'clock', copy: 'blank' },
   driving: { back: 'scratch', copy: 'blank' },
-  // What a drop asks first, and a sync, a seek or a cue ends.
-  outstanding: { back: 'scratch', copy: 'blank' },
+  // Kept for later drops while the registry's seq and nextId still match.
+  outstanding: { back: 'derived', copy: 'blank', stale: true },
   traceStaggers: { back: 'scratch', copy: 'blank' },
   replaying: { back: 'scratch', copy: 'blank' },
   announced: { back: 'logged', copy: 'own' },
