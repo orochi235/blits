@@ -354,7 +354,10 @@ const shared: Record<string, string[]> = {
     'engine/history/tape/tape.ts: walking',
   ],
   'the next capture, which sweeps out each that holds its pointer no longer': ['fling.ts: captors'],
-  'nothing: it holds keys of what was collected': ['engine/mix/debug/tap.ts: collected'],
+  'nothing: it holds keys of what was collected': [
+    'engine/mix/debug/tap.ts: collected',
+    'engine/mix/debug/watch.ts: collected',
+  ],
 };
 
 test('a table that holds what a mix lets go of says what takes it off', () => {
