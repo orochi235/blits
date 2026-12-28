@@ -119,6 +119,10 @@ pre.api-sig {
   margin: 0.45rem 0 0;
 }
 
+.api-doc > .code > pre {
+  margin: 0;
+}
+
 .api-doc > :first-child {
   margin-top: 0;
 }
