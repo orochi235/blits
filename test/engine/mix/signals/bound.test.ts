@@ -581,7 +581,7 @@ it.each([{ x: 0, r: 1 }, { find: () => 0 }])(
   'checks the placed unit subject outside %j',
   (within) => {
     const m = mix<undefined, Pose>(K, { lanes: false });
-    m.plot([undefined], Float64Array.of(1.1, 0));
+    m.plot([undefined], Float64Array.of(1.1, 0), { cell: 1 });
     m.cue({
       patch: patch<undefined, Pose>(1000, () => ({ gain: 2 }), { writes: ['gain'] }),
       weight: () => 1,
@@ -627,7 +627,7 @@ it.each([false, true])(
   (reduced) => {
     const m = mix<Dot, Pose>(K, { lanes: false, reduce: reduced });
     const [dot] = grid() as [Dot, ...Dot[]];
-    m.plot([dot], Float64Array.of(1.1, 0));
+    m.plot([dot], Float64Array.of(1.1, 0), { cell: 1 });
     m.cue({
       patch: patch<Dot, Pose>(1000, () => ({ gain: 2 }), {
         writes: ['gain'],
@@ -677,7 +677,8 @@ it.each([true, false])(
       expect(m.probe(a).gain).toBe(2);
       if (occupied) m.drop(b);
       expect(m.place(c)).toBe(1);
-      expect(m.probe(c).gain).toBe(1);
+      // An explicit drop after the read opens a new frame, so the finder answers again.
+      expect(m.probe(c).gain).toBe(occupied ? 2 : 1);
       m.sync(16);
       expect(m.probe(c).gain).toBe(2);
       m.close();
