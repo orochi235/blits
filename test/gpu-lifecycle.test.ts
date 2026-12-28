@@ -589,3 +589,30 @@ it('retires pending readiness when no channel can fold', async () => {
     m.close();
   }
 });
+
+it('closes GPU reads before notifying registry listeners', async () => {
+  const fake = fakeDevice();
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  side.subjects([{}], () => ({}));
+  side.channel('x');
+  await side.ready;
+  const channel = vi.fn(() => side.channel('x'));
+  const read = vi.fn(() => side.read('x'));
+  const stop = watched().on((event) => {
+    if (event.kind !== 'gone') return;
+    channel();
+    read();
+  });
+  try {
+    m.close();
+    m.close();
+    expect(channel).toHaveReturnedWith(null);
+    expect(channel).toHaveBeenCalledTimes(1);
+    await expect(read.mock.results[0]?.value).resolves.toBeNull();
+    expect(fake.log).not.toContain('dispatch');
+  } finally {
+    stop();
+  }
+});

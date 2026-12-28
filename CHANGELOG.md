@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU reads return null from the moment mix close begins notifying registry listeners.
+
 - GPU frames that need no kernel clear readiness for the previous kernel.
 
 - GPU folds allocate and retain the output buffer usage required to reset overflow diagnostics.
