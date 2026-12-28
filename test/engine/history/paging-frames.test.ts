@@ -287,7 +287,7 @@ it('asks a bounded store for the snapshot before a numbered paused frame', async
         else group.push(r);
       }
       return [...byKey.values()].flatMap((group) => {
-        const order = (r: Paged) => frame === undefined ? r.at : r.seq;
+        const order = (r: Paged) => (frame === undefined ? r.at : r.seq);
         const to = frame ?? t;
         const bound = Math.max(-Infinity, ...group.map(order).filter((n) => n <= to));
         return group.filter((r) => order(r) >= bound);

@@ -61,7 +61,8 @@ export class Pager {
    * What the last `prepare` loaded at mix time `now` and host time `u`, and every record paged since, until a seek or
    * read takes it, or more than memory's length of mix time or of host time passes.
    */
-  loaded: { t: number; seq: number | undefined; now: number; u: number; records: Paged[] } | null = null;
+  loaded: { t: number; seq: number | undefined; now: number; u: number; records: Paged[] } | null =
+    null;
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
   /** The latest numbered frame paged, including one at the time memory still reaches. */
@@ -318,7 +319,9 @@ export async function prepare(
     if (
       loaded !== null &&
       loaded.t <= t &&
-      (seq === undefined ? loaded.seq === undefined : loaded.seq !== undefined && loaded.seq <= seq) &&
+      (seq === undefined
+        ? loaded.seq === undefined
+        : loaded.seq !== undefined && loaded.seq <= seq) &&
       !loadedExpired(transport, loaded)
     )
       return;

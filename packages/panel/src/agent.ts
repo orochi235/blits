@@ -147,7 +147,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     // A hold's own grid is its transport's, and one from before `setGrid` sets no other.
     return (
       hold.canSetGrid?.(e.mix) ??
-      ('grid' in hold && (hold.mixes.length === 1 || (hold.setGrid !== undefined && hold.grid === 0)))
+      ('grid' in hold &&
+        (hold.mixes.length === 1 || (hold.setGrid !== undefined && hold.grid === 0)))
     );
   };
   /** The grid each listed mix was last sent with, so a change resends the list. */

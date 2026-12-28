@@ -240,7 +240,7 @@ describe('the history a pick is plotted from', () => {
       expect(p.values.x).toBeCloseTo(p.now, 6);
     }
     expect(times.slice(0, 2)).toEqual([0, 250]);
-    expect(times.at(-1)).toBeLessThanOrEqual(e.sampled!);
+    expect(times.at(-1)).toBeLessThanOrEqual(e.sampled ?? Number.NaN);
     expect(times.length).toBeGreaterThan(3);
   });
 

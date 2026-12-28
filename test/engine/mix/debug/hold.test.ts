@@ -495,7 +495,7 @@ it('refuses held clock changes before a patch can queue them or deliver a frame'
     () => m.sync(300),
     () => h.seek(50),
     () => h.step(5),
-    () => h.setGrid!(10),
+    () => h.setGrid?.(10),
     () => {
       h.rate = 1;
     },
@@ -565,7 +565,7 @@ it.each(['debugger', 'host', 'equal host'] as const)(
     expect(t.tape?.undoDepth()).toBeLessThan(depth);
     if (owner === 'host') t.grid = 10;
     const h = entryOf(m).hold();
-    if (owner !== 'host') h.setGrid!(10);
+    if (owner !== 'host') h.setGrid?.(10);
     if (owner !== 'debugger') h.step(100);
     if (owner === 'equal host') t.grid = 10;
     h.free();
@@ -1014,7 +1014,7 @@ describe("whether a mix's grid can be set alone", () => {
     const h = e.hold();
     expect(h.canSetGrid?.(m)).toBe(held);
     if (held) {
-      h.setGrid!(50, m);
+      h.setGrid?.(50, m);
       expect([m.grid, other?.grid ?? 0]).toEqual([50, 0]);
     }
     h.free();

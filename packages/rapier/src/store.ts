@@ -63,7 +63,8 @@ export function physicsStore(store: HistoryStore): HistoryStore {
               anchor = r;
           const from = anchor?.at ?? at;
           // Physics replays each push from the snapshot's time, so request that whole time span.
-          const records = from < at || frame !== undefined ? merged(await store.load(from), all) : all;
+          const records =
+            from < at || frame !== undefined ? merged(await store.load(from), all) : all;
           ready.push([w, records, from]);
         }
         for (const [w, records, from] of ready)

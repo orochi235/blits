@@ -63,7 +63,9 @@ function registry(): Shared {
     },
     set history(value) {
       if (value?.store !== undefined)
-        throw new Error('blits: a history store belongs to one clock; set it on its mix or transport');
+        throw new Error(
+          'blits: a history store belongs to one clock; set it on its mix or transport',
+        );
       history = value;
     },
     gone: new FinalizationRegistry((id) => {

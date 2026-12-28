@@ -33,8 +33,8 @@ import {
   transport,
   tween,
   vec,
-  wave,
   watched,
+  wave,
 } from '../src/index.js';
 import { play } from '../src/show.js';
 import type { Anchor, Channel, Kit } from '../src/types.js';
@@ -644,7 +644,13 @@ it('refuses a paging store as the history default for independent clocks', () =>
   const registry = watched();
   const history = {
     ms: 100,
-    store: { page() {}, cut() {}, async load() { return []; } },
+    store: {
+      page() {},
+      cut() {},
+      async load() {
+        return [];
+      },
+    },
   };
   try {
     expect(() => Reflect.set(registry, 'history', history)).toThrow(/one clock/);
