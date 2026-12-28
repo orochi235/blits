@@ -1,3 +1,4 @@
+import { setLeast } from '../../src/gpu/anchors.js';
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { glide, kit, mix, mixer, spring, sum, tween, vec } from '../../src/index.js';
@@ -21,11 +22,20 @@ type Make = () => object;
 /** Something done to a patch at a time, the same on the GPU's mix and the CPU's. */
 type Act = { at: number; act: (patch: Moving, cells: readonly C[]) => void };
 
-const make = (patch: object, engine: typeof mixer, cells: readonly C[]) => {
+const make = (
+  patch: object,
+  engine: typeof mixer,
+  cells: readonly C[],
+  stagger?: (cell: C) => number,
+) => {
   const k = kit<P>({ x: sum(), p: vec(2, sum()) });
   const m = mix<C, P>(k, { engine, name: 'motion' });
   m.sync(0);
-  m.cue({ patch: patch as never, subjects: cells as C[] });
+  m.cue({
+    patch: patch as never,
+    subjects: cells as C[],
+    ...(stagger === undefined ? {} : { stagger }),
+  });
   return m;
 };
 
@@ -47,13 +57,19 @@ async function agree(
   name: Name,
   build: Make,
   times: number[],
-  opts: { acts?: Act[]; cells?: readonly C[]; near?: boolean; reorder?: number } = {},
+  opts: {
+    acts?: Act[];
+    cells?: readonly C[];
+    near?: boolean;
+    reorder?: number;
+    stagger?: (cell: C) => number;
+  } = {},
 ) {
   let cells = opts.cells ?? CELLS;
   const gp = build() as Moving;
   const cp = build() as Moving;
-  const g = make(gp, gpu({ device }), cells);
-  const c = make(cp, mixer, cells);
+  const g = make(gp, gpu({ device }), cells, opts.stagger);
+  const c = make(cp, mixer, cells, opts.stagger);
   const side = gpuOf(g);
   side.subjects(cells, () => ({}));
   side.channel(name);
@@ -776,3 +792,40 @@ test('motion: a hard stop after the frame keeps the other axis coasting', (devic
       }),
     [0, 100, 100.00001],
   ));
+
+test('motion: a staggered linear jump keeps its edge as rows move between anchors', async (device) => {
+  const was = setLeast(1);
+  try {
+    const start = 16383;
+    const ms = (5 * 1000) / 60;
+    const edge = start + ms * 0.2;
+    await agree(
+      device,
+      'x',
+      () =>
+        tween<C, P>('x', {
+          from: 0,
+          to: 0,
+          ms,
+          ease: { linear: [0, [0, 0.2], [1, 0.2], 1] },
+        }),
+      [0, start, edge - 1e-4, edge, edge + 1e-4, edge + 7.5 - 1e-4, edge + 7.5, edge + 7.5 + 1e-4],
+      {
+        stagger: (cell) => (cell.id % 2) * 7.5,
+        acts: [
+          {
+            at: start,
+            act: (patch, cells) =>
+              each(
+                cells,
+                () => true,
+                (cell) => patch.to?.(cell, 100, start),
+              ),
+          },
+        ],
+      },
+    );
+  } finally {
+    setLeast(was);
+  }
+});
