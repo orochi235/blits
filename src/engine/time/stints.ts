@@ -36,6 +36,8 @@ export interface Stint extends Standing {
   readonly order?: number;
   /** Whether a seek put the voice on it, or will where its owner's clock reaches it. */
   readonly sought: boolean;
+  /** An owned write explicitly took effect behind its own clock boundary. */
+  readonly held?: true;
   /**
    * For one that jumps where an earlier seek had it jump: listed again as a ramp turned the voice
    * short of it, or written where that seek applies from and in its place. See `soughtThen`.
@@ -188,20 +190,22 @@ export interface Ran {
   /** The mix time it was written, where the controls were made later. */
   readonly wrote?: number;
   readonly sought?: true;
+  readonly held?: true;
   readonly again?: true;
 }
 
 /** What controls made at mix time `at` say of the stint a voice runs on. */
 export function ranOn<I, O>(voice: Voice<I, O>, at: number): Ran | undefined {
   if (voice.stints === null) return undefined;
-  const { from, since, sought, again } = voice.stints[running(voice, voice.stints)] as Stint;
+  const { from, since, sought, again, held } = voice.stints[running(voice, voice.stints)] as Stint;
   const moved = from !== clockBoundary(voice);
   const later = since !== at && Number.isFinite(since);
-  if (!moved && !later && !sought) return undefined;
+  if (!moved && !later && !sought && !held) return undefined;
   return {
     ...(moved && { applies: from === Number.NEGATIVE_INFINITY ? null : from }),
     ...(later && { wrote: since }),
     ...(sought && { sought }),
+    ...(held && { held }),
     ...(again && { again }),
   };
 }
@@ -235,7 +239,7 @@ export function stintsBy(
   // Only a store's controls reach back past the stints kept whole, to where some are joined or gone.
   if (stintCount(list) === count && found?.n === n && found.from < Number.POSITIVE_INFINITY)
     return list;
-  const { applies, wrote, sought = false, again } = c.ran ?? {};
+  const { applies, wrote, sought = false, again, held } = c.ran ?? {};
   const from = applies === undefined ? clockBoundary(c) : (applies ?? Number.NEGATIVE_INFINITY);
   const since = wrote ?? c.at ?? from;
   const before = list.slice(0, found?.n === n ? i : i + 1);
@@ -247,6 +251,7 @@ export function stintsBy(
     n,
     sought,
     ...(again && { again }),
+    ...(held && { held }),
     soughtBy: sought && !again ? since : soughtBy,
   };
   const out = [...before, found?.n === n && found.from < Number.POSITIVE_INFINITY ? found : stint];
@@ -307,9 +312,10 @@ export function entered<I, O>(
   from: number,
   now: number,
   sought = false,
+  keepReach = false,
 ): void {
   const before = stintCount(voice.stints);
-  add(voice, was, from, now, sought);
+  add(voice, was, from, now, sought, keepReach);
   trim(voice, before);
 }
 
@@ -319,6 +325,7 @@ function add<I, O>(
   from: number,
   now: number,
   sought: boolean,
+  keepReach: boolean,
 ): void {
   if (voice.stints === null) {
     const first = Number.NEGATIVE_INFINITY;
@@ -331,8 +338,11 @@ function add<I, O>(
   const last = stints[stints.length - 1] as Stint;
   const since = now > last.since ? now : last.since;
   // Written where the clock it left began, under an owner, it takes that one's place before there too.
-  const replaces = voice.owner !== null && clockBoundary(was) === from;
   const left = stints[running(voice, stints)] as Stint;
+  const replaces = voice.owner !== null && clockBoundary(was) === from && (keepReach || !left.held);
+  const held =
+    voice.owner !== null &&
+    ((from === Number.NEGATIVE_INFINITY && !keepReach) || (keepReach && left.held));
   const jumps = replaces && left.sought && !sought;
   const stint: Stint = {
     ...standing(voice),
@@ -341,6 +351,7 @@ function add<I, O>(
     n,
     order: nextOrder(last),
     sought: sought || jumps,
+    ...(held && { held: true as const }),
     ...(jumps && { again: true }),
     soughtBy: sought ? since : last.soughtBy,
   };
@@ -372,7 +383,7 @@ export function turned<I, O>(voice: Voice<I, O>, was: Standing, from: number, no
     for (let i = stints.length - 1; i > on; i = nextBelow(stints, i))
       if ((stints[i] as Stint).from > from) ahead.push(stints[i] as Stint);
   }
-  add(voice, was, from, now, false);
+  add(voice, was, from, now, false, true);
   const list = voice.stints as Stint[];
   const { since, soughtBy } = list[list.length - 1] as Stint;
   for (let i = ahead.length - 1; i >= 0; i--)
@@ -421,7 +432,7 @@ export function keepOn<I, O>(voice: Voice<I, O>, from: number, now: number): voi
   const back = from === Number.NEGATIVE_INFINITY;
   if (changeAhead(voice) < 0 && !(back && changeBehind(voice) >= 0)) return;
   const { from: on } = stints[running(voice, stints)] as Stint;
-  entered(voice, standing(voice), back ? from : on, now);
+  entered(voice, standing(voice), back ? from : on, now, false, !back);
 }
 
 /**
