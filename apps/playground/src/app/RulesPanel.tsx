@@ -154,7 +154,8 @@ export function RulesPanel({
                 <PropertyControl
                   kind="boolean"
                   control="toggle"
-                  name="bounds"
+                  name={`${ch} bounds`}
+                  glyph="bounds"
                   value={spec.bounds !== undefined}
                   onChange={(on: boolean) =>
                     set(

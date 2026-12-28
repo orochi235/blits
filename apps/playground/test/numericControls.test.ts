@@ -57,6 +57,14 @@ it.each([
   expect(all?.disabled).toBe(true);
 });
 
+it("names each channel's bounds switch after its channel", () => {
+  const host = show(createElement(RulesPanel, { comp: comp([]), onChange: () => {} }));
+  const switches = [...host.querySelectorAll('button[aria-label$="bounds"]')];
+  const names = switches.map((x) => x.getAttribute('aria-label'));
+  expect(switches.every((x) => x.textContent === 'bounds')).toBe(true);
+  expect(names).toEqual(['offset', 'turn', 'scale', 'opacity', 'glow'].map((ch) => `${ch} bounds`));
+});
+
 it('renders both numeric bounds from a loaded rule carrying extra metadata', () => {
   const c = load({
     ...comp([]),
