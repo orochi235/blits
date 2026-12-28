@@ -452,6 +452,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   CPU. f32 took the two weights as equal, and the angle came out half a turn away. Their channel now stays on the CPU,
   with a reason saying so.
 
+- The GPU engine lets go of a large stagger’s staged buffer once its voice is over, where a seek back and a new call
+  left the cue behind, or the voice ended while every channel was on the CPU. It was kept until the subject list
+  changed.
+
 ## 3.1.1
 
 ### Fixed

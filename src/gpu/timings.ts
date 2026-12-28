@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { phaseOf } from '../engine/voice/phase.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { curveData, straight } from '../values/motion/easing/easing.js';
 import { type Answer, type Answers, delayAnchorOf, varies } from './answers.js';
@@ -267,7 +268,7 @@ export class Timings {
   private hooked: Mixer<unknown, unknown> | null = null;
   private hook: Mixer<unknown, unknown>['reorigined'] = null;
   /**
-   * Level codes past `OWN` bytes in a buffer of their own, each kept until its voice is done or
+   * Level codes past `OWN` bytes in a buffer of their own, each kept until its voice is over or
    * its block lays other levels.
    */
   private readonly sent = new Map<Levels, { buffer: GpuBuffer; voice: Voice<unknown, unknown> }>();
@@ -303,9 +304,18 @@ export class Timings {
     if (ordered != null) this.sentOf(device, levelsOf(ordered), voice as Voice<unknown, unknown>);
   }
 
+  /** Lets go of the blocks of a frame that folds nothing, and the codes of voices since over. */
+  unplace(): void {
+    this.by.clear();
+    this.placed = [];
+    this.moved = true;
+    this.length = 0;
+    this.pruneSent();
+  }
+
   private pruneSent(): void {
     for (const [levels, s] of this.sent)
-      if (s.voice.state === 'done' || (this.by.get(s.voice)?.levels ?? levels) !== levels) {
+      if (phaseOf(s.voice) === 'over' || (this.by.get(s.voice)?.levels ?? levels) !== levels) {
         s.buffer.destroy();
         this.sent.delete(levels);
       }

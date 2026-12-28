@@ -1,3 +1,4 @@
+import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { watched } from '../src/engine/mix/debug/watch.js';
 import { Buffers } from '../src/gpu/buffers.js';
@@ -285,5 +286,54 @@ it('stages large named timing codes only for eligible voices and releases them w
   side.subjects([], () => ({}));
   expect(fake.destroyed).toContain('codes');
   side.close();
+  m.close();
+});
+
+it('releases the stagger codes of a voice whose cue the tape no longer reaches', () => {
+  const fake = fakeDevice();
+  const list = Array.from({ length: 33_000 }, (_, i) => i);
+  const m = mix<number, { x: number }>(K, {
+    engine: gpu(fake),
+    history: { ms: 10_000, tape: createHistory },
+  });
+  gpuOf(m).subjects(list, () => ({}));
+  const cue = () => {
+    const stock = keys<number, { x: number }>(100, [{ at: 0, delta: { x: 1 } }]);
+    m.cue({ patch: stock, subjects: list, stagger: (i) => i % 4 });
+  };
+  let host = 0;
+  m.sync(host);
+  for (const at of [30, 20, 10]) {
+    // Each cue comes before the one parked ahead of it, so the tape branches there.
+    host += at;
+    m.sync(host);
+    cue();
+    host += 10;
+    m.sync(host);
+    m.seek(0);
+  }
+  // A cue is staged before the tape drops what it branches from, which the next fold lets go of.
+  gpuOf(m).channel('x');
+  // Parked with its cue still ahead, the last keeps its codes; those branched away from do not.
+  expect(fake.made('codes') - fake.destroyed.filter((name) => name === 'codes').length).toBe(1);
+  m.close();
+});
+
+it('releases the stagger codes of a voice that ends while no channel folds', () => {
+  const fake = fakeDevice();
+  const list = Array.from({ length: 33_000 }, (_, i) => i);
+  const m = mix<number, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  side.subjects(list, () => ({}));
+  m.sync(0);
+  const stock = keys<number, { x: number }>(100, [{ at: 0, delta: { x: 1 } }]);
+  m.cue({ patch: stock, subjects: list, stagger: (i) => i % 4, loop: false });
+  m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(16);
+  expect(side.channel('x')).toBeNull();
+  expect(fake.destroyed).not.toContain('codes');
+  m.sync(300);
+  expect(side.channel('x')).toBeNull();
+  expect(fake.destroyed).toContain('codes');
   m.close();
 });

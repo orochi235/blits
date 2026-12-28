@@ -295,6 +295,7 @@ export class GpuSide<I> {
     if (this.outputs.size === 0) {
       this.readback.forget();
       this.mirrors.clear();
+      this.timings.unplace();
       this.hosted.clearRows();
       this.hosted.prune(this.mix);
     }
