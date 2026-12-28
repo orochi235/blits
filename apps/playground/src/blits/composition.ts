@@ -215,6 +215,9 @@ export type Motion = Extract<PatchSource, { kind: 'spring' | 'glide' | 'tween' }
 export const isMotion = (p: PatchSource): p is Motion =>
   p.kind === 'spring' || p.kind === 'glide' || p.kind === 'tween';
 
+/** Whether a patch steps a state of its own, so its voice's `stepMs` and `catchUp` apply. */
+export const isStepped = (p: PatchSource): boolean => p.kind === 'fn' && p.step !== undefined;
+
 /** How long one pass of a patch runs, for the kinds that have a fixed pass. */
 export const periodOf = (p: PatchSource): number | undefined =>
   p.kind === 'keys' || p.kind === 'fn' || p.kind === 'wave' ? p.period : undefined;

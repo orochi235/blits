@@ -1,15 +1,16 @@
 import type { Hit, Placement } from '@msb235/blits';
 import { placesStart } from './anchor';
 import { flatCode, isAst, parseExpression, unwrapped } from './ast';
-import type {
-  Expr,
-  FitStep,
-  Group,
-  Hints,
-  Level,
-  PatchSource,
-  SpanSettings,
-  Voice,
+import {
+  type Expr,
+  type FitStep,
+  type Group,
+  type Hints,
+  isStepped,
+  type Level,
+  type PatchSource,
+  type SpanSettings,
+  type Voice,
 } from './composition';
 import type { Ease } from './easing';
 import { lettersIn } from './stage';
@@ -132,7 +133,7 @@ function spanParams(s: SpanSettings | undefined): Param[] {
   const out: Param[] = [];
   if (s.duration !== undefined) out.push(['duration', ms(s.duration)]);
   if (s.order !== undefined) out.push(['order', s.order]);
-  if (s.share !== undefined) out.push(['share', String(s.share)]);
+  if (s.share !== undefined && s.order === 'stagger') out.push(['share', String(s.share)]);
   if (s.priority !== undefined) out.push(['priority', String(s.priority)]);
   if (s.spill !== undefined) out.push(['spill', s.spill]);
   if (s.fit) out.push(['fit', s.fit.map(fitText).join(' → ') || 'none']);
@@ -143,8 +144,10 @@ function spanParams(s: SpanSettings | undefined): Param[] {
  *  and `weight` expressions are steps of their own, and its owner an edge, so none is here. */
 export function voiceParams(v: Voice, blended: boolean, underSpan = true): Param[] {
   const out = [...patchParams(v.patch), ...passes(v.loop), ...clockParams(v, blended)];
-  if (v.stepMs !== undefined) out.push(['step', v.stepMs === 0 ? 'frame gap' : ms(v.stepMs)]);
-  if (v.catchUp !== undefined && v.catchUp !== 'exact') out.push(['catch-up', v.catchUp]);
+  if (isStepped(v.patch)) {
+    if (v.stepMs !== undefined) out.push(['step', v.stepMs === 0 ? 'frame gap' : ms(v.stepMs)]);
+    if (v.catchUp !== undefined && v.catchUp !== 'exact') out.push(['catch-up', v.catchUp]);
+  }
   if (v.role !== undefined) out.push(['role', blended ? `${v.role} (blend)` : v.role]);
   if (v.from !== undefined) out.push(['from', v.from]);
   return [
