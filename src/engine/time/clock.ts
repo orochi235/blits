@@ -223,7 +223,13 @@ export interface Clock {
   lastWay?: number;
   anchorElapsed: number;
   rate: number;
-  ramp: { from: number; to: number; over: number } | null;
+  ramp: {
+    from: number;
+    to: number;
+    over: number;
+    /** The exact resting point preserved by a rebase and the anchor elapsed it was relative to. */
+    rest?: { elapsed: number; anchor: number };
+  } | null;
 }
 
 export function clockBoundary(clock: Clock): number {
@@ -245,7 +251,10 @@ export function elapsedWith(c: Clock, now: number): number {
 }
 
 function rampEnd(elapsed: number, r: NonNullable<Clock['ramp']>): number {
-  return elapsed + r.from * r.over + ((r.to - r.from) * r.over) / 2;
+  const { rest } = r;
+  return rest === undefined
+    ? elapsed + r.from * r.over + ((r.to - r.from) * r.over) / 2
+    : rest.elapsed + (elapsed - rest.anchor);
 }
 
 /**
@@ -311,7 +320,17 @@ function reversed(c: Clock): Clock {
     anchorNow: c.anchorNow,
     anchorElapsed: -c.anchorElapsed,
     rate: -c.rate,
-    ramp: r === null ? null : { from: -r.from, to: -r.to, over: r.over },
+    ramp:
+      r === null
+        ? null
+        : {
+            from: -r.from,
+            to: -r.to,
+            over: r.over,
+            ...(r.rest === undefined
+              ? {}
+              : { rest: { elapsed: -r.rest.elapsed, anchor: -r.rest.anchor } }),
+          },
   };
 }
 
@@ -434,10 +453,19 @@ export function rateWith(c: Clock, now: number): number {
 export function rebaseWith(c: Clock, now: number): void {
   if (c.ramp !== null && now < c.anchorNow) return;
   const rate = rateWith(c, now);
-  c.anchorElapsed = elapsedWith(c, now);
+  const at = elapsedWith(c, now);
   const r = c.ramp;
-  if (r !== null)
-    c.ramp = ended(c, now) ? null : { from: rate, to: r.to, over: c.anchorNow + r.over - now };
+  if (r !== null) {
+    if (ended(c, now)) c.ramp = null;
+    else {
+      const left = { from: rate, to: r.to, over: c.anchorNow + r.over - now } as NonNullable<
+        Clock['ramp']
+      >;
+      if (r.to === 0) left.rest = { elapsed: rampEnd(c.anchorElapsed, r), anchor: at };
+      c.ramp = left;
+    }
+  }
+  c.anchorElapsed = at;
   c.anchorNow = now;
 }
 

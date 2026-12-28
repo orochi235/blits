@@ -52,7 +52,7 @@ interface PackedVoice {
   opensBack?: boolean;
   clockRebuilds?: number;
   laneDecision?: true | OffLane;
-  ramp: { from: number; to: number; over: number } | null;
+  ramp: Stint['ramp'];
   weight: number;
   out: Ramp | null;
   back: Rise | null;

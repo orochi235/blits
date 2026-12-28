@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { Pace } from '../../../src/engine/time/transport/pace.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 
 // weasel's clock makes its transport this way: synced once at 0, then rebased.
@@ -68,4 +69,14 @@ it('can still book the exact endpoint of a ramp to rest after intermediate syncs
     t.sync(at);
     expect(t.when(50)).toBe(100);
   }
+});
+
+it.each([1, -1])('keeps the exact resting point when a hold delays a ramp from %s', (rate) => {
+  const pace = new Pace(false);
+  pace.change(0, rate, 0, -Infinity, 0);
+  pace.change(0, 0, 100, -Infinity, 1);
+  pace.hold(7, 20, 2);
+  expect(pace.reading(113)).toBe(rate * 50);
+  const at = rate > 0 ? pace.timeAhead(32, 50) : pace.timeBack(32, -50);
+  expect(at).toBe(113);
 });
