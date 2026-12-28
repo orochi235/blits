@@ -481,8 +481,8 @@ describe('what the census says nothing reads', () => {
     for (const k of names) state(o)[k] = blank[k];
   };
   it('keeps a pending projection available to a later drop after clearing scratch', () => {
-    const want = scene({});
-    const have = scene({});
+    const want = scene({ lanes: false });
+    const have = scene({ lanes: false });
     want.until(LATER);
     have.until(LATER);
     const expected = want.m.project(BACK);
@@ -757,10 +757,11 @@ describe('a projection’s copy takes of each field what the census says', () =>
 
 it('shares a stopped clock’s announcement filters with its projection', () => {
   const t = transport({ history: { ...past, store: memoryStore() } });
-  const m = made({ transport: t });
-  m.cue({ patch: lasting, role: 'lead' });
+  const joined = mix<Part, Pose>(K, { name: 'unlike', transport: t });
+  joined.cue({ patch: lasting, role: 'lead' });
   t.sync(0);
-  t.drop(m);
+  t.drop(joined);
+  const m = joined as AnyMixer;
   expect(m.clock.heard).not.toBeNull();
   expect(m.clock.stored).not.toBeNull();
   const join = vi.spyOn(Transport.prototype, 'join');
