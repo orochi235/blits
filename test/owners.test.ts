@@ -371,7 +371,10 @@ test('a table that holds what a mix lets go of says what takes it off', () => {
       return [...text.matchAll(field)].flatMap(([, name, type = '', value = '']) => {
         const said = `${type} ${value}`;
         if (/=>/.test(type) || (type === '' && !/^new /.test(value))) return [];
-        if (!/(?<!Weak)(?:Map|Set)<|\[\]|Filed<|Array<|Store<|PartedSubjects</.test(said) || !held.test(said))
+        if (
+          !/(?<!Weak)(?:Map|Set)<|\[\]|Filed<|Array<|Store<|PartedSubjects</.test(said) ||
+          !held.test(said)
+        )
           return [];
         return [`${path}: ${name}`];
       });
