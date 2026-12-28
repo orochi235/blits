@@ -3,11 +3,10 @@
  "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
  "files": [
   "src/gpu/buffers.ts",
+  "src/gpu/compile.ts",
   "src/gpu/engine.ts",
-  "src/gpu/hosted.ts",
-  "src/gpu/lay.ts",
-  "src/gpu/mirrors.ts",
-  "src/gpu/prepare.ts",
+  "src/gpu/kernels.ts",
+  "src/gpu/stand-in.ts",
   "src/gpu/submit.ts",
   "src/gpu/webgpu.ts"
  ],
@@ -88,6 +87,66 @@
    "at": "2026-12-09T02:58:55.346Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3134018,
+   "minutes": 1.7382166666666667,
+   "at": "2026-12-27T12:17:52.199Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3155443,
+   "minutes": 1.6165,
+   "at": "2026-12-27T12:19:35.501Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3255948,
+   "minutes": 2.0454333333333334,
+   "at": "2026-12-27T13:20:51.868Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3916823,
+   "minutes": 2.446083333333333,
+   "at": "2026-12-27T13:23:23.419Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3243767,
+   "minutes": 1.9991333333333332,
+   "at": "2026-12-27T13:25:30.572Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1476,6 +1535,591 @@
      6
     ]
    }
+  },
+  {
+   "id": "D54",
+   "claim": "Small subject lists leave most subjects out of the twin check",
+   "where": "src/gpu/twins.ts:28 (sample)",
+   "severity": "medium",
+   "scenario": "Register four subjects and have a shader disagree with its CPU patch on subject 3 → the four candidate picks all round to 0, so only subject 0 is checked. Lists of up to sixteen should check every subject.",
+   "fix": [
+    "src/gpu/twins.ts"
+   ],
+   "size": "line",
+   "cause": "fixed sample denominator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The twin check misses non-finite disagreements",
+   "where": "src/gpu/twins.ts:53 (compare)",
+   "severity": "medium",
+   "scenario": "A shader returns NaN for a subject whose CPU patch returns 1 → the absolute difference is NaN and the comparison is false. A CPU infinity also makes the tolerance infinite, hiding a finite GPU result. The check should warn when the CPU and GPU disagree in these cases.",
+   "fix": [
+    "src/gpu/twins.ts"
+   ],
+   "size": "line",
+   "cause": "tolerance applied to non-finite values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Twin checks conflate discrepancies from different runners",
+   "where": "src/gpu/twins.ts:41 (compare)",
+   "severity": "medium",
+   "scenario": "First fold two new shader runners writing separate channels, with both GPU results disagreeing with their CPU patches → both warnings use the first runner as the deduplication key, so only the first discrepancy is reported. If only the second runner disagrees, the warning also consumes the first runner's warning identity.",
+   "fix": [
+    "src/gpu/twins.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "every discrepancy in a fold shares one runner identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D23",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D9",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A refused twin map permanently consumes the runner's check",
+   "where": "src/gpu/twins.ts:87 (Twins.after)",
+   "severity": "low",
+   "scenario": "The staging map for a runner's first fold rejects while the GPU side survives, for instance after a staging allocation failure. The callback drops the sample and later folds never retry because the runner was marked checked at submission. The next successful fold and readback should be able to check the runner.",
+   "size": "function",
+   "cause": "runners are marked checked before comparison completes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D14",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Development twin sampling runs unrelated CPU patch side effects.",
+   "where": "src/gpu/twins.ts:35 (sample)",
+   "severity": "medium",
+   "scenario": "Fold an eligible GPU shader on x while a stateful CPU patch on y reaches the same subjects. Ask only for channel('x') → the first GPU twin check runs ordinary probe calls over the full pose, stepping the CPU patch on the sampled subjects even though the caller never requested a CPU read. Those extra state changes are absent in production and affect subsequent CPU reads.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "diagnostics sample through the live full-pose probe path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D20",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Twin checks leave their staging buffers alive after close",
+   "where": "src/gpu/twins.ts:78 (compare)",
+   "severity": "medium",
+   "scenario": "In development, close a mix immediately after its first GPU fold while the twin map is pending, as can happen when unmounting a view while its shared GPU is busy. The comparison buffer is outside the Readback ring and has no close path, so it stays allocated until the map settles and the comparison can still warn after teardown.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/twins.ts"
+   ],
+   "size": "design",
+   "cause": "pending twin copies have no teardown hook",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D22",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The twin check keeps a key for every shader it has ever checked, so its memory grows without bound",
+   "where": "src/gpu/twins.ts:128 (Twins.after)",
+   "severity": "low",
+   "scenario": "A long-lived mix in a development shader editor creates a new shaderPatch for each edited shader, folds it, and replaces it on the next edit. Every construction assigns a new runner key, and every completed check adds that key to checked forever. Kernel eviction and releasing the patch do not reclaim these entries.",
+   "size": "design",
+   "cause": "strong history of checked runner keys",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D23",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A runner's twin check can run and pass before the runner has contributed any values, so it is never really checked",
+   "where": "src/gpu/twins.ts:126 (Twins.after)",
+   "severity": "medium",
+   "scenario": "Cue a shader patch whose two implementations disagree and give it a level signal initially set to zero. The function-valued weight keeps the runner eligible, but the first fold compares only matching channel rest values. Once level.set(1) exposes the disagreement, checked suppresses every later comparison of that runner.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/twins.ts"
+   ],
+   "size": "design",
+   "cause": "successful mapping marks runners checked without evidence they contributed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D28",
+     "sightings": [
+      3
+     ],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D34",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "The twin check falsely warns when f32 timing crosses a supported discontinuity.",
+   "where": "src/gpu/twins.ts:60 (differs)",
+   "severity": "low",
+   "scenario": "Cue an ordinary square-wave patch of duration 1000 ms and arrange for its first checked frame to be at elapsed 499.999999 ms, just before the half-period jump. CPU evaluation stays below phase 0.5 while the GPU table rounds to 0.5 and evaluates the other side. The twin check reports a runner disagreement even though docs/schema.html explicitly allows the adjacent f32 timing result at discontinuities.",
+   "size": "design",
+   "cause": "value-only comparison cannot account for jumps between adjacent phase values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D30",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Once one output of a runner has been twin-checked, later checks of that runner's other outputs are skipped",
+   "where": "src/gpu/twins.ts:173 (Twins.after)",
+   "severity": "low",
+   "scenario": "Cue a shader patch writing x and y, with matching JS and WGSL for x and a discrepancy for y. While a JS-only voice also writes y, the GPU can fold x and the twin comparison sees only x. Once the JS-only voice leaves and y can fold, the same shader runner is already checked and the discrepancy on y goes unreported.",
+   "size": "design",
+   "cause": "check completion is keyed by runner without recording compared outputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.kernel",
+     "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D38",
+      "sightings": [
+       9
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A cached stand-in can exceed the device's buffer limits after the subject list grows",
+   "where": "src/gpu/kernels.ts:106 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Compile a kernel that outputs x and y for a small subject list. Cue a CPU-only patch writing y and register a larger list for which x alone fits the storage limit but x and y together do not. While the x-only kernel compiles, the old kernel can stand in for x. The bounds check used the requested kernel, but submission allocates the old kernel's full output, so channel(\"x\") throws a RangeError instead of trying a fitting candidate or returning null. The same mismatch applies when the old kernel reads more subject fields.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/bounds.ts"
+   ],
+   "size": "function",
+   "cause": "stand-in selection skips the buffer size check for the kernel it will dispatch",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Shader changes can queue an unbounded number of obsolete compilations",
+   "where": "src/gpu/kernels.ts:80 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "A live shader editor replaces its current shader patch and asks for the channel after each edit. On a device that compiles more slowly than edits arrive, every distinct patch starts a pipeline and retains an entry until its compile settles, even after its voice leaves. The eight-entry caps apply only after compilation finishes, so obsolete work can build up ahead of the current shader. In-flight compilation should be bounded and obsolete requests should be coalesced.",
+   "size": "design",
+   "cause": "distinct requests start compiling immediately without a concurrency limit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Output buffer reuse can prevent overflow flags from being reset",
+   "where": "src/gpu/submit.ts:43 (submit)",
+   "severity": "low",
+   "scenario": "In a Node WebGPU host, start under NODE_ENV=production so the output buffer is allocated without COPY_DST. Switch to development and cue a different shader for an ordered color channel so its new kernel includes overflow flags. When the existing output capacity fits, Buffers.sized reuses the production buffer and the flag reset writeBuffer fails WebGPU validation because COPY_DST is missing. The development fold should allocate an output buffer that supports resetting the flags.",
+   "fix": [
+    "src/gpu/buffers.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "output buffer reuse checks capacity without checking usage",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "An empty shader diagnostic list hides the pipeline error from the log",
+   "where": "src/gpu/compile.ts:67 (compile)",
+   "severity": "low",
+   "scenario": "Pipeline creation rejects for a device or pipeline error after the shader module compiled cleanly. The module reports an empty compilation message list. Joining that list yields an empty string, so the log says the kernel did not compile without including the pipeline error. A renderer that only asks for channel() and falls back to the CPU loses the cause unless it separately awaits ready.",
+   "size": "line",
+   "cause": "diagnostic fallback handles missing messages but not empty messages",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Re-registering subjects from the field callback dispatches with mismatched rows",
+   "where": "src/gpu/buffers.ts:69 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "A host's field callback registers a replacement list once, for example when the first field is requested after a scene swap. The upload continues with the old list, and dispatch subsequently uses the replacement list and its length with the old table and subject data. The current fold should be abandoned and rebuilt for the replacement registration.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "upload checks closure but not registration changes during callbacks",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A frame with no eligible channels can expose the previous kernel's rejected ready promise",
+   "where": "src/gpu/kernels.ts:126 (Kernels.unselect)",
+   "severity": "low",
+   "scenario": "With one channel and registered subjects, cue a shader with invalid WGSL, request the channel and observe ready reject. Replace that voice with a plain JS patch writing the same channel. channel() now returns null because the frame needs no kernel, but awaiting ready still rejects with the retired shader's error. The no-kernel frame should clear readiness as empty subject registration already does.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "no-selection path leaves previous readiness in place",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A registry close listener can still read and dispatch GPU work on the closing mix",
+   "where": "src/gpu/engine.ts:54 (gpu)",
+   "severity": "low",
+   "scenario": "A watched().on listener handles the mix's synchronous gone notification by checking a retained side's channel while detaching a renderer. The wrapper calls the stock close first, which delivers gone before side.close runs. The listener can receive a live buffer or trigger a new dispatch during close, and the wrapper then destroys that buffer. The close notification should observe a side whose reads already return null, while a close refused inside a read should still leave the side usable.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "GPU teardown follows synchronous close notification",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -1518,7 +2162,7 @@
   "after": 0
  },
  "lines": 821,
- "reviewAt": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "reviewAt": "2788acba18a9ef5b4f06c1ee8ce391ba54aa4284",
  "fixMoves": [
   {
    "run": 61,
@@ -1533,6 +2177,23 @@
    "from": "2e14a20deba1882bdf573de7c2ee75f13079d644",
    "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "changed": true
+  },
+  {
+   "run": 215,
+   "after": 7,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "bf1a5937751c8b4aa52431f8f6a446a9c92957d5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "bf1a5937751c8b4aa52431f8f6a446a9c92957d5",
+   "to": "2788acba18a9ef5b4f06c1ee8ce391ba54aa4284",
+   "kept": 0.933,
+   "gained": 3,
+   "lost": 4
   }
  ]
 }
