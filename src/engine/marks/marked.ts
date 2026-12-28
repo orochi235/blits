@@ -45,6 +45,7 @@ export class MarkIndex<I, O> {
   private on = false;
   /** Rebuild from the voice lists at the next query. */
   private all = true;
+  private settling = false;
   /** The voices touched since the last query. */
   private dirty: Ref<Voice<I, O>>[] = [];
   /** Entries sorted by time, voice and rank, stale ones among them. */
@@ -138,9 +139,9 @@ export class MarkIndex<I, O> {
    * search can use; the caller then visits every voice.
    */
   query(mix: Mixer<I, O>, from: number, to: number, out: Listed[]): boolean {
-    if (mix.clock.drive !== null) return false;
+    if (this.settling || mix.clock.drive !== null) return false;
     if (mix.pace !== null && !mix.pace.forward()) return false;
-    this.settle(mix);
+    if (!this.settle(mix)) return false;
     const hits: Hit<I, O>[] = [];
     walk(mix, this.base, from, to, hits);
     walk(mix, this.fresh, from, to, hits);
@@ -158,7 +159,18 @@ export class MarkIndex<I, O> {
     to: number,
     take: (voice: Voice<I, O>, mark: MarkName, t: number) => void,
   ): void {
-    this.settle(mix);
+    if (this.settling || !this.settle(mix)) {
+      for (const list of [mix.cued, mix.gone])
+        for (const voice of list) {
+          const visit = (mark: MarkName): void => {
+            const t = listedMarkOf(mix, voice, mark);
+            if (t !== undefined && t >= from && t <= to) take(voice, mark, t);
+          };
+          for (const mark of voiceMarks) visit(mark);
+          for (const mark of Object.keys(voice.spec.marks ?? {})) visit(mark);
+        }
+      return;
+    }
     for (const list of [this.base, this.fresh]) {
       let a = 0;
       let b = list.length;
@@ -176,21 +188,32 @@ export class MarkIndex<I, O> {
   }
 
   /** Works out what was touched since the last query; one that throws leaves a full rebuild. */
-  private settle(mix: Mixer<I, O>): void {
+  private settle(mix: Mixer<I, O>): boolean {
+    this.settling = true;
+    const moves = this.moves;
     try {
-      this.flush(mix);
+      const reduced = mix.reduced;
+      const held = mix.holdReduced(reduced);
+      try {
+        this.flush(mix, reduced);
+      } finally {
+        mix.freeReduced(held);
+      }
     } catch (error) {
       this.reset();
       throw error;
+    } finally {
+      this.settling = false;
+      if (this.moves !== moves) this.reset();
     }
+    return !this.all;
   }
 
-  private flush(mix: Mixer<I, O>): void {
+  private flush(mix: Mixer<I, O>, reduced: boolean): void {
     if (!this.on) {
       this.on = true;
       this.all = true;
     }
-    const reduced = mix.reduced;
     if (reduced !== this.reduced || mix.reducedNow !== this.sampledReduced) {
       this.reduced = reduced;
       this.sampledReduced = mix.reducedNow;

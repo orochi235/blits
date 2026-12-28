@@ -331,3 +331,42 @@ describe('a window that is a timestamp `marks` gave, after a rebase', () => {
     expect(m.marks(middle, middle)).toHaveLength(1);
   });
 });
+
+it('visits complete marks on reads from a remap during index settlement', () => {
+  const m = mix<Part, Pose>(K);
+  let withinRead = false;
+  let nested: number[] | undefined;
+  let watch = false;
+  const owner = m.owns({
+    remap: {
+      window: [0, 1000],
+      length: 1000,
+      curve: (x) => {
+        if (watch && !withinRead && nested === undefined) {
+          withinRead = true;
+          try {
+            nested = m
+              .marks(0, 1000)
+              .flatMap((mark) =>
+                mark.mark === 'start' && mark.voice !== undefined ? [mark.voice] : [],
+              );
+          } finally {
+            withinRead = false;
+          }
+        }
+        return x;
+      },
+    },
+  });
+  const child = m.cue({ owner, patch: still, start: 100 });
+  m.sync(0);
+  watch = true;
+  m.marks(0, 1000);
+  expect(nested).toContain(child.id);
+  watch = false;
+  nested = undefined;
+  const next = m.cue({ owner, patch: still, start: 200 });
+  watch = true;
+  m.marks(0, 1000);
+  expect(nested).toContain(next.id);
+});

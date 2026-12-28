@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested mark reads during index settlement see marks from the voices directly.
+
 - Mark listings omit planned starts for voices scheduled to finish before they can begin.
 
 - A reduction callback can read marks and other mix state without calling itself again.
