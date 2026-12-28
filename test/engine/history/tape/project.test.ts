@@ -1899,3 +1899,37 @@ it.each(['recorded', 'scheduled'])('places a span child after a %s announcement'
   }
   expect(ahead).toBe(live);
 });
+
+it.each([false, true])(
+  'keeps scoped reads separate from the frame baseline while paused: %s',
+  (paused) => {
+    const host = { x: 0 };
+    const m = mix<string, Pose>(K, { host, lanes: false, history: { ms: 100, inputs: true } });
+    m.cue({
+      patch: patch<string, Pose>(
+        0,
+        (_p, _s, settings) => ({ x: (settings.host as typeof host).x }),
+        {
+          reads: ['x'],
+          writes: ['x'],
+        },
+      ),
+    });
+    m.sync(0);
+    expect(m.probe('baseline').x).toBe(0);
+    if (paused) m.rate = 0;
+    m.sync(10);
+    const frame = m.seq;
+    host.x = 1;
+    m.touch('a');
+    expect(m.probe('a').x).toBe(1);
+    expect(m.probe('a').x).toBe(1);
+    host.x = 0;
+    expect(m.probe('b').x).toBe(0);
+    m.rate = 1;
+    m.sync(20);
+    const projected = m.project({ frame });
+    expect(projected.probe('a').x).toBe(1);
+    expect(projected.probe('b').x).toBe(0);
+  },
+);

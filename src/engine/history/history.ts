@@ -360,10 +360,9 @@ export function recordHost<I, O>(mix: Mixer<I, O>, subject: I, now: number): voi
   const seq = mix.transport.seq;
   const reach = now - (mix.opts.history as { ms: number }).ms;
   pruneHostTouches(mix, reach);
-  let refreshed: Record<string, unknown> | undefined;
-  if (mix.hostTouches.size > 0) recordHostTouch(mix, subject, () => (refreshed = hostFields(mix)));
-  if (mix.hostRead !== seq) {
-    logHost(log, now, seq, refreshed ?? hostFields(mix));
+  const scoped = mix.hostTouches.size > 0 && recordHostTouch(mix, subject, () => hostFields(mix));
+  if (!scoped && mix.hostRead !== seq) {
+    logHost(log, now, seq, hostFields(mix));
     mix.hostRead = seq;
   }
   prunePaused(log, mix.sampledPause(now));

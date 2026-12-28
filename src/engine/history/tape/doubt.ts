@@ -6,10 +6,17 @@ import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
 import type { Voice } from '../../voice/voice.js';
 import { same as sameHostValue } from '../host-equal.js';
+import { type HostFields, touchedFields } from '../host-touches.js';
 import { last } from '../sorted.js';
 
 type HostChange<I> = (subject: I, from: number, reads: readonly string[]) => boolean;
-const hostChanges = new WeakMap<object, HostChange<never>>();
+const hostReads = new WeakMap<
+  object,
+  {
+    changed: HostChange<never>;
+    scoped(subject: never): HostFields | undefined;
+  }
+>();
 const savedSamples = new WeakMap<Subject<unknown>, Record<string, unknown>>();
 
 export function noteSavedSample(held: Subject<unknown>, delta: Record<string, unknown>): void {
@@ -18,7 +25,7 @@ export function noteSavedSample(held: Subject<unknown>, delta: Record<string, un
 
 /** The field snapshots cannot tell which subject's probe took each step in a historical gap. */
 export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, seq: number): void {
-  if (source.hostLog.length === 0) return;
+  if (source.hostLog.length === 0 && source.hostTouches.size === 0) return;
   const log = source.hostLog.filter((entry) => entry.seq <= seq).map((entry) => ({ ...entry }));
   const touches = [...source.hostTouches.values()]
     .filter((frame) => frame.seq <= seq)
@@ -39,7 +46,11 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
     }
     return false;
   };
-  hostChanges.set(copy, changed as HostChange<never>);
+  const frame = source.hostTouches.get(seq);
+  hostReads.set(copy, {
+    changed: changed as HostChange<never>,
+    scoped: (subject) => (frame === undefined ? undefined : touchedFields(frame, subject)),
+  });
 }
 
 /**
@@ -123,14 +134,15 @@ function doubtOf<I, O>(
     if (replay === undefined || last(replay, mix.sampled, true) === undefined) return 'held';
   }
   const reads = voice.patch.reads;
+  const host = hostReads.get(mix);
   if (reads !== undefined && reads.length > 0 && savedSamples.get(held) !== held.delta) {
-    const then = mix.hostThen?.fields;
+    const then = host?.scoped(subject as never) ?? mix.hostThen?.fields;
     if (then === undefined || !reads.every((f) => f in then)) return 'held';
   }
   if (mix.sampled > (held.from ?? mix.sampled)) {
     const fixed =
       fixedSteps(mix, voice) || (catchUpOf(mix, voice) === 'frames' && framesCover(mix, held));
-    const changed = reads && hostChanges.get(mix)?.(subject as never, held.from as number, reads);
+    const changed = reads && host?.changed(subject as never, held.from as number, reads);
     // A read ahead reads a signal's state at every known event, and one step across a stretch
     // with none in it is as good as any number; a read back steps it from a copy in one go.
     const kept = held.kept !== null && held.kept.size > 0 && !replayed && mix.backward;
