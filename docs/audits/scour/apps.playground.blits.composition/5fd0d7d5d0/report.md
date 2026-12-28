@@ -1,11 +1,11 @@
 # apps.playground.blits.composition: saturation
 
-Repeated blind reviews of the area `apps.playground.blits.composition` (8 files, 999 lines) at the frozen commit
+Repeated blind reviews of the area `apps.playground.blits.composition` (5 files, 999 lines) at the frozen commit
 `5fd0d7d5d0`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D116 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.27. `skulkr scour report apps.playground.blits.composition` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.40. `skulkr ledger report apps.playground.blits.composition` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,18 +16,23 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        8 |   8 |        8 |   8 |   0 |          – |      – |        – | $0.46 |    $0.06 |     3.7 |
-|   2 | codex  |        5 |   2 |       10 |   7 |   3 |       14.1 |    4.1 |    29.0% | $0.36 |    $0.08 |     2.4 |
+|   2 | codex  |        5 |   0 |       10 |   7 |   3 |       14.1 |    4.1 |    29.0% | $0.36 |    $0.08 |     2.4 |
 |   3 | codex  |        7 |   4 |       14 |  10 |   2 |       30.7 |   16.7 |    41.7% | $0.46 |    $0.09 |     3.3 |
-|   4 | codex  |        8 |   6 |       20 |  14 |   4 |       38.4 |   18.4 |    42.0% | $0.65 |    $0.10 |     4.2 |
-|   5 | codex  |       10 |   7 |       27 |  18 |   7 |       45.5 |   18.5 |    39.7% | $0.90 |    $0.10 |     4.8 |
-|   6 | codex  |        6 |   2 |       29 |  19 |   5 |       59.1 |   30.1 |    39.1% | $0.64 |    $0.12 |     3.6 |
-|   7 | codex  |        7 |   1 |       30 |  18 |   6 |       53.1 |   23.1 |    31.8% | $0.62 |    $0.14 |     3.1 |
-|   8 | codex  |        7 |   1 |       31 |  17 |   7 |       49.1 |   18.1 |    26.2% | $0.62 |    $0.15 |     3.6 |
-|   9 | codex  |        5 |   5 |       36 |  22 |   7 |       66.7 |   30.7 |    32.3% | $0.72 |    $0.15 |     4.0 |
-|  10 | codex  |        8 |   5 |       41 |  25 |   9 |       72.3 |   31.3 |    32.6% | $0.81 |    $0.15 |     4.6 |
-|  11 | codex  |        5 |   1 |       42 |  24 |   9 |       71.1 |   29.1 |    29.4% | $0.62 |    $0.16 |     3.5 |
-|  12 | codex  |        4 |   0 |       42 |  23 |   9 |       68.9 |   26.9 |    26.8% | $0.56 |    $0.18 |     3.3 |
-|  13 | codex  |        7 |   1 |       43 |  24 |   7 |       81.0 |   38.0 |    26.3% | $0.58 |    $0.19 |     3.2 |
+|   4 | codex  |        8 |   5 |       18 |  12 |   4 |       31.5 |   13.5 |    37.8% | $0.65 |    $0.11 |     4.2 |
+|   5 | codex  |       10 |   6 |       25 |  18 |   5 |       50.9 |   25.9 |    46.5% | $0.90 |    $0.11 |     4.8 |
+|   6 | codex  |        6 |   1 |       27 |  19 |   4 |       64.6 |   37.6 |    44.9% | $0.64 |    $0.13 |     3.6 |
+|   7 | codex  |        7 |   1 |       28 |  19 |   4 |       66.7 |   38.7 |    40.4% | $0.62 |    $0.15 |     3.1 |
+|   8 | codex  |        7 |   1 |       29 |  18 |   5 |       57.4 |   28.4 |    33.4% | $0.62 |    $0.16 |     3.6 |
+|   9 | codex  |        5 |   4 |       34 |  23 |   5 |       81.0 |   47.0 |    39.7% | $0.72 |    $0.16 |     4.0 |
+|  10 | codex  |        8 |   5 |       39 |  26 |   7 |       82.5 |   43.5 |    39.6% | $0.81 |    $0.16 |     4.6 |
+|  11 | codex  |        5 |   1 |       40 |  25 |   7 |       80.6 |   40.6 |    35.3% | $0.62 |    $0.17 |     3.5 |
+|  12 | codex  |        4 |   0 |       40 |  24 |   7 |       77.7 |   37.7 |    32.1% | $0.56 |    $0.19 |     3.3 |
+|  13 | codex  |        7 |   0 |       41 |  25 |   5 |       98.7 |   57.7 |    31.4% | $0.58 |    $0.20 |     3.2 |
+|  14 | codex  |        2 |   2 |       43 |  27 |   5 |      110.7 |   67.7 |    33.2% | $0.46 |    $0.20 |     2.7 |
+|  15 | codex  |        3 |   3 |       46 |  30 |   5 |      130.0 |   84.0 |    35.7% | $0.49 |    $0.19 |     2.8 |
+|  16 | codex  |        3 |   2 |       48 |  31 |   6 |      123.1 |   75.1 |    35.6% | $0.59 |    $0.20 |     3.8 |
+|  17 | codex  |        3 |   2 |       50 |  33 |   5 |      152.5 |  102.5 |    36.8% | $0.56 |    $0.20 |     3.3 |
+|  18 | codex  |        2 |   0 |       50 |  31 |   7 |      114.8 |   64.8 |    33.6% | $0.62 |    $0.21 |     3.5 |
 
 ## Estimates
 
@@ -36,8 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       13 |       21.4 |    8.4 |    22.5% |       – |
-| all sources | Chao2     |        16 |       48 |       13.0 |   39.6 |    25.2% |       – |
+| codex       | Chao2     |         5 |        9 |       16.2 |    7.2 |    39.6% |       – |
+| all sources | Chao2     |        21 |       59 |       18.0 |   58.3 |    31.5% |       – |
 
 ## Defects
 
@@ -89,7 +94,7 @@ Each source's column counts the occasions that found the defect.
 | D42  | Reverse endless loops lose all score pass dividers.                                                                    | apps/playground/src/blits/clip.ts:54 (playOf)                                                       |     – |     0 | low      |
 | D43  | Score clips draw fades under reduced motion                                                                            | apps/playground/src/blits/clip.ts:101 (clipOf)                                                      |     – |     0 | medium   |
 | D44  | An endless child is drawn past the point where its reversing owner leaves it                                           | apps/playground/src/blits/clip.ts:129 (enteredAt)                                                   |     – |     0 | medium   |
-| D45  | A child loses its authored seek phase when its owner plays it backward.                                                | apps/playground/src/blits/clip.ts:152 (placeFrom)                                                   |     6 |     2 | medium   |
+| D45  | A child loses its authored seek phase when its owner plays it backward.                                                | apps/playground/src/blits/clip.ts:152 (placeFrom)                                                   |     6 |     1 | medium   |
 | D46  | A finite clip draws its fade-out before the engine starts it.                                                          | apps/playground/src/blits/clip.ts:100 (clipOf), apps/playground/src/blits/clip.ts:162 (placeFrom)   |     – |     0 | medium   |
 | D47  | A backward voice inside a backward owner can collapse to a zero-length score clip.                                     | apps/playground/src/blits/clip.ts:152 (placeFrom)                                                   |     2 |     1 | medium   |
 | D48  | A backward voice shows the wrong freeze hatch at its exit.                                                             | apps/playground/src/blits/clip.ts:158 (clipOf)                                                      |     – |     0 | medium   |
@@ -117,7 +122,7 @@ Each source's column counts the occasions that found the defect.
 | D70  | Reverse-owner clips omit part of a child's playback after its cue mark.                                                | apps/playground/src/blits/clip.ts:203 (entryOf)                                                     |     3 |     1 | medium   |
 | D71  | Mix settings describe the implicit stepping interval as the frame gap.                                                 | apps/playground/src/blits/composition.ts:164 (MixSettings)                                          |     3 |     1 | low      |
 | D72  | A paused finite clip at its exact end is drawn as an indefinite hold.                                                  | apps/playground/src/blits/clip.ts:88 (playOf)                                                       |     3 |     1 | medium   |
-| D73  | A backward clip can end before negatively staggered subjects stop playing.                                             | apps/playground/src/blits/clip.ts:154 (clipOf)                                                      |     3 |     2 | medium   |
+| D73  | A backward clip can end before negatively staggered subjects stop playing.                                             | apps/playground/src/blits/clip.ts:154 (clipOf)                                                      |     3 |     1 | medium   |
 | D74  | A reverse clip shows a full run while every staggered subject is still before its start                                | apps/playground/src/blits/clip.ts:172 (clipOf)                                                      |     4 |     3 | medium   |
 | D75  | A negative stagger adds a phantom lead to a backward clip                                                              | apps/playground/src/blits/clip.ts:203 (passWindow)                                                  |     4 |     1 | medium   |
 | D76  | A paused clip ignores the stagger when deciding whether anything plays                                                 | apps/playground/src/blits/clip.ts:159 (clipOf)                                                      |     4 |     5 | medium   |
@@ -170,3 +175,26 @@ Each source's column counts the occasions that found the defect.
 | D123 | Child hit notches disappear when a stationary owner starts partway through the child                                   | apps/playground/src/blits/clip.ts:137 (clipOf)                                                      |    10 |     3 | medium   |
 | D124 | Building a flow preview broadcasts a spurious mix lifecycle to the debug panel                                         | apps/playground/src/blits/stamps.ts:63 (previewScopeOf)                                             |    10 |     1 | low      |
 | D125 | A backward endless child disappears from the score when its owner opens late                                           | apps/playground/src/blits/clip.ts:226 (entryOf)                                                     |    11 |     3 | medium   |
+| D126 | A frozen child makes its group look cut at the child's coast                                                           | apps/playground/src/blits/scoreHeaders.ts:32 (headerOf)                                             |     – |     0 | medium   |
+| D127 | Group headers draw fade ramps with reduced motion enabled                                                              | apps/playground/src/blits/scoreHeaders.ts:35 (headerOf)                                             |     – |     0 | medium   |
+| D128 | Group headers draw hits before a waiting start anchor resolves                                                         | apps/playground/src/blits/scoreHeaders.ts:37 (headerOf)                                             |     – |     0 | medium   |
+| D129 | A span's budget marker is late when the span starts partway through its clock                                          | apps/playground/src/blits/scoreHeaders.ts:43 (headerOf)                                             |     – |     0 | medium   |
+| D130 | Group hit ticks omit hits the playground books late                                                                    | apps/playground/src/blits/scoreHeaders.ts:61 (hitTimes)                                             |     – |     0 | low      |
+| D131 | Group headers draw a fade at a natural end that has no fade.                                                           | apps/playground/src/blits/scoreHeaders.ts:36 (headerOf)                                             |     – |     0 | medium   |
+| D132 | A cyclic ownership error is dropped from the score and the cue list instead of being shown                             | apps/playground/src/blits/groups.ts:59 (rowsOf)                                                     |     – |     0 | low      |
+| D133 | The mixer desk can report no color for an active subtract layer                                                        | apps/playground/src/blits/desk.ts:84 (readoutOf)                                                    |     – |     0 | medium   |
+| D134 | The mixer desk shows empty ordered color stacks as active.                                                             | apps/playground/src/blits/desk.ts:82 (readoutOf)                                                    |     – |     0 | low      |
+| D135 | Anchor presets can select a voice outside the asker's group                                                            | apps/playground/src/blits/groups.ts:39 (waitableOf)                                                 |     – |     0 | medium   |
+| D136 | An empty imported group ID bypasses cycle detection                                                                    | apps/playground/src/blits/groups.ts:53 (treeFault)                                                  |     – |     0 | low      |
+| D137 | The ancestor walk stops before an owner with an empty ID                                                               | apps/playground/src/blits/groups.ts:30 (ancestorsOf)                                                |     – |     0 | low      |
+| D138 | Group-only branches can leave empty groups ahead of groups with members                                                | apps/playground/src/blits/groups.ts:73 (rowsOf)                                                     |     – |     0 | low      |
+| D139 | The color bus swatch averages stacked colors instead of applying their blend mode.                                     | apps/playground/src/blits/desk.ts:85 (readoutOf)                                                    |     – |     0 | medium   |
+| D140 | A shorter right-edge stop disappears when an added loop changes the first subject                                      | apps/playground/src/blits/clip.ts:193 (stopsOf)                                                     |    14 |     1 | medium   |
+| D141 | The stagger strip includes subjects that start after the clip is cut                                                   | apps/playground/src/blits/clip.ts:330 (clipOf)                                                      |    14 |     1 | medium   |
+| D142 | An end anchor makes a voice with no matching subjects look like it plays                                               | apps/playground/src/blits/clip.ts:101 (enters)                                                      |    15 |     3 | medium   |
+| D143 | A late-opening owner draws a child already faded in                                                                    | apps/playground/src/blits/clip.ts:304 (clipOf)                                                      |    15 |     2 | medium   |
+| D144 | A staggered child loses hit notches between its owner's opening and its first subject                                  | apps/playground/src/blits/clip.ts:320 (clipOf)                                                      |    15 |     2 | medium   |
+| D145 | A fitted clip snaps its end using the rate from before the edit                                                        | apps/playground/src/blits/clip.ts:180 (stopsOf)                                                     |    16 |     1 | medium   |
+| D146 | A voice that reaches no subjects can show a freeze hatch across the score                                              | apps/playground/src/blits/clip.ts:292 (clipOf)                                                      |    16 |     1 | low      |
+| D147 | A shed span child loses its skipped status when it has an end anchor                                                   | apps/playground/src/blits/clip.ts:309 (clipOf)                                                      |    17 |     1 | medium   |
+| D148 | A fade-out at the cue draws a rise the engine never plays                                                              | apps/playground/src/blits/clip.ts:347 (clipOf)                                                      |    17 |     1 | low      |

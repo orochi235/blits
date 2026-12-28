@@ -1,0 +1,405 @@
+{
+ "run": 785,
+ "areas": [
+  {
+   "area": "apps.playground.app.VoicePanel",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8611645eb305219a3c3bd0e2c0b44f1870d49ea4",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/groupEdits.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoicePanel.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoicePanel.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoicePanel.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoicePanel.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/MarksFields.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/MarksFields.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/MarksFields.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Span conversion offers a refused edit (scour) | fixed c9fb30cdc",
+       "sha": "c9fb30cdc"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Mixed blends offer current-value capture (scour) | fixed c9fb30cdc",
+       "sha": "c9fb30cdc"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Span children cannot clear an imported start (scour) | fixed a54502b59",
+       "sha": "a54502b59"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Span voices accept a negative cue rate (scour) | fixed fdcfc872e",
+       "sha": "fdcfc872e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Passless patches offer repeat controls (scour) | fixed 3d3b4a66f",
+       "sha": "3d3b4a66f"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Hit and mark editors clamp valid fractional times (scour) | fixed 6af5d9316",
+       "sha": "6af5d9316"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Editing a mark changes untouched imported names (scour) | fixed 68f7b96c6",
+       "sha": "68f7b96c6"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Voice panel hides compile errors (scour) | fixed eab178e3b",
+       "sha": "eab178e3b"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Voice and tab switches forget repeat counts (scour) | fixed 195da4056",
+       "sha": "195da4056"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour785-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 78,
+       "total": 78
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5575717173913043,
+     "minutes": 5.835273913043478
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.composition",
+   "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8611645eb305219a3c3bd0e2c0b44f1870d49ea4",
+     "defects": [
+      {
+       "id": "D142",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/clip.ts"
+       ]
+      },
+      {
+       "id": "D146",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+       ]
+      },
+      {
+       "id": "D140",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/clip.ts"
+       ]
+      },
+      {
+       "id": "D147",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/clip.ts"
+       ]
+      },
+      {
+       "id": "D141",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/clip.ts"
+       ]
+      },
+      {
+       "id": "D143",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/index.ts",
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+        "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+       ]
+      },
+      {
+       "id": "D144",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHits.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts",
+        "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+       ]
+      },
+      {
+       "id": "D145",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/score.ts"
+       ]
+      },
+      {
+       "id": "D148",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/placed.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D142",
+       "verdict": "fixed",
+       "line": "[D142] End anchors give unmatched voices a clip body (scour) | fixed 88b944ba1",
+       "sha": "88b944ba1"
+      },
+      {
+       "id": "D146",
+       "verdict": "not a defect",
+       "line": "[D146] Unmatched voices draw freeze hatches (scour) | not a defect (no longer applies). The frozen tree already suppresses both hatches for unmatched clips.",
+       "sha": null
+      },
+      {
+       "id": "D140",
+       "verdict": "fixed",
+       "line": "[D140] A shorter right-edge stop disappears (scour) | fixed 7d1b963ce. Reverse-owner staggered clips can now evaluate all 200 loop counts when building stops. Is that score-build cost acceptable?",
+       "sha": "7d1b963ce"
+      },
+      {
+       "id": "D147",
+       "verdict": "fixed",
+       "line": "[D147] End anchors hide shed status (scour) | fixed a5b1d74c7",
+       "sha": "a5b1d74c7"
+      },
+      {
+       "id": "D141",
+       "verdict": "fixed",
+       "line": "[D141] Stagger strips include subjects beyond the cut (scour) | fixed e09c8c44f",
+       "sha": "e09c8c44f"
+      },
+      {
+       "id": "D143",
+       "verdict": "fixed",
+       "line": "[D143] A late owner draws its child already faded in (scour) | fixed 672e0394a",
+       "sha": "672e0394a"
+      },
+      {
+       "id": "D144",
+       "verdict": "fixed",
+       "line": "[D144] Stagger hides hits after the owner opens (scour) | fixed 672e0394a",
+       "sha": "672e0394a"
+      },
+      {
+       "id": "D145",
+       "verdict": "fixed",
+       "line": "[D145] A fitted right-edge preview differs from the released fit (scour) | fixed 846ee3694",
+       "sha": "846ee3694"
+      },
+      {
+       "id": "D148",
+       "verdict": "fixed",
+       "line": "[D148] An out at the cue draws a positive fade (scour) | fixed 95d64f73e",
+       "sha": "95d64f73e"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour785-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 78,
+       "total": 78
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5575717173913043,
+     "minutes": 5.835273913043478
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.course",
+   "ledgerCommit": "ea32e789bd40b23f7465644156630d9042d95388",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8611645eb305219a3c3bd0e2c0b44f1870d49ea4",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/edit.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useTakes.ts",
+        "apps/playground/src/blits/edit.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/edit.ts",
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/blits/moves.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/course.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/groupEdits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Unchanged level bounds rebuild recorded scores (scour) | fixed ac9f08af2",
+       "sha": "ac9f08af2"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A drag loses samples across loops and backward scrubs (scour) | fixed fbba9b8ee",
+       "sha": "fbba9b8ee"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A full level drops a later take (scour) | fixed ed783d4e0",
+       "sha": "ed783d4e0"
+      },
+      {
+       "id": "D55",
+       "verdict": "not a defect",
+       "line": "[D55] Weighted angle tracks jump a full turn (scour) | not a defect (no longer applies). The current engine clamps effective weight to one, and the reported spin advanced one turn per lap in both directions.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Deleting a span promotes a blend into a queue (scour) | fixed e0dd90306",
+       "sha": "e0dd90306"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour785-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 78,
+       "total": 78
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.30976206521739125,
+     "minutes": 3.2418188405797097
+    }
+   ]
+  }
+ ],
+ "commit": "8611645eb305219a3c3bd0e2c0b44f1870d49ea4",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T07:51:22.240Z"
+}
