@@ -188,3 +188,46 @@ it.each([false, true])('queries a future finder only when linked, frozen %s', (f
   expect(m.probe(subject).y).toBe(3);
   expect(calls).toBeGreaterThan(0);
 });
+
+it.each(['closed', 'open'] as const)(
+  'qualifies a joining callback consistently on a %s channel',
+  (kind) => {
+    type Vectors = { x: number[]; y: number[] };
+    const subject = {};
+    const other = {};
+    const decisions = [false, true].map((between) => {
+      const m = mix<object, Vectors>(kit({ x: vec(2, sum()), y: vec(2, sum()) })) as Mixer<
+        object,
+        Vectors
+      >;
+      m.sync(0);
+      if (kind === 'closed') {
+        m.cue({ patch: keys(100, [{ at: 0, delta: { x: [1, 0] } }]) });
+        m.cue({
+          patch: patch<object, Vectors>(100, () => ({ x: [1, 0] }), {
+            writes: ['x'],
+            state: () => 0,
+          }),
+        });
+      } else {
+        m.cue({ patch: keys(100, [{ at: 0, delta: { y: [1, 0] } }]) });
+        m.cue({
+          patch: patch<object, Vectors>(100, () => ({ x: [1, 0], y: [1, 0] }), {
+            writes: ['x', 'y'],
+          }),
+          subjects: [subject],
+        });
+      }
+      if (between) m.probe(subject);
+      m.cue({
+        patch: patch<object, Vectors>(100, () => ({ x: [1, 0] }), { writes: ['x'] }),
+        subjects: [other],
+      });
+      m.sync(1);
+      m.probe(other);
+      return m.cued.map((voice) => voice.laneDecision);
+    });
+    expect(decisions[1]).toEqual(decisions[0]);
+    expect(decisions[0]?.at(-1)).toBe(kind === 'closed' ? 'shared' : 'calls');
+  },
+);

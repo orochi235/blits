@@ -134,6 +134,8 @@ export class Lanes<I, O> implements Watcher<I> {
   copier: Copier | null = null;
   /** By kit slot, the laned channel there. */
   bySlot: (Laned | undefined)[] = [];
+  /** Channels where a fitting writer supports an array callback. */
+  callSupport: readonly boolean[] = [];
   /** By kit slot, whether a fill leaves the channel's values for probes to copy. */
   readonly copies: boolean[] = [];
   /** Whether every voice in the mix is on a lane, so a filled subject has nothing left to fold. */

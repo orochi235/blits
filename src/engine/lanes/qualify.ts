@@ -113,7 +113,7 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
   const numeric = host.channels.map((c) => laneNumericOf(c) !== undefined);
   const whys = present.map((v) => whyOff(lanes, v));
   const fits = whys.map((w) => w === undefined);
-  if (callsOff) keepCallsOff(present, fits, host.channels);
+  if (callsOff) lanes.callSupport = keepCallsOff(present, fits, host.channels);
   // Why a voice qualifying left off is: its own reason, `keepCallsOff`'s, or, fitting, that it
   // writes a channel that is not numeric or that an unfitting voice closed.
   const off = (v: Voice<I, O>, i: number): OffLane =>
@@ -324,7 +324,7 @@ function keepCallsOff<I, O>(
   present: readonly Voice<I, O>[],
   fits: boolean[],
   channels: readonly Channel<unknown>[],
-): void {
+): boolean[] {
   const others = new Array<boolean>(channels.length).fill(false);
   const wide = new Array<boolean>(channels.length).fill(false);
   present.forEach((v, i) => {
@@ -338,8 +338,13 @@ function keepCallsOff<I, O>(
       }
   });
   present.forEach((v, i) => {
-    if (fits[i] && calls(v, channels) && !v.slots.some((s) => others[s])) fits[i] = false;
+    if (fits[i] && calls(v, channels) && !supportsCall(v, others)) fits[i] = false;
   });
+  return others;
+}
+
+function supportsCall<I, O>(voice: Voice<I, O>, support: readonly boolean[]): boolean {
+  return voice.slots.some((slot) => support[slot]);
 }
 
 /** Whether qualifying laned exactly the channels laned now. */
@@ -387,9 +392,21 @@ function retouch<I, O>(lanes: Lanes<I, O>, touched: Voice<I, O>[]): boolean {
   touched.length = kept;
   if (retiredWriters(lanes, touched)) return false;
   const left: Voice<I, O>[] = [];
+  const channels = lanes.host.channels;
   for (const v of touched) {
     const known = v.id <= lanes.known;
     if (v.id > lanes.known) lanes.known = v.id;
+    if (callsOff && v.state === 'done' && known && v.laneDecision !== undefined) {
+      const caller = calls(v, channels);
+      if (
+        caller
+          ? !crowdable(v)
+          : v.slots.some(
+              (slot) => lanes.callSupport[slot] && vector(channels[slot] as Channel<unknown>),
+            )
+      )
+        return false;
+    }
     const s = seatOf(lanes, v);
     if (s !== null) {
       if (v.state === 'done') {
@@ -415,8 +432,22 @@ function retouch<I, O>(lanes: Lanes<I, O>, touched: Voice<I, O>[]): boolean {
     const laned = v.slots.some((slot) => lanes.bySlot[slot] !== undefined);
     const why = whyOff(lanes, v);
     const fits = why === undefined;
-    // As `keepCallsOff`: with none of its channels laned, no fitting voice but its like writes them.
-    if (!laned && (!fits || (callsOff && crowdable(v) && calls(v, lanes.host.channels)))) {
+    let unsupported = false;
+    if (fits && callsOff) {
+      if (calls(v, channels)) {
+        // Wide callers can support each other, so a join can change the support itself.
+        if (!crowdable(v)) return false;
+        unsupported = !supportsCall(v, lanes.callSupport);
+        if (laned && unsupported) return false;
+      } else if (
+        v.slots.some(
+          (slot) => !lanes.callSupport[slot] && vector(channels[slot] as Channel<unknown>),
+        )
+      ) {
+        return false;
+      }
+    }
+    if (!laned && (!fits || unsupported)) {
       v.laneDecision = v.offLane = why ?? 'calls';
       lanes.whole = false;
       markReach(lanes, v);

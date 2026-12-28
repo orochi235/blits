@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Array callback patches receive the same lane assignment and outline reason whether a probe occurs between cues.
+
 - Keys lanes evaluate host easing after each subject’s weight callback.
 
 - Qualification retries a failed motion sample and releases the retired lane or crowd seat once the sample succeeds.

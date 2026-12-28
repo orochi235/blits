@@ -1048,3 +1048,8 @@ frames and retains the existing warning for missing frame times.
 ### The center of an around ball keeps its weight at radius zero
 
 The center takes `ease(1)` as the radius shrinks to zero. Only a subject exactly at the center receives that weight from a point ball.
+
+- **Array callback qualification uses fitting writers for both full and incremental passes**
+  (2026-12-28, scour `core.lanes.qualify` D16 and D20). A fitting writer can support a
+  callback on a channel closed by a third voice. A named callback on a crowd needs support
+  of its own. Probing between cues gives the same lane decisions and reasons as cueing them together.
