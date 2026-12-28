@@ -1,7 +1,8 @@
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
 import { useDraft } from '../draft';
+import { asShown } from '../textarea';
 import s from './CodePane.module.css';
-import { asShown, lineCount } from './lines';
+import { lineCount } from './lines';
 
 export interface CodePaneProps {
   value: string;
