@@ -89,6 +89,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Fixed-step seeks restore the ticks, callback weights, and reduced-motion calls from each recorded read, including across handle rebuilds.
+- Fixed-step history stays bounded when a patch’s sampler throws.
+
 - Vector drifts with length settling use one speed across straight, hue, and rotation coordinates.
 
 - Retargeting uses pull speed only when the subject and channel appear in both recent pull frames.

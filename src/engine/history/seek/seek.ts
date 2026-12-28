@@ -2,7 +2,7 @@ import type { Sought } from '../../../types/mix.js';
 import type { Slept } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
-import { cutBatches } from '../../fold/step-batches.js';
+import { batchesOf, cutBatches } from '../../fold/step-batches.js';
 import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
@@ -107,6 +107,7 @@ function restore<I, O>(
   // What the record replaced held, which a record put back over it would lose.
   const { ticks, since, rebuilt, state, slot, restored, restedAt, restedSeq, rests } = live;
   const leftSent = lastSent(mix.sends?.get(live));
+  const leftWeight = batchesOf(mix, live)?.weight;
   let h: Subject<unknown>;
   if (mine && live.reaches) {
     // Its chain may still read its number from it, and its store has just stamped it.
@@ -156,6 +157,7 @@ function restore<I, O>(
       ahead.leftTicks = ticks;
       ahead.left = state;
       ahead.leftSent = leftSent;
+      ahead.leftWeight = leftWeight;
     }
   }
   return h;

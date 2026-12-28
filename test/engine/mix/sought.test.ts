@@ -310,10 +310,12 @@ describe('a mix sought back and to where it was, every frame', () => {
     expect(sought.probe('a').x).toBe((steps[59] as number) * 59);
   });
 
-  // A record put back steps over more than `maxDt` in one probe, so it skips steps the mix ran.
-  it('runs no more steps a probe than maxDt allows', () => {
+  it('restores past capped batches before stepping the new frame', () => {
     const { steps } = looped(120, opts(50, { maxDt: 100 }), { same: false });
-    expect(Math.max(...steps.slice(31))).toBeLessThanOrEqual(100 / STEP);
+    // Reconstruct at most one snapshot interval of old steps, then cap the new batch.
+    expect(Math.max(...steps.slice(31))).toBeLessThanOrEqual(
+      Math.ceil((50 + FRAME) / STEP) + 100 / STEP,
+    );
   });
 
   it('reads back past memory what it showed, from a store', async () => {

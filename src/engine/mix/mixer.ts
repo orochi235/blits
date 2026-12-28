@@ -608,7 +608,7 @@ export class Mixer<I, O> implements Mix<I, O> {
    * `rebuildMark`: what a seek reads `resent`'s counts and `redone` from.
    */
   sends: WeakMap<Subject<unknown>, SendLog> | null = null;
-  stepBatches: WeakMap<Subject<unknown>, StepBatches> | null = null;
+  stepBatches: WeakMap<Subject<unknown>, StepBatches[]> | null = null;
   /** Stamps at or before this send nothing: `sentTo`, or while a record steps, its own horizon. */
   heldTo = Number.NEGATIVE_INFINITY;
   /** The weight `contribution` found besides the delta, read by the caller at once. */
