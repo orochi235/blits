@@ -111,7 +111,9 @@ export class Pointer {
       }
       const circle = ring?.circle ?? this.circle(r);
       // The engine's own signal, unwrapped: it carries the circle that bounds a voice it weighs.
-      const signal = m.around(circle, ease === undefined ? {} : { ease });
+      const signal = m.around(circle, ease === undefined ? {} : {
+        ease: typeof ease === 'object' && ease !== null ? { ...ease } : ease,
+      });
       if (!custom) bare.add(signal);
       if (custom && known?.functions !== undefined) {
         known.functions.set(ease, signal);
