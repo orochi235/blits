@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dry reads at zero weight turn off replacement bands for both keyed and function patches.
+
 - Retrying a failed patch sample keeps the frame gap without stepping again.
 
 - Wide custom channels keep their interpolation receiver alongside ordered color members.

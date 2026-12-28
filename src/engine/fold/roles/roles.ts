@@ -97,14 +97,11 @@ export function foldRoles<I, O>(
       sharers = this.sharers;
       if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
       const role = roleKey(voice);
+      if (role === undefined && !(this.w > 0) && unband(held)) recordBands(this, subject, held);
       if (
         delta === null &&
         (role === undefined || !held.reaches || voice.state === 'pending' || !isRested(held))
-      ) {
-        if (role === undefined && !(held.weight > 0) && unband(held))
-          recordBands(this, subject, held);
-        continue;
-      }
+      ) continue;
       let group = -1;
       if (role !== undefined) {
         group = k.names.indexOf(role);
@@ -185,7 +182,6 @@ export function foldRoles<I, O>(
             weight,
             subject,
           );
-        else if (unband(k.helds[n])) recordBands(this, subject, k.helds[n] as Subject<unknown>);
         continue;
       }
       const weight = this.foldRole(k, group);

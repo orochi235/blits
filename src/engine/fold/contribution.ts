@@ -92,17 +92,26 @@ export function contribution<I, O>(
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
   held.weight = 0;
-  if (!held.reaches) return null;
+  if (!held.reaches) {
+    this.w = 0;
+    return null;
+  }
   // Outside its bound the signal reads 0 unread. What a read at weight 0 still does is done there:
   // a patch that steps steps, a `from: 'current'` voice takes its base, and an input is recorded.
   // A read back of recorded inputs reads them, not the bound as it stands now.
   const outside = outsideBound(this, voice, subject, held);
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
-  if (voice.out?.rest && isRested(held)) return null;
+  if (voice.out?.rest && isRested(held)) {
+    this.w = 0;
+    return null;
+  }
   const skip =
     outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current';
-  if (skip && voice.spec.role === undefined && !voice.out?.rest) return null;
+  if (skip && voice.spec.role === undefined && !voice.out?.rest) {
+    this.w = 0;
+    return null;
+  }
   let afresh = false;
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
@@ -122,12 +131,13 @@ export function contribution<I, O>(
     // Kept as made, so a seek back into its wait puts it back rather than meeting it again later.
     if (held.snaps === undefined && this.opts.history !== undefined)
       remember(this, voice, subject, held);
+    this.w = 0;
     return null;
   }
   if (skip) {
     // Not from inside its own finder, which has yet to say whether the subject is within.
     if (voice.out?.rest && !this.stop && !voice.bound?.finding)
-      return settleAtRest(voice, held, now, this.seq);
+      return settleAtRest(this, voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
@@ -182,6 +192,7 @@ export function contribution<I, O>(
     // Read by its own weight signal, it came to rest there.
     if (voice.out?.rest && isRested(held)) {
       held.weight = 0;
+      this.w = 0;
       return null;
     }
     if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
@@ -325,8 +336,11 @@ export function contribution<I, O>(
   if (reading.kept !== keptBefore) stateful(this, voice, subject);
   if (delta === null) {
     if (outside && voice.out?.rest && !this.stop && !voice.bound?.finding)
-      return settleAtRest(voice, held, now, this.seq);
-    if (!member) return null;
+      return settleAtRest(this, voice, held, now, this.seq);
+    if (!member) {
+      this.w = 0;
+      return null;
+    }
     this.w = weight;
     return NOTHING;
   }
@@ -336,18 +350,20 @@ export function contribution<I, O>(
     !this.stop &&
     this.isRest(delta, voice.patch.writes as readonly (keyof O)[])
   )
-    return settleAtRest(voice, held, now, this.seq);
+    return settleAtRest(this, voice, held, now, this.seq);
   this.w = weight;
   return delta;
 }
 
 function settleAtRest<I, O>(
+  mix: Mixer<I, O>,
   voice: Voice<I, O>,
   held: Subject<unknown>,
   now: number,
   seq: number,
 ): null {
   held.weight = 0;
+  mix.w = 0;
   // Its own patch read it to rest first: counted once, or the voice leaves before its other subjects.
   if (isRested(held)) return null;
   held.restedAt = now;
@@ -931,7 +947,10 @@ export function read<I, O>(
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
   if (dry) {
-    if (voice.out?.rest && isRested(held)) return null;
+    if (voice.out?.rest && isRested(held)) {
+      this.w = 0;
+      return null;
+    }
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
       // Reading rest does not publish a new weight for the already probed subject.
       const raw = voice.rawAt(now, held.delay);

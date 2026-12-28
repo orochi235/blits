@@ -42,6 +42,9 @@ DevTools extension's are in their READMEs.
 
 ## Behavior
 
+- A read at zero weight turns off the channel’s band, including a dry read by `atRest`.
+  A dry read of an already sampled subject leaves its published weight alone.
+
 - **An ordered blend mode's rule is not a channel** (2026-12-23, the agent's call, scour
   `core.color.stacked-modes` D32): `overlay()` and the rest return an `OrderedRule`, which only `color()` and `ink()`
   take, since a number has no base to lay a layer over. As a `Channel<number>` it passed the type check in a kit

@@ -177,3 +177,27 @@ test('reads a role without evaluating unrelated patches or publishing live weigh
   expect(weights.get(playing.id)).toBe(1);
   expect(playing.weightOf('x')).toBe(0);
 });
+
+test.each([false, true])('resets a band on a dry zero-weight read (role %s)', (role) => {
+  type Pose = { tag?: string; g: number };
+  for (const keyed of [false, true]) {
+    const m = mix<S, Pose>(kit<Pose>({ tag: last<string>(), g: sum() }), {
+      band: { on: 0.6, off: 0.4 },
+      lanes: false,
+    });
+    const weight = level<S>(0.7);
+    m.cue({
+      patch: keyed
+        ? keys<S, Pose>(100, [{ at: 0, delta: { tag: 'on' } }])
+        : patch<S, Pose>(100, () => ({ tag: 'on' }), { writes: ['tag'] }),
+      weight,
+    });
+    if (role) m.cue({ patch: patch<S, Pose>(100, () => ({ g: 0 }), { writes: ['g'] }), role: 'r' });
+    m.sync(0);
+    expect(m.probe(a).tag).toBe('on');
+    weight.set(0);
+    expect(m.atRest(a)).toBe(true);
+    weight.set(0.5);
+    expect(m.probe(a).tag).toBeUndefined();
+  }
+});
