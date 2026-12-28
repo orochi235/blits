@@ -170,25 +170,47 @@ it('keeps the full heading and paragraph available during a partial reveal', () 
   expect(accessible('.in-order-line')).toContain('Revenue rose twelve percent on the quarter.');
 });
 
-it('keeps the dragged thumb while a panel hold defers the seek', () => {
+it('turns the slider off while the panel holds the mix, and plays on from the panel’s seek', () => {
   vi.advanceTimersByTime(1000);
   const entry = watched()
     .entries()
     .find((item) => item.name === 'in-order');
   if (entry === undefined) throw new Error('missing mix');
+  scrub().dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 1 }));
+  scrubTo(String(entry.mix.now - 100));
   const hold = entry.hold();
-  const old = entry.mix.now;
-  const earlier = scrub().min;
-  try {
-    scrubTo(earlier);
-    vi.advanceTimersByTime(80);
-    expect(scrub().value).toBe(earlier);
-    expect(entry.mix.now).toBe(old);
-  } finally {
-    hold.free();
-  }
-  vi.advanceTimersByTime(32);
-  expect(Number(scrub().value)).toBeCloseTo(entry.mix.now);
+  const held = entry.mix.now;
+  // An input between the hold and the next paint does nothing, now or once the panel lets go.
+  scrubTo(scrub().min);
+  expect(scrub().disabled).toBe(true);
+  vi.advanceTimersByTime(80);
+  expect(entry.mix.now).toBe(held);
+  hold.seek(held - 300);
+  expect(Number(scrub().value)).toBe(held - 300);
+  hold.free();
+  // The drag the hold cut short no longer keeps the mix still.
+  vi.advanceTimersByTime(80);
+  expect(scrub().disabled).toBe(false);
+  expect(entry.mix.now).toBeGreaterThan(held - 300);
+  expect(entry.mix.now).toBeLessThan(held - 200);
+});
+
+it('plays on after a value committed with neither a pointer nor focus on the slider', () => {
+  vi.advanceTimersByTime(1000);
+  scrubTo(scrub().min);
+  scrub().dispatchEvent(new Event('change', { bubbles: true }));
+  expect(heading()).toBe('');
+  vi.advanceTimersByTime(1000);
+  expect(heading()).toBe('Quarterly report');
+});
+
+it('keeps a pointer drag through a change event', () => {
+  vi.advanceTimersByTime(1000);
+  scrub().dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 2 }));
+  scrubTo(scrub().min);
+  scrub().dispatchEvent(new Event('change', { bubbles: true }));
+  vi.advanceTimersByTime(500);
+  expect(heading()).toBe('');
 });
 
 it('offers Data loaded only while the panel leaves the mix free to take it', () => {

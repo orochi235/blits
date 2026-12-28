@@ -93,7 +93,8 @@ export default demo((d) => {
   const pose = { x: 0 };
   const paint = () => {
     const from = opening();
-    scrub.min = String(Math.min(Math.max(m.horizon - from, 0), LENGTH));
+    // A whole number, since the slider counts its steps from here and its end is one of them.
+    scrub.min = String(Math.ceil(Math.min(Math.max(m.horizon - from, 0), LENGTH)));
     scrub.value = String(m.now - from);
     scrub.disabled = slider.locked();
     for (const bar of bars) {

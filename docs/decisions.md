@@ -723,6 +723,11 @@ DevTools extension's are in their READMEs.
 - **The logo draws through blinken, paler in dark mode than the old vendored copy** (2026-12-11): Mike
   compared both and prefers it.
 - **The logo runs at 30 frames a second and stops after 30 s idle** (2026-12-02, the agent's call).
+- **The logo naps by skipping draws inside one loop** (2026-12-27, the agent's call, scour `site.src.live.logo` D23 to
+  D27, D30 to D32, D35, D36). It had stopped its loop and set a timer, which lost the settle on blur and read mix time as
+  wall time. Its own clock is now synced through a nap, and a frame is skipped where the mix says it would be the same: the
+  same hue standing, the halo at rest, the gain unchanged. It draws 600 ms past that, for blinken's lights to finish
+  falling. Only the idle rest stops the clock.
 - **blinken keeps its own authoring shape** (`EffectSpec`, pieces `{ move | mod }`) and compiles it to
   a blits show (2026-12-09, the agent's call): renaming pieces to `kind:` would touch about 46 files
   and saved links, and change nothing that plays.
@@ -738,6 +743,13 @@ DevTools extension's are in their READMEs.
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
   `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix
   it holds together. Its raw and grid lanes share one transport.
+- **A dot in the scrubbing guide takes one hop at a time** (2026-12-27, the agent's call, scour
+  `site.src.live.guides.in-order` D27): a press while it is hopping does nothing, as a push in the physics guide does.
+  Hops sum, so a second would carry the dot off the stage, and handing over to a new one would snap it in mid-air.
+- **The light board's spots and blackout play roles, as its gels do** (2026-12-27, the agent's call, scour
+  `site.src.live.examples.light-board` D88, D89, D92). Spot n of each look shares one, so a burst of looks needs only as
+  many layers as a look has spots, and every old spot fades in full. They had stacked, and one was cut off to make room.
+  Taking over from the running show fades a copy of each voice, so a sweep goes on while its light goes down.
 - **The sequence example keeps a bounded history** (2026-12-21, the agent's call, scour `site.src.live.examples.sequence`
   D34): three run lengths, not `Infinity`, so a run held under the panel cannot grow it without end. The slider's range
   comes from `horizon`, and a wrap whose opening has left the history starts the run again rather than seek to it.

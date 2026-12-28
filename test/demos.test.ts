@@ -128,7 +128,7 @@ const keepReasons: Record<string, string[]> = {
   ],
   'where a choice made before the GPU is ready waits for its mix': [
     'live/examples/light-board.ts: looks',
-    'live/examples/stack-order.ts: refresh',
+    'live/examples/stack-order.ts: choose',
     'live/examples/threshold-wipe.ts: remix',
   ],
   'made again from the pick its paint finds playing': [
@@ -142,6 +142,7 @@ const keepReasons: Record<string, string[]> = {
   ],
   'a record of what was drawn last, to skip drawing it again': [
     'live/examples/stack-order.ts: drawnAt',
+    'live/examples/stack-order.ts: drawnStamp',
     'live/guides/in-order.ts: count',
   ],
   'set once and looked up after': [

@@ -105,17 +105,48 @@ it.each(['touch', 'pen'])('follows a %s the browser captured from card to card',
   }
 });
 
-it.each(['touch', 'pen'])('releases %s capture from outside the card row', (pointerType) => {
+it.each(['touch', 'pen'])(
+  'releases only the capture a %s press takes for the stage around the cards',
+  (pointerType) => {
+    const undo = fakeClock();
+    const stage = document.body.appendChild(document.createElement('div'));
+    const root = stage.appendChild(document.createElement('div'));
+    const sibling = root.appendChild(document.createElement('div'));
+    const stop = glow(root);
+    const press = (el: HTMLElement) => {
+      el.setPointerCapture(4);
+      el.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, pointerId: 4, pointerType }),
+      );
+      return el.hasPointerCapture(4);
+    };
+    try {
+      const row = root.querySelector('.cards') as HTMLElement;
+      expect([stage, root, row].map(press)).toEqual([false, false, false]);
+      expect(press(sibling)).toBe(true);
+      sibling.releasePointerCapture(4);
+      expect([stage, root, row].some((el) => el.hasAttribute('data-clicks'))).toBe(false);
+      stop();
+      expect(press(stage)).toBe(true);
+    } finally {
+      stop();
+      stage.remove();
+      undo();
+    }
+  },
+);
+
+it('leaves a control the mouse capture it takes for a drag', () => {
   const undo = fakeClock();
   const root = document.body.appendChild(document.createElement('div'));
+  const grip = root.appendChild(document.createElement('div'));
   const stop = glow(root);
   try {
-    root.setPointerCapture(4);
-    root.dispatchEvent(
-      new PointerEvent('gotpointercapture', { bubbles: true, pointerId: 4, pointerType }),
-    );
-    expect(root.hasPointerCapture(4)).toBe(false);
-    expect(root.hasAttribute('data-clicks')).toBe(false);
+    grip.addEventListener('pointerdown', (e) => grip.setPointerCapture(e.pointerId));
+    const mouse = { bubbles: true, pointerId: 1, pointerType: 'mouse' };
+    grip.dispatchEvent(new PointerEvent('pointerdown', mouse));
+    grip.dispatchEvent(new PointerEvent('gotpointercapture', mouse));
+    expect(grip.hasPointerCapture(1)).toBe(true);
   } finally {
     stop();
     root.remove();

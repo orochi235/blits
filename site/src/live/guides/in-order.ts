@@ -158,8 +158,8 @@ export default demo((d) => {
     far = Math.max(far, m.now);
     scrub.min = String(Math.max(start, m.horizon));
     scrub.max = String(far);
-    // Held by the panel, the mix takes the slider's seek once it is freed.
-    if (!slider.held || !debug?.held) scrub.value = String(m.now);
+    scrub.value = String(m.now);
+    scrub.disabled = slider.locked();
     m.probe(heading, pose);
     drawHeading(pose.reveal);
     m.probe(underlined, pose);

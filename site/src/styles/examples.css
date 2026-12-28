@@ -28,6 +28,12 @@
 
 .live .card-hit {
   cursor: default;
+}
+
+/* A sideways drag slides from card to card, wherever on the stage it starts. */
+.live-stage:has(.card-hit),
+.live .cards:has(.card-hit),
+.live .card-hit {
   touch-action: pan-y pinch-zoom;
 }
 

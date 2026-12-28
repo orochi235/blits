@@ -1,16 +1,20 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDevice } from '../../../../test/gpu-device';
+import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
 import flash from './hit-flash';
 import board from './light-board';
 import stack from './stack-order';
 
-const gpu = vi.hoisted(() => ({ wait: Promise.resolve(null) }));
+const gpu = vi.hoisted(() => ({ wait: Promise.resolve(null) as Promise<object | null> }));
 
 vi.mock('../gpu-grid', async (load) => ({
   ...(await load<object>()),
   gpuDevice: () => gpu.wait,
+  // What a device draws is the browser's; the readout beside it is counted here.
+  gpuGrid: () => ({ draw() {}, destroy() {} }),
 }));
 
 const image = (width: number, height: number) => ({
@@ -225,3 +229,161 @@ it('does not cut recorded light-board looks on blur while rewound', async () => 
     check.free();
   }
 });
+
+it.each([
+  [stack, 'stack-order-cued'],
+  [board, 'light-board'],
+] as const)('turns the play button off while a debugger holds the clock', async (demo, name) => {
+  const { root, button } = await start(demo);
+  vi.advanceTimersByTime(64);
+  const play = button('Pause');
+  for (const paused of [false, true]) {
+    setHeld(root, paused);
+    const hold = entry(name)?.hold();
+    vi.advanceTimersByTime(32);
+    expect(play.disabled).toBe(true);
+    play.dispatchEvent(new Event('click'));
+    hold?.free();
+    vi.advanceTimersByTime(32);
+    expect(play.disabled).toBe(false);
+    expect(play.textContent).toBe('Pause');
+  }
+  setHeld(root, false);
+  play.click();
+  expect(play.textContent).toBe('Play');
+});
+
+it('keeps a recorded comparison from a swap or a mode picked while held behind it', async () => {
+  const { root, button } = await start(stack);
+  vi.advanceTimersByTime(160);
+  const before = entry('stack-order-cued')?.mix.now ?? Number.NaN;
+  vi.advanceTimersByTime(160);
+  button('multiply').click();
+  vi.advanceTimersByTime(160);
+  const picked = watched()
+    .entries()
+    .findLast((e) => e.name === 'stack-order-cued');
+  if (!picked) throw new Error('missing multiply mix');
+  const after = picked.mix.now;
+  const count = watched().entries().length;
+  const hold = picked.hold();
+  try {
+    hold.seek(before);
+    expect(button('overlay').ariaPressed).toBe('true');
+    for (const b of [button('⇄'), button('screen')]) {
+      expect(b.disabled).toBe(true);
+      b.dispatchEvent(new Event('click'));
+    }
+    expect(root.textContent).toContain('cued C, A, B');
+    hold.seek(after);
+    expect(button('multiply').ariaPressed).toBe('true');
+    expect(watched().entries()).toHaveLength(count);
+    expect(watched().entries()).toContain(picked);
+    expect(button('⇄').disabled).toBe(false);
+  } finally {
+    hold.free();
+  }
+});
+
+describe('the difference readout beside a GPU', () => {
+  const share = (root: HTMLElement) =>
+    parseFloat(root.querySelector('.rig-read')?.textContent ?? '');
+  const onGpu = async () => {
+    gpu.wait = Promise.resolve(fakeDevice().device);
+    const { root, button } = await start(stack);
+    await vi.waitFor(() => expect(entry('stack-order-cued')).toBeDefined());
+    vi.advanceTimersByTime(520);
+    return { root, button };
+  };
+
+  it('follows the settle on blur, and its return on focus, while paused', async () => {
+    const { root, button } = await onGpu();
+    button('Pause').click();
+    vi.advanceTimersByTime(64);
+    const was = share(root);
+    expect(was).toBeGreaterThan(0);
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    window.dispatchEvent(new Event('blur'));
+    vi.advanceTimersByTime(600);
+    expect(share(root)).toBe(0);
+    vi.mocked(document.hasFocus).mockReturnValue(true);
+    window.dispatchEvent(new Event('focus'));
+    vi.advanceTimersByTime(600);
+    expect(share(root)).toBe(was);
+  });
+
+  it('counts each seek of a held clock, however near the last', async () => {
+    await onGpu();
+    const held = entry('stack-order-cued');
+    if (!held) throw new Error('missing stack mix');
+    const probes = vi.spyOn(held.mix, 'probe');
+    const hold = held.hold();
+    try {
+      vi.advanceTimersByTime(64);
+      const now = held.mix.now;
+      const bucket = Math.floor(now / 250) * 250;
+      for (const to of [bucket + 10, bucket + 5]) {
+        probes.mockClear();
+        hold.seek(to);
+        expect(probes).toHaveBeenCalled();
+      }
+      probes.mockClear();
+      vi.advanceTimersByTime(320);
+      expect(probes).not.toHaveBeenCalled();
+    } finally {
+      hold.free();
+    }
+  });
+});
+
+it('turns the look buttons off while a debugger holds the board behind a recorded look', async () => {
+  const { button } = await start(board);
+  vi.advanceTimersByTime(32);
+  button('Warm').click();
+  vi.advanceTimersByTime(64);
+  const held = entry('light-board');
+  if (!held) throw new Error('missing light board');
+  const warm = held.mix.now;
+  vi.advanceTimersByTime(32);
+  button('Cool').click();
+  vi.advanceTimersByTime(32);
+  const cool = held.mix.now;
+  const hold = held.hold();
+  try {
+    hold.seek(warm);
+    expect(button('Warm').ariaPressed).toBe('true');
+    for (const name of ['Chase', 'Run the show']) {
+      expect(button(name).disabled).toBe(true);
+      button(name).dispatchEvent(new Event('click'));
+    }
+    expect(button('Warm').ariaPressed).toBe('true');
+    hold.seek(cool);
+    expect(button('Cool').ariaPressed).toBe('true');
+    expect(button('Chase').disabled).toBe(false);
+  } finally {
+    hold.free();
+  }
+});
+
+it.each([
+  [['Warm', 'Run the show', 'Cool', 'Chase'], 'Chase', 'false'],
+  [['Cool', 'Warm', 'Run the show', 'Run the show'], 'Cool', 'true'],
+] as const)(
+  'starts from what the choices %j made during initialization come to',
+  async (clicks, selected, running) => {
+    let ready = () => {};
+    gpu.wait = new Promise((resolve) => {
+      ready = () => resolve(null);
+    });
+    const { button } = await start(board);
+    for (const name of clicks) button(name).click();
+    ready();
+    await Promise.resolve();
+    const voices = entry('light-board')?.mix.voices() ?? [];
+    // One look's three spots and gel, or each look of the show once after the one it leaves at once.
+    expect(voices.filter((v) => v.state !== 'done').length).toBeLessThanOrEqual(10);
+    vi.advanceTimersByTime(32);
+    expect(button(selected).ariaPressed).toBe('true');
+    expect(button('Run the show').ariaPressed).toBe(running);
+  },
+);

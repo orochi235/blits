@@ -116,7 +116,8 @@
     "page": "examples/blend-modes",
     "of": "examples/blend-modes.ts",
     "mixes": ["blend-modes", "blend-modes-large"],
-    "press": ".picker-strip button >> nth=2"
+    "press": ".picker-strip button >> nth=2",
+    "locks": "the play button is off while the panel holds the clock, which would put its rate write off"
   },
   {
     "page": "examples/hit-flash",
@@ -128,13 +129,15 @@
     "page": "examples/light-board",
     "of": "examples/light-board.ts",
     "mixes": ["light-board"],
-    "press": "text=Warm"
+    "press": "text=Warm",
+    "locks": "the play button is off while the panel holds the clock, which would put its rate write off"
   },
   {
     "page": "examples/number-rules",
     "of": "examples/number-rules.ts",
     "mixes": ["number-rules", "number-rules-large"],
-    "press": ".picker-strip button >> nth=2"
+    "press": ".picker-strip button >> nth=2",
+    "locks": "the play button is off while the panel holds the clock, which would put its rate write off"
   },
   {
     "page": "examples/retheme",
@@ -146,17 +149,20 @@
     "page": "examples/stack-order",
     "of": "examples/stack-order.ts",
     "mixes": ["stack-order-cued", "stack-order-yours"],
-    "press": "text=multiply"
+    "press": "text=multiply",
+    "locks": "the play button is off while the panel holds the clock, which would put its rate write off"
   },
   {
     "page": "examples/threshold-wipe",
     "of": "examples/threshold-wipe.ts",
     "mixes": ["threshold-wipe: hardMix"],
-    "press": "text=clouds"
+    "press": "text=clouds",
+    "locks": "the play button is off while the panel holds the clock, which would put its rate write off"
   },
   {
     "page": "examples/white-balance",
     "of": "examples/white-balance.ts",
-    "mixes": ["white-balance"]
+    "mixes": ["white-balance"],
+    "locks": "the play button is off while the panel holds the clock, which would put its rate write off"
   }
 ]

@@ -157,7 +157,8 @@ export function loop(
     if (ended) rest = undefined;
     // Paused by the frame itself, whose own request `change` could not cancel.
     if (!going() && !resting) return;
-    if (id === null && going() && doze()) return;
+    // A rise back from rest needs its frames, though the clock it rises over may stand still.
+    if (id === null && going() && rest === undefined && doze()) return;
     request();
   };
   // An initially held demo can draw its setup pose without playing time.
