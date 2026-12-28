@@ -4,6 +4,8 @@ import { compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
 import { markId } from '@pg/blits/markNode';
 import blend from '@pg/blits/presets/blend';
+import { linksOf } from '@pg/blits/scoreLinks';
+import { timingOf } from '@pg/blits/timing';
 import { liveOf } from '@pg/blits/timingLive';
 import { jobOf, wired } from '@pg/blits/wire';
 import { describe, expect, it } from 'vitest';
@@ -24,6 +26,9 @@ const base = {
 const code = flowOf(base).code;
 const end = (node: string, port: string) => ({ node, port });
 const sig = [...code.keys()].find((k) => k.startsWith('sig:')) as string;
+
+/** What a wire to `name` writes at the top level, where a host's live mark could take a bare name. */
+const first = (name: string) => ({ name, resolver: 'first' });
 
 describe('jobOf', () => {
   it('reads a voice or group by its top, start and end, and a signal or mark by its bottom', () => {
@@ -79,18 +84,18 @@ describe('wired', () => {
       voices: base.voices.map((v) => (v.id === 'b' ? { ...v, anchor: { in: 5 } } : v)),
     };
     expect(wired(c, code, end('voice:a', 'e'), end('voice:b', 'w'))?.voices[1]?.anchor).toEqual({
-      start: { after: 'a' },
+      start: { after: first('a') },
     });
     expect(wired(c, code, end('voice:a', 'w'), end('voice:b', 'e'))?.voices[1]?.anchor).toEqual({
       in: 5,
-      end: { with: 'a' },
+      end: { with: first('a') },
     });
   });
 
   it('anchors a group, and to a mark either way round', () => {
     expect(
       wired(base, code, end('voice:a', 'e'), end('group:g', 'w'))?.groups?.[0]?.anchor,
-    ).toEqual({ start: { after: 'a' } });
+    ).toEqual({ start: { after: first('a') } });
     const want = { start: { with: 'beat' } };
     const beat = markId(undefined, 'beat');
     expect(wired(base, code, end(beat, 's'), end('voice:a', 'w'))?.voices[0]?.anchor).toEqual(want);
@@ -100,7 +105,10 @@ describe('wired', () => {
   it('refuses a start under a span, a node to itself, and a top to a start', () => {
     const spanned = {
       ...base,
-      voices: [...base.voices, voice({ id: 'j', patch: keys, owner: 's' })],
+      voices: [
+        ...base.voices.map((v) => ({ ...v, loop: false })),
+        voice({ id: 'j', patch: keys, loop: false, owner: 's' }),
+      ],
     };
     const codes = flowOf(spanned).code;
     expect(wired(spanned, codes, end('voice:j', 'e'), end('voice:k', 'w'))).toBe(null);
@@ -130,13 +138,13 @@ describe('wired', () => {
     expect(next?.voices[0]?.anchor).toEqual({ start: { with: { name: 'beat', score: 'guide' } } });
   });
 
-  it('refuses a wire blits could resolve to another voice of the same name', () => {
+  it('refuses a wire from a voice left out for a name another holds', () => {
     const c = {
       ...base,
       voices: [...base.voices, voice({ id: 'a2', name: 'a', patch: keys })],
     };
     const codes = flowOf(c).code;
-    expect(wired(c, codes, end('voice:a', 'e'), end('voice:b', 'w'))).toBe(null);
+    expect(wired(c, codes, end('voice:a', 'e'), end('voice:b', 'w'))).not.toBe(null);
     expect(wired(c, codes, end('voice:a2', 'e'), end('voice:b', 'w'))).toBe(null);
   });
 
@@ -161,7 +169,7 @@ describe('wired', () => {
     };
     expect(
       wired(c, new Map(), end('voice:a', 'e'), end('voice:b', 'w'))?.voices[1]?.anchor,
-    ).toEqual({ start: { after: 'a' } });
+    ).toEqual({ start: { after: first('a') } });
   });
 
   it('refuses a cycle through a plain owner’s implicit end', () => {
@@ -219,7 +227,7 @@ it('wires the host mark when a blend member has the same name', () => {
       voice({ id: 'layer', patch: keys, role: 'mix' }),
       voice({ id: 'beat', patch: keys, role: 'mix' }),
     ]),
-    blends: { mix: { code: '0.5' } },
+    blends: { mix: { code: '() => 0.5' } },
     announced: [{ name: 'beat', at: 500 }],
   };
   const next = wired(c, new Map(), end(markId(undefined, 'beat'), 's'), end('voice:layer', 'w'));
@@ -408,7 +416,6 @@ it('ignores omitted same-name items when wiring to the last announcement', () =>
       new Map(),
       end(markId(undefined, 'beat', 1), 's'),
       end('voice:reply', 'w'),
-      (id) => built.handles.has(id) || built.groupHandles.has(id),
     );
     if (next === null)
       throw new Error('expected the last announcement to resolve without the omitted voice');
@@ -416,4 +423,67 @@ it('ignores omitted same-name items when wiring to the last announcement', () =>
   } finally {
     built.mix.close();
   }
+});
+
+/** Where `id` starts in `c` when the host announces `name` at 50 ms as it plays. */
+function startUnder(c: ReturnType<typeof comp>, id: string, name: string) {
+  const built = compile(c, subjects, { listed: false });
+  try {
+    built.transport.sync(0);
+    built.transport.sync(50);
+    built.mix.announce(name);
+    built.transport.sync(100);
+    built.transport.sync(1000);
+    return liveOf(built, 1000).at(id, 'start');
+  } finally {
+    built.mix.close();
+  }
+}
+
+it('follows the voice or mark a wire came from when the host announces its name live', () => {
+  const reply = voice({ id: 'reply', patch: keys });
+  const source = comp([voice({ id: 'beat', patch: keys, loop: false }), reply]);
+  const fromVoice = wired(source, new Map(), end('voice:beat', 'e'), end('voice:reply', 'w'));
+  if (fromVoice === null) throw new Error('expected the voice wire');
+  expect(startUnder(fromVoice, 'reply', 'beat')).toBe(500);
+
+  const marked = { ...comp([reply]), announced: [{ name: 'beat', at: 300 }] };
+  const beat = end(markId(undefined, 'beat'), 's');
+  const fromMark = wired(marked, new Map(), beat, end('voice:reply', 'w'));
+  if (fromMark === null) throw new Error('expected the mark wire');
+  expect(startUnder(fromMark, 'reply', 'beat')).toBe(300);
+});
+
+it('names an announcement as the last of its tag, past a voice of its name too', () => {
+  const reply = voice({ id: 'reply', patch: keys });
+  const said = (tags: (string[] | undefined)[]) =>
+    tags.map((tag, i) => ({ name: 'beat', at: 100 + 200 * i, ...(tag ? { tags: tag } : {}) }));
+  const accent = ['accent'];
+  const middle = { ...comp([reply]), announced: said([accent, accent, undefined]) };
+  const beaten = {
+    ...comp([reply, voice({ id: 'beat', patch: keys, start: 900 })]),
+    announced: said([accent, accent, accent]),
+  };
+  for (const [c, rank, at] of [
+    [middle, 1, 300],
+    [beaten, 2, 500],
+  ] as const) {
+    const mark = end(markId(undefined, 'beat', rank), 's');
+    const next = wired(c, new Map(), mark, end('voice:reply', 'w'));
+    if (next === null) throw new Error('expected a tagged wire');
+    expect(next.voices[0]?.anchor).toEqual({ start: { with: { name: 'beat', tag: 'accent' } } });
+    expectPlacement(next, 'reply', at);
+  }
+});
+
+it("draws a wire's anchor as one link to the voice it came from", () => {
+  const c = comp([voice({ id: 'a', patch: keys, loop: false }), voice({ id: 'b', patch: keys })]);
+  const next = wired(c, new Map(), end('voice:a', 'e'), end('voice:b', 'w'));
+  if (next === null) throw new Error('expected the wire');
+  expect(timingOf(next).edges.map((e) => [e.from, e.to])).toEqual([['voice:a', 'voice:b']]);
+  const link = { from: { clip: 'b', edge: 'start' }, to: { clip: 'a', edge: 'end' } };
+  expect(linksOf(next)).toEqual([link]);
+  const rival = { ...next, announced: [{ name: 'a', at: 100 }] };
+  expect(timingOf(rival).nodes.some((n) => n.kind === 'query')).toBe(true);
+  expect(linksOf(rival)).toEqual([{ ...link, join: 'any' }]);
 });

@@ -286,7 +286,7 @@ header, and its members sit under it, indented one step per depth.
 | shared color bracket   | `role`; "· blend" after the label where `mix.blend` cues it | drag a lane label onto another's, or the clip's menu |
 | dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end, whether or not it has passes to edit), or from a group header's bar (its nearer edge), onto another clip or header, which takes the nearer of its edges: its end for `after`, its start for `with`, and its start wherever one that never ends is hit; the voice panel for the rest |
 | dotted link, close dots | an `all`: one link from each voice it waits on | the voice panel; an Alt-drag from the edge replaces the join |
-| dotted link, wide dots | an `any`, or a query by `tag`, `writes` or a `resolver`: one link from each voice it could wait on | the voice panel; an Alt-drag from the edge replaces it |
+| dotted link, wide dots | an `any`, or a query by `tag`, `writes` or a `resolver`, less a name's `first` that only one voice or mark answers: one link from each voice it could wait on | the voice panel; an Alt-drag from the edge replaces it |
 | notch on the top edge  | a hit, every pass             | the voice panel                                          |
 | labeled line across it | a mark placed inside it, where blits put it; a link to it lands there | the voice panel |
 | dotted line down the score | an announced mark, named on the ruler | the Events tab                                 |
@@ -338,7 +338,7 @@ fold: everything that reaches it, and the rest it folds from, under a breadcrumb
 The diagrams' Timing tab draws what waits on what. An edge runs from each voice, group or
 announced mark an anchor names to what it places, labeled with the mark it sets and how: `start
 after +200 ms`, `out with`, `in its coast`. An `all` or `any` is a node its anchors feed. A query
-that selects among voices (`{ tag }`, `{ writes }`, a `resolver`) is a node too, fed by a dashed
+that selects among voices (`{ tag }`, `{ writes }`, a `resolver` with more than one to pick from) is a node too, fed by a dashed
 edge from every voice it could pick. A name no voice or group has is a mark, with the time the
 composition announces it, or `when the host announces it`. An owner or span is a box around what it
 holds, boxes nesting as the groups do; a span's children are chained by a dashed edge, `then` under
@@ -372,8 +372,8 @@ the same history as every other, so undo, storage and share cover it:
 | Drag                                                      | Becomes                                              |
 |-----------------------------------------------------------|------------------------------------------------------|
 | a level's, signal's or `weight`'s bottom dot (blue) onto a voice's or group's top dot (blue) | its `weight`, the source of that signal; for a voice in a blend, the blend's signal |
-| a voice's or group's left dot (start) or right dot (end), amber, onto another's left or right | the second's `start` or `end` anchored `{ with }` the first's start or `{ after }` its end, dropping its `in` or `out` |
-| a mark's bottom dot (amber) onto a left or right dot      | that `start` or `end` anchored `{ with }` the mark   |
+| a voice's or group's left dot (start) or right dot (end), amber, onto another's left or right | the second's `start` or `end` anchored `{ with }` the first's start or `{ after }` its end, dropping its `in` or `out`; the first by `name`, with a `resolver` or a `tag` where the name alone could come to mean another |
+| a mark's bottom dot (amber) onto a left or right dot      | that `start` or `end` anchored `{ with }` the mark, named as above |
 
 A **port labels** box beside it, off by default and remembered in this browser, names each dot by
 its job (`weight`, `start`, `end`, `signal`, `mark`).
@@ -382,7 +382,9 @@ A drag made the other way, from a top or a start onto a signal or a mark, is rea
 lands only where the edit changes something and `load` accepts the result; a start under a span is
 the span's to place, so it takes nothing, as on the score. `wired` in `src/blits/wire.ts` is the
 whole rule, and the score's Alt-drag between clip edges writes its anchor through the same
-`waitOn` in `src/blits/anchor.ts`. A signal inside a `stagger` or `target` may be dragged too, since
+`waitOn` in `src/blits/anchor.ts` and names its source by the same `queryPicking` in
+`src/blits/pickQuery.ts`: the plainest query that still picks that source once **announce now**
+announces its name, which at the top level is `{ name, resolver: 'first' }`. A signal inside a `stagger` or `target` may be dragged too, since
 its source is a signal; a `stagger` or `target` expression as a whole may not.
 
 While editing, nodes drag, and an edit keeps every node where it stood, laying out only what is new.

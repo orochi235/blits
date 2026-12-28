@@ -1,6 +1,6 @@
 import type { Anchor, MarkName, Query } from '@msb235/blits';
 import { type Edge, type Link, linkKey } from '@pg/widgets/ScoreLanes';
-import { answers } from './anchor';
+import { announcementsFor, matches, soleFirst } from './anchor';
 import type { Built } from './compile';
 import type { Composition } from './composition';
 import { rowsOf } from './groups';
@@ -11,10 +11,8 @@ const edgeOfMark = (m: MarkName): Edge => (m === 'start' || m === 'in' ? 'start'
 /** The mark a link meets in place of an edge: any but the voice's start and end. */
 const innerMark = (m: MarkName) => (m === 'start' || m === 'end' ? {} : { mark: m });
 
-/** The voice or group name, score, and edge an anchor points at, when it selects by name alone. */
-function targetOf(
-  a: number | Anchor | undefined,
-): { name: string; score?: string; edge: Edge; mark?: string } | null {
+/** The query, edge and mark of an anchor that selects by name, the last or the first of it. */
+function targetOf(a: number | Anchor | undefined): { q: Query; edge: Edge; mark?: string } | null {
   if (a === undefined || typeof a === 'number') return null;
   let q: unknown;
   let edge: Edge;
@@ -25,11 +23,11 @@ function targetOf(
   // A join waits on several voices, so it points at no one of them; `joinedLinks` draws those.
   else return null;
   const x = typeof q === 'string' ? { name: q } : (q as Query);
-  const filtered = x.tag !== undefined || x.writes !== undefined || x.resolver !== undefined;
-  if (x.name === undefined || filtered) return null;
+  const filtered = x.tag !== undefined || x.writes !== undefined;
+  const named = x.resolver === undefined || x.resolver === 'first';
+  if (x.name === undefined || filtered || !named) return null;
   return {
-    name: x.name,
-    ...(x.score !== undefined ? { score: x.score } : {}),
+    q: x,
     edge,
     ...(a.of !== undefined ? innerMark(a.mark) : {}),
   };
@@ -58,8 +56,12 @@ export function linksOf(c: Composition, built?: Built): Link[] {
     ] as const) {
       const slot = v.anchor?.[edge] === undefined ? inside : edge;
       const t = targetOf(v.anchor?.[slot]);
-      const to = t && latestFirst.find((x) => x.name === t.name && answers(v, x, t.score));
-      if (t && to)
+      const found = t ? latestFirst.filter((x) => matches(v, x, t.q)) : [];
+      const [to] = found;
+      // A `first` with more to choose from is a query, which `joinedLinks` draws.
+      const heard = t?.q.resolver ? announcementsFor(c.announced ?? [], v, t.q).length : 0;
+      const plain = t && (!t.q.resolver || soleFirst(t.q, found.length + heard));
+      if (t && to && plain)
         links.push({
           from: { clip: v.id, edge, ...innerMark(slot) },
           to: { clip: to.id, edge: t.edge, ...(t.mark ? { mark: t.mark } : {}) },

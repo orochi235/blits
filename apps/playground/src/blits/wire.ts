@@ -1,13 +1,15 @@
 import type { Query } from '@msb235/blits';
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { itemQueryFor, markQueryFor, matchingItems, waitOn } from './anchor';
+import { type Item, markQueryFor, matches, waitOn } from './anchor';
+import { cuedIn } from './anchorFaults';
 import { setBlend, withVoice } from './blend';
 import { blendOf } from './blendSpec';
-import { type Composition, type Group, isExpr, type Voice } from './composition';
+import { type Composition, isExpr } from './composition';
 import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
 import { load } from './load';
 import { markId, markOf } from './markNode';
+import { queryPicking } from './pickQuery';
 import { sameJson } from './same';
 
 /**
@@ -65,61 +67,34 @@ function weighted(c: Composition, node: string, code: string): Composition {
   return setGroup(c, { ...g, weight: { code } });
 }
 
-function queryForMark(
-  c: Composition,
-  item: Voice | Group,
-  node: string,
-  cued: (id: string) => boolean,
-): string | Query | undefined {
+/** How `item` names the announced mark `node` draws; one nobody has announced yet, by name where no voice takes that name. */
+function queryForMark(c: Composition, item: Item, node: string): string | Query | undefined {
   const mark = markOf(node);
   if (mark === undefined) return;
   const { name, score } = mark;
+  const said = (c.announced ?? []).filter((a) => a.name === name && a.score === score);
+  const source = said.find((_, i) => node === markId(score, name, i));
+  if (source !== undefined) return queryPicking(c, item, source);
   const q = markQueryFor(item, name, score);
-  if (q === undefined) return;
+  if (q === undefined || said.length > 0) return;
   const query = typeof q === 'string' ? { name: q } : q;
   const members = 'patch' in item ? (blendOf(c, item)?.members ?? [item]) : [item];
-  const marks = (c.announced ?? []).filter((a) => a.name === name && a.score === score);
-  const rank = marks.findIndex((_, i) => node === markId(score, name, i));
-  const target = marks[rank];
-  const otherAnswers = members.some((member) =>
-    matchingItems(c, member, query).some((answer) => cued(answer.id)),
-  );
-  if (!otherAnswers && node === markId(score, name, Math.max(0, marks.length - 1))) return q;
-  if (target === undefined) return;
-  if (rank === 0) return { ...query, resolver: 'first' };
-  const tag = target.tags?.find((tag) =>
-    marks.slice(0, rank).every((mark) => !mark.tags?.includes(tag)),
-  );
-  if (tag !== undefined) return { ...query, tag, resolver: 'first' };
-  if (!otherAnswers) {
-    if (marks.every((mark) => mark === target || mark.at > target.at))
-      return { ...query, resolver: 'earliest' };
-    if (marks.every((mark) => mark === target || mark.at < target.at))
-      return { ...query, resolver: 'latest' };
-  }
+  const taken = members.some((x) => cuedIn(c).some((y) => y.id !== x.id && matches(x, y, query)));
+  return taken ? undefined : q;
 }
 
 function placed(
   c: Composition,
   node: string,
   slot: 'start' | 'end',
-  from: Voice | Group | string,
+  from: Item | string,
   edge: 'start' | 'end',
-  cued: (id: string) => boolean,
 ): Composition {
   const id = idOf(node);
   const item = itemOf(c, node);
-  if (
-    !item ||
-    !cued(id) ||
-    (typeof from !== 'string' && item.id === from.id) ||
-    (slot === 'start' && underSpan(c, id))
-  )
+  if (!item || !cuedIn(c).some((x) => x.id === id) || (slot === 'start' && underSpan(c, id)))
     return c;
-  const q =
-    typeof from === 'string'
-      ? queryForMark(c, item, from, cued)
-      : itemQueryFor(c, item, from, cued);
+  const q = typeof from === 'string' ? queryForMark(c, item, from) : queryPicking(c, item, from);
   if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;
@@ -141,7 +116,6 @@ export function wired(
   code: ReadonlyMap<string, string>,
   a: End,
   b: End,
-  cued: (id: string) => boolean = () => true,
 ): Composition | null {
   let [from, to] = [a, b];
   let [rf, rt] = [jobOf(code, a.node, a.port), jobOf(code, b.node, b.port)];
@@ -152,13 +126,12 @@ export function wired(
     if (rt === 'weight') next = weighted(c, to.node, code.get(from.node) ?? '');
   } else if (rf !== 'weight' && (rt === 'start' || rt === 'end')) {
     const source = rf === 'mark' ? from.node : itemOf(c, from.node);
-    if (source !== undefined)
-      next = placed(c, to.node, rt, source, rf === 'end' ? 'end' : 'start', cued);
+    if (source !== undefined) next = placed(c, to.node, rt, source, rf === 'end' ? 'end' : 'start');
   }
   return next !== c && load(next) !== null ? next : null;
 }
 
-function itemOf(c: Composition, node: string): Voice | Group | undefined {
+function itemOf(c: Composition, node: string): Item | undefined {
   const id = idOf(node);
   return c.voices.find((x) => x.id === id) ?? c.groups?.find((x) => x.id === id);
 }

@@ -1,6 +1,5 @@
 import type { Anchor, Mark, Placement, Query } from '@msb235/blits';
-import { blendBy, type Composition, type Group, type Voice } from './composition';
-import { orderedItems } from './groups';
+import { type Announced, blendBy, type Composition, type Group, type Voice } from './composition';
 import { writesOf } from './writes';
 
 type Rec = Record<string, unknown>;
@@ -51,41 +50,6 @@ export function markQueryFor(
 
 export type Item = Voice | Group;
 
-/**
- * Whether a name query of `asker`'s finds `x` and nothing else: no other voice or group it could
- * pick shares `x`'s name, so no resolver can land on another.
- */
-const findsOnly = (
-  c: Composition,
-  asker: Item,
-  x: Item,
-  cued: (id: string) => boolean,
-  score?: string,
-): boolean =>
-  cued(x.id) &&
-  answers(asker, x, score) &&
-  ![...c.voices, ...(c.groups ?? [])].some(
-    (y) =>
-      cued(y.id) &&
-      y.id !== x.id &&
-      y.id !== asker.id &&
-      y.name === x.name &&
-      answers(asker, y, score),
-  );
-
-/** A unique name locally, or on the source's explicitly named score. */
-export function itemQueryFor(
-  c: Composition,
-  asker: Item,
-  source: Item,
-  cued: (id: string) => boolean = () => true,
-): string | Query | undefined {
-  if (findsOnly(c, asker, source, cued)) return source.name;
-  const score = source.score;
-  if (score !== undefined && findsOnly(c, asker, source, cued, score))
-    return { name: source.name, score };
-}
-
 /** What a one-voice anchor asks for, and the mark it waits on. */
 export function queried(
   a: Exclude<Anchor, { all: readonly Anchor[] } | { any: readonly Anchor[] }>,
@@ -108,18 +72,49 @@ export const matches = (asker: Item, y: Item, q: Query): boolean =>
   (q.tag === undefined || (y.tags ?? []).includes(q.tag)) &&
   (q.writes === undefined || ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes)));
 
-export function matchingItems(c: Composition, asker: Item, q: Query): Item[] {
-  return orderedItems(c).filter((item) => item.id !== asker.id && matches(asker, item, q));
-}
+/** Those of `marks`, announced in that order, that `asker`'s query `q` hears. */
+export const announcementsFor = (
+  marks: readonly Announced[],
+  asker: { score?: string; owner?: string },
+  q: Query,
+): Announced[] =>
+  hears(asker, q)
+    ? marks.filter(
+        (mark) =>
+          mark.score === (q.score ?? asker.score) &&
+          (q.name === undefined || mark.name === q.name) &&
+          (q.tag === undefined || (mark.tags ?? []).includes(q.tag)),
+      )
+    : [];
+
+/** Whether `q` is a name's `first` with one possible answer in all: it points at that one, as a bare name does. */
+export const soleFirst = (q: Query, answers: number): boolean =>
+  q.resolver === 'first' && q.tag === undefined && q.writes === undefined && answers === 1;
 
 /** Whether an authored announcement answers `asker`'s query `q`. */
 export const announced = (c: Composition, asker: Item, q: Query): boolean =>
-  hears(asker, q) &&
-  (c.announced ?? []).some(
-    (mark) =>
-      mark.score === (q.score ?? asker.score) &&
-      (q.name === undefined || mark.name === q.name) &&
-      (q.tag === undefined || (mark.tags ?? []).includes(q.tag)),
+  announcementsFor(c.announced ?? [], asker, q).length > 0;
+
+/**
+ * Whether a name query of `asker`'s finds `x` and nothing else: no other voice or group it could
+ * pick shares `x`'s name, so no resolver can land on another.
+ */
+const findsOnly = (
+  c: Composition,
+  asker: Item,
+  x: Item,
+  cued: (id: string) => boolean,
+  score?: string,
+): boolean =>
+  cued(x.id) &&
+  answers(asker, x, score) &&
+  ![...c.voices, ...(c.groups ?? [])].some(
+    (y) =>
+      cued(y.id) &&
+      y.id !== x.id &&
+      y.id !== asker.id &&
+      y.name === x.name &&
+      answers(asker, y, score),
   );
 
 /** Whether `y` gives the mark `mark`: one of the five every voice and group has, or one placed inside it. */

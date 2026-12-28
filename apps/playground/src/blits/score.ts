@@ -1,7 +1,7 @@
 import type { Mark, Placement } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
-import { itemQueryFor, waitOn } from './anchor';
-import { anchorsFault, waitsOnSelf } from './anchorFaults';
+import { waitOn } from './anchor';
+import { anchorsFault, cuedIn, waitsOnSelf } from './anchorFaults';
 import { newBlendFault, syncBlend } from './blend';
 import { blendOf } from './blendSpec';
 import {
@@ -19,6 +19,7 @@ import type { Built } from './compile';
 import { type Composition, type Group, isMotion, type Voice } from './composition';
 import { rowsOf, underSpan } from './groups';
 import { without } from './keyed';
+import { queryPicking } from './pickQuery';
 import { clockOf, placedOf } from './placed';
 import { sameJson } from './same';
 import { cutUnder, headerOf, heldUnder, type Laying } from './scoreHeaders';
@@ -122,7 +123,6 @@ function edited(
   v: Voice,
   edit: Exclude<ClipEdit, { kind: 'group' }>,
   built: Built,
-  cued?: (id: string) => boolean,
 ): Voice {
   switch (edit.kind) {
     case 'move': {
@@ -143,7 +143,7 @@ function edited(
       if (isMotion(v.patch) || edit.hatch === freezeOf(v)) return v;
       return edit.hatch === null ? without(v, 'freeze') : { ...v, freeze: edit.hatch };
     case 'link': {
-      const anchor = linkedAnchor(c, v, edit.link, cued);
+      const anchor = linkedAnchor(c, v, edit.link);
       if (anchor === null) return v;
       // A blend's members share one anchor, so one naming a member would wait on itself.
       const to = c.voices.find((x) => x.id === edit.link.to.clip);
@@ -161,19 +161,20 @@ function linkedAnchor(
   c: Composition,
   x: Voice | Group,
   link: Extract<ClipEdit, { kind: 'link' }>['link'],
-  cued?: (id: string) => boolean,
 ): Placement | null {
   if (link.from.mark !== undefined || link.to.mark !== undefined || link.join !== undefined)
     return null;
   const to = [...c.voices, ...(c.groups ?? [])].find((y) => y.id === link.to.clip);
   if (!to || to.id === x.id) return null;
-  if (cued && !cued(x.id)) return null;
-  const query = itemQueryFor(c, x, to, cued);
+  if (!cuedIn(c).some((y) => y.id === x.id)) return null;
+  const query = queryPicking(c, x, to);
   if (query === undefined) return null;
   if (link.from.edge === 'start' && underSpan(c, x.id)) return null;
   const [mark, other]: [Mark, Mark] = link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
   const anchor = waitOn(x.anchor, link.from.edge, query, link.to.edge);
-  const same = sameJson(anchor[mark], x.anchor?.[mark]);
+  // A link the score drew from a bare name already meets the edge it is redrawn onto.
+  const named = waitOn(undefined, link.from.edge, to.name, link.to.edge);
+  const same = [anchor, named].some((a) => sameJson(a[mark], x.anchor?.[mark]));
   if (same && x.anchor?.[other] === undefined) return null;
   return anchor;
 }
@@ -217,13 +218,9 @@ export function applyEdit(c: Composition, edit: ClipEdit, built: Built): Composi
     const role = next.voices.find((voice) => voice.id === edit.clip)?.role;
     return newBlendFault(c, next, role) === null && anchorsFault(c, next) === null ? next : c;
   }
-  const cued =
-    edit.kind === 'link'
-      ? (id: string) => built.handles.has(id) || built.groupHandles.has(id)
-      : undefined;
   const group = edit.kind === 'link' ? c.groups?.find((g) => g.id === edit.clip) : undefined;
   if (group && edit.kind === 'link') {
-    const anchor = linkedAnchor(c, group, edit.link, cued);
+    const anchor = linkedAnchor(c, group, edit.link);
     if (anchor === null) return c;
     const groups = c.groups?.map((g) => (g.id === group.id ? { ...g, anchor } : g));
     const next = { ...c, ...(groups ? { groups } : {}) };
@@ -232,7 +229,7 @@ export function applyEdit(c: Composition, edit: ClipEdit, built: Built): Composi
   let changed = false;
   const voices = c.voices.map((v) => {
     if (v.id !== edit.clip) return v;
-    const next = edited(c, v, edit, built, cued);
+    const next = edited(c, v, edit, built);
     changed ||= next !== v;
     return next;
   });

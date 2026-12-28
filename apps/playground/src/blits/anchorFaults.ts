@@ -43,6 +43,9 @@ function settle(c: Composition): Settled {
   }
 }
 
+/** The voices and groups blits cues for `c`, in cue order. */
+export const cuedIn = (c: Composition): readonly Item[] => settle(c).items;
+
 /**
  * The marks `built` gives each of `items`. Blits can place one only as time passes, as for an `any`
  * whose first answer is still to come, so while any waits this plays on for as long as that places more.

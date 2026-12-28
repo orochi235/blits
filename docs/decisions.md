@@ -809,6 +809,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.app.DiagramTabs` D15). So do the score's tracks, which are empty until the new ones are done, and
   the player, which plays what was opened without the changes made live before, even where it is what was already
   showing (2026-12-27, scour `apps.playground.app.SpecFields` D39).
+- **A wire names the source it was dragged from, not the shortest query** (2026-12-27, the agent's call, scour
+  `apps.playground.blits.blend` D88, D91, D84, D94): a top-level wire writes `{ name, resolver: 'first' }`, since a bare
+  name means the last of it and a mark announced live would take it over. One that no lasting query picks gets the
+  plainest that is right for the authored marks. The score and the Timing tab still draw such a `first` as one link.
 - **The playground's tag preset says what its query hears** (2026-12-27, the agent's call, scour
   `apps.playground.blits.blend` D90): "start after the first voice, group or mark tagged "lead"". A query by tag has no
   voices-only form, and naming today's first voice instead would stop showing a tag query.

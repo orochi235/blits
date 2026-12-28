@@ -35,6 +35,9 @@ const c: Composition = {
 const subjects = subjectsOf(c.stage);
 const at = (d: Composition, id: string) => d.voices.find((x) => x.id === id);
 
+/** What a link to `name` writes at the top level, where a host's live mark could take a bare name. */
+const first = (name: string) => ({ name, resolver: 'first' });
+
 describe('clipsOf', () => {
   it('maps a voice to a clip', () => {
     const { clips } = scoreOf(c, subjects);
@@ -195,13 +198,13 @@ describe('clipsOf', () => {
       kind: 'link',
       link: { from: { clip: 'g', edge: 'start' }, to: { clip: 'a', edge: 'end' } },
     });
-    expect(fromGroup.groups?.[0]?.anchor).toEqual({ start: { after: 'a' } });
+    expect(fromGroup.groups?.[0]?.anchor).toEqual({ start: { after: first('a') } });
     const toGroup = editOf(d, {
       clip: 'a',
       kind: 'link',
       link: { from: { clip: 'a', edge: 'start' }, to: { clip: 'g', edge: 'end' } },
     });
-    expect(toGroup.voices[0]?.anchor).toEqual({ start: { after: 'g' } });
+    expect(toGroup.voices[0]?.anchor).toEqual({ start: { after: first('g') } });
     // Its own child cannot place it: the group would wait on itself.
     const onChild: ClipEdit = {
       clip: 'g',
@@ -452,7 +455,7 @@ describe('applyEdit', () => {
       kind: 'link',
       link: { from: { clip: 'c', edge: 'start' }, to: { clip: 'a', edge: 'start' } },
     });
-    expect(at(d, 'c')?.anchor).toEqual({ start: { with: 'a' } });
+    expect(at(d, 'c')?.anchor).toEqual({ start: { with: first('a') } });
   });
   it('a link from an end edge anchors the end, replacing an out anchor', () => {
     const e = editOf(
@@ -463,7 +466,7 @@ describe('applyEdit', () => {
         link: { from: { clip: 'e', edge: 'end' }, to: { clip: 'b', edge: 'end' } },
       },
     );
-    expect(at(e, 'e')?.anchor).toEqual({ end: { after: 'b' } });
+    expect(at(e, 'e')?.anchor).toEqual({ end: { after: first('b') } });
   });
   it('a link redrawn onto the edge it already meets rewrites an offset anchor', () => {
     const link = (anchor: Voice['anchor']) => {
@@ -476,7 +479,7 @@ describe('applyEdit', () => {
       return [d, editOf(d, edit)] as const;
     };
     const [, moved] = link({ start: { before: 'intro', by: 200 } });
-    expect(at(moved, 'lead')?.anchor).toEqual({ start: { with: 'intro' } });
+    expect(at(moved, 'lead')?.anchor).toEqual({ start: { with: first('intro') } });
     const [d, kept] = link({ start: { with: 'intro' } });
     expect(kept).toBe(d);
   });
@@ -505,7 +508,9 @@ describe('applyEdit', () => {
     });
     expect(editOf(d, link('start', 'b'))).toBe(d);
     expect(editOf(d, link('end', 'b'))).toBe(d);
-    expect(at(editOf(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
+    expect(at(editOf(d, link('start', 'x')), 'a')?.anchor).toEqual({
+      start: { after: first('x') },
+    });
   });
   it('rejects a display link to a named mark as an edge edit', () => {
     const d = comp([v({ id: 'a' }), v({ id: 'b', anchor: { start: { of: 'a', mark: 'coast' } } })]);
