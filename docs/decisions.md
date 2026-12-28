@@ -621,6 +621,15 @@ DevTools extension's are in their READMEs.
   not carried through the frames, and a read back over one still says `'stepped'`.
 - **`remapStretches` gives a hold to the stretch before it** (2026-12-27, the agent's call), so a curve that never turns back has one
   stretch, and gives a jump against its way a stretch of no length, so every source time between is passed by one of them.
+- **blits-tone checks a known curve at least every `grid` ms** (2026-12-27, scour `tone~b1` D46). A `Bend` can run a host's own easing,
+  and a few checks a piece flattened a bump that fell between them. `grid` is already the spacing promised where a shape is not known,
+  so no second number is needed. The cost is reads of the bend, not of the mix.
+- **`wire` skips a channel that cannot hold one number** (2026-12-27, scour `tone~b1` D38), told by its `rest`, or by its `kind` where
+  it has none. Reserving the parameter anyway cut the host's own automation and wrote nothing. A custom channel with neither cannot
+  be told apart at wiring, so it stays wired.
+- **A copy of a `Player` with nothing loaded gets the next sample the player loads** (2026-12-27, scour `tone~b1` D47), over a silent
+  copy or a refusal, as `copy` already carries a loaded sample. Tone does not tell a load under way from an empty player, so an
+  empty one's copy waits too. It is filled through the source buffer's `onload`, which still calls the handler it had.
 
 ## Source layout
 

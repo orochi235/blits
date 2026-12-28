@@ -1,5 +1,18 @@
-import { kit, type Mix, mix, patch, sum } from '@msb235/blits';
-import { describe, expect, it, vi } from 'vitest';
+import {
+  type Channel,
+  color,
+  type Kit,
+  kit,
+  last,
+  type Mix,
+  mix,
+  mul,
+  patch,
+  sum,
+  vec,
+} from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { channels, drive, Tone } from './audio.js';
 
 type Pose = { detune: number; volume: number; gain: number };
@@ -399,5 +412,213 @@ it('copies a loaded player with its sample data', async () => {
       source.node.buffer.get()?.getChannelData(0),
     );
     expect(copied.buffer.get()).not.toBe(source.node.buffer.get());
+  });
+});
+
+it('drives a parameter whose channel is a non-enumerable property of the kit', async () => {
+  await offline((_m, _d) => {
+    const hidden = kit<Pose>(
+      Object.defineProperty({ volume: sum(), gain: mul() }, 'detune', {
+        value: sum(),
+      }) as Kit<Pose>,
+    );
+    const m = mix<unknown, Pose>(hidden);
+    const d = drive<unknown, Pose>(m, { clock: () => 0, kit: hidden });
+    const s = d.wire(new Tone.Oscillator({ detune: 50 }));
+    s.cue({ patch: hold({ detune: 100 }) });
+    m.sync(0);
+    d.write();
+    expect(s.node.detune.getValueAtTime(0.1)).toBeCloseTo(150, 6);
+  });
+});
+
+it.each([
+  ['a vec', vec(2, mul())],
+  ['a replacing vec', vec(2, last<number>())],
+  ['a replacing color', color(last())],
+])('leaves a parameter whose channel is %s to its host', async (_, gain) => {
+  await offline(() => {
+    const lists = kit<{ gain?: number[] }>({ gain: gain as Channel<number[]> } as never);
+    const m = mix<unknown, { gain?: number[] }>(lists);
+    const d = drive<unknown, { gain?: number[] }>(m, { clock: () => 0, kit: lists });
+    const node = new Tone.Gain(0.5);
+    node.gain.setValueAtTime(0.25, 0.1);
+    d.wire(node);
+    m.sync(0);
+    d.write();
+    expect(node.gain.getValueAtTime(0.2)).toBeCloseTo(0.25, 6);
+    const other = drive(mix<unknown, Pose>(K), { clock: () => 0 });
+    expect(() => other.attach({}, { gain: node.gain })).not.toThrow();
+  });
+});
+
+it.each([
+  ['resting at null', { ...last<number | null>(), rest: null, scale: (v: number | null) => v }],
+  ['with no rest', last<number>()],
+])('drives a parameter through a replacing channel %s', async (_, gain) => {
+  await offline(() => {
+    const one = kit<{ gain?: number }>({ gain: gain as Channel<number> } as never);
+    const m = mix<unknown, { gain?: number }>(one);
+    const d = drive<unknown, { gain?: number }>(m, { clock: () => 0, kit: one });
+    const s = d.wire(new Tone.Gain(0.5));
+    s.cue({
+      patch: patch<unknown, { gain?: number }>(0, () => ({ gain: 0.25 }), { writes: ['gain'] }),
+    });
+    m.sync(0);
+    d.write();
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(0.25, 6);
+  });
+});
+
+it('refuses a drop inside a patch whole, and takes one after the read', async () => {
+  await offline((m, d, play) => {
+    const s = d.wire(new Tone.Gain(1));
+    let refused: unknown;
+    const voice = s.cue({
+      patch: patch(
+        0,
+        () => {
+          if (refused === undefined)
+            try {
+              s.drop();
+            } catch (error) {
+              refused = error;
+            }
+          return { gain: 0.5 };
+        },
+        { writes: ['gain'] },
+      ),
+    });
+    play(0, 32);
+    expect(String(refused)).toMatch(/inside a patch/);
+    expect(voice.state).not.toBe('done');
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(0.5, 6);
+    s.drop();
+    expect(voice.state).toBe('done');
+    expect(m.voices()).toEqual([]);
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(1, 6);
+  });
+});
+
+it('unwires the node when the mix fails to drop the subject', async () => {
+  await offline((m, d) => {
+    const s = d.wire(new Tone.Gain(1));
+    vi.spyOn(m, 'drop').mockImplementationOnce(() => {
+      throw new Error('off its transport');
+    });
+    expect(() => s.drop()).toThrow('off its transport');
+    expect(() => d.wire(s.node)).not.toThrow();
+  });
+});
+
+it('ends the voices a seek brought back when the tape plays the drop again', async () => {
+  await offline(() => {
+    const m = mix<unknown, Pose>(K, { history: { ms: 1000, tape } });
+    const d = drive<unknown, Pose>(m, { clock: () => 0, kit: K });
+    m.sync(0);
+    const s = d.wire(new Tone.Gain(1));
+    s.cue({ patch: hold({ gain: 0.5 }) });
+    m.sync(50);
+    m.call('drop', () => s.drop());
+    m.sync(100);
+    expect(m.voices()).toHaveLength(0);
+    m.seek(20);
+    expect(m.voices()).toHaveLength(1);
+    // Another sound has the node by the time the drop plays again, and keeps its parameters.
+    s.node.gain.value = 0.7;
+    d.wire(s.node);
+    m.sync(200);
+    expect(m.voices()).toHaveLength(0);
+    expect(s.node.gain.getValueAtTime(0.1)).toBeCloseTo(0.7, 6);
+  });
+});
+
+describe('a copy of a player still loading', () => {
+  const before = Tone.getContext();
+  beforeAll(() => {
+    Tone.setContext(new Tone.OfflineContext(1, 0.1, 48000));
+  });
+  afterAll(() => {
+    Tone.setContext(before);
+  });
+
+  /** A player whose load ends when `finish` is called, with samples 0, 0.25, 0.5, and 0.75. */
+  const loading = (options: { reverse?: boolean; onload?: () => void } = {}) => {
+    const context = Tone.getContext();
+    const data = context.createBuffer(1, 4, 48000);
+    data.getChannelData(0).set([0, 0.25, 0.5, 0.75]);
+    let finish = (_data: ToneAudioBufferLike) => {};
+    let fail = (_error: Error) => {};
+    const load = vi.spyOn(Tone.ToneAudioBuffer, 'load').mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          finish = resolve as typeof finish;
+          fail = reject;
+        }),
+    );
+    const node = new Tone.Player({ url: 'late.wav', context, ...options });
+    load.mockRestore();
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    return {
+      node,
+      finish: () => {
+        finish(data);
+        return settle();
+      },
+      fail: () => {
+        fail(new Error('no such file'));
+        return settle();
+      },
+    };
+  };
+  type ToneAudioBufferLike = ReturnType<ReturnType<typeof Tone.getContext>['createBuffer']>;
+  const samples = (node: { buffer: { get(): ToneAudioBufferLike | undefined } }) => [
+    ...(node.buffer.get()?.getChannelData(0) ?? []),
+  ];
+  const wired = () => {
+    const m = mix<unknown, Pose>(K);
+    return drive<unknown, Pose>(m, { clock: () => 0, kit: K });
+  };
+
+  it.each([false, true])('gets the sample when the load ends, with reverse %s', async (reverse) => {
+    const onload = vi.fn();
+    const { node, finish } = loading({ reverse, onload });
+    const source = wired().wire(node);
+    const one = source.copy();
+    const two = source.copy();
+    const chained = one.copy();
+    expect(one.node.loaded).toBe(false);
+    await finish();
+    expect(onload).toHaveBeenCalledTimes(1);
+    const played = reverse ? [0.75, 0.5, 0.25, 0] : [0, 0.25, 0.5, 0.75];
+    for (const { node } of [source, one, two, chained]) expect(samples(node)).toEqual(played);
+    expect(one.node.buffer.get()).not.toBe(node.buffer.get());
+  });
+
+  it('stays empty once disposed, and keeps a sample of its own', async () => {
+    const { node, finish } = loading();
+    const source = wired().wire(node);
+    const gone = source.copy();
+    const own = source.copy();
+    const last = source.copy();
+    gone.node.dispose();
+    const mine = Tone.getContext().createBuffer(1, 1, 48000);
+    own.node.buffer.set(mine);
+    await finish();
+    expect(gone.node.buffer.get()).toBeUndefined();
+    expect(own.node.buffer.get()).toBe(mine);
+    expect(samples(last.node)).toHaveLength(4);
+  });
+
+  it('gets the sample a later load brings where the first one fails', async () => {
+    const { node, fail } = loading();
+    const copy = wired().wire(node).copy();
+    await fail();
+    expect(copy.node.loaded).toBe(false);
+    const data = Tone.getContext().createBuffer(1, 2, 48000);
+    const load = vi.spyOn(Tone.ToneAudioBuffer, 'load').mockResolvedValue(data as never);
+    await node.load('again.wav');
+    load.mockRestore();
+    expect(copy.node.loaded).toBe(true);
   });
 });

@@ -1,7 +1,6 @@
-import { keys, kit, last, mix, patch, sum, wave } from '@msb235/blits';
+import { keys, kit, last, type Mix, mix, patch, sum, transport, wave } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
-import { mixGrid } from '../src/clock-window.js';
 import type { Target } from '../src/index.js';
 import { drive, Tone } from './audio.js';
 import { onsets, render, sampleAt } from './render.js';
@@ -336,12 +335,30 @@ it('ignores undefined optional targets and releases later subjects after a hold 
   expect(() => d.cancel()).not.toThrow();
 });
 
-it('chooses a mix sampling grid for the slower audio edge', () => {
-  const time = (audio: number) => audio - (0.99 * audio * audio) / 300;
-  const length = time(150);
-  const grid = mixGrid(time, 0, 150, length, 5, false);
-  expect(grid).toBeCloseTo(time(150) - time(145), 10);
-  expect(grid).toBeLessThan((length * 5) / 150);
+it.each([
+  // The clock at audio `t`, and its time `t` audio ms along, for a rate ramped over 100 ms.
+  ['1 to 0', 1, 0, (t: number) => (t < 100 ? t - (t * t) / 200 : 50)],
+  ['0 to 1', 0, 1, (t: number) => (t < 100 ? (t * t) / 200 : t - 50)],
+])('samples a custom patch at the audio grid through a rate ramp from %s', (_, first, last, at) => {
+  const m = mix<string, Level>(kit({ x: sum() }));
+  const curve = (t: number) => Math.sin(t / 10);
+  m.cue({ patch: patch(1000, (p) => ({ x: curve(p * 1000) }), { writes: ['x'] }), start: 0 });
+  const d = drive(m, { clock: () => 0 });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  m.rate = first;
+  m.sync(0);
+  m.ramp(last, 100);
+  const reads = vi.spyOn(m, 'project');
+  d.write();
+  // 150 ms at a 5 ms grid is 30 steps.
+  expect(reads.mock.calls.length).toBeLessThan(80);
+  let worst = 0;
+  a.ramps.forEach(({ value, time }) => {
+    worst = Math.max(worst, Math.abs(value - curve(at(time * 1000))));
+  });
+  expect(worst).toBeLessThan(0.04);
+  expect(a.ramps.length).toBeGreaterThan(20);
 });
 
 it('refuses multiple attachments to one audio target until it is released', () => {
@@ -381,4 +398,130 @@ it.each([true, false])('sizes a decibel sine from its excursion with convert=%s'
   expect(Math.max(...a.ramps.map((r) => r.value))).toBeGreaterThan(11.9);
   expect(Math.min(...a.ramps.map((r) => r.value))).toBeLessThan(-11.9);
   expect(a.ramps.length).toBeLessThan(1000);
+});
+
+it.each([
+  ['at a steady rate', backward, 490],
+  // 10 ms into a turn from -1 to 1 over 40 ms, the clock has gone back 7.5.
+  ['on its way to turning forward', turning, 492.5],
+] as const)(
+  'writes the pose of its own time when it comes after a sync running back %s',
+  (_, back, x) => {
+    const m = mix<string, Level>(kit({ x: sum() }), { history: { ms: 2000, tape } });
+    m.cue({ patch: patch(1000, (p) => ({ x: p * 1000 }), { writes: ['x'] }), start: 0 });
+    m.sync(0);
+    m.sync(500);
+    back(m);
+    let clock = 0;
+    const d = drive(m, { clock: () => clock });
+    const a = recorder();
+    d.attach('a', { x: a.target });
+    m.sync(500);
+    clock = 0.01;
+    d.write();
+    expect(a.calls).toEqual([`set ${x} @10`]);
+  },
+);
+
+function backward(m: Mix<string, Level>) {
+  m.rate = -1;
+}
+
+function turning(m: Mix<string, Level>) {
+  m.rate = -1;
+  m.ramp(1, 40);
+}
+
+describe('a mix on a grid of its own', () => {
+  const CELL = 1000 / 12;
+  const sweep = keys<string, Level>(1000, [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1000 } },
+  ]);
+  /** What one write from 0 sends a target, over 200 ms. */
+  const written = (
+    m: Mix<string, Level>,
+    act?: () => void,
+    clock: { sync(now: number): void } = m,
+  ) => {
+    m.cue({ patch: sweep, start: 0 });
+    const d = drive(m, { clock: () => 0, ahead: 200 });
+    const a = recorder();
+    d.attach('a', { x: a.target });
+    clock.sync(0);
+    act?.();
+    d.write();
+    return a.calls;
+  };
+  const near = (n: number) => +n.toFixed(6);
+
+  it.each(['the mix', 'its transport'])(
+    'holds each cell and steps at its boundary, the grid on %s',
+    (on) => {
+      const shared = on === 'the mix' ? undefined : transport({ grid: CELL });
+      const m = mix<string, Level>(
+        kit({ x: sum() }),
+        shared === undefined ? { grid: CELL } : { transport: shared, name: 'gridded' },
+      );
+      const cells = [near(CELL), near(2 * CELL)];
+      const calls = written(m, undefined, shared).map((c) =>
+        c.replace(/[\d.]+/g, (n) => `${near(+n)}`),
+      );
+      expect(calls).toEqual([
+        'set 0 @0',
+        `ramp 0 @${cells[0]}`,
+        `set ${cells[0]} @${cells[0]}`,
+        `ramp ${cells[0]} @${cells[1]}`,
+        `set ${cells[1]} @${cells[1]}`,
+        `ramp ${cells[1]} @200`,
+      ]);
+    },
+  );
+
+  it('steps where a rate ramp brings each boundary', () => {
+    const m = mix<string, Level>(kit({ x: sum() }), { grid: CELL });
+    const calls = written(m, () => m.ramp(0.5, 200));
+    const sets = calls.filter((c) => c.startsWith('set')).slice(1);
+    expect(sets).toEqual([`set ${+CELL.toFixed(9)} @${+m.when(CELL).toFixed(6)}`]);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("samples at the driver's spacing where the grid is on for part of the window", () => {
+    const m = mix<string, Level>(kit({ x: sum() }), { history: { ms: 1000, tape } });
+    m.cue({ patch: sweep, start: 0 });
+    m.sync(0);
+    m.grid = 20;
+    m.sync(100);
+    m.grid = 0;
+    m.sync(200);
+    m.seek(50);
+    const d = drive(m, { clock: () => 0, ahead: 100, grid: 1 });
+    const a = recorder();
+    d.attach('a', { x: a.target });
+    m.sync(200);
+    expect(m.grid).toBe(20);
+    d.write();
+    expect(a.calls.length).toBeGreaterThan(90);
+  });
+});
+
+it.each([
+  ['the default grid', undefined, 0.3, 0.45],
+  ['a finer one', 0.5, 0.335, 0.375],
+])('keeps a bump an easing makes between its probes, at %s', (_, grid, lo, hi) => {
+  const ease = (p: number) =>
+    p > lo && p < hi ? p + 0.01 * Math.sin((Math.PI * (p - lo)) / (hi - lo)) ** 2 : p;
+  const m = mix<string, Level>(kit({ x: sum() }));
+  const curve = keys<string, Level>(40, [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1 }, ease },
+  ]);
+  m.cue({ patch: curve, start: 0, freeze: 'after' });
+  const d = drive(m, { clock: () => 0, ahead: 40, grid });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  m.sync(0);
+  d.write();
+  const worst = Math.max(...a.ramps.map(({ value, time }) => value - time / 0.04));
+  expect(worst).toBeCloseTo(0.01, 3);
 });

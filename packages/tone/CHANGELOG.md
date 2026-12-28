@@ -4,6 +4,32 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `tone-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- A write that starts at a jump, such as a voice just cued or a loop's boundary, steps to the new value. On a native
+  `AudioParam` it could bend or lose the ramp already playing up to it.
+- Making a driver no longer adds a seek listener to the mix, which one refused inside a patch left behind.
+- `cancel` called inside a patch is refused whole. It detached the targets and left the booked notes to play, and a
+  second `cancel` did nothing.
+- A `write` some time after a sync, with the mix running back, writes the pose at its own time, not the sync's.
+- A rate ramp that ends in a pause reads a patch of your own about twice per `grid` step at most. One `write` could
+  read it nearly a million times.
+- A mix with a `grid`, its own or its transport's, is written as the steps it shows, each at its boundary, not as
+  ramps between samples.
+- A curve that bends within microseconds, such as a sine of several kHz, keeps to 1/10,000 of its size, at the cost of
+  more ramps. It could stand twelve times that off.
+- A bump in an easing of your own is no longer flattened where it falls between a curve's few checks. A curve is now
+  checked at least every `grid` ms.
+- `wire` drives a parameter whose kit channel is a non-enumerable property, as the mix folds one.
+- `wire` leaves a parameter alone when its channel holds a list, such as a `vec` or a color. It reserved the parameter and
+  cut the host's automation on it, and never wrote a value.
+- A sound's `drop` called inside a patch is refused whole. It unwired the node and left the voices playing, and a second
+  `drop` did nothing.
+- A sound's `drop` that the tape plays again after a seek back ends the voices the seek restored. They played on.
+- A copy of a `Player` still loading gets the sample when the load ends. It stayed silent for good.
+
 ## 0.14.2
 
 ### Changed

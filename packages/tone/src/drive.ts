@@ -1,4 +1,14 @@
-import type { Bend, BookedHit, Kit, Marked, Mix, NumberChannel, Taken } from '@msb235/blits';
+import type {
+  Bend,
+  BookedHit,
+  Kit,
+  Marked,
+  Mix,
+  NumberChannel,
+  Run,
+  Taken,
+  Trace,
+} from '@msb235/blits';
 import {
   dbToGain,
   gainToDb,
@@ -10,8 +20,8 @@ import {
   type ToneAudioNode,
 } from 'tone';
 import { Attempts } from './attempts.js';
-import { forwardEnd, mixGrid } from './clock-window.js';
-import { gainSpace, hold as holdAt, ramp, set } from './held.js';
+import { forwardEnd, join, pieces } from './clock-window.js';
+import { begin, forget, gainSpace, hold as holdAt, ramp, set } from './held.js';
 import { lines } from './lines.js';
 import { createSound, type Host, type Sound, type WireOptions, wire } from './sound.js';
 
@@ -43,7 +53,7 @@ export interface DriveOptions<E = unknown, I = unknown, O = unknown> {
   ahead?: number;
   /**
    * The spacing of a curve's points on the audio clock, ms, where the mix's shape is not known
-   * exactly. Default 5.
+   * exactly, and the widest gap a known curve is checked at. Default 5.
    */
   grid?: number;
   /** As `BookOptions.late`: how late an item first seen may be and still play, ms. Default 50. */
@@ -141,10 +151,6 @@ export function drive<I, O, E = unknown>(
   const seconds = opts.clock ?? immediate;
   const bound = new Map<I, Bound<O>>();
   let done = false;
-  let covered = new WeakMap<Target, number>();
-  const unseek = mix.onSeek(() => {
-    covered = new WeakMap();
-  });
 
   const take = opts.take;
   const booker = mix.book<E>({
@@ -159,10 +165,7 @@ export function drive<I, O, E = unknown>(
   /** Holds each of the subject's targets at `time`, s, and returns the latest time one held at. */
   const hold = (b: Bound<O>, time: number): number => {
     let latest = time;
-    for (const [, target] of b.targets) {
-      const beforeStep = time * 1000 > (covered.get(target) ?? -Infinity);
-      latest = Math.max(latest, holdAt(target, time, beforeStep));
-    }
+    for (const [, target] of b.targets) latest = Math.max(latest, holdAt(target, time));
     return latest;
   };
 
@@ -175,7 +178,11 @@ export function drive<I, O, E = unknown>(
         throw new Error('blits-tone: that audio target is attached already');
       unique.add(target);
     }
-    for (const target of unique) attached.add(target);
+    for (const target of unique) {
+      attached.add(target);
+      // Its host, or another driver, may have scheduled on it since this module last did.
+      forget(target);
+    }
     bound.set(subject, { targets, release });
   };
 
@@ -188,7 +195,6 @@ export function drive<I, O, E = unknown>(
     for (const [, target] of b.targets) {
       if (time !== undefined && !reset?.has(target)) attempts.run(() => holdAt(target, time));
       attached.delete(target);
-      covered.delete(target);
     }
     attempts.run(() => b.release?.());
   };
@@ -255,25 +261,40 @@ export function drive<I, O, E = unknown>(
       from = held * 1000;
       const time = (audio: number): number => mix.time(stamp + audio - est);
       const to = forwardEnd(time, from, Math.max(from, est + ahead));
-      const start = Math.max(now, time(from));
-      const end = Math.max(start, time(to));
+      const reached = time(from);
+      const rounding = 16 * Number.EPSILON * Math.max(1, Math.abs(stamp), from, Math.abs(now));
+      // Running back, a write after the sync is behind the mix, and is the one pose there. Forward,
+      // rounding alone can put it behind, where a trace knows no shapes.
+      const back = reached < now - rounding;
+      const start = back ? reached : Math.max(now, reached);
+      const end = back ? start : Math.max(start, time(to));
       const moves = end > start;
       const raw = (t: number): number => est + mix.when(t) - stamp;
       const audio = (t: number): number => (moves ? Math.min(to, Math.max(from, raw(t))) : from);
       // Under a ramp of the rate a line in mix time is a curve on the audio clock.
       const steady =
         !moves || Math.abs(raw((start + end) / 2) - (raw(start) + raw(end)) / 2) < STEADY_MS;
-      const trace = moves
-        ? mix.trace(start, end, {
-            grid: mixGrid(time, from, to, end - start, grid, steady),
-            bends: true,
-          })
+      const length = end - start;
+      // A trace gives a gridded mix's own steps only when asked for no spacing.
+      const gridded = mix.grid > 0;
+      const spacing = steady ? (length * grid) / (to - from) : length;
+      const whole = moves
+        ? mix.trace(start, end, gridded ? { bends: true } : { grid: spacing, bends: true })
         : mix.trace(start, start);
+      let parts: Trace<I, O>[] | undefined;
+      const runOf = (subject: I, channel: NumberChannel<O>): Run => {
+        const run = whole.of(subject, channel);
+        if (run.exact || (steady && !gridded)) return run;
+        // One spacing in mix time cannot suit a clock whose rate varies, so each piece has its own.
+        // A mix gridded for part of the window comes here too, read at the trace's own spacing.
+        parts ??= pieces(time, from, to, start, end, grid).map((p) =>
+          mix.trace(p.from, p.to, { grid: p.grid, bends: true }),
+        );
+        return join(parts.map((part) => part.of(subject, channel)));
+      };
       for (const [subject, b] of bound)
         for (const [channel, target, move] of b.targets) {
-          const run = trace.of(subject, channel as NumberChannel<O>);
-          const last = covered.get(target) ?? -Infinity;
-          covered.set(target, to);
+          const run = runOf(subject, channel as NumberChannel<O>);
           const decibels = gainSpace(target);
           const parameter = move ?? ((value: number) => value);
           const bends = run.bends ?? [];
@@ -289,10 +310,7 @@ export function drive<I, O, E = unknown>(
             const v0 = run.value[i - 1] as number;
             // A jump or the end of a gap applies at this point without moving the earlier audio.
             if (i === 0) {
-              // Keep the ramp endpoint when overlapping a previous write. A seek or a gap starts
-              // a new curve with a step, leaving earlier automation intact.
-              if (at <= last) ramp(target, parameter(value), at / 1000);
-              else set(target, parameter(value), at / 1000);
+              begin(target, parameter(value), at / 1000);
               continue;
             }
             if (t === t0 || !Number.isFinite(v0)) {
@@ -301,7 +319,7 @@ export function drive<I, O, E = unknown>(
             }
             while (next < bends.length && (bends[next] as Bend).index < i - 1) next++;
             const bend = bends[next]?.index === i - 1 ? bends[next] : undefined;
-            if (bend !== undefined || !steady || decibels) {
+            if (bend !== undefined || ((!steady || decibels) && v0 !== value)) {
               const a0 = audio(t0);
               const along = (a: number): number => {
                 const m = steady ? t0 + ((t - t0) * (a - a0)) / (at - a0) : time(a);
@@ -312,9 +330,13 @@ export function drive<I, O, E = unknown>(
                 const gain = (a: number): number => dbToGain(parameter(along(a)));
                 const first = gain(a0);
                 const last = gain(at);
-                lines(gain, a0, first, at, last, (v, a) => ramp(target, gainToDb(v), a / 1000));
+                lines(gain, a0, first, at, last, grid, (v, a) =>
+                  ramp(target, gainToDb(v), a / 1000),
+                );
               } else {
-                lines(along, a0, v0, at, value, (v, a) => ramp(target, parameter(v), a / 1000));
+                lines(along, a0, v0, at, value, grid, (v, a) =>
+                  ramp(target, parameter(v), a / 1000),
+                );
               }
             }
             ramp(target, parameter(value), at / 1000);
@@ -323,6 +345,10 @@ export function drive<I, O, E = unknown>(
     },
 
     cancel() {
+      if (done) return;
+      // Refused inside a read, before anything here changes, so a later call can try again.
+      booker.cancel();
+      // A `take`'s own `cancel` can have called this again.
       if (done) return;
       done = true;
       const bindings = [...bound.values()];
@@ -333,8 +359,6 @@ export function drive<I, O, E = unknown>(
         time = seconds();
       });
       for (const b of bindings) release(b, time, attempts);
-      attempts.run(unseek);
-      attempts.run(() => booker.cancel());
       attempts.rethrow();
     },
   };
