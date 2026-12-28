@@ -1,11 +1,11 @@
 # core.motion.laws.changes: saturation
 
-Repeated blind reviews of the area `core.motion.laws.changes` (5 files, 610 lines) at the frozen commit
+Repeated blind reviews of the area `core.motion.laws.changes` (3 files, 610 lines) at the frozen commit
 `40278196cc`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.32. `skulkr ledger report core.motion.laws.changes` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.21. `skulkr ledger report core.motion.laws.changes` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |        5 |   0 |       15 |   4 |   6 |       16.1 |    1.1 |     8.1% | $0.50 |    $0.18 |     3.2 |
 |   8 | codex  |        4 |   3 |       18 |   7 |   6 |       21.6 |    3.6 |    15.2% | $0.54 |    $0.18 |     3.7 |
 |   9 | codex  |        3 |   1 |       19 |   7 |   7 |       22.1 |    3.1 |    14.0% | $0.36 |    $0.19 |     2.2 |
+|  10 | codex  |        3 |   2 |       21 |   9 |   7 |       26.2 |    5.2 |    17.8% | $0.32 |    $0.19 |     2.2 |
 
 ## Estimates
 
@@ -32,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |        5 |        6.1 |    1.1 |    18.4% |       – |
-| all sources | Chao2     |         9 |       19 |        9.0 |    3.1 |    14.0% |       – |
+| codex       | Chao2     |         1 |        3 |          – |      – |        – |       – |
+| all sources | Chao2     |        10 |       21 |       10.0 |    5.2 |    17.8% |       – |
 
 ## Defects
 
@@ -56,7 +57,7 @@ Each source's column counts the occasions that found the defect.
 | D13 | A change before voice time zero is replaced by the original stretch at zero                                 | src/values/motion/laws/changes.ts:355 (insert)        |     1 |     2 | medium   |
 | D14 | A sleeping change and an explicit change at its wake run in opposite orders in preview and live             | src/values/motion/laws/chain.ts:51 (dueBy)            |     1 |     5 | medium   |
 | D15 | A first-read change compares the mix clock with the subject's voice clock                                   | src/values/motion/laws/chain.ts:48 (dueBy)            |     1 |     2 | medium   |
-| D16 | A release callback can cause commit to discard a different queued change                                    | src/values/motion/laws/changes.ts:325 (commit)        |     1 |     4 | medium   |
+| D16 | A release callback can cause commit to discard a different queued change                                    | src/values/motion/laws/changes.ts:325 (commit)        |     1 |     5 | medium   |
 | D17 | A backdated change can permanently alter a stretch that must survive a rewind.                              | src/values/motion/laws/changes.ts:358 (insert)        |     2 |     1 | medium   |
 | D18 | Repeated backdated edits keep expired stretch versions forever, so memory grows without bound               | src/values/motion/laws/chain.ts:27 (insertStretch)    |     4 |     4 | medium   |
 | D19 | A second edit before start can begin from the position of a later set instead of the earlier one            | src/values/motion/laws/chain.ts:39 (playingIn)        |     4 |     2 | medium   |
@@ -78,3 +79,5 @@ Each source's column counts the occasions that found the defect.
 | D35 | A duration callback can make a live change discard a stretch still needed by history                        | src/values/motion/laws/changes.ts:363 (commit)        |     8 |     1 | medium   |
 | D36 | Seeking back before a sleeping write woke can leave its set visible                                         | src/values/motion/laws/changes.ts:229 (cut)           |     8 |     1 | medium   |
 | D37 | Replaying a retarget can lose the tween duration used on the original frame                                 | src/values/motion/laws/changes.ts:326 (released)      |     9 |     1 | medium   |
+| D38 | Reading a patch from its own duration callback can recurse until the stack overflows                        | src/values/motion/laws/changes.ts:156 (peekStretch)   |    10 |     1 | medium   |
+| D39 | A nested sample during commit can leave a retarget starting from the wrong stretch                          | src/values/motion/laws/changes.ts:396 (commit)        |    10 |     1 | medium   |

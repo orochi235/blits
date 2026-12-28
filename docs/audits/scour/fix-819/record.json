@@ -1,0 +1,422 @@
+{
+ "run": 819,
+ "areas": [
+  {
+   "area": "core.motion.laws.changes",
+   "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca0de0873f33e44051af7ca0589913a468aaec02",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] A duration callback recursively releases its own retarget (scour) | fixed 780befe33",
+       "sha": "780befe33"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A nested sample leaves a retarget with a stale predecessor (scour) | fixed e47ef44f6",
+       "sha": "e47ef44f6"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour819-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.22515873636363637,
+     "minutes": 1.6100121212121214
+    }
+   ]
+  },
+  {
+   "area": "core.motion.easing.penner",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca0de0873f33e44051af7ca0589913a468aaec02",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "scripts/penner/fit.mjs",
+        "scripts/penner/reference.mjs"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Fitted bounce curves miss intermediate contacts (scour) | fixed fa1395e49",
+       "sha": "fa1395e49"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour819-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.11257936818181818,
+     "minutes": 0.8050060606060607
+    }
+   ]
+  },
+  {
+   "area": "core.motion.easing.velocity",
+   "ledgerCommit": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca0de0873f33e44051af7ca0589913a468aaec02",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/remap.ts",
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/wave.ts",
+        "src/engine/trace/trace-plan.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/wave.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] A finished staggered subject lends velocity (scour) | fixed 0ec004159",
+       "sha": "0ec004159"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A frozen first frame asks for velocity in pass −1 (scour) | fixed 0ec004159",
+       "sha": "0ec004159"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] A backward remap jump reads velocity on the wrong side (scour) | fixed bd47fce79",
+       "sha": "bd47fce79"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] A backward seam uses the displayed pass’s cached derivative (scour) | fixed bd47fce79",
+       "sha": "bd47fce79"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] A backward seam converts quaternion rates at the wrong rotation (scour) | fixed bd47fce79",
+       "sha": "bd47fce79"
+      },
+      {
+       "id": "D14",
+       "verdict": "not a defect",
+       "line": "[D14] Omitted velocity throws on `constructor` (scour) | not a defect (no longer applies). Kit and mix construction reject inherited property names, including `constructor` and `toString`.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Current-frame velocity loses a subject held at its first frame (scour) | fixed 68980a43c",
+       "sha": "68980a43c"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] CPU and GPU waves can take different sides of a scheduled jump (scour) | fixed acce34814",
+       "sha": "acce34814"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Sibling waves reuse an inherited options snapshot (scour) | fixed 30815cf40",
+       "sha": "30815cf40"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour819-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0132143136363636,
+     "minutes": 7.245054545454546
+    }
+   ]
+  },
+  {
+   "area": "core.motion.key-path",
+   "ledgerCommit": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ca0de0873f33e44051af7ca0589913a468aaec02",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts",
+        "src/values/motion/easing/tweened.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/tweened.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts",
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts",
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts",
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Landing misses a linear easing’s final plateau (scour) | fixed ae48f5dfd",
+       "sha": "ae48f5dfd"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] A jump-start tween reports landed before its sampled pose arrives (scour) | fixed ae48f5dfd",
+       "sha": "ae48f5dfd"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] A stationary tween reports that it is moving (scour) | fixed ae48f5dfd",
+       "sha": "ae48f5dfd"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] An unread spring reports landed when rewound into its stagger (scour) | fixed 9a03182e5",
+       "sha": "9a03182e5"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] A retained stop leaves `landsIn` infinite after seeking back (scour) | fixed c352a19fb",
+       "sha": "c352a19fb"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Curved paced spans drop easing overshoot (scour) | fixed ea67b32e8",
+       "sha": "ea67b32e8"
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] Path pacing moves before the first stop (scour) | not a defect (no longer applies). Shared path placement holds the first stop before evaluating the easing.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "[D6] Coincident path stops show the last value too early (scour) | not a defect (no longer applies). Shared placement holds the first value through the keyed phase and selects the last value afterward.",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "[D3] Facing turns early at a stationary Bézier reversal (scour) | not a defect (no longer applies). Facing uses the incoming tangent at the reversal.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] A shared patch uses the wrong voice clock for landing (scour) | not a defect (no longer applies). Both landing queries already use the queried voice’s clock.",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour819-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.125793681818182,
+     "minutes": 8.050060606060606
+    }
+   ]
+  }
+ ],
+ "commit": "ca0de0873f33e44051af7ca0589913a468aaec02",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T16:05:49.656Z"
+}

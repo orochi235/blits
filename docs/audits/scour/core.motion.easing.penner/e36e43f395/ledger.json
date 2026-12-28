@@ -137,6 +137,40 @@
    "at": "2026-12-27T09:14:26.141Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.13406189999999998,
+   "minutes": 1.2062166666666667,
+   "at": "2026-12-28T03:53:01.245Z",
+   "findings": 0
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2483197,
+   "minutes": 1.9956166666666668,
+   "at": "2026-12-28T03:55:20.310Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.1268531,
+   "minutes": 1.5424666666666667,
+   "at": "2026-12-28T03:57:10.808Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -343,10 +377,33 @@
      12
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "The fitted bounce curves (easeOutBounce, easeInBounce, easeInOutBounce) miss their intermediate contact points",
+   "where": "src/values/motion/easing/penner.ts:875 (penner.easeOutBounce), src/values/motion/easing/penner.ts:786 (penner.easeInBounce), src/values/motion/easing/penner.ts:964 (penner.easeInOutBounce)",
+   "severity": "low",
+   "scenario": "Animate a ball from y = 0 to a floor at y = 600 with `curve('easeOutBounce')` and check for contact when y reaches 600. Penner's reference reaches the floor three times before settling. The fitted local peaks are 0.999834, 0.999943, and 0.999523, so a contact check misses all three rebounds even if it samples at their peaks. The same omission keeps the in-bounce fits from reaching one or both of their intermediate contact boundaries.",
+   "fix": [
+    "scripts/penner/fit.mjs",
+    "scripts/penner/reference.mjs"
+   ],
+   "size": "function",
+   "cause": "adaptive fitting does not preserve bounce contact points",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 902,
- "reviewAt": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
+ "reviewAt": "e54bd13861e10efacd8305aa16aa25b264de9942",
  "fixMoves": [
   {
    "run": 193,
@@ -368,6 +425,13 @@
    "from": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
    "to": "9b2b35dc1c106ee603010fca39fafe54afa13ca8",
    "changed": true
+  },
+  {
+   "run": 681,
+   "after": 12,
+   "from": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
+   "to": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "changed": true
   }
  ],
  "drifts": [
@@ -375,6 +439,12 @@
    "after": 9,
    "from": "9b2b35dc1c106ee603010fca39fafe54afa13ca8",
    "to": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
+   "kept": 1
+  },
+  {
+   "after": 12,
+   "from": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "to": "e54bd13861e10efacd8305aa16aa25b264de9942",
    "kept": 1
   }
  ]

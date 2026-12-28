@@ -4,8 +4,6 @@
  "files": [
   "src/values/motion/laws/chain.ts",
   "src/values/motion/laws/changes.ts",
-  "src/values/motion/laws/laws.ts",
-  "src/values/motion/laws/solve.ts",
   "src/values/motion/laws/stretch.ts"
  ],
  "occasions": [
@@ -107,6 +105,18 @@
    "costUsd": 0.3614322,
    "minutes": 2.1538833333333334,
    "at": "2026-12-27T09:09:45.759Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.32139660000000003,
+   "minutes": 2.2276333333333334,
+   "at": "2026-12-28T02:03:12.016Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
   }
@@ -530,14 +540,16 @@
     1,
     2,
     3,
-    6
+    6,
+    10
    ],
    "sources": {
     "codex": [
      1,
      2,
      3,
-     6
+     6,
+     10
     ]
    }
   },
@@ -884,6 +896,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D1"
    }
   },
   {
@@ -922,6 +938,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D2"
    }
   },
   {
@@ -958,6 +978,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D3"
    }
   },
   {
@@ -994,6 +1018,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D4"
    }
   },
   {
@@ -1031,6 +1059,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D5"
    }
   },
   {
@@ -1124,6 +1156,47 @@
      9
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "Reading a patch from its own duration callback can recurse until the stack overflows",
+   "where": "src/values/motion/laws/changes.ts:156 (peekStretch)",
+   "severity": "medium",
+   "scenario": "Start a tween and probe its subject once. Have its per-subject duration callback use `p.read(subject, 100)` to choose the duration, enabling that lookup only after the first probe. Queue a retarget at voice time 100 and probe at 100. The retarget is still pending while its duration is evaluated, so the explicit read previews the same retarget and calls the same duration callback again. The read ends in a stack overflow instead of making progress from the stretch the callback is measuring or reporting a deliberate cycle error.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "preview re-enters a release already evaluating its parameters",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A nested sample during commit can leave a retarget starting from the wrong stretch",
+   "where": "src/values/motion/laws/changes.ts:396 (commit)",
+   "severity": "medium",
+   "scenario": "Sample a standalone linear tween from 0 to 100 over 1000 ms with `p.at` and `setting({ elapsed })`. Queue a retarget at 200. In its duration callback, use a one-shot guard to set the subject to 50 at 100 and sample at 150. That nested sample commits the set and leaves the 200 ms retarget queued. The outer commit sees the retarget still in the queue and publishes the release it sampled before the set, so the position at 200 is 20. The retarget should start at 55, where the tween from 50 toward 100 has reached by then.",
+   "size": "function",
+   "cause": "release validates queue membership but does not recheck its predecessor",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -1133,7 +1206,7 @@
   "after": 0
  },
  "lines": 610,
- "reviewAt": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
+ "reviewAt": "4fc8aa7e0df940b6e928ac69a477ae097e8ed173",
  "fixMoves": [
   {
    "run": 131,
@@ -1155,6 +1228,13 @@
    "from": "98696809d569ec8614b6a763c5ff7551b1a55662",
    "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
    "changed": true
+  },
+  {
+   "run": 694,
+   "after": 9,
+   "from": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
+   "to": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1164,6 +1244,12 @@
    "to": "2ab79df43dca8199fbd532a6a12dc98d2ddcf7b6",
    "kept": 0.972,
    "gained": 2
+  },
+  {
+   "after": 9,
+   "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "to": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1175,6 +1261,18 @@
    "from": "2ab79df43dca8199fbd532a6a12dc98d2ddcf7b6",
    "to": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
    "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "to": "4fc8aa7e0df940b6e928ac69a477ae097e8ed173",
+   "changed": false
   }
+ ],
+ "spotTried": [
+  "D16"
  ]
 }

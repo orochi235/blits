@@ -1,0 +1,896 @@
+{
+ "area": "core.motion.easing.velocity",
+ "commit": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+ "files": [
+  "src/values/motion/easing/remap.ts",
+  "src/values/motion/easing/velocity.ts",
+  "src/values/motion/easing/wave.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2718729,
+   "minutes": 2.2996833333333333,
+   "at": "2026-12-28T00:04:36.096Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.35345629999999995,
+   "minutes": 2.8438,
+   "at": "2026-12-28T00:07:36.054Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2850846,
+   "minutes": 2.6868833333333333,
+   "at": "2026-12-28T00:10:29.750Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.316903,
+   "minutes": 2.7847833333333334,
+   "at": "2026-12-28T00:13:37.742Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.352831,
+   "minutes": 3.0205333333333333,
+   "at": "2026-12-28T00:16:54.070Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3652247,
+   "minutes": 3.0161333333333333,
+   "at": "2026-12-28T00:20:18.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A numbered channel is declared as a string in the patch's writes",
+   "where": "src/values/motion/easing/wave.ts:136 (wave)",
+   "severity": "low",
+   "scenario": "Build the numbered-channel wave from the wave tests with output type `{ 0: number }` and depth `{ 0: 1 }`. A caller can assign `p.writes[0]!` to a variable of type `0` and use it to look up channel 0 in a `Map<0, string>`. The lookup misses because the actual value is `'0'`. The public writes type should represent the channel names the constructor returns.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "enumerable string keys cast to keyof O",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A wave can write values outside a channel's numeric literal type",
+   "where": "src/values/motion/easing/wave.ts:27 (WaveOptions)",
+   "severity": "low",
+   "scenario": "`wave<null, { enabled: 0 | 1 }>(100, { shape: 'square', depth: { enabled: 1 } })` typechecks. A standalone read at phase 0.75 returns `{ enabled: -1 }` even though its declared result only allows 0 or 1 for that field. Depth should only be accepted where the channel can hold arbitrary numeric wave samples.",
+   "size": "design",
+   "cause": "depth admits numeric literal subtypes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A copied wave can play against a different kit from the one cue checks",
+   "where": "src/values/motion/easing/wave.ts:89 (planOf)",
+   "severity": "medium",
+   "scenario": "Create a square wave for an additive x channel, then use the documented spread-copy pattern to change `wave.kit` to a kit with a multiplicative x channel, keeping the same depth and writes. The wave now emits 1.25 at depth 0.25 in its first half, while cue still checks the old additive `patch.kit` and admits it to the additive mix. Cue should check the kit that supplies the copied wave's rest, or reject the conflicting metadata.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "independent kit metadata for sampling and cue validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D3",
+    "sightings": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A copied wave bypasses validation of its starting phase",
+   "where": "src/values/motion/easing/wave.ts:71 (planOf)",
+   "severity": "low",
+   "scenario": "Copy a square wave using the documented `{ ...p, wave: { ...p.wave, depth: { x: 1 }, phase: 1.25 } }` pattern after a user enters 1.25 in a phase field. The same phase is refused by `wave()`, but the copy cues and silently plays as if the starting phase were 0.25. The documented 0–1 range should be enforced when a copy first takes its plan too.",
+   "size": "function",
+   "cause": "option validation only runs through the constructor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D4",
+    "sightings": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A wave for an output with no numeric channels accepts nonnumeric depths",
+   "where": "src/values/motion/easing/wave.ts:26 (WaveOptions)",
+   "severity": "low",
+   "scenario": "`wave<null, { label: string }>(100, { depth: { label: 1 } })` typechecks because filtering out the only key leaves an empty object type. The patch nevertheless writes a number to label at runtime and declares the delta as having an optional string label. A depth for label should be rejected by the type.",
+   "size": "design",
+   "cause": "an empty mapped type accepts arbitrary object properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A numeric depth supplied through a class getter is silently dropped",
+   "where": "src/values/motion/easing/wave.ts:113 (wave)",
+   "severity": "low",
+   "scenario": "Use `class Depth { get x() { return 2; } }` and pass `{ depth: new Depth() }` to `wave<null, { x: number }>`. The getter is stable and typechecks as a numeric depth. The spread ignores its prototype property, so the patch declares no writes and returns an empty delta at the sine peak instead of swinging x by 2.",
+   "size": "function",
+   "cause": "own enumerable snapshot drops a typed depth property",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D6",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Calling a copied wave's sampler without its receiver plays the original wave",
+   "where": "src/values/motion/easing/wave.ts:125 (at)",
+   "severity": "low",
+   "scenario": "Copy a square wave of depth 2 using the documented spread pattern, replacing its depth with 5. At phase 0.25, `copy.at(...)` returns 5, but `const { at } = copy; at(...)` with the same arguments returns 2. The public sampler type permits the detached call, but a copied sampler needs its patch receiver to sample the copy.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "receiver-dependent sampler exposed without a receiver requirement",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     6
+    ]
+   },
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D7",
+    "sightings": [
+     2,
+     6
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "Editing a caller-owned kit after a wave is planned changes that wave's cue compatibility",
+   "where": "src/values/motion/easing/wave.ts:136 (wave)",
+   "severity": "medium",
+   "scenario": "Build an x wave with a mutable channel map `{ x: sum() }`, then replace the map's x entry with `mul()` before building and cueing on a new mix from that map. The original wave cached the sum rest of 0, but its kit reference now advertises mul, so cue accepts it and a sine wave at phase zero contributes 0 to a multiplication channel. The original wave was built for sum and should still be checked against sum.",
+   "size": "function",
+   "cause": "captured rests paired with a live channel map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A new patch copy can inherit an older copy's cached wave plan",
+   "where": "src/values/motion/easing/wave.ts:92 (planOf)",
+   "severity": "medium",
+   "scenario": "Take a square wave and a caller-owned options object `{ shape: 'square' as const, depth: { x: 2 } }`. Cue a spread copy with that object as `wave`, change the caller-owned depth to 5, then cue a second spread copy with the same object. The second copy plays at depth 2. The documented snapshot is taken when each copy is first cued or called, so the first copy should keep 2 and the second should take 5.",
+   "fix": [
+    "src/values/motion/easing/wave.ts"
+   ],
+   "size": "design",
+   "cause": "snapshots keyed by options identity across patches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D9",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Constructing a wave drops inherited option values that a patch copy honors",
+   "where": "src/values/motion/easing/wave.ts:140 (wave)",
+   "severity": "low",
+   "scenario": "Supply a class instance with an own `depth = { x: 2 }` and a stable `get shape(): WaveShape { return 'square'; }`. At the start, the constructed patch yields 0 because the options spread drops the getter and the plan defaults to sine. A spread copy carrying the same instance as its replacement `wave` yields 2. Both should use the supplied square shape. Prototype getters for cycles and phase are lost on the constructor path too.",
+   "fix": [
+    "src/values/motion/easing/wave.ts"
+   ],
+   "size": "function",
+   "cause": "option capture uses an own-enumerable spread",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D10",
+    "sightings": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A copied wave can take its rest from an inherited kit channel",
+   "where": "src/values/motion/easing/wave.ts:107 (planOf)",
+   "severity": "low",
+   "scenario": "Define a class whose getter `x` returns a shared `mul()` channel. Cue a spread copy of a kitless square x wave with this instance as `wave.kit` on a mix with an own x channel holding that same `mul()`. The copy passes compatibility and swings around 1. Giving the same options to `wave()` refuses the inherited channel via `keptKit`. The copy should apply the same own-channel rule before taking the rest.",
+   "fix": [
+    "src/values/motion/easing/wave.ts"
+   ],
+   "size": "function",
+   "cause": "plan construction bypasses kit name validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D11",
+    "sightings": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A backward square wave takes opposite sides of its midpoint on CPU and GPU",
+   "where": "src/values/motion/easing/wave.ts:151 (at)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms square wave with `cycles: -1`, `phase: 0.7`, and `depth: { x: 2 }`. At 200 ms the CPU computes `0.7 - 0.2` as `0.49999999999999994`, so it still writes +2. The GPU wraps the negative travel before adding the starting phase, landing at 0.5 and writing -2. The documented second half starts at this midpoint. The discrepancy changes the output by the full peak-to-peak swing.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "CPU adds starting phase before wrapping cycle travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.wave",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D12",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An owner remap can pass validation and then turn its children's clock backward at the end",
+   "where": "src/values/motion/easing/remap.ts:54 (forward)",
+   "severity": "low",
+   "scenario": "Give an owner a one-day window and a function curve u => u * 1.0000000005. Both endpoint checks and every monotonicity sample pass. In the final 0.04 ms of owner time the children read past the window end, then childTime snaps them back to that end. A child's start just beyond the window can be reached in this overshoot even though ownTime schedules it only after the pass. An accepted owner remap must keep its children's clock nondecreasing across the join.",
+   "size": "function",
+   "cause": "endpoint tolerance permits a reversal where the curve joins the clock extension",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "core.motion.easing.easing",
+    "id": "D59"
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An omitted velocity throws for a channel named constructor",
+   "where": "src/values/motion/easing/velocity.ts:200 (fnRead)",
+   "severity": "medium",
+   "scenario": "Register a numeric channel named constructor, then cue a function patch with writes: ['constructor'], at returning { constructor: 1 }, and velocity returning {}. After a probe, a handle read or tagged velocity query gets Object.prototype.constructor from the velocity result and calls rate.map on it. An omitted per-channel velocity should return undefined.",
+   "size": "line",
+   "cause": "inherited property mistaken for a returned velocity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A backward loop seam converts quaternion rates using the wrong rotation",
+   "where": "src/values/motion/easing/velocity.ts:256 (velocityUnder)",
+   "severity": "medium",
+   "scenario": "Loop a 1000 ms function patch on a quat channel, turning from identity to [1, 0, 0, 0] at constant angular speed, with its analytic quaternion derivative as velocity. At a backward seam, fnRead returns the phase-zero identity and the phase-one derivative [0, 0, 0, -π/2]. velocityUnder converts that derivative using the identity and produces zero angular speed, so a tagged velocity query or replacement loses the actual backward spin of π radians per second.",
+   "size": "function",
+   "cause": "the sampled rotation and the leaving derivative come from opposite sides of the seam",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Current-frame velocity reads lose a subject frozen at its start during reverse playback",
+   "where": "src/values/motion/easing/velocity.ts:149 (fnRead)",
+   "severity": "medium",
+   "scenario": "Cue the test suite's tagged 1000 ms ramp for two subjects with stagger delays of 0 and 100 ms and `freeze: 'before'`. Probe both at 200 ms and reverse the handle, as in the test for the backward start edge. At 301 ms the later subject's raw time is -1 and its probe shows the held value of 0 while the earlier subject is still playing. Its explicit `read(subject, -1)` reports the held value and zero velocity, while its current-frame read and tagged query return undefined because `frameOf` rejects the negative raw time before the read applies the freeze.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "function",
+   "cause": "current-frame lookup discards time before freeze handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A backward square wave can jump on different frames on CPU and GPU",
+   "where": "src/values/motion/easing/wave.ts:84 (cycleAt)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms square wave with depth 1, `cycles: -1`, and `phase: 0.3`. At 80 ms the trace plan places the jump at cycle -0.5. On CPU, wrapping -0.8 before adding 0.3 yields 0.49999999999999994, so the wave still reads +1 at the jump. The GPU runner's f32 arithmetic gives 0.5 and reads -1. The same discontinuity should select the same branch at its scheduled time.",
+   "fix": [
+    "src/gpu/runners/wave.ts",
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "wrapped cycle arithmetic rounds across the midpoint differently",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An explicit read of a frozen first frame asks for velocity in a nonexistent pass",
+   "where": "src/values/motion/easing/velocity.ts:168 (fnRead)",
+   "severity": "medium",
+   "scenario": "Give a finite function patch a velocity callback that returns an x rate in pass 0 and omits x in other passes. Play it backward with `freeze: 'before'` and call `read(subject, -1)` while the handle is live. The shown frame is phase 0 in pass 0, but the seam branch treats that clamped phase as a loop crossing, calls velocity at phase 1 in pass -1, and returns undefined instead of the held value with zero velocity. The same read at 0 uses pass 0 and returns the held result.",
+   "size": "line",
+   "cause": "seam detection uses the clamped phase of a frozen frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A backward loop seam can use the new pass's cached derivative for the previous pass",
+   "where": "src/values/motion/easing/velocity.ts:195 (fnRead)",
+   "severity": "medium",
+   "scenario": "Adapt the velocity test that stores a derivative in `setting.keep`: for a 1000 ms quadratic ramp, have `at(u)` store `200 * u` and return `100 * u * u`, then have `velocity` return the cached derivative. At elapsed 1000 in an endless backward loop, the read correctly shows value 0 from the new pass. It calls velocity at phase 1 of the previous pass but hands it the derivative that `at(0)` stored, so it reports 0 rather than 200 in voice time. Away from the seam the same callbacks agree.",
+   "size": "function",
+   "cause": "seam changes phase and pass without preparing the callback context for that sample",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Owner remaps can accept a backward turn that falls between validation samples",
+   "where": "src/values/motion/easing/remap.ts:63 (sampledForward)",
+   "severity": "medium",
+   "scenario": "Use a 1000 ms owner remap over [0, 1000] with a custom linear-by-parts curve interpolating through phase/output pairs [0, 0], [0.5002, 0.502], [0.501, 0.5005], [1, 1]. The validation samples rise across the whole pass, including from 0.5 to 257/512. The children's clock still runs backward from 502 to 500.5 ms inside that gap, and the inverse used to place children assumes it can find a single crossing by bisection.",
+   "size": "design",
+   "cause": "sampled monotonicity check for arbitrary callbacks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.motion.easing.easing",
+    "id": "D60"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A backward read at a remap jump evaluates velocity on the wrong side of the jump",
+   "where": "src/values/motion/easing/velocity.ts:194 (fnRead)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms patch with x = 100 × phase² and velocity x = 200 × phase, and remap it with `{ linear: [0, [0.25, 0.5], [0.75, 0.5], 1] }` over [0, 1000]. At elapsed 500 ms going backward, the displayed value correctly uses source phase 0.75. The derivative should use source phase 0.25 on the side the clock enters. The code uses the backward remap slope of 0.5 with the forward-side patch velocity of 150, returning 75 instead of 25.",
+   "fix": [
+    "src/values/motion/easing/remap.ts",
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "function",
+   "cause": "one-sided remap slope is paired with the displayed source phase",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A finished staggered subject lends velocity while its last pose is held",
+   "where": "src/values/motion/easing/velocity.ts:165 (fnRead)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms function patch with `at(u) => ({ x: 100 * u })` and a velocity callback returning `{ x: 100 }`. Stagger two named subjects by 0 and 500 ms and leave remap and freeze unset. At 1100 ms the first subject has finished and its phase stays at 1 while the second subject still plays. The first subject's handle and tag still report 100 units/s, which a replacement inherits from a stationary pose. The same cue with an identity remap reports zero there.",
+   "size": "function",
+   "cause": "the final-pass velocity guard requires a remap or explicit freeze",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Distinct waves with inherited options reuse the first patch's snapshot",
+   "where": "src/values/motion/easing/wave.ts:151 (wavePlanOf)",
+   "severity": "low",
+   "scenario": "Make a square-wave copy whose own wave field uses a shared options object with depth x = 2. Make two independently cueable variants with that copy as their prototype, each with its own duration and with wave inherited. Cue the first variant, edit the shared options' depth to 5, and cue the second. Both play at depth 2 because holderOf sends both to the cache entry on their prototype. The per-patch snapshot rule in docs/decisions.md gives the second variant depth 5.",
+   "size": "function",
+   "cause": "the options field's owner is used as the cache key for distinct patches",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A tween can report that it landed while its easing still has motion ahead",
+   "where": "src/values/motion/easing/tweened.ts:65 (eased)",
+   "severity": "medium",
+   "scenario": "Tween from 0 to 100 over 1000 ms using `{ linear: [0, [1, 0.5], [1.2, 0.75], 1] }`. A landing check at 500 ms sees zero distance left and latches the subject as landed. At 750 ms the tween reads 120, but the handle continues to report it landed and a fade scheduled at rest can begin early.",
+   "size": "line",
+   "cause": "completion inferred from instantaneous position share",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.easing",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Retrying a failed easing evaluation returns a stale sample",
+   "where": "src/values/motion/easing/tweened.ts:27 (left)",
+   "severity": "low",
+   "scenario": "A custom easing throws once and succeeds on retry. If the host catches the error and retries the same tween progress, the memo already has that easing and progress as its key, so it returns the last successful sample's remaining share without calling the easing again.",
+   "size": "line",
+   "cause": "cache key published before the value is computed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.easing",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Tween velocity spikes before a step that has yet to happen",
+   "where": "src/values/motion/easing/tweened.ts:57 (eased)",
+   "severity": "medium",
+   "scenario": "Read a tween from 0 to 100 over 1 second using `{ steps: 2 }` at 499.95 ms → the position is still constant at 0, but the derivative window straddles the jump at 500 ms and reports 250,000 units per second instead of zero.",
+   "size": "design",
+   "cause": "numerical differentiation smears a discrete step over neighboring samples",
+   "confidence": "sure",
+   "fix": [
+    "src/values/motion/easing/easing.ts",
+    "src/values/motion/easing/tweened.ts",
+    "src/values/motion/easing/velocity.ts",
+    "src/values/motion/easing/remap.ts"
+   ],
+   "late": [
+    4,
+    5,
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.easing",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A nested motion read turns off velocity for the outer tween",
+   "where": "src/values/motion/easing/tweened.ts:14 (sloped)",
+   "severity": "low",
+   "scenario": "Use a custom easing that reads a separate, already-running linear tween and uses its value as a lookup for the easing output. During the outer tween's `read`, `left` calls that easing before the outer velocity check. The inner tween's read ends with `sloped(false)`, causing the outer read to return zero velocity even on a rising part of the easing. The outer read's velocity mode should survive the inner read.",
+   "fix": [
+    "src/values/motion/easing/tweened.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "a nested read clears the shared velocity flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.easing",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D20",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Tween velocity spikes before a jump in a linear easing",
+   "where": "src/values/motion/easing/tweened.ts:54 (eased)",
+   "severity": "medium",
+   "scenario": "Read a tween from 0 to 100 over 1 second with `{ linear: [[0, 0, 0.5], [1, 0.5, 1]] }` at 499.95 ms. Its value is still on the flat zero segment, but the centered sample straddles the jump and reports 500,000 units/sec instead of zero.",
+   "size": "function",
+   "cause": "numerical slope crosses a discontinuity in a known curve",
+   "confidence": "sure",
+   "recurs": "D19",
+   "fix": [
+    "src/values/motion/easing/easing.ts",
+    "src/values/motion/easing/remap.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.easing",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D32",
+    "sightings": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A tween read backward at its endpoint loses the incoming slope",
+   "where": "src/values/motion/easing/tweened.ts:50 (eased)",
+   "severity": "medium",
+   "scenario": "Run a 1000 ms linear tween from 0 to 100 through its endpoint and set its handle rate to -1. At voice time 1000 ms the read gives velocity 0, even though it is departing into the segment whose read at 999 ms gives 100 units/s of voice time. The handle already selects the backward side at interior corners.",
+   "size": "line",
+   "cause": "the final slope gate ignores the direction of travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.easing.easing",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D47",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.motion.easing.wave",
+  "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+  "reviewAt": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.100859,
+    "minutes": 0.8287166666666667,
+    "at": "2026-12-24T01:24:25.606Z",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1579986,
+    "minutes": 0.69085,
+    "at": "2026-12-24T01:25:11.049Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1671222,
+    "minutes": 0.9665333333333334,
+    "at": "2026-12-24T01:26:13.957Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.1479456,
+    "minutes": 0.7784333333333334,
+    "at": "2026-12-24T01:27:02.705Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.1328418,
+    "minutes": 0.87185,
+    "at": "2026-12-24T01:28:05.830Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2040397,
+    "minutes": 1.1822000000000001,
+    "at": "2026-12-27T04:06:22.573Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.14964519999999998,
+    "minutes": 0.90235,
+    "at": "2026-12-27T04:07:22.698Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.2026753,
+    "minutes": 1.3152166666666667,
+    "at": "2026-12-27T04:08:45.743Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.1720523,
+    "minutes": 1.3886,
+    "at": "2026-12-27T04:10:15.696Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 9,
+  "lines": 139
+ },
+ "reviewAt": "415416b7cb74c9e45d6dd273941a3151425054f1",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
+   "kept": 1
+  }
+ ],
+ "lines": 765
+}
