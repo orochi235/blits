@@ -12,8 +12,8 @@ import { gpuDescriptor } from './shader-patch.js';
 import { elapsedOf } from './table.js';
 import { reaches } from './unread.js';
 import type { GpuBuffer, GpuDevice } from './webgpu.js';
-import type { ChannelCode } from './wgsl/channels.js';
 import type { Weighs } from './weight.js';
+import type { ChannelCode } from './wgsl/channels.js';
 
 /** Where each channel sits in a hosted voice's numbers for one subject: a flag, then its value. */
 interface Slot {

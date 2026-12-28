@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { angle, kit, mix, patch, spring, sum, vec } from '../src/index.js';
+import { angle, color, kit, mix, overlay, patch, screen, spring, sum, vec } from '../src/index.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -409,10 +409,7 @@ it('hosts one-axis vectors and reads inherited channel getters', async () => {
   m.cue({
     patch: shaderPatch<C, Values>(1000, {
       wgsl: 'out.rotation = 45.0; out.optional = 2.0;',
-      at: (_, cell) =>
-        cell.x === 0
-          ? { rotation: [45], optional: 2 }
-          : new Layer(),
+      at: (_, cell) => (cell.x === 0 ? { rotation: [45], optional: 2 } : new Layer()),
       writes: ['rotation', 'optional'],
     }),
   });
@@ -622,5 +619,30 @@ it('restores a hosted subject clock when seeking back across a drop', async () =
   m.seek(45);
   expect(side.channel('y')).not.toBeNull();
   expect(samples).toEqual([20, 20, 60, 25]);
+  m.close();
+});
+
+it.each([overlay, screen])('hosts a folded ink pose on a color blend channel', async (rule) => {
+  type Values = { c: number[] };
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, Values>(kit({ c: color(rule()) }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('c');
+  d.compiled();
+  await side.ready;
+  m.cue({
+    patch: shaderPatch<C, Values>(1000, {
+      wgsl: 'out.c = array<f32, 4>(0.5, 0.0, 0.0, 1.0);',
+      at: () => ({ c: [0.5, 0, 0, 0, 1] }),
+      writes: ['c'],
+    }),
+  });
+  m.sync(16);
+  expect(side.channel('c')).not.toBeNull();
+  expect(Array.from(d.written('persub') as Float32Array)).toEqual([
+    1, 0.5, 0, 0, 1, 1, 0.5, 0, 0, 1,
+  ]);
   m.close();
 });
