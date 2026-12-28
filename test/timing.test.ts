@@ -1357,3 +1357,12 @@ it('previews a looping voice with the same single pass as loop: false at cue', (
   const h = m.cue({ patch: on(), loop: true });
   expect(m.timing(h, { loop: false })).toEqual(m.timing(h, { loop: 1 }));
 });
+
+it('clips a subject fade that would end after the last pass', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), subjects: [0, 1] });
+  m.sync(0);
+  m.sync(350);
+  h.fade({ subject: 0, over: 100 });
+  expect(m.timing(h, { subjects: [0] }).shows).toEqual({ from: 0, to: 400 });
+});

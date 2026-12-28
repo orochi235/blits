@@ -80,10 +80,10 @@ export interface Timing<I> {
   readonly plays: Stretch | undefined;
   /**
    * The part of `plays` its owners, anchors and fade leave, and for each of `subjects`, its own fade
-   * out of the voice. A fade out that begins during the passes, as an anchored `out` or the host's
+   * out of the voice. A whole-voice fade out that begins during the passes, as an anchored `out` or the host's
    * `fade` does, counts until it is over, past the last pass if it runs on that far. One that follows
    * the last pass does not, though the voice holds its last frame, or a frozen one, through it: its
-   * `end` mark says when that is over. Undefined unless `state` is `shows`.
+   * `end` mark says when that is over. A subject fade can only shorten its showing. Undefined unless `state` is `shows`.
    */
   readonly shows: Stretch | undefined;
   /**
