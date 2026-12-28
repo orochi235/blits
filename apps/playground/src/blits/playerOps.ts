@@ -12,18 +12,18 @@ export type Act =
   | { kind: 'seek'; to: number; at?: number };
 export type Op = Act & {
   now: number;
-  held?: true;
+  held?: number;
 };
 
-/** Coalesces stationary frames while retaining the sync that first reached their mix time. */
-export function coalesceHold(ops: Op[], now: number): void {
-  const rebased = ops.at(-1)?.kind === 'rebase';
-  const i = ops.length - (rebased ? 2 : 1);
-  const last = ops[i];
-  if (last?.held && last.now === now) {
-    const start = rebased && ops[i - 1]?.kind === 'rebase' ? i - 1 : i;
-    ops.splice(start, i - start + 1);
+/** A stationary run retains its counted host time and the host timestamp it ended at. */
+export function coalesceHold(ops: Op[], now: number, counted: number): number {
+  if (ops.at(-1)?.kind === 'rebase') ops.pop();
+  const previous = ops.at(-1);
+  if (previous?.held !== undefined && previous.now === now) {
+    ops.pop();
+    return previous.held + counted;
   }
+  return counted;
 }
 
 /** The length of the retained prefix, including its last frame at or before `t`. */

@@ -395,10 +395,13 @@ export class Player {
     const meetsTape = op.kind === 'sync' || op.kind === 'seek' || op.kind === 'land';
     const depth = meetsTape && !replaying ? transport.tape?.undoDepth() : undefined;
     let paced = false;
-    let held = false;
+    let held: number | undefined;
     if (op.kind === 'sync') {
       this.takeOutsideMove();
       const before = transport.now;
+      const u = transport.u;
+      const host = this.lastHost;
+      const rebased = this.rebased;
       // A sync after a rebase carries the clock over the gap rather than moving it.
       const expect =
         this.lastNow === null ? Number.NaN : this.rebased ? before : transport.time(op.at);
@@ -412,7 +415,8 @@ export class Player {
       paced = depth !== transport.tape?.undoDepth() && !replaying;
       const moved = !paced && movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
-      held = this.lastNow === transport.now && before === transport.now;
+      if (!paced && this.lastNow === transport.now && before === transport.now)
+        held = rebased ? 0 : Math.max(0, Math.min(op.at - host, transport.u - u));
       if (transport.now < before) this.cutOps(transport.now);
       if (moved || (paced && movedElsewhere(this.lastNow, before, expect, transport.now)))
         op = { kind: 'land', at: op.at, to: transport.now };
@@ -423,10 +427,11 @@ export class Player {
       if (transport.now !== op.to) transport.seek(op.to);
       if (transport.now !== op.to) this.prepare(transport.now);
       this.follows = true;
-      held = this.lastNow === transport.now;
+      if (this.lastNow === transport.now) held = 0;
       this.lastNow = transport.now;
     } else if (op.kind === 'rate') transport.ramp(op.rate, op.over);
     else if (op.kind === 'rebase') {
+      if (this.rebased) return true;
       transport.rebase();
       this.rebased = true;
     } else {
@@ -450,7 +455,7 @@ export class Player {
       paced = transport.rate !== beforeRate;
       this.lastNow = transport.now;
     }
-    if (held) coalesceHold(this.ops, transport.now);
+    if (held !== undefined) held = coalesceHold(this.ops, transport.now, held);
     this.remember(op, held);
     if (!replaying && (paced || (meetsTape && depth !== transport.tape?.undoDepth())))
       this.rememberPace();
@@ -488,8 +493,8 @@ export class Player {
     if (ramping !== null) this.remember({ kind: 'rate', rate: ramping.to, over: ramping.left });
   }
 
-  private remember(op: Act, held = false): void {
-    this.ops.push({ ...op, now: this.built.transport.now, held: held ? true : undefined });
+  private remember(op: Act, held?: number): void {
+    this.ops.push({ ...op, now: this.built.transport.now, held });
   }
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
@@ -583,8 +588,15 @@ export class Player {
         if (kept[i]?.kind !== 'sync') kept.splice(i, 1);
     }
     this.built = this.fresh();
-    for (const { now: _, held: __, ...op } of kept)
+    for (const { now: _, held, ...op } of kept) {
+      if (held !== undefined && (op.kind === 'sync' || op.kind === 'land')) {
+        const counted = this.lastHost + held;
+        if (held > 0 && (counted < op.at || op.kind === 'land'))
+          this.apply({ kind: 'sync', at: counted }, true);
+        if (op.kind === 'sync' && counted < op.at) this.apply({ kind: 'rebase' }, true);
+      }
       this.apply(op, true);
+    }
     if (this.ops.length === 0) this.apply({ kind: 'sync', at: 0 });
     if (this.built.transport.now < t) this.apply({ kind: 'seek', to: t });
     // The cut ops left the clock at the host time it first passed `t`; play on from now instead.
