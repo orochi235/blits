@@ -35,7 +35,7 @@ import {
   wave,
 } from '../src/index.js';
 import { play } from '../src/show.js';
-import type { Anchor } from '../src/types.js';
+import type { Anchor, Channel, Kit } from '../src/types.js';
 import { motionOf } from '../src/values/motion/motion.js';
 
 // Numbers are refused where they are given, never each frame (docs/decisions.md, Behavior): one row
@@ -567,7 +567,7 @@ it('refuses a delay for a face channel other than the one the track it follows h
 });
 
 it('refuses distinct kit channels after stock arithmetic changes', () => {
-  const pairs = [
+  const pairs: [Channel<number>, Channel<number>][] = [
     [Object.assign(sum(), { merge: Math.max }), sum()],
     [Object.assign(sum(), { lerp: Math.max }), sum()],
     [Object.assign(mean(), { lerp: Math.max }), mean()],
@@ -575,14 +575,20 @@ it('refuses distinct kit channels after stock arithmetic changes', () => {
   const axis = sum();
   const vector = vec(1, axis);
   axis.merge = Math.max;
-  const verify = <V>(changed: import('../src/types.js').Channel<V>, stock: import('../src/types.js').Channel<V>) => {
+  const verify = <V>(changed: Channel<V>, stock: Channel<V>) => {
     type P = { v?: V };
-    for (const [wanted, here] of [[changed, stock], [stock, changed]] as const) {
-      const authored = patch<Part, P>(0, () => ({}), { writes: ['v'], kit: { v: wanted } });
-      const m = mix<Part, P>({ v: here } as import('../src/types.js').Kit<P>);
+    for (const [wanted, here] of [
+      [changed, stock],
+      [stock, changed],
+    ] as const) {
+      const authored = patch<Part, P>(0, () => ({}), {
+        writes: ['v'],
+        kit: { v: wanted as Channel<Exclude<V, undefined>> },
+      });
+      const m = mix<Part, P>({ v: here } as Kit<P>);
       expect(() => m.cue({ patch: authored })).toThrow(/written for/);
     }
   };
-  for (const [changed, stock] of pairs) verify(changed!, stock!);
+  for (const [changed, stock] of pairs) verify(changed, stock);
   verify(vector, vec(1, sum()));
 });

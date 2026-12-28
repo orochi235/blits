@@ -1,4 +1,4 @@
-import { createHistory as tape } from "@weasel-js/history";
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, test } from 'vitest';
 import { kit, last, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';

@@ -1246,7 +1246,10 @@ it.each([false, true])('refreshes an owner input on an early child read (gap %s)
   const m = mix<Part, Pose>(K, { lanes: false });
   m.sync(0);
   const amount = level<Part>(0.25);
-  const signal = input<Part>((subject, setting) => amount(subject, setting) * setting.dt / 16, [amount]);
+  const signal = input<Part>(
+    (subject, setting) => (amount(subject, setting) * setting.dt) / 16,
+    [amount],
+  );
   const owner = m.owns({ weight: useGap ? signal : amount });
   const p = patch<Part, Pose>(1000, (_p, _subject, setting) => ({ x: setting.weight }), {
     writes: ['x'],

@@ -179,9 +179,7 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
         : A[K]
       : A[K];
   },
-): Extract<A[number], Omissible<unknown>> extends never
-  ? Channel<VecOf<A>>
-  : Omissible<VecOf<A>>;
+): Extract<A[number], Omissible<unknown>> extends never ? Channel<VecOf<A>> : Omissible<VecOf<A>>;
 /**
  * A channel of `n` numbers, each combined by the arithmetic of `of`: `vec(3, sum())` is a 3D
  * position whose offsets add axis by axis.

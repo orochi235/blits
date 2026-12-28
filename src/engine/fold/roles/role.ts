@@ -187,8 +187,10 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
             ? lerp(was as unknown[], was, value, weight / total)
             : channel.lerp(was, value, weight / total);
       k.values[slot] =
-        ordered === undefined && lerp === undefined &&
-        result !== null && (typeof result === 'object' || typeof result === 'function')
+        ordered === undefined &&
+        lerp === undefined &&
+        result !== null &&
+        (typeof result === 'object' || typeof result === 'function')
           ? owned(channel, result)
           : result;
     }

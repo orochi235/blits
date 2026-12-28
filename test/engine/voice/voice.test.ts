@@ -88,10 +88,12 @@ it('discards subject departures when a seek parks a later cue', () => {
 });
 
 it('wraps a motion on an angle axis when the vector has no rest', () => {
-  const m = mix<string, { p: [number, number] }>(kit({ p: vec([angle(), last<number>()]) }));
+  const m = mix<string, { p?: [number, number] }>(
+    kit<{ p?: [number, number] }>({ p: vec([angle(), last<number>()]) }),
+  );
   m.sync(0);
   const h = m.cue({
-    patch: tween<string, { p: [number, number] }, [number, number]>('p', {
+    patch: tween<string, { p?: [number, number] }, [number, number]>('p', {
       from: [350, 0],
       to: [10, 1],
       ms: 100,
@@ -148,17 +150,23 @@ it('retries a failed sample with the original frame gap and one step', () => {
       gaps.push(setting.dt);
       return 1;
     },
-    patch: patch<number, { x: number }, object>(1000, (_p, _subject, setting) => {
-      if (fail) {
-        fail = false;
-        throw new Error('sample');
-      }
-      return { x: setting.dt };
-    }, {
-      writes: ['x'],
-      state: () => ({}),
-      step: (_state, dt) => { steps.push(dt); },
-    }),
+    patch: patch<number, { x: number }, object>(
+      1000,
+      (_p, _subject, setting) => {
+        if (fail) {
+          fail = false;
+          throw new Error('sample');
+        }
+        return { x: setting.dt };
+      },
+      {
+        writes: ['x'],
+        state: () => ({}),
+        step: (_state, dt) => {
+          steps.push(dt);
+        },
+      },
+    ),
   });
   m.probe(0);
   m.sync(16);

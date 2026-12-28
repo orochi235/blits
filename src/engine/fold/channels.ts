@@ -116,17 +116,29 @@ export function rememberKind(
   members = kindRules.get(channel)?.members,
 ): void {
   const { merge, scale, lerp, fold, bounds } = channel;
-  kindRules.set(channel, { merge, scale, lerp, fold, bounds: bounds?.slice() as KindRule['bounds'], members });
+  kindRules.set(channel, {
+    merge,
+    scale,
+    lerp,
+    fold,
+    bounds: bounds?.slice() as KindRule['bounds'],
+    members,
+  });
 }
 
 function currentKindRule(channel: Channel<unknown>): boolean {
   const rule = kindRules.get(channel);
   if (rule === undefined) return true;
   const bounds = channel.bounds;
-  return channel.merge === rule.merge && channel.scale === rule.scale &&
-    channel.lerp === rule.lerp && channel.fold === rule.fold &&
-    bounds?.[0] === rule.bounds?.[0] && bounds?.[1] === rule.bounds?.[1] &&
-    rule.members?.every(currentKindRule) !== false;
+  return (
+    channel.merge === rule.merge &&
+    channel.scale === rule.scale &&
+    channel.lerp === rule.lerp &&
+    channel.fold === rule.fold &&
+    bounds?.[0] === rule.bounds?.[0] &&
+    bounds?.[1] === rule.bounds?.[1] &&
+    rule.members?.every(currentKindRule) !== false
+  );
 }
 
 /** The channel's compatibility label while its stock arithmetic still matches. */

@@ -1,7 +1,15 @@
 import { shared } from '../../shared.js';
 import type { Channel, Omissible } from '../../types.js';
 import { owned } from './blank.js';
-import { checkArrayWidth, isVec, keepsEnds, lerpInto, lerpNumber, rememberKind, widen } from './channels.js';
+import {
+  checkArrayWidth,
+  isVec,
+  keepsEnds,
+  lerpInto,
+  lerpNumber,
+  rememberKind,
+  widen,
+} from './channels.js';
 import { take } from './take.js';
 
 /**
@@ -30,7 +38,9 @@ const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
  * @category channel
  */
 export function mean(opts?: MeanOptions<number>): Omissible<number>;
-export function mean<V>(opts: MeanOptions<V> & Required<Pick<MeanOptions<V>, 'lerp'>>): Omissible<V>;
+export function mean<V>(
+  opts: MeanOptions<V> & Required<Pick<MeanOptions<V>, 'lerp'>>,
+): Omissible<V>;
 export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
   const lerp = opts?.lerp ?? (lerpNumber as unknown as (a: V, b: V, u: number) => V);
   if (opts?.lerp === undefined) keepsEnds(lerp);
@@ -92,7 +102,9 @@ export function foldMean(
   const r = channel.lerp(was, value, w / total);
   // A stock vec makes its own array. A custom lerp can return a buffer it reuses.
   pose[key] =
-    r === was || (typeof r !== 'object' && typeof r !== 'function') || r === null ||
+    r === was ||
+    (typeof r !== 'object' && typeof r !== 'function') ||
+    r === null ||
     (r !== value && isVec(channel) && lerpInto(channel) !== undefined)
       ? r
       : owned(channel, r);

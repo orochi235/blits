@@ -191,23 +191,21 @@ export function laneOwnerWeights<I, O>(mix: Mixer<I, O>, subject: I, slot: numbe
 const ownerInputs = new WeakMap<Subject<unknown>, number>();
 const ownerFrames = new WeakMap<Subject<unknown>, number>();
 
-/** Whether the owner's current frame and its reported inputs still match the cached phase. */
-function currentOwnerPhase(
+/** The revision of a reusable phase, null if it needs no revision, or undefined if stale. */
+function currentOwnerInputs(
   held: Subject<unknown>,
   frame: number,
   signal: object | false,
-): boolean {
-  if (held.probed !== frame) return false;
-  if (signal === false) return true;
+): number | null | undefined {
+  if (held.probed !== frame) return undefined;
+  if (signal === false) return null;
   const past = ownerInputs.get(held);
-  return past !== undefined && (past === reading.inputs || !inputChangedSince(signal, past));
+  return past !== undefined && (past === reading.inputs || !inputChangedSince(signal, past))
+    ? past
+    : undefined;
 }
 
-function ownerSteppedHere<I, O>(
-  mix: Mixer<I, O>,
-  held: Subject<unknown>,
-  now: number,
-): boolean {
+function ownerSteppedHere<I, O>(mix: Mixer<I, O>, held: Subject<unknown>, now: number): boolean {
   return ownerFrames.get(held) === mix.transport.seq && held.stepped === now;
 }
 
@@ -229,8 +227,9 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   const signal = owner.spec.weight;
   const reports = typeof signal === 'function' && heard(signal);
   const inputs = reading.inputs;
-  if (currentOwnerPhase(held, this.frame, reports && signal)) {
-    if (reports && ownerInputs.get(held) !== inputs) ownerInputs.set(held, inputs);
+  const past = currentOwnerInputs(held, this.frame, reports && signal);
+  if (past !== undefined) {
+    if (past !== null && past !== inputs) ownerInputs.set(held, inputs);
     return held.phase;
   }
   const kept = reading.kept;
@@ -422,16 +421,17 @@ function ownerBaseAhead<I, O>(
   const kept = held?.rebuilt === owner.rebuilds ? held : undefined;
   const signal = owner.spec.weight;
   const reports = typeof signal === 'function' && heard(signal);
-  if (kept !== undefined && currentOwnerPhase(kept, mix.frame, reports && signal))
+  if (kept !== undefined && currentOwnerInputs(kept, mix.frame, reports && signal) !== undefined)
     return kept.phase;
   const setting = new SampleSetting(owner.setting.host, keepAside(kept?.kept), unsent);
   setting.timestamp = now;
   setting.elapsed = owner.elapsedAt(now);
-  const from = kept === undefined
-    ? mix.sinceOf(owner, 0)
-    : ownerSteppedHere(mix, kept, now)
-      ? (kept.steppedFrom ?? now)
-      : kept.stepped;
+  const from =
+    kept === undefined
+      ? mix.sinceOf(owner, 0)
+      : ownerSteppedHere(mix, kept, now)
+        ? (kept.steppedFrom ?? now)
+        : kept.stepped;
   return baseAhead(mix, owner, subject, kept, setting, from);
 }
 

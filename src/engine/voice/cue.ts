@@ -1,5 +1,4 @@
 import { refuse } from '../../refuse.js';
-import { compatibleKind } from '../fold/channels.js';
 import type {
   Channel,
   FadeSpec,
@@ -17,6 +16,7 @@ import { motionOf } from '../../values/motion/motion.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { checkFold } from '../fold/blank.js';
 import { checkedCatchUp } from '../fold/catch-up.js';
+import { compatibleKind } from '../fold/channels.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';

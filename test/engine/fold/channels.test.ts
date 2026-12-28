@@ -393,7 +393,7 @@ it('keeps a mean interpolation array belonging to its own fold', () => {
   expect(first.v).toEqual([4, 6]);
 });
 
-it('keeps averaging through a replaced mean interpolation and stops when merge changes', () => {
+it.each([false, true])('uses the current mean merge and interpolation (roles %s)', (roles) => {
   const channel = mean();
   const original = channel.lerp;
   channel.lerp = (a, b, u) => original(a, b, u);
@@ -402,8 +402,12 @@ it('keeps averaging through a replaced mean interpolation and stops when merge c
   const values = [{ x: 0 }, { x: 8 }];
   const m = mix<number, P>(k, { lanes: false });
   m.sync(0);
-  for (const delta of values)
-    m.cue({ patch: patch<number, P>(100, () => delta, { writes: ['x'] }), weight: 0.5 });
+  for (const [index, delta] of values.entries())
+    m.cue({
+      patch: patch<number, P>(100, () => delta, { writes: ['x'] }),
+      weight: 0.5,
+      ...(roles ? { role: String(index) } : {}),
+    });
   expect(m.probe(0).x).toBe(4);
   expect(fold(k, values).x).toBe(4);
   expect(fold(kit<P>({ x: { ...channel } }), values).x).toBe(4);

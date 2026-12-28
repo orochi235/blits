@@ -21,7 +21,9 @@ function writeValue(c: Column, v: unknown, n: number, out: Float64Array = c.out)
   const at = n * c.axes;
   if (typeof v === 'number' && c.axes === 1) out[at] = v;
   else if (Array.isArray(v) && c.axes === 1 && !c.array)
-    throw new TypeError(`blits: pull needs a width for array channel ${c.key}; use vec(n, last()) or mean({ width, lerp })`);
+    throw new TypeError(
+      `blits: pull needs a width for array channel ${c.key}; use vec(n, last()) or mean({ width, lerp })`,
+    );
   else if (Array.isArray(v) && v.length === c.axes)
     for (let a = 0; a < c.axes; a++) out[at + a] = v[a] as number;
   else if (v === undefined) out.fill(Number.NaN, at, at + c.axes);

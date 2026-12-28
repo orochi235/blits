@@ -251,6 +251,14 @@ export function shareAfter<I, O>(sharers: readonly Voice<I, O>[], id: number): n
   return i;
 }
 
+/** Which side of the merged cue order supplies the next record. */
+export function chainFirst(
+  linked: { id: number } | null | undefined,
+  shared: { id: number } | undefined,
+): boolean {
+  return shared === undefined || (linked != null && linked.id <= shared.id);
+}
+
 /** The first linked record still to read after a callback changed the chain. */
 export function chainAfter(head: Subject<unknown>, id: number): Subject<unknown> | null {
   let held: Subject<unknown> | null = head;
@@ -422,7 +430,7 @@ export function foldDetour<I, O>(
       const record = held;
       const linked = record?.voice as Voice<I, O> | null | undefined;
       const shared = this.sharers[q];
-      const asShared = shared !== undefined && (linked == null || shared.id < linked.id);
+      const asShared = !chainFirst(linked, shared);
       const voice = asShared ? shared : linked;
       if (!asShared) held = held?.next ?? null;
       if (voice == null) continue;

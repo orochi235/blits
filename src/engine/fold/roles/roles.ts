@@ -7,28 +7,11 @@ import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
-import { chainAfter, lanedRead, shareAfter, unband } from '../fold.js';
+import { chainAfter, chainFirst, lanedRead, shareAfter, unband } from '../fold.js';
 import { foldMean, isMean } from '../mean.js';
 import { closeLent, contributed, merged, openLent } from '../take.js';
 import { foldTaken } from '../vec/axes.js';
 import { keepDelta, roleScratch } from './role.js';
-
-// V8 reads a local const as a constant, where it reads an import from its module on every call.
-
-/**
- * Whether a fold's next voice is its chain's next record, `held`, and not the next voice sharing
- * one record, `sharers[q]`: the two lists are each in voice order, and a fold takes them as one.
- */
-export function chainFirst<I, O>(
-  held: Subject<unknown> | null,
-  sharers: readonly Voice<I, O>[],
-  q: number,
-): boolean {
-  if (held === null) return false;
-  if (q >= sharers.length || held.voice === null) return true;
-  const next = sharers[q] as Voice<I, O>;
-  return next.id > (held.voice as Voice<I, O>).id;
-}
 
 /** `foldWith`'s voices with a role in play: each role folds at its first member's place. */
 export function foldRoles<I, O>(
@@ -61,7 +44,10 @@ export function foldRoles<I, O>(
     let q = 0;
     let at: Subject<unknown> | null = head;
     while (at !== null || q < sharers.length) {
-      const mine = chainFirst(at, sharers, q);
+      const linked = at?.voice as Voice<I, O> | null | undefined;
+      const shared = sharers[q];
+      const mine = chainFirst(linked, shared) || (at !== null && linked === null);
+      if (shared !== undefined && shared.id === linked?.id) q++;
       let voice: Voice<I, O> | null;
       let rec: Subject<unknown> | null;
       if (mine) {
@@ -101,7 +87,8 @@ export function foldRoles<I, O>(
       if (
         delta === null &&
         (role === undefined || !held.reaches || voice.state === 'pending' || !isRested(held))
-      ) continue;
+      )
+        continue;
       let group = -1;
       if (role !== undefined) {
         group = k.names.indexOf(role);
@@ -169,7 +156,11 @@ export function foldRoles<I, O>(
           on.fill(2);
           if (switched) {
             // A different member may lead when the role returns after a seek.
-            for (let member: Subject<unknown> | null = head; member !== null; member = member.next) {
+            for (
+              let member: Subject<unknown> | null = head;
+              member !== null;
+              member = member.next
+            ) {
               const voice = member.voice as Voice<I, O> | null;
               if (voice !== null && roleKey(voice) === name && roleKept(member)?.includes(1))
                 keepRole(this, subject, member, on);

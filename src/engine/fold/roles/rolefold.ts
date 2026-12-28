@@ -176,9 +176,10 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
  * member's rest at the weight its first axis took.
  */
 function byMember(channel: Channel<number[]>): RoleFold {
+  const tally = { total: 0 };
   const members = (membersOf(channel as Channel<unknown>) ?? []).map((m) => ({
     m,
-    average: memberAverage(m),
+    average: memberAverage(m, tally),
   }));
   const axes = (channel.rest as number[] | undefined)?.length ?? 0;
   if (channel.rest === undefined || channel.scale === undefined)
@@ -197,14 +198,10 @@ function byMember(channel: Channel<number[]>): RoleFold {
     for (const { m, average } of members) {
       if (m.axes === 0) continue;
       const of = m.of;
-      const from = m.at * count;
-      let total = 0;
-      for (let i = 0; i < count; i++) {
-        const w = weights[from + i] as number;
-        if (w > 0) total += w;
-      }
-      const acc = total > 0 ? average(values, weights, count, m.at, from) : undefined;
-      totals.fill(total, m.at, m.at + m.axes);
+      tally.total = 0;
+      const acc = average(values, weights, count, m.at, m.at * count);
+      const total = tally.total;
+      if (taken !== undefined) totals.fill(total, m.at, m.at + m.axes);
       const rest = !m.array ? of.rest : (of.rest as number[]).slice();
       const held = total > 1 ? 1 : total;
       const r: unknown = !(total > 0)
@@ -224,7 +221,10 @@ function byMember(channel: Channel<number[]>): RoleFold {
 }
 
 /** Plan the member walk once. Nested axes inherit the enclosing member's weight. */
-function memberAverage(m: Member): (
+function memberAverage(
+  m: Member,
+  tally: { total: number },
+): (
   values: ArrayLike<number>,
   weights: ArrayLike<number>,
   count: number,
@@ -233,13 +233,16 @@ function memberAverage(m: Member): (
 ) => unknown {
   const children = membersOf(m.of);
   if (children !== undefined && memberTurns(m.of) !== undefined) {
-    const parts = children.map((child) => ({ child, average: memberAverage(child) }));
+    const parts = children.map((child) => ({ child, average: memberAverage(child, tally) }));
     return (values, weights, count, axis, weightFrom) => {
       const out = new Array<number>(m.axes);
       for (const { child, average } of parts) {
+        if (child.axes === 0) continue;
         const part = average(values, weights, count, axis + child.at, weightFrom);
+        if (!(tally.total > 0)) return undefined;
         if (!child.array) out[child.at] = part as number;
-        else for (let a = 0; a < child.axes; a++) out[child.at + a] = (part as number[])[a] as number;
+        else
+          for (let a = 0; a < child.axes; a++) out[child.at + a] = (part as number[])[a] as number;
       }
       return out;
     };
@@ -248,6 +251,13 @@ function memberAverage(m: Member): (
     let headings: Float64Array | undefined;
     return (values, weights, count, axis, weightFrom) => {
       const from = axis * count;
+      let total = 0;
+      for (let i = weightFrom; i < weightFrom + count; i++) {
+        const weight = weights[i] as number;
+        if (weight > 0) total += weight;
+      }
+      tally.total = total;
+      if (!(total > 0)) return undefined;
       if (from === weightFrom) return meanTurn(values, weights, from, from + count, m.turn);
       if (headings === undefined || headings.length < weightFrom + count)
         headings = new Float64Array(weightFrom + count);
@@ -280,6 +290,7 @@ function memberAverage(m: Member): (
             : of.lerp(acc, value, w / (total + w));
       total += w;
     }
+    tally.total = total;
     return acc;
   };
 }

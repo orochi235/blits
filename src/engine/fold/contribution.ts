@@ -965,10 +965,12 @@ export function read<I, O>(
       const weight = outsideBound(this, voice, subject, held)
         ? 0
         : this.weigh(voice, subject, now, held);
-      this.w = weight;
       if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
       if (!sameDeltaWeight(voice, held, weight)) {
-        if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
+        if (silent(voice, weight)) {
+          this.w = 0;
+          return voice.spec.role === undefined ? null : NOTHING;
+        }
         voice.setting.weight = weight;
         this.sending.voice = voice;
         this.sending.subject = subject;
@@ -983,6 +985,7 @@ export function read<I, O>(
         return delta;
       }
       if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
+      this.w = weight;
       return held.delta;
     }
   }

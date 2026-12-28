@@ -1,7 +1,7 @@
-import { createHistory as tape } from "@weasel-js/history";
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../../src/engine/fold/channels.js';
-import { mean } from "../../../../src/engine/fold/mean.js";
+import { mean } from '../../../../src/engine/fold/mean.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { mixHex } from '../../../../src/values/color/color.js';
 import { keys } from '../../../../src/values/motion/patch.js';
