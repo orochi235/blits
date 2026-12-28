@@ -88,13 +88,29 @@ export function lanesOf(
   return { lanes, announced };
 }
 
-/** The spans in [lo, hi], grouped by lane. Lanes with no visible spans take no row. */
+/** A bar occupies a row only where its clipped interval has positive width. */
+export function hasBar(span: Span, lo: number, hi: number): boolean {
+  return Math.min(span.to, hi) > Math.max(span.from, lo);
+}
+
+/** The spans with bars or marks in [lo, hi], grouped by lane. */
 export function lanesIn(lanes: readonly Lane[], [lo, hi]: readonly [number, number]): Lane[] {
   return lanes
     .flatMap((lane) => {
-      const spans = lane.spans.filter((s) => s.from <= hi && s.to >= lo);
-      const first = spans[0];
-      return first === undefined ? [] : [{ ...lane, spans, from: first.from }];
+      let from = Number.POSITIVE_INFINITY;
+      const spans = lane.spans.filter((span) => {
+        if (hasBar(span, lo, hi)) {
+          from = Math.min(from, Math.max(lo, span.from));
+          return true;
+        }
+        let firstMark = Number.POSITIVE_INFINITY;
+        for (const mark of span.marks)
+          if (mark.at >= lo && mark.at <= hi) firstMark = Math.min(firstMark, mark.at);
+        from = Math.min(from, firstMark);
+        return firstMark !== Number.POSITIVE_INFINITY;
+      });
+      // Bars retain their start order, and LaneRow orders the visible ticks by time.
+      return spans.length === 0 ? [] : [{ ...lane, spans, from }];
     })
     .sort((a, b) => a.from - b.from || (a.spans[0]?.voice ?? 0) - (b.spans[0]?.voice ?? 0));
 }
@@ -108,17 +124,19 @@ export function axisOf(
   head: number,
   times: readonly number[],
   marks: readonly MarkInfo[],
+  now = head,
 ): [number, number] {
   const first = times[0];
   const last = times[times.length - 1];
   if (!Number.isFinite(head)) return [first ?? 0, Math.max((first ?? 0) + 1, last ?? 1)];
-  let earliest = first ?? head - AHEAD_MS;
-  let furthest = head + AHEAD_MS;
+  const clock = Number.isFinite(now) ? now : head;
+  let earliest = first ?? clock - AHEAD_MS;
+  let furthest = clock + AHEAD_MS;
   for (const m of marks) {
     if (m.at < earliest) earliest = m.at;
     if (m.at > furthest) furthest = m.at;
   }
-  const from = Math.min(first ?? head, Math.max(head - WINDOW_MS, earliest));
-  const to = Math.max(Math.min(furthest, head + AHEAD_CAP_MS), last ?? head);
+  const from = Math.min(first ?? head, head, Math.max(clock - WINDOW_MS, earliest));
+  const to = Math.max(Math.min(furthest, clock + AHEAD_CAP_MS), last ?? head, head);
   return [from, Math.max(from + 1, to)];
 }

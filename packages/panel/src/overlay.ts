@@ -104,3 +104,49 @@ function watch(): () => void {
     dialogs.disconnect();
   };
 }
+
+/** Watches the document's native modal state, including dialogs removed without closing. */
+export function watchModal(changed: (blocked: boolean) => void): () => void {
+  const modal = () => document.querySelector('dialog:modal');
+  let top: Element | null;
+  try {
+    top = modal();
+  } catch {
+    // This browser has no :modal selector.
+    changed(false);
+    return () => {};
+  }
+  changed(top !== null);
+  const update = (raise: boolean) => {
+    const blocked = top !== null;
+    top = modal();
+    if (blocked !== (top !== null) || (raise && top !== null)) changed(top !== null);
+  };
+  const containsDialog = (node: Node) =>
+    node instanceof Element &&
+    (node.matches('dialog[open]') || node.querySelector('dialog[open]') !== null);
+  const watch = new MutationObserver((records) => {
+    let check = top?.isConnected === false;
+    let raise = false;
+    for (const record of records) {
+      if (
+        record.type === 'attributes' &&
+        record.target instanceof Element &&
+        record.target.nodeName === 'DIALOG'
+      ) {
+        check = true;
+        if (record.target.matches('dialog:modal')) raise = true;
+      } else if (record.type === 'childList') {
+        for (const node of record.addedNodes) if (containsDialog(node)) check = true;
+      }
+    }
+    if (check) update(raise);
+  });
+  watch.observe(document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['open'],
+  });
+  return () => watch.disconnect();
+}

@@ -1,114 +1,206 @@
-import type { Event, Source } from '../protocol.js';
+import type { Event, Source, ToggleRequest } from '../protocol.js';
 
-/**
- * What a source's panels last asked of picking on the page, and what the page has said of it since.
- * Replaced, never changed, so a panel can hold one as state.
- */
-export interface Arm {
-  /** The last arm on, by the panel that sent it and its number; `seq` counts the source's. */
-  readonly viewer: string | null;
-  readonly seq: number;
-  /** Whether that arm stands, or may yet: its panel has to end it when it closes. */
-  readonly owned: boolean;
-  /** Whether the page has not been heard to take that arm. */
-  readonly unheard: boolean;
-  /** What the pick button asked for last, until the page answers it; null once the page's word stands. */
-  readonly asked: boolean | null;
+interface Pending extends ToggleRequest {
+  readonly kind: 'arm' | 'circles';
+  readonly on: boolean;
 }
 
-export const unarmed: Arm = { viewer: null, seq: 0, owned: false, unheard: false, asked: null };
+/** The outstanding commands and teardown ownership, shared by panels of a source. */
+export interface Arm {
+  readonly asked: boolean | null;
+  readonly circles: boolean | null;
+  readonly owners: ReadonlySet<string>;
+}
+
+export const unarmed: Arm = { asked: null, circles: null, owners: new Set() };
 
 interface Kept {
   arm: Arm;
+  seq: number;
+  pending: Pending[];
+  /** The last arm-on sent by each viewer still attached, for restoration on renewal. */
+  readonly sentOn: Map<string, number>;
+  confirmed: string | undefined;
+  readonly closing: Map<string, number>;
+  readonly seen: WeakSet<Event>;
   readonly hear: Set<(arm: Arm) => void>;
 }
 const kept = new WeakMap<Source, Kept>();
 
 function of(source: Source): Kept {
-  let k = kept.get(source);
-  if (k === undefined) {
-    k = { arm: unarmed, hear: new Set() };
-    kept.set(source, k);
+  let state = kept.get(source);
+  if (state === undefined) {
+    state = {
+      arm: unarmed,
+      seq: 0,
+      pending: [],
+      sentOn: new Map(),
+      confirmed: undefined,
+      closing: new Map(),
+      seen: new WeakSet(),
+      hear: new Set(),
+    };
+    kept.set(source, state);
   }
-  return k;
+  return state;
 }
 
-function set(source: Source, change: Partial<Arm>): void {
-  const k = of(source);
-  k.arm = { ...k.arm, ...change };
+function publish(k: Kept): void {
+  const owners = new Set<string>();
+  if (k.confirmed !== undefined) owners.add(k.confirmed);
+  let asked: boolean | null = null;
+  let circles: boolean | null = null;
+  for (const p of k.pending) {
+    if (p.kind === 'arm') {
+      asked = p.on;
+      if (p.on) owners.add(p.viewer);
+    } else circles = p.on;
+  }
+  for (const viewer of k.closing.keys()) owners.delete(viewer);
+  if (
+    asked === k.arm.asked &&
+    circles === k.arm.circles &&
+    owners.size === k.arm.owners.size &&
+    [...owners].every((v) => k.arm.owners.has(v))
+  )
+    return;
+  k.arm = { asked, circles, owners };
   for (const fn of [...k.hear]) fn(k.arm);
 }
 
-/** Calls `fn` with the source's arm as it stands and each time it changes. Returns what stops it. */
 export function follow(source: Source, fn: (arm: Arm) => void): () => void {
-  const { arm, hear } = of(source);
-  hear.add(fn);
-  fn(arm);
+  const k = of(source);
+  k.hear.add(fn);
+  fn(k.arm);
   return () => {
-    hear.delete(fn);
+    k.hear.delete(fn);
   };
 }
 
-/** The pick button: arms picking for `viewer`, or turns it off whoever armed it. */
-export function ask(source: Source, viewer: string, on: boolean): void {
-  const was = of(source).arm;
-  const seq = was.seq + 1;
-  // The record first: a source in the page answers from inside `send`.
-  set(
-    source,
-    on ? { viewer, seq, owned: true, unheard: true, asked: true } : { owned: false, asked: false },
-  );
-  const asked = of(source).arm;
+/** Record the request before sending it, since a local page can answer inside send. */
+export function ask(
+  source: Source,
+  viewer: string,
+  on: boolean,
+  kind: Pending['kind'] = 'arm',
+): void {
+  const k = of(source);
+  const seq = ++k.seq;
+  const request = { viewer, seq };
+  const pending = { kind, on, ...request };
+  const before = k.sentOn.get(viewer);
+  if (kind === 'arm' && on) k.sentOn.set(viewer, seq);
+  k.pending.push(pending);
+  publish(k);
   try {
-    source.send(on ? { kind: 'arm', on, seq, viewer } : { kind: 'arm', on });
+    source.send(kind === 'arm' && on ? { kind, on, viewer, seq, request } : { kind, on, request });
   } catch (error) {
-    // Never sent, so nothing will answer it, unless the page had before it threw.
-    if (of(source).arm === asked) set(source, was);
+    if (k.pending.includes(pending)) {
+      k.pending = k.pending.filter((p) => p !== pending);
+      if (kind === 'arm' && on && k.sentOn.get(viewer) === seq) {
+        if (before === undefined) k.sentOn.delete(viewer);
+        else k.sentOn.set(viewer, before);
+      }
+      publish(k);
+    }
     throw error;
   }
 }
 
-/**
- * Turns picking off where `viewer` is the panel that armed it. One on another connection may have
- * armed it since, which is only known for sure on the page, so the command names whose arm it ends.
- */
-export function disarm(source: Source, viewer: string): void {
-  const { arm } = of(source);
-  if (!arm.owned || arm.viewer !== viewer) return;
-  set(source, { owned: false, asked: null });
-  source.send({ kind: 'arm', on: false, viewer });
+/** A teardown off always names the viewer, so it ends only that viewer's arm. */
+export function disarm(source: Source, viewer: string, leaving = false): void {
+  const k = of(source);
+  // Collapse already sent its off, but unmount is the last chance if that off was lost.
+  const retry =
+    leaving &&
+    k.closing.has(viewer) &&
+    (k.confirmed === viewer ||
+      k.pending.some((p) => p.kind === 'arm' && p.on && p.viewer === viewer));
+  if (!k.arm.owners.has(viewer) && !retry) return;
+  const seq = ++k.seq;
+  k.closing.set(viewer, seq);
+  publish(k);
+  try {
+    source.send({ kind: 'arm', on: false, viewer, request: { viewer, seq } });
+  } catch (error) {
+    if (k.closing.get(viewer) === seq) {
+      k.closing.delete(viewer);
+      publish(k);
+    }
+    throw error;
+  }
 }
 
-/** A panel leaving: no one may be left to hear what is still unanswered. */
 export function leave(source: Source, viewer: string): void {
-  if (of(source).arm.asked !== null) set(source, { asked: null });
-  disarm(source, viewer);
+  const k = of(source);
+  try {
+    disarm(source, viewer, true);
+  } finally {
+    k.pending = k.pending.filter((p) => p.viewer !== viewer);
+    k.sentOn.delete(viewer);
+    k.closing.delete(viewer);
+    if (k.confirmed === viewer) k.confirmed = undefined;
+    publish(k);
+  }
 }
 
-/**
- * Takes in what the page says. An event can be older than the arm or the off still on its way: one
- * that carries the last arm's `viewer` and `seq` is not, and one that carries neither is either
- * older or from an agent too old to say, so it counts for no more than it must.
- */
-export function heard(source: Source, e: Extract<Event, { kind: 'arming' | 'renewed' }>): void {
-  const { arm } = of(source);
+export function heard(
+  source: Source,
+  e: Extract<Event, { kind: 'arming' | 'circles' | 'renewed' }>,
+): void {
+  const k = of(source);
+  // The same event goes to every panel, and a newly attached wire subscriber can get a replay.
+  if (k.seen.has(e)) return;
+  k.seen.add(e);
   if (e.kind === 'renewed') {
-    // What was unanswered may be lost. The state that follows says whether the arm stands.
-    if (arm.unheard || arm.asked !== null) set(source, { unheard: false, asked: null });
+    k.pending = [];
+    k.closing.clear();
+    k.confirmed = undefined;
+    publish(k);
     return;
   }
-  const labeled = e.viewer !== undefined || e.seq !== undefined;
-  const whole = e.viewer !== undefined && e.seq !== undefined;
-  const last =
-    (e.viewer === undefined || e.viewer === arm.viewer) &&
-    (e.seq === undefined || e.seq >= arm.seq);
-  const canceling = arm.asked === false;
-  if (last && (e.on ? whole || arm.unheard : labeled || !arm.unheard)) {
-    // An arm that is heard of after its cancel was sent is about to end.
-    if (e.on)
-      set(source, canceling ? { unheard: false } : { unheard: false, owned: true, asked: null });
-    else set(source, { unheard: false, owned: false, asked: null });
-  } else if (canceling && !arm.unheard)
-    // Another's arm, or the end of one: the off sent ends whichever stands.
-    set(source, { asked: null });
+
+  const kind = e.kind === 'arming' ? 'arm' : 'circles';
+  const ack = e.answer;
+  const first = k.pending.find((p) => p.kind === kind);
+  const legacyMatch =
+    first?.on === e.on &&
+    (e.kind !== 'arming' ||
+      !e.on ||
+      ((e.viewer === undefined || e.viewer === first.viewer) &&
+        (e.seq === undefined || e.seq === first.seq)));
+  const matched =
+    ack === undefined
+      ? legacyMatch
+        ? first
+        : undefined
+      : k.pending.find((p) => p.kind === kind && p.viewer === ack.viewer && p.seq === ack.seq);
+  if (matched !== undefined) k.pending = k.pending.filter((p) => p !== matched);
+
+  if (e.kind === 'arming') {
+    if (e.on) {
+      k.confirmed =
+        e.viewer !== undefined
+          ? k.sentOn.has(e.viewer)
+            ? e.viewer
+            : undefined
+          : (matched?.viewer ?? k.confirmed);
+    } else {
+      k.confirmed = undefined;
+    }
+    // A teardown answer settles that viewer's abandoned arm requests preceding the off.
+    // In particular, an arm that was lost cannot make collapse send an endless series of offs.
+    if (ack !== undefined && k.closing.get(ack.viewer) === ack.seq) {
+      k.pending = k.pending.filter(
+        (p) => p.kind !== 'arm' || p.viewer !== ack.viewer || p.seq > ack.seq,
+      );
+      k.closing.delete(ack.viewer);
+    } else if (ack === undefined && !e.on && k.closing.size > 0) {
+      k.pending = k.pending.filter(
+        (p) => p.kind !== 'arm' || p.seq > (k.closing.get(p.viewer) ?? 0),
+      );
+      k.closing.clear();
+    }
+  }
+  publish(k);
 }
