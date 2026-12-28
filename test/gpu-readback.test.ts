@@ -1,3 +1,5 @@
+import { createHistory as tape } from '@weasel-js/history';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Mixer } from '../src/engine/mix/mixer.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
@@ -546,4 +548,51 @@ it('uploads changed motion rows after an incremental write throws', async () => 
   expect(() => side.channel('y')).toThrow('mirror upload failed');
   expect(side.channel('y')).not.toBeNull();
   expect(d.written('persub')).not.toEqual(before);
+});
+
+it.each([false, true])('reads across control frames with an intervening failure: %s', async (fails) => {
+  const { fake, m, side, cells } = await folding();
+  let unavailable = false;
+  side.subjects(cells, () => {
+    if (unavailable) throw new Error('fields unavailable');
+    return {};
+  });
+  const first = side.read('y');
+  await fake.settle();
+  expect((await first)?.values[0]).toBe(1);
+  m.touch();
+  unavailable = fails;
+  if (fails) expect(() => side.channel('y')).toThrow('fields unavailable');
+  else expect(side.channel('y')).not.toBeNull();
+  m.touch();
+  unavailable = false;
+  const next = side.read('y');
+  await fake.settle();
+  expect((await next)?.values[0]).toBe(2);
+});
+
+it('discards a readback source after a backward seek and branch', async () => {
+  const fake = fakeDevice();
+  fake.onDispatch((out, serial) => out.fill(serial));
+  const m = mix<C, P>(kit({ y: sum(), z: sum() }), {
+    engine: gpu(fake),
+    history: { ms: 1000, tape },
+  });
+  const cells = [{ x: 0 }];
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  const voice = m.cue({ patch: wave, loop: true, subjects: cells });
+  side.channel('y');
+  await side.ready;
+  for (let at = 10; at <= 100; at += 10) m.sync(at);
+  const old = side.read('y');
+  await fake.settle();
+  expect((await old)?.values[0]).toBe(1);
+  m.seek(20);
+  voice.weight = 0.5;
+  for (const at of [110, 120, 130]) m.sync(at);
+  const current = side.read('y');
+  await fake.settle();
+  expect((await current)?.values[0]).toBe(2);
 });

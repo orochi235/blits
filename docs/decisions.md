@@ -4,6 +4,13 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## GPU readback follows the preceding attempted fold
+
+A failed fold leaves no source for the next frame, and a backward seek
+discards the old branch's source. Reading a channel keeps requesting copies
+through control changes at the same sync, so a channel read after those
+changes can still take the preceding fold when staging is available.
+
 ## Staggered GPU clocks must fit the relative pass in f32
 
 The GPU clock corrects its division by at most one pass. WGSL permits 2.5 ULP of

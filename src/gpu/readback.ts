@@ -104,8 +104,7 @@ interface Shot<I> {
 
 /** The newest copy of one channel, and the fold it came from. */
 interface Held<I> {
-  readonly frame: number;
-  readonly seq: number;
+  readonly fold: Fold<I>;
   readonly shot: Shot<I>;
   /** Whether the copy mapped. */
   readonly done: Promise<boolean>;
@@ -121,6 +120,8 @@ const SPARE = 2;
 export class Readback<I> {
   private readonly wanted = new Set<string>();
   private last: Fold<I> | null = null;
+  private previous: Fold<I> | null = null;
+  private attempted = Number.NaN;
   /** The channels of `last` copied so far. */
   private copied = new Set<string>();
   private readonly held = new Map<string, Held<I>>();
@@ -146,27 +147,27 @@ export class Readback<I> {
   /** Records the side's newest fold. */
   fold(f: Fold<I>): void {
     if (this.closed) return;
+    this.attempted = f.frame;
     this.last = f;
     this.copied = new Set();
     for (const name of this.held.keys()) if (!f.outputs.has(name)) this.unhold(name);
   }
 
-  /**
-   * At a frame's first refresh, before anything is written: copies the last fold's wanted channels,
-   * if it is another frame's, not yet copied, and at most one `seq` before `seq`, as `read` would
-   * take it. Lets go of the copies of channels not wanted that are too old for `read` to give, and
-   * clears `want`.
-   */
+  /** Copies wanted channels from the preceding attempted frame, before it is overwritten. */
   turn(frame: number, seq: number): void {
+    if (this.closed || this.attempted === frame) return;
     const f = this.last;
-    if (this.closed || f === null || f.frame >= frame) return;
+    this.previous =
+      f !== null && f.frame === this.attempted && f.seq >= seq - 1 && f.seq <= seq ? f : null;
+    this.attempted = frame;
     for (const [name, h] of this.held)
-      if (!this.wanted.has(name) && h.seq < seq - 1) this.unhold(name);
-    const names =
-      f.seq >= seq - 1
-        ? [...this.wanted].filter((n) => f.outputs.has(n) && !this.copied.has(n))
-        : [];
-    this.wanted.clear();
+      if (!this.wanted.has(name) && h.fold.seq < seq - 1) this.unhold(name);
+    if (f === null || this.previous !== f) {
+      this.wanted.clear();
+      return;
+    }
+    const names = [...this.wanted].filter((n) => f.outputs.has(n) && !this.copied.has(n));
+    if (f.seq !== seq) this.wanted.clear();
     if (names.length === 0) return;
     const parts = layout(f, names);
     const slot = this.slot(size(parts));
@@ -185,15 +186,13 @@ export class Readback<I> {
    * resolves with zeros before the loss is reported may still reach the host. Copies the values into
    * `into` where it holds them all.
    */
-  read(name: string, frame: number, seq: number, into?: Float32Array): Promise<GpuRead<I> | null> {
+  read(name: string, frame: number, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.closed) return Promise.resolve(null);
     let h = this.held.get(name);
     const skipped = this.skippedFrame === frame && this.skipped.has(name);
     if (
       h === undefined ||
-      !(h.frame === frame
-        ? this.copied.has(name)
-        : h.frame < frame && (h.seq >= seq - 1 || skipped))
+      !(h.fold === this.last && h.fold.frame === frame || h.fold === this.previous || skipped)
     ) {
       const f = this.last;
       if (f === null || !f.outputs.has(name)) return Promise.resolve(null);
@@ -208,7 +207,7 @@ export class Readback<I> {
     shot.takers++;
     return h.done.then((mapped) => {
       shot.takers--;
-      if (!mapped) this.unholdFailed(shot, h.frame);
+      if (!mapped) this.unholdFailed(shot, h.fold);
       const values = shot.values;
       const read = !this.closed && mapped && values !== null ? this.take(shot, values, into) : null;
       this.release(shot);
@@ -236,10 +235,10 @@ export class Readback<I> {
     this.release(h.shot);
   }
 
-  private unholdFailed(shot: Shot<I>, frame: number): void {
+  private unholdFailed(shot: Shot<I>, fold: Fold<I>): void {
     if (this.held.get(shot.name)?.shot !== shot) return;
     this.unhold(shot.name);
-    if (this.last?.frame === frame) this.copied.delete(shot.name);
+    if (this.last === fold) this.copied.delete(shot.name);
   }
 
   /** Gives a shot's array back for the next copy, once nothing holds or takes it. */
@@ -266,6 +265,7 @@ export class Readback<I> {
   /** Forgets the last fold and copies after a relist or a frame with no outputs. */
   forget(): void {
     this.last = null;
+    this.previous = null;
     this.wanted.clear();
     this.copied = new Set();
     for (const name of [...this.held.keys()]) this.unhold(name);
@@ -362,7 +362,7 @@ export class Readback<I> {
           this.loose.delete(buffer);
           buffer.destroy();
         }
-        if (!ok) for (const shot of shots) this.unholdFailed(shot, f.frame);
+        if (!ok) for (const shot of shots) this.unholdFailed(shot, f);
         resolve(ok);
       }
     };
@@ -375,7 +375,7 @@ export class Readback<I> {
     parts.forEach((p, i) => {
       this.copied.add(p.name);
       this.unhold(p.name);
-      this.held.set(p.name, { frame: f.frame, seq: f.seq, shot: shots[i] as Shot<I>, done });
+      this.held.set(p.name, { fold: f, shot: shots[i] as Shot<I>, done });
     });
   }
 }

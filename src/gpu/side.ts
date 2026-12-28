@@ -101,6 +101,7 @@ export class GpuSide<I> {
     this.buffers = new Buffers(device, (list) => this.off || list !== this.list);
     this.readback = new Readback(device);
     const back = (at: number, seq: number) => {
+      this.readback.forget();
       this.answers.detach();
       this.answers.back(seq);
       this.met.back(seq);
@@ -230,8 +231,8 @@ export class GpuSide<I> {
    * change, drop or touch starts a frame; with several folds in one, the last counts. With no new
    * frame since, the same `GpuRead` again. Only where no fold from the previous frame can be
    * copied does it wait on the current fold: after `subjects()`, after a frame that folded nothing,
-   * and at a channel's first read once this frame has folded. Only channels read since the last
-   * frame are copied. Where the GPU falls behind, a frame's copy is skipped and the read gives an
+   * after a backward seek, or at a channel's first read once this frame has folded. Reading a
+   * channel keeps requesting copies through control changes until the next sync. Where the GPU falls behind, a frame's copy is skipped and the read gives an
    * older one, its `timestamp` saying which. A read waiting across `subjects()` keeps its fold's
    * list, in `GpuRead.subjects`. Resolves `null`, never rejecting, wherever `channel(name)` is
    * null, and for reads still waiting at `close()` or device loss, though on a real loss a map that
@@ -248,7 +249,7 @@ export class GpuSide<I> {
       this.refresh();
       if (!this.outputs.has(name)) return Promise.resolve(null);
       this.readback.want(name);
-      return this.readback.read(name, this.mix.frame, this.mix.seq, into);
+      return this.readback.read(name, this.mix.frame, into);
     } catch {
       return Promise.resolve(null);
     }

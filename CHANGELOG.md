@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- WebGPU readback uses the preceding fold after control changes and discards stale copies across failed folds and backward seeks.
+
 - A CPU fold after a seek can resume a newer GPU weight clock from its restored step.
 
 - WebGPU rewinds its sample clocks to the mix grid before seek listeners can fold.

@@ -33,7 +33,7 @@ function ring() {
     d.fill(out, (a) => {
       for (let j = 0; j < a.length; j++) a[j] = base + j;
     });
-  const read = (name: string, frame: number) => r.read(name, frame, frame);
+  const read = (name: string, frame: number) => r.read(name, frame);
   return { d, r, out, fold, fill, read };
 }
 
@@ -332,7 +332,7 @@ describe('gpu readback ring', () => {
     await d.settle();
     (await first)?.values.fill(99);
     const into = new Float32Array(n);
-    const next = await r.read('s', 1, 1, into);
+    const next = await r.read('s', 1, into);
     expect(next?.values).toBe(into);
     expect(Array.from(into)).toEqual([1, 2, 3, 4]);
   });
@@ -353,7 +353,7 @@ describe('gpu readback ring', () => {
     };
     r.fold(fold(1));
     const into = new Float32Array(n).fill(-1);
-    const pending = r.read('s', 1, 1, into);
+    const pending = r.read('s', 1, into);
     void mapping.pending?.then(() => r.close(true));
     await d.settle();
     expect(await pending).toBeNull();
