@@ -644,7 +644,7 @@ it.each([360, 2 * Math.PI])(
       for (const make of [
         () => tween<C, P>('x', { from: held, to: held, ms: 1000 }),
         () => spring<C, P>('x', { from: held, to: held }),
-        () => glide<C, P>('x', { from: held, to: held }),
+        () => glide<C, P>('x', { from: held, velocity: 0 }),
       ]) {
         const p = make();
         m.cue({ patch: p, subjects, weight: 0.5 });

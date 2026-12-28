@@ -322,12 +322,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   gpuSample:
     | ((voice: Voice<I, O>, subject: I) => { stepped: number; probed: number } | undefined)
     | null = null;
+  /** The GPU side closes here once the mix's close refusal checks have passed. */
+  closing: (() => void) | null = null;
+
   /**
    * The gpu side's: handed each voice cued with a named stagger, to work out its delays' levels
    * ahead of the frame it starts. Null with no gpu engine attached.
    */
-  closing: (() => void) | null = null;
-
   delayed: ((voice: Voice<I, O>) => void) | null = null;
   /**
    * The gpu side's: whether a voice may still move where `restful` cannot see it, a motion the GPU
