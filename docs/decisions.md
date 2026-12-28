@@ -805,6 +805,9 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **The Marks table lists the marks reached newest first, then those to come soonest first** (2026-12-27, scour
   `apps.playground.app.EventsPanel` D61), over one order for the whole table. Newest first throughout would put the
   furthest mark to come on top and push one just announced down past every mark the score still holds.
+- **Focus follows a fit step as its arrow moves it** (2026-12-27, scour `apps.playground.app.EventsPanel` D71), over
+  staying in the place it was pressed: a second press there moved the other step and undid the first. At either end,
+  where the arrow turns off, focus goes to the step's other arrow.
 - **The start field takes a time before 0** (2026-12-27, the agent's call, scour `apps.playground.app.SpecFields` D30), as
   blits and `load` do: the clip is already part way through as the mix begins. Clamping it rewrote what was typed. A
   drag on the score still stops at 0, since a clip dragged off the left edge could not be dragged back.
