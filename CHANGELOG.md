@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The runtime warning for undeclared patch writes names enumerable symbol keys.
+
 - A frozen voice updates when a grid change moves the mix sample backward.
 
 - A fading child stays hidden until its anchored start even when its owner already reads the local start time.

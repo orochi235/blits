@@ -1224,11 +1224,15 @@ export function checkWrites<I, O>(voice: Voice<I, O>, delta: object | null): voi
   voice.unchecked = false;
   if (delta === null || typeof delta !== 'object') return;
   const { writes } = voice.patch;
-  for (const key in delta)
+  const check = (key: PropertyKey): void => {
     if (!writesChannel(writes, key))
       warnOnce(
         voice.patch,
-        `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${key} from at(), which is not in its writes, so the mix drops it`,
+        `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${String(key)} from at(), which is not in its writes, so the mix drops it`,
         'unlisted write',
       );
+  };
+  for (const key in delta) check(key);
+  for (const key of Object.getOwnPropertySymbols(delta))
+    if (Object.prototype.propertyIsEnumerable.call(delta, key)) check(key);
 }
