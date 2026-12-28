@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A retarget under a function easing that starts at rest no longer steps back first.** For one like `u => u ** 1.1`, which settles to
+  a speed of 0 slowly, blits took it to start at a speed and bent the way against it.
+
 - **`remapStretches` finds a function easing's turns where they are.** It lost a peak it had read, ended a hold up to 4 ms early in a
   1000 ms pass, and spread a jump back over the hold after it. A jump back in a function now has a stretch of no length, as the
   same jump in a `linear` easing does.

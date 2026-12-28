@@ -141,6 +141,20 @@ it('tells a function’s steep start from a jump or a vertical one', () => {
   expect(startSlope((u) => u * u + 2e-16)).toBeCloseTo(0, 6);
 });
 
+it('leaves 0 at rest under a function that starts at no speed, however slowly it settles to it', () => {
+  for (const k of [1, -1])
+    for (const p of [1.01, 1.1, 1.2, 1.26, 1.3, 1.5, 1.8]) {
+      const f = (u: number) => k * u ** p;
+      expect(startSlope(f), `${k} ${p}`).toBeCloseTo(0, 12);
+      // The same answer, but for the 0 only a flat curve gives.
+      expect(slopeAt(f, 0) * k, `${k} ${p}`).toBeGreaterThan(0);
+      expect(slopeAt(f, 0), `${k} ${p}`).toBeCloseTo(0, 12);
+    }
+  // Settling to a slope of 1, not to rest.
+  expect(startSlope((u) => (u + u ** 1.1) / 2)).toBeCloseTo(1, 0);
+  expect(slopeAt((u) => Math.max(0, 2 * u - 1), 0)).toBe(0);
+});
+
 it('solves a Bézier near its vertical endpoint rather than accepting small input error', () => {
   const u = 1e-8;
   const t = Math.cbrt(u);

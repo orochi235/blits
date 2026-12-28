@@ -145,8 +145,8 @@ const NOISE = 8 * Number.EPSILON;
 
 /**
  * How fast a curve leaves 0, for bending a retarget to the speed the subject had: an infinity, of
- * the jump's sign, where the curve jumps or leaves vertically, so no finite bend can match it. A
- * plain function's is worked out once, since a retarget asks every frame.
+ * the jump's sign, where the curve jumps or leaves vertically, so no finite bend can match it, and 0
+ * where it leaves at rest. A plain function's is worked out once, since a retarget asks every frame.
  */
 export function startSlope(c: Curve): number {
   const known = starts.get(c);
@@ -154,9 +154,21 @@ export function startSlope(c: Curve): number {
   const v = c(1e-9);
   // One reading cannot tell a steep start from a jump, so a second is taken nearer 0. A slope's
   // shrinks with the distance; a jump's stays put, and a vertical start's shrinks more slowly.
+  const size = Math.abs(v);
   const near = c(1e-12) * Math.sign(v);
-  const slope =
-    near > 1.2e-3 * Math.abs(v) + NOISE ? Math.sign(v) * Number.POSITIVE_INFINITY : v / 1e-9;
+  let slope = v / 1e-9;
+  if (near > 1.2e-3 * size + NOISE) slope = Math.sign(v) * Number.POSITIVE_INFINITY;
+  else {
+    // A start at rest shrinks faster than the distance, and as fast again further out, where one
+    // settling to a slope shrinks more slowly the nearer it is. Too small to tell near 0, it is told
+    // from further out alone.
+    const far = c(1e-6) * Math.sign(v);
+    const rests =
+      1e-3 * size > 2 * NOISE
+        ? near < 0.99e-3 * size - NOISE && near * far <= 1.01 * size * size
+        : size < 0.8e-3 * far - NOISE;
+    if (rests) slope = 0;
+  }
   starts.set(c, slope);
   return slope;
 }
@@ -183,11 +195,21 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
     const end = u <= 0 ? bezierStart(x1, y1, x2, y2) : bezierStart(1 - x2, 1 - y2, 1 - x1, 1 - y1);
     if (Number.isFinite(end)) return end;
   }
-  if (data === undefined) return sideSlope(c, u, back);
+  if (data === undefined) {
+    if (u <= 0 && c(0) === 0) {
+      const start = startSlope(c);
+      if (start !== 0 && Number.isFinite(start)) return start;
+      if (start === 0) return resting(c(NEAREST));
+    }
+    return sideSlope(c, u, back);
+  }
   const lo = Math.max(0, u - SPAN);
   const hi = Math.min(1, u + SPAN);
   return (c(hi) - c(lo)) / (hi - lo);
 }
+
+/** The slope where a curve that then goes on by `change` rests at a point: next to 0, as only a flat one's is 0. */
+const resting = (change: number): number => Math.sign(change) * Number.EPSILON;
 
 /**
  * A plain function's slope at `u`, read on the side it runs on to alone. Two readings a span apart
