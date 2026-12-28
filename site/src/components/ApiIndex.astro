@@ -6,7 +6,7 @@ import Badge from './Badge.astro';
 ---
 <nav class="api-index" aria-label="Exports" data-pagefind-ignore>
   <div class="api-index-controls">
-    <input type="search" class="api-filter" placeholder="Filter  /" aria-label="Filter the exports" />
+    <input type="search" class="api-filter" placeholder="Filter" aria-label="Filter the exports" />
     <div class="api-order" role="group" aria-label="Order">
       <button type="button" data-order="word" aria-pressed="true">By concept</button>
       <button type="button" data-order="az" aria-pressed="false">A–Z</button>
@@ -31,6 +31,9 @@ import Badge from './Badge.astro';
   const index = document.querySelector<HTMLElement>('.api-index');
   const controls = index?.querySelector<HTMLElement>('.api-index-controls');
   const filter = index?.querySelector<HTMLInputElement>('.api-filter');
+
+  const mac = /^Mac/.test(navigator.platform);
+  if (filter) filter.placeholder = `Filter  ${mac ? '⌘K' : 'Ctrl+K'}`;
 
   function apply(q: string) {
     const needle = q.trim().toLowerCase();
@@ -71,9 +74,11 @@ import Badge from './Badge.astro';
     if (ev.isComposing) return;
     const typing = ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement
       || (ev.target instanceof HTMLElement && ev.target.isContentEditable);
-    if (ev.key === '/' && !typing && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
-      ev.preventDefault();
-      filter?.focus();
+    const shortcut = ev.key.toLowerCase() === 'k' && !ev.altKey && !ev.shiftKey &&
+      (mac ? ev.metaKey && !ev.ctrlKey : ev.ctrlKey && !ev.metaKey);
+    if (shortcut && !typing && filter && !ev.defaultPrevented) {
+      filter.focus();
+      if (document.activeElement === filter) ev.preventDefault();
     } else if (ev.key === 'Escape' && ev.target === filter && filter) {
       filter.value = '';
       apply('');

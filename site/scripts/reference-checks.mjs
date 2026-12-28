@@ -173,11 +173,9 @@ export async function referenceChecks(browser, root, viewport) {
     await filter.fill('mix');
     const link = page.locator('#api-mix .tk-ref[href="#api-Kit"]').first();
     await link.focus();
-    for (const key of ['Control+/', 'Meta+/']) {
-      await link.press(key);
-      assert.equal(await link.evaluate((el) => el === document.activeElement), true);
-    }
     await link.press('/');
+    assert.equal(await link.evaluate((el) => el === document.activeElement), true);
+    await link.press('ControlOrMeta+k');
     assert.equal(await filter.evaluate((el) => el === document.activeElement), true);
     assert.equal(await page.locator('#api-Kit').isVisible(), false);
     await link.click();
