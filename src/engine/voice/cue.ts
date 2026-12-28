@@ -53,7 +53,7 @@ import { unpark } from './phase.js';
 import { changed } from './records/chain.js';
 import { begin, openWaiting, patchKeeps } from './records/held.js';
 import { checkLoans, checkReplaces, type Replacing, replace, replacing } from './replaces.js';
-import { cuedById, motionOwner } from './stagger/strays.js';
+import { cuedById, motionOwner, rememberMotion } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
 /** What a cue made of several voices, or of one the engine sets up, gives a voice as it is made. */
@@ -747,6 +747,7 @@ function join<I, O>(
     if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id)
       motion.pagedBy?.archive(motion.ownerId);
     motion.playOn(mix.owner, voice.id);
+    rememberMotion(mix, motion);
   }
   // In id order, which a voice cued again after later ones keeps by going in at its place.
   insertById(mix.cued, voice);

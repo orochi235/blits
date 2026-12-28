@@ -1,14 +1,13 @@
 import { insertByAt } from '../../../values/motion/laws/changes.js';
 import type { Change, MotionOwner } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
-import { releasing } from '../../history/history.js';
+import type { releasing } from '../../history/history.js';
 import { pageOut } from '../../history/paging.js';
 import { beforeRead, clockOf } from '../../history/seek/cut.js';
 import { forkEnded } from '../../history/tape/stagger-branches.js';
 import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { refuseInRead } from '../../mix/refuse.js';
-import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import { nowFor } from '../../time/now.js';
 import { dozing } from '../../time/transport/doze.js';
@@ -20,6 +19,25 @@ import { startsOver } from '../replaces.js';
 import type { Voice } from '../voice.js';
 import { delayAhead } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
+
+// A held patch can still answer explicit-time reads after its last voice leaves.
+const played = new WeakMap<object, StraySubjects<object>>();
+
+export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
+  let patches = played.get(mix);
+  if (patches === undefined) played.set(mix, (patches = new StraySubjects()));
+  patches.add(motion);
+}
+
+export function dropFromPlayed<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  kept: ReturnType<typeof releasing>,
+): void {
+  const patches = played.get(mix);
+  if (patches === undefined) return;
+  for (const patch of patches) mix.releaseIn(patch as Motions<I>, subject, kept);
+}
 
 /** Notes a motion patch that may hold state for a subject no voice playing it reaches. */
 export function stray<I, O>(mix: Mixer<I, O>, motion: Motions<I>, subject: I): void {
@@ -56,19 +74,6 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
-    // A single voice's retained run can still answer an explicit-time read. A shared motion
-    // with retired voices has runs that would lose their route from Mix.drop when we clear these.
-    if (
-      !mix.projecting &&
-      (mix.strayAll.has(motion) || mix.straySubjects.has(motion)) &&
-      (motion.owner === null || motion.owner === mix.owner)
-    ) {
-      const kept = releasing(mix);
-      for (let s = 0; s < motion.numbers.size; s++) {
-        const subject = motion.numbers.subject(s);
-        if (subject !== absent) motion.release(subject, ...kept);
-      }
-    }
     clearStrays(mix, motion);
     return;
   }

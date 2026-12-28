@@ -590,7 +590,58 @@ it('removes every stray subject entry once a shared motion has stopped playing',
   second.fade({ over: 0 });
   m.sync(80);
   expect(m.strays.get(a)).toBeUndefined();
+  expect(motion.read(a, 50)).toBeDefined();
+  m.drop(a);
   expect(motion.read(a, 50)).toBeUndefined();
+});
+
+it('drops a retained run after its only voice retires', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const h = m.cue({ patch: motion, subjects: [a] });
+  m.probe(a);
+  h.fade({ over: 0 });
+  m.sync(40);
+  expect(motion.read(a, 50)).toBeDefined();
+  m.drop(a);
+  expect(motion.read(a, 50)).toBeUndefined();
+});
+
+it('keeps the other retained run when the last stray is dropped before retirement', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const first = m.cue({ patch: motion, subjects: [a] });
+  const second = m.cue({ patch: motion, subjects: [b] });
+  m.probe(a);
+  m.probe(b);
+  first.fade({ over: 0 });
+  m.sync(40);
+  m.drop(a);
+  second.fade({ over: 0 });
+  m.sync(80);
+  expect(motion.read(b, 50)).toBeDefined();
+});
+
+it('preserves a run on another mix when the patch’s last two voices retire here', () => {
+  const other = mix<Part, Pose>(K);
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  other.sync(0);
+  other.cue({ patch: motion, subjects: [a] });
+  m.sync(0);
+  const first = m.cue({ patch: motion, subjects: [a] });
+  const second = m.cue({ patch: motion, subjects: [b] });
+  other.probe(a);
+  motion.set(a, 30);
+  const run = motion.read(a, 50);
+  expect(run).toBeDefined();
+  first.fade({ over: 0 });
+  m.sync(40);
+  second.fade({ over: 0 });
+  m.sync(80);
+  expect(motion.read(a, 50)).toEqual(run);
 });
 
 it('removes a broad stray after seeking behind all its shared motion cues', () => {
