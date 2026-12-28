@@ -394,8 +394,9 @@ const LAID = [0, 0, 0];
 /**
  * Several `color` or `ink` poses as one 0xrrggbb, laid over `under` in order, the first at the
  * bottom. Each is laid as `toHex` lays one and clipped to sRGB, but only the last color is rounded
- * to bytes. So a pose that undoes another, as `divide()` does `multiply()`, gives `under` back,
- * where `toHex` over a `toHex` can miss it by a byte.
+ * to bytes. So a pose that undoes another gives `under` back, where `toHex` over a `toHex` can miss
+ * it by a byte: `divide()` does `multiply()` with the same opaque color, where that color has no
+ * channel at 0, which would leave nothing of the backdrop to divide.
  *
  * @category channel
  */

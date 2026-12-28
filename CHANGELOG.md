@@ -77,6 +77,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `layHex`'s docs say when `divide()` undoes `multiply()`: with the same opaque color, where none of its channels is 0.
+
 - A contribution to `ink()` with coverage below 0 takes its chroma away along with the rest of its color. The chroma was added, so red
   less a fifth of itself came out more vivid than red.
 
