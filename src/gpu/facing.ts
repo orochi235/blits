@@ -47,6 +47,28 @@ function anglesPart(a: number, b: number, turn: number): boolean {
   });
 }
 
+/** Whether two angles are exactly half a turn apart once packed, where the kernel goes by weight order. */
+function anglesTie(a: number, b: number, turn: number): boolean {
+  const packed = f32(turn);
+  const x = shortWay32(f32(angleStop(a, turn)), packed);
+  const y = shortWay32(f32(angleStop(b, turn)), packed);
+  return Math.abs(shortWay32(f32(y - x), packed)) === packed / 2;
+}
+
+/** Room for the kernel's own products of weights to round apart, relative to the weights. */
+const PRODUCTS = 2 ** -21;
+
+/**
+ * Whether f32 orders two role members' weights otherwise than `meanTurn` does, which takes two within
+ * 1e-9 of their sum as equal: what decides the way round between opposite angles. `multiplied` where
+ * the kernel works either weight out, and not only packs it.
+ */
+export function misordered(a: number, b: number, multiplied: boolean): boolean {
+  if (multiplied) return Math.abs(a - b) <= PRODUCTS * (a + b);
+  const exact = Math.abs(a - b) < 1e-9 * (a + b) ? 0 : Math.sign(a - b);
+  return Math.sign(f32(a) - f32(b)) !== exact;
+}
+
 const pair = new Float64Array(8);
 
 /**
@@ -73,16 +95,33 @@ function stopsOf(patch: object, name: string, code: ChannelCode): ArrayLike<numb
   return [...stops.values()];
 }
 
-const pairs = new WeakMap<object, WeakMap<object, Map<string, boolean>>>();
+/** How two patches' held values face each other: `apart` turns the other way in f32, `tied` by weight. */
+export type Facing = 'apart' | 'tied' | null;
+
+const pairs = new WeakMap<object, WeakMap<object, Map<string, Facing>>>();
+
+function facingOf(
+  xs: readonly ArrayLike<number>[],
+  ys: readonly ArrayLike<number>[],
+  code: ChannelCode,
+): Facing {
+  const turn = code.keyTurn;
+  if (turn === undefined)
+    return xs.some((x) => ys.some((y) => huesPart(hueStop(x, code), hueStop(y, code))))
+      ? 'apart'
+      : null;
+  const any = (meets: (a: number, b: number, turn: number) => boolean) =>
+    xs.some((x) => ys.some((y) => Array.from(x).some((a, i) => meets(a, y[i] as number, turn))));
+  return any(anglesPart) ? 'apart' : any(anglesTie) ? 'tied' : null;
+}
 
 /**
- * Whether two `keys` patches in one role, `a` before `b`, hold `name` at values facing each other
- * across the wheel where f32 rounding picks another way round than the CPU's f64. Worked out once
- * per pair of patches. A value still moving, or one a shader or a motion makes, is not asked about.
+ * How two `keys` patches in one role, `a` before `b`, hold `name` at values facing each other across
+ * the wheel where f32 rounding can pick another way round than the CPU's f64. Worked out once per
+ * pair of patches. A value still moving, or one a shader or a motion makes, is not asked about.
  */
-export function facing(a: object, b: object, name: string, code: ChannelCode): boolean {
-  const turn = code.keyTurn;
-  if (turn === undefined && code.keyHue === undefined) return false;
+export function facing(a: object, b: object, name: string, code: ChannelCode): Facing {
+  if (code.keyTurn === undefined && code.keyHue === undefined) return null;
   let of = pairs.get(a);
   if (of === undefined) {
     of = new WeakMap();
@@ -94,19 +133,11 @@ export function facing(a: object, b: object, name: string, code: ChannelCode): b
     of.set(b, by);
   }
   // Two kits may give one name different rules.
-  const key = `${turn ?? code.keyHue}:${name}`;
+  const key = `${code.keyTurn ?? code.keyHue}:${name}`;
   let found = by.get(key);
   if (found === undefined) {
     const ys = stopsOf(b, name, code);
-    found =
-      ys.length > 0 &&
-      stopsOf(a, name, code).some((x) =>
-        ys.some((y) =>
-          turn === undefined
-            ? huesPart(hueStop(x, code), hueStop(y, code))
-            : Array.from(x).some((from, i) => anglesPart(from, y[i] as number, turn)),
-        ),
-      );
+    found = ys.length > 0 ? facingOf(stopsOf(a, name, code), ys, code) : null;
     by.set(key, found);
   }
   return found;

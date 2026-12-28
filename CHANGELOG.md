@@ -448,6 +448,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - On the GPU, a folded additive pose held in a role opposite a color no longer turns to it the other way round. The
   check that keeps such a pair on the CPU read the pose as having no color.
 
+- Two opposite angles held in one role at weights a hair apart, such as 0.5 and 0.50000001, turn on the GPU as on the
+  CPU. f32 took the two weights as equal, and the angle came out half a turn away. Their channel now stays on the CPU,
+  with a reason saying so.
+
 ## 3.1.1
 
 ### Fixed

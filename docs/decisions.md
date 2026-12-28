@@ -349,6 +349,10 @@ DevTools extension's are in their READMEs.
   `keys` patches' stops, once. Values moving through the opposite point, those a shader or a motion makes for each subject,
   and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
   without folding the channel itself.
+  Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
+  `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
+  otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
+  so such a pair stays on the CPU whatever it reads. Equal weights, and any plainly apart, fold on the GPU.
 - **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
   axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
