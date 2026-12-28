@@ -155,7 +155,7 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
       k.state === 'playing' || jump === 'now'
         ? 0
         : jump === 'floor'
-          ? Math.max(0, k.floor ?? 0)
+          ? (k.floor ?? 0)
           : Math.max(
               placed && span.order !== 'together' ? after : Number.NEGATIVE_INFINITY,
               k.floor ?? 0,

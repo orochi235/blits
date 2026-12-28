@@ -39,6 +39,15 @@ const length = (s: SpanClaim, kids: Claim[], fit = defaultFit) =>
   layout(s, kids, fit(s, kids, plain(s, kids))).length;
 
 describe('layout', () => {
+  it('jumps to a past floor under conclude and instant spill', () => {
+    const s = span(10);
+    const kids = [kid(100, { floor: -20 })];
+    for (const fit of [conclude(), plain]) {
+      const { plan } = settle(s, kids, fit, 'instant');
+      expect(layout(s, kids, plan)).toEqual({ at: [-20], length: 0 });
+    }
+  });
+
   it('places together children by their own floors', () => {
     const s = span(1000, { order: 'together' });
     const kids = [kid(100, { floor: 200 }), kid(100), kid(100, { floor: -20 })];
