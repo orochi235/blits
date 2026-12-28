@@ -18,6 +18,8 @@ const unit = (v: number) => Math.min(1, Math.max(0, v));
 const colorOf = (hue: number | undefined) =>
   hue === undefined ? 'var(--wzl-fg-muted)' : hueColor(hue);
 
+/** Text squeezed to `room` px where it is wider. Every visible label on the desk is one, so none runs
+ *  into its neighbor; a name may be clipped first, a number or a rule never. */
 function FittedText({
   text,
   room,
@@ -101,10 +103,14 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         const y = at.y.get(b.id) ?? 0;
         return (
           <g key={b.id} data-bus={b.id}>
-            <text className={s.busLabel} x={BUS_LABEL - 6} y={y + 4}>
-              <title>{b.label}</title>
-              {clipped(b.label, 8)}
-            </text>
+            <FittedText
+              className={s.busLabel}
+              x={BUS_LABEL - 6}
+              y={y + 4}
+              room={BUS_LABEL - 6}
+              title={b.label}
+              text={clipped(b.label, 8)}
+            />
             <line
               className={s.bus}
               x1={BUS_LABEL - 2}
@@ -126,10 +132,14 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
               height={28}
               rx={3}
             />
-            <text className={s.ruleText} x={ruleLeft + 5} y={y - 3}>
-              <title>{b.rule}</title>
-              {clipped(b.rule, 16)}
-            </text>
+            <FittedText
+              className={s.ruleText}
+              x={ruleLeft + 5}
+              y={y - 3}
+              room={RULE_BOX - 20}
+              title={b.rule}
+              text={b.rule}
+            />
             {b.swatch && (
               <rect
                 className={s.swatch}
@@ -147,7 +157,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
                 y={y + 10}
                 room={RULE_BOX - (b.swatch ? 33 : 20)}
                 title={b.value}
-                text={clipped(b.value, b.swatch ? 12 : 16)}
+                text={b.value}
               />
             )}
           </g>
@@ -237,9 +247,13 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
                 fill={stroke}
               />
             )}
-            <text className={s.readout} x={x} y={meterTop + meterHeight + 13}>
-              {st.level === undefined ? '' : st.level.toFixed(2)}
-            </text>
+            <FittedText
+              className={s.readout}
+              x={x}
+              y={meterTop + meterHeight + 13}
+              room={at.pitch - 2}
+              text={st.level === undefined ? '' : st.level.toFixed(2)}
+            />
           </g>
         );
       })}

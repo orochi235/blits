@@ -10,10 +10,11 @@ import crossfade from '@pg/blits/presets/crossfade';
 import ownerFade from '@pg/blits/presets/owner-fade';
 import { writesOf } from '@pg/blits/writes';
 import { bracketText, clipped, layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
-import { MixerDesk } from '@pg/widgets/MixerDesk/MixerDesk';
+import { MixerDesk, type MixerDeskProps } from '@pg/widgets/MixerDesk/MixerDesk';
+import type { Desk } from '@pg/widgets/MixerDesk/types';
 import { act, createElement } from 'react';
-import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { comp, group, voice } from './helpers';
 
@@ -146,27 +147,50 @@ it('keeps a name cue and a live level on a 20 px bracket', () => {
   expect(bracketText('Solo', 1, 20)).toBe('S 1');
 });
 
-it('refits a label in both directions when fonts finish loading', async () => {
+describe('MixerDesk', () => {
   const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-  const previous = env.IS_REACT_ACT_ENVIRONMENT;
-  const fontDescriptor = Object.getOwnPropertyDescriptor(document, 'fonts');
   const textPrototype = SVGTextElement.prototype;
-  const fitDescriptor = Object.getOwnPropertyDescriptor(textPrototype, 'getComputedTextLength');
-  const fonts = new EventTarget();
+  const own = [
+    [document, 'fonts'],
+    [textPrototype, 'getComputedTextLength'],
+  ] as const;
+  const before = own.map(([on, key]) => Object.getOwnPropertyDescriptor(on, key));
   let measured = 200;
-  const measure = () => measured;
-  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-  Object.defineProperty(textPrototype, 'getComputedTextLength', {
-    configurable: true,
-    value: measure,
+  let fonts: EventTarget;
+  let container: HTMLElement;
+  let root: Root;
+  beforeEach(() => {
+    env.IS_REACT_ACT_ENVIRONMENT = true;
+    measured = 200;
+    fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    Object.defineProperty(textPrototype, 'getComputedTextLength', {
+      configurable: true,
+      value: () => measured,
+    });
+    container = document.body.appendChild(document.createElement('div'));
+    root = createRoot(container);
   });
-  env.IS_REACT_ACT_ENVIRONMENT = true;
-  const container = document.createElement('div');
-  const root = createRoot(container);
-  try {
-    await act(async () =>
-      root.render(createElement(MixerDesk, { desk: deskFor(crossfade), width: 480 })),
-    );
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    own.forEach(([on, key], i) => {
+      const was = before[i];
+      if (was) Object.defineProperty(on, key, was);
+      else Reflect.deleteProperty(on, key);
+    });
+  });
+  const show = (desk: Desk, props: Partial<MixerDeskProps> = {}) =>
+    act(async () => root.render(createElement(MixerDesk, { desk, width: 480, ...props })));
+  const one = (strip: Partial<Desk['strips'][number]>, rest: Partial<Desk> = {}): Desk => ({
+    buses: [{ id: 'glow', label: 'glow', rule: 'max' }],
+    strips: [{ id: 'a', label: 'a', hue: 0, taps: ['glow'], ...strip }],
+    ...rest,
+  });
+
+  it('refits a label in both directions when fonts finish loading', async () => {
+    await show(deskFor(crossfade));
     const label = container.querySelector('text[transform]');
     expect(label?.hasAttribute('textLength')).toBe(true);
     measured = 10;
@@ -175,12 +199,24 @@ it('refits a label in both directions when fonts finish loading', async () => {
     measured = 200;
     fonts.dispatchEvent(new Event('loadingdone'));
     expect(label?.hasAttribute('textLength')).toBe(true);
-  } finally {
-    await act(async () => root.unmount());
-    env.IS_REACT_ACT_ENVIRONMENT = previous;
-    if (fontDescriptor) Object.defineProperty(document, 'fonts', fontDescriptor);
-    else Reflect.deleteProperty(document, 'fonts');
-    if (fitDescriptor) Object.defineProperty(textPrototype, 'getComputedTextLength', fitDescriptor);
-    else Reflect.deleteProperty(textPrototype, 'getComputedTextLength');
-  }
+  });
+
+  it('fits every label to its room, with rules and numbers whole', async () => {
+    await show(
+      one(
+        { level: 100 },
+        {
+          buses: [
+            { id: 'glow', label: 'glow', rule: 'color(linearLight)', value: '-12000.0, -12000.0' },
+          ],
+          groups: [{ id: 'g', label: 'g', hue: 0, first: 'a', last: 'a', depth: 0 }],
+        },
+      ),
+    );
+    const labels = [...container.querySelectorAll('text')];
+    expect(labels.filter((t) => !t.hasAttribute('textLength'))).toEqual([]);
+    const drawn = labels.map((t) => t.lastChild?.textContent);
+    for (const text of ['glow', 'color(linearLight)', '-12000.0, -12000.0', '100.00'])
+      expect(drawn).toContain(text);
+  });
 });
