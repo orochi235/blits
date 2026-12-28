@@ -249,3 +249,35 @@ it.each([
   play.click();
   expect(play.textContent).toBe('Play');
 });
+
+it('keeps a recorded comparison from a swap or a mode picked while held behind it', async () => {
+  const { root, button } = await start(stack);
+  vi.advanceTimersByTime(160);
+  const before = entry('stack-order-cued')?.mix.now ?? Number.NaN;
+  vi.advanceTimersByTime(160);
+  button('multiply').click();
+  vi.advanceTimersByTime(160);
+  const picked = watched()
+    .entries()
+    .findLast((e) => e.name === 'stack-order-cued');
+  if (!picked) throw new Error('missing multiply mix');
+  const after = picked.mix.now;
+  const count = watched().entries().length;
+  const hold = picked.hold();
+  try {
+    hold.seek(before);
+    expect(button('overlay').ariaPressed).toBe('true');
+    for (const b of [button('⇄'), button('screen')]) {
+      expect(b.disabled).toBe(true);
+      b.dispatchEvent(new Event('click'));
+    }
+    expect(root.textContent).toContain('cued C, A, B');
+    hold.seek(after);
+    expect(button('multiply').ariaPressed).toBe('true');
+    expect(watched().entries()).toHaveLength(count);
+    expect(watched().entries()).toContain(picked);
+    expect(button('⇄').disabled).toBe(false);
+  } finally {
+    hold.free();
+  }
+});

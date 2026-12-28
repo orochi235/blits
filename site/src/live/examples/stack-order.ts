@@ -222,8 +222,7 @@ export default gpuDemo((d, ready) => {
       d.on(swap, 'click', () => {
         const next = [...order];
         [next[i], next[i + 1]] = [next[i + 1] as Name, next[i] as Name];
-        order = next;
-        refresh();
+        choose(mode, next);
       });
       orderRow.append(swap);
     }
@@ -232,7 +231,11 @@ export default gpuDemo((d, ready) => {
   orderRow.append(play);
 
   // The picks live out here, so one made before the device is ready still counts.
-  let refresh = () => drawOrder();
+  let choose = (to: Mode, names: Name[]) => {
+    mode = to;
+    order = names;
+    drawOrder();
+  };
   const drawOrder = () => {
     chips.forEach(({ chip, swap }, i) => {
       const n = order[i] as Name;
@@ -242,11 +245,7 @@ export default gpuDemo((d, ready) => {
     });
   };
 
-  for (const { n, b } of modeButtons)
-    d.on(b, 'click', () => {
-      mode = n;
-      refresh();
-    });
+  for (const { n, b } of modeButtons) d.on(b, 'click', () => choose(n, order));
   drawOrder();
 
   const show = transport({ history: d.history(2 * PERIOD) });
@@ -376,7 +375,10 @@ export default gpuDemo((d, ready) => {
       for (const { n, b } of modeButtons) b.ariaPressed = String(n === mode);
       drawOrder();
     });
-    refresh = () => {
+    choose = (to, names) => {
+      if (picks.locked()) return;
+      mode = to;
+      order = names;
       const mixes: Pair['mixes'] = [
         build(mode, ['A', 'B', 'C'], 'stack-order-cued'),
         build(mode, order, 'stack-order-yours'),
@@ -384,11 +386,11 @@ export default gpuDemo((d, ready) => {
       picks.keep({ mode, order, mixes, sides: device === null ? [] : mixes.map(sideOf) });
     };
     d.stops(() => {
-      refresh = () => {};
+      choose = () => {};
       clearGrids();
       picks.close();
     });
-    refresh();
+    choose(mode, order);
 
     const probe = (m: Mix<Cell, Tint>, v: View) => {
       CELLS.forEach((c, i) => {
@@ -417,6 +419,9 @@ export default gpuDemo((d, ready) => {
     const paint = () => {
       picks.follow();
       relabel();
+      const locked = picks.locked();
+      for (const { b } of modeButtons) b.disabled = locked;
+      for (const { swap } of chips) if (swap !== undefined) swap.disabled = locked;
       const pair = picks.current;
       if (pair === undefined) return;
       if (due(pair, show.now)) count(pair, show.now);

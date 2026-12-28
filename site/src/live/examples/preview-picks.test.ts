@@ -1,4 +1,4 @@
-import { kit, mix, patch, sum, transport } from '@msb235/blits';
+import { kit, mix, patch, sum, transport, watched } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, test, vi } from 'vitest';
 import { previewPicks } from './preview-picks';
@@ -124,5 +124,29 @@ test('a pick is shown once, by the next follow', () => {
   picks.follow();
   picks.follow();
   expect(draw.mock.calls).toEqual([[pick]]);
+  picks.close();
+});
+
+test('locks picks while a debugger holds the clock behind one it recorded', () => {
+  const { show, make, picks } = setup(1000);
+  picks.keep(make(1));
+  show.sync(20);
+  show.sync(40);
+  const later = make(2);
+  picks.keep(later);
+  show.sync(60);
+  const hold = watched()
+    .entries()
+    .find((entry) => Object.is(entry.mix, later.mixes[0]))
+    ?.hold();
+  picks.follow();
+  expect(picks.locked()).toBe(false);
+  hold?.seek(20);
+  picks.follow();
+  expect(picks.locked()).toBe(true);
+  hold?.seek(60);
+  picks.follow();
+  expect(picks.locked()).toBe(false);
+  hold?.free();
   picks.close();
 });

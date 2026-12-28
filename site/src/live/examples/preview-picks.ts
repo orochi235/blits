@@ -1,5 +1,6 @@
 import type { Mix, Transport } from '@msb235/blits';
 import { hasFuture } from '../loop';
+import { unrecorded } from '../play';
 
 interface Pick {
   /** What the pick plays, on mixes made for it. */
@@ -19,9 +20,11 @@ export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) =
   let current: P | undefined;
   // The pick `show` was last called with, which `current` runs ahead of from a `keep` to the next paint.
   let shown: P | undefined;
+  let held = () => false;
   const on = (pick: P) => clock.has(pick.mixes[0]);
   const take = (pick: P) => {
     current = pick;
+    held = unrecorded(pick.mixes[0]);
   };
   const drop = (pick: P) => {
     for (const m of pick.mixes) if (clock.has(m)) clock.drop(m);
@@ -35,6 +38,11 @@ export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) =
     get current() {
       return current;
     },
+    /**
+     * Whether a pick made now would be lost, as `unrecorded` says of any call: a demo's paint turns
+     * its pick buttons off by this, and their handlers return early on it, before they make a mix.
+     */
+    locked: () => held(),
     /**
      * Takes the current pick's mixes off the transport for those of `pick`, which are on it. The next
      * `follow` shows it.
