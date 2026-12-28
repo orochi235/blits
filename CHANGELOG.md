@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History replays cues made by a pull iterator before sampling its rows.
+
 - A new placement refreshes spatial finders immediately, including on a paused mix.
 
 - Retired motion handles can read retained samples at explicit times for subjects their voices reached.

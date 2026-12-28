@@ -139,7 +139,6 @@ export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Colum
   const { watching } = this;
   const read = this.readDepth === 0 && reading.mix === null ? watching?.pulled : undefined;
   const restore = saveRead(this);
-  if (restore === undefined) this.looked = true;
   const { kept, horizon } = reading;
   const outer = reading.mix;
   const resume = reading.copies !== null && !this.projecting ? readLive() : null;
@@ -147,7 +146,7 @@ export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Colum
   const sentSubject = this.sending.subject;
   reading.mix = this;
   try {
-    pullAll(this, subjects, into, read);
+    pullAll(this, subjects, into, restore === undefined, read);
   } finally {
     restore?.();
     reading.kept = kept;

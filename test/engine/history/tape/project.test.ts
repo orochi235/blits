@@ -1736,3 +1736,19 @@ describe('a projection across a cue a seek parked', () => {
     expect(asked).toBe(0);
   });
 });
+
+it('replays a cue made by a pull iterator before its first row', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const subject = { id: 'a' };
+  const x = new Float64Array(1);
+  m.sync(0);
+  m.sync(100);
+  function* subjects() {
+    m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 3 }), { writes: ['x'] }) });
+    yield subject;
+  }
+  m.pull(subjects(), { x });
+  expect(x[0]).toBe(3);
+  m.sync(200);
+  expect(m.project(100).probe(subject).x).toBe(3);
+});
