@@ -181,8 +181,8 @@ own `patch`, `name`, `tags`, and `hits`, so it answers to its own name in an anc
 takes one spec for everything else, so that is held the same on every member: `src/blits/blend.ts`
 makes an edit to one member on all, and gives a voice that joins what the others share. A member
 loaded with a shared field that differs errors on its `role`. The members are cued together where
-the first sits. In a solo mix they are plain voices of one role, the soloed one weighted by blits'
-`share` of the signal.
+the first sits. A solo cues the same blend with the same selector shares, timing, and marks.
+The siblings still run their patches with their original shares, and their pose contributions are muted.
 
 ## The kit
 
