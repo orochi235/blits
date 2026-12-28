@@ -19,7 +19,8 @@
     "page": "guides/debugging",
     "of": "guides/debugging.ts",
     "mixes": ["debugging: lamps"],
-    "press": "text=Stop idle"
+    "press": "text=Stop idle",
+    "locks": "Hop and Stop idle are off while the panel holds the mix behind a recorded call, as a call then would not be recorded"
   },
   {
     "page": "guides/frame-loop",
