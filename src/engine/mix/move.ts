@@ -33,6 +33,7 @@ import {
   wakeProjectedMotions,
   wakeVoice,
 } from '../time/transport/doze.js';
+import type { Transport } from '../time/transport/transport.js';
 import { popDue, risenAt, schedule } from '../voice/due.js';
 import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
@@ -72,7 +73,11 @@ export function move<I, O>(mix: Mixer<I, O>, now: number): void {
 }
 
 /** Prepare every mix and resolve shared placements before any of their voices are visited. */
-export function moveTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
+export function moveTogether<I, O>(
+  mixes: readonly Mixer<I, O>[],
+  clock: number,
+  frame?: Transport,
+): void {
   for (const mix of mixes) {
     mix.moving = true;
     mix.readDepth++;
@@ -80,6 +85,7 @@ export function moveTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number)
   try {
     // A throwing reduce callback leaves every mix at its previous time.
     for (const mix of mixes) mix.reducedNow = mix.askReduced();
+    frame?.tick(clock);
     for (const mix of mixes) prepareMove(mix, clock);
     for (const mix of mixes) retryFits(mix);
     placeTogether(mixes);

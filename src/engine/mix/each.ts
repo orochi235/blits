@@ -12,6 +12,7 @@ export function moveEach<I, O>(
   mixes: readonly Mixer<I, O>[],
   now: number,
   moves: (mix: Mixer<I, O>) => boolean = () => true,
+  frame = false,
 ): void {
   const transport = mixes[0]?.transport;
   if (transport === undefined) return;
@@ -24,7 +25,7 @@ export function moveEach<I, O>(
   const outer = transport.askingAt;
   transport.askingAt = asking;
   try {
-    moveTogether(going, now);
+    moveTogether(going, now, frame ? transport : undefined);
     passDepartures(mixes, asking);
     landAnnounced(transport, now, asking);
   } finally {

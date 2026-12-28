@@ -31,7 +31,7 @@ import { type ScoreHolders, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { forgetHeld } from '../../mix/move.js';
+import { forgetHeld, latestFrame } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { timeRounding } from '../../trace/trace-time.js';
@@ -570,7 +570,26 @@ export class Transport implements TransportApi {
     for (const m of members) m.syncing = true;
     this.syncing = true;
     const before = this.now;
-    const { u, last, hostLast, rebasing, drive } = this;
+    const {
+      seq,
+      seeks,
+      u,
+      last,
+      hostLast,
+      rebasing,
+      groupedRebase,
+      offset,
+      replayRebaseGap,
+      replayRebaseSeq,
+      lag,
+      born,
+      drive,
+      pace,
+      pacedSeq,
+      pausedReplay,
+      woken,
+    } = this;
+    pace?.beginFrame();
     const wall = drive?.wall;
     const clock = drive?.clock;
     const ran = drive?.ran.length ?? 0;
@@ -582,14 +601,36 @@ export class Transport implements TransportApi {
         paced = this.syncAt(timestamp, members);
         this.parked.note(this.tape);
       } catch (error) {
-        // The drive counts host time too, so it goes back with the rest.
-        if (drive !== null && Object.is(this.now, before)) {
-          Object.assign(drive, { wall, clock });
-          drive.ran.length = ran;
+        const committed = this.seq !== seq || this.seeks !== seeks || !Object.is(this.now, before);
+        pace?.endFrame(committed);
+        if (committed) this.cutShort(before, { u, last, hostLast, rebasing }, members);
+        else {
+          if (drive !== null) {
+            Object.assign(drive, { wall, clock });
+            drive.ran.length = ran;
+          }
+          Object.assign(this, {
+            u,
+            last,
+            hostLast,
+            rebasing,
+            groupedRebase,
+            offset,
+            replayRebaseGap,
+            replayRebaseSeq,
+            lag,
+            born,
+            drive,
+            pace,
+            pacedSeq,
+            pausedReplay,
+            woken,
+          });
+          for (const m of this.members) m.stirred = true;
         }
-        this.cutShort(before, { u, last, hostLast, rebasing }, members);
         throw error;
       }
+      pace?.endFrame(true);
       if (paced && !Number.isNaN(before) && this.now > before) this.played(before, members);
       this.begins();
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
@@ -614,26 +655,22 @@ export class Transport implements TransportApi {
     host: Pick<Transport, 'u' | 'last' | 'hostLast' | 'rebasing'>,
     members: readonly Member[],
   ): void {
-    // No mix had moved, so the clock hadn't either: host time goes back, for the next to move both.
-    if (Object.is(this.now, before)) Object.assign(this, host);
-    else {
-      if (this.now > before) this.played(before, members);
-      // Calls the tape made again had moved it, and the sync's own move had not begun: host time goes
-      // back to the last of their frames.
-      const stood = this.frames.at(this.now);
-      if (stood !== undefined && stood.at === this.now && stood.u < this.u) {
-        // A hold's clock runs at its own rate, so the host's timestamp goes back by its share.
-        const share =
-          !host.rebasing && this.last > host.last
-            ? (this.hostLast - host.hostLast) / (this.last - host.last)
-            : 1;
-        const back = stood.u + this.offset;
-        this.hostLast -= (this.last - back) * share;
-        this.u = stood.u;
-        this.last = back;
-      }
-      this.begins();
+    if (this.now > before) this.played(before, members);
+    // Calls the tape made again had committed a frame. If the sync's own move did
+    // not begin, host time goes back to the last committed frame.
+    const stood = this.frames.numbered(this.seq);
+    if (stood !== undefined && stood.at === this.now && stood.u < this.u) {
+      // A hold's clock runs at its own rate, so the host's timestamp goes back by its share.
+      const share =
+        !host.rebasing && this.last > host.last
+          ? (this.hostLast - host.hostLast) / (this.last - host.last)
+          : 1;
+      const back = stood.u + this.offset;
+      this.hostLast -= (this.last - back) * share;
+      this.u = stood.u;
+      this.last = back;
     }
+    this.begins();
     for (const m of this.members) m.stirred = true;
   }
 
@@ -745,20 +782,24 @@ export class Transport implements TransportApi {
     // mix clock holds, as rate 0 would, so the tape tells calls in this frame from the last one's.
     const rebased = this.rebasing && !Number.isNaN(this.last);
     const host = this.hostAt(timestamp, 0);
-    let u = rebased ? this.u : this.hostAt(timestamp);
+    let u = rebased ? this.u : host;
     if (!rebased && this.replayRebaseGap > 0) {
+      u = this.hostAt(timestamp);
       const gap = host - u;
       this.replayRebaseGap -= gap;
       this.offset += gap;
     }
     const grouped = rebased && this.groupedRebase;
     this.groupedRebase = false;
+    const heldSeq = this.seq + 1;
+    let step = 0;
+    let groupedGap: number | undefined;
     if (rebased) {
       if (this.tape !== undefined && !this.projecting) {
-        const step = held(this.u);
+        step = held(this.u);
         u = this.u + step;
-        this.paced().hold(this.u, u, this.seq + 1);
-        this.stamps.hold(this.seq + 1, step, grouped ? Math.max(0, host - u) : undefined);
+        this.paced().hold(this.u, u, heldSeq);
+        groupedGap = grouped ? Math.max(0, host - u) : undefined;
       }
       this.offset = timestamp - u;
     }
@@ -805,31 +846,17 @@ export class Transport implements TransportApi {
       pace = this.pace;
       if (later || !Number.isNaN(last)) now = pace === null ? u : pace.reading(u);
     }
+    const lastSample = latestFrame();
     if (!begun) {
-      if (!this.idleHeldFrame(now)) this.tick(now);
+      const opens = !this.idleHeldFrame(now);
       const was = this.now;
-      moveEach(this.members, now, (m) => {
-        const moves = advances(m, was, now, lands);
-        if (
-          !moves &&
-          still &&
-          this.history !== undefined &&
-          (m.gone.length > 0 || hasLeavings(m) || m.places?.hasParked)
-        ) {
-          // The held frame aged out older frames even though this mix's pose did not move.
-          m.readDepth++;
-          try {
-            forgetHeld(m);
-          } finally {
-            m.endRead();
-          }
-        }
-        return moves;
-      });
+      if (opens && this.members.length === 0) this.tick(now);
+      moveEach(this.members, now, (m) => advances(m, was, now, lands), opens);
       // With no mix on it yet, its clock still moves, so one joining later starts from there.
       this.now = now;
     }
     // The frame carries its held step even if the host made no calls there.
+    if (step !== 0) this.stamps.hold(heldSeq, step, groupedGap);
     if (grouped) record(this, 'rebase', () => {});
     const history = this.history;
     this.kept();
@@ -868,7 +895,9 @@ export class Transport implements TransportApi {
           d.at >= reach &&
           (d.tapedThrough >= tapeFloor ||
             (d.seq >= first &&
-              (this.pager !== null || d.joined <= first || this.frames.landsBetween(d.joined, d.seq + 1)))),
+              (this.pager !== null ||
+                d.joined <= first ||
+                this.frames.landsBetween(d.joined, d.seq + 1)))),
       );
     }
     // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
@@ -877,7 +906,26 @@ export class Transport implements TransportApi {
     pageTransport(this);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
-    if (still || (rebased && !later)) for (const m of this.members) standStill(m);
+    if (still || (rebased && !later)) {
+      for (const m of this.members) {
+        if (
+          !begun &&
+          still &&
+          m.frame <= lastSample &&
+          this.history !== undefined &&
+          (m.gone.length > 0 || hasLeavings(m) || m.places?.hasParked)
+        ) {
+          // The held frame aged out older frames even though this mix's pose did not move.
+          m.readDepth++;
+          try {
+            forgetHeld(m);
+          } finally {
+            m.endRead();
+          }
+        }
+        standStill(m);
+      }
+    }
     return true;
   }
 
