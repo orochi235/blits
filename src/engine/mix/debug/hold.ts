@@ -11,6 +11,15 @@ import { ctlOf, fit } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
 
+function runQueued(calls: (() => void)[]): void {
+  for (const call of calls)
+    try {
+      call();
+    } catch (error) {
+      throwLater(error);
+    }
+}
+
 export function hold(t: Transport): Hold {
   refuseInAnyRead(t.members, 'hold');
   const c = ctlOf(t);
@@ -232,12 +241,7 @@ export function hold(t: Transport): Hold {
         if (t.gridsHeld) commitGrids(t);
         // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
         // One that throws now leaves the rest to run, and `free` to finish, as a ticker does.
-        for (const fn of queue)
-          try {
-            fn();
-          } catch (err) {
-            throwLater(err);
-          }
+        runQueued(queue);
       } finally {
         letGo();
         t.woke();
@@ -255,9 +259,11 @@ export function hold(t: Transport): Hold {
     } catch (error) {
       if (!freed) {
         freed = true;
+        const hostCalls = queue.slice(pending === null ? 0 : 1);
         letGo();
         t.heldStill = false;
         t.restoreDozedRamp(pending);
+        runQueued(hostCalls);
       }
       throw error;
     }

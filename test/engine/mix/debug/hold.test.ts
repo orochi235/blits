@@ -397,6 +397,7 @@ it('does not cross a recorded jump beyond the step’s target', () => {
 
 it('does not leave a hold installed when its pending rebase sync throws', () => {
   const m = mix<object, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
   m.sync(100);
   let fail = false;
   m.book({
@@ -411,8 +412,12 @@ it('does not leave a hold installed when its pending rebase sync throws', () => 
   m.rebase();
   fail = true;
   const e = entryOf(m);
+  const stop = e.watch(() => { m.rate = 0.5; });
+  m.probe(a);
   expect(() => e.hold()).toThrow('book clock failed');
   expect(e.held).toBe(false);
+  expect(m.rate).toBe(0.5);
+  stop();
   fail = false;
   e.hold().free();
   m.close();
