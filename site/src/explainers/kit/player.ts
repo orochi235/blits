@@ -219,14 +219,18 @@ export class Player<I, O, C> {
     return this.frame();
   }
 
-  /** Seeks to a visible score time, including the fraction between samples. */
+  /**
+   * Seeks to a visible score time, including the fraction between samples. `preserveRate` plays on
+   * from there at the rate it has now. A seek back writes that rate even where it lands on the same
+   * one: with no write, the rates recorded further on would play again.
+   */
   seek(t: number, preserveRate = false): { frame: Frame<I, O>; t: number } {
     const m = this.main.mix;
-    const rate = m.rate;
+    const { rate, now } = m;
     try {
       return this.seekFrame(t);
     } finally {
-      if (preserveRate && m.rate !== rate) this.clock.rate = rate;
+      if (preserveRate && (m.now < now || m.rate !== rate)) this.turn(rate);
     }
   }
 

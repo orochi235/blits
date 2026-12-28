@@ -243,6 +243,39 @@ describe('where an explainer run stands', () => {
     });
   });
 
+  it.each([
+    ['alone', false],
+    ['with a ledger', true],
+  ])('replays no rate a debugger wrote in an earlier lap, %s', (_, ledger) => {
+    const p = new Player(
+      {
+        ...sceneWith(),
+        ...(ledger ? { ledger: { subject: (s) => s[0] as string, channels: ['x'] } } : {}),
+      },
+      {},
+      { name: 'playhead-lap-rate', duration: 400 },
+    );
+    const head = new Playhead(p, 400);
+    const { clock } = p as unknown as { clock: { rate: number } };
+    try {
+      let now = 0;
+      const to = (end: number) => {
+        for (; now <= end; now += 10) head.sync(now, 'loop');
+      };
+      to(100);
+      clock.rate = 2;
+      to(200);
+      clock.rate = 1;
+      to(1200);
+      // 300 at 200, so three laps and 100 ms on at 1200, all of them at 1.
+      expect(p.rate).toBe(1);
+      expect(head.t).toBeGreaterThan(50);
+      expect(head.t).toBeLessThan(110);
+    } finally {
+      p.close();
+    }
+  });
+
   it('keeps once playback running when the debugger holds it before the end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-held-end', duration: 1000 });
     const head = new Playhead(p, 1000);
