@@ -2,11 +2,13 @@
  "area": "site.src.api",
  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
  "files": [
+  "site/src/api/blocks.ts",
   "site/src/api/entries.ts",
   "site/src/api/index.ts",
   "site/src/api/links.ts",
   "site/src/api/print.ts",
   "site/src/api/prose.ts",
+  "site/src/api/schema.ts",
   "site/src/api/typedoc.ts"
  ],
  "occasions": [
@@ -228,6 +230,54 @@
    "at": "2026-12-11T23:03:11.936Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3171235,
+   "minutes": 1.9996833333333335,
+   "at": "2026-12-27T06:11:42.835Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.3668183,
+   "minutes": 2.3675,
+   "at": "2026-12-27T06:14:09.237Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.32115930000000004,
+   "minutes": 2.31605,
+   "at": "2026-12-27T06:16:32.002Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.376833,
+   "minutes": 2.4221833333333334,
+   "at": "2026-12-27T06:19:01.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -437,15 +487,11 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    15,
-    18
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     15,
-     18
+     1
     ]
    },
    "fix": [
@@ -453,6 +499,10 @@
     "site/src/pages/glossary.mdx",
     "site/src/pages/start.mdx",
     "site/src/api/links.ts"
+   ],
+   "late": [
+    15,
+    18
    ]
   },
   {
@@ -804,7 +854,8 @@
    "severity": "medium",
    "scenario": "Print an inline object with a documented optional hook such as `{ filter?(value: number): boolean }`. The method branch drops the computed `?` and displays `{ filter(value: number): boolean }`, telling readers they must supply the hook.",
    "fix": [
-    "site/src/api/print.ts"
+    "site/src/api/print.ts",
+    "site/src/api/entries.test.ts"
    ],
    "size": "line",
    "cause": "method branch discards optional marker",
@@ -827,7 +878,8 @@
     17,
     18,
     19,
-    20
+    20,
+    22
    ],
    "sources": {
     "codex": [
@@ -846,7 +898,8 @@
      17,
      18,
      19,
-     20
+     20,
+     22
     ],
     "claude": [
      7
@@ -1437,10 +1490,135 @@
      20
     ]
    }
+  },
+  {
+   "id": "D51",
+   "claim": "The ProbeOptions entry drops the documented behavior of fields that belong to its union type",
+   "where": "site/src/api/entries.ts:276 (membersOf)",
+   "severity": "medium",
+   "scenario": "Follow the ProbeOptions link from Mix.probe to learn how a role-only read behaves. The signature shows role and roleWeights but omits that a role with no voices returns the rest pose, that this read keeps no state for later frames, and that the supplied map is emptied before being populated with weights by voice ID. Those details are attached to the fields of the first object arm in src/types/mix.ts. The type-alias entry renders the arm's types and never reads those field comments.",
+   "fix": [
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "design",
+   "cause": "type alias rendering omits reflection field comments",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Glossary references to channel scaling and folding resolve to different, unrelated APIs instead of the channel's own members",
+   "where": "site/src/api/links.ts:69 (resolve)",
+   "severity": "low",
+   "scenario": "Click the inline scale(v, w) in the Scale section of site/src/pages/glossary.mdx:555. It opens the standalone scale signal helper, which takes a signal and range endpoints, even though the paragraph describes Channel.scale. The channel's own fold in the Fold section at line 256 likewise opens the standalone fold export. The prose can disambiguate both with explicit member targets.",
+   "fix": [
+    "site/src/pages/glossary.mdx"
+   ],
+   "size": "line",
+   "cause": "bare prose labels collide with standalone exports",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The Cloned signature is printed without the abstract modifier on its constructor constraint",
+   "where": "site/src/api/print.ts:188 (object)",
+   "severity": "medium",
+   "scenario": "Read or copy the Cloned conditional type from the reference. The constructor branch in src/types/watch.ts:228 uses abstract new so an abstract class constructor satisfies the condition and is kept as T. The printer writes a plain new construct signature, which an abstract class constructor cannot satisfy, so the displayed type can instead send it through the cloning branches.",
+   "fix": [
+    "site/src/api/schema.ts",
+    "site/scripts",
+    "site/src/api/entries.test.ts"
+   ],
+   "size": "function",
+   "cause": "constructor printing ignores abstractness",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Inline code for the mathematical `min` in the role explainer is linked to the channel constructor of the same name",
+   "where": "site/src/api/links.ts:64 (resolve)",
+   "severity": "low",
+   "scenario": "The role explainer at site/src/pages/role.mdx:20 uses `min(1, Σw)` for a numerical clamp. The auto-linker strips the arguments and links the formula to the exported `min` channel constructor, whose argument is channel options. The formula should render without that link.",
+   "fix": [
+    "site/src/pages/role.mdx",
+    "site/src/api/prose.ts"
+   ],
+   "size": "function",
+   "cause": "call-shaped code spans are resolved by name alone",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Inline code naming a parameter in API prose is linked to an unrelated factory function of the same name",
+   "where": "site/src/api/links.ts:69 (resolve)",
+   "severity": "low",
+   "scenario": "Read `Ticker.add` in the reference. Its comment begins “Syncs \\`mix\\` every frame” and refers to the supplied mix argument, but the bare-name lookup links that span to the `mix()` factory. The same lookup sends the `mix` argument mentioned by `Transport.has` to the factory.",
+   "fix": [
+    "site/src/api/entries.ts",
+    "site/src/components/Parts.astro",
+    "site/src/pages/score.mdx",
+    "site/src/pages/start.mdx"
+   ],
+   "size": "design",
+   "cause": "resolver lacks parameter scope",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24
+    ]
+   }
   }
  ],
  "lines": 509,
- "reviewAt": "ddabdee8806e53505b6dd81f868fcba21abb996d",
+ "reviewAt": "43fe6dd7bc3f9a426a88da256173aad83ebe571a",
  "fixMoves": [
   {
    "run": 20,
@@ -1475,6 +1653,13 @@
    "after": 20,
    "from": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
    "to": "ddabdee8806e53505b6dd81f868fcba21abb996d",
+   "changed": true
+  },
+  {
+   "run": 387,
+   "after": 20,
+   "from": "ddabdee8806e53505b6dd81f868fcba21abb996d",
+   "to": "cba71f936db4bba7fba030e3409967e77bc13e35",
    "changed": true
   }
  ],
@@ -1514,6 +1699,15 @@
    "from": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
    "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 20,
+   "from": "cba71f936db4bba7fba030e3409967e77bc13e35",
+   "to": "43fe6dd7bc3f9a426a88da256173aad83ebe571a",
+   "kept": 1,
+   "gained": 2
   }
  ]
 }

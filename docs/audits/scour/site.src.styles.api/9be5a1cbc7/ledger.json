@@ -4,9 +4,9 @@
  "files": [
   "site/src/styles/api.css",
   "site/src/styles/examples.css",
-  "site/src/styles/guide-status-lights.css",
-  "site/src/styles/rig.css",
-  "site/src/styles/site.css"
+  "site/src/styles/guide-frame-loop.css",
+  "site/src/styles/site.css",
+  "site/src/styles/timeline.css"
  ],
  "occasions": [
   {
@@ -73,6 +73,66 @@
    "at": "2026-12-11T18:33:20.609Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2787719,
+   "minutes": 1.8692666666666669,
+   "at": "2026-12-27T16:28:25.256Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3205714,
+   "minutes": 2.3886333333333334,
+   "at": "2026-12-27T16:30:51.465Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2405116,
+   "minutes": 1.5717,
+   "at": "2026-12-27T16:32:27.643Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3453312,
+   "minutes": 2.436516666666667,
+   "at": "2026-12-27T16:34:56.802Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.30445330000000004,
+   "minutes": 2.1510833333333332,
+   "at": "2026-12-27T22:45:27.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -152,7 +212,11 @@
    },
    "fix": [
     "site/src/styles/guide-status-lights.css"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D35"
+   }
   },
   {
    "id": "D4",
@@ -334,6 +398,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D37"
    }
   },
   {
@@ -354,6 +422,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D38"
    }
   },
   {
@@ -479,7 +551,11 @@
    },
    "fix": [
     "site/src/styles/guide-status-lights.css"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D36"
+   }
   },
   {
    "id": "D17",
@@ -681,10 +757,709 @@
      6
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "Expanded timelines intercept vertical page swipes",
+   "where": "site/src/styles/timeline.css:13 (.timeline)",
+   "severity": "medium",
+   "scenario": "On a phone, start a vertical swipe over the expanded five-track Mix explainer. Its full-width scrub region prevents native vertical panning and the pointer handlers seek and pause the explainer instead. Readers should be able to scroll past it with a vertical gesture while retaining horizontal scrubbing.",
+   "fix": [
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "all native touch gestures disabled with immediate pointer-down seeking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.styles.explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The timeline playhead disappears in forced-colors mode.",
+   "where": "site/src/styles/timeline.css:100 (.timeline-head)",
+   "severity": "medium",
+   "scenario": "Open an explainer under Windows High Contrast and scrub the timeline. Forced colors remaps the playhead and track backgrounds to the same canvas color and removes the playhead's shadow. The moving position marker should remain distinct from the track.",
+   "size": "line",
+   "cause": "playhead relies on author colors and a box shadow",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.styles.explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D63"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The selected picker thumbnail suppresses its keyboard focus indicator in forced-colors mode",
+   "where": "site/src/styles/examples.css:232 (forced-colors picker selection)",
+   "severity": "medium",
+   "scenario": "In Windows High Contrast, tab to the selected thumbnail in Blend modes or Number rules, then tab away. The selected button uses the same 1px Highlight outline in both states because the selection rule outranks the global :focus-visible outline. A keyboard user should be able to distinguish focus from selection.",
+   "size": "line",
+   "cause": "selected state overrides focus outline",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The export index can hide a keyboard-focused link behind its sticky controls",
+   "where": "site/src/styles/api.css:200 (.api-index-controls)",
+   "severity": "medium",
+   "scenario": "In Reference, scroll the export index deep enough for the filter and sort controls to stick. Shift+Tab from the first fully visible export to a preceding export whose row lies under the sticky controls. The row is inside the scrollport, so focus can land on it without scrolling, and the controls paint over it. The focused export should be brought below the controls.",
+   "size": "function",
+   "cause": "sticky header occludes focus without a focus reveal rule",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/styles/api.css",
+    "site/src/components/ApiIndex.astro"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "API fragment links lose their destination highlight in forced-colors mode",
+   "where": "site/src/styles/api.css:339 (API fragment target rules)",
+   "severity": "low",
+   "scenario": "Follow an API member link in Windows High Contrast. The browser scrolls to the row, but forced colors replaces the target's tinted background with the ordinary canvas background. Amid adjacent rows the destination has no visual marker. The exact target should remain marked with a system-color border or outline.",
+   "size": "line",
+   "cause": "target indication relies on a forced background color",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The frame-loop rate slider changes rows when its clocks disagree",
+   "where": "site/src/styles/guide-frame-loop.css:3 (.grid-rate)",
+   "severity": "low",
+   "scenario": "On a roughly 360px viewport, pause just one of the frame-loop grid demo's two clocks through the debug panel. The readout changes from one value such as `1.00×` to `0.00× 1.00×`. The 5ch minimum only reserves one value, so the wrapping flex row no longer fits the label, range and readout together. Restoring equal rates shifts the controls again. The layout should accommodate both readout states without reflowing the controls.",
+   "size": "line",
+   "cause": "width budget covers only one clock",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/styles/guide-frame-loop.css"
+   ],
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D64"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Hiding a single-track timeline shrinks its pointer target to 13 pixels",
+   "where": "site/src/styles/timeline.css:99 (collapsed timeline tracks)",
+   "severity": "low",
+   "scenario": "On a phone, choose Hide tracks in the Seconds explainer and try to scrub. The timeline still acts as the time slider, but its only track is 5px high, and padding and borders bring the whole hit area to just 13px. A touch slightly above or below the strip misses the slider. The collapsed timeline should preserve a usable hit area while rendering the compact strip.",
+   "size": "line",
+   "cause": "collapsed artwork sets the slider hit area",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D65"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "In forced-colors mode, the export index stops showing which export is current",
+   "where": "site/src/styles/api.css:274 (.api-index a[aria-current])",
+   "severity": "medium",
+   "scenario": "In Windows High Contrast, scroll the reference so the export index marks a new current entry. Its panel fill and accent border are forced to system colors, and the inactive links' transparent borders can be forced to the same visible color. The index loses the visual cue for which export is current.",
+   "size": "line",
+   "cause": "current marker relies on colors that the browser overrides",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/styles/api.css"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Reference table member names can overflow the viewport once the mobile layout stacks the cells",
+   "where": "site/src/styles/api.css:150 (.api-row-name code)",
+   "severity": "low",
+   "scenario": "Open the OwnerHandle reference at 320 CSS pixels with 200% text-only zoom. The generated label `readonly ownerHandle` is kept on a single line by the row name rule. The mobile table has no local horizontal scroll and the name is wider than the padded page, so it pushes the page sideways instead of staying readable in its stacked row.",
+   "size": "line",
+   "cause": "desktop no-wrap rule retained in stacked rows",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Picker scrubbers are clipped on narrow screens with enlarged text",
+   "where": "site/src/styles/examples.css:205 (.live .picker-controls)",
+   "severity": "medium",
+   "scenario": "Open Blend modes or Number rules at a 320 CSS pixel viewport with 200% text-only zoom. The picker controls force the Play/Pause button and range input onto one line. The button alone has a 5rem minimum and a browser such as Firefox also gives the range an intrinsic width. The pair exceeds the available width and the stage clips the overhang, cutting off the end of the scrubber.",
+   "size": "line",
+   "cause": "inflexible minimum widths in a nonwrapping control row",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/styles/examples.css"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "The text reveal clips whole words at narrow widths with enlarged text",
+   "where": "site/src/styles/examples.css:12 (.live .reveal-word)",
+   "severity": "low",
+   "scenario": "Open the text reveal on a 320 CSS pixel viewport with 200% text-only zoom. Page and reveal padding leave 192 pixels for a word while the reveal's minimum font size is about 45 pixels. The inline-block for “Concurrent” has no internal break opportunity, so the stage clips letters as the word appears.",
+   "size": "function",
+   "cause": "unbreakable word groups inside a clipped stage",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Wrapped timeline labels can be drawn on top of the next track",
+   "where": "site/src/styles/timeline.css:60 (.timeline-name)",
+   "severity": "low",
+   "scenario": "In the time explainer, enlarge text and narrow the viewport until “Sweep, one pass sweep” wraps. The absolutely positioned label uses 36px line boxes in a track that is always 36px high. Its second line is drawn into the following Fade in track, where it can be obscured or read as part of that track.",
+   "size": "function",
+   "cause": "multiline label in a fixed-height track",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D66"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Prose links rely on an underline with very low contrast",
+   "where": "site/src/styles/site.css:56 (a)",
+   "severity": "medium",
+   "scenario": "Read the Built on blits page in the light theme before hovering or tabbing. A prose link such as “Tone.js” inherits the surrounding text color and its only persistent link marker is a #c8cdd5 underline. Against #edeff2 that marker has about 1.39:1 contrast, making links hard to distinguish for low-vision readers.",
+   "size": "line",
+   "cause": "decorative divider color used as the only link marker",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Blend mode labels spill into adjacent picker buttons",
+   "where": "site/src/styles/examples.css:177 (.live .picker-strip)",
+   "severity": "medium",
+   "scenario": "Open the blend-mode picker at a 360px viewport. The strip has about 296px after page and picker padding, so it puts three tiles of about 93px on a row. Labels such as “darkerColor · ordered” are wider than the space inside their buttons at the declared font size. The fixed minimum track size and nowrap button text let labels run beyond their own buttons into the next tile or the clipped stage edge. Each label should stay inside its own tile as the strip narrows.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "line",
+   "cause": "track sizing ignores unbreakable label width",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The physics canvas clips most of its keyboard focus indicator",
+   "where": "site/src/styles/examples.css:47 (.live .physics)",
+   "severity": "low",
+   "scenario": "Start the physics guide demo and Tab to its “Send a gust” canvas. The focus outline is drawn outside the full-width canvas, which also ends at the bottom of the overflow-hidden stage. The stage cuts off its left, right and bottom edges, leaving only the top edge to identify the focused canvas. An inset indicator would remain visible around the target.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "line",
+   "cause": "outward outline on a control flush with its clipping ancestor",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Long code listings cannot be scrolled with the keyboard in Safari",
+   "where": "site/src/styles/site.css:167 (pre)",
+   "severity": "medium",
+   "scenario": "At a 320px viewport, open the frame-loop guide in Safari and use Tab to navigate its ticker listing. The import line exceeds the pane width, and the pre is the horizontal scroll container. Its syntax spans provide no focusable content, and the Copy button is a sibling, so focus skips the pane and the reader cannot arrow-scroll to the end of the line.",
+   "fix": [
+    "site/src/components/CopyCode.astro"
+   ],
+   "size": "function",
+   "cause": "horizontal scroll container is outside the tab order",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "In forced-colors mode, the Glow demo's animated glow disappears",
+   "where": "site/src/styles/examples.css:44 (.live .card)",
+   "severity": "medium",
+   "scenario": "Open the Glow example in Windows High Contrast and hover a card. The card still lifts, but the demo's animated --glow value affects only box-shadow, which forced colors suppress. The glow channel should still produce a visible change.",
+   "size": "function",
+   "cause": "animation rendered solely through box-shadow",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Future timeline curves have low contrast against their tracks",
+   "where": "site/src/styles/timeline.css:48 (.timeline-ahead .timeline-curve)",
+   "severity": "low",
+   "scenario": "In light mode, open the home explainer's tracks and scrub near the start. The amber Wave curve ahead of the playhead is drawn at 45% opacity over a track tinted with the same amber, yielding about 1.48:1 contrast. A low-vision reader can lose the curve used to show how the voice changes over time.",
+   "size": "line",
+   "cause": "translucent stroke over a same-color tint",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D67"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Forced colors remove the play and pause glyphs",
+   "where": "site/src/styles/glyph.css:9 ([data-glyph]::before)",
+   "severity": "low",
+   "scenario": "Open a live demo in Windows High Contrast with browser forced colors active. The play triangle's background is forced to the button background color and the pause gradient is suppressed, so neither glyph is visible alongside its text.",
+   "fix": [
+    "site/src/styles/glyph.css"
+   ],
+   "size": "line",
+   "cause": "glyphs drawn only with forced backgrounds",
+   "confidence": "likely",
+   "late": [
+    2,
+    3,
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D3",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "site.src.styles.explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Forced colors hide the moving subjects in the crossfade example.",
+   "where": "site/src/styles/live.css:33 (.live .dot)",
+   "severity": "medium",
+   "scenario": "Run the crossfade example under Windows High Contrast → the empty dot elements have no borders and their fill is replaced by the same system background as the stage. The dots disappear, so switching voices does not show the crossfade.",
+   "size": "line",
+   "cause": "empty subjects depend on authored background color for their full visible shape",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D10",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "site.src.styles.explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D12",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The live demo's blur status can overlap the demo.",
+   "where": "site/src/styles/live.css:53 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "A running demo on a narrow window loses focus, so Live adds “Paused — focus to resume” beside Pause and Run again. The flex group wraps the status to a second line, but absolute positioning keeps it out of layout and the stage still reserves only 2.6rem. The status overlays stage content, including the top of canvases that start immediately after the reserved strip. The strip should accommodate the wrapped controls.",
+   "fix": [
+    "site/src/components/Live.tsx",
+    "site/src/styles/rig.css"
+   ],
+   "size": "design",
+   "cause": "wrapping overlay with a fixed-height reservation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The crossfade example clips the end dots when they pulse on a narrow phone.",
+   "where": "site/src/styles/live.css:25 (.live .dots)",
+   "severity": "low",
+   "scenario": "At a 320px viewport with default text sizing, the page leaves 288px for the live stage. Seven 24px dots and six 20px gaps already use all 288px, so switching to Pulse makes the end dots scale beyond the stage, whose overflow clips them. The row should leave room for the 1.5× pulse at the edges.",
+   "size": "line",
+   "cause": "fixed gaps leave no allowance for transforms inside a clipped stage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D20",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The live demo's resume instruction is cut off on mobile-width stages",
+   "where": "site/src/styles/live.css:79 (.stage-hint)",
+   "severity": "low",
+   "scenario": "Start a demo in a 320px-wide viewport, then move focus away from the window. The Pause and Run again buttons keep their widths, leaving the status about 85px in the control row. The nowrap ellipsis hides the instruction to focus the window to resume.",
+   "size": "design",
+   "cause": "a single fixed-height controls row gives the status only leftover width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D25",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The nine introductory dots are squeezed into ovals on phone widths",
+   "where": "site/src/styles/live.css:29 (.live .dots)",
+   "severity": "low",
+   "scenario": "Open the introductory DOM demo at a 375 CSS pixel viewport. It renders nine dots with eight gaps, while the gap formula reserves space for six gaps and at most eight dots. The gaps reach 20px each at that width, so flexbox shrinks the buttons to about 18px wide while keeping their 24px height.",
+   "size": "line",
+   "cause": "gap calculation assumes a shorter row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D29",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The playback overlay sits over the physics demo and intercepts clicks meant for its Tidy button",
+   "where": "site/src/styles/live.css:54 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "Open the Physics guide and click the center of Tidy after the demo loads. The playback overlay spans the stage at the same vertical position and has z-index 1, so its empty area to the right of Run again sits over Tidy and catches the click. The exposed Tidy button should receive clicks across its face.",
+   "size": "line",
+   "cause": "The full-width overlay receives pointer events in its empty area.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D30",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "In forced colors the color and ink demo's four swatches render in one system color, so their colors can't be told apart",
+   "where": "site/src/styles/live.css:88 (forced-colors .live .dot)",
+   "severity": "medium",
+   "scenario": "With Windows contrast mode on, run the color() and ink() comparison on the Channels page. The swatches draw their results only through inline backgrounds, which forced colors replaces with the same system background. Four outlined circles remain, so the reader cannot see the grayed versus vivid purple that the example demonstrates.",
+   "size": "line",
+   "cause": "The forced-colors rule keeps the swatch outlines but leaves the data-bearing fills subject to palette substitution.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D31",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "In forced colors the play and pause glyphs take a system color that can match the button face, so they blend in",
+   "where": "site/src/styles/glyph.css:20 (forced-colors [data-glyph]::before)",
+   "severity": "low",
+   "scenario": "Open a live demo with a light Windows contrast theme. The button uses the system ButtonText and ButtonFace colors, while its pseudo-element opts out and resolves currentColor from the inherited authored light --paper text color. The play triangle or pause bars have little contrast on the light button face and should use the same system foreground as the label.",
+   "size": "line",
+   "cause": "The glyph opts out of forced colors without assigning a system foreground.",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D32",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Live playback controls overflow the stage at 200% text size",
+   "where": "site/src/styles/live.css:55 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "Start a live demo on a 320 CSS-pixel viewport with a 32px browser default font size → both Pause and Run again appear in the 218px-wide control strip. Their glyph, labels and button padding exceed that width, and the absolute row forbids both shrinking and wrapping, so the restart control extends outside the stage and can require horizontal scrolling.",
+   "fix": [
+    "site/src/components/Live.tsx"
+   ],
+   "size": "design",
+   "cause": "absolute, single-line controls without layout space for a second row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D44",
+    "sightings": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The pause hint can extend into the live demo at narrow widths",
+   "where": "site/src/styles/live.css:55 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "On a narrow viewport with enlarged text, start a live demo and switch focus away. Pause and Run again stay on one line and cannot shrink, so the focus hint either wraps into the artwork or is squeezed out. The absolute control row cannot increase the fixed space reserved by the stage.",
+   "fix": [
+    "site/src/components/Live.tsx",
+    "site/src/styles/rig.css",
+    "site/src/styles/live.css"
+   ],
+   "size": "design",
+   "cause": "fixed stage inset for a variable-height overlay",
+   "confidence": "sure",
+   "recurs": "D13",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.rig",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D52",
+    "sightings": [
+     9,
+     10,
+     12,
+     13,
+     14
+    ]
+   }
   }
  ],
  "lines": 994,
- "reviewAt": "dd91f608cbc3eebc3c82756227e7b0c3c1432eb0",
+ "reviewAt": "636b8f8d0acaa4eed9d0214ef8b0767eebf5624c",
  "fixMoves": [
   {
    "run": 158,
@@ -692,6 +1467,23 @@
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "dd91f608cbc3eebc3c82756227e7b0c3c1432eb0",
    "changed": true
+  },
+  {
+   "run": 356,
+   "after": 6,
+   "from": "dd91f608cbc3eebc3c82756227e7b0c3c1432eb0",
+   "to": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
+   "to": "636b8f8d0acaa4eed9d0214ef8b0767eebf5624c",
+   "kept": 0.972,
+   "gained": 2,
+   "lost": 2
   }
  ]
 }

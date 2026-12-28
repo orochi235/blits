@@ -1,0 +1,492 @@
+{
+ "run": 788,
+ "areas": [
+  {
+   "area": "site.src.styles.api",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/api.css"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "site/src/styles/api.css",
+        "site/src/components/ApiIndex.astro"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/api.css"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/api.css"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/examples.css"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/examples.css"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/examples.css"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/examples.css"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/examples.css"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "site/src/components/Live.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "site/src/components/Live.tsx",
+        "site/src/styles/rig.css",
+        "site/src/styles/live.css"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/site.css"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "site/src/components/CopyCode.astro"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Stacked member names overflow | scour | fixed e6c50bca3",
+       "sha": "e6c50bca3"
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] Sticky controls obscure focused exports | scour | not a defect (no longer applies). The links now scroll in a separate container below the controls.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Current export marker disappears in forced colors | scour | fixed 1c538804e",
+       "sha": "1c538804e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] API fragment highlight disappears in forced colors | scour | fixed 1c538804e",
+       "sha": "1c538804e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Card glow disappears in forced colors | scour | fixed 1c538804e",
+       "sha": "1c538804e"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Enlarged reveal text clips whole words | scour | fixed 961ca7c59",
+       "sha": "961ca7c59"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Physics canvas clips its focus outline | scour | fixed 05cb345a5",
+       "sha": "05cb345a5"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Picker scrubbers clip at enlarged text sizes | scour | fixed fdc4dbbb1",
+       "sha": "fdc4dbbb1"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Picker selection obscures keyboard focus | scour | fixed 8f74d4c0c",
+       "sha": "8f74d4c0c"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Live playback controls overflow the stage | scour | fixed e3b3dc4f4",
+       "sha": "e3b3dc4f4"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Live pause hint overlaps the demo | scour | fixed 3cc1d2a18",
+       "sha": "3cc1d2a18"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Prose link underlines have low contrast | scour | fixed 26e80e1da",
+       "sha": "26e80e1da"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Handwritten reference code panes lack keyboard access | scour | fixed a40d33904",
+       "sha": "a40d33904"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour788-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1468382851851853,
+     "minutes": 10.160503086419752
+    }
+   ]
+  },
+  {
+   "area": "site.src",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "site/src/layouts/Page.astro"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "site/src/nav.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Skip link leaves focus outside main | scour | fixed fb3bd40ea",
+       "sha": "fb3bd40ea"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Child navigation lookup omits absence from its type | scour | fixed 46b458772",
+       "sha": "46b458772"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour788-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.17643665925925928,
+     "minutes": 1.5631543209876542
+    }
+   ]
+  },
+  {
+   "area": "site.src.api",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/role.mdx",
+        "site/src/api/prose.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/glossary.mdx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "site/src/api/entries.ts",
+        "site/src/components/Parts.astro",
+        "site/src/pages/score.mdx",
+        "site/src/pages/start.mdx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "site/src/components/ApiEntry.astro"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "site/src/api/schema.ts",
+        "site/src/api/entries.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Mathematical `min` links to an unrelated export | scour | fixed 10052c9f2",
+       "sha": "10052c9f2"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Channel scale and fold link to unrelated exports | scour | fixed 10052c9f2",
+       "sha": "10052c9f2"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Parameter names link to same-named exports | scour | fixed 10052c9f2",
+       "sha": "10052c9f2"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Alias entries omit documented inline fields | scour | fixed bb2266971",
+       "sha": "bb2266971"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] `Cloned` loses its abstract constructor modifier | scour | fixed 07d9315f3",
+       "sha": "07d9315f3"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour788-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4410916481481482,
+     "minutes": 3.9078858024691354
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.blending",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Handover.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts",
+        "site/src/explainers/blending/Retarget.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Retarget.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Fade.tsx",
+        "site/src/explainers/blending/Handover.tsx",
+        "site/src/explainers/blending/Retarget.tsx",
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Blend.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/shared.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Late frames shift the handover fade and deadline | scour | fixed 8e8581418",
+       "sha": "8e8581418"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] The longest handover deadline can miss the endpoint | scour | fixed 116946477",
+       "sha": "116946477"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Retarget cuts on the accepting frame | scour | fixed 8e8581418",
+       "sha": "8e8581418"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Late retarget misses the second target at the endpoint | scour | fixed 8e8581418",
+       "sha": "8e8581418"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Chart cursor trails the plotted sample | scour | fixed 80435e3a0",
+       "sha": "80435e3a0"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Blend readout overlaps the pose | scour | fixed 052470645",
+       "sha": "052470645"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Stacked captions shorten the cursor across the chart | scour | fixed 921a507e0",
+       "sha": "921a507e0"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour788-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6175283074074075,
+     "minutes": 5.47104012345679
+    }
+   ]
+  }
+ ],
+ "commit": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T08:41:41.767Z"
+}
