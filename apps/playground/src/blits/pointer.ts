@@ -3,7 +3,7 @@ import { freeOf, parseExpression } from './ast';
 import type { Composition, Expr, StageSpec } from './composition';
 import { type Around, bare } from './expr';
 import type { Mixed } from './kit';
-import { lettersIn, type Subject } from './stage';
+import { drawnLetterCount, type Subject } from './stage';
 
 /** Curves one mix keeps ready to read again; past it, the one read longest ago makes room. */
 const MAX_CURVES = 128;
@@ -48,7 +48,7 @@ export class Pointer {
   static centerOf(stage: StageSpec): Pointer {
     return stage.kind === 'dots'
       ? new Pointer((stage.cols - 1) / 2, (stage.rows - 1) / 2)
-      : new Pointer((lettersIn(stage.text).length - 1) / 2, 0);
+      : new Pointer((Math.max(1, drawnLetterCount(stage.text)) - 1) / 2, 0);
   }
 
   move(x: number, y: number): void {

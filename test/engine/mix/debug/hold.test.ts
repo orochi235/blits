@@ -1,5 +1,5 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
@@ -1065,4 +1065,28 @@ it.each([false, true])('schedules held grid boundaries in host time, shared %s',
     h.free();
     m.close();
   }
+});
+
+it('queues just one rebase for each uninterrupted run under a hold', () => {
+  const t = transport();
+  const m = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  const h = entryOf(m).hold();
+  const rebase = vi.spyOn(t, 'rebase');
+  for (let at = 300; at <= 3000; at += 300) {
+    t.rebase();
+    t.sync(at);
+  }
+  t.rate = 2;
+  t.rebase();
+  t.rebase();
+  rebase.mockClear();
+  h.free();
+  expect(rebase).toHaveBeenCalledTimes(3);
+  expect(t.rate).toBe(2);
+  t.sync(4000);
+  expect(t.now).toBe(0);
+  t.sync(4010);
+  expect(t.now).toBe(20);
+  m.close();
 });

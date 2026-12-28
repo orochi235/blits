@@ -443,7 +443,7 @@ export function PatchPanel({
               k === 'to' || k === 'from' || k === 'velocity'
                 ? `${JSON.stringify(fallbackOf(p.channel, k, kit))} or (s) => …`
                 : k === 'bounds'
-                  ? '[min, max]'
+                  ? '[min, max] or (s) => [min, max]'
                   : 'default'
             }
             value={textOf(p.opts[k])}

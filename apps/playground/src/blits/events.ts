@@ -37,23 +37,33 @@ export class EventLog {
   // How far the jumps have moved the booker's own clock, ms; it outlives a rebuild, as a real clock would.
   private jumped = 0;
 
+  inherit(prior: EventLog): void {
+    this.tag = prior.tag;
+    this.chosen = prior.chosen;
+    this.jumped = prior.jumped;
+  }
+
   /**
    * Starts over on a new build, booking against `host`, the host's clock, or on a clock of the
    * booker's own where the composition sets one: `book.clock.rate` times the host's, plus its jumps.
    */
   attach(built: Built, host: () => number): void {
+    this.sent = [];
+    this.subscribe(built, host);
+  }
+
+  private subscribe(built: Built, host: () => number): void {
     this.booker?.cancel();
     this.booked = [];
-    this.sent = [];
     const rate = built.bookRate;
     this.booker = built.mix.book({
-      clock: rate === null ? host : () => host() * rate + this.jumped,
+      clock: rate === null ? host : () => host() + this.jumped / rate,
       ahead: built.ahead,
       late: Number.POSITIVE_INFINITY,
       ...(this.tag !== undefined ? { tag: this.tag } : {}),
       take: (item, when, lateBy) => {
         if ('score' in item && item.score !== undefined && built.soloScores.has(item.score)) return;
-        const entry: Booked = { item, when, lateBy, canceled: false };
+        const entry: Booked = { item, when: when * (rate ?? 1), lateBy, canceled: false };
         push(this.booked, entry);
         return {
           cancel: () => {
@@ -69,7 +79,8 @@ export class EventLog {
     if (tag !== undefined) this.chosen = tag;
     if (this.tag === tag) return;
     this.tag = tag;
-    this.attach(built, clock);
+    if (tag !== undefined) this.sent = this.sent.filter((event) => event.tags.includes(tag));
+    this.subscribe(built, clock);
   }
 
   /** Moves the booker's own clock `ms` ahead, as a suspended audio context comes back later. */

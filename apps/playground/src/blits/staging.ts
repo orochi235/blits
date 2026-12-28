@@ -18,6 +18,13 @@ export class Staging {
     this.recorded = new Map(levels.filter((l) => l.moves?.length).map((l) => [l.name, l]));
   }
 
+  /** Returns an unrecorded level to its compiled default when the slider lets go. */
+  release(built: Built, name: string): void {
+    if (this.recorded.has(name)) return;
+    const value = built.levelDefaults.get(name);
+    if (value !== undefined) built.levels.get(name)?.set(value);
+  }
+
   /** Forgets the values set on a compile the Player is done with. */
   reset(): void {
     this.played = new Map();

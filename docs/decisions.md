@@ -916,6 +916,14 @@ Playground mixes plot subject positions at construction so live expressions can 
 
 Mike, 2026-12-27. The playground accepts fixed mix steps of at least 0.1 ms in the mix panel, files, and shared links.
 
+Replay retains each advancing frame on the current branch. A seek to the end of a
+compacted prefix cannot reproduce the intermediate inputs and frame gaps that a stateful
+patch saw during playback.
+
+The Events panel converts between host milliseconds and the booker’s own clock at the
+subscription boundary. The engine estimates a clock offset in host units, and the panel
+reports bookings and jumps in the configured clock’s units.
+
 - **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour
   `apps.playground.blits.load` D177), marked as not playing, over stacking them on the last, making them immovable, or capping the
   wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first

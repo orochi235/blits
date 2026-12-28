@@ -310,25 +310,25 @@ function patchOf(
       bad(`opts.${k}`, `is not supported by ${p.kind}`);
       continue;
     }
+    const bounds = p.kind === 'glide' && k === 'bounds';
+    const check = bounds
+      ? boundsRefusalOf(p.channel, kit)
+      : PER_SUBJECT.has(k) || (p.kind === 'tween' && k === 'ms')
+        ? refusalOf(p.channel, k, kit)
+        : undefined;
     if (!isExpr(v)) {
-      const wrong =
-        PER_SUBJECT.has(k) || (p.kind === 'tween' && k === 'ms')
-          ? refusalOf(p.channel, k, kit)(v)
-          : p.kind === 'glide' && k === 'bounds'
-            ? boundsRefusalOf(p.channel, kit)(v)
-            : finite(v)
-              ? null
-              : 'takes a number';
+      const wrong = check ? check(v) : finite(v) ? null : 'takes a number';
       if (wrong !== null) bad(`opts.${k}`, wrong);
       opts[k] = v;
-    } else if (!PER_SUBJECT.has(k) && !(p.kind === 'tween' && k === 'ms')) {
+    } else if (!check) {
       bad(`opts.${k}`, 'takes a number');
     } else {
+      const fallback = fallbackOf(p.channel, bounds ? 'from' : k, kit);
       const f = fn<(s: Subject) => unknown>(
         `opts.${k}`,
         v,
-        fallbackOf(p.channel, k, kit),
-        refusalOf(p.channel, k, kit),
+        bounds ? [fallback, fallback] : fallback,
+        check,
       );
       if (f) opts[k] = f;
       else ok = false;

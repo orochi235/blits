@@ -328,6 +328,44 @@ describe('the event log', () => {
     expect(hits.map((b) => Math.round(b.when))).toEqual([200, 600 + JUMP, 1000 + JUMP]);
   });
 
+  it.each([0.5, 2, 4])('books ahead in clock units at %sx', (rate) => {
+    const own = { ...marksHits, book: { clock: { rate } } };
+    const subs = subjectsOf(own.stage);
+    const p = new Player(() => compile(own, subs, { listed: false }), subs);
+    playTo(p, 300);
+    expect(p.events.booked.filter((b) => 'hit' in b.item).map((b) => b.when)).toEqual([200 * rate]);
+    p.events.jump();
+    playTo(p, 1200);
+    const hits = p.events.booked.filter((b) => 'hit' in b.item && !b.canceled);
+    expect(hits.map((b) => Math.round(b.when))).toEqual([
+      200 * rate,
+      600 * rate + JUMP,
+      1000 * rate + JUMP,
+    ]);
+  });
+
+  it('keeps the clock jump when a player is replaced', () => {
+    const own = { ...marksHits, book: { clock: { rate: 1 } } };
+    const subs = subjectsOf(own.stage);
+    const build = () => compile(own, subs, { listed: false });
+    const p = new Player(build, subs);
+    p.events.jump();
+    const next = new Player(build, subs, { from: p, levels: own.levels });
+    playTo(next, 300);
+    expect(next.events.booked.find((b) => 'hit' in b.item)?.when).toBeCloseTo(200 + JUMP);
+  });
+
+  it('keeps matching sent events on retag and when clearing the tag', () => {
+    const p = play();
+    const sent = [...p.events.sent];
+    expect(sent.length).toBeGreaterThan(0);
+    p.setTag('count');
+    expect(p.events.sent).toEqual(sent);
+    p.setTag(undefined);
+    expect(p.events.sent).toEqual(sent);
+    p.list(false);
+  });
+
   it('drains what a patch sent, and by tag only that tag', () => {
     const p = play();
     expect(p.events.sent.map((e) => e.event)).toEqual([{ pass: 0 }, { pass: 1 }, { pass: 2 }]);
