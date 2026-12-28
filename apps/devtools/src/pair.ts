@@ -40,6 +40,7 @@ interface Slot {
   end(token: string): void;
 }
 
+/** How long a page may take to answer before the panel says it has not. */
 const HANDSHAKE_MS = 5_000;
 
 interface Attachment {
@@ -169,10 +170,12 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
       port.disconnect();
       stop();
     };
+    let told = false;
+    /** Says so once; the attempt stays, for a page that answers late, as one paused in the debugger does. */
     const unanswered = () => {
-      if (pending !== cancel) return;
-      cancel();
-      if (live()) tell({ ctl: 'unreachable', why: 'the page did not answer' });
+      if (told || !live()) return;
+      told = true;
+      tell({ ctl: 'unreachable', why: 'the page did not answer' });
     };
     const timer = setTimeout(unanswered, HANDSHAKE_MS);
     pending = cancel;
@@ -195,7 +198,10 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
         tell({ ctl: 'attached', history });
       });
       port.onDisconnect.addListener(() => {
-        if (pending === cancel) return unanswered();
+        if (pending === cancel) {
+          cancel();
+          return unanswered();
+        }
         if (page !== attached) return;
         page = null;
         change = null;

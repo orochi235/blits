@@ -1,5 +1,5 @@
 import { decode, encode } from '@msb235/blits-panel';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { historyOf, MARK, PAGE_KEY, RELOAD_KEY, TAB_PORT } from '../src/names.js';
 import { type Chrome, type Port, pair } from '../src/pair.js';
 
@@ -509,21 +509,47 @@ it('ends the old attachment when the panel is gone before its port says so', asy
   expect(f.agent).toBeNull();
 });
 
-it('bounds a silent handshake and ends its agent', async () => {
-  vi.useFakeTimers();
-  try {
+describe('a page that has not answered in 5 s', () => {
+  const silence = { ctl: 'unreachable', why: 'the page did not answer' };
+  async function silent() {
     const f = fake();
     f.silent = true;
     const panel = new FakePort();
     pair(f.chrome, panel, 4);
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(f.pages[0]?.closed).toBe(true);
-    expect(f.agent).toBeNull();
-    expect(ctls(panel).at(-1)).toEqual({ ctl: 'unreachable', why: 'the page did not answer' });
-    panel.drop();
-  } finally {
-    vi.useRealTimers();
+    expect(ctls(panel)).toEqual([silence]);
+    return { f, panel, port: f.pages[0] as FakePort };
   }
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is attached when it answers late, as one paused in the debugger does', async () => {
+    const { f, panel, port } = await silent();
+    port.deliver(encode({ ack: f.agent?.token }));
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'attached', history: null });
+    panel.deliver(encode({ hello: true }));
+    expect(port.sent.at(-1)).toEqual(encode({ hello: true }));
+  });
+
+  it('has its agent ended when the panel closes', async () => {
+    const { f, panel, port } = await silent();
+    panel.drop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(port.closed).toBe(true);
+    expect(f.agent).toBeNull();
+  });
+
+  it('is not reported again when its port closes', async () => {
+    const { f, panel, port } = await silent();
+    port.drop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ctls(panel)).toEqual([silence]);
+    expect(f.agent).toBeNull();
+  });
 });
 
 it('closes a superseded pending port without reporting failure for the new attach', async () => {
