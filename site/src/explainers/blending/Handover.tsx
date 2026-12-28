@@ -44,7 +44,7 @@ const hop = patch<Hopper, { lift: number }>(
   { writes: ['lift'] },
 );
 
-function handoverScene(c: HandoverConfig): Scene<Hopper, { lift: number }, HandoverConfig> {
+export function handoverScene(c: HandoverConfig): Scene<Hopper, { lift: number }, HandoverConfig> {
   return {
     kit: kit<{ lift: number }>({ lift: sum() }),
     subjects: () => hoppers,
@@ -59,9 +59,11 @@ function handoverScene(c: HandoverConfig): Scene<Hopper, { lift: number }, Hando
       {
         at: HANDOVER_AT,
         afterSync: true,
-        run: (_m, handles) =>
+        run: (m, handles, _solo, at) =>
           handles[0]?.fade(
-            c.leave === 'rest' ? { at: 'rest', deadline: c.deadline } : { over: 400 },
+            c.leave === 'rest'
+              ? { at: 'rest', deadline: Math.max(0, at + c.deadline - m.now) }
+              : { at, over: 400 },
           ),
       },
     ],

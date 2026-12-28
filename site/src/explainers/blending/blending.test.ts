@@ -3,6 +3,7 @@ import type { Ink } from '../kit/ink';
 import { Player } from '../kit/player';
 import { FRAME } from '../kit/scene';
 import { FADE_DURATION, fadeScene } from './Fade';
+import { handoverScene } from './Handover';
 import { retargetScene } from './Retarget';
 import { timeline } from './shared';
 
@@ -70,5 +71,59 @@ test('coincident marks stack and late captions stay inside the chart', () => {
     if (text === 'Lift') continue;
     expect(x).toBeGreaterThanOrEqual(box.x);
     expect(x + text.length * 7).toBeLessThanOrEqual(box.x + box.w);
+  }
+});
+
+test('a late handover frame preserves the ramp and deadline on the chart', () => {
+  for (const config of [
+    { leave: 'ramp', deadline: 2500 },
+    { leave: 'rest', deadline: 2500 },
+    { leave: 'rest', deadline: 4100 },
+  ] as const) {
+    const options = { name: 'handover test', duration: 6000 };
+    const live = new Player(handoverScene(config), config, options);
+    const preview = new Player(handoverScene(config), config, options);
+    try {
+      live.sync(0);
+      live.sync(1890);
+      const accepted = live.sync(1908).frame;
+      expect(accepted.poses.at(-1)?.lift).toBeCloseTo(
+        preview.seek(1908).frame.poses.at(-1)?.lift ?? 0,
+        6,
+      );
+      const end = config.leave === 'ramp' ? 2300 : 1900 + config.deadline;
+      expect(live.sync(end - 1).frame.poses.at(-1)?.lift).toBeGreaterThan(0);
+      expect(live.sync(end).frame.poses.at(-1)?.lift).toBe(0);
+      expect(preview.seek(end).frame.poses.at(-1)?.lift).toBe(0);
+      live.seek(1800);
+      expect(live.seek(end).frame.poses.at(-1)?.lift).toBe(0);
+    } finally {
+      live.close();
+      preview.close();
+    }
+  }
+});
+
+test('a late retarget frame still cuts at the selected time', () => {
+  for (const at of [1100, 2400]) {
+    const config = { at, current: false };
+    const options = { name: 'retarget test', duration: 4000 };
+    const live = new Player(retargetScene(config), config, options);
+    const preview = new Player(retargetScene(config), config, options);
+    try {
+      const hostStart = 5000;
+      live.sync(hostStart);
+      live.sync(hostStart + at - 10);
+      expect(live.sync(hostStart + at + 40).frame.poses[0]?.x).toBeCloseTo(
+        preview.seek(at + 40).frame.poses[0]?.x ?? 0,
+        6,
+      );
+      expect(live.sync(hostStart + 4000).frame.poses[0]?.x).toBe(1);
+      live.seek(at - 100);
+      expect(live.seek(4000).frame.poses[0]?.x).toBe(1);
+    } finally {
+      live.close();
+      preview.close();
+    }
   }
 });
