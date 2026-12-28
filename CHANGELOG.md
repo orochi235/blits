@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Document the reserved voice field on paged subject touches so history stores preserve it.
+
 ### Breaking
 
 - `vec([...])` rejects widthless array replacements, which were laid out as a single number. Use `vec(n, last<number>())` as the member.

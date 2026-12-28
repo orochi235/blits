@@ -76,8 +76,7 @@ export interface HistoryStore {
  * `snap`, how many `stepMs` steps a stateful record had taken by a frame they `sent` events in, an
  * `input` signal's reading, a record's `band` state for its rest-less channels, a subject's record
  * when it `left` a voice, a motion subject's `released` run or older `stretch`, a motion voice's
- * subject leaving `met` (read at last after it was met inside its stagger), the `host` fields
- * patches read, a whole `voice` that has left, or the transport's own: a `mark` announced on it, a
+ * subject leaving `met` (read at last after it was met inside its stagger), the `host` fields patches read or the touches of one subject, a whole `voice` that has left, or the transport's own: a `mark` announced on it, a
  * change of its `pace`, and a `frame` it played.
  *
  * @category mix
@@ -110,10 +109,14 @@ export interface Paged {
    */
   mix: string;
   stream: PagedStream;
-  /** The voice's id, for every stream but `host` and the transport's own. */
+  /**
+   * The voice's id. A subject touch on the `host` stream uses the reserved value 0, which is
+   * not a voice id. Mix-wide `host` records and the transport's own records omit this field.
+   * The store keeps and returns the value as given.
+   */
   voice?: number;
   /**
-   * The subject's key, for a record of one subject. For a `mark`, the number it was announced as.
+   * The subject's key for a record of one subject, including a subject touch. For a `mark`, the number it was announced as.
    */
   subject?: string | number;
   /** Mix time. */
