@@ -159,7 +159,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   cueStaggers: { back: 'host', copy: 'share' },
   fitStaggers: { back: 'host', copy: 'share' },
   restedCount: { back: 'derived', copy: 'share' },
-  restEpoch: { back: 'derived', copy: 'share' },
+  restEpoch: { back: 'scratch', copy: 'share' },
   restedRecords: { back: 'derived', copy: 'blank' },
   parked: { back: 'clock', copy: 'share' },
   cuedAt: { back: 'clock', copy: 'share' },

@@ -88,6 +88,28 @@ function sleeper(m: AnyMixer) {
 
 export const smalls: (() => Small)[] = [
   () =>
+    small('a pending endless voice whose direction changes', (m, to) => {
+      let handle: Handle<Part>;
+      let otherWay: Handle<Part>;
+      let paused: Handle<Part>;
+      return {
+        first: () => {
+          m.sync(0);
+          handle = m.cue({ name: 'endless', patch: ramp(100), start: 400, loop: true });
+          otherWay = m.cue({ name: 'back', patch: ramp(100), start: 400, loop: true, rate: -1 });
+          paused = m.cue({ name: 'paused', patch: ramp(100), start: 400, rate: -1 });
+          to(100);
+        },
+        on: () => {
+          to(150);
+          handle.rate = -1;
+          otherWay.rate = 1;
+          paused.rate = 0;
+          to(200);
+        },
+      };
+    }),
+  () =>
     small(
       'motion reduced under an arc, and an enter held for one with no active',
       (m, to, reduce) => {
