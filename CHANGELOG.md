@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Backward velocity reads sample the entering side of a remap jump or loop seam, including the callback state and the rotation used for quaternion velocity.
+
 - Reading a motion from its retarget callback no longer recursively releases the same retarget.
 
 - After a seek, landsIn accounts for retained changes that playback has yet to reach.

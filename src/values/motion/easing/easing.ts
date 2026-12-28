@@ -186,6 +186,26 @@ const SPAN = 1e-4;
 /** The nearest a curve known only as a function is read, looking for a corner or a jump. */
 const NEAREST = 1e-10;
 
+/** A curve's value on the side below `u`, at a jump, or its ordinary value elsewhere. */
+export function valueBelow(c: Curve, u: number): number {
+  const data = packed.get(c);
+  if (data?.[0] === CURVES.points) {
+    const from = data[1] as number;
+    const end = from + 2 * (data[2] as number);
+    for (let i = from; i < end; i += 2) {
+      const at = data[i] as number;
+      if (at === u) return data[i + 1] as number;
+      if (at > u) break;
+    }
+  } else if (data?.[0] === CURVES.steps && u > 0) {
+    const n = data[1] as number;
+    const k = Math.round(u * n);
+    if (k / n === u)
+      return (k - 1 + (data[2] as number)) / (n + (data[3] as number));
+  }
+  return c(u);
+}
+
 /**
  * A curve's slope at `u` of 0..1, on the side it runs on to: above `u`, or below with `back`, and at
  * either end the side inside. A jump adds nothing. A `steps` or `linear` easing gives its own slope,

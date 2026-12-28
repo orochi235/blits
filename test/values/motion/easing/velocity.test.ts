@@ -881,6 +881,7 @@ describe('a function patch at an edge its clock runs back from', () => {
     h.read(a);
     expect(seen).toEqual([
       ['at', 0.2, 2, 20],
+      ['at', 0.6, 1, 60],
       ['velocity', 0.6, 1, 60],
     ]);
   });
@@ -903,6 +904,23 @@ describe('a function patch at an edge its clock runs back from', () => {
     frame(m, 301, a, b);
     expect(h.read(a)).toEqual({ value: 0, velocity: 0 });
   });
+});
+
+it('reads the velocity of the side a backward remap enters at a jump', () => {
+  const m = mix<Part, Pose>(K);
+  const subject = { id: 'jump' };
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (u) => ({ x: 100 * u * u }), {
+      writes: ['x'],
+      velocity: (u) => ({ x: 200 * u }),
+    }),
+    rate: -1,
+    seek: 500,
+    remap: { curve: { linear: [0, [0.25, 0.5], [0.75, 0.5], 1] } },
+  });
+  m.probe(subject);
+  expect(h.read(subject)).toEqual({ value: 56.25, velocity: 25 });
 });
 
 it('reads a frozen first frame in pass zero even before zero', () => {

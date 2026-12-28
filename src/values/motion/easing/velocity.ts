@@ -184,26 +184,37 @@ function fnRead<I, O>(
     lastWeight(mix, voice, subject) ?? weightAhead(mix, voice, subject, lag, keep, state);
   stateFrom(setting, state);
   setting.lag = lag;
-  const sampled = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
-    channel
-  ];
+  const sampled = patch.at(phase, subject, setting as never)[channel as never];
   if (!isValue(sampled)) return undefined;
   // Copied now: the patch may write its velocity into the same array.
   const value = typeof sampled === 'number' ? sampled : [...sampled];
-  let leaving = phase;
-  if (seam) {
-    if (remap !== null) setting.elapsed = sourceOf(remap, 1);
-    leaving = remap === null ? 1 : sourcePhase(setting.elapsed, patch.duration);
-    setting.pass--;
+  const leavingSource =
+    remap !== null && back && !heldEdge ? sourceOf(remap, seam ? 1 : u, true) : source;
+  const leaving = remap === null ? (seam ? 1 : phase) : sourcePhase(leavingSource, patch.duration);
+  let rotation: readonly number[] | undefined;
+  let rotations: readonly number[] = [];
+  if (seam || leavingSource !== source) {
+    setting.elapsed = leavingSource;
+    if (seam) setting.pass--;
+    const other = patch.at(leaving, subject, setting as never)[channel as never];
+    if (Array.isArray(value) && Array.isArray(other)) {
+      rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
+      if (rotations.length > 0) rotation = [...other];
+    }
   }
-  const rate = (
-    velocity.call(patch, leaving, subject, setting as never) as Partial<Record<keyof O, Value>>
-  )[channel];
+  const rate = (velocity.call(patch, leaving, subject, setting as never) as Partial<Record<keyof O, Value>>)[channel];
   if (rate === undefined) return undefined;
-  return {
-    value,
-    velocity: typeof rate === 'number' ? rate * speed : rate.map((r) => r * speed),
-  };
+  if (typeof rate === 'number') return { value, velocity: rate * speed };
+  const scaled = rate.map((r) => r * speed);
+  if (rotation !== undefined && Array.isArray(value)) {
+    const zero = new Array<number>(scaled.length).fill(0);
+    for (const o of rotations) {
+      if (o + 4 > Math.min(rotation.length, value.length, scaled.length)) continue;
+      angularAt(rotation, scaled, o, scaled);
+      rateAt(value, o, scaled, zero, scaled);
+    }
+  }
+  return { value, velocity: scaled };
 }
 
 /** The weight `voice` gave `subject` when it last sampled it; undefined where it has yet to. */
