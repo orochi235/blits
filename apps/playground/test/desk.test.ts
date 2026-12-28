@@ -246,4 +246,31 @@ describe('MixerDesk', () => {
     await act(async () => root.render(null));
     expect(resized.size).toBe(0);
   });
+
+  it('picks once for a held key: Space as it comes up where it went down, Enter as it goes down', async () => {
+    const picked: (string | null)[] = [];
+    await show(deskFor(crossfade), { onSelect: (id) => picked.push(id) });
+    const strip = container.querySelector('[data-strip="warm"]') as Element;
+    const other = container.querySelector('[data-strip="cool"]') as Element;
+    const press = (el: Element, type: string, key: string, repeat = false) =>
+      act(async () => {
+        el.dispatchEvent(new KeyboardEvent(type, { key, repeat, bubbles: true, cancelable: true }));
+      });
+    await press(strip, 'keydown', ' ');
+    await press(strip, 'keydown', ' ', true);
+    expect(picked).toEqual([]);
+    await press(strip, 'keyup', ' ');
+    expect(picked).toEqual(['warm']);
+    await press(strip, 'keyup', ' ');
+    await press(strip, 'keydown', ' ');
+    await press(other, 'keyup', ' ');
+    await act(async () => {
+      strip.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+    await press(strip, 'keyup', ' ');
+    expect(picked).toEqual(['warm']);
+    await press(other, 'keydown', 'Enter');
+    await press(other, 'keydown', 'Enter', true);
+    expect(picked).toEqual(['warm', 'cool']);
+  });
 });

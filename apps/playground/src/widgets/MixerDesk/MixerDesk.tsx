@@ -73,6 +73,8 @@ function FittedText({
 export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
   const at = layoutOf(desk, width);
   const pick = (id: string | null) => onSelect?.(id);
+  /** The strip or group Space went down on, picked as it comes up, as a native button is. */
+  const pressed = useRef<string | null>(null);
   const button = (id: string, label: string) =>
     onSelect
       ? {
@@ -84,7 +86,17 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
           onKeyDown: (e: KeyboardEvent) => {
             if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
             e.preventDefault();
-            pick(e.key === 'Escape' ? null : id);
+            pressed.current = e.key === ' ' ? id : null;
+            if (e.key === 'Escape') pick(null);
+            if (e.key === 'Enter' && !e.repeat) pick(id);
+          },
+          onKeyUp: (e: KeyboardEvent) => {
+            if (e.key !== ' ' || pressed.current !== id) return;
+            pressed.current = null;
+            pick(id);
+          },
+          onBlur: () => {
+            pressed.current = null;
           },
         }
       : { 'aria-label': label };
