@@ -218,7 +218,12 @@ test('the deck draws only active builds and centers labels in short cards', () =
     draw(d, ctx, 500, 120);
     expect(fillRect).toHaveBeenCalledTimes(1);
     const [, y, , height] = fillRect.mock.calls[0] ?? [];
-    expect(fillText).toHaveBeenLastCalledWith('build 0', expect.any(Number), y + height / 2);
+    expect(fillText).toHaveBeenLastCalledWith(
+      'build 0',
+      expect.any(Number),
+      y + height / 2,
+      expect.any(Number),
+    );
     expect(ctx.textBaseline).toBe('alphabetic');
     fillText.mockClear();
     fillRect.mockClear();
@@ -231,25 +236,41 @@ test('the deck draws only active builds and centers labels in short cards', () =
   }
 });
 
-test.each([80, 166, 500])('cards stay inside a canvas %i px wide all through the slide', (w) => {
-  const d = build(0, 0.05, undefined);
-  const fillRect = vi.fn();
-  const ctx = { fillText: vi.fn(), fillRect } as unknown as CanvasRenderingContext2D;
-  try {
-    for (let now = 0; now < SLIDE_MS; now += 50) {
-      d.m.sync(now);
-      draw(d, ctx, w, 300);
+test.each([80, 166, 500])(
+  'cards and text stay inside a canvas %i px wide all through the slide',
+  (w) => {
+    const d = build(0, 0.05, undefined);
+    const fillRect = vi.fn();
+    const fillText = vi.fn();
+    const ctx = { fillText, fillRect } as unknown as CanvasRenderingContext2D;
+    try {
+      for (let now = 0; now < SLIDE_MS; now += 50) {
+        d.m.sync(now);
+        draw(d, ctx, w, 300);
+      }
+      expect(fillRect).toHaveBeenCalled();
+      for (const [x, , width] of fillRect.mock.calls) {
+        expect(width).toBeGreaterThan(0);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + width).toBeLessThanOrEqual(w);
+      }
+      const labels = fillText.mock.calls.filter(([text]) => text.startsWith('build'));
+      expect(labels).toHaveLength(fillRect.mock.calls.length);
+      for (const [i, [, x, , room]] of labels.entries()) {
+        const [left, , width] = fillRect.mock.calls[i] as [number, number, number, number];
+        expect(room).toBeGreaterThan(0);
+        expect(x).toBeGreaterThan(left);
+        expect(x + room).toBeLessThan(left + width);
+      }
+      for (const [, x, , room] of fillText.mock.calls) {
+        expect(room).toBeGreaterThan(0);
+        expect(x + room).toBeLessThanOrEqual(w);
+      }
+    } finally {
+      d.m.close();
     }
-    expect(fillRect).toHaveBeenCalled();
-    for (const [x, , width] of fillRect.mock.calls) {
-      expect(width).toBeGreaterThan(0);
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(x + width).toBeLessThanOrEqual(w);
-    }
-  } finally {
-    d.m.close();
-  }
-});
+  },
+);
 
 function completion() {
   let resolve = () => {};
