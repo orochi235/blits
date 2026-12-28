@@ -7,7 +7,7 @@ import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
-import { lanedRead, shareAfter, unband } from '../fold.js';
+import { chainAfter, lanedRead, shareAfter, unband } from '../fold.js';
 import { foldMean } from '../mean.js';
 import { closeLent, contributed, merged, openLent } from '../take.js';
 import { foldTaken } from '../vec/axes.js';
@@ -80,6 +80,7 @@ export function foldRoles<I, O>(
       const share = this.share as Share;
       const held = mine ? rec : share.borrow(voice, rec, head.slot);
       const next = sharers[q];
+      const version = this.version;
       let delta: ReturnType<typeof this.read>;
       try {
         const read = this.read(voice, subject, now, dry, held);
@@ -88,6 +89,10 @@ export function foldRoles<I, O>(
         if (!mine) q = this.shared(voice, head.slot, held, q);
       } finally {
         if (!mine) share.giveBack(voice, rec, held);
+      }
+      if (version !== this.version) {
+        head = this.chain(subject);
+        at = chainAfter(head, voice.id);
       }
       sharers = this.sharers;
       if (sharers[q] !== next) q = shareAfter(sharers, voice.id);

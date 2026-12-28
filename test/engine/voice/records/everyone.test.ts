@@ -427,7 +427,7 @@ it('preserves a lane sample when its subject gets a record before a direct probe
   expect(bReads).toBe(0);
 });
 
-it('refreshes the outer chain when a nested probe makes a later sharer stateful', () => {
+it.each([undefined, 'r'])('refreshes the outer chain when a nested probe makes a sharer stateful (role %s)', (role) => {
   type Result = { x: number };
   const a = { id: 1 };
   const b = { id: 2 };
@@ -441,6 +441,7 @@ it('refreshes the outer chain when a nested probe makes a later sharer stateful'
   m.sync(0);
   m.cue({
     subjects: [a],
+    ...(role === undefined ? {} : { role }),
     patch: patch<{ id: number }, Result>(
       1000,
       () => {

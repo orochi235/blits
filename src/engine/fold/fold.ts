@@ -251,6 +251,14 @@ export function shareAfter<I, O>(sharers: readonly Voice<I, O>[], id: number): n
   return i;
 }
 
+/** The first linked record still to read after a callback changed the chain. */
+export function chainAfter(head: Subject<unknown>, id: number): Subject<unknown> | null {
+  let held: Subject<unknown> | null = head;
+  while (held !== null && ((held.voice as Voice<unknown, unknown> | null)?.id ?? -Infinity) <= id)
+    held = held.next;
+  return held;
+}
+
 export function fold<I, O>(
   this: Mixer<I, O>,
   subject: I,
@@ -448,9 +456,7 @@ export function foldDetour<I, O>(
       }
       if (version !== this.version) {
         head = this.chain(subject);
-        held = head;
-        while (held !== null && ((held.voice as Voice<I, O> | null)?.id ?? -Infinity) <= voice.id)
-          held = held.next;
+        held = chainAfter(head, voice.id);
       }
       if (this.sharers[q] !== nextShare) q = shareAfter(this.sharers, voice.id);
     }

@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Roles include later voices that become subject-specific during a nested probe.
+
 - Layered angle mixes preserve the role mean when headings cancel over a rotated layer.
 
 - A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
