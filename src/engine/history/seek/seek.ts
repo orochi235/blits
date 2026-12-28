@@ -30,7 +30,7 @@ import { resetGoneIndex } from '../../voice/gone/gone.js';
 import { unarchiveRuns } from '../../voice/gone/revive.js';
 import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
-import { listEarly, origin, rememberKey } from '../../voice/records/held.js';
+import { listEarly, meet, origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
 import { writesStaggers } from '../../voice/stagger/ledger.js';
 import { clearStrays } from '../../voice/stagger/strays.js';
@@ -86,8 +86,11 @@ function restore<I, O>(
     h.weight = 0;
     h.inputs = inputs;
     bandsAt(h, bandLog, at.seq);
-    if (h.metSeq > at.seq) h.metSeq = Number.POSITIVE_INFINITY;
     if (!(h.since <= t)) origin(mix, voice, h);
+    if (h.metSeq > at.seq) {
+      h.metSeq = Number.POSITIVE_INFINITY;
+      if (h.reaches) meet(mix, voice, h, t);
+    }
     putBack(mix, voice, h, live, at.seq, Number.POSITIVE_INFINITY);
     return h;
   }

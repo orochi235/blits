@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A stateless CPU subject sought to before its first probe of a new life counts from its own origin.
+
 - GPU weight clocks ignore CPU lane fills that the subject did not read.
 
 - Seeking into a gap after a subject drop resets its GPU clock to count from its origin.

@@ -171,7 +171,6 @@ describe.each([true, false])('a first read holding a first frame, lanes %s', (la
     answers.register(list);
     const voices = [mixer.cued[0] as Voice<C, unknown>];
     const reads = new Reads<C>();
-    reads.follow(mixer, () => answers);
     for (const t of [10, 40, 60, 260]) {
       m.sync(t);
       side = 'cpu';
