@@ -33,10 +33,10 @@ const packed = packOf(
 );
 if (packed === undefined || !('runner' in packed))
   throw new Error('the sample shader has no runner');
-export const sample = kernel([packed.runner], channels).code;
+const sample = kernel([packed.runner], channels).code;
 
 /** Every name `sample` declares: functions, types, variables, parameters, and fields. */
-export const NAMES = [
+const NAMES = [
   ...new Set(
     [
       ...sample.matchAll(/\b(?:fn|struct|alias|const|let|var(?:<[^>]*>)?)\s+(\w+)|\b(\w+)\s*:/g),
