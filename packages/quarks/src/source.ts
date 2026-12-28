@@ -15,7 +15,7 @@ export interface Source<I, O> {
    * shares the material, and its `emitter` starts untransformed: add it to the scene and place it.
    */
   copy(): Source<I, O>;
-  /** Drops every emitter on it. The system stays the host's to take out of its scene. */
+  /** Drops every emitter on it, and any dropped before whose voices a seek back revived. The system stays the host's to take out of its scene. */
   drop(): void;
 }
 
@@ -32,7 +32,10 @@ export interface Emitter<I, O> {
    * it; a burst that has to survive a seek is a patch `send`. Throws once dropped, as `cue` does.
    */
   burst(n: number): void;
-  /** Ends the voices cued on it, detaches it, and drops its subject from the mix. */
+  /**
+   * Ends the voices cued on it, detaches it, and drops its subject from the mix. Called again after a
+   * seek back, it ends the voices the seek revived. Refused inside a patch, it changes nothing.
+   */
   drop(): void;
 }
 
@@ -50,23 +53,40 @@ export function wire<I, O>(host: Host<I, O>, system: ParticleSystem): Source<I, 
       'blits-quarks: wire takes a ParticleSystem, and that is not a ParticleSystem',
     );
   const live = new Set<Emitter<I, O>>();
+  // Weak, as `live` lets go of a dropped emitter while a seek back can still revive its voices.
+  const cuedOn = new WeakMap<Handle<I>, Emitter<I, O>>();
   const source: Source<I, O> = {
     system,
     at(position, opts) {
       let self: Binding<I, O> | undefined;
       const emitter: Emitter<I, O> = {
         source,
-        cue: (spec) => (self as Binding<I, O>).cue(spec as unknown as BoundSpec<I, O>),
+        cue(spec) {
+          if (dropped) throw new Error('blits-quarks: that emitter is dropped');
+          const handle = (self as Binding<I, O>).cue(spec as unknown as BoundSpec<I, O>);
+          cuedOn.set(handle, emitter);
+          return handle;
+        },
         burst(n) {
           if (dropped) throw new Error('blits-quarks: that emitter is dropped');
           host.burst(emitter as unknown as I, n);
         },
         drop() {
-          if (dropped) return;
-          dropped = true;
-          live.delete(emitter);
-          host.detach(emitter as unknown as I);
-          (self as Binding<I, O>).drop();
+          if (dropped && !host.mix.voices().some((h) => cuedOn.get(h) === emitter)) return;
+          let refused = false;
+          try {
+            (self as Binding<I, O>).drop();
+          } catch (error) {
+            // Refused inside a read, before anything changed, so a later call can try again.
+            refused = ((host.mix as unknown as { readDepth?: number }).readDepth ?? 0) > 0;
+            throw error;
+          } finally {
+            if (!refused && !dropped) {
+              dropped = true;
+              live.delete(emitter);
+              host.detach(emitter as unknown as I);
+            }
+          }
         },
       };
       let dropped = false;
@@ -79,7 +99,12 @@ export function wire<I, O>(host: Host<I, O>, system: ParticleSystem): Source<I, 
     drop() {
       let failed = false;
       let first: unknown;
-      for (const e of [...live]) {
+      const emitters = new Set(live);
+      for (const h of host.mix.voices()) {
+        const e = cuedOn.get(h);
+        if (e !== undefined) emitters.add(e);
+      }
+      for (const e of emitters) {
         try {
           e.drop();
         } catch (error) {

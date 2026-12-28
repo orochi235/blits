@@ -49,7 +49,9 @@ batch.update(Number.isNaN(from) ? 0 : Math.max(0, m.now - from) / 1000);   // pa
   has to survive a seek is an event a patch `send`s, as below.
 - **`emitter.drop()`** ends the voices cued on it, unbinds it, and drops its subject from the mix.
   A `cue` after it throws. Dropping a source's last emitter puts its authored values back.
-  **`source.drop()`** drops every emitter on it. Neither takes the system out of your scene.
+  **`source.drop()`** drops every emitter on it. Neither takes the system out of your scene. After a
+  seek back, either one called again ends the voices the seek revived. Inside a patch both throw and
+  change nothing.
 - **`source.copy()`** clones the system (`system.clone()`) and wires the clone as a source with no
   emitters. The clone shares the material, so a `BatchedRenderer` may draw both in one batch, and
   its `emitter` starts untransformed: add it to the scene and place it yourself. For another point

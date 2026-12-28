@@ -20,6 +20,10 @@ section here.
   write late where the subject's own driver did.
 - A seek back drops a patch's burst still waiting for a second driver's `write`, where it was sent after the time sought.
   It came at the earlier frame, and again as the tape sent it.
+- An emitter's or source's `drop` called inside a patch is refused whole. It detached the emitter and left its voices
+  playing, and a later `drop` did nothing.
+- `drop` on an emitter or source dropped before ends the voices a seek back revived. They played on, with nothing
+  to end them.
 
 ## 0.19.2
 
