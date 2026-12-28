@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History waits for the host clock to reach an announcement before archiving its time.
+
 - Restoring archived history fills gaps between snapshots still held in memory.
 
 - In-memory history preserves callable replacement values in snapshots and captured bases.

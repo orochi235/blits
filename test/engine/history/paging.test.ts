@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../src/engine/history/paging.js';
 import { projectAll } from '../../../src/engine/history/tape/project.js';
-import { before } from '../../../src/engine/history/unpage-voice.js';
 import { cover } from '../../../src/engine/history/unpage.js';
+import { before } from '../../../src/engine/history/unpage-voice.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
@@ -411,6 +411,21 @@ describe('history with a store', () => {
     await run.m.prepare(704);
     run.m.seek(704);
     expect(probes(run.m)).toEqual(again.get(704));
+  });
+
+  it('does not archive an unreached mark when a reversing ramp predicts an old time', () => {
+    const store = memoryStore();
+    const m = mix<string, P>(K, { history: { ms: 100, tape, store } });
+    m.sync(1000);
+    m.announce('beat', { at: 1500 });
+    m.call('reverse', () => m.ramp(-1, 200));
+    m.sync(1010);
+    expect([...store.held.values()].filter((r) => r.stream === 'mark')).toEqual([]);
+    m.rate = 1;
+    m.sync(1500);
+    m.sync(1700);
+    const saved = [...store.held.values()].find((r) => r.stream === 'mark');
+    expect(saved?.at).toBeCloseTo(1499.5);
   });
 
   it('finds a paged mark after a seek back to before a later one, announced behind memory, displaced it', () => {

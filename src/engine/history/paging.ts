@@ -2,6 +2,7 @@ import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextPicks } from '../time/resolve.js';
 import type { Announced } from '../time/transport/announce.js';
+import { markAt } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
 import { endMarks } from './paged-marks.js';
 import { lastIndex } from './sorted.js';
@@ -206,15 +207,16 @@ export function pageTransport(transport: Transport): void {
       data: { u: f.u, k: f.k, end: f.end },
     });
   const pace = transport.pace;
-  const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
+  const timeOf = (a: Announced) => markAt(pace, a, transport.u);
   // Whether that is its time for good, not a guess by a clock set since, the one then being paged.
   const timed = (a: Announced) => a.t !== undefined || pace === null || pace.holds(a.at);
   // One paged with a guess goes again once the clocks are back, now with its time.
   const isPaged = (a: Announced) => pager.marks.has(a) && (a.t !== undefined || !timed(a));
+  const old = (a: Announced) => !(a.at > transport.u) && timeOf(a) < reach;
   let kept: Announced[] | undefined;
   const marked: Announced[] = [];
   const pruned: { a: Announced; time: number }[] = [];
-  if (transport.announced.some((a) => timeOf(a) < reach && (frames.length > 0 || !isPaged(a)))) {
+  if (transport.announced.some((a) => old(a) && (frames.length > 0 || !isPaged(a)))) {
     let late = 0;
     for (const m of transport.members) {
       if (m.bookers === null) continue;
@@ -230,7 +232,7 @@ export function pageTransport(transport: Transport): void {
     kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);
-      if (!(t < reach)) {
+      if (a.at > transport.u || !(t < reach)) {
         kept.push(a);
         continue;
       }
