@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keep ordinary rebases off the tape after a drive consumes a grouped rebase.
+
 - Wake every sleeping mix for a pending rate change even when a wake listener drops its own mix.
 
 - Keep repeated zero-rate writes from growing the pace log while the transport is at rest.

@@ -171,7 +171,7 @@ export class Transport implements TransportApi {
   /** The host's own timestamp at its last sync, which a debugger's hold leaves out of `last`. */
   hostLast = Number.NaN;
   rebasing = false;
-  private groupedRebase = false;
+  groupedRebase = false;
   replayRebaseGap = 0;
   /** The recorded resume frame whose gap has been charged on this run. */
   replayRebaseSeq = Number.NaN;

@@ -1035,3 +1035,20 @@ it('keeps wake listeners quiet when reverse playback restores a mix', () => {
   expect(t.has(b)).toBe(true);
   expect(wakes).toBe(0);
 });
+
+it('does not tape an ordinary rebase after a drive consumed a grouped rebase', () => {
+  const t = transport({ history }) as Transport;
+  const m = mix(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  t.rate = -1;
+  m.call('drive rebase', () => t.rebase());
+  t.sync(110);
+  t.rate = 1;
+  t.sync(120);
+  expect(t.drive).toBeNull();
+  const depth = t.tape?.undoDepth();
+  t.rebase();
+  t.sync(220);
+  expect(t.tape?.undoDepth()).toBe(depth);
+});

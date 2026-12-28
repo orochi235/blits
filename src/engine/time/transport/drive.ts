@@ -77,6 +77,7 @@ export function driven(transport: Transport, timestamp: number): void {
   if (!transport.rebasing && !Number.isNaN(transport.last))
     drive.wall += timestamp - transport.last;
   transport.rebasing = false;
+  transport.groupedRebase = false;
   transport.last = timestamp;
   transport.woken = false;
   const clock = drive.clock;
