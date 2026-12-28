@@ -1315,29 +1315,26 @@ it('a follower under an owner standing still at its cue keeps its state through 
 
 // Found by the same programs, in code of history's and the records': each fails today. One that
 // starts to pass is fixed: make it an `it`, and take what `fuzz/callbacks.ts` does to avoid it out.
-describe('known and not yet fixed', () => {
-  it.fails('a cue the tape makes again is not lost where its callback throws', () => {
-    let throws = false;
-    const m = mix<Part, Pose>(K(), past);
-    m.sync(0);
-    const span = m.span({
-      duration: 2000,
-      fit: (_span, _kids, plan) => {
-        if (throws) {
-          throws = false;
-          boom();
-        }
-        return plan;
-      },
-    });
-    m.sync(100);
-    const v = m.cue({ patch: line(300), owner: span });
-    m.sync(200);
-    m.seek(50);
-    throws = true;
-    expect(() => m.sync(250)).toThrow('boom');
-    m.sync(270);
-    // Thrown inside the tape's `redo` (`history/tape/tape.ts`, `record`), which lets the entry go.
-    expect(v.state).toBe('live');
+it('a cue the tape makes again is not lost where its callback throws', () => {
+  let throws = false;
+  const m = mix<Part, Pose>(K(), past);
+  m.sync(0);
+  const span = m.span({
+    duration: 2000,
+    fit: (_span, _kids, plan) => {
+      if (throws) {
+        throws = false;
+        boom();
+      }
+      return plan;
+    },
   });
+  m.sync(100);
+  const v = m.cue({ patch: line(300), owner: span });
+  m.sync(200);
+  m.seek(50);
+  throws = true;
+  expect(() => m.sync(250)).toThrow('boom');
+  m.sync(270);
+  expect(v.state).toBe('live');
 });

@@ -677,15 +677,26 @@ function enter<I, O>(
   taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
 ): void {
   for (const voice of voices) join(mix, voice, taking?.get(voice));
-  if (owner?.fitting) refit(mix, owner);
-  for (const voice of voices) {
-    // After placing, so the controls it starts with are where its anchors put it at the cue.
-    if (mix.opts.history) {
-      voice.log = [];
-      voice.note(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
-      voice.first ??= voice.log[0] as Controls;
+  try {
+    if (owner?.fitting) refit(mix, owner);
+  } catch (error) {
+    // A sync's tape cursor keeps the cue. The next sync finishes its fit before advancing.
+    if (owner !== null && mix.syncing && mix.transport.seekEffects === null && !mix.projecting) {
+      mix.transport.finishBeforeSync(() => {
+        if (!mix.dropped && voices.some((voice) => mix.cued.includes(voice))) refit(mix, owner);
+      });
     }
-    schedule(mix, voice);
+    throw error;
+  } finally {
+    for (const voice of voices) {
+      // A joined voice needs its first controls and a due entry even when its fit is still owed.
+      if (mix.opts.history) {
+        voice.log = [];
+        voice.note(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
+        voice.first ??= voice.log[0] as Controls;
+      }
+      schedule(mix, voice);
+    }
   }
 }
 
