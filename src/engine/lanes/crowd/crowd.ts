@@ -394,7 +394,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
           slot,
           w,
         );
-      if (signal) stampSignal(record, now, voice.seeks);
+      if (signal) stampSignal(lanes, record, voice);
       continue;
     }
     arg[Arg.ELAPSED] = elapsed;
@@ -402,7 +402,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     arg[Arg.WEIGHT] = w;
     if ((f & Flag.MOTION) === 0) {
       lanes.row(c, p, voice, slot);
-      if (signal && voice.built !== null) stampSignal(record, now, voice.seeks);
+      if (signal && voice.built !== null) stampSignal(lanes, record, voice);
       continue;
     }
     // Met as `runMotion` meets one.

@@ -39,6 +39,7 @@ export function wholeRecord(
     steppedFrom: Number.NaN,
     ticks: 0,
     probed: Number.NaN,
+    provisional: false,
     delta: null,
     deltaWeight: Number.NaN,
     phase: 0,

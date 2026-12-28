@@ -1061,3 +1061,8 @@ The center takes `ease(1)` as the radius shrinks to zero. Only a subject exactly
 - **A replacement band changes at its subject's read** (2026-12-28, scour
   `core.lanes.keys` D19). A fill leaves crossings for the general fold to apply and record
   when the subject is actually read.
+
+- **A lane callback’s sample time counts toward `dt` when its subject is read**
+  (2026-12-28, scour `core.lanes.crowd.rows` D15). A fill can reuse a sample that
+  a probe takes from it. If the subject skips that frame, its next callback counts
+  from the previous probe.

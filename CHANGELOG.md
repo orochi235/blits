@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Weight signals and function patches measure dt from the last probe of their subject, including when a lane filled a skipped frame.
+
 - Wide tween lanes preserve the enclosing contribution when an easing’s nested probe grows the lane table.
 
 - A failed keys easing leaves its weight signal’s last successful sample time intact.

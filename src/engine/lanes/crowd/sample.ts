@@ -360,5 +360,6 @@ export function settle<I, O>(
     return;
   held.delta = lane.deltas[p] ?? sampled(lane, p);
   held.probed = lanes.now;
+  held.provisional = false;
   held.seeks = lane.data[o + Row.SEEKS] as number;
 }

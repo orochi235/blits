@@ -168,7 +168,7 @@ export const enum Arg {
 /** Where each of a subject's `SLOT` numbers in `Lanes.per` sits. */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package
 export const enum Per {
-  SLOT = 6,
+  SLOT = 7,
   FILLED = 0,
   /**
    * The latest epoch a probe has checked the subject against; or, as `-1 - e`, that a voice naming
@@ -179,6 +179,7 @@ export const enum Per {
   LANE_PROBE = 3,
   GENERAL_PROBE = 4,
   LANE_FILL = 5,
+  LANE_TIME = 6,
 }
 
 /** Where a lane widens a contribution, read at once and never kept. */

@@ -62,6 +62,7 @@ function rebuild<I, O>(
   held.ticks = 0;
   held.stepped = held.since < now ? held.since : now;
   held.probed = Number.NaN;
+  held.provisional = false;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
   if (mix.opts.history !== undefined && !mix.projecting) {
     logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds));
@@ -149,6 +150,7 @@ export function contribution<I, O>(
   ) {
     held.stepped = sample.stepped;
     held.probed = sample.probed;
+    held.provisional = false;
     held.steppedFrom = Number.NaN;
     held.delta = null;
   }
@@ -183,6 +185,7 @@ export function contribution<I, O>(
       return null;
     }
     if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
+    held.provisional = false;
     this.w = weight;
     return held.delta;
   }
@@ -318,6 +321,7 @@ export function contribution<I, O>(
   if (!provisional) {
     held.delta = delta;
     held.probed = now;
+    held.provisional = false;
     held.seeks = voice.seeks;
     if (history !== undefined) remember(this, voice, subject, held);
   }

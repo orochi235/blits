@@ -143,9 +143,9 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
           ownersWeight(voice, mix.sampled, mix.reducedNow, (o) => mix.ownerBase(o, undefined as I)),
     gain: () => mix.gained,
     parting: (voice, subject) => mix.parting(voice, subject, mix.sampled),
-    ready: (voice, subject, held) => {
+    ready: (voice, subject, held, slot) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;
-      mix.primeLaned(voice, held, arg);
+      mix.primeLaned(voice, held, arg, slot);
       voice.setting.weight = arg[Arg.WEIGHT] as number;
       mix.sending.voice = voice;
       mix.sending.subject = subject;
@@ -158,7 +158,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
         arg[Arg.WEIGHT] = read * voice.weight;
         return;
       }
-      mix.primeLaned(voice, held, arg);
+      mix.primeLaned(voice, held, arg, slot);
       const kept = reading.kept;
       const inputs = reading.inputs;
       // A number and a flag, not `number | undefined`: that boxed each read, 16 B a subject and voice.

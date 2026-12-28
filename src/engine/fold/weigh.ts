@@ -1,7 +1,7 @@
 import type { Setting } from '../../types.js';
 import { copyState, recordInput, remember } from '../history/history.js';
 import { last } from '../history/sorted.js';
-import { Arg } from '../lanes/lane.js';
+import { Arg, Per } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
 import { blendedAhead } from '../mix/signals/blend.js';
 import { inBound } from '../mix/signals/bound.js';
@@ -12,6 +12,7 @@ import { voiceEnvelope, weighed } from '../time/clock.js';
 import { leastRead } from '../time/history-range.js';
 import { nowFor } from '../time/now.js';
 import { ownersWeight, ownWeight } from '../time/owner.js';
+import { slotOf } from '../voice/records/chain.js';
 import { heldBack } from '../voice/records/held.js';
 import { keepAside, SampleSetting, stateFrom, unsent } from '../voice/sample-setting.js';
 import type { VoiceSetting } from '../voice/setting.js';
@@ -62,7 +63,8 @@ export function prime<I, O>(
   const now = this.primed[Primed.NOW] as number;
   // With no step to move it, `stepped` follows the call before this frame's.
   if (voice.patch.step === undefined) {
-    if (held.probed < now) held.stepped = held.probed;
+    if (held.probed < now)
+      held.stepped = held.provisional ? readTime(this, held, subject) : held.probed;
     else if (held.stepped > now) countHeld(voice, held, now);
   } else if (held.probed !== now) {
     if (held.stepped > now) countHeld(voice, held, now);
@@ -99,17 +101,31 @@ export function primeLaned<I, O>(
   voice: Voice<I, O>,
   held: Subject<unknown>,
   arg: Float64Array,
+  slot: number,
 ): void {
   const now = this.sampled;
   const setting = voice.setting;
   if (setting.mark !== arg[Arg.MARK]) markSetting(setting, now, arg);
   if (held.probed < now) {
-    if (voice.patch.step === undefined) held.stepped = held.probed;
+    if (
+      voice.patch.step === undefined &&
+      (!held.provisional || this.lanes?.per[slot * Per.SLOT + Per.LANE_TIME] === held.probed)
+    )
+      held.stepped = held.probed;
   } else if (held.stepped > now) countHeld(voice, held, now);
   setting.dt = this.capped(now - held.stepped);
   setting.weight = 0;
   setting.state = held.state;
   voice.keepOn = held;
+}
+
+/** The last sampled time that a probe actually read. */
+export function readTime<I, O>(mix: Mixer<I, O>, held: Subject<unknown>, subject: I): number {
+  if (!held.provisional) return held.probed;
+  const slot = slotOf(mix, subject);
+  return mix.lanes?.per[slot * Per.SLOT + Per.LANE_TIME] === held.probed
+    ? held.probed
+    : held.stepped;
 }
 
 /**

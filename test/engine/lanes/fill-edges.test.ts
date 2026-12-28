@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { Per, Row } from '../../../src/engine/lanes/lane.js';
@@ -1228,3 +1229,68 @@ it.each([false, true])(
     expect(runs).toEqual([20, 20]);
   },
 );
+
+it.each(['motion', 'keys', 'crowd', 'fn'] as const)(
+  'skips speculative %s samples when measuring dt',
+  (kind) => {
+    for (const skipped of [1, 3]) {
+      const runs = [false, true].map((lanes) => {
+        const { m, parts, read } = scene(lanes);
+        const first = parts[0] as Part;
+        const second = parts[1] as Part;
+        const value = 100;
+        const authored =
+          kind === 'motion'
+            ? tween<Part, Pose>('x', { from: value, to: value, ms: 100 })
+            : kind === 'fn'
+              ? patch<Part, Pose>(100, (_u, _s, setting) => ({ x: setting.dt }), { writes: ['x'] })
+              : keys<Part, Pose>(100, [{ at: 0, delta: { x: value } }]);
+        const weight = (_: Part, setting: { dt: number }) => Math.max(0.01, setting.dt / value);
+        const spec = kind === 'fn' ? { patch: authored } : { patch: authored, weight };
+        if (kind === 'crowd') {
+          for (const part of parts) m.cue({ ...spec, subjects: [part], rate: 0 });
+        } else m.cue({ ...spec, rate: 0 });
+        const zero = level(0);
+        m.cue({ patch: keys(100, [{ at: 0, delta: { x: 0 } }]), weight: zero });
+        for (const t of [0, 10, 20]) read(t);
+        for (let i = 1; i <= skipped; i++) {
+          m.sync(20 + 10 * i);
+          m.probe(second);
+          zero.set(i);
+          m.probe(second);
+        }
+        m.sync(30 + 10 * skipped);
+        return m.probe(first).x;
+      });
+      const expected = (skipped + 1) * 10;
+      expect(runs).toEqual([expected, expected]);
+    }
+  },
+);
+
+it('keeps a skipped signal clock through projection and seek', () => {
+  const runs = [false, true].map((lanes) => {
+    const first = { id: 0 };
+    const parts = [first, { id: 1 }, { id: 2 }];
+    const m = mix<Part, Pose>(K, { lanes, history: { ms: 500, tape }, keyOf: (part) => part.id });
+    m.cue({
+      patch: keys(100, [{ at: 0, delta: { x: 100 } }]),
+      weight: (_, setting) => Math.max(0.01, setting.dt / 100),
+    });
+    const x = new Float64Array(parts.length);
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      m.pull(parts, { x });
+    }
+    m.sync(30);
+    m.probe(parts[1] as Part);
+    const projected = m.project(40).probe(first).x;
+    m.sync(40);
+    m.probe(first);
+    m.seek(30);
+    m.sync(50);
+    return [projected, m.probe(first).x];
+  });
+  expect(runs[1]).toEqual(runs[0]);
+  expect(runs[0]?.[0]).toBe(20);
+});

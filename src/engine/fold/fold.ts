@@ -342,6 +342,7 @@ export function foldWith<I, O>(
     l.copy(head.slot, pose);
     if (l.owes(head.slot)) owed = head.slot;
     else if (l.alone(head.slot)) {
+      l.per[head.slot * Per.SLOT + Per.LANE_TIME] = l.now;
       if (l.pulling !== 0) l.readBy[head.slot] = 0;
       return pose as O;
     }
@@ -381,9 +382,10 @@ export function foldWith<I, O>(
  */
 export function lanedRead<I, O>(mix: Mixer<I, O>, slot: number, threw: Voice<I, O> | null): void {
   const lanes = mix.lanes as Lanes<I, O>;
-  if (lanes.pulling === 0) return;
-  if (threw === null) lanes.readBy[slot] = 0;
-  else lanes.early.broke(slot, threw.id);
+  if (threw === null) {
+    lanes.per[slot * Per.SLOT + Per.LANE_TIME] = lanes.now;
+    if (lanes.pulling !== 0) lanes.readBy[slot] = 0;
+  } else if (lanes.pulling !== 0) lanes.early.broke(slot, threw.id);
 }
 
 /**

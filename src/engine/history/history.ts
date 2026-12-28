@@ -224,6 +224,7 @@ export function copyHeld<I, O>(
     steppedFrom: h.steppedFrom,
     ticks: h.ticks,
     probed: h.probed,
+    provisional: false,
     delta: h.delta,
     deltaWeight: h.deltaWeight,
     phase: h.phase,
@@ -336,6 +337,7 @@ export function copyHeldInto<I, O>(
  */
 export function unread(h: Subject<unknown>): Subject<unknown> {
   h.probed = Number.NaN;
+  h.provisional = false;
   h.steppedFrom = Number.NaN;
   h.delta = null;
   h.deltaWeight = Number.NaN;

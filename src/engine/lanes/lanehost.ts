@@ -47,7 +47,7 @@ export interface LaneHost<I, O> {
    * Fills the voice's setting and the send target for a call to its patch, at the voice time, pass
    * and weight in `Arg.ELAPSED`, `Arg.PASS` and `Arg.WEIGHT`.
    */
-  ready(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void;
+  ready(voice: Voice<I, O>, subject: I, held: Subject<unknown>, slot: number): void;
   /**
    * A voice with a signal weight: the signal's value for a subject the general path has met, at the
    * voice time and pass in `Arg.ELAPSED` and `Arg.PASS`, left in `Arg.WEIGHT` before the fade and
