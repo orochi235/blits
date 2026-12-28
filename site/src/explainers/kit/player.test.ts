@@ -794,7 +794,8 @@ it('switches a live voice and its ledger mix without replacing the other handles
   }
 });
 
-it('applies a zero-time fade on the marker and retains it on replay', () => {
+it('applies a zero-time fade on the marker once, and has the tape retain it on replay', () => {
+  let runs = 0;
   const p = new Player(
     {
       ...scene,
@@ -812,8 +813,10 @@ it('applies a zero-time fade on the marker and retains it on replay', () => {
         {
           at: 100,
           afterSync: true,
-          replays: true,
-          run: (m, handles) => handles[0]?.fade({ at: m.now, over: 0 }),
+          run: (_m, handles, _solo, at) => {
+            runs++;
+            handles[0]?.fade({ at, over: 0 });
+          },
         },
       ],
     },
@@ -825,6 +828,7 @@ it('applies a zero-time fade on the marker and retains it on replay', () => {
       expect(p.at(100 - FRAME).poses[0]?.x).toBe(1);
       expect(p.at(100).poses[0]?.x, `pass ${pass + 1}`).toBe(0);
     }
+    expect(runs).toBe(1);
   } finally {
     p.close();
   }

@@ -180,7 +180,6 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
             {
               at: c.muteAt,
               afterSync: true,
-              replays: true,
               run: (m, _handles, _solo, at) => m.mute({ at, over: MUTE_OVER }),
             },
           ]

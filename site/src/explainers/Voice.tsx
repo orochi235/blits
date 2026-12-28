@@ -80,7 +80,6 @@ function scene(c: Config): Scene<Dot, Pose, Config> {
             {
               at: c.fadeAt,
               afterSync: true,
-              replays: true,
               run: (_m, handles, _solo, at) => handles[0]?.fade({ at }),
             },
           ]
