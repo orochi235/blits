@@ -973,3 +973,43 @@ it.each([false, true])('lands exactly on a named interior key, lanes %s', (lanes
   if (lanes) expect(m.lanes?.crowds.some((crowd) => !crowd.idle)).toBe(true);
   expect(read(50)).toEqual([10, 10, 10]);
 });
+
+it.each(['ball', 'finder'] as const)('marks a newly numbered subject within a %s', (kind) => {
+  type XY = Pose & { y: number };
+  const runs = [false, true].map((lanes) => {
+    const parts = [{ id: 0 }, { id: 1 }, { id: 2 }];
+    const first = parts[0] as Part;
+    const target = parts[1] as Part;
+    const m = mix<Part, XY>(kit({ x: sum(), y: sum() }), { lanes });
+    const weight = level(1);
+    m.plot(parts, new Float64Array([0, 0, 10, 0, 0, 0]));
+    m.cue({ patch: keys(1000, [{ at: 0, delta: { x: 1 } }]), weight });
+    m.cue({
+      patch: patch<Part, XY>(1000, () => ({ y: 8 }), { writes: ['y'], state: () => 0 }),
+      weight: (part) => Number(part === target),
+      within:
+        kind === 'ball'
+          ? { x: 10, r: 1 }
+          : {
+              find: (out) => {
+                out[0] = 1;
+                return 1;
+              },
+            },
+    });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      m.probe(first);
+      m.probe(parts[2] as Part);
+    }
+    m.sync(30);
+    m.probe(first);
+    const firstRead = m.probe(target).y;
+    weight.set(0.5);
+    return [firstRead, m.probe(target).y];
+  });
+  expect(runs).toEqual([
+    [8, 8],
+    [8, 8],
+  ]);
+});

@@ -1,6 +1,6 @@
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
-import { type Bound, findIn, foundSlot } from '../mix/signals/bound.js';
+import { type Bound, findIn, foundSlot, inBound } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
@@ -51,8 +51,7 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
 }
 
 /**
- * Marks a newly linked subject from its own named off-lane reach: asks the voices `markReach` met
- * naming it, as every subject numbered before was marked from them, each as it stands now.
+ * Marks a newly linked subject from named off-lane voices and any bounds already marked this frame.
  */
 export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I): void {
   let off = 0;
@@ -64,6 +63,16 @@ export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I):
       const v = voices[i] as Voice<I, O>;
       if (v.state !== 'done' && v.holding === null && v.offLane !== undefined) {
         off = 1;
+        break;
+      }
+    }
+  }
+  if (!lanes.whole && !lanes.offAll && lanes.boundsAt === lanes.host.clock.frame) {
+    for (const voice of lanes.offBounds) {
+      const bound = voice.bound as Bound<I, O>;
+      if (voice.linked && inBound(bound.mix, bound, subject)) {
+        off |= 2;
+        lanes.boundSlots.push(slot);
         break;
       }
     }
