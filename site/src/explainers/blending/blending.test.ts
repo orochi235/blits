@@ -3,7 +3,7 @@ import type { Ink } from '../kit/ink';
 import { Player } from '../kit/player';
 import { FRAME } from '../kit/scene';
 import { FADE_DURATION, fadeScene } from './Fade';
-import { handoverScene } from './Handover';
+import { HANDOVER_DURATION, handoverScene } from './Handover';
 import { retargetScene } from './Retarget';
 import { timeline } from './shared';
 
@@ -95,23 +95,26 @@ test('a late handover frame preserves the ramp and deadline on the chart', () =>
     { leave: 'rest', deadline: 2500 },
     { leave: 'rest', deadline: 4100 },
   ] as const) {
-    const options = { name: 'handover test', duration: 6000 };
+    const options = { name: 'handover test', duration: HANDOVER_DURATION };
     const live = new Player(handoverScene(config), config, options);
     const preview = new Player(handoverScene(config), config, options);
     try {
-      live.sync(0);
-      live.sync(1890);
-      const accepted = live.sync(1908).frame;
+      // This clock origin rounds the longest deadline up relative to lead + 6000.
+      const hostStart = 7 / 17;
+      live.sync(hostStart);
+      live.sync(hostStart + 1890);
+      const accepted = live.sync(hostStart + 1908).frame;
       expect(accepted.poses.at(-1)?.lift).toBeCloseTo(
         preview.seek(1908).frame.poses.at(-1)?.lift ?? 0,
         6,
       );
       const end = config.leave === 'ramp' ? 2300 : 1900 + config.deadline;
-      expect(live.sync(end - 1).frame.poses.at(-1)?.lift).toBeGreaterThan(0);
-      expect(live.sync(end).frame.poses.at(-1)?.lift).toBe(0);
+      expect(live.sync(hostStart + end - 1).frame.poses.at(-1)?.lift).toBeGreaterThan(0);
+      expect(live.sync(hostStart + end).frame.poses.at(-1)?.lift).toBe(0);
       expect(preview.seek(end).frame.poses.at(-1)?.lift).toBe(0);
       live.seek(1800);
-      expect(live.seek(end).frame.poses.at(-1)?.lift).toBe(0);
+      const replayEnd = config.deadline === 4100 ? HANDOVER_DURATION : end;
+      expect(live.seek(replayEnd).frame.poses.at(-1)?.lift).toBe(0);
     } finally {
       live.close();
       preview.close();

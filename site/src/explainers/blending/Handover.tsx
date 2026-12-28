@@ -2,11 +2,13 @@ import { kit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
 import { dots } from '../kit/draw';
 import { Explainer, type Size } from '../kit/Explainer';
-import type { Scene } from '../kit/scene';
+import { FRAME, type Scene } from '../kit/scene';
 import { type Dot, points, row, timeline } from './shared';
 
-const HANDOVER_DURATION = 6000;
 const HANDOVER_AT = 1900;
+const MAX_DEADLINE = 4100;
+// Leave a sample after the last marked deadline even when the mix clock rounds the two apart.
+export const HANDOVER_DURATION = HANDOVER_AT + MAX_DEADLINE + FRAME;
 
 const handoverConfig = f.schema({
   leave: f
@@ -19,7 +21,7 @@ const handoverConfig = f.schema({
     .label('Leave'),
   deadline: f
     .number(2500)
-    .range(0, HANDOVER_DURATION - HANDOVER_AT)
+    .range(0, MAX_DEADLINE)
     .step(100)
     .suffix('ms')
     .label('Deadline')
