@@ -1114,7 +1114,12 @@ it('does not count a seek from a reverse playback listener as played time', () =
 
 it('drives a grouped reverse rate and plays forward past the call on replay', () => {
   const t = transport({ history }) as Transport;
-  const m = mix(K, { transport: t });
+  const m = mix<object, { x: number }>(K, { transport: t });
+  const dot = {};
+  m.cue({ patch: ramp, subjects: [dot] });
+  const baseline = played(100);
+  baseline.m.rate = -1;
+  baseline.m.sync(110);
   t.sync(0);
   t.sync(100);
   let seeks = 0;
@@ -1125,6 +1130,7 @@ it('drives a grouped reverse rate and plays forward past the call on replay', ()
   t.sync(110);
   expect(t.now).toBe(90);
   expect(seeks).toBe(1);
+  expect(m.probe(dot).x).toBe(baseline.x());
   t.rate = 1;
   t.sync(140);
   expect(t.now).toBe(120);
