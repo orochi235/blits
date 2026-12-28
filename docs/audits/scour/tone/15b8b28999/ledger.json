@@ -2,7 +2,9 @@
  "area": "tone",
  "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
  "files": [
+  "packages/tone/src/attempts.ts",
   "packages/tone/src/channels.ts",
+  "packages/tone/src/clock-window.ts",
   "packages/tone/src/drive.ts",
   "packages/tone/src/held.ts",
   "packages/tone/src/index.ts",
@@ -96,6 +98,66 @@
    "at": "2026-12-11T19:30:38.652Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.282586,
+   "minutes": 2.2619833333333332,
+   "at": "2026-12-27T15:45:35.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35080900000000004,
+   "minutes": 2.7747166666666665,
+   "at": "2026-12-27T15:48:27.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2898603,
+   "minutes": 1.8851666666666667,
+   "at": "2026-12-27T15:50:26.678Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3381776,
+   "minutes": 2.5668333333333333,
+   "at": "2026-12-27T15:53:09.556Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2781966,
+   "minutes": 1.8436333333333332,
+   "at": "2026-12-27T15:55:12.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -185,19 +247,20 @@
    "sightings": [
     1,
     2,
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     6
+     3
     ]
    },
    "fix": [
     "packages/tone/src/drive.ts"
+   ],
+   "late": [
+    6
    ]
   },
   {
@@ -420,18 +483,19 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    7
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     7
+     2
     ]
    },
    "fix": [
     "packages/tone/src/drive.ts",
     "src/engine/trace/trace-plan.ts"
+   ],
+   "late": [
+    7
    ]
   },
   {
@@ -867,10 +931,366 @@
      8
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "A rate ramp ending in a pause can trigger nearly a million projections in one audio write",
+   "where": "packages/tone/src/clock-window.ts:33 (mixGrid)",
+   "severity": "high",
+   "scenario": "Ramp the mix from rate 1 to 0 over 100 ms with the default 150 ms lookahead and a custom numeric patch. The last 5 ms of the window are entirely paused, so their zero mix-time advance sets the trace spacing to the window's mix-time length divided by 999,998. One write can spend nearly a million reads on a 100 ms moving segment and miss the audio scheduling deadline.",
+   "fix": [
+    "packages/tone/src/drive.ts",
+    "packages/tone/src/clock-window.ts"
+   ],
+   "size": "function",
+   "cause": "stationary tail used to compute uniform sampling density",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Audio automation smears the steps of a gridded mix",
+   "where": "packages/tone/src/drive.ts:267 (write)",
+   "severity": "medium",
+   "scenario": "Run a linear pitch sweep in a mix configured with the documented 1000/12 ms grid. The pose holds between grid boundaries, but the driver always passes its own grid to trace, disabling the exact step-run path. Pitch changes are written as ramps between sampled points and can land late if a boundary falls between those points.",
+   "size": "function",
+   "cause": "sampling override disables exact mix-grid edges",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A replayed sound drop leaves the restored voices playing",
+   "where": "packages/tone/src/sound.ts:120 (drop)",
+   "severity": "medium",
+   "scenario": "In a mix with history, cue a long sound voice and record sound.drop() in Mix.call. Seek back before the drop, restoring the voice, then play through the call again. The outer dropped flag skips self.drop(), so the restored voice survives the replay. The core binding's own drop expressly checks for voices restored by a seek.",
+   "size": "function",
+   "cause": "unwire idempotence suppresses replayed voice teardown",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/tone/src/sound.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Wiring reserves parameters for vector channels that can never drive them",
+   "where": "packages/tone/src/sound.ts:87 (wire)",
+   "severity": "medium",
+   "scenario": "Use a kit with a vector-valued gain channel and wire a Tone.Gain in that mix. The driver reserves its scalar gain Param despite the documented one-number requirement, blocking another driver's direct numeric attachment and resetting the parameter on drop. The trace always sees a nonnumeric pose value and writes no gain samples.",
+   "size": "design",
+   "cause": "wiring matches target type without checking channel shape",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/tone/src/sound.ts",
+    "packages/tone/src/drive.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A refused sound drop still unwires the node",
+   "where": "packages/tone/src/sound.ts:119 (Sound.drop)",
+   "severity": "medium",
+   "scenario": "An application patch calls its sound's drop during a mix read. The bound drop correctly throws under the callback rule, but by then the sound is marked dropped, detached, and its parameters reset. After the read, retrying drop does nothing and the original bound voices survive.",
+   "fix": [
+    "packages/tone/src/sound.ts",
+    "src/engine/voice/bind.ts"
+   ],
+   "size": "function",
+   "cause": "mutates audio state before the mix's read guard",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A delayed write while running backward uses the sync's old pose",
+   "where": "packages/tone/src/drive.ts:258 (write)",
+   "severity": "medium",
+   "scenario": "In a mix with history and a detune sweep, sync while the mix is running at rate -1, then call write 10 ms later on the audio clock. The driver correctly schedules at the delayed audio time, but clamps the sampled mix time to the earlier sync's mix position, 10 ms farther along the sweep. The single point for reverse playback should be the pose at the actual write time.",
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ],
+   "size": "function",
+   "cause": "forward-only lower bound reused for reverse playback",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A refused cancellation leaves the driver done and the booker active",
+   "where": "packages/tone/src/drive.ts:325 (cancel)",
+   "severity": "medium",
+   "scenario": "A patch callback calls driver.cancel during a mix read. The driver's targets and seek listener are released and done is set before the booker's read guard throws. Outside the read, retrying cancel returns immediately, so subsequent syncs can still invoke take and previously booked notes can still play.",
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ],
+   "size": "function",
+   "cause": "commits teardown before the booker's read guard",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Wiring silently skips non-enumerable kit channels",
+   "where": "packages/tone/src/sound.ts:85 (wire)",
+   "severity": "low",
+   "scenario": "Define a kit's detune channel as a non-enumerable own property, as the core channel tests do for opacity. The mix recognizes the channel and folds detune cues, but wire skips it because Object.keys only sees enumerable keys. The oscillator's detune never moves.",
+   "fix": [
+    "packages/tone/src/sound.ts"
+   ],
+   "size": "line",
+   "cause": "wiring and mix construction disagree on kit keys",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Fast sine modulation exceeds the advertised line-fit tolerance",
+   "where": "packages/tone/src/lines.ts:35 (lines)",
+   "severity": "low",
+   "scenario": "Drive a linear-unit parameter with a known sine bend at 4 kHz, for example 128 cycles over 32 ms rendered at 48 kHz. Subdivision stops when a piece reaches 3.90625 microseconds even around a crest, where linear interpolation can miss by about 0.0012 of peak amplitude. The promised tolerance is 0.0002 of peak amplitude for the full sine excursion.",
+   "fix": [
+    "packages/tone/src/lines.ts"
+   ],
+   "size": "function",
+   "cause": "fixed minimum segment duration overrides the fit check",
+   "confidence": "likely",
+   "recurs": "D19",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A failed driver creation leaves a seek listener registered",
+   "where": "packages/tone/src/drive.ts:145 (drive)",
+   "severity": "low",
+   "scenario": "Attempt drive(mix) during a patch read and catch the refusal. onSeek has already installed a listener when mix.book rejects the call. No driver is returned and the unsubscribe is lost. Repeating the attempt on the live mix retains a new listener each time.",
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ],
+   "size": "line",
+   "cause": "listener registered before fallible setup",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An overlapping write ramps into a newly cued jump instead of stepping",
+   "where": "packages/tone/src/drive.ts:294 (Driver.write)",
+   "severity": "medium",
+   "scenario": "Write a native target's linear sweep from 0 to 1 over 100 ms. With the audio clock at 50 ms, sync, cue an immediate additive step of 1 and write again. The hold cuts the old ramp at 0.5, but the first new event is a ramp to 1.5 at the same timestamp because the previous write covered it. Replacing the held ramp endpoint changes the line leading into 50 ms. The old ramp should reach 0.5 and the new value should take effect as a step.",
+   "fix": [
+    "packages/tone/src/held.ts"
+   ],
+   "size": "function",
+   "cause": "overlap alone decides whether the first point is a ramp",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A known easing can lose its entire local bend between line probes",
+   "where": "packages/tone/src/lines.ts:38 (lines)",
+   "severity": "low",
+   "scenario": "Cue a 40 ms keys transition with a smooth custom easing equal to linear except for a 1% bump between phases 0.30 and 0.45. The trace fit can observe that interval and retain it as a bend. The line writer checks five phases outside the bump and accepts the endpoint chord without subdividing. The result drops the bend and misses the stated 0.01% tolerance by two orders of magnitude.",
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ],
+   "size": "design",
+   "cause": "fixed probes can miss a local excursion altogether",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Copying a Player that is still loading loses the sample being loaded",
+   "where": "packages/tone/src/sound.ts:169 (remake)",
+   "severity": "low",
+   "scenario": "Wire a Tone.Player constructed with a URL and call sound.copy() before the source finishes loading. The loaded-buffer branch is skipped and the copy gets only node.get() and the context. Player keeps the pending load on its buffer and has no readable URL setting for get() to carry across, so the original becomes playable while the copy stays empty.",
+   "fix": [
+    "packages/tone/src/sound.ts"
+   ],
+   "size": "design",
+   "cause": "copy path has no representation of a pending load",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A write that starts at a loop boundary can rewrite the already scheduled ramp leading into the jump",
+   "where": "packages/tone/src/drive.ts:291 (write)",
+   "severity": "medium",
+   "scenario": "Use a native AudioParam in an offline render and drive a looping 100 ms sawtooth from 0 to 20. The first write schedules a ramp to 20 at 100 ms and a step back to 0 there. Sync and write again on the 100 ms boundary. The new trace begins with the reset value 0. Because the previous lookahead covers 100 ms, the driver writes that value as a ramp endpoint at the boundary. A native scheduler that replaces a same-time ramp endpoint now makes the earlier audio lead to 0 instead of 20. The reset should be a step and preserve the incoming ramp.",
+   "fix": [
+    "packages/tone/src/held.ts"
+   ],
+   "size": "function",
+   "cause": "overlap treated as continuity at the first trace point",
+   "confidence": "likely",
+   "recurs": "D18",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 453,
- "reviewAt": "454cc09012a83808ba8a374cf01a477030550c72",
+ "reviewAt": "b213bdda43c2d7ae80db4a23c077c8127487f626",
  "fixMoves": [
   {
    "run": 71,
@@ -878,6 +1298,33 @@
    "from": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
    "to": "454cc09012a83808ba8a374cf01a477030550c72",
    "changed": true
+  },
+  {
+   "run": 384,
+   "after": 8,
+   "from": "454cc09012a83808ba8a374cf01a477030550c72",
+   "to": "620f9b2456c3145f8c8ce9e32484ce10401f7e25",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "620f9b2456c3145f8c8ce9e32484ce10401f7e25",
+   "to": "e313a57aab6340e1942ceb1a57337860456561ec",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "e313a57aab6340e1942ceb1a57337860456561ec",
+   "to": "b213bdda43c2d7ae80db4a23c077c8127487f626",
+   "kept": 0.992,
+   "gained": 2
   }
  ]
 }
