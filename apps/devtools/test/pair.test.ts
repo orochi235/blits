@@ -666,3 +666,17 @@ it('reports history applied to the document even after another page changes the 
   expect(ctls(panel).at(-1)).toEqual({ ctl: 'attached', history: 10_000 });
   panel.drop();
 });
+
+it('numbers attaches upward across pairings', async () => {
+  const f = fake();
+  const generations: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const panel = new FakePort();
+    pair(f.chrome, panel, 4);
+    await settle();
+    generations.push(Number(f.agent?.token.split(':')[1]));
+    panel.drop();
+  }
+  expect(generations[1]).toBeGreaterThan(generations[0] as number);
+  expect(generations[2]).toBeGreaterThan(generations[1] as number);
+});

@@ -15,11 +15,12 @@ interface Data {
 /** The agent running, and the token of the attach that started it. */
 let live: { token: string; end(): void } | null = null;
 
+/** The attach's number in its token, `id:generation`. */
+const generationOf = (token: string) => Number(token.slice(token.lastIndexOf(':') + 1));
+
 function start(token: string): boolean {
-  const colon = token.lastIndexOf(':');
-  if (live !== null && colon >= 0 && live.token.slice(0, colon + 1) === token.slice(0, colon + 1)) {
-    if (Number(live.token.slice(colon + 1)) > Number(token.slice(colon + 1))) return false;
-  }
+  // A start can land late, after one from a later attach, of the same pairing or a newer one.
+  if (live !== null && generationOf(live.token) > generationOf(token)) return false;
   live?.end();
   const newer = newerWatch(Object.getOwnPropertySymbols(globalThis));
   if (newer !== null)

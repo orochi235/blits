@@ -138,6 +138,16 @@ it('leaves the newer agent running when an earlier start arrives late', async ()
   expect(await answers(port, 'pair:12')).toBe(true);
 });
 
+it('keeps the agent of the latest attach across pairings', async () => {
+  await relay();
+  expect(await attach('new:12')).toBe(true);
+  expect(await attach('old:2')).toBe(false);
+  (g[KEY] as Slot).end('old:2');
+  expect(await answers(connect(), 'new:12')).toBe(true);
+  expect(await attach('next:13')).toBe(true);
+  expect(await answers(connect(), 'next:13')).toBe(true);
+});
+
 it('disposes the agent and listener when the subscription snapshot throws', async () => {
   vi.useFakeTimers();
   const listeners = new Set<EventListener>();

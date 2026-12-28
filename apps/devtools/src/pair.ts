@@ -57,6 +57,16 @@ interface Change {
 
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+let last = 0;
+/**
+ * The number an attach takes as it begins, above every one before it from any pairing, also where Chrome
+ * stopped the worker since or the extension was reloaded: the page keeps the agent of the highest.
+ */
+const generation = () => {
+  last = Math.max(last + 1, Date.now());
+  return last;
+};
+
 /**
  * Pairs a DevTools panel with its tab: puts the relay and the page's agent into the tab, carries
  * the panel protocol between them, does it again each time the tab loads, and answers the
@@ -95,7 +105,8 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
   };
 
   const attach = async () => {
-    const run = ++attaching;
+    const run = generation();
+    attaching = run;
     const token = `${id}:${run}`;
     const live = () => !closed && run === attaching;
     pending?.();

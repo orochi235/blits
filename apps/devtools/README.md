@@ -69,6 +69,9 @@ Calls made while building, each the owner's to overturn (2026-10-19):
   when `pageswap` names another navigation. Chrome aborts no signal for a reply with no document
   (a 204 or a download), so the worker listens to `webNavigation` for that. No time limit decides
   it: a slow reload stays pending until it goes ahead or is dropped. `pageswap` needs Chrome 124.
+- The latest attach keeps the page's agent, whichever pairing it is from (2026-12-28). Attaches are
+  numbered in one place for the whole worker, from the clock, so the numbers keep rising when
+  Chrome restarts the worker or the extension is reloaded.
 - It runs on all sites, but only `start.js` loads before a DevTools tab connects.
 - The registry key's protocol number (`watch/1`) is the contract across engine releases.
 - It is not on the Chrome Web Store; putting it there is the owner's call.
