@@ -1235,3 +1235,7 @@ A seek to a mix drop rewinds to before the drop. An announcement made later in t
 ### Preparing scoped host reads includes the checkpoint interval
 
 A store may return just the most recent scoped host record at the requested time. When an older subject checkpoint can seed the read, preparation also loads from the checkpoint to capture the intermediate changes. The request still covers the same target time, and stores keep the same load contract.
+
+### Subject leavings follow retained frames
+
+A leaving stays while a retained frame can restore the life it ended. This includes an earlier frame across a paused gap, and the leaving’s own frame when its read came first. The frame sequence also gives an expiry order when changing grids moves the sampled time backward.

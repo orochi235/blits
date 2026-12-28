@@ -8,6 +8,7 @@ import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
 import type { MixOptions } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
+import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
@@ -487,3 +488,41 @@ it('releases a consumed pending value-key record without another rewind', async 
   }
   expect(old.deref()).toBeUndefined();
 });
+
+it.each([false, true])(
+  'restores a pre-pause subject after its drop frame expires, with store: %s',
+  (paged) => {
+    const settings = {
+      ms: 100,
+      every: 0,
+      tape,
+      ...(paged ? { store: memoryStore() } : {}),
+    };
+    const m = mix<Part, Pose>(K, { history: settings, keyOf: (subject) => subject.id });
+    const subject = { id: 'before-pause' };
+    const key = {};
+    let started = 0;
+    m.cue({
+      patch: patch<Part, Pose>(
+        0,
+        (_phase, _subject, st) => ({
+          x: st.keep(key, () => ({ n: ++started })).n,
+        }),
+        { writes: ['x'] },
+      ),
+    });
+    m.sync(0);
+    m.sync(50);
+    expect(m.probe(subject).x).toBe(1);
+    const frame = m.seq;
+    m.sync(60);
+    m.rate = 0;
+    m.sync(61);
+    m.drop(subject);
+    for (let host = 62; host <= 400; host++) m.sync(host);
+    expect(m.project({ frame }).probe(subject).x).toBe(1);
+    m.seek({ frame });
+    expect(m.probe(subject).x).toBe(1);
+    expect(started).toBe(1);
+  },
+);

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A subject dropped during a long pause can still be restored from an earlier retained frame, even when its drop frame has expired.
+
 - Preparing stored history fetches scoped host changes between the subject checkpoint and the requested time.
 
 - Archived announcements made after a same-frame mix drop stay withdrawn when seeking back before the drop.
