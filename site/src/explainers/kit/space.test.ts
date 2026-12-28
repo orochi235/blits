@@ -60,3 +60,18 @@ describe('the space bar shortcut', () => {
     expect(toggled.count).toBe(1);
   });
 });
+
+it('leaves Space to controls inside an open shadow root and to overflowing regions', () => {
+  const toggled = demo();
+  const host = document.body.appendChild(document.createElement('div'));
+  const button = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('button'));
+  expect(press(button, { composed: true }).defaultPrevented).toBe(false);
+  const region = document.body.appendChild(document.createElement('div'));
+  region.style.overflowY = 'auto';
+  Object.defineProperty(region, 'scrollHeight', { value: 100 });
+  const height = vi.spyOn(region, 'clientHeight', 'get').mockReturnValue(50);
+  expect(press(region).defaultPrevented).toBe(false);
+  height.mockReturnValue(100);
+  expect(press(region).defaultPrevented).toBe(true);
+  expect(toggled.count).toBe(1);
+});

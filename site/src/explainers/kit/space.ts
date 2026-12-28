@@ -18,12 +18,19 @@ function shown(el: Element): number {
   return w > 0 && h > 0 ? w * h : 0;
 }
 
+function ownsSpace(at: EventTarget): boolean {
+  if (!(at instanceof Element)) return false;
+  if (at.matches(OWNS_SPACE) || (at instanceof HTMLElement && at.isContentEditable)) return true;
+  if (at === document.body || at === document.scrollingElement) return false;
+  if (at.scrollHeight <= at.clientHeight) return false;
+  const { overflowY } = getComputedStyle(at);
+  return overflowY === 'auto' || overflowY === 'scroll';
+}
+
 function onKey(event: KeyboardEvent): void {
   if (event.key !== ' ' || event.defaultPrevented) return;
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  const at = event.target;
-  if (at instanceof Element && at.closest(OWNS_SPACE)) return;
-  if (at instanceof HTMLElement && at.isContentEditable) return;
+  if (event.composedPath().some(ownsSpace)) return;
   let best: Toggleable | null = null;
   let most = 0;
   for (const d of demos) {
