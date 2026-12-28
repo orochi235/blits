@@ -39,6 +39,12 @@ const length = (s: SpanClaim, kids: Claim[], fit = defaultFit) =>
   layout(s, kids, fit(s, kids, plain(s, kids))).length;
 
 describe('layout', () => {
+  it('does not spill until there is a claim to place', () => {
+    const s = span(-50);
+    expect(settle(s, [], plain, 'instant').fell).toBe(false);
+    expect(settle(s, [kid(100)], plain, 'instant').fell).toBe(true);
+  });
+
   it('jumps to a past floor under conclude and instant spill', () => {
     const s = span(10);
     const kids = [kid(100, { floor: -20 })];

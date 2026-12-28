@@ -172,7 +172,7 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
 }
 
 const fits = (span: SpanClaim, kids: readonly Claim[], plan: FitPlan): boolean =>
-  layout(span, kids, plan).length <= span.left + plan.allow + 1e-9;
+  kids.length === 0 || layout(span, kids, plan).length <= span.left + plan.allow + 1e-9;
 
 /** The smallest value in `lo..hi` at which `ok` holds, where it holds from some point up. */
 function least(lo: number, hi: number, ok: (x: number) => boolean): number {
