@@ -996,7 +996,8 @@ export class Motions<I> {
 
   /**
    * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
-   * A subject playing its latest stretch with nothing waiting is read from its run.
+   * A subject playing its latest stretch with nothing waiting is read from its run. Every mix playing
+   * the patch counts as being read meanwhile, so an easing it asks may not change one.
    */
   read(
     subject: I,
@@ -1011,6 +1012,9 @@ export class Motions<I> {
     const at0 = this.runs[b + RunField.AT] as number;
     const { x, v } = readScratch.take(this.n);
     const sloped = slope.enter(true);
+    const mixed = this.owner;
+    const held = mixed?.beginRead(this) === true;
+    const also = this.beginOthers();
     try {
       if (
         (flags & PENDING) === 0 &&
@@ -1028,7 +1032,18 @@ export class Motions<I> {
     } finally {
       slope.now = sloped;
       readScratch.give();
+      if (held) mixed.endRead();
+      if (also !== null) for (const owner of also) owner.endRead();
     }
+  }
+
+  /** Begins a read of each mix playing the patch besides the latest voice's; null where there is none. */
+  private beginOthers(): MotionOwner[] | null {
+    if (this.others === null) return null;
+    const begun: MotionOwner[] = [];
+    for (const { owner } of this.others)
+      if (owner !== this.owner && owner.beginRead(this)) begun.push(owner);
+    return begun;
   }
 
   check(a: readonly number[] | undefined, n: number): void {

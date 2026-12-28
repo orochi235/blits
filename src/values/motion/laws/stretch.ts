@@ -199,6 +199,12 @@ export interface MotionOwner {
    * Throws where the mix is being read and plays `motion`, which a change to it would change.
    */
   writable(motion: object, what: string): void;
+  /**
+   * Begins a read of the mix, which no callback may change it inside, where it plays `motion`; false,
+   * beginning none, where it does not. `endRead` ends one.
+   */
+  beginRead(motion: object): boolean;
+  endRead(): void;
   /** How many voices of the mix play `motion`. */
   playing(motion: object): number;
   /** Whether a voice of the mix cued with `replaces` plays `motion` on `subject`. */

@@ -181,6 +181,15 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const m = mix.deref();
       if (m?.playing.has(motion as Motions<I>)) refuseInRead(m, what);
     },
+    beginRead(motion) {
+      const m = mix.deref();
+      if (m === undefined || !m.playing.has(motion as Motions<I>)) return false;
+      m.readDepth++;
+      return true;
+    },
+    endRead() {
+      mix.deref()?.endRead();
+    },
     playing(motion) {
       return mix.deref()?.playing.get(motion as Motions<I>) ?? 0;
     },

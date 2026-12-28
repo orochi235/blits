@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An easing asked by a motion patch's own `read` may not change a mix that plays the patch.** A `cue`, `seek`, `rate` or `to` there
+  throws, as in any other read. The mix could move on halfway through the value it was asked for.
+
 - **A motion patch two voices play keeps the stretches either may still read.** One in a mix without history, or on a clock further on,
   let go of what the other still had to play, seek back to, or project.
 
