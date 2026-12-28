@@ -8,6 +8,18 @@ export async function referenceChecks(browser, root, viewport) {
     assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
     assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
 
+    for (const [query, on] of [['?panel=off', false], ['?panel', true], ['', true]]) {
+      await page.goto(`${root}${query}`);
+      assert.equal(await page.evaluate((on) => {
+        const key = 'blits-site:panel';
+        if (on && location.search) localStorage.removeItem(key);
+        else localStorage.setItem(key, 'on');
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        return localStorage.getItem(key);
+      }, on), on ? 'on' : null);
+    }
+    await page.evaluate(() => localStorage.removeItem('blits-site:panel'));
+
     let imports = 0;
     await page.route('**/pagefind/pagefind.js*', async (route) => {
       if (++imports === 1) {
