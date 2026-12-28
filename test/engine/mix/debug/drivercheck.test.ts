@@ -41,6 +41,7 @@ function scene(by: 'played' | 'host', keep: 'bounded' | 'all' = 'bounded') {
         },
         output: () => ticks,
         size: () => log.length,
+        limit: 60,
       };
     },
   };
@@ -166,7 +167,9 @@ describe('checkDriver', () => {
     const problems = checkDriver(scene('host', 'all'));
     expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
     expect(problems.some((p) => p.startsWith('after a rebase'))).toBe(true);
-    expect(problems.some((p) => p.startsWith('what it keeps grew'))).toBe(true);
+    expect(problems.some((p) => /^it keeps 61 at frame 60, over its limit of 60$/.test(p))).toBe(
+      true,
+    );
   });
 
   it('passes a driver that puts out one object, rewritten in place each frame', () => {
@@ -414,6 +417,7 @@ describe('checkDriver', () => {
             },
             output: () => 0,
             size: () => kept.length,
+            limit: Math.ceil(opts.history.ms / 16) + 1,
           };
         },
       }),
@@ -439,32 +443,54 @@ describe('checkDriver', () => {
             },
             output: () => 0,
             size: () => kept.length,
+            limit: Math.ceil(opts.history.ms / (16 * rate)) + 1,
           };
         },
       });
     expect(keeping(0.01, 240, true)).toEqual([]);
-    expect(keeping(1, 16, false)).toEqual([expect.stringMatching(/^what it keeps grew/)]);
+    expect(keeping(1, 16, false)).toEqual([
+      expect.stringMatching(/^it keeps 65 at frame 64, over/),
+    ]);
   });
 
-  it('detects growth in both size windows even when each adds only a few samples', () => {
-    for (const limit of [Infinity, 8]) {
-      const problems = checkDriver({
+  it('passes a bounded log however slowly it fills, and catches a leak however rarely it writes', () => {
+    const keeping = (every: number, bound: number, limit: number, frames?: number) =>
+      checkDriver({
         tape,
         restores: false,
+        ...(frames === undefined ? {} : { frames }),
         make(opts) {
           const mix = mixFor(opts);
           return {
             mix,
             frame() {},
             output: () => null,
-            size: () => Math.min(limit, Math.floor(mix.played / 1000)),
+            size: () => Math.min(bound, Math.floor(mix.played / every)),
+            limit,
           };
         },
       });
-      if (limit === Infinity)
-        expect(problems).toEqual([expect.stringMatching(/^what it keeps grew from 3 to 11 to 19/)]);
-      else expect(problems).toEqual([]);
-    }
+    // Both still filling as the check ends.
+    expect(keeping(1000, 30, 30)).toEqual([]);
+    expect(keeping(16, 1000, 1000)).toEqual([]);
+    expect(keeping(5000, Infinity, 0, 16)).toEqual([
+      'it keeps 1 at frame 313, over its limit of 0',
+    ]);
+    expect(keeping(10_000, Infinity, 1, 600)).toEqual([
+      'it keeps 2 at frame 1250, over its limit of 1',
+    ]);
+  });
+
+  it('asks for the limit of a driver that gives a size', () => {
+    const problems = checkDriver({
+      tape,
+      frames: 4,
+      restores: false,
+      make: (opts) => ({ mix: mixFor(opts), frame() {}, output: () => null, size: () => 0 }),
+    });
+    expect(problems).toEqual([
+      'it gives a size and no limit, the most it may keep, to check it by',
+    ]);
   });
 
   it('catches stale output on the first draw after a backward seek', () => {
@@ -774,7 +800,7 @@ it('reads private scene getters and refuses unsafe frame counts', () => {
   expect(() => checkDriver(new Scene(2 ** 53))).toThrow(/safe whole number/);
 });
 
-it('detects growth behind a large fixed cache without sampling size-only output', () => {
+it('catches a leak behind a large fixed cache without sampling size-only output', () => {
   const problems = checkDriver({
     tape,
     frames: 4,
@@ -791,10 +817,11 @@ it('detects growth behind a large fixed cache without sampling size-only output'
           return 0;
         },
         size: () => 2000 + frames,
+        limit: 2010,
       };
     },
   });
-  expect(problems).toEqual([expect.stringMatching(/^what it keeps grew/)]);
+  expect(problems).toEqual(['it keeps 2011 at frame 10, over its limit of 2010']);
 });
 
 it('does not materialize old prefixes when a cumulative log clears', () => {

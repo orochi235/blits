@@ -36,8 +36,14 @@ export interface DriverRun {
    * calls `frame()` after each seek.
    */
   output(): unknown;
-  /** How much the driver keeps, checked not to grow as the mix plays on. */
+  /** How much the driver keeps, checked after every frame to be within `limit`, which it needs. */
   size?(): number;
+  /**
+   * The most `size` may reach, by whatever bounds it: the history the scene was made with, a ring's
+   * length. A leak is caught once it passes this within the frames played, so where writes are rare,
+   * give a tight limit and enough {@link DriverScene.frames | `frames`}.
+   */
+  limit?: number;
   /** Releases resources the driver owns, after the checker closes its mix. */
   close?(): void;
   /**
@@ -75,7 +81,7 @@ const HISTORY = 60_000;
  * playing straight through does; that, for a scene that `restores`, a seek back and forward again
  * puts out what played, two seeks with no frame between included, and a `call` the run gives is
  * made again past a seek back, left behind by a host call after it, and brought back by
- * `switchBranch`; that `size`, where given, does not grow as the mix plays on; and that `close`
+ * `switchBranch`; that `size`, where given, stays within the run's `limit`; and that `close`
  * does not throw. Meant for a driver's own tests: `expect(checkDriver(scene)).toEqual([])`.
  *
  * @category patch
@@ -259,27 +265,35 @@ function checks(scene: DriverScene): string[] {
 
   if (!checksSize) return problems;
   try {
-    // A second of history, so what is kept for history's reach stops growing within the run; the
-    // first count is taken past three of them in mix time, however few frames the scene asks for
-    // and down to a rate of 0.01.
+    // A second of history, so what is kept for history's reach has filled three times over in mix
+    // time by the end, however few frames the scene asks for and down to a rate of 0.01.
     const long = run(scene, false, 1000);
     if (long.r.size !== undefined) {
-      const least = Math.max(frames, Math.ceil(3000 / FRAME));
-      const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
-      let warm = 0;
-      const start = long.drive(0);
-      let now = start;
-      while (warm < least || (now - start < 3000 && warm < maxWarm)) now = long.drive(++warm);
-      const before = long.r.size();
-      const more = Math.max(2 * frames, least);
-      for (let f = warm + 1; f <= warm + more; f++) long.drive(f);
-      const middle = long.r.size();
-      for (let f = warm + more + 1; f <= warm + 2 * more; f++) long.drive(f);
-      const later = long.r.size();
-      if (before < middle && middle < later)
-        problems.push(
-          `what it keeps grew from ${before} to ${middle} to ${later} over two windows of ${more} frames`,
-        );
+      const { limit } = long.r;
+      if (limit === undefined)
+        problems.push('it gives a size and no limit, the most it may keep, to check it by');
+      else {
+        const least = Math.max(frames, Math.ceil(3000 / FRAME));
+        const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
+        const more = Math.max(2 * frames, least);
+        const start = long.drive(0);
+        let now = start;
+        let last = Number.POSITIVE_INFINITY;
+        for (let f = 0; f <= last; f++) {
+          if (f > 0) now = long.drive(f);
+          const kept = long.r.size();
+          if (!(kept <= limit)) {
+            problems.push(`it keeps ${kept} at frame ${f}, over its limit of ${limit}`);
+            break;
+          }
+          if (
+            last === Number.POSITIVE_INFINITY &&
+            f >= least &&
+            (now - start >= 3000 || f >= maxWarm)
+          )
+            last = f + 2 * more;
+        }
+      }
     }
   } catch (e) {
     problems.push(`threw playing on: ${describe(e)}`);

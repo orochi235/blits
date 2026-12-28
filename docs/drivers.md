@@ -64,7 +64,9 @@ sentence per problem: `expect(checkDriver(scene)).toEqual([])`. It checks that t
 the same alone and on a shared transport, nothing new while paused, the same across a `rebase` over
 a hidden tab, the same after a seek back and on for a driver whose output follows the mix
 (`restores: true`), and after a seek back and on again with no frame between, and that what it
-keeps (`size`) stops growing. A run that gives `call`, a call the host makes on the driver once, is
+keeps (`size`) stays within the most it may keep (`limit`), on every frame. Only the driver knows that
+bound, so a run that gives a `size` gives a `limit`. A leak is caught once it passes the limit within
+the frames played: where writes are rare, give a tight limit and enough `frames`. A run that gives `call`, a call the host makes on the driver once, is
 checked to have it made again past a seek back, left behind by a host call after the seek, and
 brought back by `switchBranch`. It cannot say what a long frame
 should put out, or what a seek owes a driver whose output stays once sent, since both are the

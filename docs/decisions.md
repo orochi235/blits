@@ -947,3 +947,8 @@ frames and retains the existing warning for missing frame times.
   step on that frame, and a burst in silence is not. It sounds only while its bloom still plays: one that ended inside
   the stall draws no burst. Crackles keep the 50 ms, so a stall does not pile the missed ones onto one instant. The
   driver refuses an infinite `late`, so the page gives it 20 s, more than a bloom lasts at the slowest speed it sets.
+- **A driver states the most it may keep, and `checkDriver` holds it to that** (2026-12-28, scour
+  `core.mix.debug.drivercheck` D69, D71). It inferred a bound from three readings of `size`: a bounded log still filling grew in
+  both windows and was reported, and a leak that wrote rarely missed one and passed. Moving or adding windows trades one error for the
+  other. `limit` is on the run, not the scene, so `make` can work it out from `opts.history.ms`. A `size` with no `limit` is a
+  problem in itself, as falling back to the guess would keep both errors.
