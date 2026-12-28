@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- The mix list names a grid under 10 ms, and a rate under 0.1 a second, to two digits: `grid 8.3 ms · 120/s`. A grid under
+  half a millisecond read as 0 ms, and one over 200 seconds as 0/s.
 - The subject filter finds a label whose İ has another mark by an i with that mark: `í` finds `İ` with an acute.
 - A press in a menu or dialog that a host's `bar` controls open through a React portal no longer drags the panel.
 - Switching mixes ends the outline of a subject hovered in the panel's list that the new mix does not know. The box stayed

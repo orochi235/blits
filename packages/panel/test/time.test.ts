@@ -24,6 +24,9 @@ describe('gridText', () => {
   it('names a grid in ms and per second, and none as nothing', () => {
     expect(gridText(1000 / 12)).toBe('grid 83 ms · 12/s');
     expect(gridText(40)).toBe('grid 40 ms · 25/s');
+    expect(gridText(0.001)).toBe('grid 0.001 ms · 1000000/s');
+    expect(gridText(1000 / 120)).toBe('grid 8.3 ms · 120/s');
+    expect(gridText(1_000_000)).toBe('grid 1000000 ms · 0.001/s');
     expect(gridText(0)).toBe('');
     expect(gridText(undefined)).toBe('');
   });
