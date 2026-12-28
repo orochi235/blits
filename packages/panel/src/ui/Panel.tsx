@@ -58,11 +58,11 @@ export interface PanelProps {
   bar?: ReactNode;
 }
 
-export const ModalBlocked = createContext(false);
+export const ModalBlocked = createContext(0);
 
 /** The panel: a pill in a corner that opens into a window over the page, or docked, the window alone. */
 export function Panel({ source, docked = false, bar }: PanelProps) {
-  const blocked = useContext(ModalBlocked);
+  const modal = useContext(ModalBlocked);
   const [s, dispatch] = useReducer(reduce, initial);
   const samples = useRef(new Samples());
   const { place, style, move, drag, ref } = usePlace();
@@ -81,7 +81,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     move(open);
   };
   /** Whether the sidebar shows, and with it the pick button. */
-  const open = !blocked && (docked || place.open);
+  const open = modal === 0 && (docked || place.open);
   /** Again where the page is heard to have taken an arm after all: the off for it was lost. */
   const armed = s.arm.owners.has(viewer);
   useLayoutEffect(() => {
@@ -194,9 +194,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
-  if (blocked)
+  if (modal !== 0)
     return (
-      <div key="modal" ref={ref} popover="manual" className="bp-pill" style={style} role="status">
+      <div key={modal} ref={ref} popover="manual" className="bp-pill" style={style} role="status">
         blits unavailable while a modal dialog is open
       </div>
     );

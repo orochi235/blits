@@ -102,15 +102,15 @@ export function mount(opts: MountOptions = {}): () => void {
     cleanup.push(() => page.dispose());
     const root = createRoot(mountPoint);
     cleanup.push(() => root.unmount());
+    let modalRevision = 0;
     const render = (blocked: boolean) =>
       root.render(
         <ThemeProvider selection={{ mode: 'auto' }} className="bp-root">
-          <ModalBlocked.Provider value={blocked}>
+          <ModalBlocked.Provider value={blocked ? ++modalRevision : 0}>
             <Panel source={page} />
           </ModalBlocked.Provider>
         </ThemeProvider>,
       );
-    render(false);
     cleanup.push(watchModal(render));
   } catch (error) {
     try {
