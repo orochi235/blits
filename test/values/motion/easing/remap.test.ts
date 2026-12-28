@@ -462,6 +462,26 @@ it('has an owner’s children stand to the end of a hold, and never run back off
   }
 });
 
+it('reads an owner’s curve only inside the pass, however near an end', () => {
+  const inside = (f: (u: number) => number) => (u: number) => {
+    if (!(u >= 0 && u <= 1)) throw new RangeError(`read at ${u}`);
+    return f(u);
+  };
+  const early = remapFor({ window: [0, 1000], curve: inside((u) => Math.min(2 * u, 1)) }, 0, true);
+  const late = remapFor(
+    { window: [0, 1000], curve: inside((u) => Math.max(0, 2 * u - 1)) },
+    0,
+    true,
+  );
+  for (const back of [false, true]) {
+    for (const t of [999.99999999, 999.9999999999999])
+      expect(childStands(early, t, back), `${t}`).toBe(true);
+    for (const t of [1e-8, 1e-300]) expect(childStands(late, t, back), `${t}`).toBe(true);
+  }
+  expect(childStands(early, 1000, true)).toBe(true);
+  expect(childStands(late, 0, false)).toBe(true);
+});
+
 const leaping = {
   steps: { steps: 2 },
   'a function': (u: number) => (u >= 1 ? 1 : u >= 0.5 ? 0.5 : 0),
@@ -488,6 +508,21 @@ for (const [name, c] of Object.entries(leaping)) {
       true,
       false,
     ]);
+  });
+
+  it(`stands still up to a jump it has not come to, under ${name}`, () => {
+    const r = remapFor({ window: [0, 1000], curve: c }, 0, true);
+    const edge = ownTime(r, 0, true);
+    expect(edge).toBeLessThan(500);
+    // A function cannot tell the last time before its jump from the jump.
+    if (name !== 'a function') expect(childStands(r, edge, false)).toBe(true);
+    expect(childStands(r, edge, true)).toBe(true);
+    for (const d of [5e-8, 1e-9]) {
+      for (const back of [false, true]) {
+        expect(childStands(r, 500 - d, back), `${d} ${back}`).toBe(true);
+        expect(childStands(r, 500 + d, back), `${d} ${back}`).toBe(true);
+      }
+    }
   });
 
   it(`leaves a child pending on a step its owner runs back off, under ${name}`, () => {

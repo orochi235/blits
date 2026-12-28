@@ -182,7 +182,7 @@ export function startSlope(c: Curve): number {
 const SPAN = 1e-4;
 
 /** The nearest a curve known only as a function is read, looking for a corner or a jump. */
-export const NEAREST = 1e-10;
+const NEAREST = 1e-10;
 
 /**
  * A curve's slope at `u` of 0..1, on the side it runs on to: above `u`, or below with `back`, and at

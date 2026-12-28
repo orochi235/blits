@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **An owner stands still up to a jump in its remap, not from just before it.** A stepped owner read as moving 1e-7 ms short of the
+  step, and a function curve was called past 1 there, or below 0, though its pass was not over.
+
 - **An owner's children never step back at the end of a remap whose curve ends a rounding off 0 or 1.** Over a long window the overshoot
   could reach a child that starts just past it.
 
