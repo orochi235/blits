@@ -1174,3 +1174,9 @@ current mix ownership.
 
 A subject fade releases the motion run only when no other active voice playing the patch reaches
 the subject. The mix that owns the patch's clock performs the release.
+
+### Canceling a fade before the voice starts
+
+A pending voice that has shown nothing starts with its ordinary envelope after a rise cancels its
+fade. A voice that freezes before its start can already show a frame and keeps a ramp to preserve
+continuity.

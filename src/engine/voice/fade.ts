@@ -1,4 +1,3 @@
-import type { Motions } from '../../values/motion/motions.js';
 import { leave, noteControls, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
 import { forkStaggers } from '../history/tape/tape.js';
@@ -466,17 +465,18 @@ export function beginRise<I, O>(
   }
   voice.state = waiting ? 'pending' : voice.stateAt(at) === 'frozen' ? 'frozen' : 'live';
   if (waiting) voice.begunSeq = Number.POSITIVE_INFINITY;
+  const unseen = waiting && !voice.freezesBefore;
   if (!out.rest) {
     // As the fade out held it, or the weight would jump as the voice turns around.
     const gain = riseWeight(voice.back, voice.ease, heldBy(out, at));
     voice.back =
-      over > 0 && (from < 1 || gain < 1)
+      !unseen && over > 0 && (from < 1 || gain < 1)
         ? { from, at, over, waking: dozes(mix), ...(gain === 1 ? {} : { gain }) }
         : null;
   }
   // Its fade in stood still from where the fade out began, and climbs on from where it stood.
   const fadeIn = voice.fade.in ?? 0;
-  if (fadeIn > 0 && !out.rest) voice.stalls = stalled(voice.stalls, out.at, at);
+  if (fadeIn > 0 && !out.rest && !unseen) voice.stalls = stalled(voice.stalls, out.at, at);
   if (waiting) changed(mix, voice);
   // One faded before its start and raised after it begins now, as it would have unfaded.
   else if (voice.begunSeq === Number.POSITIVE_INFINITY) begin(mix, voice, mix.sampled);

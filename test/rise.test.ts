@@ -131,11 +131,11 @@ describe.each([{ lanes: false }, { lanes: true }])('handle.rise, lanes $lanes', 
   it('leaves a voice faded before its start pending, to start on time as if never faded', () => {
     const m = mix<Part, Pose>(K, { lanes });
     at(m, 0);
-    const h = m.cue({ patch: crawl, start: 500, seek: 100 });
+    const h = m.cue({ patch: crawl, start: 500 });
     at(m, 100);
-    h.fade({ over: 1000, at: 60 });
-    at(m, 200);
-    h.rise({ over: 0 });
+    h.fade({ over: 1000, at: 100 });
+    at(m, 400);
+    h.rise({ over: 1000 });
     expect(h.state).toBe('pending');
     expect(at(m, 450)).toBe(0);
     expect(h.state).toBe('pending');
