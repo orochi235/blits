@@ -17,7 +17,7 @@ export interface TimingOptions<I> {
    * A voice cued backward with no seek starts from that many passes' end. A span holding the voice
    * is not fitted again.
    */
-  loop?: number | true;
+  loop?: boolean | number;
 }
 
 /**

@@ -91,6 +91,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing` accepts `loop: false` as a single-pass override.
+
 - Clarify that a departed voice reports its rate and pass duration from when it left.
 
 - Clarify which reduced-motion settings apply to historical arc handoffs in projections.

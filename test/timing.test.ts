@@ -1351,3 +1351,9 @@ it('reports an owner’s natural passes separately from its scheduled fade', () 
     });
   }
 });
+
+it('previews a looping voice with the same single pass as loop: false at cue', () => {
+  const m = made();
+  const h = m.cue({ patch: on(), loop: true });
+  expect(m.timing(h, { loop: false })).toEqual(m.timing(h, { loop: 1 }));
+});
