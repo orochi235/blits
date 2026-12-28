@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shaders that read a pass index outside the GPU’s signed 32-bit range fall back to the CPU.
+
 - Authored WGSL private variables restart at their declared values for each voice and subject.
 
 - Unusable GPU stand-ins are rejected before calling hosted shaders or motion initializers.

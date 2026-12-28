@@ -4,6 +4,12 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Shader pass index range
+
+The WGSL pass index is a signed 32-bit integer. A shader that reads it uses
+the CPU while the visible passes or their stagger clock base exceed that range.
+A seek into range can fold the voice on the GPU again.
+
 ## Private variables in shader helpers
 
 A helper's private state lasts one voice's run for one subject. A generated function

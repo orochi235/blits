@@ -217,7 +217,7 @@ function boundBody(
   module: ReadonlySet<string>,
   scope: string,
   { params, tables, base, lookup, number }: Bindings,
-): string {
+): { body: string; readsPass: boolean } {
   const tokens = wgslTokens(src);
   const words = tokens.map(([word]) => word);
   const start = (i: number) => tokens[i]?.index as number;
@@ -226,6 +226,7 @@ function boundBody(
   const lists = templateLists(words);
   const types = typePlaces(words, lists);
   const { edits, receivers } = boundMembers(tokens, words, params, lists);
+  let readsPass = false;
   for (const [i, word] of words.entries()) {
     const meaning = named[i];
     if (meaning === undefined || meaning === 'local' || receivers.has(i)) continue;
@@ -246,15 +247,16 @@ function boundBody(
         { from: end(last - 1), to: end(close), text: '))' },
       );
       // An input is a value, so where a function or a type goes its name is the helpers' own.
-    } else if (INPUTS.has(word) && !called && !types.has(i)) continue;
-    else if (word === 'params' && meaning === 'free')
+    } else if (INPUTS.has(word) && !called && !types.has(i)) {
+      if (word === 'pass_index') readsPass = true;
+    } else if (word === 'params' && meaning === 'free')
       throw new Error(
         'blits: a shader body reads params as a value; read each parameter by name, as params.<name>',
       );
     else if (meaning === 'module') edits.push({ from: start(i), to: start(i), text: scope });
     else if (engine(word)) engines(word);
   }
-  return edited(src, edits);
+  return { body: edited(src, edits), readsPass };
 }
 
 /** Binds a stock runner's inputs and outputs, leaving fields of its own structs alone. */
@@ -344,6 +346,8 @@ export interface Authored {
   readonly helpers: string;
   /** Whether the helpers declare a module-scope `var`, which each patch has to have its own of. */
   readonly stateful: boolean;
+  /** Whether the body reads the kernel pass index. */
+  readonly readsPass: boolean;
   /** Everything the author wrote, which a generated name must not be in. */
   readonly source: string;
   /** The table lookup the body calls and the type it casts to, each a helper; none without tables. */
@@ -390,22 +394,23 @@ export function authored(
   const scoped = (scope: string) => {
     const helpers = scopedHelpers(declarations, module, scope, params, tables);
     const resets = privateResets(helpers);
+    const written = boundBody(body, module, scope, bindings);
     const reset = unused(`${scope}reset`, [helpers, body]);
     return {
+      readsPass: written.readsPass,
       helpers: resets.length === 0 ? helpers : `${helpers}\nfn ${reset}() { ${resets.join(' ')} }`,
       // In a block of its own, where a local may take the name of anything the kernel declares.
-      body: [
-        ...(resets.length === 0 ? [] : [`${reset}();`]),
-        ...bound,
-        `{ ${boundBody(body, module, scope, bindings)} }`,
-      ].join(' '),
+      body: [...(resets.length === 0 ? [] : [`${reset}();`]), ...bound, `{ ${written.body} }`].join(
+        ' ',
+      ),
     };
   };
   // Refuses a shader where it is made rather than at the first frame.
-  scoped('');
+  const { readsPass } = scoped('');
   return {
     directives,
     helpers: declarations,
+    readsPass,
     stateful: moduleNames(declared, VARIABLE).size > 0,
     source: `${body}\n${declarations}`,
     // Apart, as a kernel keeps one of each text, and two patches may share either name alone.

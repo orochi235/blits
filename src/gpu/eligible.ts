@@ -1,14 +1,16 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import { type RoleKey, roleKey } from '../engine/mix/signals/blend.js';
 import { reading } from '../engine/mix/signals/reading.js';
-import { envelope, weighed } from '../engine/time/clock.js';
+import { envelope, passAt, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { remapped } from '../values/motion/easing/remap.js';
-import { type Answers, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
+import { type Answers, delayAnchorOf, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
 import { overRoom } from './bounds.js';
 import { facing, misordered } from './facing.js';
 import { IDENT } from './kernel.js';
 import { type ChannelLookup, gpuCurve, packOf } from './runner.js';
+import { gpuDescriptor } from './shader-patch.js';
+import { elapsedOf } from './table.js';
 import { baseOf, ownedOf, perSubject, weightWhy } from './weight.js';
 import { type ChannelCode, codeFor } from './wgsl/channels.js';
 
@@ -114,6 +116,13 @@ export function unstageable<I, O>(
   return null;
 }
 
+const PASS_OUT_OF_RANGE = 'its shader reads a pass index outside the signed 32-bit range';
+const outsidePass = (pass: number): boolean => pass < -0x80000000 || pass > 0x7fffffff;
+
+function outsideAt<I, O>(voice: Voice<I, O>, now: number, delay: number): boolean {
+  return outsidePass(passAt(elapsedOf(voice, now, delay), voice.duration, voice.passes));
+}
+
 /** Why a voice cannot run on the GPU, including the delays it gave registered subjects. */
 function why<I, O>(
   mix: Mixer<I, O>,
@@ -125,18 +134,30 @@ function why<I, O>(
   if (voice.blend?.muted) return 'its blend member is muted';
   const cannot = unstageable(mix, voice, codes, refused);
   if (cannot !== null) return cannot;
-  if (!varies(voice as Voice<unknown, unknown>)) return null;
+  const readsPass = gpuDescriptor(voice.patch)?.runner.authored?.readsPass === true;
+  const now = mix.sampled;
+  if (!varies(voice as Voice<unknown, unknown>))
+    return readsPass && outsideAt(voice, now, 0) ? PASS_OUT_OF_RANGE : null;
   const ends = endsByMeeting(voice, answers);
   if (ends !== null) return ends;
   const answer = answers.of(voice as Voice<I, unknown>);
   if (!answer.finite) return 'its stagger gives a subject a delay that is not a finite number';
   const delays = answer.delays;
-  if (delays === null) return null;
+  if (delays === null) return readsPass && outsideAt(voice, now, 0) ? PASS_OUT_OF_RANGE : null;
   const { min, max } = delayWindow(answer);
   if (!Number.isFinite(Math.fround(min)) || !Number.isFinite(Math.fround(max)))
     return 'its stagger gives a subject a delay outside the GPU float range';
   if (max - min > MAX_DELAY_SPREAD)
     return 'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds';
+  if (readsPass) {
+    if (outsideAt(voice, now, min) || outsideAt(voice, now, max)) return PASS_OUT_OF_RANGE;
+    // A clipped base also corrupts an otherwise representable pass reached by subtracting a delay.
+    const anchor = delayAnchorOf(answer, voice.duration);
+    const raw = voice.rawAt(now, anchor);
+    const pass = Math.floor(raw / voice.duration);
+    const first = voice.beginless ? pass : Math.max(0, pass);
+    if (outsidePass(Math.min(first, Math.ceil(voice.passes) - 1))) return PASS_OUT_OF_RANGE;
+  }
   return staggered(voice);
 }
 
