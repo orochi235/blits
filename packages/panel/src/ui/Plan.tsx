@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { hueColor, voiceHue } from './hue.js';
 import { hasBar, type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
@@ -157,7 +158,10 @@ function LaneRow({
   const right = x(xMax);
   const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
   const maxChars = Math.max(0, Math.floor((right - labelX) / CHAR_PX));
-  const chars = Array.from(graphemes.segment(lane.label), ({ segment }) => segment);
+  const chars = useMemo(
+    () => Array.from(graphemes.segment(lane.label), ({ segment }) => segment),
+    [lane.label],
+  );
   const label =
     chars.length <= maxChars
       ? lane.label
