@@ -498,3 +498,15 @@ describe('grid under a debugger', () => {
     expect(() => h.setGrid(20)).toThrow(/freed/);
   });
 });
+
+it('schedules a gridless transport only while its clock moves', () => {
+  const t = transport({ grid: 20 });
+  const m = mix(kit({ x: sum() }), { transport: t });
+  t.sync(0);
+  t.grid = 0;
+  t.ramp(0, 100);
+  expect(m.next(50)).toBe(50);
+  expect(t.next(50)).toBe(50);
+  expect(m.next(100)).toBe(Infinity);
+  expect(t.next(100)).toBe(Infinity);
+});

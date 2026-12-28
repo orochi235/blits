@@ -53,7 +53,7 @@ import {
   retime,
 } from '../clock.js';
 import { checkGrid, GridLine } from '../grid.js';
-import { commitGrids, nextFrameOn, setGrid } from '../grid-set.js';
+import { commitGrids, nextFrameOn, setGrid, tickerNext } from '../grid-set.js';
 import { leavesAt } from '../map.js';
 import { pin } from '../place.js';
 import { type Announced, announce, keptMarks, landAnnounced } from './announce.js';
@@ -321,8 +321,10 @@ export class Transport implements TransportApi {
       if (reverse < 0) steerable(this, reverse);
     }
     if (slot === undefined && this.history !== undefined) joinedIn.set(mix, this.seq);
-    if (slot === undefined && this.syncing && this.replaying)
-      (this.replayJoins ??= new Map()).set(mix, this.now);
+    if (slot === undefined && this.syncing && this.replaying) {
+      this.replayJoins ??= new Map();
+      this.replayJoins.set(mix, this.now);
+    }
     mix.slot = slot ?? noteJoin(this, mix) ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
@@ -686,8 +688,7 @@ export class Transport implements TransportApi {
     if (joins === null) {
       for (const m of this.members) countPlayed(m, this.now - before);
     } else {
-      for (const m of this.members)
-        if (!joins.has(m)) countPlayed(m, this.now - before);
+      for (const m of this.members) if (!joins.has(m)) countPlayed(m, this.now - before);
       for (const [m, joined] of joins) {
         const dt = m.now - Math.max(before, joined);
         if (dt > 0) countPlayed(m, dt);
@@ -1245,6 +1246,18 @@ export class Transport implements TransportApi {
     return t < floor || floorCrossing(drive.clock, drive.wall, floor) <= wall ? floor : t;
   }
 
+  /** Whether the clock at the given host time is stopped, including at a drive's floor. */
+  clockStopped(timestamp: number): boolean {
+    const drive = this.drive;
+    if (drive === null || timestamp < this.last)
+      return this.pace?.stopped(this.hostAt(timestamp), timestamp < this.last) ?? false;
+    const wall = drive.wall + (timestamp - this.last);
+    return (
+      floorCrossing(drive.clock, drive.wall, driveFloor(this)) <= wall ||
+      (rateWith(drive.clock, wall) === 0 && rampOf(drive.clock, wall) === null)
+    );
+  }
+
   /** Whether the clock as it now runs stands still for good from before the host's `timestamp`, one ahead. */
   restsBefore(timestamp: number): boolean {
     const drive = this.drive;
@@ -1331,6 +1344,10 @@ export class Transport implements TransportApi {
 
   next(timestamp: number): number {
     return nextFrameOn(this, timestamp);
+  }
+
+  [tickerNext](timestamp: number): number {
+    return nextFrameOn(this, timestamp, true);
   }
 
   get rate(): number {

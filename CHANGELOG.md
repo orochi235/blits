@@ -91,6 +91,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paused mixes and transports return Infinity from `next` even without a grid. The ticker still samples a paused mix with live host inputs.
+
 - `played` counts only the time a mix created during replay spent on the transport, including mixes dropped in the same sync.
 
 - Shortening `historyMs` immediately discards or pages expired frames before a late catch-up read.
