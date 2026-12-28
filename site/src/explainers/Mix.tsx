@@ -221,6 +221,7 @@ export default function Mix() {
         ctx.lineTo(right, bottom + 0.5);
         ctx.stroke();
 
+        const painted = layers.map(({ key, color }) => ({ key, color: ink.voice(color) }));
         frame.subjects.forEach((s, i) => {
           const pose = frame.poses[i];
           const cx = left + col * (i + 0.5);
@@ -231,22 +232,22 @@ export default function Mix() {
             ctx.fillRect(cx - col / 2 + 2, top - 6, col - 4, bottom - top + 6);
             ctx.globalAlpha = 1;
           }
-          const parts = layers.map((l) => ({ color: ink.voice(l.color), v: pose?.[l.key] ?? 0 }));
+          const parts = painted.map((l) => ({ color: l.color, v: pose?.[l.key] ?? 0 }));
           lamp(ctx, ink, cx, lampY, r, (pose?.height ?? 0) / FULL, blend(ink, parts));
-          layers.forEach((l, k) => {
+          painted.forEach((l, k) => {
             if (!(frame.handles[k]?.weightOf(s) > 0)) return;
             const v = parts[k]?.v ?? 0;
-            ctx.fillStyle = ink.voice(l.color);
+            ctx.fillStyle = l.color;
             ctx.beginPath();
             const radius = Math.min(pipGap * 0.45, 1.2 + 2 * Math.min(1, v / 0.35));
             ctx.arc(cx + (k - 2) * pipGap, pipY, radius, 0, TAU);
             ctx.fill();
           });
           let base = 0;
-          for (const layer of layers) {
+          for (const layer of painted) {
             const v = pose?.[layer.key] ?? 0;
             if (v <= 0) continue;
-            ctx.fillStyle = ink.voice(layer.color);
+            ctx.fillStyle = layer.color;
             ctx.fillRect(x0, y(base + v), bar, y(base) - y(base + v));
             base += v;
           }
