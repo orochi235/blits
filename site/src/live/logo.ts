@@ -102,12 +102,13 @@ interface Sign {
 export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => void {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  /** The sign now standing. */
+  /** The sign on show, and one made to take its place that has yet to draw. */
   let live: Sign | undefined;
+  let pending: Sign | undefined;
   /** How far into its pass of hues the last sign was, for the next to go on from. */
   let place = 0;
   const at = () => {
-    const elapsed = live?.hue.elapsed ?? Number.NaN;
+    const elapsed = (pending ?? live)?.hue.elapsed ?? Number.NaN;
     return Number.isFinite(elapsed) ? ((elapsed % CYCLE) + CYCLE) % CYCLE : place;
   };
   // Where the pointer was last over the sign, in dots, and whether it has been: kept for a sign made
@@ -391,42 +392,65 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
     return hue;
   }
 
-  let canvas = first;
-  /** Tears down the sign a rebuild is replacing, once its successor has drawn. */
-  let retire: (() => void) | undefined;
+  /** Puts the sign on `canvas` in the place of the one on show, now that it has drawn. */
+  const promote = (canvas: HTMLCanvasElement) => {
+    if (pending?.canvas !== canvas) return;
+    const old = live;
+    live = pending;
+    pending = undefined;
+    old?.stop();
+    old?.canvas.remove();
+  };
+  let used = false;
   // A destroyed sign loses its WebGL context, and a canvas waiting on it to come back draws as a
   // blank placeholder, so a sign made again goes on a fresh canvas over the old one, which leaves
-  // once the new sign has drawn.
+  // once the new sign has drawn. One replaced before it drew leaves at once.
   const rebuild = () => {
-    retire?.();
-    const old = live;
-    if (old === undefined) {
-      live = start(canvas, () => {});
-      return;
-    }
     place = at();
-    const prev = canvas;
-    canvas = prev.cloneNode() as HTMLCanvasElement;
-    prev.after(canvas);
-    const done = () => {
-      if (retire !== done) return;
-      retire = undefined;
-      old.stop();
-      prev.remove();
-    };
-    retire = done;
-    live = start(canvas, done);
+    const beside = pending?.canvas ?? live?.canvas ?? first;
+    const canvas = used ? (beside.cloneNode() as HTMLCanvasElement) : first;
+    used = true;
+    if (canvas !== first) beside.after(canvas);
+    if (beside !== live?.canvas && beside !== canvas) beside.remove();
+    pending?.stop();
+    pending = undefined;
+    try {
+      pending = start(canvas, () => promote(canvas));
+    } catch (err) {
+      if (live !== undefined) canvas.remove();
+      else if (canvas !== first) canvas.replaceWith(first);
+      throw err;
+    }
   };
-  const unshare = watchLogoClock((next) => {
-    clock = next;
-    rebuild();
-  });
-  dark.addEventListener('change', rebuild);
+  /** Makes the sign again for a change of theme or clock; failing that, the one on show stays. */
+  const remake = () => {
+    try {
+      rebuild();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  let unshare: () => void;
+  try {
+    unshare = watchLogoClock((next) => {
+      clock = next;
+      if (used) remake();
+      else rebuild();
+    });
+  } catch (err) {
+    unfollow();
+    throw err;
+  }
+  dark.addEventListener('change', remake);
   return () => {
-    dark.removeEventListener('change', rebuild);
+    dark.removeEventListener('change', remake);
     unshare();
     unfollow();
-    retire?.();
+    const canvas = (live ?? pending)?.canvas ?? first;
+    if (live !== undefined) pending?.canvas.remove();
+    pending?.stop();
     live?.stop();
+    pending = live = undefined;
+    if (canvas !== first) canvas.replaceWith(first);
   };
 }

@@ -587,3 +587,69 @@ it('does not idle just because wall time passes while the logo clock is paused',
   vi.advanceTimersByTime(100);
   expect(last().draws).toBeGreaterThan(draws);
 });
+
+describe('a logo made again', () => {
+  /** Whether the link holds these canvases and no other, in order. */
+  const holds = (...canvases: (HTMLCanvasElement | undefined)[]) => {
+    const all = link.querySelectorAll('canvas');
+    return all.length === canvases.length && canvases.every((canvas, i) => canvas === all[i]);
+  };
+  const theme = (dark: boolean) => setMedia('(prefers-color-scheme: dark)', dark);
+
+  it('keeps the sign that has drawn through a second change before a frame', () => {
+    start();
+    vi.advanceTimersByTime(50);
+    const [drawn] = rig.signs;
+    theme(true);
+    theme(false);
+    const [, second, third] = rig.signs;
+    expect(drawn?.destroyed).toBe(false);
+    expect(second?.destroyed).toBe(true);
+    expect(holds(drawn?.canvas, third?.canvas)).toBe(true);
+    vi.advanceTimersByTime(50);
+    expect(drawn?.destroyed).toBe(true);
+    expect(holds(third?.canvas)).toBe(true);
+  });
+
+  it('keeps the drawn sign when its replacement cannot be made, and can try again', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    start();
+    vi.advanceTimersByTime(50);
+    const [drawn] = rig.signs;
+    if (drawn?.voices[0]) drawn.voices[0].elapsed = 77;
+    rig.refuse = new Error('no context');
+    theme(true);
+    expect(error).toHaveBeenCalledWith(new Error('no context'));
+    expect(drawn?.destroyed).toBe(false);
+    expect(holds(drawn?.canvas)).toBe(true);
+    expect(logoAt()).toBe(77);
+    theme(false);
+    vi.advanceTimersByTime(50);
+    expect(drawn?.destroyed).toBe(true);
+    expect(holds(last().canvas)).toBe(true);
+    expect(last().sought).toBe(77);
+  });
+
+  it('leaves the canvas it was given in place on teardown', () => {
+    start();
+    const given = last().canvas;
+    vi.advanceTimersByTime(50);
+    theme(true);
+    vi.advanceTimersByTime(50);
+    expect(holds(given)).toBe(false);
+    theme(false);
+    stop();
+    expect(holds(given)).toBe(true);
+    expect(rig.signs.every((sign) => sign.destroyed)).toBe(true);
+  });
+
+  it('stays up when its canvas loses its context and draws again', () => {
+    start();
+    vi.advanceTimersByTime(50);
+    last().canvas.dispatchEvent(new Event('webglcontextlost'));
+    last().canvas.dispatchEvent(new Event('webglcontextrestored'));
+    vi.advanceTimersByTime(50);
+    expect(last().destroyed).toBe(false);
+    expect(holds(last().canvas)).toBe(true);
+  });
+});
