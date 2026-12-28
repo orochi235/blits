@@ -4,8 +4,8 @@ Repeated blind reviews of the area `panel.ui.Plots` (7 files, 943 lines) at the 
 `96a19e5b5c`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report panel.ui.Plots` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D52 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report panel.ui.Plots` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        3 |   1 |       35 |  19 |   9 |       53.2 |   18.2 |    29.9% | $0.21 |    $0.09 |     1.1 |
 |  12 | codex  |        5 |   2 |       37 |  20 |   9 |       57.4 |   20.4 |    29.3% | $0.22 |    $0.09 |     1.3 |
 |  13 | codex  |        4 |   1 |       38 |  21 |   9 |       60.6 |   22.6 |    29.3% | $0.23 |    $0.10 |     1.2 |
+|  14 | codex  |        6 |   6 |       44 |  27 |   9 |       81.6 |   37.6 |    35.2% | $0.28 |    $0.09 |     1.7 |
+|  15 | codex  |        4 |   1 |       45 |  25 |  12 |       69.3 |   24.3 |    30.4% | $0.23 |    $0.09 |     1.2 |
+|  16 | codex  |        5 |   1 |       46 |  25 |  10 |       75.3 |   29.3 |    28.9% | $0.28 |    $0.10 |     2.3 |
+|  17 | codex  |        5 |   2 |       48 |  26 |  11 |       76.9 |   28.9 |    28.4% | $0.36 |    $0.10 |     2.6 |
+|  18 | codex  |        4 |   1 |       49 |  27 |  11 |       80.3 |   31.3 |    28.3% | $0.24 |    $0.10 |     1.6 |
 
 ## Estimates
 
@@ -36,8 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       13 |       28.4 |   15.4 |    36.2% |       – |
-| all sources | Chao2     |        13 |       38 |       13.0 |   22.6 |    29.3% |       – |
+| codex       | Chao2     |         5 |       11 |       18.2 |    7.2 |    21.4% |       – |
+| all sources | Chao2     |        21 |       59 |       18.0 |   28.9 |    21.0% |       – |
 
 ## Defects
 
@@ -93,3 +98,14 @@ Each source's column counts the occasions that found the defect.
 | D46 | Reverse playback can give a scheduled voice an invisible bar in the plan                         | packages/panel/src/ui/lanes.ts:66 (lanesOf)                   |    12 |     1 | medium   |
 | D47 | The documented huge-value plot clips out the values it claims to show                            | packages/panel/src/ui/path.ts:35 (rangeOf)                    |    12 |     1 | low      |
 | D48 | A color sample whose interval starts at the right edge can overwrite an in-range color           | packages/panel/src/ui/ColorStrip.tsx:57 (cellsOf)             |    13 |     1 | low      |
+| D49 | ColorStrip loses samples recorded in descending time                                             | packages/panel/src/ui/ColorStrip.tsx:51 (cellsOf)             |    14 |     2 | medium   |
+| D50 | Fractional strip widths let a right-edge sample overwrite part of the previous pixel             | packages/panel/src/ui/ColorStrip.tsx:59 (cellsOf)             |    14 |     2 | low      |
+| D51 | A canceled cue can lose its visible marks when its start is outside the plot                     | packages/panel/src/ui/lanes.ts:95 (lanesIn)                   |    14 |     1 | low      |
+| D52 | Mark-only voices allocate extra bar rows on busy tracks                                          | packages/panel/src/ui/Plan.tsx:48 (Plan)                      |    14 |     5 | low      |
+| D53 | The plan shades and labels the wrong side as ahead during reverse playback                       | packages/panel/src/ui/Plan.tsx:64 (Plan)                      |    14 |     5 | medium   |
+| D54 | A live plot can keep naming a trace that moved away from the pointer                             | packages/panel/src/ui/ChannelPlot.tsx:64 (ChannelPlot)        |    14 |     4 | medium   |
+| D55 | The playhead can completely cover the newest color sample in a color strip                       | packages/panel/src/ui/ColorStrip.tsx:133 (ColorStrip)         |    15 |     1 | medium   |
+| D56 | Lane truncation can cut through a letter                                                         | packages/panel/src/ui/Plan.tsx:142 (LaneRow)                  |    16 |     1 | low      |
+| D57 | A gridded plot can drop a mark the agent sent within its lookahead                               | packages/panel/src/ui/Plots.tsx:51 (Plots)                    |    17 |     1 | low      |
+| D58 | Cropped plots draw an off-screen playhead at an in-range time                                    | packages/panel/src/ui/ChannelPlot.tsx:51 (ChannelPlot)        |    17 |     1 | low      |
+| D59 | Opaque color runs can show checkerboard seams between them at ordinary browser zoom levels       | packages/panel/src/ui/ColorStrip.tsx:125 (ColorStrip)         |    18 |     1 | low      |

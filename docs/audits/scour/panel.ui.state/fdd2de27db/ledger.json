@@ -1,0 +1,253 @@
+{
+ "area": "panel.ui.state",
+ "commit": "fdd2de27db9305e231e8445f86abe20b1463fb21",
+ "files": [
+  "packages/panel/src/ui/Side.tsx",
+  "packages/panel/src/ui/arm.ts",
+  "packages/panel/src/ui/state.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14339870000000002,
+   "minutes": 1.4587,
+   "at": "2026-12-27T04:56:45.999Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1765223,
+   "minutes": 1.4509,
+   "at": "2026-12-27T04:58:24.770Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2224428,
+   "minutes": 1.7486833333333334,
+   "at": "2026-12-27T05:00:15.248Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1876297,
+   "minutes": 1.5504333333333333,
+   "at": "2026-12-27T05:02:04.518Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.21700559999999997,
+   "minutes": 1.8333666666666668,
+   "at": "2026-12-28T00:09:26.154Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Closing the panel after a lost cancel can leave its own pick armed",
+   "where": "packages/panel/src/ui/arm.ts:56 (ask)",
+   "severity": "medium",
+   "scenario": "Arm picking through a wire, let the page take it, then press Pick again while the connection drops the cancel. Unmount once commands can reach the same page again, before the renewed snapshot reaches the panel. Cancel already cleared ownership, so leave sends no viewer-scoped off. Picking stays armed and its capture listener can consume the next page click after the panel is gone.",
+   "size": "design",
+   "cause": "Sending an off discards ownership before the page confirms it.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Closing an unrelated panel clears the pending Pick button state",
+   "where": "packages/panel/src/ui/arm.ts:78 (leave)",
+   "severity": "medium",
+   "scenario": "Open two panels sharing one wire source. Press Pick in A, then unmount B before the arm acknowledgment arrives. B clears the shared optimistic state even though disarm correctly leaves A's arm alone. A shows Pick as off again, and another press sends an arm instead of canceling the first.",
+   "size": "function",
+   "cause": "Leaving clears the shared request without checking who made it.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A different viewer's arm event can undo a pending cancel in the UI",
+   "where": "packages/panel/src/ui/arm.ts:105 (heard)",
+   "severity": "medium",
+   "scenario": "A sees its own pick armed. B takes it over on the page, but the event naming B is still in flight when A presses Pick to cancel. B's on event reaches A before the off response. A clears the pending cancel and shows Pick as on, so pressing again in that interval sends another off instead of arming again.",
+   "size": "design",
+   "cause": "An unrelated on event is treated as an answer to an off request.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/agent.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A pointer leaving one panel can put an older hover ahead of a newer panel hover",
+   "where": "packages/panel/src/ui/Side.tsx:25 (useOutline)",
+   "severity": "low",
+   "scenario": "With two pens hovering separate rows in panel A, move a mouse onto a row in panel B. Move the newer pen off A while the other pen and mouse stay put. A sends its older fallback as a fresh outline and takes precedence over B, whose mouse is still over the most recently entered row.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/picking.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "A restored hover and a fresh row entry both promote the viewer.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A rapid rearm loses teardown ownership with an older agent",
+   "where": "packages/panel/src/ui/arm.ts:100 (heard)",
+   "severity": "medium",
+   "scenario": "Through a wire to an older agent that omits viewer and seq, press Pick three times before the page answers. The commands arm, cancel, then arm again. The first unlabeled on consumes the pending latest request, the first unlabeled off clears ownership, and the final unlabeled on cannot restore it. Pick shows as on, but collapsing or unmounting the panel sends no off and leaves the page armed.",
+   "size": "design",
+   "cause": "Untagged responses to earlier commands settle the newest arm.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Rapidly toggling circles twice can leave them on",
+   "where": "packages/panel/src/ui/Side.tsx:110 (Side)",
+   "severity": "low",
+   "scenario": "In a docked panel using wireSource with a circular voice and circles off, click circles twice before the first round-trip reply. Both clicks read the last reported off state and send on, so the overlay stays on. Two presses should return the control to off, including when the first command is still in flight.",
+   "fix": [
+    "packages/panel/src/ui/state.ts",
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "design",
+   "cause": "toggle uses acknowledged state as its only input",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A row that stays under the pointer loses its outline when the panel changes sources",
+   "where": "packages/panel/src/ui/Side.tsx:31 (useOutline)",
+   "severity": "low",
+   "scenario": "Hover a subject row, then rerender the same docked Panel with a replacement Source whose synchronous opening snapshot lists the row with the same ID. React keeps the keyed row under the stationary pointer. The effect cleanup clears the old source's outline and deletes the pointer entry. The replacement source receives no outline command until the pointer leaves and reenters the row.",
+   "size": "function",
+   "cause": "source cleanup discards hover state for rows that remain mounted",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "lines": 336,
+ "reviewAt": "6a15dc2864825bfcc02f8209205794b176188fba",
+ "drifts": [
+  {
+   "after": 4,
+   "from": "fdd2de27db9305e231e8445f86abe20b1463fb21",
+   "to": "6a15dc2864825bfcc02f8209205794b176188fba",
+   "kept": 1
+  }
+ ]
+}
