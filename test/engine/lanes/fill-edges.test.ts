@@ -956,3 +956,20 @@ it('travels a lane role by the interpolation of a vector member changed after it
   expect(general).toEqual(new Array(16).fill(2));
   expect(rolePull(true, make(), at)).toEqual(general);
 });
+
+it.each([false, true])('lands exactly on a named interior key, lanes %s', (lanes) => {
+  const { m, parts, read } = scene(lanes);
+  for (const part of parts)
+    m.cue({
+      subjects: [part],
+      patch: keys<Part, Pose>(100, [
+        { at: 0, delta: { x: 0 } },
+        { at: 0.5, delta: { x: 10 }, ease: { linear: [0, 0.5] } },
+        { at: 1, delta: { x: 20 } },
+      ]),
+    });
+  read(0);
+  read(10);
+  if (lanes) expect(m.lanes?.crowds.some((crowd) => !crowd.idle)).toBe(true);
+  expect(read(50)).toEqual([10, 10, 10]);
+});
