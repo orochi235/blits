@@ -48,7 +48,8 @@ export interface MixOptions<H = unknown, I = any> {
   band?: Band;
   /**
    * Tags that act as roles. A voice carrying one folds with the others carrying it, as if its
-   * {@link VoiceSpec.role | `role`} named that tag.
+   * {@link VoiceSpec.role | `role`} named that tag. Blend members keep their tags and fold only within their
+   * private group, so a blend and a tagged voice can both contribute. See {@link Mix.blend}.
    */
   roles?: readonly string[];
   /**
@@ -264,7 +265,9 @@ export interface Mix<I, O, H = unknown> {
    */
   cue(spec: VoiceSpec<I, O, H>): Handle<I>;
   /**
-   * Cues N voices into one role, their weights split from one signal. They fold as alternatives.
+   * Cues N voices as alternatives in a group private to the blend, their weights split from one
+   * signal. No role string names this group, so a role filter in `probe` cannot select it.
+   * Role tags do not change which group a blend member folds in.
    * The members share one reading of the signal per subject per frame, on the mix clock: `elapsed`
    * is the mix time, `pass` is zero, and `state` is undefined. Each takes its share of it. The
    * signal is read again within the frame once an input reports a change, such as a `level` set or
