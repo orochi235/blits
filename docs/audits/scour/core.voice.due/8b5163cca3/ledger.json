@@ -2,7 +2,6 @@
  "area": "core.voice.due",
  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
  "files": [
-  "src/engine/voice/cue.ts",
   "src/engine/voice/due.ts",
   "src/engine/voice/ref.ts"
  ],
@@ -116,6 +115,90 @@
    "at": "2026-12-23T01:35:12.946Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.31481380000000003,
+   "minutes": 1.8704666666666665,
+   "at": "2026-12-27T05:35:41.237Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.38419119999999995,
+   "minutes": 2.5819833333333335,
+   "at": "2026-12-27T05:38:21.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2861279,
+   "minutes": 1.96745,
+   "at": "2026-12-27T05:40:23.426Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.42389910000000003,
+   "minutes": 3.1795,
+   "at": "2026-12-27T05:43:38.395Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5354464,
+   "minutes": 3.67285,
+   "at": "2026-12-27T05:47:22.089Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3690559,
+   "minutes": 2.536983333333333,
+   "at": "2026-12-27T05:49:59.085Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3866721,
+   "minutes": 2.552783333333333,
+   "at": "2026-12-27T05:52:36.928Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -163,6 +246,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D9"
    }
   },
   {
@@ -193,6 +280,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D10"
    }
   },
   {
@@ -214,6 +305,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D11"
    }
   },
   {
@@ -234,6 +329,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D12"
    }
   },
   {
@@ -257,6 +356,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D13"
    }
   },
   {
@@ -326,6 +429,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D14"
    }
   },
   {
@@ -355,6 +462,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D15"
    }
   },
   {
@@ -378,6 +489,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D16"
    }
   },
   {
@@ -402,6 +517,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D17"
    }
   },
   {
@@ -425,6 +544,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D18"
    }
   },
   {
@@ -472,6 +595,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D19"
    }
   },
   {
@@ -496,6 +623,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D20"
    }
   },
   {
@@ -521,6 +652,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D21"
    }
   },
   {
@@ -541,6 +676,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D22"
    }
   },
   {
@@ -564,6 +703,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D23"
    }
   },
   {
@@ -612,6 +755,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D24"
    }
   },
   {
@@ -634,6 +781,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D25"
    }
   },
   {
@@ -684,6 +835,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D26"
    }
   },
   {
@@ -703,6 +858,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D27"
    }
   },
   {
@@ -725,6 +884,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D28"
    }
   },
   {
@@ -748,6 +911,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D29"
    }
   },
   {
@@ -829,6 +996,10 @@
      4,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D30"
    }
   },
   {
@@ -856,6 +1027,10 @@
      6,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D31"
    }
   },
   {
@@ -878,6 +1053,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D32"
    }
   },
   {
@@ -904,6 +1083,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D33"
    }
   },
   {
@@ -923,6 +1106,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D34"
    }
   },
   {
@@ -942,6 +1129,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D35"
    }
   },
   {
@@ -966,6 +1157,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D36"
    }
   },
   {
@@ -987,6 +1182,164 @@
    "sources": {
     "codex": [
      10
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The due heap keeps peak-sized buffers after the mix returns to a small workload",
+   "where": "src/engine/voice/due.ts:133 (DueQueue.clear)",
+   "severity": "low",
+   "scenario": "A long-lived mix temporarily queues a large batch of finite voices, then lets them all finish or seeks back before the batch was cued. The heap drops its entries, but both Float64Array buffers retain the full peak capacity for the lifetime of the mix. Even clearing the queue during seek leaves that allocation in place.",
+   "size": "function",
+   "cause": "heap buffers only grow",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A large every-frame batch raises the stale-entry budget for an unrelated timed voice, so stale heap entries are kept longer than they should be",
+   "where": "src/engine/voice/due.ts:33 (DueQueue.push, DueQueue.pruneEvery)",
+   "severity": "low",
+   "scenario": "Cue a large batch of owned voices so the every-frame list crosses its pruning threshold, then let the owner and its children finish. Keep one unrelated voice scheduled to start much later and repeatedly fade it at a future time and rise to cancel that fade. The timed heap keeps the superseded entries until it reaches the threshold inherited from the owned batch, even though it only has one current entry. Taking or pruning the every-frame batch does not lower the threshold.",
+   "size": "design",
+   "cause": "both queues share one pruning threshold",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A finite voice can finish a frame late when a sync lands exactly on its elapsed-time edge",
+   "where": "src/engine/voice/due.ts:279 (dueOf)",
+   "severity": "medium",
+   "scenario": "Sync at 0 and then at frame 2 of a 60 Hz fixed-step clock (2 * 1000 / 60). Cue a non-looping 10 ms patch there at voice rate 0.2 with zero fade-out. At frame 5 (5 * 1000 / 60), the forward clock computes (83.33333333333333 - 33.333333333333336) * 0.2 = 10, so a full visit ends the voice. The queue uses the inverse, 33.333333333333336 + 10 / 0.2 = 83.33333333333334, and skips that frame. The voice stays live and its completion waits for the next sync.",
+   "size": "function",
+   "cause": "inverse clock calculation rounds the due time past the forward completion check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Pausing a voice frozen at its end puts it back on the every-frame queue indefinitely",
+   "where": "src/engine/voice/due.ts:270 (dueOf)",
+   "severity": "low",
+   "scenario": "Let a finite voice with `freeze: 'after'` reach its end, then set its handle's `rate = 0` while another voice keeps the mix playing. Each sync visits and refiles the frozen voice and touches its mark index. Its elapsed time cannot move away from the end until a host write or a newly discovered stagger, both of which already reschedule it.",
+   "size": "function",
+   "cause": "frozen-end scheduling treats a stopped clock as one running backward",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Timed fades can remain active when a sync lands at their recorded deadline",
+   "where": "src/engine/voice/due.ts:257 (dueOf), src/engine/voice/due.ts:247 (dueOf)",
+   "severity": "low",
+   "scenario": "On an awake mix at time 100, fade a playing voice over 16.1 ms and sync at 116.1. The queue takes it at `100 + 16.1`, and the fade records the same end time, but the visit tests `116.1 - 100 >= 16.1`. The subtraction returns 16.099999999999994, so the handle stays fading and its completion waits for a later sample. A subject fade started at the same time also stays attached at its deadline. On a grid this can delay cleanup by a whole cell. The visit should use the same end timestamp as the queue and the recorded fade.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "different floating-point comparisons for scheduling and completion",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A frozen voice misses a rewind when the transport hands sampling back to the mix grid",
+   "where": "src/engine/voice/due.ts:261 (dueOf)",
+   "severity": "medium",
+   "scenario": "Attach a mix with its own 100 ms grid to a transport and sync at 0. Cue a 50 ms patch with `freeze: 'after'`. Sync the transport at 60, enable its matching 100 ms grid, then sync again at 60. The transport grid starts at 60, so the voice freezes at sample 60 and is removed from the queue. Turn the transport grid off and sync once more at 60. Both grid writes stir the mix and the repeated timestamp lands that work, but the restored mix grid samples at 0. The queue still skips the voice and its handle reports frozen. A full visit at sample 0 makes it live again.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "frozen scheduling assumes sampled time only advances",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Draining the due heap through pop does not reset its stale-entry limit, so a later small workload keeps stale entries up to the old, larger limit",
+   "where": "src/engine/voice/due.ts:101 (DueQueue.pop)",
+   "severity": "low",
+   "scenario": "Open a large batch of finite voices, then sync past all their ends together. Popping the whole batch leaves the heap empty before the voices retire, so they contribute zero retired heap entries and `pruneRetired` leaves the old limit in force. Repeatedly seeking or changing the rate of a single new long-running voice can then accumulate stale future deadlines up to the previous batch's limit, even across frames that do not reach those deadlines. The pruning threshold should follow the remaining queue rather than a batch that has already left.",
+   "size": "function",
+   "cause": "draining the heap does not lower the pruning threshold",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
@@ -1077,13 +1430,20 @@
   "lines": 989
  },
  "lines": 815,
- "reviewAt": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+ "reviewAt": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
  "fixMoves": [
   {
    "run": 397,
    "after": 3,
    "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
    "to": "06200e55ae58face8dd32b935cfcc18837c7e9df",
+   "changed": true
+  },
+  {
+   "run": 507,
+   "after": 10,
+   "from": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
+   "to": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
    "changed": true
   }
  ],
@@ -1093,6 +1453,24 @@
    "from": "06200e55ae58face8dd32b935cfcc18837c7e9df",
    "to": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
    "kept": 0.984
+  },
+  {
+   "after": 10,
+   "from": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
+   "to": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
+   "kept": 0.815,
+   "lost": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
+   "to": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
+   "changed": false
   }
  ]
 }

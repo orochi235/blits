@@ -2,7 +2,6 @@
  "area": "core.voice.voice",
  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
  "files": [
-  "src/engine/voice/setting.ts",
   "src/engine/voice/voice.ts"
  ],
  "occasions": [
@@ -114,6 +113,78 @@
    "at": "2026-12-09T02:56:45.590Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4660037,
+   "minutes": 2.824,
+   "at": "2026-12-27T13:31:19.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5665235000000001,
+   "minutes": 3.31415,
+   "at": "2026-12-27T13:34:41.399Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4829689,
+   "minutes": 2.7724333333333333,
+   "at": "2026-12-27T13:37:30.370Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5805237999999999,
+   "minutes": 3.37105,
+   "at": "2026-12-27T13:40:55.469Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4556484,
+   "minutes": 2.6282833333333335,
+   "at": "2026-12-27T13:43:36.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5906896,
+   "minutes": 3.3819999999999997,
+   "at": "2026-12-27T13:47:01.954Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -176,27 +247,24 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    4,
-    5,
-    7,
-    9,
-    10
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     4,
-     5,
-     7,
-     9,
-     10
+     3
     ]
    },
    "fix": [
     "src/engine/history/seek/seek.ts",
     "src/engine/voice/voice.ts"
+   ],
+   "late": [
+    4,
+    5,
+    7,
+    9,
+    10
    ]
   },
   {
@@ -282,15 +350,16 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    9
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     9
+     2
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D7",
@@ -704,16 +773,408 @@
     "area": "core.voice.cue",
     "id": "D38"
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Replaying a cue can start a child before its anchored mix time",
+   "where": "src/engine/voice/voice.ts:748 (Voice.park)",
+   "severity": "medium",
+   "scenario": "Hold an owner at local time 0 and cue its child with a start anchored to an outside voice's future start at mix time 500. The child's first controls record local start 0 and mix-time floor 500. Seek back before the child's cue and replay it while the owner still reads 0. Park restores the first controls and then clears their floor, so recue's startsAtCue check marks the child live before placement can reapply the floor. The replay should leave the child pending until 500, like the original cue.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "line",
+   "cause": "park discards the restored start floor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A fade makes a child waiting on an anchored start show early",
+   "where": "src/engine/voice/voice.ts:979 (Voice.unstarted)",
+   "severity": "medium",
+   "scenario": "Hold an owner at local time 0 and anchor a child's start to an outside voice due at mix time 500. While the child is pending, fade it over 100 ms at mix time 100. The child has never begun, and its start floor is 500, but unstarted returns false because the owner's reading equals the child's local start. A regular patch without freeze before can now contribute during the fade even though the child has yet to start.",
+   "size": "line",
+   "cause": "fading start check ignores the mix-time floor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A reverse child shows its last frame before reaching it when an owner remap holds",
+   "where": "src/engine/voice/voice.ts:1038 (Voice.hidesPastAt)",
+   "severity": "medium",
+   "scenario": "Give a forward owner the remap plateau at local time 100 used by test/engine/time/owner.test.ts. Cue a 100 ms child at rate -1 with seek 250 and no freeze after. As the owner reaches the plateau, the child is held at elapsed 150, above its last pass. It is hidden immediately before the plateau, but heading becomes zero on the plateau and the child flashes its last frame until the owner moves on. Holding the clock should preserve the same visibility until it reaches its pass.",
+   "fix": [
+    "src/engine/time/owner.ts"
+   ],
+   "size": "function",
+   "cause": "a remap hold discards playback direction during visibility checks",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A reverse-frozen child restores as live during an owner remap hold",
+   "where": "src/engine/voice/voice.ts:930 (Voice.stateAt)",
+   "severity": "medium",
+   "scenario": "Use a forward owner whose remap holds local time 100 between mix times 100 and 300. Give it a 50 ms child at rate -1 with freeze before. Sync to 60 so the child reaches its start and freezes, then to 150 and 200. The live move preserves frozen while the owner holds the child below its start. Seek back to the frame at 150 and stateAt restores live because directionAt returns zero on the plateau. The handle should still report frozen at that frame.",
+   "fix": [
+    "src/engine/time/owner.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "history reconstruction drops the frozen state at zero remap speed",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A rate ramp that will reverse hides a predictable natural exit from the mark index",
+   "where": "src/engine/voice/voice.ts:882 (Voice.endsAt)",
+   "severity": "medium",
+   "scenario": "Play a 100 ms patch at rate 1 with a 40 ms fade out. At mix time 50 ramp to rate -1 over 400 ms. The forward leg reaches elapsed 100 at mix time about 109, well before the turn at 250. Immediately after the ramp write, `markOf` has no natural `out` or `end` to report because `endsAt()` returns Infinity. Playback's `exitBeforeTurn` can resolve the same crossing and starts the fade there. The marks should be available at about 109 and 149 while the ramp is in force, including to a voice anchored to that exit.",
+   "fix": [
+    "src/engine/marks/marks.ts",
+    "src/engine/mix/turn-exit.ts"
+   ],
+   "size": "function",
+   "cause": "turning ramp hides a reachable completion edge",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A pending endless loop keeps the wrong opening behavior after its rate flips",
+   "where": "src/engine/voice/voice.ts:841 (Voice.constructor)",
+   "severity": "medium",
+   "scenario": "Cue a keyed patch to loop forever at a future start, with the default positive rate. Set its handle rate to -1 before it starts. Its initial clock is 0, but `beginless` still reflects the cue's original rate. At its first active frame it has already reached the backward completion edge, so it resolves `played` and leaves instead of opening backward into the preceding pass like the same pending cue with rate -1 set in its spec.",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/time/stints.ts"
+   ],
+   "size": "design",
+   "cause": "opening direction latched before pending rate changes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A projected rise forgets which subject records need their rest flags cleared",
+   "where": "src/engine/voice/voice.ts:1158 (Voice.copy)",
+   "severity": "medium",
+   "scenario": "In a taped mix, have a voice fade at rest with two probed subjects, one at rest and one still moving. Record a `rise()` followed by a second `fade({ at: 'rest' })`, then seek back to while the first fade is waiting and project ahead through those calls. The projected voice drops `restedRecords` but its lazily copied subject record retains `restedAt`. The replayed rise has no record to clear and resets only the count. The next fade skips the already-rested subject without counting it, so it can keep waiting after both subjects are at rest. Live playback clears the first fade's rest flag on rise and can count both subjects again.",
+   "fix": [
+    "src/engine/history/tape/copy.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "design",
+   "cause": "projected rest bookkeeping loses its record index",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A delayed backward cue freezes on the wrong frame while it waits to start",
+   "where": "src/engine/voice/voice.ts:1066 (shownTime)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms ramp from 0 to 1 with `start: 200`, `rate: -1`, and `freeze: 'before'`. A probe at 199 shows the ramp's value at elapsed 0. At 200 it jumps to the value at elapsed 100. The backward cue defaults to starting at elapsed 100, and freeze-before should show the frame it will start on while it waits.",
+   "size": "function",
+   "cause": "the held-frame path recognizes an explicit seek but omits the implicit reverse start position",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A child that first shows during a fade disappears when its owner runs back past the child's start",
+   "where": "src/engine/voice/voice.ts:976 (unstarted)",
+   "severity": "medium",
+   "scenario": "Give a child a start of 300 on its owner's clock, a 400 ms patch and an initial seek of 200. Start a 1,000 ms fade at mix time 0, let the owner carry the child past 300, then reverse the owner so it crosses back below 300 before the fade ends. The child has already shown during the fade and its clock still reads within the patch, but the fading voice never recorded a begun frame, so it is treated as waiting again and vanishes mid-fade. A child faded after it first showed continues through the same reverse crossing.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "crossing the start during a fade does not latch the begun state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Seeking back keeps a voice marked stateful at a time before its first keep call",
+   "where": "src/engine/voice/voice.ts:660 (take)",
+   "severity": "medium",
+   "scenario": "In the conditional-keep case in `test/engine/history/seek/seek.test.ts`, a patch first calls `setting.keep` after elapsed 250, fades in over 300 ms, and receives a handle seek at mix time 100. After playing through the first keep and seeking the mix back to 150, the next read at mix time 200 counts the fade from the handle seek. The original read at 200 counted from the voice's start.",
+   "fix": [
+    "src/engine/voice/setting.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/project.ts",
+    "src/engine/mix/hosts.ts",
+    "src/engine/fold/weigh.ts",
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/history/census.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "design",
+   "cause": "controls omit when keep first became active",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The runtime write check misses stray symbol keys in the first delta",
+   "where": "src/engine/voice/voice.ts:1202 (checkWrites)",
+   "severity": "low",
+   "scenario": "Cue a function patch that declares a string channel and returns that channel alongside an enumerable symbol property, as in the stray-symbol case in test/values/motion/testing-runs.test.ts. The first contribution drops the symbol without the documented warning because the string-only iteration never sees it. The runtime diagnostic should name the undeclared key.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "function",
+   "cause": "string-only property enumeration",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Seeking back can freeze an owner that live playback keeps active",
+   "where": "src/engine/voice/voice.ts:935 (stateAt)",
+   "severity": "medium",
+   "scenario": "In a history mix, cue a forward owner with freeze before, a 100 ms child starting at owner time -300, and another child waiting at 500. Sync so the first child finishes and stays quiet, then reverse the owner and sync to owner time -10. The first child's elapsed time is 290 and decreasing, so live playback keeps the owner live while the child approaches its end from above. Advance and seek back to the frame at -10. State restoration uses plays alone and reports the owner frozen even though the same child is poised to return. The restored handle should report the live state that frame had.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "line",
+   "cause": "state restoration omits quiet children returning toward their passes",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A voice restored from history keeps stagger bounds from subjects it met only later",
+   "where": "src/engine/voice/voice.ts:660 (Voice.take)",
+   "severity": "medium",
+   "scenario": "In the paged motion scenario in `test/values/motion/motion-edges.test.ts`, let a later subject extend the longest stagger, then prepare and seek to an earlier frame. The restored voice still uses the later `latest` in its completion edge, so `mix.inert` waits for a subject that had yet to be met at the restored frame. Straight play at that frame is already inert.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/history/census.ts"
+   ],
+   "size": "design",
+   "cause": "observed stagger bounds are missing from the temporal restore",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Waking a fade rewrites its earlier history entry",
+   "where": "src/engine/voice/voice.ts:1089 (Voice.note)",
+   "severity": "medium",
+   "scenario": "With tape history, cue a finite patch with `freeze: 'after'`, play it to rest, and read `mix.inert`. Call `h.fade({ over: 200 })` in that sleeping frame and sync to wake it. Seek back to the frame containing the fade, set the handle weight to 0.8 to branch the tape, and sync at a different mix time. The saved controls reference the ramp the first wake mutated in place, so `changedAsleep` no longer sees a pending fade and the replay uses the original wake time. On the new branch the fade should start at the new wake.",
+   "fix": [
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "function",
+   "cause": "the history entry shares a ramp whose wake fields are mutable",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A reverse remap plateau ends a child before it reaches its passes",
+   "where": "src/engine/voice/voice.ts:1031 (Voice.directionAt)",
+   "severity": "medium",
+   "scenario": "Give a group a remap that holds its child clock at 150 ms between two moving segments. Cue a 100 ms child at local start 0 with no freeze and a nonzero fade out, starting the group beyond the plateau and running it backward. The child is hidden approaching the plateau, but on it heading returns zero even with pausedWay enabled. The move treats the child as past its forward completion edge, resolves played true and starts a fade. During the fade the same zero direction lets shownAt accept 150, exposing the end pose. The child should stay hidden until the group takes its clock back to 100 ms, then play backward.",
+   "fix": [
+    "src/engine/time/owner.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "remap plateau discards the direction used for visibility",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Pausing a pending reverse voice makes it finish at its scheduled start",
+   "where": "src/engine/voice/voice.ts:866 (Voice.backs)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch at a future start with rate -1, then set its handle rate to 0 while it is still pending. The pending rate setter poses it at elapsed 0, as documented, but preserves lastWay = -1. At its scheduled start the stopped voice is treated as having reached its reverse completion edge. It resolves played true and retires with the default fade instead of holding its first frame and remaining available to resume.",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "a paused opening inherits a direction it never played",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "lines": 981,
- "reviewAt": "c74263e7d1882bf2763ee45ea3c3fa1f18f05d64",
+ "reviewAt": "03013521dfdbe806d9e7a583d8fa57a1a7f22305",
  "fixMoves": [
   {
    "run": 136,
    "after": 3,
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "c6daec04f6cfbd1b22189f7dc1bd24b4ffb76922",
+   "changed": true
+  },
+  {
+   "run": 277,
+   "after": 10,
+   "from": "c74263e7d1882bf2763ee45ea3c3fa1f18f05d64",
+   "to": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
    "changed": true
   }
  ],
@@ -735,6 +1196,15 @@
    "from": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
    "to": "c74263e7d1882bf2763ee45ea3c3fa1f18f05d64",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+   "to": "03013521dfdbe806d9e7a583d8fa57a1a7f22305",
+   "kept": 0.829,
+   "lost": 1
   }
  ]
 }
