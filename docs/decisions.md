@@ -1120,3 +1120,7 @@ permits and drops samples with the smallest changes first, starting with redunda
 ## Live playback controls occupy their own layout space
 
 The controls sit above the demo output and can wrap as the viewport narrows or text grows. While playing, the pause hint reserves the same space whether the window is focused or blurred, so switching focus does not move the artwork.
+
+- **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
+  loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
+  the voice. History keeps that opening direction when it restores the controls.

@@ -662,3 +662,30 @@ it.each([
     expect([h.state, h.elapsed]).toEqual(['live', elapsed]);
   },
 );
+
+it.each([1, -1])('opens an endless loop at the last pending direction from rate %i', (rate) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const p = patch<Part, Pose>(100, (_u, _a, { elapsed }) => ({ x: elapsed }), { writes: ['x'] });
+  const h = m.cue({ patch: p, start: 100, rate, loop: true });
+  h.rate = -rate;
+  m.sync(110);
+  expect(h.state).toBe('live');
+  expect(m.probe(a).x).toBe(-10 * rate);
+  m.close();
+});
+
+it('holds a pending reverse voice at its start after pausing and resumes forward', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const p = patch<Part, Pose>(100, (_u, _a, { elapsed }) => ({ x: elapsed }), { writes: ['x'] });
+  const h = m.cue({ patch: p, start: 100, rate: -1 });
+  h.rate = 0;
+  m.sync(100);
+  expect(h.state).toBe('live');
+  expect(m.probe(a).x).toBe(0);
+  h.rate = 1;
+  m.sync(125);
+  expect(m.probe(a).x).toBe(25);
+  m.close();
+});

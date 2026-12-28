@@ -342,7 +342,7 @@ function freezeOf<I, O>(voice: Voice<I, O>): Timing<I>['freeze'] {
 const beginless = <I, O>(voice: Voice<I, O>, span: number): boolean =>
   span === voice.span
     ? voice.beginless
-    : (voice.spec.rate ?? 1) < 0 && !Number.isFinite(span) && voice.motion === undefined;
+    : voice.opensBack && !Number.isFinite(span) && voice.motion === undefined;
 
 /** What the voice asked about runs on, its passes lasting `span`: a clock in place of its own, or its own read further on. */
 function clockFor<I, O>(voice: Voice<I, O>, span: number, now: number): { own?: Leg; by: number } {

@@ -124,7 +124,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   motion: { back: 'fixed', copy: 'share' },
   // Set on a projection's copy alone.
   motionLoan: { back: 'fixed', copy: 'share' },
-  beginless: { back: 'fixed', copy: 'share' },
+  beginless: { back: 'logged', copy: 'share' },
+  opensBack: { back: 'logged', copy: 'share' },
   freezesBefore: { back: 'fixed', copy: 'share' },
   freezesAfter: { back: 'fixed', copy: 'share' },
   opened: { back: 'clock', copy: 'share' },

@@ -66,6 +66,7 @@ export interface Controls extends Clock {
   rebuiltAt?: number;
   rateWritten?: boolean;
   skipped?: boolean;
+  opensBack?: boolean;
   pendingSeek?: boolean;
   pendingKeep?: boolean;
   at: number;
@@ -361,7 +362,8 @@ export class Voice<I, O> {
    * the pass before, so no time on its clock is before its start. Never a motion, whose stretches
    * begin at 0.
    */
-  readonly beginless: boolean;
+  beginless = false;
+  opensBack = false;
   /** Its `freeze`, for a patch it applies to: motion keeps its target already. */
   readonly freezesBefore: boolean;
   readonly freezesAfter: boolean;
@@ -681,6 +683,8 @@ export class Voice<I, O> {
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
     this.clockRebuilds = c.clockRebuilds ?? c.rebuilds;
     this.anchorElapsed = c.anchorElapsed;
+    this.opensBack = c.opensBack ?? (this.spec.rate ?? 1) < 0;
+    this.beginless = this.opensBack && !Number.isFinite(this.span) && this.motion === undefined;
     this.pendingSeek = c.pendingSeek ?? false;
     this.pendingKeep = c.pendingKeep ?? false;
     this.rate = c.rate;
@@ -857,15 +861,24 @@ export class Voice<I, O> {
     this.freezesAfter = inherits ? owner.freezesAfter : freezes === 'after' || freezes === 'both';
     this.setting = new VoiceSetting(host, send, this);
     this.rate = spec.rate ?? 1;
-    this.lastWay = Math.sign(this.rate) || 1;
     this.weight = typeof spec.weight === 'number' ? spec.weight : 1;
-    const endless = !Number.isFinite(this.span);
-    this.beginless = this.rate < 0 && endless && this.motion === undefined;
     this.anchorNow = start;
-    // Where it starts: a voice cued backward at its end, where it has one.
-    this.anchorElapsed = spec.seek ?? (this.rate < 0 && !endless ? this.span : 0);
+    this.anchorElapsed = spec.seek ?? 0;
     this.pendingSeek = spec.seek !== undefined;
+    this.poseOpening(true);
     if (now >= start) this.state = 'live';
+  }
+
+  /** Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it. */
+  poseOpening(cue = false): void {
+    const rate = this.ramp?.from ?? this.rate;
+    const endless = !Number.isFinite(this.span);
+    this.opensBack = rate < 0;
+    this.beginless = this.opensBack && endless && this.motion === undefined;
+    if (!this.pendingSeek && !this.skipped) {
+      this.anchorElapsed = this.opensBack && !endless ? this.span : 0;
+      this.lastWay = Math.sign(rate) || 1;
+    } else if (cue || rate !== 0) this.lastWay = Math.sign(rate) || 1;
   }
 
   /** A seek at mix time `now` has its records made again. */
@@ -1099,6 +1112,7 @@ export class Voice<I, O> {
       anchorNow: this.anchorNow,
       clockSince: this.clockSince,
       lastWay: this.lastWay,
+      opensBack: this.opensBack,
       clockRebuilds: this.clockRebuilds,
       anchorElapsed: this.anchorElapsed,
       rate: this.rate,

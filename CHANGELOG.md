@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Before play, changing the rate of an endless loop updates its opening direction, and pausing a reverse cue holds its first frame.
+
 - The scheduler visits finite voices on the sample that reaches their completion edge even when clock inversion rounds to a later time.
 
 - A paused voice frozen at its end can rest until its clock or stagger changes.
