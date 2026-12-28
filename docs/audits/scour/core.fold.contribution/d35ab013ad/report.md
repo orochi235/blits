@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.fold.contribution` (2 files, 922 lines)
 `d35ab013ad`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D40 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report core.fold.contribution` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D52 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.39. `skulkr ledger report core.fold.contribution` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        3 |   1 |       38 |  19 |  13 |       50.3 |   12.3 |    25.8% | $0.29 |    $0.10 |     1.7 |
 |  10 | codex  |        5 |   1 |       39 |  19 |  12 |       52.5 |   13.5 |    24.5% | $0.25 |    $0.10 |     1.5 |
 |  11 | codex  |        6 |   3 |       42 |  22 |  12 |       60.3 |   18.3 |    26.8% | $0.51 |    $0.11 |     3.3 |
+|  12 | codex  |        5 |   4 |       46 |  25 |  13 |       68.0 |   22.0 |    28.9% | $0.37 |    $0.11 |     2.7 |
+|  13 | codex  |        7 |   4 |       50 |  26 |  16 |       69.5 |   19.5 |    27.4% | $0.40 |    $0.11 |     2.7 |
+|  14 | codex  |        7 |   3 |       53 |  27 |  16 |       74.2 |   21.2 |    26.6% | $0.50 |    $0.11 |     3.1 |
+|  15 | codex  |        5 |   0 |       53 |  26 |  13 |       77.3 |   24.3 |    24.8% | $0.31 |    $0.12 |     1.7 |
+|  16 | codex  |        7 |   2 |       55 |  28 |  13 |       83.3 |   28.3 |    25.1% | $0.41 |    $0.12 |     2.6 |
+|  17 | codex  |        6 |   0 |       55 |  26 |  15 |       76.2 |   21.2 |    21.8% | $0.38 |    $0.13 |     2.5 |
 
 ## Estimates
 
@@ -34,8 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       12 |       23.2 |   11.2 |    32.7% |       – |
-| all sources | Chao2     |        11 |       42 |       11.0 |   18.3 |    26.8% |       – |
+| codex       | Chao2     |         6 |       14 |       17.5 |    3.5 |    10.9% |       – |
+| all sources | Chao2     |        17 |       55 |       17.0 |   21.2 |    21.8% |       – |
 
 ## Defects
 
@@ -92,4 +98,17 @@ Each source's column counts the occasions that found the defect.
 | D47 | A dry rest fold can weigh a subject with another subject's historical host                      | src/engine/fold/contribution.ts:829 (read)                                                     |    10 |     1 | medium   |
 | D48 | An atRest call from inside a step can replace that step's subject state                         | src/engine/fold/contribution.ts:151 (contribution), src/engine/fold/contribution.ts:827 (read) |    11 |     1 | medium   |
 | D49 | A nested subject's send is logged as a send from the outer step                                 | src/engine/fold/contribution.ts:543 (tick)                                                     |    11 |     1 | medium   |
-| D50 | A remapped retarget can jump away from the current value on its first read                      | src/engine/fold/contribution.ts:259 (contribution)                                             |    11 |     1 | medium   |
+| D50 | A remapped retarget can jump away from the current value on its first read                      | src/engine/fold/contribution.ts:259 (contribution)                                             |    11 |     5 | medium   |
+| D51 | Advancing before the first post-seek probe drops capped steps already on the tape               | src/engine/fold/contribution.ts:504 (tick)                                                     |    12 |     4 | medium   |
+| D52 | Rebuilding a voice erases capped batches still needed to seek into its prior state              | src/engine/fold/contribution.ts:53 (rebuild)                                                   |    12 |     5 | medium   |
+| D53 | Capped seek replay gives historical steps the destination frame's weight                        | src/engine/fold/contribution.ts:553 (tick)                                                     |    12 |     5 | medium   |
+| D54 | Seek replay replaces a reduced-motion step with ordinary fixed ticks                            | src/engine/fold/contribution.ts:241 (contribution)                                             |    12 |     3 | medium   |
+| D55 | Seeking before a subject has taken any fixed steps invents reads at intervening syncs           | src/engine/fold/step-batches.ts:60 (batchEnds)                                                 |    13 |     2 | medium   |
+| D56 | A one-second cap drops the sixtieth step on a 60 Hz grid                                        | src/engine/fold/contribution.ts:500 (tick)                                                     |    13 |     1 | low      |
+| D57 | Capped history replays steps skipped before a callback threw                                    | src/engine/fold/step-batches.ts:22 (noteBatch)                                                 |    13 |     5 | medium   |
+| D58 | A new branch can inherit fixed-step state computed with the discarded branch's weight           | src/engine/fold/contribution.ts:437 (ahead)                                                    |    13 |     1 | medium   |
+| D59 | Pulls can supply retarget speed from frames older than the latest pull                          | src/engine/fold/contribution.ts:737 (slopeFor)                                                 |    14 |     1 | medium   |
+| D60 | A delayed retarget leaves at the wrong speed after a rate change                                | src/engine/fold/contribution.ts:724 (slopeFor)                                                 |    14 |     2 | medium   |
+| D61 | A cached rest read can leave a stateful signal classified as stateless                          | src/engine/fold/contribution.ts:856 (read)                                                     |    14 |     1 | low      |
+| D62 | Capped batch history grows indefinitely when a sampler keeps throwing                           | src/engine/fold/step-batches.ts:26 (noteBatch)                                                 |    16 |     1 | low      |
+| D63 | Paged seeks lose the capped batch boundaries needed to restore sparse probes                    | src/engine/fold/step-batches.ts:27 (noteBatch)                                                 |    16 |     2 | medium   |

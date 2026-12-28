@@ -1,0 +1,730 @@
+{
+ "area": "core.fold.weigh",
+ "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+ "files": [
+  "src/engine/fold/step-batches.ts",
+  "src/engine/fold/weigh.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4777222,
+   "minutes": 2.9023999999999996,
+   "at": "2026-12-28T15:14:52.219Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.42824910000000005,
+   "minutes": 2.91855,
+   "at": "2026-12-28T15:17:50.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.378654,
+   "minutes": 2.379383333333333,
+   "at": "2026-12-28T15:20:15.313Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.360943,
+   "minutes": 2.42335,
+   "at": "2026-12-28T15:22:42.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An owner's stateful weight keeps its future state after a mix seek back",
+   "where": "src/engine/fold/weigh.ts:156 (ownerBase)",
+   "severity": "medium",
+   "scenario": "Enable history and give an owner a weight signal that increments a per-subject counter from `setting.keep`, using that counter to drive its child's weight. Probe the child over several recorded frames and seek back to an earlier one. The owner reads through its own subject record, but ownerBase never snapshots that record. The seek's no-snapshot path retains the live kept counter, and the next weight read starts from the later count.",
+   "size": "function",
+   "cause": "owner weight path omits record snapshots",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.blank",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.weigh",
+      "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D8",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Motion history under an owner ignores rewinds inside the retained window",
+   "where": "src/engine/fold/weigh.ts:100 (leastSince)",
+   "severity": "medium",
+   "scenario": "Play a motion under an owner and change the motion's target at child time 200, before the retained history window. Arrange for the child's clock to read 300 at the window's start, then seek the owner back so the child reads 100 during the window. The child horizon remains 300 because the owned branch only samples the start of the window. This lets the motion prune the stretch before the target change even though the retained window still contains a read that needs it.",
+   "size": "design",
+   "cause": "horizon ignores control changes on owned clocks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.blank",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.weigh",
+      "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D9",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A nested probe of the same voice overwrites the outer callback's setting",
+   "where": "src/engine/fold/weigh.ts:33 (prime)",
+   "severity": "medium",
+   "scenario": "Adapt the nested-probe case in test/probes.test.ts to one off-lane patch reaching both subjects, with only the outer subject's callback calling `m.probe('inner')`. Give the two subjects different staggers so their elapsed times differ. After the nested probe, reading the still-active outer callback's `setting.elapsed` returns the inner subject's elapsed time. Calling `setting.keep` there also targets the inner record because `voice.keepOn` has been overwritten.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "design",
+   "cause": "reentrant sampling overwrites shared per-voice callback context",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.blank",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.weigh",
+      "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D23",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An owner's level weight stays stale when the level changes between probes",
+   "where": "src/engine/fold/weigh.ts:138 (ownerBase)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, give an owner a level initially at 0.5 and cue a constant child writing 10 to a sum channel. Probe, set the level to 1, and probe the same subject again before the next sync. The child still contributes 5 because ownerBase reuses the first level read. With the same level directly on the child, the second probe contributes 10.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/subject/subject.ts"
+   ],
+   "size": "function",
+   "cause": "the owner signal cache ignores reported input changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.blank",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.weigh",
+      "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D30",
+       "sightings": [
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Changing an unrelated input can advance a stateful owner twice in one frame.",
+   "where": "src/engine/fold/weigh.ts:169 (ownerBase)",
+   "severity": "medium",
+   "scenario": "An owner uses `input((subject, setting) => gain(subject, setting) * ++setting.keep(key, () => ({ count: 0 })).count / 10, [gain])` with `gain = level(1)` and a child that contributes a constant 10. Probe a subject, set a different level used by another mix, then probe the subject again without syncing. The same owner runs again and the contribution changes from 1 to 2 even though neither its input nor its frame changed. Its kept count should advance only once here.",
+   "fix": [
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "owner cache invalidation uses the global input counter without checking its dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.blank",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D20",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Owner weight signals miss subject-scoped host values in a projection.",
+   "where": "src/engine/fold/weigh.ts:178 (ownerBase)",
+   "severity": "medium",
+   "scenario": "Record host input for a child patch that declares a host field such as `amount`. Use the same field in its owner's weight signal, then change it with `touch(subject)` and probe that subject again in the frame. When projecting that frame, the child's setting gets the recorded subject-specific host view, but the owner's signal gets the frame-wide host view. The projected child can therefore weigh differently from the recorded probe.",
+   "size": "line",
+   "cause": "owner setting skips the subject-specific host lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.blank",
+     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+     "id": "D22",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Seeking before a subject has taken any fixed steps invents reads at intervening syncs",
+   "where": "src/engine/fold/step-batches.ts:60 (batchEnds)",
+   "severity": "medium",
+   "scenario": "Use the off-lane counter patch from test/engine/history/seek/seek.test.ts with stepMs 10, maxDt 20 and snapshots every 200 ms. Probe once at 0, sync every 10 ms through 120 without reading the subject, then seek to 100 and probe. The initial probe creates a snapshot but no batch log. Reconstruction falls back to the transport frames and runs ten steps. With no intervening reads the probe should run one new capped batch of two steps.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/step-batches.ts"
+   ],
+   "size": "design",
+   "cause": "missing batch log conflates zero reads with unavailable history",
+   "confidence": "sure",
+   "recurs": "D42",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D55",
+     "sightings": [
+      13,
+      17
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "Capped history replays steps skipped before a callback threw",
+   "where": "src/engine/fold/step-batches.ts:22 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With stepMs 10, maxDt 20 and a snapshot at 0, first probe again at 100. Let the step at 90 increment a counter and the step at 100 throw before changing state. Catch the exception and next probe at 120. Live play has run steps 90, 110 and 120. Seek back to 120 after advancing further. The partial batch ending at tick 9 is replayed as a full two-tick batch, inserting a step at 80 that the original cap skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "a batch stores its last completed tick but loses its starting tick",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D57",
+     "sightings": [
+      13,
+      14,
+      15,
+      16,
+      17
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D9",
+   "claim": "Capped batch history grows indefinitely when a sampler keeps throwing",
+   "where": "src/engine/fold/step-batches.ts:26 (noteBatch)",
+   "severity": "low",
+   "scenario": "Run a looping patch with history, stepMs and maxDt, and keep probing it each frame while catching a persistent error from its at callback. Its step succeeds each frame and appends a batch, but the failed at prevents contribution from reaching remember, so there is no new oldest snapshot to advance the log head. The live subject retains all batch rows even as the history window advances.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "batch pruning relies on snapshots created only after successful sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D62",
+     "sightings": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Paged seeks lose the capped batch boundaries needed to restore sparse probes",
+   "where": "src/engine/fold/step-batches.ts:27 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With a history store, stepMs 10 and maxDt 20, sync every 10 ms but probe a counting patch only every 50 ms. After the memory window and its oldest snapshot advance, prepare a paged time between two of the earlier snapshots and seek there. Paging restores the snapshot but the batch boundaries after that snapshot have been pruned from the in-memory log. The fallback uses transport frames or uncapped catch-up, which can run steps the original sparse probes skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/history.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "capped batch history is pruned without paging",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D63",
+     "sightings": [
+      16,
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A catch-up read loses its capped substeps once the underlying frame times expire",
+   "where": "src/engine/fold/step-batches.ts:23 (noteBatch)",
+   "severity": "medium",
+   "scenario": "Use catchUp: 'frames', stepMs 10, maxDt 20 and tape history with ms 150 and every 200. Probe a counter patch at 0, then at 100 after syncing every 10 ms. The second probe runs ten steps, one per frame, but the batch log records only the final tick at 100. Keep syncing to 250 and seek to 100, still inside history. The snapshot at 0 is the only copy, and there are no retained transport frames strictly between 0 and 100. Reconstruction runs just the two steps allowed by a single batch instead of restoring all ten.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "a log row stores the whole probe's ending tick and loses its internal cap boundaries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The spatial cutoff check can permanently warn from a stale dt",
+   "where": "src/engine/fold/weigh.ts:421 (diagnosticWeight)",
+   "severity": "low",
+   "scenario": "With lanes off, probe a stateless bounded voice's subject every 10 ms through 60 and use a weight that returns 1 only when setting.dt exceeds 15 ms. Move the subject from inside the ball to its diagnostic ring before the eighth frame at 70. The check counts from held.stepped at 50 and sees a positive weight at dt 20, so it warns and disables further checks. An unbounded probe at 70 would count from the actual previous probe at 60, yielding dt 10 and weight 0.",
+   "size": "function",
+   "cause": "the diagnostic uses the prior catch-up origin in place of the last confirmed sample",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A handle rebuild erases capped reads needed by earlier mix seeks",
+   "where": "src/engine/fold/step-batches.ts:16 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With tape history, snapshots every 200 ms, stepMs 10 and maxDt 20, sync every 10 ms and probe a counter patch at 0, 50 and 100. Its state at 100 has four steps. Seek its handle back to 0 at mix time 120 and probe to perform the rebuild, then seek the mix back to 100 and probe. The old snapshot survives but its batch history is gone. The remaining log cannot answer for that rebuild generation, so reconstruction falls back to the transport frames and runs ten steps instead of four.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "a subject's batch log retains only its latest rebuild generation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An unread fresh voice gives its weight signal an elapsed gap it never steps",
+   "where": "src/engine/fold/weigh.ts:380 (weightAhead), src/engine/fold/weigh.ts:421 (diagnosticWeight)",
+   "severity": "medium",
+   "scenario": "Cue a function patch with a step callback, no state initializer, catchUp 'fresh', and a weight signal that returns 1 when setting.dt is positive and 0 otherwise. Let the mix advance 100 ms before meeting the subject. Read the handle at explicit voice time 0 using a patch whose output exposes setting.weight. The isolated weight sees a 100 ms gap and returns 1. A real first probe in that frame starts the record's step clock at the current frame and gives the signal dt 0. The cutoff checker makes the same mistake when it checks an unread subject.",
+   "fix": [
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "function",
+   "cause": "isolated reads use the voice origin in place of the first-read step clock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.fold.contribution",
+  "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+  "reviewAt": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3790976,
+    "minutes": 3.0997833333333333,
+    "at": "2026-12-07T02:44:06.892Z",
+    "findings": 10
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3330776,
+    "minutes": 2.8247,
+    "at": "2026-12-07T02:46:57.259Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3254468,
+    "minutes": 2.6000666666666667,
+    "at": "2026-12-07T02:49:34.986Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.6830350000000001,
+    "minutes": 4.39255,
+    "at": "2026-12-08T23:28:25.047Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.42643939999999997,
+    "minutes": 2.776533333333333,
+    "at": "2026-12-08T23:31:13.265Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.7123402000000001,
+    "minutes": 5.20735,
+    "at": "2026-12-08T23:36:27.394Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 12
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.2449937,
+    "minutes": 1.3138,
+    "at": "2026-12-22T01:02:22.004Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3909141,
+    "minutes": 2.6617166666666665,
+    "at": "2026-12-22T01:05:02.649Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.2865124,
+    "minutes": 1.7271166666666669,
+    "at": "2026-12-22T01:06:47.254Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.252299,
+    "minutes": 1.5445666666666669,
+    "at": "2026-12-22T01:08:21.125Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.5144672,
+    "minutes": 3.2817833333333333,
+    "at": "2026-12-22T01:11:38.972Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.37114959999999997,
+    "minutes": 2.6835,
+    "at": "2026-12-27T08:34:28.196Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.402593,
+    "minutes": 2.695733333333333,
+    "at": "2026-12-27T08:37:13.274Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.5014699,
+    "minutes": 3.121833333333333,
+    "at": "2026-12-27T08:40:22.688Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.313324,
+    "minutes": 1.7487333333333333,
+    "at": "2026-12-27T08:42:09.726Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.4121428,
+    "minutes": 2.6226333333333334,
+    "at": "2026-12-27T08:44:51.902Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.37827310000000003,
+    "minutes": 2.50995,
+    "at": "2026-12-27T08:47:26.198Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   }
+  ],
+  "after": 11,
+  "lines": 922,
+  "kept": 0.686
+ },
+ "lines": 640
+}

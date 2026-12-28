@@ -3,7 +3,7 @@
  "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
  "files": [
   "src/engine/fold/contribution.ts",
-  "src/engine/fold/step-sends.ts"
+  "src/engine/fold/step-batches.ts"
  ],
  "occasions": [
   {
@@ -123,6 +123,78 @@
    "costUsd": 0.5144672,
    "minutes": 3.2817833333333333,
    "at": "2026-12-22T01:11:38.972Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.37114959999999997,
+   "minutes": 2.6835,
+   "at": "2026-12-27T08:34:28.196Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.402593,
+   "minutes": 2.695733333333333,
+   "at": "2026-12-27T08:37:13.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5014699,
+   "minutes": 3.121833333333333,
+   "at": "2026-12-27T08:40:22.688Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.313324,
+   "minutes": 1.7487333333333333,
+   "at": "2026-12-27T08:42:09.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4121428,
+   "minutes": 2.6226333333333334,
+   "at": "2026-12-27T08:44:51.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.37827310000000003,
+   "minutes": 2.50995,
+   "at": "2026-12-27T08:47:26.198Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
   }
@@ -1334,24 +1406,377 @@
    "fix": [
     "src/engine/fold/contribution.ts",
     "src/engine/voice/cue.ts",
-    "src/types/voice.ts"
+    "src/types/voice.ts",
+    "src/values/motion/key-segment.ts",
+    "src/values/motion/patch.ts"
    ],
    "size": "design",
    "cause": "current-value capture and remapped playback use different starting phases",
    "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11
+    11,
+    12,
+    14,
+    16,
+    17
    ],
    "sources": {
     "codex": [
-     11
+     11,
+     12,
+     14,
+     16,
+     17
     ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Advancing before the first post-seek probe drops capped steps already on the tape",
+   "where": "src/engine/fold/contribution.ts:504 (tick)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, use a step counter, stepMs 10, maxDt 20 and snapshots 200 ms apart. Probe at 0, 40, 80, 100 and 120. The count at 100 is six. Seek back to 100, then sync to 110 before probing again. The subject is still on its time-0 snapshot. Because the sampled time is now 110, the restore gate ignores the retained batches through 100 and the new probe runs only ticks 100 and 110, returning two. It should reconstruct the six completed steps through 100, then take the new tick at 110 for a count of seven.",
+   "fix": [
+    "src/engine/fold/step-batches.ts"
+   ],
+   "size": "function",
+   "cause": "historical batch replay requires the first probe to land at the sought time",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Rebuilding a voice erases capped batches still needed to seek into its prior state",
+   "where": "src/engine/fold/contribution.ts:53 (rebuild)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, use a step counter, stepMs 10, maxDt 20 and snapshots 200 ms apart. Sync every 10 ms and probe the subject only at 0 and 100, where the count is two. At 120 seek the voice handle to 0 with the default rebuild and probe it. Now seek the mix to 100 and probe. The time-0 snapshot still belongs to the old state, but its batch was deleted by the rebuild. The fallback treats the intervening syncs as reads and returns ten instead of two.",
+   "fix": [
+    "src/engine/fold/step-batches.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "the batch log holds only the latest rebuild generation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Capped seek replay gives historical steps the destination frame's weight",
+   "where": "src/engine/fold/contribution.ts:553 (tick)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, use stepMs 10, maxDt 20 and snapshots 200 ms apart. Have each step add setting.weight to state. Use a time-based weight of 0.5 through time 40 and 1 afterward. Probe at 0, 40 and 80, then advance and seek back to 80. Live play adds 0.5 twice at the first batch and 1 twice at the second, for a state of three. Replay reconstructs both batches but uses the destination frame's weight of 1 for all four callbacks, producing four.",
+   "fix": [
+    "src/engine/fold/step-batches.ts"
+   ],
+   "size": "design",
+   "cause": "restoring a batch restores its step times but leaves its callback weight at the destination value",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Seek replay replaces a reduced-motion step with ordinary fixed ticks",
+   "where": "src/engine/fold/contribution.ts:241 (contribution)",
+   "severity": "medium",
+   "scenario": "Use lanes false, stepMs 10, maxDt 20, a 200 ms snapshot interval and the supported dynamic reduce callback. A patch counts its step calls. Probe at 0 with reduction off, at 40 with it on, and at 50 with it off again. Live play made one reduced step at 40 and one fixed tick at 50, for a count of two. After advancing and seeking to 50 with reduction off, the time-0 snapshot has only the fixed batch ending at tick 5 in its log. Replay runs ticks 4 and 5, omits the reduced callback at 40, and passes 10 for both step gaps. A patch that snaps its state when given the reduced gap of Infinity loses that snap.",
+   "fix": [
+    "src/engine/fold/step-batches.ts"
+   ],
+   "size": "design",
+   "cause": "variable reduced-motion callbacks advance the fixed cursor without recording the callback that advanced it",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Seeking before a subject has taken any fixed steps invents reads at intervening syncs",
+   "where": "src/engine/fold/step-batches.ts:60 (batchEnds)",
+   "severity": "medium",
+   "scenario": "Use the off-lane counter patch from test/engine/history/seek/seek.test.ts with stepMs 10, maxDt 20 and snapshots every 200 ms. Probe once at 0, sync every 10 ms through 120 without reading the subject, then seek to 100 and probe. The initial probe creates a snapshot but no batch log. Reconstruction falls back to the transport frames and runs ten steps. With no intervening reads the probe should run one new capped batch of two steps.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/step-batches.ts"
+   ],
+   "size": "design",
+   "cause": "missing batch log conflates zero reads with unavailable history",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.step-sends",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A one-second cap drops the sixtieth step on a 60 Hz grid",
+   "where": "src/engine/fold/contribution.ts:500 (tick)",
+   "severity": "low",
+   "scenario": "Set stepMs to 1000 / 60 and maxDt to 1000, then read a step counter after a one-second gap from its initial probe. dueBy recognizes 60 whole ticks, but flooring 1000 / (1000 / 60) gives 59. The counter misses the first tick even though the cap covers the entire one-second gap.",
+   "size": "line",
+   "cause": "cap and due count round the same interval differently",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Capped history replays steps skipped before a callback threw",
+   "where": "src/engine/fold/step-batches.ts:22 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With stepMs 10, maxDt 20 and a snapshot at 0, first probe again at 100. Let the step at 90 increment a counter and the step at 100 throw before changing state. Catch the exception and next probe at 120. Live play has run steps 90, 110 and 120. Seek back to 120 after advancing further. The partial batch ending at tick 9 is replayed as a full two-tick batch, inserting a step at 80 that the original cap skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "a batch stores its last completed tick but loses its starting tick",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.step-sends",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A new branch can inherit fixed-step state computed with the discarded branch's weight",
+   "where": "src/engine/fold/contribution.ts:437 (ahead)",
+   "severity": "medium",
+   "scenario": "In a taped mix with stepMs 10 and no maxDt, probe a counter patch at 0 and 50. Its step accumulates setting.weight, initially 1. Seek to 0, set the handle weight to 0.5 before probing, and sync back to 50. The seek's saved live state has five ticks and zero sends, so ahead takes it as-is. The counter reads 5 where the five steps of the new branch should sum to 2.5.",
+   "size": "design",
+   "cause": "ahead-state reuse ignores changed step inputs on the new branch",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Pulls can supply retarget speed from frames older than the latest pull",
+   "where": "src/engine/fold/contribution.ts:737 (slopeFor)",
+   "severity": "medium",
+   "scenario": "Cue a silent from: 'current' voice first to enable per-subject pull recording, as in test/engine/lanes/pull/history.test.ts. Pull A at 10 and 20 while its x is rising, then pull only B at 30. Retarget A to a lower x. A's per-subject probe rows still supply x from 10 and 20, so the retarget initially keeps rising. CueSpec.from promises no speed from pull when the subject did not appear in both of the latest pull frames.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/lanes/pull/probes.ts"
+   ],
+   "size": "design",
+   "cause": "slope selection loses global pull frame membership",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A delayed retarget leaves at the wrong speed after a rate change",
+   "where": "src/engine/fold/contribution.ts:724 (slopeFor)",
+   "severity": "medium",
+   "scenario": "Read a subject advancing at 1 unit per mix ms, then retarget it with a 40 ms channel delay at rate 1. After the base has been captured, double the voice's rate while the channel still waits. The stored derivative is 1 unit per voice ms, so the first segment starts at 2 units per mix ms when the delay expires. CueSpec.from says the channel leaves at the subject's captured speed in mix time.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "design",
+   "cause": "the derivative uses the clock speed at capture instead of departure",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A cached rest read can leave a stateful signal classified as stateless",
+   "where": "src/engine/fold/contribution.ts:856 (read)",
+   "severity": "low",
+   "scenario": "With lanes off, call atRest for a voice whose weight signal initially returns 1 directly. At the same mix time, enable a branch of the signal that calls setting.keep to initialize a per-subject filter and still returns 1. Call atRest again. The same-time dry fold initializes the filter without marking the voice as keeping state. Later reads reuse that entry and never notice its initialization, so the mix can still classify the voice as exact when projecting its stateful weight.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "the dry fold misses keep calls made during weight evaluation",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Capped batch history grows indefinitely when a sampler keeps throwing",
+   "where": "src/engine/fold/step-batches.ts:26 (noteBatch)",
+   "severity": "low",
+   "scenario": "Run a looping patch with history, stepMs and maxDt, and keep probing it each frame while catching a persistent error from its at callback. Its step succeeds each frame and appends a batch, but the failed at prevents contribution from reaching remember, so there is no new oldest snapshot to advance the log head. The live subject retains all batch rows even as the history window advances.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "batch pruning relies on snapshots created only after successful sampling",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.step-sends",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Paged seeks lose the capped batch boundaries needed to restore sparse probes",
+   "where": "src/engine/fold/step-batches.ts:27 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With a history store, stepMs 10 and maxDt 20, sync every 10 ms but probe a counting patch only every 50 ms. After the memory window and its oldest snapshot advance, prepare a paged time between two of the earlier snapshots and seek there. Paging restores the snapshot but the batch boundaries after that snapshot have been pruned from the in-memory log. The fallback uses transport frames or uncapped catch-up, which can run steps the original sparse probes skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/history.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "capped batch history is pruned without paging",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.step-sends",
+    "id": "D10"
    }
   }
  ],
  "lines": 922,
- "reviewAt": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+ "reviewAt": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
  "fixMoves": [
   {
    "run": 73,
@@ -1366,6 +1791,13 @@
    "from": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
    "to": "36d631e840020829ac21ca5984b887d54ac0fad8",
    "changed": true
+  },
+  {
+   "run": 428,
+   "after": 11,
+   "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1377,6 +1809,24 @@
    "from": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
    "to": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
    "changed": true
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "changed": false
+  },
+  {
+   "id": "D50",
+   "run": null,
+   "verdict": "filed",
+   "after": 17,
+   "from": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
+   "to": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1387,6 +1837,12 @@
    "kept": 0.682,
    "gained": 1,
    "lost": 2
+  },
+  {
+   "after": 11,
+   "from": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "to": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
+   "kept": 0.99
   }
  ]
 }

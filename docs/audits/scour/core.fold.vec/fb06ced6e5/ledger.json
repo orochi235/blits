@@ -3,6 +3,7 @@
  "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
  "files": [
   "src/engine/fold/vec/axes.ts",
+  "src/engine/fold/vec/member-value.ts",
   "src/engine/fold/vec/members.ts",
   "src/engine/fold/vec/memberspace.ts",
   "src/engine/fold/vec/vec.ts",
@@ -73,6 +74,66 @@
    "at": "2026-12-09T03:27:31.494Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.44836879999999996,
+   "minutes": 2.9505166666666667,
+   "at": "2026-12-27T11:24:51.332Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3915762,
+   "minutes": 2.712133333333333,
+   "at": "2026-12-27T11:27:39.325Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3023617,
+   "minutes": 2.38335,
+   "at": "2026-12-27T11:30:04.049Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3218613,
+   "minutes": 1.8242666666666667,
+   "at": "2026-12-27T11:31:56.646Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3498274,
+   "minutes": 1.9859333333333336,
+   "at": "2026-12-27T11:34:04.535Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -603,10 +664,327 @@
      6
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "With axis weights, a compact ink value consumes the next vector member when members are folded apart",
+   "where": "src/engine/fold/vec/axes.ts:96 (foldMembersApart)",
+   "severity": "medium",
+   "scenario": "Use the compact-ink input from the vec-members test, `[...oklab(0xff0000), 2]` for `vec([ink(), sum()])`. On a mix with lanes disabled, add cue weights `axes: { v: [1, 1, 1, 1, 1, 1] }`. The ink reads all five input numbers, including the scalar's 2 as its coverage, and the scalar falls back to 0. The same input without axis weights throws for its missing sixth stored axis.",
+   "size": "line",
+   "cause": "per-member reads check their own end but the axial fold never checks full vector width",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The vec overload treats a rest-less array replacement as a single scalar member",
+   "where": "src/engine/fold/vec/vec.ts:172 (vec overload)",
+   "severity": "medium",
+   "scenario": "Use the documented array replacement `last<number[]>()` as a member of `vec([last<number[]>(), sum()])`, passing `[10, 20, 3]` to its merge as a two-coordinate replacement plus a scalar. The overload accepts it, but the replacement has no stored width and is classified as a scalar. The result from merging with `[1, 2, 4]` is `[10, 22]`, losing a coordinate and adding the wrong numbers. The existing tuple restriction should also refuse this array replacement and direct callers to `vec(2, last<number>())` for the member.",
+   "size": "design",
+   "cause": "the overload rejects widthless tuple replacements but explicitly permits widthless array replacements",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/vec.ts",
+    "src/types/channel.ts",
+    "src/engine/fold/vec/members.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "A heading in the vector makes a role skip its replacing ink member's hue interpolation",
+   "where": "src/engine/fold/vec/axes.ts:221 (resolveMembers)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue two full-weight alternatives in one role on `vec([angle(), ink(last())])`, with headings 350 and 10 and red and blue values from `oklab()`. The role takes the circular heading as intended but picks the later blue value outright. Replacing ink has a documented hue lerp, so the color should interpolate halfway, as it does in the same role with `sum()` in place of the heading.",
+   "size": "function",
+   "cause": "lack of rest is used as a proxy for stock last arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Repeated vectors keep using a member's old scale callback after it has been replaced",
+   "where": "src/engine/fold/vec/vec.ts:47 (vecOf)",
+   "severity": "medium",
+   "scenario": "Follow the channels test's pattern of customizing a scalar after passing it to `vec(2, axis)`, but replace `sum()`'s scale with `(v, w) => v * w * w`. A weight of 0.5 on `[8, 4]` produces `[4, 2]` in the ordinary fold. Giving the same cue `axes: { v: [1, 1] }` produces `[2, 1]` through the current callback, though those axis weights leave the voice weight unchanged.",
+   "size": "function",
+   "cause": "repeated vectors capture scale while axial folds read the live channel",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A wide vector keeps using a member's old lerp after it has been replaced",
+   "where": "src/engine/fold/vec/vecwide.ts:104 (lerpTo)",
+   "severity": "medium",
+   "scenario": "Build `vec([vec(2, sum()), sum()])` with the inner vector kept in a variable, then replace the inner vector's lerp with a step that keeps the first value until the endpoint. Interpolating the outer vector between `[0, 0, 0]` and `[10, 20, 30]` at 0.5 yields `[5, 10, 15]` instead of `[0, 0, 15]`. The callback customization pattern is covered for scalar members in the channels tests.",
+   "size": "function",
+   "cause": "the cached in-place lerp bypasses the check that its public callback is still current",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A packed custom fold receives an accumulator that its copier did not initialize",
+   "where": "src/engine/fold/vec/vecwide.ts:173 (vecWide fold)",
+   "severity": "medium",
+   "scenario": "Use the vector channel from the channels test whose `copy` sets up a WeakMap entry and whose `fold` reads that entry by accumulator identity. Nest it in `vec([channel, sum()])` and probe a voice writing three numbers with lanes disabled. The inner callback receives a scratch slice with no entry, so the first coordinate becomes NaN from finite inputs. The same member also receives an uninitialized slice on the axis-weighted path.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "size": "design",
+   "cause": "member fold accumulators are sliced without calling the member's copier",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A mixed rotation drift stops below-threshold parts even when their joint speed exceeds settle",
+   "where": "src/engine/fold/vec/memberspace.ts:211 (spaceOfMembers release)",
+   "severity": "medium",
+   "scenario": "Start a spring on `vec([sum(), quat()])` at the identity, with stiffness and damping 0, `settleBy: 'length'`, settle 0.1, and velocity `[0.08, 0.04, 0, 0, 0]`. The straight speed is 0.08 and the rotation vector speed is 0.08 radians per second, for a joint speed over 0.1. Release zeroes the straight speed by itself, and the sphere solver independently zeroes the rotation speed, so the vector stays still instead of drifting.",
+   "fix": [
+    "src/values/geometry/sphere.ts",
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/lch.ts"
+   ],
+   "size": "design",
+   "cause": "drift release thresholds each space separately even in joint length mode",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A vector's stock last member can lose to a lighter role alternative",
+   "where": "src/engine/fold/vec/vec.ts:222 (vecNarrow lerpTo)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue three alternatives in one role on an optional field with channel `vec([sum(), last<number>()])`. Give them values `[0, 1]`, `[0, 2]`, and `[0, 3]` and weights 0.2, 0.3, and 0.4 in cue order. The second alternative replaces the first when its share is 0.3/0.5, but the third loses at 0.4/0.9. The replacement coordinate reads 2 despite 3 being the heaviest. Using `angle()` for the unrelated first member switches to the per-member resolver and correctly returns 3.",
+   "fix": [
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "size": "function",
+   "cause": "the ordinary vector role uses pairwise lerp for stock last members",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A wide vector accepts a short contribution on the axis-weighted path",
+   "where": "src/engine/fold/vec/axes.ts:103 (foldMembersApart)",
+   "severity": "medium",
+   "scenario": "Use the compact ink contribution from the vec-members regression test, `[...oklab(0xff0000), 2]` for `vec([ink(), sum()])`. Add six unit axis weights to that cue. The normal fold refuses the five-number contribution, but the weighted fold accepts it, reading the intended sum as ink's fifth component and substituting zero for the sum. Six unit weights should preserve the packed-width check and the behavior of the unweighted path.",
+   "size": "line",
+   "cause": "missing full vector width check before folding members",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A vector drops a member's custom test for being at rest",
+   "where": "src/engine/fold/vec/members.ts:107 (restsIn)",
+   "severity": "medium",
+   "scenario": "Give a custom sum channel a rest comparator that treats values within 0.01 of zero as resting. A contribution of 0.005 is at rest when the channel stands alone. In `vec([customSum, sum()])` the equivalent contribution `[0.005, 0]` keeps the pose out of rest because the vector compares the member's coordinates with a hard-coded tolerance.",
+   "size": "design",
+   "cause": "member equality callback bypassed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/engine/fold/fold.ts",
+    "src/engine/lanes/lanes.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A vector role can spend several ordered color layers on one role",
+   "where": "src/engine/fold/vec/vecwide.ts:185 (vecWide)",
+   "severity": "medium",
+   "scenario": "Use `vec([color(overlay({ layers: 2 })), sum()])` and cue a role member carrying a full-width two-layer stack obtained from another mix, followed by a normal ungrouped overlay contribution. The vector has no role travel of its own, so a plain role keeps both source layers and the later overlay has no room. Adding all-one axis weights to the role takes the per-member path, which collapses the source stack to one color and leaves room for the later overlay, as the ordered blend contract requires.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "composite role bypasses ordered member travel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Grouping a sum and a replacement inside a heading vector turns the sum into a replacement when a role resolves",
+   "where": "src/engine/fold/vec/axes.ts:198 (resolveMembers)",
+   "severity": "medium",
+   "scenario": "With lanes off, cue two full-weight voices in the same role on `vec([angle(), vec([sum(), last<number>()])])`, writing `[350, 10, 1]` and `[10, 30, 2]`. The heading resolves by circular mean, but the inner vector has no turn and no overall rest, so the second voice wins for both inner axes. The sum axis is 30 instead of 20, which the same role produces with `vec([angle(), sum(), last<number>()])`.",
+   "size": "function",
+   "cause": "nested member descent requires a heading in the nested vector",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A packed ordered ink tween interpolates the stored RGB layers instead of turning the hue",
+   "where": "src/engine/fold/vec/memberspace.ts:65 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Pack `ink(overlay({ layers: 1 }))` next to `sum()`, and tween between the full-width red and blue stacks produced by the ink channel's `scale(oklab(rgb), 1)`. Each stack has six numbers, while the ink hue space has four. The width check discards the hue space, leaving the tween to interpolate the stored linear-RGB layer components directly. The packed ink therefore differs from the hue travel the same member supplies through its own `lerp`.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/stacked-modes.ts"
+   ],
+   "size": "design",
+   "cause": "packed ordered ink has no stored-width hue solver",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 960,
- "reviewAt": "95ea0b3584bd58e8bcdc1f51200bcbc185df338f",
+ "reviewAt": "03bf8d82b6654cf3d3e2ca5fb26a088b9444f1b8",
  "fixMoves": [
   {
    "run": 98,
@@ -614,6 +992,22 @@
    "from": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
    "to": "95ea0b3584bd58e8bcdc1f51200bcbc185df338f",
    "changed": true
+  },
+  {
+   "run": 247,
+   "after": 6,
+   "from": "95ea0b3584bd58e8bcdc1f51200bcbc185df338f",
+   "to": "db37bd5885e4c006a94797c25a54a87871271511",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "db37bd5885e4c006a94797c25a54a87871271511",
+   "to": "03bf8d82b6654cf3d3e2ca5fb26a088b9444f1b8",
+   "kept": 0.934,
+   "gained": 1
   }
  ]
 }

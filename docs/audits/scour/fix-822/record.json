@@ -1,0 +1,498 @@
+{
+ "run": 822,
+ "areas": [
+  {
+   "area": "core.fold.vec",
+   "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/role.ts",
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts",
+        "src/engine/fold/vec/vecwide.ts",
+        "src/engine/fold/fold.ts",
+        "src/engine/lanes/lanes.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vecwide.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/vec/vec.ts",
+        "src/types/channel.ts",
+        "src/engine/fold/vec/members.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/color/stacked-modes.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/sphere.ts",
+        "src/values/motion/laws/spaces.ts",
+        "src/values/color/lch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Weighted ink borrows the next axis (scour) — fixed daf1a9d61",
+       "sha": "daf1a9d61"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Weighted fold accepts a short packed vector (scour) — fixed daf1a9d61",
+       "sha": "daf1a9d61"
+      },
+      {
+       "id": "D33",
+       "verdict": "not a defect",
+       "line": "[D33] Nested role replaces a sum (scour) — not a defect (no longer applies). The resolver descends into nested vectors with stock replacement members, and the sum averaged correctly in both cue orders.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] Heading role skips replacing ink interpolation (scour) — not a defect (no longer applies). Replacing ink uses its hue interpolation in both cue orders.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] Lighter role alternative wins a stock replacement (scour) — not a defect (no longer applies). The heaviest writer won in both cue orders for narrow and repeated vectors.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Packed fold skips the member copier (scour) — fixed 91f59578e",
+       "sha": "91f59578e"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Vector rest ignores member equality (scour) — fixed ddc543aea. Cost question: rest detection now walks nested members to find custom comparators.",
+       "sha": "ddc543aea"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Repeated vector uses stale scale (scour) — fixed 56cad2615",
+       "sha": "56cad2615"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Wide vector uses stale interpolation (scour) — fixed 56cad2615",
+       "sha": "56cad2615"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Widthless array replacement is treated as a scalar (scour) — fixed d25bae8d2",
+       "sha": "d25bae8d2"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Packed ordered ink interpolates stored layers (scour) — fixed 0ecf82270",
+       "sha": "0ecf82270"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Mixed drift settles parts independently (scour) — fixed 24f519dbd",
+       "sha": "24f519dbd"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour822-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 506,
+       "total": 506
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3961470285714286,
+     "minutes": 12.341457142857143
+    }
+   ]
+  },
+  {
+   "area": "core.fold.contribution",
+   "ledgerCommit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/step-batches.ts",
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts",
+        "src/engine/lanes/pull/probes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Rebuild erases earlier fixed-step history (scour) — fixed 33c2750da. Cost question: logging uncapped batches raised the local 1,000-subject benchmark from 1.04 to 1.23 ms per frame, about 18%.",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Replay replaces a reduced-motion callback with ticks (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] New branch reuses state stepped at the discarded weight (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Advancing before the first post-seek probe drops recorded steps (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Replay uses the destination frame’s weight (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A one-second cap drops the sixtieth tick (scour) — fixed 2e2394f02",
+       "sha": "2e2394f02"
+      },
+      {
+       "id": "D61",
+       "verdict": "not a defect",
+       "line": "[D61] Cached rest read misses stateful weight evaluation (scour) — not a defect (no longer applies). Cached dry reads use `weighKeeping`, which records `keep` calls during weight evaluation.",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Delayed retarget uses the capture-time rate (scour) — fixed 2eaa32e6e",
+       "sha": "2eaa32e6e"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Retarget uses stale pull speed (scour) — fixed 2deb12702",
+       "sha": "2deb12702"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour822-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 506,
+       "total": 506
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0471102714285714,
+     "minutes": 9.256092857142857
+    }
+   ]
+  },
+  {
+   "area": "core.fold.weigh",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/history/seek/seek.ts",
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Handle rebuild erases capped reads for mix seeks (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Replay invents ticks skipped before a throw (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Throwing sampler leaves batch history unbounded (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Seek invents reads before the first fixed batch (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Catch-up replay loses expired frame boundaries (scour) — fixed 33c2750da",
+       "sha": "33c2750da"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Unread fresh voice gives weight a stale step origin (scour) — fixed 59ca93fbd",
+       "sha": "59ca93fbd"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Spatial cutoff warning uses stale `dt` (scour) — fixed 59ca93fbd",
+       "sha": "59ca93fbd"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour822-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 506,
+       "total": 506
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8144191,
+     "minutes": 7.199183333333333
+    }
+   ]
+  }
+ ],
+ "commit": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T17:09:55.082Z",
+ "landing": "left out: scour822-group-b1 is not in main; red: batch/2026-12-28-scour822 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-28-scour822; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-822",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 2,
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 507,
+     "total": 507
+    }
+   },
+   "costUsd": 0.47446659999999996,
+   "at": "2026-12-28T17:55:02.957Z"
+  }
+ ]
+}
