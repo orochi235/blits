@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An unread spring rewound into its stagger keeps its handle from reporting that it has landed.
+
 - Landing queries recognize stationary tweens and final linear plateaus, and agree with the sampled step at rounded boundaries.
 
 - Paced Bézier paths extend along their endpoint tangents when the easing overshoots or undershoots.

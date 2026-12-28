@@ -208,6 +208,23 @@ describe('landing queries through clock and subject changes', () => {
     expect(h.landed).toBe(true);
   });
 
+  it('waits for an unread spring rewound into its stagger', () => {
+    const m = mix<Part, Pose>(K);
+    const b = { id: 'later' };
+    m.sync(0);
+    const h = m.cue({
+      patch: spring('x', { from: 0, to: 1 }),
+      subjects: [a, b],
+      stagger: (subject) => subject === b ? 100 : 0,
+    });
+    m.probe(b);
+    m.sync(150);
+    h.rate = -1;
+    m.sync(201);
+    expect(h.landed).toBe(false);
+    expect(h.landsIn).toBe(0);
+  });
+
   it('rechecks a spring if it moves out of its settle tolerance', () => {
     const m = mix<Part, Pose>(K);
     const p = spring<Part, Pose>('x', { from: 0, to: 1, stiffness: 100, damping: 0.01, settle: 1 });

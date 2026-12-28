@@ -49,6 +49,7 @@ export function motionLanded<I>(
  * from the stretch its first read starts: worked out without numbering it or keeping the stretch.
  */
 export function freshLanded<I>(motion: Motions<I>, subject: I, t: number): boolean {
+  if (Number.isNaN(t)) return false;
   const seg = motion.ahead(subject, t);
   if (seg === undefined || t < seg.at) return false;
   if (motion.lawBuf[0] === EASED) return tweenArrived(motion, seg, t, lastStepOf(motion.ease));
@@ -85,8 +86,9 @@ export function motionLandsIn<I>(
  * starts, kept nowhere: 0 where it cannot be told.
  */
 export function freshLandsIn<I>(motion: Motions<I>, subject: I, t: number): number {
+  if (Number.isNaN(t)) return 0;
   const seg = motion.ahead(subject, t);
-  if (seg === undefined || Number.isNaN(t)) return 0;
+  if (seg === undefined) return 0;
   const left = segmentLandsIn(motion, seg, t);
   return Number.isNaN(left) ? 0 : left;
 }
