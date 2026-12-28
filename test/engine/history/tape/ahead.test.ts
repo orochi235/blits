@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { standingAt } from '../../../../src/engine/history/tape/project.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -174,4 +175,33 @@ it('preserves the sample of each mix until that mix advances', () => {
     if (at === 120) expect(within).toEqual(shown);
     if (at === 200) expect(next).toEqual(shown);
   }
+});
+
+it.each([50, 110])('resolves an anchor to a lead that leaves before the next stop (from %i)', (from) => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.cue({
+    patch: patch<Part, Pose, { n: number }>(0, () => ({ x: 0 }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s) => {
+        s.n++;
+      },
+    }),
+  });
+  m.cue({ patch: flat(100, 0), loop: false, score: 's', name: 'lead' });
+  m.announce('intermediate', { at: 110 });
+  for (const at of [0, 50, 100, 110, 120]) m.sync(at);
+  m.cue({
+    patch: flat(300),
+    anchor: { start: { after: { name: 'lead', score: 's' }, by: 30 } },
+  });
+  m.sync(150);
+  const shown = m.probe(a).x;
+  expect(shown).toBe(10);
+  m.seek(from);
+  expect(m.project(150).probe(a).x).toBe(shown);
+  const projected = standingAt(m as Mixer<Part, Pose>, 150);
+  const departed = [...(projected?.departed.all ?? [])].map(({ name }) => name);
+  const gone = (projected?.gone ?? []).map((v) => v.spec.name);
+  expect([...departed, ...gone]).toContain('lead');
 });

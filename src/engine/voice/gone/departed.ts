@@ -221,6 +221,21 @@ export class DepartedIndex {
     }
   }
 
+  /** Copies departures and rebuilds their scopes on the copied owners' clocks. */
+  copyFrom(source: DepartedIndex, clockOf: (id: number) => Voice<unknown, unknown> | undefined): void {
+    this.nextFrom = source.nextFrom;
+    for (const d of source.all) {
+      const clock = d.clock === null ? null : clockOf(d.clock.id);
+      if (clock === undefined && d.score === undefined) continue;
+      const copy =
+        clock === undefined
+          ? fixed({ ...d, marks: { ...d.marks }, held: 0 })
+          : { ...d, clock, held: 0 };
+      const owner = copy.owner >= 0 && copy.clock === null ? shared : copy.owner;
+      this.put(this.scopeOf(copy.score, owner), copy, this.nextFrom);
+    }
+  }
+
   /** Releases departures that only a `next` query outside the clock's reach could find. */
   pass(reach: number): void {
     this.nextFrom = reach;

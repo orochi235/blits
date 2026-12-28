@@ -83,25 +83,8 @@ export function standingCopies(transport: Transport): { on: Transport; copies: C
     for (const m of transport.members) {
       const c = copyMix(m, on);
       copyAhead(m, c);
-      takeLeft(m, c);
       copies.set(m, c);
     }
   });
   return { on, copies };
-}
-
-/** Gives a copy the voices that have left its mix, which an anchor can still name, held by its copies of their owners. */
-function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
-  const byId = new Map(c.cued.map((v) => [v.id, v]));
-  for (const list of [mix.gone, mix.cued])
-    for (const v of list) {
-      if (v.state !== 'done') continue;
-      const owner = v.owner === null ? undefined : byId.get(v.owner.id);
-      c.gone.push(owner === undefined ? v : Object.create(v, { owner: { value: owner } }));
-    }
-  for (const d of mix.departed.all) {
-    const clock = d.clock === null ? undefined : byId.get(d.clock.id);
-    c.departed.all.add(clock === undefined ? d : { ...d, clock: clock as Voice<unknown, unknown> });
-  }
-  c.departed.nextFrom = mix.departed.nextFrom;
 }

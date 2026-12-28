@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projection stages keep anchors to departed voices, including voices that leave during the projection.
+
 - Read-ahead uses recorded reads when deciding whether a resting fade finished in a paused frame.
 
 - The next sync fits a span child whose replayed cue joined the span before its fit threw.

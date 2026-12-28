@@ -97,6 +97,20 @@ export function copyAhead<I, O>(
   c.waking = mix.waking;
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
+  takeLeft(mix, c);
+}
+
+/** Gives a copy the voices that have left its mix, which an anchor can still name, held by its copies of their owners. */
+function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
+  if (mix.gone.length === 0 && mix.departed.all.size === 0 && !mix.cued.some((v) => v.state === 'done')) return;
+  const byId = new Map(c.cued.map((v) => [v.id, v]));
+  for (const list of [mix.gone, mix.cued])
+    for (const v of list) {
+      if (v.state !== 'done') continue;
+      const owner = v.owner === null ? undefined : byId.get(v.owner.id);
+      c.gone.push(owner === undefined ? v : Object.create(v, { owner: { value: owner } }));
+    }
+  c.departed.copyFrom(mix.departed, (id) => byId.get(id) as Voice<unknown, unknown> | undefined);
 }
 
 /**

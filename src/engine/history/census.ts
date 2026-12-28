@@ -246,7 +246,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   opts: { back: 'fixed', copy: 'own' },
   lanesOf: { back: 'fixed', copy: 'blank' },
   cued: { back: 'logged', copy: 'own' },
-  gone: { back: 'logged', copy: 'blank' },
+  gone: { back: 'logged', copy: { ahead: 'own', back: 'blank' } },
   goneIx: { back: 'derived', copy: 'blank' },
   markIx: { back: 'derived', copy: 'blank' },
   scored: { back: 'derived', copy: 'blank' },
@@ -349,7 +349,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   steps: { back: 'derived', copy: 'own' },
   named: { back: 'derived', copy: 'own' },
   parters: { back: 'derived', copy: 'blank' },
-  departed: { back: 'logged', copy: 'blank' },
+  departed: { back: 'logged', copy: { ahead: 'own', back: 'blank' } },
   // With `straySubjects` and `strayAll`, only ever says a patch may hold state, so a name too many
   // costs a lookup.
   strays: { back: 'host', copy: 'blank' },
