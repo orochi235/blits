@@ -652,6 +652,27 @@ describe('checkPatch on a callback that carries data', () => {
     expect(checkPatch(p, { subject: {} })).toEqual([]);
   });
 
+  it('refuses a copy whose prototype lost what it inherited', () => {
+    const base = { hello: () => 1 };
+    const make = (count: number, parent?: object) => {
+      const made = Object.assign(function Made() {}, { count });
+      if (parent !== undefined) Object.setPrototypeOf(made.prototype, parent);
+      return made;
+    };
+    const check = (parent?: object) =>
+      checkPatch(
+        cloning(
+          () => make(1, base),
+          (s) => make(s.count, parent),
+        ),
+        { subject: {} },
+      );
+    expect(check()).toEqual([unequal]);
+    expect(check(base)).toEqual([]);
+    const generator = () => Object.assign(function* () {}, { count: 1 });
+    expect(checkPatch(cloning(generator, generator), { subject: {} })).toEqual([]);
+  });
+
   it('still wants the same function where it carries none', () => {
     const make = () => ({ ease: (u: number) => u });
     const p = cloning(make, make);

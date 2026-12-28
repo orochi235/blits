@@ -508,11 +508,14 @@ function sameCode(x: object, y: object, method = false): boolean {
     text.call(a) === text.call(b) &&
     own(a, 'name') === own(b, 'name') &&
     own(a, 'length') === own(b, 'length') &&
-    (own(a, 'prototype') === own(b, 'prototype') || (untouched(a) && untouched(b)))
+    (own(a, 'prototype') === own(b, 'prototype') ||
+      (untouched(a) &&
+        untouched(b) &&
+        Object.getPrototypeOf(own(a, 'prototype')) === Object.getPrototypeOf(own(b, 'prototype'))))
   );
 }
 
-/** Whether a function's `prototype` is as every `function` is given one of its own. */
+/** Whether a function's `prototype` holds only what every `function` is given on one, whatever it inherits. */
 function untouched(fn: object): boolean {
   const proto: unknown = Object.getOwnPropertyDescriptor(fn, 'prototype')?.value;
   return (

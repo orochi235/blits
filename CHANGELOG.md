@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` refuses a `clone` that copies a callback without what the callback's `prototype` inherits. Instances made with the copy
+  lost the inherited methods.
+
 - `checkPatch` refuses a `clone` that copies an array into an ordinary object with an array's prototype. The copy has no `length`.
 
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
