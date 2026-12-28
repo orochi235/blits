@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { usePlayback } from '@pg/app/usePlayback';
-import type { Player } from '@pg/blits/player';
+import { compile } from '@pg/blits/compile';
+import { Player } from '@pg/blits/player';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { comp } from './helpers';
+import { comp, subjects } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -137,3 +138,45 @@ it.each([
     }
   },
 );
+
+it('keeps the settling gain through rebuild and reverses it on focus before a pause', () => {
+  let now = 0;
+  const time = vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+  const score = { current: comp([]) };
+  const player = new Player((listed) => compile(score.current, subjects, { listed }), subjects, {
+    listed: false,
+    levels: [],
+  });
+  const opts = { loop: false, tick() {} };
+  const node = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(node);
+  function Runs() {
+    const { play } = usePlayback(player, score, opts);
+    return createElement('button', { type: 'button', onClick: () => play(false) }, 'pause');
+  }
+  const advance = (at: number) => {
+    now = at;
+    act(() => frame.mock.calls.at(-1)?.[0](now));
+  };
+  try {
+    act(() => root.render(createElement(Runs)));
+    act(() => window.dispatchEvent(new Event('blur')));
+    advance(200);
+    expect(player.built.mix.gain).toBeCloseTo(0.5);
+    player.rebuild();
+    expect(player.built.mix.gain).toBeCloseTo(0.5);
+    act(() => window.dispatchEvent(new Event('focus')));
+    advance(400);
+    expect(player.built.mix.gain).toBeCloseTo(0.75);
+    act(() => node.querySelector('button')?.click());
+    expect(player.built.mix.gain).toBe(1);
+    expect(cancel).toHaveBeenCalledOnce();
+  } finally {
+    act(() => root.unmount());
+    node.remove();
+    for (const mock of [time, focused, frame, cancel]) mock.mockRestore();
+  }
+});
