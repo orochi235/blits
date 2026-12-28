@@ -182,7 +182,7 @@ it('warns when a patch returns an undeclared enumerable symbol', () => {
   const m = mix<string, { x: number }>(kit({ x: sum() }));
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
-    m.cue({ patch: patch(100, () => ({ x: 1, [stray]: 2 }), { writes: ['x'] }) });
+    m.cue({ patch: patch<string, { x: number }>(100, () => ({ x: 1, [stray]: 2 }), { writes: ['x'] }) });
     m.sync(0);
     expect(m.probe('subject').x).toBe(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Symbol(stray)'));
