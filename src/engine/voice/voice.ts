@@ -30,6 +30,7 @@ import {
 } from '../time/clock.js';
 import { lastRunBack, nextReach } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
+import { hasStarted } from '../time/origin.js';
 import {
   childPlayed,
   Holding,
@@ -998,7 +999,7 @@ export class Voice<I, O> {
     const state = this.state;
     if (state === 'pending') return true;
     if (state !== 'fading' || this.begunSeq !== Number.POSITIVE_INFINITY) return false;
-    return !((this.owner === null ? now : ownerReading(this.owner, now)) >= this.start);
+    return !hasStarted(this, this.owner === null ? now : ownerReading(this.owner, now), now);
   }
 
   /**
