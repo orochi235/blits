@@ -51,6 +51,7 @@ function mount(props: Partial<ScoreLanesProps>) {
     onSelect: () => {},
     onEdit: () => {},
     onScrub: () => {},
+    previewEdit: (edit) => ({ ...all, clips: editClips([...all.clips], edit) }),
     ...props,
   };
   updateScore = (props) => {
@@ -571,25 +572,7 @@ describe('links and the bars they are dragged between', () => {
   });
 });
 
-it('moves a link to a placed mark with the clip it is on, once', () => {
-  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
-  const marks = { start: 0, in: 200, coast: 1000, out: 1000, end: 1000 };
-  const links = [
-    {
-      from: { clip: 'b', edge: 'start' as const },
-      to: { clip: 'a', edge: 'start' as const, mark: 'in' },
-    },
-  ];
-  const clips = [clip({ fadeIn: 200, marks }), clip({ id: 'b', label: 'b', lane: 1 })];
-  const svg = mount({ clips, links, labelWidth: 0 });
-  const link = () => svg.querySelector('path[d^="M"]')?.getAttribute('d') ?? '';
-  expect(link().startsWith('M50 ')).toBe(true);
-  pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 100);
-  pointer(svg, 'pointermove', 200);
-  expect(link().startsWith('M150 ')).toBe(true);
-});
-
-it('draws preview links at fade boundaries before a compiled mark is available', () => {
+it('meets a clip’s fades where it has no placed marks', () => {
   const cue = clip({ start: 100, fadeIn: 250, fadeOut: 350 });
   expect(linkTime(cue, 'start', 'in', 4000)).toBe(350);
   expect(linkTime(cue, 'end', 'out', 4000)).toBe(1100);

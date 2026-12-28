@@ -40,6 +40,9 @@ export const primary = (e: MouseEvent): boolean => e.button === 0;
 /** Whether the button `primary` begins with is still down. Let go with another held, it sends a move, not an up. */
 export const holding = (e: PointerEvent): boolean => (e.buttons & 1) !== 0;
 
+const sameEdit = (a: ClipEdit | null, b: ClipEdit | null): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /** Whether Alt is held, while this window has the keyboard: a press then would start a link. */
 export function useAltHeld(): boolean {
   const [held, setHeld] = useState(false);
@@ -150,7 +153,9 @@ export function useGesture(o: GestureOptions) {
     else if ('group' in drag) setDrag({ ...drag, x: p.x, y: p.y });
     else {
       if (!drag.moved && travels(drag, p)) setDrag({ ...drag, moved: true });
-      setPreview(editAt(drag, p.x));
+      const edit = editAt(drag, p.x);
+      // Many moves snap to one edit, whose preview stands.
+      setPreview((was) => (sameEdit(was, edit) ? was : edit));
     }
   };
   const travels = (d: { x0: number; y0: number }, p: { x: number; y: number }) =>

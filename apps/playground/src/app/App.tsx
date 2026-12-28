@@ -107,7 +107,7 @@ export function App() {
     tick();
   }, [comp, player, tick]);
 
-  const { clips, links, headers, built, fold } = useScore(comp, subjects, opened);
+  const { clips, links, headers, built, fold, preview } = useScore(comp, subjects, opened);
   const marks = [...placedAnnouncements(player.built)].map(([mark, { at }]) => ({
     at,
     label: mark.name,
@@ -335,6 +335,7 @@ export function App() {
                 onScrub={scrub}
                 onScrubbing={setScrubbing}
                 onEdit={edit}
+                previewEdit={preview}
               />
             </section>
           }

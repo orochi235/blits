@@ -121,6 +121,8 @@ export type ClipEdit =
   | { clip: string; kind: 'link'; link: EdgeLink }
   | { clip: string; kind: 'hatch'; hatch: Hatch }
   | { clip: string; kind: 'group'; with: string | null }; // null leaves its group
+/** What an edit can change of a score. */
+export type ScoreRows = Pick<ScoreLanesProps, 'clips' | 'links' | 'headers'>;
 export interface ScoreLanesProps {
   clips: readonly Clip[];
   links: readonly Link[];
@@ -129,6 +131,8 @@ export interface ScoreLanesProps {
   selected: string | null;
   onSelect(id: string | null): void;
   onEdit(edit: ClipEdit): void;
+  /** The rows as they would be were `edit` made, which a drag shows until its release makes it. */
+  previewEdit(edit: ClipEdit): ScoreRows;
   onScrub(t: number): void;
   /** Changes when a pointer begins or ends a score scrub. */
   onScrubbing?(active: boolean): void;

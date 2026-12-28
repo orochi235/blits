@@ -1,7 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type KeyboardEvent, useEffect, useEffectEvent, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
-import { clipEdit } from './clip-edit';
 import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
 import {
   blockEnd,
@@ -45,7 +44,7 @@ export function ScoreLanes(props: ScoreLanesProps) {
 }
 
 function Lanes(props: ScoreLanesProps) {
-  const { clips, links, duration, playhead, selected, onSelect, onEdit, onScrub } = props;
+  const { clips, duration, playhead, selected, onSelect, onEdit, onScrub, previewEdit } = props;
   const laneH = props.laneHeight ?? 36;
   const labelW = labelWidthOf(props.labelWidth);
   const headers = props.headers ?? [];
@@ -73,7 +72,10 @@ function Lanes(props: ScoreLanesProps) {
   const { drag, preview } = g;
   const linking = useAltHeld();
 
-  const shown = (c: Clip): Clip => (preview ? clipEdit(c, preview) : c);
+  const edited = useMemo(() => preview && previewEdit(preview), [preview, previewEdit]);
+  /** The rows as drawn: a drag's preview while it makes an edit. Presses and keys act on `clips`. */
+  const shown = edited ?? props;
+  const given = useMemo(() => new Map(clips.map((c) => [c.id, c])), [clips]);
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
     if (clip.skipped) return;
@@ -97,10 +99,7 @@ function Lanes(props: ScoreLanesProps) {
     } else keyEdit(e, clip, 'body');
   };
   const edgeAt = (id: string, edge: Edge, mark?: string) => {
-    const found = clips.find((x) => x.id === id);
-    const c = found && shown(found);
-    const h = c ? undefined : headers.find((x) => x.id === id);
-    const lane = c ?? h;
+    const lane = shown.clips.find((x) => x.id === id) ?? shown.headers?.find((x) => x.id === id);
     if (!lane || lane.pending) return null;
     const time = linkTime(lane, edge, mark, duration);
     if (time === undefined) return null;
@@ -201,21 +200,21 @@ function Lanes(props: ScoreLanesProps) {
           />
         );
       })}
-      {clips.map((raw) => (
+      {shown.clips.map((c) => (
         <ClipLane
-          key={raw.id}
-          raw={raw}
-          clip={shown(raw)}
+          key={c.id}
+          raw={given.get(c.id) ?? c}
+          clip={c}
           clips={clips}
           scale={scale}
-          laneTop={RULER + raw.lane * laneH}
+          laneTop={RULER + c.lane * laneH}
           laneH={laneH}
           labelW={labelW}
           menuRight={menuRight}
           duration={duration}
-          selected={raw.id === selected}
+          selected={c.id === selected}
           hatchMask={hatchMask}
-          track={props.tracks?.get(raw.id)}
+          track={props.tracks?.get(c.id)}
           played={played}
           ahead={ahead}
           onSelect={onSelect}
@@ -227,7 +226,7 @@ function Lanes(props: ScoreLanesProps) {
           onEdit={onEdit}
         />
       ))}
-      {headers.map((h) => (
+      {shown.headers?.map((h) => (
         <HeaderLane
           key={h.id}
           header={h}
@@ -248,7 +247,7 @@ function Lanes(props: ScoreLanesProps) {
           onLink={g.beginHeaderLink}
         />
       ))}
-      {links.map((l) => {
+      {shown.links.map((l) => {
         const a = edgeAt(l.from.clip, l.from.edge, l.from.mark);
         const b = edgeAt(l.to.clip, l.to.edge, l.to.mark);
         if (!a || !b) return null;

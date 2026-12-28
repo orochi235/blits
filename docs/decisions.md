@@ -790,6 +790,11 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights, over one slope squeezed to end at
   the cut. A clip that enters during its group's fade starts partway down it, and one cut with no fade stops at the height
   it has reached. Where a link meets the bar's out is still held to the bar.
+- **A drag on the score previews its release's own result** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.ScoreLanes.index` D56, D57, D59, D63, D64, D71, D72): the edit is applied, compiled, and drawn
+  as a release would, over an estimate made from the clip alone. That was cheaper per move, but a clip does not say which
+  marks an anchor holds or what waits on it. It is worked out again only when the edit changes, always against the score
+  as it was when the drag began.
 - **The closed score draws no tracks of an earlier composition** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D46): tracks are sampled only while the lanes are open, so an edit made
   while they are closed leaves the strips their clips' outlines until the lanes open. While open, the last tracks stay until

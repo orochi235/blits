@@ -1,5 +1,5 @@
-import { clipEdit } from './clip-edit';
 import type { Clip, ClipEdit, Link } from './index';
+import { clipEdit } from './story-clip-edit';
 
 export const playheadIn = (time: number, duration: number): number =>
   Math.max(0, Math.min(time, duration));
