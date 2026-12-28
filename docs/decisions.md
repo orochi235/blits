@@ -717,6 +717,11 @@ DevTools extension's are in their READMEs.
   `panel.protocol~b1` D30), as any command sent there does. An event reaches every subscriber before the next one,
   so the one being heard goes to the rest first, then `arming` off, and then the subscribers are let go. Sending the
   teardown at once would keep `dispose` synchronous and lose the others an event.
+- **The three.js guide's field takes its ripple from the grid it is drawn on** (2026-12-27, scour
+  `site.src.snippets.guides` D73), worked out in the patch, not from a `stagger`. A voice asks its stagger once a
+  subject and keeps the answer, so a field laid out again would move its instances and leave the wave on the old
+  layout. At rate 0 a mix reuses what it read, so there the host calls `touch` after a reflow. The ripple no longer
+  sweeps in from the first instance as the scene starts.
 
 Pointer signals in the playground share a moving circle by radius. Custom easing functions
 are cached weakly by identity, so an inline closure does not consume a permanent cache slot.

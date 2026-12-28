@@ -17,19 +17,25 @@ interface Pose {
 
 const DOT = kit<Pose>({ offset: vec(3, sum()), size: mul() });
 
-const wave = patch<number, Pose>(
-  1800,
-  (phase) => ({ offset: [0, 0.3 * Math.sin(2 * Math.PI * phase), 0] }),
-  { writes: ['offset'] },
-);
-
 export function makeField(
   show: Transport,
   field: InstancedMesh,
   grid: (i: number) => { x: number; z: number },
 ) {
   const f = mix<number, Pose>(DOT, { name: 'field', transport: show });
-  f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60 });
+  // A ripple across the grid, a thirtieth of a pass later per unit. The patch asks `grid` as it
+  // draws, so the wave follows a field laid out again. A mix keeps the first `stagger` a voice gives
+  // each subject, and would keep the old layout with it. At rate 0 the clock stands still and the mix
+  // reuses what it read, so there the host calls `mix.touch()` once it has laid the field out again.
+  const wave = patch<number, Pose>(
+    1800,
+    (phase, i) => {
+      const { x, z } = grid(i);
+      return { offset: [0, 0.3 * Math.sin(2 * Math.PI * (phase - (x + z) / 30)), 0] };
+    },
+    { writes: ['offset'] },
+  );
+  f.cue({ patch: wave, loop: true });
 
   // The subjects are instance indices. Numbers are their own keys.
   let instances: number[] = [];

@@ -90,7 +90,7 @@ export const show = transport({ history: { ms: 10_000, tape: createHistory } });
 const m = mix<Part, Pose>(PART, { name: 'meshes', transport: show });
 // Synced before the first cue, so the stagger plays out from now and not from when the page loaded.
 show.sync(performance.now());
-const instances = makeField(show, field, grid);
+export const instances = makeField(show, field, grid);
 m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150 });
 m.cue({ patch: spin, loop: true });
 

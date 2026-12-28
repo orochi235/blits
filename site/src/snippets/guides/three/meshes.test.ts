@@ -125,3 +125,40 @@ it('lets a hover end, or begin, after the scene has stopped', async () => {
     finish();
   }
 });
+
+it.each(['playing', 'sought back', 'at rate 0'])(
+  'ripples the field by the grid it is drawn on after a reflow, %s',
+  async (state) => {
+    const { show, instances, layout, heights, frame, finish } = await scene();
+    let now = 1000;
+    const play = (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        now += 16;
+        frame(now);
+      }
+    };
+    const at = (ripple: number) => 0.3 * Math.sin(2 * Math.PI * (show.now / 1800 - ripple / 30));
+    // Its cue is at the setup sync, the zero of its passes.
+    const start = show.now;
+    const expected = (ripples: number[]) => ripples.map((r) => at(r + start / 60));
+    const close = (ripples: number[]) => {
+      const want = expected(ripples);
+      for (const [i, h] of heights().entries()) expect(h).toBeCloseTo(want[i] as number, 4);
+    };
+    try {
+      play(40);
+      close([0, 1, 2, 3, 4, 5]);
+      if (state === 'sought back') show.seek(show.now - 300);
+      if (state === 'at rate 0') {
+        show.rate = 0;
+        play(2);
+      }
+      layout.columns = 2;
+      if (state === 'at rate 0') instances.mix.touch();
+      play(1);
+      close([0, 1, 1, 2, 2, 3]);
+    } finally {
+      finish();
+    }
+  },
+);
