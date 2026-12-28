@@ -74,3 +74,25 @@ describe('the copies a read ahead or a timing read is made on', () => {
       }
   });
 });
+
+
+it('uses the pinned start under the current rate when choosing stops', () => {
+  const m = mix<Part, Pose>(K);
+  const owner = {};
+  m.sync(0);
+  m.rate = 0.5;
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      (_p, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }),
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(1);
+  m.cue({ patch: flat(100), start: 100 });
+  m.rate = 2;
+  const projected = m.project(150).probe(a).x;
+  m.sync(75);
+  expect(m.probe(a).x).toBe(2);
+  expect(projected).toBe(2);
+});

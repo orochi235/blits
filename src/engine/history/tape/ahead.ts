@@ -36,6 +36,8 @@ export function playAhead(
     playTo(transport, c, copies, t, false);
     return c;
   }
+  // Event marks must read pinned starts on the copy's current clock.
+  repinStarts(c);
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
   try {
@@ -160,7 +162,7 @@ function playTo(
     c.branch = branchAhead(transport, nextStamp(transport), c.branch);
     if (!Number.isNaN(last)) c.u = last;
     // Put pinned starts on the replayed clock before deciding where the next frame lands.
-    for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
+    repinStarts(c);
   }
   const u = hostAhead(c, to);
   if (Number.isFinite(u)) c.u = u;
@@ -174,6 +176,10 @@ function playTo(
   if (!(c.now >= to)) moveEach(c.members, to);
   const rest = walk ? nextStamp(transport) : undefined;
   return rest !== undefined && due(rest);
+}
+
+function repinStarts(c: Transport): void {
+  for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
 }
 
 /** A transport for a read ahead's copies to go on from where those on `c` stand. */
