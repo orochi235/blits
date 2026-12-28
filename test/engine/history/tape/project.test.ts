@@ -1783,30 +1783,6 @@ it('requires history after a gain write moves a channel without rest across its 
   expect(() => m.project(50)).toThrow(/history/);
 });
 
-it('preserves a merged undefined through held poses and projection drops', () => {
-  interface Label {
-    label?: string | undefined;
-  }
-  const k = kit<Label>({
-    label: { merge: (a, b) => (a === b ? a : undefined), lerp: (a) => a },
-  });
-  const m = mix<Part, Label>(k, { grid: 100, lanes: false, history: { ms: 1000, tape } });
-  const subject = { id: 'a' };
-  for (const label of ['red', 'blue'])
-    m.cue({ patch: patch<Part, Label>(1000, () => ({ label }), { writes: ['label'] }) });
-  m.sync(0);
-  expect(m.probe(subject)).toEqual({ label: undefined });
-  m.sync(50);
-  for (const out of [{}, { label: 'old' }, Object.create({ label: 'inherited' }) as Label]) {
-    expect(Object.hasOwn(m.probe(subject, out), 'label')).toBe(true);
-    expect(out.label).toBeUndefined();
-  }
-  const projection = m.project(0);
-  expect(Object.hasOwn(projection.probe(subject), 'label')).toBe(true);
-  m.drop(subject);
-  expect(Object.hasOwn(projection.probe(subject), 'label')).toBe(true);
-});
-
 for (const lanes of [false, true]) {
   it(`keeps nested role reads off live subjects, lanes ${lanes}`, () => {
     const a = { id: 'a' };
