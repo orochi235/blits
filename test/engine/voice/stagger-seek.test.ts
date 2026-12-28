@@ -1016,3 +1016,19 @@ it.each([false, true])('uses the standing stagger even before a subject starts (
   expect(delayAhead(engine, v, a, false)).toBe(150);
   expect(asks).toBe(2);
 });
+
+it('releases the unprobed revival’s journal when its voice expires', () => {
+  const m = mix<Part, Pose>(K, kept(100));
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const h = m.cue({ patch: motion, stagger: () => 20 });
+  m.sync(40);
+  m.probe(a);
+  h.fade({ subject: a, over: 0 });
+  motion.to(a, 30);
+  h.fade({ over: 0 });
+  for (let t = 50; t <= 400; t += 50) m.sync(t);
+  const engine = m as unknown as Mixer<Part, Pose>;
+  expect(engine.gone).not.toContain(voiceOf(h));
+  expect(engine.staggerJournals.size).toBe(0);
+});

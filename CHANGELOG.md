@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A stagger reservation from an unprobed motion revival no longer keeps an expired voice’s journal registered.
+
 - Object-spread copies of patch and blend selector settings preserve access to state through `keep`.
 
 - Fading a subject leaves shared motion runs intact while another voice still reaches the subject, and ignores subjects outside the fading voice’s target.

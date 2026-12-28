@@ -16,6 +16,7 @@ function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.motion.passOut(mix.owner, voice.id);
   }
   mix.parters.delete(voice);
+  if (voice.staggers !== null) mix.staggerJournals.delete(voice.staggers);
   mix.departed.add(mix, voice);
   mix.markIx.drop(mix, voice);
   // Last, since the departed index and the mark index read the voice as they take it off.
