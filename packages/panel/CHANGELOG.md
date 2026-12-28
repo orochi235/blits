@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- A page that moves the panel's host to another place in one step leaves the panel over everything else. It fell out of the top layer
+  until the next scroll or resize.
 - A pinch that starts on the pill or the window's top bar, or on a control in either, zooms the page.
 - Collapsing the window, or docking it, after its corner was dragged to resize it gives the pill, or the docked panel, its own size. It
   kept the window's. Opened again, the window has the size it was left at.

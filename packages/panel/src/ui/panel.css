@@ -23,6 +23,18 @@
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
 }
 
+/* Starts each time the element is put on the page, which nothing else tells: `usePlace` hears it. */
+.bp-pill,
+.bp-window:not(.bp-docked) {
+  animation: bp-attached 1ms;
+}
+
+@keyframes bp-attached {
+  from {
+    outline-offset: 0;
+  }
+}
+
 .bp-pill {
   display: flex;
   align-items: center;
@@ -30,7 +42,9 @@
   padding: 4px 10px;
   box-sizing: border-box;
   /* Over the size the window's resize grip leaves on the element they share, which it opens to again. */
+  /* biome-ignore lint/complexity/noImportantStyles: what it overrides is an inline style */
   width: max-content !important;
+  /* biome-ignore lint/complexity/noImportantStyles: what it overrides is an inline style */
   height: auto !important;
   max-width: var(--bp-viewport-width);
   flex-wrap: wrap;
@@ -256,7 +270,9 @@
 
 .bp-window.bp-docked {
   position: static;
+  /* biome-ignore lint/complexity/noImportantStyles: what it overrides is an inline style */
   width: 100% !important;
+  /* biome-ignore lint/complexity/noImportantStyles: what it overrides is an inline style */
   height: 100% !important;
   min-width: 0;
   min-height: 0;

@@ -131,11 +131,14 @@ export function usePlace() {
     // The block it is fixed to can scroll, or move as the page is laid out again.
     addEventListener('resize', again);
     addEventListener('scroll', again, { capture: true, passive: true });
+    // Put back on the page at the size it had, it is closed, and only its stylesheet's animation says so.
+    el.addEventListener('animationstart', again);
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
     watch?.observe(el);
     return () => {
       removeEventListener('resize', again);
       removeEventListener('scroll', again, { capture: true });
+      el.removeEventListener('animationstart', again);
       watch?.disconnect();
     };
   }, [el, measure]);
