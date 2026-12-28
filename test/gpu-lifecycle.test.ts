@@ -570,3 +570,22 @@ it('retains buffer usage flags when an equal-sized fold needs another flag', () 
   );
   expect(buffers.sized('out', 16, plain)).toBe(second);
 });
+
+it('retires pending readiness when no channel can fold', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  try {
+    const side = gpuOf(m);
+    m.sync(0);
+    side.subjects([{}], () => ({}));
+    expect(side.channel('x')).toBeNull();
+    const pending = side.ready;
+    m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+    expect(side.channel('x')).toBeNull();
+    expect(side.ready).not.toBe(pending);
+    await expect(side.ready).resolves.toBeUndefined();
+  } finally {
+    fake.compiled();
+    m.close();
+  }
+});

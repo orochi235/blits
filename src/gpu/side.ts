@@ -338,6 +338,7 @@ export class GpuSide<I> {
     const codes = codesOf(mix);
     const limit = storageLimit(this.device);
     if (limit < 16) {
+      this.kernels.unselect();
       this.why.all([...mix.names], 'the device cannot allocate the GPU fold buffers');
       return;
     }
@@ -348,13 +349,17 @@ export class GpuSide<I> {
     }
     if (this.off) return;
     this.why.note(e.reasons);
-    if (e.channels.size === 0) return;
+    if (e.channels.size === 0) {
+      this.kernels.unselect();
+      return;
+    }
     const runners = runnersOf(e.voices as Voice<I, unknown>[], codes);
     const channels = new Map<string, ChannelCode>();
     for (const name of mix.names)
       if (e.channels.has(name)) channels.set(name, codes.get(name) as ChannelCode);
     const over = overBinding(channels, runners.layout, n, limit);
     if (over !== null) {
+      this.kernels.unselect();
       this.why.all([...channels.keys()], over);
       return;
     }
