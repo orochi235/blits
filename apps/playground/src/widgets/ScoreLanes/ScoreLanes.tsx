@@ -73,21 +73,18 @@ function Lanes(props: ScoreLanesProps) {
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
     if (clip.skipped) return;
-    if (e.key === 'Home' || e.key === 'End') {
-      const edit = limitEdit(clip, handle, e.key === 'End');
-      if (edit) {
-        e.preventDefault();
-        onEdit(edit);
-      }
-      return;
-    }
     const dt = nudge(e);
-    if (dt === null) return;
-    const edit = handle === 'end' ? stepEnd(clip, dt > 0 ? 1 : -1) : dragEdit(clip, handle, dt);
-    if (edit) {
-      e.preventDefault();
-      onEdit(edit);
-    }
+    const limit = e.key === 'Home' || e.key === 'End';
+    if (dt === null && !limit) return;
+    const edit =
+      dt === null
+        ? limitEdit(clip, handle, e.key === 'End')
+        : handle === 'end'
+          ? stepEnd(clip, dt > 0 ? 1 : -1)
+          : dragEdit(clip, handle, dt);
+    // A slider takes its keys at its bounds too; the body is a button, which leaves unused ones.
+    if (edit || handle !== 'body') e.preventDefault();
+    if (edit) onEdit(edit);
   };
   const keyBody = (e: KeyboardEvent, clip: Clip) => {
     if (activates(e)) {

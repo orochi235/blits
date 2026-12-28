@@ -1137,3 +1137,20 @@ it('selects a group by a click on its bar or label, whatever made it, and by no 
   pointer(svg, 'pointerup', 600);
   expect(onSelect.mock.calls).toEqual([['g']]);
 });
+
+it('keeps the page still at a slider’s bounds, and lets it scroll from a clip that cannot move', () => {
+  const onEdit = vi.fn();
+  const clips = [
+    clip({ passes: 1, stops: [1], locked: true }),
+    clip({ id: 'b', label: 'b', lane: 1, passes: Infinity }),
+  ];
+  const svg = mount({ clips, onEdit });
+  for (const k of ['ArrowDown', 'ArrowUp'])
+    expect(scrolls(control(svg, 'a passes'), k)).toBe(false);
+  expect(scrolls(control(svg, 'a fade out'), 'End')).toBe(false);
+  expect(scrolls(control(svg, 'b fade in'), 'End')).toBe(false);
+  expect(onEdit).not.toHaveBeenCalled();
+  const body = svg.querySelector('polygon[aria-label^="a,"]');
+  for (const k of ['ArrowDown', 'Home']) expect(scrolls(body, k)).toBe(true);
+  expect(onEdit).not.toHaveBeenCalled();
+});
