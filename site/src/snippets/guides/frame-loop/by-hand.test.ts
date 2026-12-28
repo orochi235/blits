@@ -23,7 +23,7 @@ async function open() {
   return { mix, draw, finish };
 }
 
-const entrance = patch<unknown, Record<string, never>>(500, () => ({}), { writes: [] });
+const entrance = patch<unknown, unknown>(500, () => ({}), { writes: [] });
 
 it('starts a voice cued during setup now, on a page that has been open a while', async () => {
   const { mix, draw, finish } = await open();
