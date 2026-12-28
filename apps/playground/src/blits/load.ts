@@ -1,3 +1,4 @@
+import { MIN_STEP_MS } from './composition';
 import { MARKS, placementFault } from './anchor';
 import { isPackedRgb } from './color';
 import {
@@ -227,7 +228,7 @@ const stage = (v: unknown) =>
 
 const mixSettings = (v: unknown) =>
   obj(v) &&
-  opt(v.stepMs, (x) => x === 'off' || positive(x)) &&
+  opt(v.stepMs, (x) => x === 'off' || (num(x) && x >= MIN_STEP_MS)) &&
   opt(v.maxDt, positive) &&
   opt(v.reduce, (x) => typeof x === 'boolean') &&
   opt(v.lanes, (x) => typeof x === 'boolean');
@@ -266,11 +267,15 @@ const rules = (v: unknown) =>
   );
 
 /** `raw` as a composition when it is a version 1 one of the right shape, else null. */
-export function load(raw: unknown): Composition | null {
+export function load(raw: unknown, refuse?: (why: string) => void): Composition | null {
   if (!obj(raw) || raw.version !== 1) return null;
   if (!str(raw.title) || !num(raw.length) || raw.length <= 0 || raw.length > MAX_LENGTH)
     return null;
   if (!stage(raw.stage)) return null;
+  if (obj(raw.mix) && num(raw.mix.stepMs) && raw.mix.stepMs < MIN_STEP_MS) {
+    refuse?.(`Fixed steps must be at least ${MIN_STEP_MS} ms.`);
+    return null;
+  }
   if (!opt(raw.mix, mixSettings) || !opt(raw.book, bookSettings) || !opt(raw.rules, rules))
     return null;
   if (
@@ -322,13 +327,13 @@ export function toHash(c: Composition): string {
 }
 
 /** The composition a `#c=…` hash carries, or null when it carries none that loads. */
-export function fromHash(hash: string): Composition | null {
+export function fromHash(hash: string, refuse?: (why: string) => void): Composition | null {
   const c = new URLSearchParams(hash.replace(/^#/, '')).get('c');
   if (!c) return null;
   try {
     const bin = atob(c.replace(/-/g, '+').replace(/_/g, '/'));
     const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
-    return load(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
+    return load(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), refuse);
   } catch {
     return null;
   }

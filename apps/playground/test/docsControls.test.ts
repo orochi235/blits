@@ -71,7 +71,9 @@ it('restores configured timing values after toggling each mode and bounds new fi
     change('capped', true);
     expect(panel().config).toMatchObject({ step: true, stepMs: 10, capped: true, maxDt: 25 });
     change('stepMs', 0.000000001);
-    expect(panel().config.stepMs).toBe(1);
+    expect(panel().config.stepMs).toBe(10);
+    change('stepMs', 0.5);
+    expect(panel().config.stepMs).toBe(0.5);
   } finally {
     ui.close();
   }

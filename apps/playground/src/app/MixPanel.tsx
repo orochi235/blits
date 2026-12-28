@@ -1,15 +1,14 @@
-import type { Composition, MixSettings } from '@pg/blits/composition';
+import { type Composition, MIN_STEP_MS, type MixSettings } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { withKey } from '@pg/blits/keyed';
 import { ControlPanel, f, resolveConfigSchema } from '@weasel-js/labkit';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import s from './App.module.css';
 import { docOf } from './docs';
 import { useDraft } from './drafting';
 
 /** What maxDt turns on at, having no value of its own until one is typed. */
 const MAX_DT = 50;
-const MIN_STEP_MS = 1;
 const FRAME_MS = Math.round(FRAME * 100) / 100;
 
 const SCHEMA = resolveConfigSchema(
@@ -22,7 +21,6 @@ const SCHEMA = resolveConfigSchema(
     stepMs: f
       .number(FRAME_MS)
       .label('step every')
-      .range(MIN_STEP_MS, 1e6)
       .input()
       .suffix('ms')
       .describe(docOf('MixOptions.stepMs') ?? '')
@@ -59,6 +57,7 @@ export function MixPanel({
   comp: Composition;
   onChange(c: Composition): void;
 }) {
+  const [stepError, setStepError] = useState(false);
   const m = comp.mix ?? {};
   const stepMs = useRef<number | undefined>(undefined);
   const maxDt = useRef(MAX_DT);
@@ -84,7 +83,12 @@ export function MixPanel({
       case 'step':
         return set('stepMs', value ? stepMs.current : 'off');
       case 'stepMs':
-        return positive(value) && set('stepMs', Math.max(MIN_STEP_MS, value as number));
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < MIN_STEP_MS) {
+          setStepError(true);
+          return;
+        }
+        setStepError(false);
+        return set('stepMs', value);
       case 'capped':
         return set('maxDt', value ? maxDt.current : undefined);
       case 'maxDt':
@@ -106,6 +110,7 @@ export function MixPanel({
         setConfig={write}
         draftConfig={draft}
       />
+      {stepError && config.step && <p role="alert">Fixed steps must be at least {MIN_STEP_MS} ms.</p>}
     </section>
   );
 }

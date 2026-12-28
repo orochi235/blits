@@ -908,6 +908,8 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 
 ## Playground
 
+Mike, 2026-12-27. The playground accepts fixed mix steps of at least 0.1 ms in the mix panel, files, and shared links.
+
 - **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour
   `apps.playground.blits.load` D177), marked as not playing, over stacking them on the last, making them immovable, or capping the
   wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first

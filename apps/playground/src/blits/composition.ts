@@ -168,6 +168,8 @@ export const FIT_PRESETS = {
 } as const satisfies Record<string, FitStep[]>;
 
 /** blits' `MixOptions` a composition may set; each unset one keeps the default `compile` gives. */
+export const MIN_STEP_MS = 0.1;
+
 export interface MixSettings {
   /** A fixed interval for every `step`, ms, or `'off'` to step by the frame's gap. Defaults to 1000/60 ms. */
   stepMs?: number | 'off';
