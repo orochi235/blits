@@ -1,5 +1,12 @@
 import type { Clip } from '@pg/widgets/ScoreLanes';
-import { dragEdit, groupDrop, hatchOf, stepEnd } from '@pg/widgets/ScoreLanes/drag';
+import {
+  dragEdit,
+  endRange,
+  groupDrop,
+  hatchOf,
+  limitEdit,
+  stepEnd,
+} from '@pg/widgets/ScoreLanes/drag';
 import { MAX_PASSES } from '@pg/widgets/ScoreLanes/geometry';
 import { describe, expect, it } from 'vitest';
 
@@ -69,7 +76,7 @@ describe('dragEdit', () => {
   it('snaps the end to the nearest of its stops, where it has them', () => {
     const partway = clip({ passes: 1.25, stops: [0.25, 1.25, 2.25] });
     const to = (passes: number) => ({ clip: 'a', kind: 'passes', passes });
-    expect(dragEdit(partway, 'end', 200)).toEqual(to(1.25));
+    expect(dragEdit(partway, 'end', 200)).toBeNull();
     expect(dragEdit(partway, 'end', 300)).toEqual(to(2.25));
     expect(dragEdit(partway, 'end', -5000)).toEqual(to(0.25));
     expect(dragEdit(partway, 'end', 1e9)).toEqual(to(2.25));
@@ -180,4 +187,42 @@ describe('stepEnd', () => {
 it('does not reduce passes on a rightward drag from a clipped end', () => {
   const edit = dragEdit(clip({ start: 0, pass: 1000, passes: 2 }), 'end', 100, 1000);
   expect(edit).toBeNull();
+});
+
+describe('an end that fades out', () => {
+  const to = (passes: number) => ({ clip: 'a', kind: 'passes', passes });
+  const loop = clip({ start: 0, pass: 1000, fadeIn: 0, fadeOut: 500 });
+
+  it('goes no further once its fade reaches the cut', () => {
+    const c = { ...loop, cut: { at: 2400, fade: 0 } };
+    expect(dragEdit(c, 'end', 500)).toBeNull();
+    expect(stepEnd(c, 1)).toBeNull();
+    expect(limitEdit(c, 'end', true)).toBeNull();
+    expect(endRange(c)).toEqual({ min: 1, max: 2, value: 2 });
+    const more = { ...c, passes: 5 };
+    expect(limitEdit(more, 'end', true)).toBeNull();
+    expect(stepEnd(more, -1)).toEqual(to(1));
+    expect(limitEdit({ ...c, passes: 1 }, 'end', true)).toEqual(to(2));
+  });
+  it('snaps under a cut to the passes drawn nearest, fades and all', () => {
+    const c = { ...loop, passes: Infinity, fadeOut: 600, cut: { at: 2750, fade: 0 } };
+    expect(dragEdit(c, 'end', -800)).toEqual(to(1));
+    expect(dragEdit(c, 'end', -500)).toEqual(to(2));
+    expect(stepEnd(c, -1)).toEqual(to(2));
+    expect(limitEdit(c, 'end', true)).toBeNull();
+    expect(limitEdit(c, 'end', false)).toEqual(to(1));
+  });
+  it('keeps its passes for a small drag from the view’s end, where it is drawn', () => {
+    const c = { ...loop, fadeOut: 250 };
+    expect(dragEdit(c, 'end', -1, 1500)).toBeNull();
+    expect(dragEdit(c, 'end', -200, 1500)).toEqual(to(1));
+    expect(dragEdit({ ...c, passes: 250 }, 'end', -1, 1500)).toBeNull();
+    expect(stepEnd(c, -1)).toEqual(to(1));
+    expect(limitEdit(c, 'end', true)).toEqual(to(MAX_PASSES));
+  });
+  it('waits for an out placed after its last pass', () => {
+    const c = { ...loop, passes: 1, marks: { out: 1400 } };
+    expect(dragEdit(c, 'end', 200)).toBeNull(); // 2 passes end at 2500, not 1100 on
+    expect(dragEdit(c, 'end', 400)).toEqual(to(2));
+  });
 });

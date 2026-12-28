@@ -776,13 +776,32 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
   waits on its start, or a group's that ends with its last member.
 - **A touch on what the open score drags never scrolls the page** (2026-12-23, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D42): `touch-action: none`, as on the collapsed score, not `pan-y`, under
-  which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it.
+  which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it, but for
+  bars and clips while Alt is held, when a press on one drags a link (2026-12-27, scour
+  `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D48).
 - **A clip or group that never ends can start a link from its end, but not be dropped on there** (2026-12-27, the
   agent's call, scour `apps.playground.widgets.ScoreLanes.ClipLane` D63, D55, D67, D69). A link from the end writes the
   anchor that ends it. One that waited on that end would wait forever, so a drop takes its start wherever its bar is hit.
 - **The right edge of a clip with no passes to edit links its end, and is otherwise part of its body** (2026-12-27, the
   agent's call, scour `apps.playground.widgets.ScoreLanes.ClipLane` D71): an Alt-drag there links the end as on any clip,
   and a plain one moves the clip. It is no control of its own, so it takes no focus and has no name.
+- **A fade in that is cut short is shortened from where it is drawn, and not lengthened there** (2026-12-27, the agent's
+  call, scour `apps.playground.widgets.ScoreLanes.index` D74). An out or a group's end can stop it before it is over, and
+  its handle sits at that stop. Dragging right, over lengthening the part nobody can see, does nothing: an edit never
+  goes against the drag, as with passes.
+- **A clip's bar is its own fades times its group's, stopped where it is cut** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights, over one slope squeezed to end at
+  the cut. A clip that enters during its group's fade starts partway down it, and one cut with no fade stops at the height
+  it has reached. Where a link meets the bar's out is still held to the bar.
+- **A drag on the score previews its release's own result** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.ScoreLanes.index` D56, D57, D59, D63, D64, D71, D72): the edit is applied, compiled, and drawn
+  as a release would, over an estimate made from the clip alone. That was cheaper per move, but a clip does not say which
+  marks an anchor holds or what waits on it. It is worked out again only when the edit changes, always against the score
+  as it was when the drag began.
+- **The closed score draws no tracks of an earlier composition** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D46): tracks are sampled only while the lanes are open, so an edit made
+  while they are closed leaves the strips their clips' outlines until the lanes open. While open, the last tracks stay until
+  new ones are done, which is soon.
 
 ## Playground
 

@@ -9,7 +9,9 @@ import {
   groupBrackets,
   headerExtent,
   laneCount,
+  markLabels,
   passLines,
+  rulerMarkLabels,
   rulerTicks,
   scaleOf,
   shownEnd,
@@ -85,6 +87,13 @@ describe('geometry', () => {
     expect(passLines(clip({ passes: 3 }), 5000)).toEqual([500, 1000]);
     expect(passLines(clip({ pass: 0, passes: 1 }), 5000)).toEqual([]);
   });
+  it('puts no divider before the score begins, nor counts one', () => {
+    const early = clip({ start: -2000, pass: 1000, passes: 5 });
+    expect(passLines(early, 5000)).toEqual([1000, 2000]);
+    expect(passLines({ ...early, start: -2500 }, 5000)).toEqual([500, 1500]);
+    const long = clip({ start: -100_000, pass: 100, passes: Number.POSITIVE_INFINITY });
+    expect(passLines(long, 300)).toEqual([100, 200]);
+  });
   it('draws a clip with a lead from where its first pass begins', () => {
     const led = clip({ start: 100, lead: 200, passes: 2 });
     expect(clipEnd(led)).toBe(1300);
@@ -155,13 +164,46 @@ describe('a clip cut short by its group', () => {
       '0,10 0,0 600,0 800,10',
     );
   });
-  it('keeps its own fade out where that starts sooner', () => {
-    const own = clip({ passes: 1, fadeOut: 400, cut: { at: 800, fade: 100 } });
-    expect(clipPolygon(own, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 800,10');
+  /** The height drawn at `t`, of 1, on the straight line between the points either side. */
+  const heightAt = (c: Clip, t: number) => {
+    const all = clipPolygon(c, scaleOf(4000, 4000, 0), 0, 1000, 4000)
+      .split(' ')
+      .map((p) => p.split(',').map(Number) as [number, number])
+      .slice(1);
+    const j = all.findIndex(([x]) => x >= t);
+    const [x1, y1] = all[j] ?? [Number.NaN, Number.NaN];
+    const [x0, y0] = all[j - 1] ?? [x1, y1];
+    return 1 - (x1 === x0 ? y1 : y0 + ((y1 - y0) * (t - x0)) / (x1 - x0)) / 1000;
+  };
+  it('keeps its own fade out at its true length, and multiplies it by its group’s', () => {
+    const own = clip({ passes: 1, fadeOut: 400 });
+    const hard = { ...own, cut: { at: 800, fade: 0 } };
+    expect(clipPolygon(hard, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 800,7.5 800,10');
+    const soft = { ...own, cut: { at: 800, fade: 100 } };
+    expect(heightAt(soft, 700)).toBeCloseTo(0.5);
+    expect(heightAt(soft, 750)).toBeCloseTo(0.375 * 0.5);
+    expect(heightAt(soft, 800)).toBeCloseTo(0);
   });
-  it('ignores a cut it ends before', () => {
-    const early = clip({ passes: 1, fadeOut: 100, cut: { at: 800, fade: 300 } });
-    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 600,10');
+  it('falls with a group’s fade that it ends partway through', () => {
+    const early = clip({ passes: 1, cut: { at: 800, fade: 400 } });
+    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 400,0 500,2.5 500,10');
+  });
+  it('enters partway down a group’s fade already begun', () => {
+    const late = clip({ start: 2600, passes: 2, cut: { at: 2800, fade: 400 } });
+    expect(heightAt(late, 2600)).toBeCloseTo(0.5);
+    expect(heightAt(late, 2700)).toBeCloseTo(0.25);
+  });
+  it('rises to its cut on the slope that a later turn sets', () => {
+    const c = clip({
+      passes: Number.POSITIVE_INFINITY,
+      fadeIn: 400,
+      fadeOut: 400,
+      fadePeak: { at: 400, weight: 0.4 },
+      ends: { at: 800, fade: 400 },
+    });
+    expect(heightAt({ ...c, cut: { at: 300, fade: 0 } }, 300)).toBeCloseTo(0.3);
+    expect(heightAt({ ...c, cut: { at: 600, fade: 0 } }, 600)).toBeCloseTo(0.2);
+    expect(heightAt({ ...c, cut: { at: 800, fade: 400 } }, 600)).toBeCloseTo(0.2);
   });
 });
 
@@ -264,10 +306,19 @@ describe('clearTicks', () => {
   it("drops a second whose label would overprint a mark's", () => {
     const s = scaleOf(6000, 1000, 140);
     const ticks = rulerTicks(6000, 860);
-    const clear = clearTicks(ticks, [{ at: 1100, label: 'start' }], s);
+    const clear = clearTicks(ticks, rulerMarkLabels([{ at: 1100, label: 'start' }], s, 6000), s);
     expect(clear).not.toContain(1000);
     expect(clear).toEqual(ticks.filter((t) => t !== 1000));
   });
+});
+
+it('drops a second under a mark’s label as wide as it is measured to be', () => {
+  const s = scaleOf(6000, 1000, 140);
+  const marks = [{ at: 1330, label: '開始時刻' }];
+  const clear = (widthOf?: (text: string) => number) =>
+    clearTicks(rulerTicks(6000, 860), rulerMarkLabels(marks, s, 6000, widthOf), s, widthOf);
+  expect(clear()).toContain(1000);
+  expect(clear((text) => text.length * (text === '開始時刻' ? 11 : 6))).not.toContain(1000);
 });
 
 describe('rulerTicks', () => {
@@ -284,4 +335,38 @@ describe('rulerTicks', () => {
 it('keeps an endpoint label from overlapping the preceding tick on a narrow axis', () => {
   const s = scaleOf(3_600_000, 1000, 900);
   expect(clearTicks(rulerTicks(3_600_000, 100), [], s)).toEqual([0, 3_600_000]);
+});
+
+describe('mark labels', () => {
+  const s = scaleOf(4000, 1000, 140);
+  const on = (...marks: [string, number][]) =>
+    rulerMarkLabels(
+      marks.map(([label, at]) => ({ label, at })),
+      s,
+      4000,
+    );
+  it('labels each mark before it, where that has room', () => {
+    expect(on(['b', 3000], ['a', 1000])).toMatchObject([
+      { text: 'a', x: s.x(1000) - 3, anchor: 'end' },
+      { text: 'b', x: s.x(3000) - 3, anchor: 'end' },
+    ]);
+  });
+  it('joins names that would overlap, in time order, clear of their lines', () => {
+    expect(on(['mark 1', 500], ['mark 2', 500])).toMatchObject([{ text: 'mark 1 · mark 2' }]);
+    const near = on(['later', 1050], ['far', 3000], ['sooner', 1000]);
+    expect(near.map((l) => l.text)).toEqual(['sooner · later', 'far']);
+    expect(near[0]?.to).toBe(s.x(1000) - 3);
+  });
+  it('keeps every label inside its room, whichever edge its mark is at', () => {
+    const [opening] = on(['Opening cue for background voices', 0]);
+    expect(opening).toMatchObject({ x: s.x(0) + 3, anchor: 'start' });
+    const room = { from: 140, to: 1000 };
+    const [last] = markLabels([{ at: 4000, label: 'last' }], s, 'after', 2, room);
+    expect(last).toMatchObject({ x: 998, anchor: 'end' });
+    const many = Array.from({ length: 40 }, (_, i) => ({ at: 2000, label: `mark ${i}` }));
+    for (const l of [...on(['x'.repeat(200), 2000]), ...markLabels(many, s, 'after', 2, room)]) {
+      expect(l.from).toBeGreaterThanOrEqual(0);
+      expect(l.to).toBeLessThanOrEqual(1000);
+    }
+  });
 });

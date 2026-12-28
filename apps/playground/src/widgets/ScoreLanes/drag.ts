@@ -1,4 +1,4 @@
-import { bodyStart, fadeStart, MAX_PASSES, outOf, passEnd, shownEnd } from './geometry';
+import { bodyStart, fadeStart, MAX_PASSES, outOf, passEnd } from './geometry';
 import type { Clip, ClipEdit, Hatch } from './index';
 
 export type Handle = 'body' | 'fadeIn' | 'fadeOut' | 'end';
@@ -17,10 +17,18 @@ export function dragEdit(
     return { clip: c.id, kind: 'move', start: Math.max(0, start) };
   }
   if (handle === 'end') return endEdit(c, dt, viewEnd);
-  const was = handle === 'fadeIn' ? c.fadeIn : c.fadeOut;
-  const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + dt));
+  if (dt >= 0 && handle === 'fadeIn' && risesOut(c)) return null;
+  const room = fadeRoom(c, handle);
+  const ms = Math.min(room, Math.max(0, Math.min(c[handle], room) + dt));
   return { clip: c.id, kind: handle, ms };
 }
+
+/**
+ * Whether the clip's fade in is drawn as far as it can be: to its out or its cut, which may come
+ * before the fade is over. What is left of the fade is not shown, so no drag can lengthen it.
+ */
+const risesOut = (c: Clip): boolean =>
+  c.fadePeak !== undefined || c.fadeIn >= fadeRoom(c, 'fadeIn');
 
 /** The latest a clip can start and still show 1 ms of its first pass before a cut that stays put. */
 const moveRoom = (c: Clip): number =>
@@ -31,80 +39,103 @@ const moveRoom = (c: Clip): number =>
 /** An open loop made finite: its first stop, or one pass. */
 export const endLoop = (c: Clip): ClipEdit | null => dragEdit(c, 'end', 0);
 
-/** The stop nearest `x`: of `c.stops`, or the whole number from 1 to `MAX_PASSES`. */
-function nearest(c: Clip, x: number): number {
-  if (!c.stops) return Math.min(MAX_PASSES, Math.max(1, Math.round(x)));
-  return c.stops.reduce((best, s) => (Math.abs(s - x) < Math.abs(best - x) ? s : best));
-}
+/** Most a computed time may fall short of another and still count as the same, ms. */
+const EPS = 1e-6;
 
-/** Where the cut holds the clip's end, as a position in passes; Infinity where nothing does. */
-function endRoom(c: Clip): number {
-  if (!c.cut) return Number.POSITIVE_INFINITY;
-  return ((c.cut.moves?.grows ? c.cut.moves.until : c.cut.at) - bodyStart(c)) / c.pass;
-}
+/** How many stops the clip's end has: its own, or every whole number of passes to `MAX_PASSES`. */
+const stopCount = (c: Clip): number => c.stops?.length ?? MAX_PASSES;
 
-function atCut(c: Clip, room: number): number {
-  return c.stops
-    ? (c.stops.find((s) => s >= room) ?? (c.stops.at(-1) as number))
-    : Math.min(MAX_PASSES, Math.ceil(room));
-}
-
-/** The control's numeric position and range, from the same stops that a drag can reach. */
-export function endRange(c: Clip): { min: number; max: number; value: number } {
-  const room = endRoom(c);
-  const min = c.stops?.[0] ?? 1;
-  const max = Math.max(min, atCut(c, room));
-  return { min, max, value: Math.min(max, Math.max(min, Math.min(c.passes, room))) };
-}
+/** The passes of the clip's `i`th stop. */
+const stopAt = (c: Clip, i: number): number => c.stops?.[i] ?? i + 1;
 
 /**
- * The passes that would draw the clip's end at `viewEnd`, less its fade out and any wait before
- * that, or its first stop where none would; Infinity for a clip that ends in view.
+ * Score ms the clip's end is drawn at with `n` passes: its last pass's end, or an out placed later
+ * than that, and its fade out, held to a cut that more passes do not move and to `viewEnd`.
  */
-function clippedAt(c: Clip, viewEnd: number): number {
-  if (shownEnd(c) <= viewEnd) return Number.POSITIVE_INFINITY;
-  const wait = Number.isFinite(c.passes) ? outOf(c) - passEnd(c) : 0;
-  const passes = (viewEnd - c.fadeOut - wait - bodyStart(c)) / c.pass;
-  return Math.max(c.stops?.[0] ?? 1, passes);
+function endAt(c: Clip, n: number, viewEnd = Number.POSITIVE_INFINITY): number {
+  const placed = c.marks?.out;
+  const late =
+    placed !== undefined && placed > passEnd(c) + EPS ? placed : Number.NEGATIVE_INFINITY;
+  const own = Math.max(bodyStart(c) + c.pass * n, late) + c.fadeOut;
+  const cut = c.cut?.moves?.grows ? c.cut.moves.until : (c.cut?.at ?? Number.POSITIVE_INFINITY);
+  return Math.min(own, cut, viewEnd);
+}
+
+/** The clip's first stop drawn to `time` or later, by index; its last where none is. */
+function reaching(c: Clip, time: number): number {
+  let lo = 0;
+  let hi = stopCount(c) - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (endAt(c, stopAt(c, mid)) >= time - EPS) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
 }
 
 /**
- * The end dragged `dt` from where it is drawn (its own end, its group's cut, or `viewEnd`), snapped
- * to whole passes, or to the clip's `stops`. Under a group's cut it snaps to the cut too, and no
- * further: reaching the cut keeps passes that already reach it, or takes the fewest that do.
+ * The control's position and range, in passes a drag can reach. The last stop is the fewest passes
+ * drawn as far as any, which for a clip that is cut is to the cut.
+ */
+export function endRange(c: Clip): { min: number; max: number; value: number } {
+  const min = stopAt(c, 0);
+  const max = stopAt(c, reaching(c, endAt(c, stopAt(c, stopCount(c) - 1))));
+  return { min, max, value: Math.min(max, Math.max(min, c.passes)) };
+}
+
+/**
+ * The end dragged `dt` from where it is drawn (its own end, its cut, or `viewEnd`), to whichever of
+ * its stops in that direction is drawn nearest, the longer of two as near; null where that is the
+ * passes it has, which count as a stop where they are drawn. Reaching the cut takes the fewest
+ * passes that do, and an end drawn there already goes no further.
  */
 function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
-  const room = endRoom(c);
-  const from = Math.min(c.passes, room, clippedAt(c, viewEnd));
-  if (!Number.isFinite(from)) return passes(c.stops?.[0] ?? 1);
+  const from = endAt(c, c.passes, viewEnd);
+  const first = stopAt(c, 0);
+  if (!Number.isFinite(from)) return passes(first);
   if (dt === 0) return null;
-  const target = from + dt / c.pass;
-  const near = nearest(c, target);
-  // Past MAX_PASSES the snap can land behind where it began: never move against the drag.
-  if (near !== from && Math.sign(near - from) !== Math.sign(dt)) return null;
-  if (dt > 0 && Number.isFinite(c.passes) && near < c.passes) return null;
-  if (near < room && Math.abs(target - near) <= room - target) return passes(near);
-  if (c.passes >= room) return null;
-  return passes(atCut(c, room));
+  // Every stop is drawn past the view, so none is nearest: the least passes come soonest into it.
+  const least = endAt(c, first);
+  if (dt < 0 && least >= viewEnd && least < endAt(c, c.passes)) return passes(first);
+  const last = stopAt(c, stopCount(c) - 1);
+  const target = from + dt;
+  const i = reaching(c, Math.min(target, endAt(c, last)));
+  let best = c.passes;
+  let at = from;
+  let off = Math.abs(dt);
+  // Passes past the last stop are no stop: the end leaves them once dragged half of one.
+  if (Number.isFinite(c.passes) && c.passes > last && off >= c.pass / 2)
+    off = Number.POSITIVE_INFINITY;
+  for (let j = Math.max(0, i - 1); j <= i; j++) {
+    const n = stopAt(c, j);
+    if (dt < 0 ? n > c.passes : n < c.passes) continue;
+    const end = endAt(c, n);
+    const by = Math.abs(end - target);
+    if (by < off - EPS || (by <= off + EPS && end > at + EPS)) {
+      best = n;
+      at = end;
+      off = by;
+    }
+  }
+  return best === c.passes ? null : passes(best);
 }
 
 /** The end stepped by key to the next of its stops, or whole passes, in direction `dir`. */
 export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
-  if (c.pass <= 0) return null;
-  const room = endRoom(c);
-  const from = Math.min(c.passes, room);
-  if (!Number.isFinite(from)) return null;
+  if (c.pass <= 0 || c.stops?.length === 0 || !Number.isFinite(endAt(c, c.passes))) return null;
+  const { min, max, value } = endRange(c);
   const eps = 1e-9;
   const next = c.stops
     ? dir > 0
-      ? c.stops.find((s) => s > from + eps)
-      : [...c.stops].reverse().find((s) => s < from - eps)
+      ? c.stops.find((s) => s > value + eps)
+      : [...c.stops].reverse().find((s) => s < value - eps)
     : dir > 0
-      ? Math.floor(from + eps) + 1
-      : Math.ceil(from - eps) - 1;
-  return next === undefined ? null : endEdit(c, (next - from) * c.pass, Number.POSITIVE_INFINITY);
+      ? Math.floor(value + eps) + 1
+      : Math.ceil(value - eps) - 1;
+  if (next === undefined || next < min || next > max) return null;
+  return { clip: c.id, kind: 'passes', passes: next };
 }
 
 /** The longest a fade can be: a fade in, the clip up to its out; a fade out, which follows it, any. */
@@ -118,9 +149,11 @@ export function limitEdit(c: Clip, handle: Handle, last: boolean): ClipEdit | nu
   if (c.skipped || handle === 'body') return null;
   if (handle === 'end') {
     if (c.pass <= 0 || c.stops?.length === 0) return null;
-    const { min, max } = endRange(c);
-    return { clip: c.id, kind: 'passes', passes: last ? max : min };
+    const { min, max, value } = endRange(c);
+    const passes = last ? max : min;
+    return passes === value ? null : { clip: c.id, kind: 'passes', passes };
   }
+  if (last && handle === 'fadeIn' && risesOut(c)) return null;
   const ms = last ? fadeRoom(c, handle) : 0;
   return Number.isFinite(ms) ? { clip: c.id, kind: handle, ms } : null;
 }

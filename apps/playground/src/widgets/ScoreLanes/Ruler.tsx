@@ -1,17 +1,17 @@
 import numeric from '@weasel-js/theme/numeric.module.css';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { type KeyboardEvent, type PointerEvent, useMemo, useRef } from 'react';
 import {
   clearTicks,
-  marksIn,
+  type MarkLabel,
   rulerLabel,
   rulerTicks,
   type Scale,
   tickText,
   WIDTH,
 } from './geometry';
-import type { ScoreMark } from './index';
 import { nudge, seconds } from './keys';
 import s from './ScoreLanes.module.css';
+import { useWidths } from './widths';
 
 export interface RulerProps {
   duration: number;
@@ -19,8 +19,8 @@ export interface RulerProps {
   scale: Scale;
   labelW: number;
   height: number;
-  /** The score's marks, whose labels the seconds make way for. */
-  marks: readonly ScoreMark[];
+  /** The labels of the score's marks, which the seconds make way for. */
+  marks: readonly MarkLabel[];
   onBeginScrub(e: PointerEvent): void;
   onScrub(t: number): void;
 }
@@ -35,13 +35,17 @@ export function Ruler(p: RulerProps) {
       return;
     }
     const dt = nudge(e);
-    if (dt !== null) onScrub(Math.min(duration, Math.max(0, playhead + dt)));
+    if (dt === null) return;
+    e.preventDefault();
+    onScrub(Math.min(duration, Math.max(0, playhead + dt)));
   };
-  const ticks = clearTicks(
-    rulerTicks(duration, WIDTH - p.labelW),
-    marksIn(p.marks, duration),
-    p.scale,
+  const all = useMemo(() => rulerTicks(duration, WIDTH - p.labelW), [duration, p.labelW]);
+  const probe = useRef<SVGTextElement>(null);
+  const widthOf = useWidths(
+    probe,
+    useMemo(() => all.map(tickText), [all]),
   );
+  const ticks = clearTicks(all, p.marks, p.scale, widthOf);
   return (
     <g
       className={s.ruler}
@@ -57,13 +61,14 @@ export function Ruler(p: RulerProps) {
     >
       <rect x={p.labelW} y={0} width={WIDTH - p.labelW} height={p.height - 2} />
       {ticks.map((t) => {
-        const label = rulerLabel(t, p.scale);
+        const label = rulerLabel(t, p.scale, widthOf);
         return (
           <text key={t} className={numeric.numeric} x={label.x} y={15} textAnchor={label.anchor}>
             {tickText(t)}
           </text>
         );
       })}
+      <text ref={probe} className={numeric.numeric} />
     </g>
   );
 }

@@ -54,9 +54,12 @@ export function rulerTicks(duration: number, span: number): number[] {
 /** Score units a label's character takes, estimated, as the mixer desk estimates its own. */
 const CHAR_W = 6.2;
 
-export function rulerLabel(t: number, s: Scale) {
+/** The width of a label nothing has measured. */
+export const estimatedWidth = (text: string): number => text.length * CHAR_W;
+
+export function rulerLabel(t: number, s: Scale, widthOf = estimatedWidth) {
   const x = s.x(t);
-  const w = tickText(t).length * CHAR_W;
+  const w = widthOf(tickText(t));
   if (x + 3 + w > WIDTH) return { x: x - 3, anchor: 'end' as const, from: x - 3 - w, to: x - 3 };
   return { x: x + 3, anchor: 'start' as const, from: x + 3, to: x + 3 + w };
 }
@@ -65,19 +68,86 @@ export function rulerLabel(t: number, s: Scale) {
 export const marksIn = (marks: readonly ScoreMark[], duration: number): ScoreMark[] =>
   marks.filter((m) => m.at >= 0 && m.at <= duration);
 
-/** The ruler's labels yield to announced marks and make room for a right-aligned endpoint. */
-export function clearTicks(
-  ticks: readonly number[],
+/** One mark's name, or several joined in time order, and the score units it covers. */
+export interface MarkLabel {
+  text: string;
+  x: number;
+  anchor: 'start' | 'end';
+  from: number;
+  to: number;
+}
+
+/** What stands between two names in one label. */
+const JOIN = ' · ';
+
+/**
+ * Labels for `marks` in one row, inside `room`: each `gap` from its mark on `side`, or on the other
+ * where that side has no room for it. Those that would overlap become one.
+ */
+export function markLabels(
   marks: readonly ScoreMark[],
   s: Scale,
+  side: 'before' | 'after',
+  gap: number,
+  room: { from: number; to: number },
+  widthOf = estimatedWidth,
+): MarkLabel[] {
+  const place = (of: readonly ScoreMark[]): MarkLabel => {
+    let text = of.map((m) => m.label).join(JOIN);
+    let w = of.reduce((sum, m) => sum + widthOf(m.label), (of.length - 1) * estimatedWidth(JOIN));
+    const most = room.to - room.from;
+    if (w > most) {
+      text = `${text.slice(0, Math.max(0, Math.floor((text.length * most) / w) - 1))}…`;
+      w = most;
+    }
+    const start = s.x((of.at(-1) as ScoreMark).at) + gap;
+    const end = s.x((of[0] as ScoreMark).at) - gap;
+    const before = { text, x: end, anchor: 'end' as const, from: end - w, to: end };
+    const after = { text, x: start, anchor: 'start' as const, from: start, to: start + w };
+    const sides = side === 'before' ? [before, after] : [after, before];
+    const fits = sides.find((l) => l.from >= room.from && l.to <= room.to);
+    if (fits) return fits;
+    const from = Math.max(
+      room.from,
+      Math.min(side === 'before' ? before.from : start, room.to - w),
+    );
+    return { text, x: from, anchor: 'start', from, to: from + w };
+  };
+  const out: { of: ScoreMark[]; label: MarkLabel }[] = [];
+  for (const m of [...marks].sort((a, b) => a.at - b.at)) {
+    if (out.at(-1)?.of.some((o) => o.at === m.at && o.label === m.label)) continue;
+    let of = [m];
+    let label = place(of);
+    for (;;) {
+      const over = out.findIndex((o) => label.from < o.label.to && o.label.from < label.to);
+      if (over < 0) break;
+      of = [...out.splice(over).flatMap((o) => o.of), ...of];
+      label = place(of);
+    }
+    out.push({ of, label });
+  }
+  return out.map((o) => o.label);
+}
+
+/** The labels of the marks a score `duration` ms long announces, on its ruler. */
+export const rulerMarkLabels = (
+  marks: readonly ScoreMark[],
+  s: Scale,
+  duration: number,
+  widthOf = estimatedWidth,
+): MarkLabel[] =>
+  markLabels(marksIn(marks, duration), s, 'before', 3, { from: 0, to: WIDTH }, widthOf);
+
+/** The ruler's labels yield to the labels of its marks and make room for a right-aligned endpoint. */
+export function clearTicks(
+  ticks: readonly number[],
+  marks: readonly Pick<MarkLabel, 'from' | 'to'>[],
+  s: Scale,
+  widthOf = estimatedWidth,
 ): number[] {
-  const spans = marks.map((m) => {
-    const end = s.x(m.at) - 3;
-    return [end - m.label.length * CHAR_W, end] as const;
-  });
   const labels = ticks
-    .map((time) => ({ time, ...rulerLabel(time, s) }))
-    .filter(({ from, to }) => spans.every(([a, b]) => to <= a || from >= b));
+    .map((time) => ({ time, ...rulerLabel(time, s, widthOf) }))
+    .filter(({ from, to }) => marks.every((m) => to <= m.from || from >= m.to));
   const last = labels.at(-1);
   return labels
     .filter((label) => last?.anchor !== 'end' || label === last || label.to <= last.from)
@@ -112,12 +182,6 @@ export const cutOf = (c: Clip): Clip['cut'] => (c.cut && c.cut.at < clipEnd(c) ?
 /** Where the clip is drawn to: its own end, or its group's cut. */
 export const shownEnd = (c: Clip): number => cutOf(c)?.at ?? clipEnd(c);
 
-/** Where the clip's bar begins to fall: at its out, or for its cut's fade where that comes first. */
-export function fallStart(c: Clip): number {
-  const cut = cutOf(c);
-  return cut ? Math.max(bodyStart(c), Math.min(outOf(c), cut.at - cut.fade)) : outOf(c);
-}
-
 export interface Extent {
   start: number;
   end: number; // Infinity = open-ended
@@ -126,6 +190,10 @@ export interface Extent {
   fadePeak?: Header['fadePeak'];
   /** Where the fade began, when the bar first shows later. */
   fadeFrom?: number;
+  /** Where the fade out is over, when the bar stops elsewhere. */
+  fadeTo?: number;
+  /** A fade out of the group around it, over at `at`, which multiplies the height of its own. */
+  under?: { at: number; fade: number };
 }
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
@@ -157,21 +225,26 @@ export function barOf(
   } else bar = headerExtent(row, scale);
   const start = Math.max(0, bar.start);
   const end = Math.min(bar.end, duration);
-  return end >= start ? { start, end } : undefined;
+  return end >= start && start < duration ? { start, end } : undefined;
 }
+
+/** Pieces a stretch is drawn in where a bar's own slope and its group's multiply into a curve. */
+const CURVE_STEPS = 8;
 
 /** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut
  *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
- *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view. */
+ *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view, as
+ *  where it starts just as the view ends. */
 export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEnd: number): string {
   const lo = Math.max(0, e.start);
   const hi = Math.min(e.end, viewEnd);
-  if (!(hi >= lo)) return '';
+  if (!(hi >= lo) || lo >= viewEnd) return '';
   const from = e.fadeFrom ?? e.start;
+  const to = e.fadeTo ?? e.end;
   const fadeIn = Math.max(0, e.fadeIn);
   const fadeOut = Math.max(0, e.fadeOut);
   const peak = e.fadePeak;
-  const level = (t: number) => {
+  const own = (t: number) => {
     if (peak !== undefined) {
       if (t === peak.at) return peak.weight;
       return t < peak.at
@@ -180,20 +253,29 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
     }
     return Math.max(
       0,
-      Math.min(1, fadeIn > 0 ? (t - from) / fadeIn : 1, fadeOut > 0 ? (e.end - t) / fadeOut : 1),
+      Math.min(1, fadeIn > 0 ? (t - from) / fadeIn : 1, fadeOut > 0 ? (to - t) / fadeOut : 1),
     );
   };
-  const overlap = from + fadeIn > e.end - fadeOut;
-  const meet = (from * fadeOut + e.end * fadeIn) / (fadeIn + fadeOut);
-  const times = (
-    peak
-      ? [lo, peak.at, peak.at + fadeOut, hi]
-      : overlap
-        ? [lo, meet, hi]
-        : [lo, from + fadeIn, e.end - fadeOut, hi]
-  )
+  const under = e.under !== undefined && e.under.fade > 0 ? e.under : undefined;
+  const falls = under ? under.at - under.fade : Number.POSITIVE_INFINITY;
+  const level = (t: number) =>
+    under ? own(t) * Math.max(0, Math.min(1, (under.at - t) / under.fade)) : own(t);
+  const overlap = from + fadeIn > to - fadeOut;
+  const meet = (from * fadeOut + to * fadeIn) / (fadeIn + fadeOut);
+  const turns = peak
+    ? [lo, peak.at, peak.at + fadeOut, hi]
+    : overlap
+      ? [lo, meet, hi]
+      : [lo, from + fadeIn, to - fadeOut, hi];
+  if (under) turns.push(falls);
+  const times = turns
     .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
-    .sort((a, b) => a - b);
+    .sort((a, b) => a - b)
+    .flatMap((t, i, all) => {
+      const next = all[i + 1];
+      if (next === undefined || t < falls || next === t || own(t) === own(next)) return [t];
+      return Array.from({ length: CURVE_STEPS }, (_, k) => t + ((next - t) * k) / CURVE_STEPS);
+    });
   const round = (n: number) => Math.round(n * 100) / 100;
   const fmt = (t: number, y: number) => `${round(s.x(t))},${round(y)}`;
   const points = [
@@ -204,18 +286,22 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
   return points.filter((x, i) => x !== points[i - 1]).join(' ');
 }
 
+/** The clip's own fades where they fall, times those of the group that cuts it, up to the cut. */
 export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: number): string {
   if (c.empty) return '';
-  const cut = cutOf(c);
-  const fadeOut = cut ? cut.at - fallStart(c) : c.fadeOut;
+  const { cut, ends } = c;
+  // A cut at the clip's own end is its own, but for a longer fade there, which is its group's.
+  const under = cut && (!ends || cut.at < ends.at || cut.fade > ends.fade) ? cut : undefined;
   return slopePolygon(
     {
       start: bodyStart(c),
       end: shownEnd(c),
       fadeFrom: fadeStart(c),
+      fadeTo: ends?.at ?? clipEnd(c),
       fadeIn: c.fadeIn,
-      fadeOut,
-      fadePeak: c.fadePeak !== undefined && c.fadePeak.at <= shownEnd(c) ? c.fadePeak : undefined,
+      fadeOut: ends?.fade ?? c.fadeOut,
+      fadePeak: c.fadePeak,
+      under,
     },
     s,
     top,
@@ -224,15 +310,14 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
   );
 }
 
+/** Where one of the clip's passes ends and the next begins, inside the score up to `viewEnd`. */
 export function passLines(c: Clip, viewEnd: number): number[] {
   if (c.pass <= 0) return [];
   const end = Math.min(shownEnd(c), passEnd(c), viewEnd);
+  const first = bodyStart(c) + c.pass - (c.into ?? 0);
+  const before = Math.max(0, Math.floor(-first / c.pass) + 1);
   const out: number[] = [];
-  for (
-    let t = bodyStart(c) + c.pass - (c.into ?? 0);
-    t < end - 1e-9 && out.length < MAX_PASSES;
-    t += c.pass
-  )
+  for (let t = first + before * c.pass; t < end - 1e-9 && out.length < MAX_PASSES; t += c.pass)
     out.push(t);
   return out;
 }
@@ -268,6 +353,13 @@ export function groupBrackets(clips: readonly Clip[]): Bracket[] {
       return { group, hue, from, to, depth };
     });
 }
+
+/** Score units between columns of brackets, where they fit. */
+const BRACKET_STEP = 5;
+
+/** The step that keeps `depths` columns of brackets, each 4 wide and 4 in, inside the label column. */
+export const bracketStep = (labelW: number, depths: number): number =>
+  Math.min(BRACKET_STEP, Math.max(0, labelW - 8) / Math.max(1, depths - 1));
 
 export const laneCount = (clips: readonly Clip[], headers: readonly Header[]): number =>
   Math.max(1, ...clips.map((c) => c.lane + 1), ...headers.map((h) => h.lane + 1));

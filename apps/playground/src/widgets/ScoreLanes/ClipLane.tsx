@@ -62,7 +62,7 @@ function menuEdit(c: Clip, value: string): ClipEdit | null {
 export interface ClipLaneProps {
   /** The clip as given. */
   raw: Clip;
-  /** The clip as shown, a drag's preview applied. */
+  /** The clip as shown, which a drag previews. */
   clip: Clip;
   clips: readonly Clip[];
   scale: Scale;

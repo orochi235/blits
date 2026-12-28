@@ -92,6 +92,7 @@ const CLIPS: Clip[] = [
     passes: 1.25,
     into: 300,
     stops: [1, 1.25],
+    backward: true,
     locked: true,
   },
 ];
@@ -119,20 +120,34 @@ function usePlayhead(playhead: number, duration: number, onScrub: HarnessProps['
   };
 }
 
-function useEdits(initialClips: Clip[], initialLinks: Link[] = []) {
-  const [clips, setClips] = useState(initialClips);
-  const [links, setLinks] = useState(initialLinks);
-  const onEdit = (edit: ClipEdit) => {
-    if (edit.kind === 'link') setLinks((was) => editLink(was, edit));
-    else setClips((was) => editClips(was, edit));
-  };
+interface Arranged {
+  clips: Clip[];
+  links: Link[];
+}
+
+function edited(was: Arranged, edit: ClipEdit): Arranged {
+  return edit.kind === 'link'
+    ? { ...was, links: editLink(was.links, edit) }
+    : { ...was, clips: editClips(was.clips, edit) };
+}
+
+/** `clips` with those whose start a link sets locked. */
+function drawn({ clips, links }: Arranged): Arranged {
   const anchored = new Set(
     links.filter((link) => link.from.edge === 'start').map((link) => link.from.clip),
   );
   return {
     clips: clips.map((clip) => (anchored.has(clip.id) ? { ...clip, locked: true } : clip)),
     links,
-    onEdit,
+  };
+}
+
+function useEdits(clips: Clip[], links: Link[] = []) {
+  const [now, setNow] = useState<Arranged>({ clips, links });
+  return {
+    ...drawn(now),
+    onEdit: (edit: ClipEdit) => setNow((was) => edited(was, edit)),
+    previewEdit: (edit: ClipEdit) => drawn(edited(now, edit)),
   };
 }
 
@@ -262,6 +277,10 @@ function GroupsHarness({
         {...cursor}
         clips={clips}
         headers={headers}
+        previewEdit={(edit) => {
+          const next = edits.previewEdit(edit);
+          return { ...next, ...unfolded(next.clips, folded) };
+        }}
         onFold={fold}
         duration={duration}
         selected={selected}

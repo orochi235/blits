@@ -53,11 +53,18 @@ function drive<T>(g: Generator<void, T>, done: (t: T) => void): () => void {
 
 const NONE = new Map<string, Track>();
 
+/** A sampling, and the subjects it was made from; it keeps its composition itself. */
+interface Sampled<T> {
+  run: T;
+  subjects: readonly Subject[];
+}
+
 /**
  * The score's tracks for `comp`, worked out in idle time and only while `open`. Until new ones are
  * done the last ones stay, but not across an opening, which `opened` changes with: another
- * composition may use the same ids. An edit cancels work in progress. Picking another subject
- * replays only the solo mixes, not the full one the weights come from.
+ * composition may use the same ids. An edit cancels work in progress. Closed, where no new ones
+ * come, only tracks of `comp` and `subjects` stay. Picking another subject replays only the solo
+ * mixes, not the full one the weights come from.
  */
 export function useCourses(
   comp: Composition,
@@ -67,35 +74,43 @@ export function useCourses(
   opened: number,
   backdrop?: string,
 ): Map<string, Track> {
-  const [weighed, setWeighed] = useState<Weighed | null>(null);
+  const [weighed, setWeighed] = useState<Sampled<Weighed> | null>(null);
   // The trace, and the backdrop it was asked for with, which its result does not say.
-  const [traced, setTraced] = useState<{ trace: Traced; backdrop?: string } | null>(null);
+  const [traced, setTraced] = useState<(Sampled<Traced> & { backdrop?: string }) | null>(null);
   useEffect(
-    () => (open ? drive(weighing(comp, subjects), setWeighed) : undefined),
+    () =>
+      open ? drive(weighing(comp, subjects), (run) => setWeighed({ run, subjects })) : undefined,
     [comp, subjects, open],
   );
   useEffect(
     () =>
       open
-        ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (trace) =>
-            setTraced({ trace, backdrop }),
+        ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), (run) =>
+            setTraced({ run, subjects, backdrop }),
           )
         : undefined,
     [comp, subjects, subject, open, backdrop],
   );
-  // Weights and channels from two different edits would not line up, and a trace of a subject or on a
-  // backdrop no longer picked is not what was asked for.
-  const ready =
-    weighed?.comp === comp &&
-    traced?.trace.comp === comp &&
-    traced.trace.subject === subject &&
-    traced.backdrop === backdrop;
-  const fresh = useMemo(
-    () => (ready ? tracksOf(weighed, traced.trace) : null),
-    [ready, weighed, traced],
+  // Weights and channels from two different edits would not line up.
+  const lined = useMemo(
+    () =>
+      weighed !== null &&
+      weighed.run.comp === traced?.run.comp &&
+      weighed.subjects === traced.subjects
+        ? tracksOf(weighed.run, traced.run)
+        : null,
+    [weighed, traced],
   );
-  const last = useRef({ opened, tracks: NONE });
-  if (fresh !== null) last.current = { opened, tracks: fresh };
-  else if (last.current.opened !== opened) last.current = { opened, tracks: NONE };
-  return last.current.tracks;
+  // A trace of a subject or on a backdrop no longer picked is not what was asked for.
+  const ready =
+    traced?.run.comp === comp &&
+    traced.subjects === subjects &&
+    traced.run.subject === subject &&
+    traced.backdrop === backdrop;
+  const fresh = ready ? lined : null;
+  const last = useRef({ opened, tracks: NONE, comp, subjects });
+  if (fresh !== null) last.current = { opened, tracks: fresh, comp, subjects };
+  else if (last.current.opened !== opened) last.current = { opened, tracks: NONE, comp, subjects };
+  const kept = last.current;
+  return open || (kept.comp === comp && kept.subjects === subjects) ? kept.tracks : NONE;
 }
