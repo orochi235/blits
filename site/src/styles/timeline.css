@@ -94,6 +94,17 @@
   opacity: 1;
 }
 
+.timeline.closed {
+  margin-block-start: max(0.6rem, 6px);
+  margin-block-end: 6px;
+}
+
+.timeline.closed::before {
+  content: '';
+  position: absolute;
+  inset: -6.5px 0;
+}
+
 .timeline.closed .timeline-track {
   min-height: 5px;
 }
