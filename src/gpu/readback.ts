@@ -132,10 +132,13 @@ export class Readback<I> {
   private readonly slots: Slot[] = [];
   /** The output a waiting copy can still use, even after registration changes. */
   private source: Fold<I> | null = null;
-  private readonly queued = new Map<string, {
-    promise: Promise<GpuRead<I> | null>;
-    resolve: (result: GpuRead<I> | null | Promise<GpuRead<I> | null>) => void;
-  }>();
+  private readonly queued = new Map<
+    string,
+    {
+      promise: Promise<GpuRead<I> | null>;
+      resolve: (result: GpuRead<I> | null | Promise<GpuRead<I> | null>) => void;
+    }
+  >();
   /** How to resolve each copy still mapping. */
   private readonly waiting = new Set<() => void>();
   /** The channels a turn could not copy, and the frame that turn opened. */
@@ -199,7 +202,7 @@ export class Readback<I> {
     const skipped = this.skippedFrame === frame && this.skipped.has(name);
     if (
       h === undefined ||
-      !(h.fold === this.last && h.fold.frame === frame || h.fold === this.previous || skipped)
+      !((h.fold === this.last && h.fold.frame === frame) || h.fold === this.previous || skipped)
     ) {
       const f = this.last;
       if (f === null || !f.outputs.has(name)) return Promise.resolve(null);
@@ -214,7 +217,8 @@ export class Readback<I> {
         return pending.then((read) => {
           if (read === null || into.length < read.values.length) return read;
           into.set(read.values);
-          const values = into.length === read.values.length ? into : into.subarray(0, read.values.length);
+          const values =
+            into.length === read.values.length ? into : into.subarray(0, read.values.length);
           return { ...read, values };
         });
       }
@@ -353,6 +357,7 @@ export class Readback<I> {
     this.spare.clear();
     this.wanted.clear();
     this.last = null;
+    this.previous = null;
   }
 
   /** A free slot that holds `bytes`, remaking a smaller one or adding one while there are fewer than `SLOTS`. */
