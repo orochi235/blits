@@ -248,7 +248,10 @@ export function PatchPanel({
 
   const setConfig = (path: string, value: unknown) => {
     const [head, ...rest] = path.split('.');
-    if (path === 'kind') return set(blank(value as Kind));
+    if (path === 'kind') {
+      setSelectedKey(null);
+      return set(blank(value as Kind));
+    }
     if ((path === 'period' || path === 'fnPeriod') && !isMotion(p)) {
       const min = p.kind === 'wave' ? 1 : 0;
       if (Number.isFinite(value) && (value as number) >= min)
