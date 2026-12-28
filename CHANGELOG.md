@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A motion patch's own `read` gives the velocity on the side its clock runs on to.** At an easing's corner on a voice running back, it
+  gave the slope of the segment just left, where the handle's `read` gave the one ahead.
+
 - **An easing asked by a motion patch's own `read` may not change a mix that plays the patch.** A `cue`, `seek`, `rate` or `to` there
   throws, as in any other read. The mix could move on halfway through the value it was asked for.
 

@@ -152,6 +152,8 @@ export const FORMS = 24;
 export interface MotionOwner {
   /** The subject's voice time at the mix's latest frame; NaN where no frame of the voice met it. */
   frame(id: number, subject: unknown): number;
+  /** Whether the voice's clock runs back at the latest frame, for a subject it plays its patch on. */
+  back(id: number, subject: unknown): boolean;
   /** Whether the voice still plays its patch on the subject, met or not. */
   reaches(id: number, subject: unknown): boolean;
   /** Whether the subject faded out of the voice, which `revive` brings it back to. */

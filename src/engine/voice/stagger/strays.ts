@@ -10,6 +10,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { refuseInRead } from '../../mix/refuse.js';
 import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
+import { nowFor } from '../../time/now.js';
 import { dozing } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
@@ -87,6 +88,12 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const m = mix.deref();
       const v = m === undefined ? undefined : cuedById(m, id);
       return m === undefined || v === undefined ? Number.NaN : frameOf(m, v, subject as I);
+    },
+    back(id, subject) {
+      const m = mix.deref();
+      const v = m === undefined ? undefined : cuedById(m, id);
+      if (m === undefined || v === undefined || v.state === 'done') return false;
+      return v.directionAt(nowFor(m, v)) < 0 && m.aims(v, subject as I);
     },
     reaches(id, subject) {
       const m = mix.deref();

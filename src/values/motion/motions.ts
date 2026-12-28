@@ -25,7 +25,7 @@ import type { MotionSpec } from '../../types.js';
 import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
 import type { Curve } from './easing/easing.js';
-import { slope } from './easing/tweened.js';
+import { backward, slope } from './easing/tweened.js';
 import {
   applied,
   change,
@@ -997,11 +997,14 @@ export class Motions<I> {
   /**
    * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
    * A subject playing its latest stretch with nothing waiting is read from its run. Every mix playing
-   * the patch counts as being read meanwhile, so an easing it asks may not change one.
+   * the patch counts as being read meanwhile, so an easing it asks may not change one. `back` is
+   * whether the clock it is read for runs back, which picks a side of an easing's corner: by default
+   * the way the voice the subject is on runs.
    */
   read(
     subject: I,
     at?: number,
+    back = this.runsBack(subject),
   ): { value: number | number[]; velocity: number | number[] } | undefined {
     const s = this.known(subject);
     if (s === undefined) return undefined;
@@ -1012,6 +1015,8 @@ export class Motions<I> {
     const at0 = this.runs[b + RunField.AT] as number;
     const { x, v } = readScratch.take(this.n);
     const sloped = slope.enter(true);
+    // A read made inside another's easing takes its own side, not that read's.
+    const side = backward.enter(back);
     const mixed = this.owner;
     const held = mixed?.beginRead(this) === true;
     const also = this.beginOthers();
@@ -1031,10 +1036,19 @@ export class Motions<I> {
       return { value: this.value(s, x), velocity: this.value(s, v) };
     } finally {
       slope.now = sloped;
+      backward.now = side;
       readScratch.give();
       if (held) mixed.endRead();
       if (also !== null) for (const owner of also) owner.endRead();
     }
+  }
+
+  /** Whether the voice `subject` is on runs back, which only an easing's slope depends on. */
+  private runsBack(subject: I): boolean {
+    if (this.shape.ease === undefined || this.owner === null) return false;
+    if (this.others === null) return this.owner.back(this.ownerId, subject);
+    const on = this.playerOf(subject);
+    return on?.owner.back(on.id, subject) === true;
   }
 
   /** Begins a read of each mix playing the patch besides the latest voice's; null where there is none. */

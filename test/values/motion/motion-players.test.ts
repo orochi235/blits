@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, type MixOptions, mix, sum, tween } from '../../../src/index.js';
+import { type Easing, kit, type MixOptions, mix, sum, tween } from '../../../src/index.js';
 import { motionOf } from '../../../src/values/motion/motion.js';
 
 type Pose = { x: number };
@@ -216,5 +216,82 @@ describe('a motion patch several voices play', () => {
       expect(m.probe(a).x).toBeCloseTo(x(500 + t) + x(t));
     }
     if (opts === HISTORY) expect(m.project(0).probe(a).x).toBeCloseTo(50);
+  });
+});
+
+describe('the side of an easing’s corner a motion patch reads', () => {
+  const corner = { linear: [0, [0.25, 0.5], 1] } as Easing;
+  const eased = () => tween<Part, Pose>('x', { from: 0, to: 100, ms: 100, ease: corner });
+
+  it('is the one its voice runs on to, as its handle’s read gives it', () => {
+    const p = eased();
+    const m = made();
+    m.sync(0);
+    const h = m.cue({ patch: p });
+    m.probe(a);
+    m.sync(80);
+    m.probe(a);
+    expect([h.read(a, 50)?.velocity, p.read(a, 50)?.velocity]).toEqual([1500, 1500]);
+    h.rate = -1;
+    m.sync(110);
+    m.probe(a);
+    expect([h.read(a, 50), p.read(a, 50)]).toEqual([
+      { value: 25, velocity: 500 },
+      { value: 25, velocity: 500 },
+    ]);
+    expect(p.read(a)).toEqual(h.read(a));
+  });
+
+  it('is by an owner’s clock that turned back', () => {
+    const p = eased();
+    const m = made();
+    m.sync(0);
+    const owner = m.owns({ start: 0 });
+    const h = m.cue({ patch: p, owner });
+    m.probe(a);
+    m.sync(80);
+    m.probe(a);
+    owner.rate = -1;
+    m.sync(110);
+    m.probe(a);
+    expect([h.read(a, 50)?.velocity, p.read(a, 50)?.velocity]).toEqual([500, 500]);
+  });
+
+  it('is a motion’s own where an easing reads it inside another’s read', () => {
+    const inner = eased();
+    let velocity: unknown;
+    const outer = tween<Part, Pose>('x', {
+      from: 0,
+      to: 100,
+      ms: 100,
+      ease: (u) => {
+        velocity = inner.read(a, 50)?.velocity;
+        return u;
+      },
+    });
+    const [m, back] = [made(), made()];
+    for (const one of [m, back]) one.sync(0);
+    m.cue({ patch: inner });
+    const h = back.cue({ patch: outer });
+    for (const one of [m, back]) {
+      one.sync(80);
+      one.probe(a);
+    }
+    h.rate = -1;
+    h.read(a, 33);
+    expect(velocity).toBe(1500);
+  });
+
+  it('is the forward one for a subject no voice plays it on', () => {
+    const p = eased();
+    const m = made();
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [b] });
+    m.probe(b);
+    p.to(a, 100, 500);
+    m.sync(80);
+    h.rate = -1;
+    m.sync(90);
+    expect(p.read(a, 50)?.velocity).toBe(1500);
   });
 });
