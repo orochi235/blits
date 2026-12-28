@@ -94,6 +94,78 @@
    "at": "2026-12-08T19:07:16.052Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3735355,
+   "minutes": 3.1033166666666667,
+   "at": "2026-12-27T14:46:17.451Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.36344679999999996,
+   "minutes": 3.0164,
+   "at": "2026-12-27T14:49:42.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3680345,
+   "minutes": 3.0741333333333336,
+   "at": "2026-12-27T14:52:59.008Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.37114349999999996,
+   "minutes": 2.8442166666666666,
+   "at": "2026-12-27T14:56:08.952Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3173686,
+   "minutes": 2.348133333333333,
+   "at": "2026-12-27T14:58:49.682Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.35467990000000005,
+   "minutes": 2.2667166666666665,
+   "at": "2026-12-27T15:01:18.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -159,17 +231,18 @@
    "sightings": [
     1,
     2,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D4",
@@ -308,15 +381,16 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    5
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     5
+     2
     ]
-   }
+   },
+   "late": [
+    5
+   ]
   },
   {
    "id": "D11",
@@ -401,14 +475,26 @@
     4,
     6,
     7,
-    8
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
    ],
    "sources": {
     "codex": [
      4,
      6,
      7,
-     8
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
     ]
    },
    "fix": [
@@ -446,20 +532,23 @@
    "scenario": "Cue a 1,000 ms keys voice on angle() at weight 0.5, traveling from 179.99999° to 180.000007°. At phase 0.55 the CPU interpolates to about 179.99999935°, still on the positive side, and folds about +90°. The start packs to 179.99998474121094° and the unwrapped endpoint packs to 180°. At phase 0.55 the shader's f32 mix can round to 180°, which the fold wraps to -180° before weighting, giving -90°. The CPU crosses at about phase 0.588, so this is larger than a one-step change in sample time.",
    "fix": [
     "src/gpu/runners/keys-pack.ts",
-    "src/gpu/wgsl/channels.ts"
+    "src/gpu/wgsl/channels.ts",
+    "src/gpu/runners/keys.ts"
    ],
    "size": "design",
    "cause": "rounding the interpolated angle discards which side of the cut should be weighted",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
     5,
-    8
+    8,
+    11
    ],
    "sources": {
     "codex": [
      5,
-     8
+     8,
+     11
     ]
    }
   },
@@ -511,10 +600,153 @@
      7
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A keyframe segment can miss a step at its exact midpoint",
+   "where": "src/gpu/runners/keys.ts:59 (track)",
+   "severity": "medium",
+   "scenario": "In a 1000 ms keys patch on a sum channel, set stops at 0.4 and 0.6 with values 0 and 100 and put `ease: { steps: 2 }` on the second stop. At 500 ms the CPU computes a segment fraction of exactly 0.5 and emits 50. The GPU reads the packed stops as about 0.400000006 and 0.600000024, computes a fraction below 0.5, and emits 0.",
+   "fix": [
+    "src/gpu/runners/keys-pack.ts",
+    "src/gpu/runners/keys.ts"
+   ],
+   "size": "design",
+   "cause": "rounding segment bounds before evaluating a discontinuous easing",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A stepped angle can stay on the wrong side of the half-turn cut",
+   "where": "src/gpu/runners/keys-pack.ts:128 (keysPack)",
+   "severity": "low",
+   "scenario": "Key an angle() from 179.999999° to 180.000001° over 1000 ms with two jump-end steps and voice weight 0.5. At 750 ms the easing holds the midpoint, 180°, which the CPU wraps to -180° before weighting to -90°. Packing nudges the origin down to 179.99998474121094° and adds the authored 0.000002° travel to that nudged origin. The packed endpoint rounds back to the nudged origin, so the GPU midpoint folds to approximately +90°. Nearby times within the same step still yield -90° on the CPU.",
+   "fix": [
+    "src/gpu/runners/keys.ts"
+   ],
+   "size": "design",
+   "cause": "stop rounding applied to the whole interpolation segment",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Closely spaced keyframes can change the slope of a GPU transition",
+   "where": "src/gpu/runners/keys-pack.ts:112 (keysPack)",
+   "severity": "low",
+   "scenario": "On a sum channel, key a linear change from 0 to 100 between phases 0.9 and 0.9001 of a 1,000 ms patch, a 0.1 ms transition. At 900.025 ms the CPU reads 25. The packed endpoints stay distinct, so the GPU accepts them and divides their rounded differences in keys.ts, producing about 25.0298. This exceeds the documented agreement tolerance for a continuous segment.",
+   "fix": [
+    "src/gpu/runners/keys.ts"
+   ],
+   "size": "design",
+   "cause": "independently rounded segment endpoints and phase",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A track delayed until the last millisecond can start at the wrong value on the GPU",
+   "where": "src/gpu/runners/keys.ts:11 (blits_keys_shift)",
+   "severity": "low",
+   "scenario": "Key a linear scalar ramp from 0 to 100 over 1,000 ms with delayBy returning 999 ms. Sample at 999.001 ms. The CPU track is 0.001 into its remaining millisecond and contributes 0.1. With the packed voice phase, the GPU computes about 0.10376 with separate multiply and subtract, or 0.10262 with a fused operation. Both exceed the documented continuous-value tolerance because the delayed ramp amplifies the phase rounding.",
+   "fix": [
+    "src/gpu/runners/keys-pack.ts",
+    "src/gpu/runners/keys.ts"
+   ],
+   "size": "design",
+   "cause": "cancellation when shifting a rounded global phase",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "GPU ink interpolation can give a nearly neutral stop the wrong hue",
+   "where": "src/gpu/runners/keys-pack.ts:138 (keysPack)",
+   "severity": "low",
+   "scenario": "Key an ink(overlay()) channel from premultiplied OKLab [0.6, 0.000099999999, 0, 1] to [0.6, 0, 0.1, 1]. The CPU treats the first stop as gray and takes the second stop's hue throughout the segment. In f32 the first stop's chroma rounds to the gray cutoff, so the shader instead interpolates from hue 0 to π/2 and uses π/4 halfway through. The packed direction is zero because the CPU computes no turn, and it cannot tell the shader to borrow the second hue.",
+   "fix": [
+    "src/gpu/runners/keys.ts",
+    "src/gpu/wgsl/lch.ts"
+   ],
+   "size": "function",
+   "cause": "packed hue direction omits the gray-end decision",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A motion held at an odd half-turn can fade toward the wrong side",
+   "where": "src/gpu/runners/motion.ts:54 (motionPack)",
+   "severity": "medium",
+   "scenario": "Cue a tween from 3 * Math.PI to 3 * Math.PI on angle({ turn: 2 * Math.PI }) at weight 0.5. The CPU folds the stationary angle as -Math.PI and contributes -Math.PI / 2. The GPU runner accepts angle motions and reads the release and goal from the f32 subject row. The packed value 9.42477798461914 falls below one and a half packed turns, so the GPU folds it as about +3.1415925 and contributes about +Math.PI / 2. The pose is half a turn off throughout the hold.",
+   "fix": [
+    "src/gpu/run-row.ts",
+    "src/gpu/mirror.ts"
+   ],
+   "size": "design",
+   "cause": "packing an unwrapped motion value loses its side of the angle fold cut",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 270,
- "reviewAt": "4584d6f9c4e29f668416540db85c6aba3eed40d5",
+ "reviewAt": "7e5de33a3850379ef48ba71698a18a0a6dfca74c",
  "fixMoves": [
   {
    "run": 113,
@@ -522,6 +754,21 @@
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "4584d6f9c4e29f668416540db85c6aba3eed40d5",
    "changed": true
+  },
+  {
+   "run": 255,
+   "after": 8,
+   "from": "4584d6f9c4e29f668416540db85c6aba3eed40d5",
+   "to": "494838108b4fbb431569f3a697c51bfd24a0203c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "494838108b4fbb431569f3a697c51bfd24a0203c",
+   "to": "7e5de33a3850379ef48ba71698a18a0a6dfca74c",
+   "kept": 0.831
   }
  ]
 }

@@ -1,11 +1,11 @@
 # core.marks.listed: saturation
 
-Repeated blind reviews of the area `core.marks.listed` (4 files, 777 lines) at the frozen commit
+Repeated blind reviews of the area `core.marks.listed` (5 files, 777 lines) at the frozen commit
 `20d1678c89`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.97). The next defect should cost about $0.35. `skulkr scour report core.marks.listed` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.39. `skulkr ledger report core.marks.listed` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -19,6 +19,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   2 | codex  |        3 |   0 |        3 |   0 |   3 |        3.0 |    0.0 |     0.0% | $0.35 |    $0.23 |     2.1 |
 |   3 | codex  |        4 |   2 |        5 |   2 |   1 |        5.3 |    0.3 |    13.3% | $0.34 |    $0.21 |     2.0 |
 |   4 | codex  |        2 |   0 |        5 |   2 |   0 |        5.8 |    0.8 |    10.0% | $0.33 |    $0.27 |     2.0 |
+|   5 | codex  |        5 |   5 |       10 |   7 |   0 |       26.8 |   16.8 |    38.0% | $0.51 |    $0.19 |     3.6 |
+|   6 | codex  |        3 |   2 |       12 |   8 |   1 |       23.7 |   11.7 |    38.1% | $0.46 |    $0.20 |     3.3 |
+|   7 | codex  |        5 |   3 |       15 |  10 |   1 |       34.3 |   19.3 |    38.7% | $0.58 |    $0.19 |     4.0 |
+|   8 | codex  |        5 |   1 |       16 |   9 |   2 |       33.7 |   17.7 |    28.2% | $0.63 |    $0.22 |     4.7 |
+|   9 | codex  |        5 |   1 |       17 |   8 |   3 |       26.5 |    9.5 |    20.9% | $0.52 |    $0.24 |     3.5 |
+|  10 | codex  |        7 |   2 |       19 |   9 |   3 |       31.1 |   12.1 |    20.0% | $0.56 |    $0.24 |     3.4 |
 
 ## Estimates
 
@@ -27,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |        9 |       11.6 |    2.6 |    11.7% |       – |
-| all sources | Chao2     |         7 |        9 |        4.0 |    2.6 |    11.7% |       – |
+| codex       | Chao2     |         6 |       14 |       20.8 |    6.8 |    19.9% |       – |
+| all sources | Chao2     |        13 |       23 |       10.0 |   15.4 |    18.3% |       – |
 
 ## Defects
 
@@ -71,3 +77,17 @@ Each source's column counts the occasions that found the defect.
 | D33 | A completed voice reports its host pace using later mix rate changes                                               | src/engine/marks/course.ts:350 (paceAt)            |     – |     0 | medium   |
 | D34 | Timing keeps a child's written clock after its owner backs off a plateau, when the write should have been reverted | src/engine/marks/course.ts:178 (courseOf)          |     – |     0 | medium   |
 | D35 | Timing misses a child that starts at the exact peak of an owner's reversing ramp                                   | src/engine/marks/course.ts:333 (firstStart)        |     – |     0 | low      |
+| D36 | A mark reached on the forward half of a reversing ramp disappears after the turn                                   | src/engine/marks/stamp.ts:19 (reachOf)             |     5 |     5 | medium   |
+| D37 | Announced marks move to later host times during reverse playback                                                   | src/engine/marks/listed.ts:46 (announcedMarks)     |     5 |     1 | medium   |
+| D38 | Rewinding past a rate change loses the pace needed to date marks already played                                    | src/engine/marks/stamp.ts:48 (playedStamp)         |     5 |     1 | medium   |
+| D39 | Dropping a mix reveals a future mark its drive would never reach                                                   | src/engine/marks/stamp.ts:21 (reachOf)             |     5 |     5 | medium   |
+| D40 | Timing omits a pending child's show interval when its owner turns forward at zero                                  | src/engine/marks/course.ts:396 (firstStart)        |     5 |     2 | medium   |
+| D41 | A finished child reports the outgoing speed at a remap boundary                                                    | src/engine/marks/course.ts:458 (paceAt)            |     6 |     2 | medium   |
+| D42 | Reverse playback can list a voice's end before its start                                                           | src/engine/marks/stamp.ts:37 (stampOf)             |     6 |     2 | medium   |
+| D43 | Timing suppresses pass length after an owner's easing window                                                       | src/engine/marks/course.ts:457 (paceAt)            |     7 |     1 | low      |
+| D44 | Timing reads the forward slope of an owner's remap during reverse playback                                         | src/engine/marks/course.ts:458 (paceAt)            |     7 |     1 | low      |
+| D45 | The debugger moves an announcement after a reversing ramp has played it                                            | src/engine/marks/within.ts:48 (marksWithin)        |     7 |     4 | medium   |
+| D46 | An announcement can disappear when queried at its own returned timestamp                                           | src/engine/marks/listed.ts:48 (announcedMarks)     |     8 |     3 | low      |
+| D47 | Expired voices remain reachable through cached score folds                                                         | src/engine/marks/scored.ts:200 (scoredCut)         |     9 |     1 | medium   |
+| D48 | A reverse drive schedules an already-played mark again on the return leg                                           | src/engine/marks/stamp.ts:38 (stampOf)             |    10 |     1 | medium   |
+| D49 | The debugger reports a future timestamp for an announcement it knows already played                                | src/engine/marks/within.ts:45 (marksWithin)        |    10 |     1 | low      |

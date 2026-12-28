@@ -5,6 +5,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import { gate, lag, slew } from '../../../src/engine/mix/signals/follow.js';
 import { input, level, peak, scale, share } from '../../../src/engine/mix/signals/signals.js';
 import { ticker } from '../../../src/engine/time/transport/ticker.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Signal } from '../../../src/types.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -35,6 +36,49 @@ function rig(weight: Signal<Part>, history = false) {
   };
   return { m, frame };
 }
+
+describe('inert while a drive runs the clock back', () => {
+  const paused = (shared: boolean) => {
+    const history = { ms: 10_000, tape };
+    const t = shared ? transport({ history }) : undefined;
+    const m = mix<Part, Pose>(PART, t ? { transport: t } : { history });
+    const host = t ?? m;
+    host.sync(0);
+    m.cue({ patch: held(), freeze: 'after' });
+    host.sync(50);
+    m.probe(part);
+    host.rate = 0;
+    host.sync(60);
+    expect(m.inert).toBe(true);
+    return { m, host };
+  };
+
+  for (const shared of [false, true]) {
+    const where = shared ? 'on a transport' : 'alone';
+    it(`stays awake until the drive stops, ${where}`, () => {
+      const { m, host } = paused(shared);
+      host.rate = -1;
+      host.rebase();
+      host.sync(100);
+      expect([m.inert, host.inert]).toEqual([false, false]);
+      const was = m.now;
+      host.sync(110);
+      expect(m.now).toBe(was - 10);
+      host.rate = 0;
+      host.sync(120);
+      host.sync(130);
+      expect([m.inert, host.inert]).toEqual([true, true]);
+    });
+
+    it(`stays awake for a ramp on the drive, ${where}`, () => {
+      const { m, host } = paused(shared);
+      host.ramp(-1, 100);
+      host.rebase();
+      host.sync(100);
+      expect([m.inert, host.inert]).toEqual([false, false]);
+    });
+  }
+});
 
 describe('inert under a signal weight', () => {
   it('sleeps on a level, and wakes when it is set', () => {

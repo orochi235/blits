@@ -15,7 +15,7 @@ const { doc, here, self } = Astro.props;
   <div class="api-doc">
     {doc.map((para) => {
       const code = fencedCode(para);
-      if (code !== undefined) return <pre><code>{code}</code></pre>;
+      if (code !== undefined) return <pre tabindex="0"><code>{code}</code></pre>;
       const list = listItems(para);
       if (list) return <ul>{list.map((item) => <li><Parts parts={item} here={here} self={self} /></li>)}</ul>;
       return <p><Parts parts={para} here={here} self={self} /></p>;

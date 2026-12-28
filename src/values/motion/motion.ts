@@ -100,7 +100,7 @@ class MotionPatch<I, O, V extends Value> {
     const state = this.motions;
     const fresh = reading.aheadRuns?.get(state)?.get(subject);
     if (fresh !== undefined) {
-      const flags = sampleAheadRun(state, subject, setting.elapsed, fresh);
+      const flags = sampleAheadRun(state, subject, setting.elapsed, fresh, state.coverage);
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
     }
     const back = reading.back;
@@ -113,19 +113,22 @@ class MotionPatch<I, O, V extends Value> {
         subject,
         setting.elapsed,
         back ?? { seq: Infinity, strict: false },
+        undefined,
+        state.coverage,
       );
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
     }
     const s = state.slot(subject);
-    state.sample(s, setting.elapsed, state.xs, state.vs);
+    state.sample(s, setting.elapsed, state.xs, state.vs, state.coverage);
     return { [this.writes[0] as keyof O]: state.value(s, state.xs) } as Partial<O>;
   }
   set(subject: I, value: V, at?: number): void {
     this.motions.writable('set');
     this.motions.change(subject, { at, x: axes(value) });
   }
-  read(subject: I, at?: number): Motion<Widen<V>> | undefined {
-    return this.motions.read(subject, at) as Motion<Widen<V>> | undefined;
+  /** `back` is for a handle, which knows the way its voice runs; without it, `Motions.read` asks. */
+  read(subject: I, at?: number, back?: boolean): Motion<Widen<V>> | undefined {
+    return this.motions.read(subject, at, back) as Motion<Widen<V>> | undefined;
   }
 }
 

@@ -2,7 +2,6 @@ import { rested } from '../../../values/geometry/turns.js';
 import { AT, NOTHING, seg, segment, shifted } from '../../../values/motion/key-segment.js';
 import { readKeys, type Scratch, type Track } from '../../../values/motion/patch.js';
 import { foldNumber, lerpNumber } from '../../fold/channels.js';
-import { unband } from '../../fold/fold.js';
 import { snapBalls } from '../../mix/signals/around.js';
 import { inBound, runBounded } from '../../mix/signals/bound.js';
 import { reading } from '../../mix/signals/reading.js';
@@ -113,10 +112,6 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     // With every lane idle there was nothing to fill, and no subject reads a lane this frame.
     lanes.busyFill = busy ? lanes.fills : 0;
     for (const slot of lanes.late) lanes.per[slot * Per.SLOT + Per.FILLED] = lanes.fills;
-    if (lanes.holding) {
-      lanes.subjects.fill(undefined, 0, size);
-      lanes.holding = false;
-    }
     lanes.moved = reading.moved;
     lanes.inputs = inputs;
     if (lanes.balls.length > 0) snapBalls(lanes);
@@ -126,6 +121,10 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     lanes.filledVersion = Number.NaN;
     throw error;
   } finally {
+    if (lanes.holding) {
+      lanes.subjects.fill(undefined, 0, lanes.numbers.size);
+      lanes.holding = false;
+    }
     reading.horizon = horizon;
     lanes.filling = false;
     lanes.late.length = 0;
@@ -219,18 +218,25 @@ export function signalled<I, O>(
       fade,
       voice.parts === null ? 1 : this.host.parting(voice, subject),
     ) * this.gain;
-  // The next signal measures dt from this read. A motion delta already read at this time
-  // still belongs to the subject, even when another fill asks its weight again.
+  // A motion delta already read at this time still belongs to the subject.
   if (
-    voice.built !== null ||
-    (voice.motion !== undefined &&
-      (rec.delta === null || rec.probed !== this.now || rec.seeks !== voice.seeks))
-  ) {
-    rec.probed = this.now;
-    rec.seeks = voice.seeks;
-    rec.delta = null;
-  }
+    voice.motion !== undefined &&
+    (rec.delta === null || rec.probed !== this.now || rec.seeks !== voice.seeks)
+  )
+    stampSignal(this, rec, voice);
   return true;
+}
+
+/** A signal read with no delta of its own, stamped after a keys read succeeds. */
+export function stampSignal<I, O>(
+  lanes: Lanes<I, O>,
+  rec: Subject<unknown>,
+  voice: Voice<I, O>,
+): void {
+  rec.probed = lanes.now;
+  rec.provisional = !lanes.meeting;
+  rec.seeks = voice.seeks;
+  rec.delta = null;
 }
 
 /** What a subject's own ramp out of a voice leaves of its weight: 1 with none. */
@@ -388,12 +394,14 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
     lane.weighed = true;
     lane.weighedSince = since;
   }
+  const rec = lane.records[p] as Subject<unknown>;
   let w: number;
-  if (typeof voice.spec.weight === 'function') {
+  const signal = typeof voice.spec.weight === 'function';
+  if (signal) {
     arg[Arg.ELAPSED] = elapsed;
     arg[Arg.PASS] = lane.pass;
     arg[Arg.FADE] = lane.fade;
-    if (!this.signalled(voice, slot, lane.records[p] as Subject<unknown>)) {
+    if (!this.signalled(voice, slot, rec)) {
       data[o + Row.WEIGHT] = 0;
       unbandAt(this, lane.records[p], slot);
       return false;
@@ -403,12 +411,15 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
   data[o + Row.WEIGHT] = w;
   if (!(w > 0)) unbandAt(this, lane.records[p], slot);
   this.folding = lane;
-  this.rec = lane.records[p] ?? null;
+  this.rec = rec ?? null;
   if (voice.built !== null) {
-    if (!(w > 0) && this.into === null) return false;
+    if (!(w > 0) && this.into === null) {
+      if (signal) stampSignal(this, rec, voice);
+      return false;
+    }
     if (!lane.read || !same(elapsed, lane.readAt)) {
       this.readKeyed(voice, lane.phase, lane.delta, lane.scratch);
-      lane.read = true;
+      lane.read = lane.memoKeys;
       lane.readAt = elapsed;
       this.gather(lane, lane.delta);
     }
@@ -416,9 +427,9 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
       arg[Arg.WEIGHT] = w;
       this.fold(lane, slot);
     }
+    if (signal) stampSignal(this, rec, voice);
     return true;
   }
-  const rec = lane.records[p] as Subject<unknown>;
   // The general path makes a voice's first call for a subject, where it first sees it play, or a
   // probe meeting the voice makes it here, or the fill of a lane that took every subject.
   if (Number.isNaN(rec.probed) && !this.meeting && !lane.every) {
@@ -536,10 +547,14 @@ export function call<I, O>(
     if (w > 0) this.foldDelta(chans, slot, rec.delta);
     return true;
   }
+  if (rec.provisional && this.per[slot * Per.SLOT + Per.LANE_TIME] === rec.probed)
+    rec.provisional = false;
   if (silent(voice, w)) {
     // As `contribution` leaves a silent read, so the next one is handed the same `dt`.
     rec.delta = null;
+    if (!rec.provisional && rec.probed < this.now) rec.stepped = rec.probed;
     rec.probed = this.now;
+    rec.provisional = !this.meeting;
     rec.seeks = voice.seeks;
     // A role member is one at weight 0 too, unasked, and holds its role's place as on the general path.
     return voice.spec.role !== undefined;
@@ -550,15 +565,20 @@ export function call<I, O>(
     if (this.keeps) host.horizon(voice, delay);
     else reading.horizon = Number.POSITIVE_INFINITY;
   }
-  const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
-  if (voice.unchecked) checkWrites(voice, delta);
+  let delta: Record<string, unknown>;
+  try {
+    delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
+    if (voice.unchecked) checkWrites(voice, delta);
+  } finally {
+    if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject);
+  }
   // What `contribution` leaves on the record, so a probe on the general path this frame reuses it.
   rec.delta = delta;
   rec.deltaWeight = w;
   rec.probed = this.now;
+  rec.provisional = !this.meeting;
   rec.seeks = voice.seeks;
   if (this.keeps) host.after(voice, subject, rec);
-  if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject);
   if (w > 0) {
     arg[Arg.WEIGHT] = w;
     this.foldDelta(chans, slot, delta);
@@ -566,11 +586,23 @@ export function call<I, O>(
   return true;
 }
 
-/** `unband` for a lane's record of the subject at `slot`, kept under `history` where it changed. */
+/** Turns off bands at a meeting, or returns true when only the subject's own read can do it. */
 export function unbandAt<I, O>(
   lanes: Lanes<I, O>,
   held: Subject<unknown> | undefined,
   slot: number,
-): void {
-  if (unband(held)) lanes.host.banded(held as Subject<unknown>, slot);
+): boolean {
+  const bands = held?.bands;
+  if (bands === undefined || bands === null) return false;
+  for (let i = 0; i < bands.length; i++) {
+    if (bands[i] === 2) continue;
+    if (!lanes.meeting) {
+      lanes.late.push(slot);
+      return true;
+    }
+    bands.fill(2);
+    lanes.host.banded(held as Subject<unknown>, slot);
+    break;
+  }
+  return false;
 }

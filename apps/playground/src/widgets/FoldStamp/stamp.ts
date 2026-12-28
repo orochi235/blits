@@ -9,7 +9,7 @@ export type StampEncoding = 'none' | 'hue' | 'opacity' | 'both';
 export type StampRamp = 'cool' | 'warm';
 
 /** A rule, with the bounds it is held to, and how its stamp is drawn. */
-export interface StampOptions extends NumberRuleSpec {
+export type StampOptions = NumberRuleSpec & {
   /** Side, in px. Default 128. */
   size?: number;
   /** The voices' weight, 0 to 1: at 0 every curve is the fold passed through unchanged. Default 1. */
@@ -17,7 +17,7 @@ export interface StampOptions extends NumberRuleSpec {
   line?: StampLine;
   encode?: StampEncoding;
   ramp?: StampRamp;
-}
+};
 
 /** What a glowing stamp is drawn on. */
 export const STAMP_BG = '#070c10';
@@ -44,15 +44,8 @@ const RADIUS = 10 / 128;
 
 /** A stamp of `rule` as a standalone SVG document: one curve per voice value, the output against
  *  what the fold holds so far, drawn through the kit's own channel. */
-export function stampSvg({
-  rule,
-  bounds,
-  size = 128,
-  weight = 1,
-  line = 'glowing',
-  encode = 'hue',
-  ramp = 'cool',
-}: StampOptions): string {
+export function stampSvg(options: StampOptions): string {
+  const { size = 128, weight = 1, line = 'glowing', encode = 'hue', ramp = 'cool' } = options;
   const look = LINES[line];
   const hue = encode === 'hue' || encode === 'both';
   const fade = encode === 'opacity' || encode === 'both';
@@ -60,7 +53,7 @@ export function stampSvg({
   const glowing = line === 'glowing';
   // Each curve adds its light to the curves already drawn.
   const blend = glowing ? ' style="mix-blend-mode:plus-lighter"' : '';
-  const paths = stampCurves({ rule, ...(bounds ? { bounds } : {}) }, look.count, weight)
+  const paths = stampCurves(options, look.count, weight)
     .map((c) => {
       const d = c.runs
         .map((run) =>
@@ -76,7 +69,7 @@ export function stampSvg({
     .join('');
   const lines = `<g>${paths}</g>`;
   const halo = glowing
-    ? `<filter id="g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${(1.4 * size) / 128}"/></filter><g filter="url(#g)">${lines}</g>`
+    ? `<filter id="g" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><feGaussianBlur stdDeviation="${(1.4 * size) / 128}"/></filter><g filter="url(#g)">${lines}</g>`
     : '';
   const r = RADIUS * size;
   return (

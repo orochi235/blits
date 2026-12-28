@@ -3,8 +3,7 @@
  "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
  "files": [
   "src/values/color/color.ts",
-  "src/values/color/lch.ts",
-  "src/values/color/stack-rules.ts"
+  "src/values/color/lch.ts"
  ],
  "occasions": [
   {
@@ -82,6 +81,66 @@
    "at": "2026-12-09T02:13:38.561Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3323604,
+   "minutes": 1.9356333333333333,
+   "at": "2026-12-27T11:49:34.080Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3540837,
+   "minutes": 2.4114833333333334,
+   "at": "2026-12-27T11:52:02.298Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35494190000000003,
+   "minutes": 2.4943166666666667,
+   "at": "2026-12-27T11:54:33.785Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2481197,
+   "minutes": 1.2390666666666665,
+   "at": "2026-12-27T11:55:57.339Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.31159020000000004,
+   "minutes": 1.9802333333333333,
+   "at": "2026-12-27T11:58:00.478Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -97,16 +156,17 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     4
+     3
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D2",
@@ -139,18 +199,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2,
-    5
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     5
+     2
     ]
    },
    "fix": [
     "src/values/color/lch.ts"
+   ],
+   "late": [
+    5
    ]
   },
   {
@@ -202,6 +263,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.color.stacked-modes",
+    "id": "D21"
    }
   },
   {
@@ -225,6 +290,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.color.stacked-modes",
+    "id": "D22"
    }
   },
   {
@@ -248,6 +317,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.color.stacked-modes",
+    "id": "D23"
    }
   },
   {
@@ -261,15 +334,16 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    7
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     7
+     1
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D9",
@@ -582,10 +656,335 @@
      7
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Norm overflows or underflows for finite inputs with large powers",
+   "where": "src/values/color/extremes.ts:78 (norm)",
+   "severity": "medium",
+   "scenario": "`norm({ power: 1024 }).merge(2, 2)` returns Infinity because each power overflows, though the result should be about 2.00135. With the same power, merging two contributions of 0.25 returns 0 instead of about 0.25017.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "exponentiation before normalizing by the larger magnitude",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.blend-modes",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.color.stacked-modes",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A large top bound can round away fully weighted min values.",
+   "where": "src/values/color/extremes.ts:38 (min)",
+   "severity": "low",
+   "scenario": "With min({ bounds: [0, 1e18] }), a fully weighted contribution of 1 → scale subtracts the top, rounding 1 - 1e18 to -1e18, then adds the top and returns 0. Full weight should preserve 1.",
+   "size": "line",
+   "cause": "cancellation in scaling toward rest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.blend-modes",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D8",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.color.stacked-modes",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A quiet norm voice is lost when two louder voices cancel in the merge",
+   "where": "src/values/color/extremes.ts:79 (norm.merge)",
+   "severity": "medium",
+   "scenario": "Cue three full-weight voices on `norm({ power: 40 })` in the order 2, 0.5, -2. The first merge adds `0.25 ** 40` to 1 in normalized power space, which rounds to 1. The last merge then cancels to 0. The documented signed-power sum cancels the two loud voices and leaves 0.5, which also comes out of the current implementation when those voices are cued first.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "intermediate folds discard small signed-power terms before cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.blend-modes",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D14",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.color.stacked-modes",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A packed ink motion desaturates a blended pose as soon as it starts",
+   "where": "src/values/color/lch.ts:70 (lchPair)",
+   "severity": "medium",
+   "scenario": "Fold equal weights of opaque red and blue into the ink member of `vec([sum(), ink()])`, then use that packed pose as the start of a linear tween that changes only the scalar member. The ink member stores the average of the two chromas separately from the length of the summed hue vector. A sample just after launch substitutes that shorter length for the stored chroma and shows a duller purple. The same packed ink pose supplied as both endpoints should stay the same color through the tween.",
+   "size": "design",
+   "cause": "packed hue motion derives displayed chroma from the hue vector and reconstructs both quantities from one radius",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/values/color/lch.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Retargeting an ink tween during an undershoot changes its current color contribution",
+   "where": "src/values/color/lch.ts:60 (lchPair)",
+   "severity": "medium",
+   "scenario": "Tween from transparent to opaque red on `ink()` with an easing such as `u => u * (2 * u - 1)`, then retarget to opaque blue at one-quarter progress while another opaque ink voice is active. The original tween emits signed premultiplied red at coverage −0.125. At release the new tween keeps that coverage but treats its starting color as missing and borrows blue from the new destination. The other voice is now summed with negative blue instead of negative red before the new tween has made any progress. The handoff should keep the color contribution it sampled at release.",
+   "size": "function",
+   "cause": "hue-space tweens retain negative coverage but discard its premultiplied color when reading the start",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Retargeting a nearly neutral ink tween changes its hue at zero progress",
+   "where": "src/values/color/lch.ts:262 (solveLch)",
+   "severity": "low",
+   "scenario": "Tween from opaque red to opaque gray on `ink()` with linear easing. Just before arrival, while the sampled chroma is positive but below `GRAY`, retarget to opaque blue. At the new stretch's release frame, the solver reconstructs the same small chroma at blue's hue, so `read()` reports different OKLab components before the tween advances. A tween retarget promises to start at its sampled value, and the channel lerp itself preserves the start at zero progress.",
+   "size": "function",
+   "cause": "the solver reconstructs the start from borrowed hue instead of preserving the sampled endpoint",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "src/values/color/lch.ts",
+    "src/values/motion/easing/tweened.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "An ink overshoot stores negative chroma in a folded contribution",
+   "where": "src/values/color/color.ts:157 (lerpInk)",
+   "severity": "medium",
+   "scenario": "Put opaque red and opaque gray in consecutive ink() keys with an easing callback that returns 1.1 midway. Coverage stays 1 and interpolated C crosses below zero. The resulting ink contribution subtracts from the other active voices' chroma totals even though it has a nonzero Lab chroma. For the same extrapolation, ink(last()) supplies four Lab numbers and widening them into ink() adds their positive chroma. A packed ink spring overshooting gray also writes negative chroma at lch.ts:270.",
+   "fix": [
+    "src/values/color/lch.ts",
+    "src/values/color/color.ts",
+    "src/gpu/wgsl/lch.ts"
+   ],
+   "size": "function",
+   "cause": "signed radial travel is written into the slot for chroma magnitude",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A color key at extrapolated zero coverage still changes other voices' color",
+   "where": "src/values/color/color.ts:96 (lerpLabInto)",
+   "severity": "medium",
+   "scenario": "On color(), key half-covered red to opaque blue and use the constant -1 easing callback pattern in test/values/color/color.test.ts. Midway through the key segment, interpolated coverage is exactly zero and the first three numbers are opaque red minus opaque blue. With a separate opaque blue voice, those numbers add into the fold and turn the blue voice red. A zero-coverage contribution should leave it blue.",
+   "size": "line",
+   "cause": "the coverage guard only clears strictly negative samples",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "src/values/color/color.ts",
+    "src/gpu/wgsl/channels.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "An ink tween undershoot cancels the coverage of other voices",
+   "where": "src/values/color/lch.ts:264 (solveLch)",
+   "severity": "medium",
+   "scenario": "In an ink() mix, hold opaque white with one voice and tween another voice from transparent black to opaque white with an ease returning -1 at the midpoint, as in the coverage-undershoot keys test pattern. The tween contributes coverage -1 and the sum goes to zero, making the held white disappear. Equivalent ink() keys clamp the undershoot to a transparent contribution and keep the held white visible.",
+   "size": "function",
+   "cause": "eased hue motion writes signed coverage straight into its contribution",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/values/color/lch.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A folded ink color changes representation when replaced on lanes",
+   "where": "src/values/color/color.ts:248 (color)",
+   "severity": "medium",
+   "scenario": "Probe an ink() mix showing opaque gray, then use its five-number tint [L, 0, 0, 0, 1] in a single-key voice on color(last()). Both fields are number[]. The general path takes a copy of the authored array and toHex shows gray. Once on lanes, the stock replacement copies only four axes, which toHex interprets as a transparent color. Replacement should give the same result on each path, or the channel should reject that contribution consistently.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ],
+   "size": "design",
+   "cause": "color(last()) advertises a fixed replacement width without enforcing it on contributions",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A negative-coverage ink motion adds chroma while subtracting the rest of the color",
+   "where": "src/values/color/color.ts:128 (inked)",
+   "severity": "medium",
+   "scenario": "Keep an opaque red ink voice under a spring fading the same red to transparent. The underdamped spring in test/values/color/ink-motion.test.ts already produces a negative-coverage sample. When the voices overlap at that sample, the spring subtracts premultiplied lightness, hue components, and coverage, but adds chroma because widening takes an unsigned norm. The resulting ink pose has more unpremultiplied chroma than red. All four premultiplied color components should carry the same coverage sign, so the two contributions should still show red at reduced coverage.",
+   "fix": [
+    "src/values/color/color.ts"
+   ],
+   "size": "line",
+   "cause": "unsigned chroma when widening a signed contribution",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Signed coverage in a replacing color can masquerade as a blend-mode tag",
+   "where": "src/values/color/color.ts:358 (toHex)",
+   "severity": "medium",
+   "scenario": "On ink(last()), use a zero-stiffness, zero-damping spring with the white OKLab value as its start and velocity [-2, 0, 0, -2] per second. Its four-number pose after one second is [-1, 0, 0, -1]. This signed motion sample has no visible coverage, but blendHex identifies -1 as a multiply tag and doubles the backdrop's linear red axis. With under set to 0x808080, toHex changes the backdrop. CSS and layHex use the same ambiguous blend decoding.",
+   "fix": [
+    "src/values/color/color.ts",
+    "src/values/color/blend-modes.ts"
+   ],
+   "size": "design",
+   "cause": "blend tags share the signed coverage field",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The layHex documentation overstates when divide reverses multiply",
+   "where": "src/values/color/color.ts:394 (layHex)",
+   "severity": "low",
+   "scenario": "Use the documented multiply-then-divide pair with an opaque pure red layer over white. Multiplication erases the green and blue channels, and the divide rule leaves a zero backdrop channel at zero. `layHex` therefore gives red back. The stated inverse needs conditions such as a fully opaque layer with nonzero values on all three axes.",
+   "size": "line",
+   "cause": "inverse example omits the conditions for reversibility",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 687,
- "reviewAt": "eea3eb05332fc1461d024869e89822731b1a839a",
+ "reviewAt": "3f167f2d2ef5ba379d8b9f9e061319191bb53acb",
  "fixMoves": [
   {
    "run": 109,
@@ -593,6 +992,22 @@
    "from": "99595a446e62b6ac388c36d0b360e76225338a82",
    "to": "eea3eb05332fc1461d024869e89822731b1a839a",
    "changed": true
+  },
+  {
+   "run": 225,
+   "after": 7,
+   "from": "eea3eb05332fc1461d024869e89822731b1a839a",
+   "to": "460bc0374e856f4774b242b060e0ce42db7c9622",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "460bc0374e856f4774b242b060e0ce42db7c9622",
+   "to": "3f167f2d2ef5ba379d8b9f9e061319191bb53acb",
+   "kept": 0.862,
+   "lost": 1
   }
  ]
 }

@@ -501,6 +501,8 @@ it('keeps a due motion change pending until subject fields upload', async () => 
   side.channel('y');
   await side.ready;
   expect(side.channel('y')).not.toBeNull();
+  // A fold does not number a subject; a probe does.
+  m.probe(subject);
   const motion = motionOf<C>(p);
   const slot = motion?.known(subject);
   if (motion === undefined || slot === undefined) throw new Error('motion was not met');

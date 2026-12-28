@@ -1,4 +1,5 @@
-import { kit, mix, patch } from '@msb235/blits';
+import { kit, type Mix, mix, patch } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { channels, drive, type Emission } from '../src/index.js';
 import { born, hold, type Spot, system } from './fixtures.js';
@@ -214,4 +215,116 @@ it('saves a burst queued by an earlier emitter for the next write', () => {
   expect(right.particleNum).toBe(0);
   q.write();
   expect(right.particleNum).toBe(2);
+});
+
+/** Two drivers of one tag, with `a` attached to a system of its own on each. */
+const pair = (m: Mix<Spot, Emission>) => {
+  const make = () => {
+    const q = drive(m, { kit: K, bursts: 'sparks' });
+    const s = system();
+    q.attach(a, s, { at: [0, 0, 0] });
+    return { q, s };
+  };
+  return [make(), make()] as const;
+};
+
+it.each([true, false])(
+  "drops a patch's burst with a frame whose probe fails, whichever driver drains it (%s)",
+  (first) => {
+    const m = mix<Spot, Emission>(K);
+    const [one, two] = pair(m);
+    const order = first ? [one, two] : [two, one];
+    m.cue({ patch: pop(3), subjects: [a], tags: ['sparks'] });
+    m.sync(0);
+    for (const { q } of order) q.write();
+    m.sync(100);
+    const probe = m.probe.bind(m);
+    // The burst is sent as the subject is probed, and then `one` alone fails.
+    let failing = false;
+    m.probe = ((subject, out) => {
+      const pose = probe(subject, out);
+      if (failing) throw new Error('bad pose');
+      return pose;
+    }) as typeof m.probe;
+    for (const d of order) {
+      failing = d === one;
+      if (failing) expect(() => d.q.write()).toThrow('bad pose');
+      else d.q.write();
+    }
+    failing = false;
+    m.sync(200);
+    for (const { q } of order) q.write();
+    expect([one.s.particleNum, two.s.particleNum]).toEqual([0, 3]);
+  },
+);
+
+describe('a burst waiting for a second driver when the mix is sought back', () => {
+  const setup = () => {
+    const m = mix<Spot, Emission>(K, { history: { ms: 10_000, tape } });
+    const [one, two] = pair(m);
+    m.sync(0);
+    one.q.write();
+    two.q.write();
+    // Sent on the frame at 300, and drained by the first driver alone.
+    m.cue({ patch: pop(3), subjects: [a], tags: ['sparks'], start: 250 });
+    for (let t = 100; t <= 500; t += 100) {
+      m.sync(t);
+      one.q.write();
+      if (t < 300) two.q.write();
+    }
+    expect([one.s.particleNum, two.s.particleNum]).toEqual([3, 0]);
+    return { m, one, two };
+  };
+
+  it('goes where it was sent later, and comes once as the tape sends it again', () => {
+    const { m, one, two } = setup();
+    two.q.burst(a, 1);
+    m.seek(200);
+    two.q.write();
+    // Only the host's own burst, which is on no tape.
+    expect(two.s.particleNum).toBe(1);
+    for (let t = 600; t <= 900; t += 100) {
+      m.sync(t);
+      one.q.write();
+      two.q.write();
+    }
+    expect([one.s.particleNum, two.s.particleNum]).toEqual([6, 4]);
+  });
+
+  it('stays where it was sent by then, as the tape does not send it again', () => {
+    const { m, one, two } = setup();
+    m.seek(400);
+    two.q.write();
+    expect(two.s.particleNum).toBe(3);
+    m.sync(600);
+    one.q.write();
+    two.q.write();
+    expect([one.s.particleNum, two.s.particleNum]).toEqual([3, 3]);
+  });
+});
+
+it('takes an attachment made inside a patch, and its bursts', () => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K, bursts: 'sparks' });
+  const s = system();
+  let made = false;
+  m.cue({
+    patch: patch<Spot, Emission>(
+      0,
+      () => {
+        if (!made) q.attach(a, s, { at: [0, 0, 0] });
+        made = true;
+        return { speed: 1 };
+      },
+      { writes: ['speed'] },
+    ),
+    subjects: [b],
+  });
+  m.cue({ patch: pop(3), subjects: [a], tags: ['sparks'] });
+  for (const t of [0, 100, 200]) {
+    m.sync(t);
+    m.probe(b);
+    q.write();
+  }
+  expect(s.particleNum).toBe(3);
 });

@@ -1,4 +1,4 @@
-import { fadeStart, fallStart, passEnd, shownEnd } from './geometry';
+import { bodyStart, cutOf, fadeStart, outOf, passEnd, shownEnd } from './geometry';
 import type { BuiltIn, Clip, Edge, Header, Link, ScoreMark } from './index';
 
 /** A key telling apart every distinct link, whatever its ids hold. */
@@ -24,6 +24,13 @@ export function markAt(
 /** Whether `name` is one of blits' own marks, which a lane leaves out until it knows its time. */
 export const isBuiltIn = (name: string): name is keyof BuiltIn =>
   name === 'start' || name === 'in' || name === 'coast' || name === 'out' || name === 'end';
+
+/** Where the clip begins to fall, held to its bar: at its out, or for its cut's fade before that. */
+function fallStart(c: Clip): number {
+  const out = c.ends ? c.ends.at - c.ends.fade : outOf(c);
+  const cut = cutOf(c);
+  return cut ? Math.max(bodyStart(c), Math.min(out, cut.at - cut.fade)) : out;
+}
 
 /**
  * The placed mark when available, else where the lane's bar is drawn to reach it. An unmarked edge

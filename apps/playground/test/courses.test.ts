@@ -49,7 +49,7 @@ const made = (scale: number): Composition =>
 
 type Asked = {
   c: Composition;
-  subject?: number;
+  subject?: number | null;
   backdrop?: string;
   opened?: number;
   open?: boolean;
@@ -126,7 +126,7 @@ it.each<[string, Partial<Asked>, Partial<Asked>]>([
   expect(tracks()).toBe(before);
   finish(0);
   expect(tracks()).not.toBe(before);
-  expect(tracks()).toEqual(coursesOf(edited, subjects, second.subject));
+  expect(tracks()).toEqual(coursesOf(edited, subjects, second.subject ?? 0));
 
   // Back to the first before the second's next trace is done shows a finished one at once.
   const shown = tracks();
@@ -164,4 +164,22 @@ it('drops the last tracks on an open, and on an undo across one, but not on a re
   expect(tracks()).toEqual(coursesOf(edited, subjects));
   show({ c: second, opened: 1 });
   expect(tracks().size).toBe(0);
+});
+
+it('keeps the weights shown with no subject picked over a reopening, but not over an open', () => {
+  const { show, tracks } = hook({ c: made(1), subject: null });
+  finish(0);
+  const before = tracks();
+  expect(before.get('a')?.weights).toBeDefined();
+
+  show({ opened: 1 });
+  expect(asked).toEqual([]);
+  expect(tracks()).toBe(before);
+  show({ c: made(2) });
+  expect(tracks()).toBe(before);
+
+  show({ c: made(3), opened: 2 });
+  expect(tracks().size).toBe(0);
+  finish(0);
+  expect(tracks().get('a')?.weights).toBeDefined();
 });

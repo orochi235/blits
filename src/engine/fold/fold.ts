@@ -1,5 +1,5 @@
 import type { Channel } from '../../types.js';
-import { checkInkReplacement } from '../../values/color/color.js';
+import { checkReplacement } from '../../values/color/color.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
@@ -10,7 +10,7 @@ import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { clearAbsent, overwrite, owned } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
-import { foldMean } from './mean.js';
+import { foldMean, isMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
 import { closeLent, contributed, merged, openLent } from './take.js';
 import { clampBigInt, clampIndexed } from './typed-bounds.js';
@@ -157,7 +157,7 @@ export function apply<I, O>(
         pose[key] = foldNumber(op, pose[key] as number, value, weight);
         continue;
       }
-      if (channel.kind === 'ink(last)') checkInkReplacement(value);
+      checkReplacement(channel, value);
       if (channel.rest !== undefined && channel.scale) {
         const axes = voice.axes?.[slot];
         // pose[key] is the copy of rest this fold made, so it is ours to write into.
@@ -175,7 +175,7 @@ export function apply<I, O>(
               : merged(channel, key, pose[key], channel.scale(value, weight));
         continue;
       }
-      if (this.means[slot]) {
+      if (isMean(channel)) {
         foldMean(pose, key, slot, this.names.length, channel, value, weight);
         continue;
       }
@@ -249,6 +249,22 @@ export function shareAfter<I, O>(sharers: readonly Voice<I, O>[], id: number): n
   let i = 0;
   while (i < sharers.length && (sharers[i] as Voice<I, O>).id <= id) i++;
   return i;
+}
+
+/** Which side of the merged cue order supplies the next record. */
+export function chainFirst(
+  linked: { id: number } | null | undefined,
+  shared: { id: number } | undefined,
+): boolean {
+  return shared === undefined || (linked != null && linked.id <= shared.id);
+}
+
+/** The first linked record still to read after a callback changed the chain. */
+export function chainAfter(head: Subject<unknown>, id: number): Subject<unknown> | null {
+  let held: Subject<unknown> | null = head;
+  while (held !== null && ((held.voice as Voice<unknown, unknown> | null)?.id ?? -Infinity) <= id)
+    held = held.next;
+  return held;
 }
 
 export function fold<I, O>(
@@ -342,6 +358,7 @@ export function foldWith<I, O>(
     l.copy(head.slot, pose);
     if (l.owes(head.slot)) owed = head.slot;
     else if (l.alone(head.slot)) {
+      l.per[head.slot * Per.SLOT + Per.LANE_TIME] = l.now;
       if (l.pulling !== 0) l.readBy[head.slot] = 0;
       return pose as O;
     }
@@ -361,7 +378,7 @@ export function foldWith<I, O>(
       if (voice.id === except || voice.state === 'done') continue;
       const delta = this.read(voice, subject, now, dry, held);
       if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
-      if (!(held.weight > 0) && unband(held)) recordBands(this, subject, held);
+      if (!(this.w > 0) && unband(held)) recordBands(this, subject, held);
       if (delta === null || this.w <= 0) continue;
       this.apply(pose, voice, held, delta, this.w, subject);
     }
@@ -381,9 +398,10 @@ export function foldWith<I, O>(
  */
 export function lanedRead<I, O>(mix: Mixer<I, O>, slot: number, threw: Voice<I, O> | null): void {
   const lanes = mix.lanes as Lanes<I, O>;
-  if (lanes.pulling === 0) return;
-  if (threw === null) lanes.readBy[slot] = 0;
-  else lanes.early.broke(slot, threw.id);
+  if (threw === null) {
+    lanes.per[slot * Per.SLOT + Per.LANE_TIME] = lanes.now;
+    if (lanes.pulling !== 0) lanes.readBy[slot] = 0;
+  } else if (lanes.pulling !== 0) lanes.early.broke(slot, threw.id);
 }
 
 /**
@@ -414,7 +432,7 @@ export function foldDetour<I, O>(
       const record = held;
       const linked = record?.voice as Voice<I, O> | null | undefined;
       const shared = this.sharers[q];
-      const asShared = shared !== undefined && (linked == null || shared.id < linked.id);
+      const asShared = !chainFirst(linked, shared);
       const voice = asShared ? shared : linked;
       if (!asShared) held = held?.next ?? null;
       if (voice == null) continue;
@@ -443,14 +461,12 @@ export function foldDetour<I, O>(
         if (record === null) continue;
         const delta = this.read(voice, subject, now, dry, record);
         if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
-        if (!(record.weight > 0) && unband(record)) recordBands(this, subject, record);
+        if (!(this.w > 0) && unband(record)) recordBands(this, subject, record);
         if (delta !== null && this.w > 0) this.apply(pose, voice, record, delta, this.w, subject);
       }
       if (version !== this.version) {
         head = this.chain(subject);
-        held = head;
-        while (held !== null && ((held.voice as Voice<I, O> | null)?.id ?? -Infinity) <= voice.id)
-          held = held.next;
+        held = chainAfter(head, voice.id);
       }
       if (this.sharers[q] !== nextShare) q = shareAfter(this.sharers, voice.id);
     }

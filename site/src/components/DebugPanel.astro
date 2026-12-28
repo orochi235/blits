@@ -3,7 +3,6 @@
 ---
 <script>
   const KEY = 'blits-site:panel';
-  const param = new URLSearchParams(location.search).get('panel');
   let wanted = false;
   let dispose: (() => void) | undefined;
   let failure: HTMLElement | undefined;
@@ -52,17 +51,22 @@
         document.body.append(failure);
       });
   };
-  if (param === null) show(remembered());
-  else {
+  const syncPreference = () => {
+    const param = new URLSearchParams(location.search).get('panel');
+    if (param === null) {
+      show(remembered());
+      return;
+    }
     const on = param !== 'off';
     try {
       if (on) localStorage.setItem(KEY, 'on');
       else localStorage.removeItem(KEY);
     } catch {}
     show(on);
-  }
+  };
+  syncPreference();
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) show(remembered());
+    if (event.persisted) syncPreference();
   });
 </script>
 

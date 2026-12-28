@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { kit, mix, sum, transport, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { playPause, scrubbed } from './play';
 
@@ -74,4 +75,26 @@ it('keeps a debugger-selected fractional speed after scrubbing and pressing Play
   expect(clock.rate).toBe(0);
   button.click();
   expect(clock.rate).toBe(0.5);
+});
+
+it('turns a play button and its slider off while a debugger holds a mix that joined later', () => {
+  const clock = transport();
+  clock.sync(0);
+  const button = document.createElement('button');
+  const slider = document.createElement('input');
+  const paint = scrubbed({ on }, clock, button, slider, 100, () => []);
+  const m = mix(kit({ x: sum() }), { transport: clock });
+  const hold = watched()
+    .entries()
+    .find((entry) => Object.is(entry.mix, m))
+    ?.hold();
+  paint();
+  expect([button.disabled, slider.disabled]).toEqual([true, true]);
+  button.dispatchEvent(new Event('click'));
+  slider.dispatchEvent(new Event('input'));
+  hold?.free();
+  paint();
+  expect([button.disabled, slider.disabled]).toEqual([false, false]);
+  expect(clock.rate).toBe(1);
+  m.close();
 });

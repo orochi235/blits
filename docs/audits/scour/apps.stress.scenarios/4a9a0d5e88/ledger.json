@@ -104,6 +104,42 @@
    "at": "2026-12-23T05:03:18.286Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1629008,
+   "minutes": 0.85305,
+   "at": "2026-12-27T16:21:12.368Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.17917309999999997,
+   "minutes": 0.9588333333333333,
+   "at": "2026-12-27T16:22:11.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.13803559999999998,
+   "minutes": 0.6513166666666668,
+   "at": "2026-12-27T16:22:53.154Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -465,6 +501,32 @@
      9
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Heatmap charges lane-check snapshot work to benchmark read time",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:168 (heatmap)",
+   "severity": "medium",
+   "scenario": "Run the documented headless heatmap at size 5. On sampled frames, `play` stops the read timer only after `snap` allocates and copies 30,000 doubles. At frame 1920 it also measures the first snapshot pruning pass. This can inflate reported read maxima and percentiles with comparison bookkeeping. `play` already calls `verify` outside both timers for this kind of work.",
+   "size": "function",
+   "cause": "snapshot capture runs inside the timed read callback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/heatmap/scenario.ts"
+   ]
   }
  ],
  "lines": 230,
@@ -515,13 +577,20 @@
    "changed": false
   }
  ],
- "reviewAt": "959aa8c2363ab846550de4299557c535cc7710d3",
+ "reviewAt": "cf905388827ad7ae1a9f8d7e2c7694cac28c78a8",
  "fixMoves": [
   {
    "run": 138,
    "after": 5,
    "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
    "to": "7ea9147765f9e9bc057e9e5144d36097453a3c29",
+   "changed": true
+  },
+  {
+   "run": 498,
+   "after": 9,
+   "from": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "to": "ada33ae457e55288c2c892af11185598e3fa9617",
    "changed": true
   }
  ],
@@ -531,6 +600,12 @@
    "from": "00b3f34b33b7dbf5dec549af312c5977ff4ca304",
    "to": "959aa8c2363ab846550de4299557c535cc7710d3",
    "kept": 0.96
+  },
+  {
+   "after": 9,
+   "from": "ada33ae457e55288c2c892af11185598e3fa9617",
+   "to": "cf905388827ad7ae1a9f8d7e2c7694cac28c78a8",
+   "kept": 0.992
   }
  ]
 }

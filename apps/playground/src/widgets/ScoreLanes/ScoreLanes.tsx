@@ -1,10 +1,10 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type KeyboardEvent, useEffect, useEffectEvent, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
-import { clipEdit } from './clip-edit';
 import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
 import {
   blockEnd,
+  bracketStep,
   clampScoreTime,
   groupBrackets,
   labelWidthOf,
@@ -13,17 +13,17 @@ import {
   scaleOf,
   WIDTH,
 } from './geometry';
-import { useGesture } from './gesture';
+import { useAltHeld, useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
-import type { Clip, Edge, ScoreLanesProps } from './index';
+import type { Clip, Edge, ScoreLanesProps, ScoreMark } from './index';
 import { activates, nudge } from './keys';
 import { linkKey, linkTime } from './link';
-import { MarkLines } from './Marks';
+import { MarkLines, useRulerMarks } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
 import { Strips } from './Strips';
 
-const BRACKET_STEP = 5;
+const NO_MARKS: readonly ScoreMark[] = [];
 
 /** The score, a lane per clip and header; closed, a thin strip per lane that scrubs. */
 export function ScoreLanes(props: ScoreLanesProps) {
@@ -44,13 +44,15 @@ export function ScoreLanes(props: ScoreLanesProps) {
 }
 
 function Lanes(props: ScoreLanesProps) {
-  const { clips, links, duration, playhead, selected, onSelect, onEdit, onScrub } = props;
+  const { clips, duration, playhead, selected, onSelect, onEdit, onScrub, previewEdit } = props;
   const laneH = props.laneHeight ?? 36;
   const labelW = labelWidthOf(props.labelWidth);
   const headers = props.headers ?? [];
   const lanes = laneCount(clips, headers);
   const height = RULER + lanes * laneH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
+  const marks = props.marks ?? NO_MARKS;
+  const { labels: markLabels, probe } = useRulerMarks(marks, scale, duration);
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/[^\w-]/g, '');
   const g = useGesture({
@@ -68,26 +70,27 @@ function Lanes(props: ScoreLanesProps) {
     onScrubbing: props.onScrubbing,
   });
   const { drag, preview } = g;
+  const linking = useAltHeld();
 
-  const shown = (c: Clip): Clip => (preview ? clipEdit(c, preview) : c);
+  const edited = useMemo(() => preview && previewEdit(preview), [preview, previewEdit]);
+  /** The rows as drawn: a drag's preview while it makes an edit. Presses and keys act on `clips`. */
+  const shown = edited ?? props;
+  const given = useMemo(() => new Map(clips.map((c) => [c.id, c])), [clips]);
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
     if (clip.skipped) return;
-    if (e.key === 'Home' || e.key === 'End') {
-      const edit = limitEdit(clip, handle, e.key === 'End');
-      if (edit) {
-        e.preventDefault();
-        onEdit(edit);
-      }
-      return;
-    }
     const dt = nudge(e);
-    if (dt === null) return;
-    const edit = handle === 'end' ? stepEnd(clip, dt > 0 ? 1 : -1) : dragEdit(clip, handle, dt);
-    if (edit) {
-      e.preventDefault();
-      onEdit(edit);
-    }
+    const limit = e.key === 'Home' || e.key === 'End';
+    if (dt === null && !limit) return;
+    const edit =
+      dt === null
+        ? limitEdit(clip, handle, e.key === 'End')
+        : handle === 'end'
+          ? stepEnd(clip, dt > 0 ? 1 : -1)
+          : dragEdit(clip, handle, dt);
+    // A slider takes its keys at its bounds too; the body is a button, which leaves unused ones.
+    if (edit || handle !== 'body') e.preventDefault();
+    if (edit) onEdit(edit);
   };
   const keyBody = (e: KeyboardEvent, clip: Clip) => {
     if (activates(e)) {
@@ -96,10 +99,7 @@ function Lanes(props: ScoreLanesProps) {
     } else keyEdit(e, clip, 'body');
   };
   const edgeAt = (id: string, edge: Edge, mark?: string) => {
-    const found = clips.find((x) => x.id === id);
-    const c = found && shown(found);
-    const h = c ? undefined : headers.find((x) => x.id === id);
-    const lane = c ?? h;
+    const lane = shown.clips.find((x) => x.id === id) ?? shown.headers?.find((x) => x.id === id);
     if (!lane || lane.pending) return null;
     const time = linkTime(lane, edge, mark, duration);
     if (time === undefined) return null;
@@ -113,7 +113,8 @@ function Lanes(props: ScoreLanesProps) {
   const groupDrag = drag && 'group' in drag ? drag : null;
   const brackets = groupBrackets(clips);
   const depths = Math.max(0, ...brackets.map((b) => b.depth + 1));
-  const menuRight = labelW - 4 - depths * BRACKET_STEP;
+  const step = bracketStep(labelW, depths);
+  const menuRight = labelW - 4 - depths * step;
   const hatchMask = `url(#${uid}-hatch)`;
   const played = `url(#${uid}-played)`;
   const ahead = `url(#${uid}-ahead)`;
@@ -125,6 +126,7 @@ function Lanes(props: ScoreLanesProps) {
     <svg
       ref={svg}
       className={s.score}
+      data-linking={linking || undefined}
       viewBox={`0 0 ${WIDTH} ${height}`}
       role="group"
       aria-label="score"
@@ -132,7 +134,7 @@ function Lanes(props: ScoreLanesProps) {
       onPointerUp={g.onUp}
       onPointerCancel={g.reset}
       onLostPointerCapture={g.reset}
-      onPointerDown={() => g.select(null)}
+      onPointerDown={(e) => g.select(e, null)}
     >
       <defs>
         <pattern
@@ -167,7 +169,7 @@ function Lanes(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
-        marks={props.marks ?? []}
+        marks={markLabels}
         onBeginScrub={g.beginScrub}
         onScrub={onScrub}
       />
@@ -186,7 +188,7 @@ function Lanes(props: ScoreLanesProps) {
         <rect className={s.drop} x={0} y={RULER + dropLane * laneH} width={labelW} height={laneH} />
       )}
       {brackets.map((b) => {
-        const x = labelW - 4 - b.depth * BRACKET_STEP;
+        const x = labelW - 4 - b.depth * step;
         const y0 = RULER + b.from * laneH + 6;
         const y1 = RULER + (b.to + 1) * laneH - 6;
         return (
@@ -198,21 +200,21 @@ function Lanes(props: ScoreLanesProps) {
           />
         );
       })}
-      {clips.map((raw) => (
+      {shown.clips.map((c) => (
         <ClipLane
-          key={raw.id}
-          raw={raw}
-          clip={shown(raw)}
+          key={c.id}
+          raw={given.get(c.id) ?? c}
+          clip={c}
           clips={clips}
           scale={scale}
-          laneTop={RULER + raw.lane * laneH}
+          laneTop={RULER + c.lane * laneH}
           laneH={laneH}
           labelW={labelW}
           menuRight={menuRight}
           duration={duration}
-          selected={raw.id === selected}
+          selected={c.id === selected}
           hatchMask={hatchMask}
-          track={props.tracks?.get(raw.id)}
+          track={props.tracks?.get(c.id)}
           played={played}
           ahead={ahead}
           onSelect={onSelect}
@@ -224,7 +226,7 @@ function Lanes(props: ScoreLanesProps) {
           onEdit={onEdit}
         />
       ))}
-      {headers.map((h) => (
+      {shown.headers?.map((h) => (
         <HeaderLane
           key={h.id}
           header={h}
@@ -241,12 +243,11 @@ function Lanes(props: ScoreLanesProps) {
           ahead={ahead}
           onSelect={onSelect}
           onPress={g.select}
-          onClick={g.click}
           onFold={props.onFold}
           onLink={g.beginHeaderLink}
         />
       ))}
-      {links.map((l) => {
+      {shown.links.map((l) => {
         const a = edgeAt(l.from.clip, l.from.edge, l.from.mark);
         const b = edgeAt(l.to.clip, l.to.edge, l.to.mark);
         if (!a || !b) return null;
@@ -267,7 +268,14 @@ function Lanes(props: ScoreLanesProps) {
           {groupDrag.label}
         </text>
       )}
-      <MarkLines marks={props.marks ?? []} scale={scale} duration={duration} height={height} />
+      <MarkLines
+        probe={probe}
+        marks={marks}
+        labels={markLabels}
+        scale={scale}
+        duration={duration}
+        height={height}
+      />
       <line className={s.playhead} x1={playedWidth} x2={playedWidth} y1={0} y2={height} />
     </svg>
   );

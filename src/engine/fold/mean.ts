@@ -1,6 +1,15 @@
 import { shared } from '../../shared.js';
-import type { Channel } from '../../types.js';
-import { keepsEnds, lerpNumber } from './channels.js';
+import type { Channel, Omissible } from '../../types.js';
+import { owned } from './blank.js';
+import {
+  checkArrayWidth,
+  isVec,
+  keepsEnds,
+  lerpInto,
+  lerpNumber,
+  rememberKind,
+  widen,
+} from './channels.js';
 import { take } from './take.js';
 
 /**
@@ -9,11 +18,13 @@ import { take } from './take.js';
  * @category channel
  */
 export interface MeanOptions<V> {
-  /** How to interpolate between two values; the mean is taken through it. Default: a number's. */
+  /** How to interpolate between two values. Required except for numeric means. */
   lerp?: (a: V, b: V, u: number) => V;
+  /** Stored array length, including for a subject no voice writes. Needed to pull array columns. */
+  width?: V extends readonly number[] ? V['length'] : never;
 }
 
-const means = shared<object, Channel<unknown>['lerp']>('mean@1');
+const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
 
 /**
  * A channel whose value is the weighted mean of the voices writing it, with no rest: two voices
@@ -26,8 +37,10 @@ const means = shared<object, Channel<unknown>['lerp']>('mean@1');
  *
  * @category channel
  */
-export function mean(): Channel<number>;
-export function mean<V>(opts: MeanOptions<V>): Channel<V>;
+export function mean(opts?: MeanOptions<number>): Omissible<number>;
+export function mean<V>(
+  opts: MeanOptions<V> & Required<Pick<MeanOptions<V>, 'lerp'>>,
+): Omissible<V>;
 export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
   const lerp = opts?.lerp ?? (lerpNumber as unknown as (a: V, b: V, u: number) => V);
   if (opts?.lerp === undefined) keepsEnds(lerp);
@@ -36,19 +49,24 @@ export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
     merge: (_a, b) => b,
     lerp,
   };
+  if (opts?.width !== undefined) {
+    checkArrayWidth('mean', opts.width);
+    widen(channel as Channel<unknown>, opts.width);
+  }
   markMean(channel as Channel<unknown>);
+  rememberKind(channel as Channel<unknown>);
   return channel;
 }
 
 /** Records that `channel` folds as a mean, as `vec` does for one whose every member does. */
-export function markMean(channel: Channel<unknown>): void {
-  means.set(channel, channel.lerp);
+export function markMean(channel: Channel<unknown>, members?: readonly Channel<unknown>[]): void {
+  means.set(channel.merge, members ?? true);
 }
 
-/** Whether `channel` folds as a mean: `mean` made it, or a `vec` of means, its `lerp` unchanged. */
+/** Whether the channel still uses a mean's merge rule, which takes its current interpolation. */
 export function isMean(channel: Channel<unknown>): boolean {
-  const lerp = means.get(channel);
-  return lerp !== undefined && lerp === channel.lerp;
+  const rule = means.get(channel.merge);
+  return rule === true || rule?.every(isMean) === true;
 }
 
 /** A pose's weight taken so far by each mean channel, by slot; valid where the pose holds a value. */
@@ -82,6 +100,12 @@ export function foldMean(
   const total = (weights[slot] as number) + w;
   weights[slot] = total;
   const r = channel.lerp(was, value, w / total);
-  // A lerp that hands back `value` itself would leave the patch's own array in the pose.
-  pose[key] = r === value ? take(channel, key, r) : r;
+  // A stock vec makes its own array. A custom lerp can return a buffer it reuses.
+  pose[key] =
+    r === was ||
+    (typeof r !== 'object' && typeof r !== 'function') ||
+    r === null ||
+    (r !== value && isVec(channel) && lerpInto(channel) !== undefined)
+      ? r
+      : owned(channel, r);
 }

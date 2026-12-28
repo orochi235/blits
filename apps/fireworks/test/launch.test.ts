@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createLauncher } from '../src/launch.js';
-import { createShow, cue, HISTORY_MS, keepLaunching, type Shell, shell } from '../src/show.js';
+import {
+  AUTO,
+  createShow,
+  cue,
+  HISTORY_MS,
+  keepLaunching,
+  type Shell,
+  shell,
+} from '../src/show.js';
 
 /** A launcher on a fresh show, with drivers and a pool of `pool` whistles that log what they're told. */
 function setup(pool = 1) {
@@ -186,4 +194,76 @@ it('launches the replacement beat before a discarded flight’s late timestamp',
   run(250, 10);
   expect(m.now).toBeLessThan(790);
   expect(shells).toHaveLength(before + 1);
+});
+
+describe('a beat played again before the mix time its shell went up at', () => {
+  /** Its first beat launched late, on a frame at 790 ms, and is played again on frames of 10 ms. */
+  function owed() {
+    const show = keeping();
+    show.run(790, 790);
+    expect(show.shells).toHaveLength(1);
+    show.m.seek(0);
+    show.run(700, 10);
+    expect(show.shells).toHaveLength(1);
+    return show;
+  }
+
+  it('launches nothing more after a seek past the bloom, with launching turned off since', () => {
+    const { m, shells, run } = keeping();
+    run(790, 790);
+    for (const h of m.voices(AUTO)) h.fade({ over: 1 });
+    run(3000, 10);
+    expect(shells).toHaveLength(1);
+    m.seek(0);
+    run(700, 10);
+    m.seek(3500);
+    run(100, 10);
+    expect(shells).toHaveLength(1);
+  });
+
+  it('launches nothing more for it when one frame plays its whole flight', () => {
+    const { m, shells, run } = keeping();
+    run(790, 790);
+    for (const h of m.voices(AUTO)) h.fade({ over: 1 });
+    run(10, 10);
+    m.seek(0);
+    run(700, 10);
+    run(3000, 3000);
+    expect(shells).toHaveLength(1);
+  });
+
+  it('launches one shell when another call cuts its launch off before a long frame', () => {
+    const { m, shells, run } = owed();
+    for (const h of m.voices(AUTO)) h.fade({ over: 1 });
+    run(3000, 3000);
+    expect(shells).toHaveLength(2);
+  });
+
+  it('launches it again where a seek back lands after the beat and a call cuts its launch off', () => {
+    const { m, shells, run } = owed();
+    run(100, 10);
+    expect(shells).toHaveLength(1);
+    m.seek(700);
+    for (const h of m.voices(AUTO)) h.fade({ over: 1 });
+    run(20, 10);
+    expect(shells).toHaveLength(2);
+  });
+
+  it('launches nothing more after a seek back to the moment it went up', () => {
+    const { m, shells, run } = keeping();
+    run(790, 790);
+    for (const h of m.voices(AUTO)) h.fade({ over: 1 });
+    run(3000, 10);
+    m.seek(790);
+    run(3000, 3000);
+    expect(shells).toHaveLength(1);
+  });
+
+  it('is forgotten by a seek back to before it', () => {
+    const { m, shells, run } = owed();
+    m.seek(10);
+    for (const h of m.voices(AUTO)) h.fade({ over: 1 });
+    run(1000, 10);
+    expect(shells).toHaveLength(1);
+  });
 });

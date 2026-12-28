@@ -2,6 +2,7 @@
  "area": "core.lanes.qualify",
  "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
  "files": [
+  "src/engine/lanes/lanehost.ts",
   "src/engine/lanes/off.ts",
   "src/engine/lanes/qualify.ts"
  ],
@@ -70,6 +71,66 @@
    "at": "2026-12-09T01:10:38.241Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4807084,
+   "minutes": 2.9165,
+   "at": "2026-12-27T13:52:24.293Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5140733,
+   "minutes": 3.4842999999999997,
+   "at": "2026-12-27T13:55:57.424Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.47954700000000006,
+   "minutes": 2.8130833333333336,
+   "at": "2026-12-27T13:58:49.189Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5266795000000001,
+   "minutes": 3.2857666666666665,
+   "at": "2026-12-27T14:02:08.088Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.39585450000000005,
+   "minutes": 2.843716666666667,
+   "at": "2026-12-27T14:05:03.323Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -109,23 +170,23 @@
    "sightings": [
     1,
     2,
-    3,
-    5,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5,
-     6
+     3
     ]
    },
    "fix": [
     "src/engine/voice/drop.ts",
     "src/engine/fold/contribution.ts",
     "src/engine/voice/fade.ts"
+   ],
+   "late": [
+    5,
+    6
    ]
   },
   {
@@ -186,17 +247,17 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    5,
-    6
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     5,
-     6
+     1
     ]
-   }
+   },
+   "late": [
+    5,
+    6
+   ]
   },
   {
    "id": "D6",
@@ -325,16 +386,235 @@
      6
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "A throwing motion easing can leave qualification marked current halfway through a rebuild",
+   "where": "src/engine/lanes/qualify.ts:84 (requalify)",
+   "severity": "medium",
+   "scenario": "Probe a subject on an unnamed tween lane until its sample is bare. Cue a named stateful patch writing the same channel so qualification has to remove the tween lane. Have the tween's custom easing throw once when the lane materializes its previous sample during removal. A retry at the same mix time sees the current qualification version and an empty touch list, and fills the old lanes instead of requalifying. The stateful patch can still be skipped by the old whole-lane decision.",
+   "size": "function",
+   "cause": "qualification committed before callback-bearing lane removal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/lanes/qualify.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A wide off-lane voice prevents pruning records for collected subjects",
+   "where": "src/engine/lanes/off.ts:117 (rebuildBounds)",
+   "severity": "medium",
+   "scenario": "Keep a bounded off-lane voice and an unbounded off-lane voice on a mix, with another channel on lanes. Probe batches of temporary object subjects inside the bound and let the objects go without calling drop. The bounded voice records each weighted subject in its strong reads map. While the unbounded voice remains, rebuilding the marks skips the pass that removes records whose weak subject numbers have been collected, so the map can grow with every batch.",
+   "size": "function",
+   "cause": "global reach short-circuits record pruning",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A bounded voice can disappear on a second probe of a newly numbered subject",
+   "where": "src/engine/lanes/off.ts:56 (markSubject)",
+   "severity": "medium",
+   "scenario": "Plot subjects A and B and warm an all-subject keys lane on x using A and other subjects. Keep a bounded stateful patch on y whose bound includes B. In one frame probe A first, so the bound is marked while B has no lane number. Probe B for the first time, which takes the general path and returns y. Call level.set on a signal used by another lane to force a refill at the same mix time, then probe B again. B can now read from the filled lanes, but its bit for the bounded y voice was never set and the cached bound marks still count as current. The second probe returns y's rest.",
+   "size": "function",
+   "cause": "numbering a subject leaves the frame's bound marks current",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/lanes/off.ts",
+    "src/engine/lanes/subjects/lanesubjects.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "A future cue can invoke its finder before it starts",
+   "where": "src/engine/lanes/off.ts:118 (rebuildBounds)",
+   "severity": "medium",
+   "scenario": "With an unrelated keys lane running, cue a stateful patch on another channel for a future start, with a within finder and without a freeze before start. Probe a plotted subject before the cue starts. The finder runs even though the pending voice has no linked subject records. A finder that throws before the host has prepared its query data fails this unrelated probe, while the general path leaves the future cue alone.",
+   "size": "function",
+   "cause": "bound queries include voices that cannot be read",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A joining array callback can bypass the qualification rule for crowds",
+   "where": "src/engine/lanes/qualify.ts:422 (retouch)",
+   "severity": "medium",
+   "scenario": "On two numeric vector channels x and y, cue a single-subject fn that writes both, plus a keys voice that writes y. Probe to qualify them, then cue another single-subject fn that writes only x and probe again. The existing crowd keeps x laned, so retouch joins the new fn. Full qualification does not count the existing crowd callback as a supporting writer on x, so it leaves the new fn off and closes both channels through the first fn. Identical voices therefore take different execution paths depending on whether a probe occurred between cues.",
+   "fix": [
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "function",
+   "cause": "incremental admission skips the array-callback heuristic",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A failed incremental crowd removal retains the retired tween's row and watcher",
+   "where": "src/engine/lanes/qualify.ts:373 (retouch), src/engine/lanes/qualify.ts:389 (retouch)",
+   "severity": "medium",
+   "scenario": "Cue a single-subject tween with a custom easing and keep another writer on its numeric channel. Probe through a busy fill that leaves the tween's crowd sample bare. Fade the tween out immediately, and have the easing throw once when the next probe tries to remove the row. Retouch has already cleared the retirement touch. Bury throws before it clears the row, releases the seat, or detaches the motion watcher. Subsequent probes have no touch to retry the removal. Even if the row stops folding when its flags are refreshed, the retired tween remains seated and watched until an unrelated qualification.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/engine/lanes/crowd/rows.ts"
+   ],
+   "size": "function",
+   "cause": "retirement touch is consumed before row removal succeeds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Compacted retirements can leave reach marks for expired event voices",
+   "where": "src/engine/lanes/qualify.ts:426 (retouch)",
+   "severity": "medium",
+   "scenario": "Keep a keys voice running and probe while a large batch of short patches declaring writes: [] is live. Let the events expire before the next probe, then cue another voice to trigger touch-queue compaction after the event retirements have accumulated. Compaction can discard the final retirement notifications without invalidating qualification because the events' offLane is 'none' and they have no tracked bound. The incremental pass then has no event in left and leaves the old reach marks intact. Wide events can keep blocking the lane-only read path after their last voice is gone. Named events can leave retired voices and their subjects in offNamed across repeated batches.",
+   "fix": [
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "line",
+   "cause": "output-free voices mark reach but compaction treats them as having no reach to remove",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Tracking a bounded off-lane read can keep an abandoned object subject alive",
+   "where": "src/engine/lanes/off.ts:136 (rebuildBounds)",
+   "severity": "medium",
+   "scenario": "In a mix without history, use place and put for transient object subjects and probe them inside a looping bounded stateful patch. The patch's state callback returns an object containing its subject, and the voice gives each subject positive weight. Keep an independent numeric channel laned and let the host release old subjects as documented for place. The bound's read map strongly retains each record, whose state retains the subject. The slot therefore still resolves to the same record and the pruning loop keeps it, even after the bound moves away if the host never probes the abandoned subject again. Positions and records can accumulate instead of becoming collectible and reusable.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts",
+    "src/engine/fold/contribution.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "design",
+   "cause": "the bound's strong record index defeats weak subject ownership",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Incremental qualification reports the wrong reason for a shared channel",
+   "where": "src/engine/lanes/qualify.ts:415 (retouch)",
+   "severity": "low",
+   "scenario": "Put a fitting keys voice and an unfitting patch that declares host reads on the same stock array sum channel. Probe so their shared channel stays off lanes. Then cue a plain function patch writing that array channel for one subject. The incremental path reports calls in the voice outline. Starting with all three voices before the first probe reports shared for the same function patch, since the fitting keys voice satisfies keepCallsOff and the patch with host reads closes the channel.",
+   "size": "function",
+   "cause": "closed channel treated as absence of fitting writers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 650,
- "reviewAt": "d8abbdf8f5d0dd43586d8fc4de24e048e11db527",
+ "reviewAt": "617912446d94bc6c414ac545c3b88958cbf891a7",
  "fixMoves": [
   {
    "run": 149,
    "after": 3,
    "from": "03fecd5641c95161e45f6739b9206eacaf134df6",
    "to": "14de7e482d021f5842e558db26de57fcdea80669",
+   "changed": true
+  },
+  {
+   "run": 275,
+   "after": 6,
+   "from": "d8abbdf8f5d0dd43586d8fc4de24e048e11db527",
+   "to": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
    "changed": true
   }
  ],
@@ -347,6 +627,15 @@
    "from": "14de7e482d021f5842e558db26de57fcdea80669",
    "to": "d8abbdf8f5d0dd43586d8fc4de24e048e11db527",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
+   "to": "617912446d94bc6c414ac545c3b88958cbf891a7",
+   "kept": 0.907,
+   "gained": 1
   }
  ]
 }

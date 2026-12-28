@@ -1,9 +1,9 @@
 import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
 import { freeOf, parseExpression } from './ast';
 import type { Composition, Expr, StageSpec } from './composition';
-import { type Around, bare } from './expr';
+import { type Around, bare, type Faults, message } from './expr';
 import type { Mixed } from './kit';
-import { lettersIn, type Subject } from './stage';
+import { drawnLetterCount, type Subject } from './stage';
 
 /** Curves one mix keeps ready to read again; past it, the one read longest ago makes room. */
 const MAX_CURVES = 128;
@@ -12,12 +12,12 @@ const MAX_CURVES = 128;
 const FUNCTIONS = Symbol('functions');
 type CurveKey = string | undefined | typeof FUNCTIONS;
 
-/** Each easing's own key. It has every form given, so one mixing two never finds a curve of either
- *  and goes to the engine, which refuses it. */
-const easeKey = (e: Exclude<Easing, (u: number) => number> | undefined): string | undefined =>
-  typeof e !== 'object' || e === null
-    ? e
-    : JSON.stringify({ bezier: e.bezier, linear: e.linear, steps: e.steps, jump: e.jump });
+/** Read each shape once for both the cache key and the engine's curve builder. Keep all supplied
+ * forms so the engine still refuses a combination of forms. */
+const shapeOf = (ease: Easing | undefined): Easing | undefined =>
+  typeof ease !== 'object' || ease === null
+    ? ease
+    : ({ bezier: ease.bezier, linear: ease.linear, steps: ease.steps, jump: ease.jump } as Easing);
 
 type Curve = (u: number) => number;
 
@@ -48,7 +48,7 @@ export class Pointer {
   static centerOf(stage: StageSpec): Pointer {
     return stage.kind === 'dots'
       ? new Pointer((stage.cols - 1) / 2, (stage.rows - 1) / 2)
-      : new Pointer((lettersIn(stage.text).length - 1) / 2, 0);
+      : new Pointer((Math.max(1, drawnLetterCount(stage.text)) - 1) / 2, 0);
   }
 
   move(x: number, y: number): void {
@@ -77,6 +77,7 @@ export class Pointer {
    */
   aroundIn(m: Mix<Subject, Mixed>): Around {
     const rings = new Map<number, Ring>();
+    let captured: Map<object, { r: number; ease: Curve }> | undefined;
     let kept = 0;
     let reads = 0;
     const dropOldest = () => {
@@ -99,20 +100,24 @@ export class Pointer {
     };
     const around: Around = (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
-      const ease = opts.ease;
+      const ease = shapeOf(opts.ease);
       const custom = typeof ease === 'function';
-      const key = custom ? FUNCTIONS : easeKey(ease);
+      const key = custom ? FUNCTIONS : typeof ease === 'object' ? JSON.stringify(ease) : ease;
       const ring = rings.get(r);
       const known = ring?.curves.get(key);
       if (known !== undefined) {
         known.used = ++reads;
         const signal = custom ? known.functions?.get(ease) : known.signal;
-        if (signal !== undefined) return signal;
+        if (signal !== undefined) {
+          if (custom) captured?.set(signal, { r, ease });
+          return signal;
+        }
       }
       const circle = ring?.circle ?? this.circle(r);
       // The engine's own signal, unwrapped: it carries the circle that bounds a voice it weighs.
       const signal = m.around(circle, ease === undefined ? {} : { ease });
-      if (!custom) bare.add(signal);
+      if (custom) captured?.set(signal, { r, ease });
+      else bare.add(signal);
       if (custom && known?.functions !== undefined) {
         known.functions.set(ease, signal);
         return signal;
@@ -128,6 +133,37 @@ export class Pointer {
       rings.set(r, into);
       this.circles.add(circle);
       return signal;
+    };
+    around.capture = (make) => {
+      const previous = captured;
+      const curves = new Map<object, { r: number; ease: Curve }>();
+      captured = curves;
+      try {
+        return { result: make(), guarded };
+      } finally {
+        captured = previous;
+      }
+
+      function guarded(signal: object, faults: Faults) {
+        const curve = curves.get(signal);
+        if (!curve) return undefined;
+        const guarded = around(curve.r, {
+          ease: (u) => {
+            try {
+              const value: unknown = curve.ease(u);
+              if (typeof value === 'number' && Number.isFinite(value)) return value;
+              if (value instanceof Promise) value.catch(() => {});
+              throw new Error('around ease must answer with a finite number');
+            } catch (err) {
+              faults.count++;
+              faults.first ??= message(err);
+              return 0;
+            }
+          },
+        });
+        bare.add(guarded);
+        return guarded;
+      }
     };
     let watched: Signal<Subject> | undefined;
     around.watch = () => {
@@ -145,7 +181,7 @@ export class Pointer {
 export const usesAround = (c: Composition, ...extra: Expr[]): boolean =>
   namesAround(c) || extra.some((expr) => namesAround(expr.code));
 
-function namesAround(x: unknown): boolean {
+export function namesAround(x: unknown): boolean {
   if (typeof x === 'string') {
     if (/\baround\b/.test(x)) return true;
     if (!x.includes('\\u')) return false;

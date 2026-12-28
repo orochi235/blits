@@ -4,10 +4,12 @@ import { lastIndex } from '../history/sorted.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
+import { begunOffset } from '../time/transport/drive.js';
 import type { Transport } from '../time/transport/transport.js';
+import { timeRounding } from '../trace/trace-time.js';
 import type { Voice } from '../voice/voice.js';
 import { listedMarkOf, listedVoice, voiceMarks } from './marks.js';
-import { type Reach, reachOf, stampOf } from './stamp.js';
+import { announcedAt, type Reach, reachOf, stampOf } from './stamp.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
@@ -45,16 +47,12 @@ function announcedMarks(
   to: number,
   slot?: number,
 ): { score: string | undefined; slot: number; listed: Listed }[] {
-  const lo = from - transport.offset;
-  const hi = to - transport.offset;
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of announcements(transport, live, lo, hi, slot))
-    if (a.at >= lo && a.at <= hi)
-      out.push({
-        score: a.score,
-        slot: a.slot,
-        listed: listedAnnounced(a, a.at + transport.offset),
-      });
+  for (const a of announcements(transport, live, from, to, slot)) {
+    const timestamp = announcedAt(transport, a.at);
+    if (timestamp >= from && timestamp <= to)
+      out.push({ score: a.score, slot: a.slot, listed: listedAnnounced(a, timestamp) });
+  }
   return out;
 }
 
@@ -76,12 +74,20 @@ export function listedAnnounced(a: Announced, timestamp: number): Listed {
 function announcements(
   transport: Transport,
   live: Transport,
-  lo: number,
-  hi: number,
+  from: number,
+  to: number,
   slot: number | undefined,
 ): readonly Announced[] {
   const { pager } = live;
-  if (pager === null || hi < lo) return transport.announced;
+  if (pager === null || to < from) return transport.announced;
+  // Under a drive a mark goes by either of two offsets, so the search covers the window by both, and
+  // what taking an offset off can round away. Each it finds is then held to the timestamp it is listed at.
+  const { offset } = transport;
+  const begun = begunOffset(transport);
+  const most = Math.max(offset, begun);
+  const least = Math.min(offset, begun);
+  const lo = from - most - timeRounding(from, most);
+  const hi = to - least + timeRounding(to, least);
   let missing = Number.POSITIVE_INFINITY;
   for (const [scope, bySlot] of Object.entries(pager.markGaps)) {
     for (const [origin, gone] of bySlot) {
@@ -93,6 +99,8 @@ function announcements(
       for (let i = lastIndex(gone, lo, false) + 1; i < gone.length; i++) {
         const { at, time, order } = gone[i] as (typeof gone)[number];
         if (at > hi) break;
+        const timestamp = announcedAt(transport, at);
+        if (timestamp < from || timestamp > to) continue;
         if (time < missing && transport.lacks(order)) missing = time;
       }
     }
@@ -138,12 +146,10 @@ export function withLoaded(
  * answer (a projection, a mix clock that can run back).
  */
 function marksOf<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
-  const lo = from - mix.offset;
-  const hi = to - mix.offset;
-  if (mix.projecting || mix.walkAll) return visited(mix, lo, hi);
+  if (mix.projecting || mix.walkAll) return visited(mix, from, to);
   const out: Listed[] = [];
-  if (!mix.markIx.query(mix, lo, hi, out)) return visited(mix, lo, hi);
-  if (defaults.checkMarks) checkIndexed(mix, out, visited(mix, lo, hi));
+  if (!mix.markIx.query(mix, from, to, out)) return visited(mix, from, to);
+  if (defaults.checkMarks) checkIndexed(mix, out, visited(mix, from, to));
   return out;
 }
 
@@ -163,14 +169,14 @@ function checkIndexed<I, O>(mix: Mixer<I, O>, indexed: Listed[], all: Listed[]):
 }
 
 /** Every voice's marks in the window, by visiting each. */
-function visited<I, O>(mix: Mixer<I, O>, lo: number, hi: number): Listed[] {
+function visited<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const out: Listed[] = [];
   const reach = reachOf(mix);
   for (const voice of [...mix.cued, ...mix.gone]) {
-    for (const mark of voiceMarks) listOne(mix, voice, mark, reach, lo, hi, out);
+    for (const mark of voiceMarks) listOne(mix, voice, mark, reach, from, to, out);
     const inner = voice.spec.marks;
     if (inner !== undefined)
-      for (const mark of Object.keys(inner)) listOne(mix, voice, mark, reach, lo, hi, out);
+      for (const mark of Object.keys(inner)) listOne(mix, voice, mark, reach, from, to, out);
   }
   return out;
 }
@@ -180,12 +186,14 @@ function listOne<I, O>(
   voice: Voice<I, O>,
   mark: MarkName,
   reach: Reach | null,
-  lo: number,
-  hi: number,
+  from: number,
+  to: number,
   out: Listed[],
 ): void {
   const m = listedMarkOf(mix, voice, mark);
-  const t = m === undefined ? m : stampOf(mix, m, reach) - mix.offset;
-  if (t === undefined || t < lo || t > hi || t === Number.POSITIVE_INFINITY) return;
-  out.push(listedVoice(mix, voice, mark, t + mix.offset));
+  if (m === undefined) return;
+  // The window is held to the very timestamp given out: less the offset, it could round out of one that ends at it.
+  const timestamp = stampOf(mix, m, reach);
+  if (timestamp < from || timestamp > to || timestamp === Number.POSITIVE_INFINITY) return;
+  out.push(listedVoice(mix, voice, mark, timestamp));
 }

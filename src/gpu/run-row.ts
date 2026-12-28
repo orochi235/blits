@@ -1,10 +1,20 @@
-import { BOUND, backsAtRest, crossingAt, EASED, speedLeft } from '../values/motion/laws/closed.js';
+import { Loans } from '../nest.js';
+import { shortWay } from '../values/geometry/turns.js';
+import {
+  BOUND,
+  backsAtRest,
+  closed,
+  crossingAt,
+  EASED,
+  speedLeft,
+} from '../values/motion/laws/closed.js';
 import type { Form } from '../values/motion/laws/forms.js';
 import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
-import { SECOND } from './anchors.js';
+import { putTime, SECOND } from './anchors.js';
 import { join } from './region.js';
-import { BRANCH_SHIFT, Branch } from './wgsl/closed.js';
+import { angleStop } from './turns.js';
+import { BRANCH_SHIFT, Branch, LENGTH_SETTLED, releaseLowAt } from './wgsl/closed.js';
 import { MAX_F32 } from './wgsl/literal.js';
 
 /** The most axes a bounded glide's row carries branches for, all of them below `SECOND`. */
@@ -13,16 +23,29 @@ export const BOUND_AXES = (Math.log2(SECOND) - BRANCH_SHIFT) / 2;
 /**
  * How many numbers a law's row takes: its release time, flags and ms, then on each axis where it is
  * released, its velocity and its goal, and but for a tween how far it is released from the goal,
- * and for a bounded glide when it crosses an edge. 0 where no subject has said how many axes.
+ * and for a bounded glide when it crosses an edge. Time residuals follow the axis data.
+ * The width is 0 where no subject has said how many axes.
  */
 export const runWidth = (form: Form, axes: number): number =>
-  axes < 0 ? 0 : 3 + (form === EASED ? 3 : form === BOUND ? 5 : 4) * axes;
+  axes < 0 ? 0 : releaseLowAt(form, axes) + 1 + (form === EASED ? 1 : form === BOUND ? axes : 0);
 
 /** `x` in f32, kept past `settle` where rounding both would have it within: one f32 step at most. */
 function clearOf(x: number, settle: number): number {
   const at = Math.fround(settle);
   if (!(Math.abs(x) > settle && Math.abs(Math.fround(x)) <= at)) return x;
   return Math.sign(x) * Math.fround(at * (1 + 2 ** -24 + 2 ** -40));
+}
+
+// The release test uses the CPU solver; only its settle decision is kept.
+const releases = new Loans((n) => new Float64Array(n));
+function releaseSettled(law: ArrayLike<number>, n: number, seg: Segment): boolean {
+  const out = releases.take(n);
+  try {
+    const { at, ms, x0, v0, to, edges } = seg;
+    return closed(law, undefined, n, at, ms, x0, 0, v0, 0, to, 0, at, out, out, edges, 0, false);
+  } finally {
+    releases.give();
+  }
 }
 
 /**
@@ -42,7 +65,10 @@ export function putRun<I>(
   const n = motions.n;
   const law = motions.shape.law;
   let word = flags;
+  if (law[0] !== EASED && (law[1] as number) < 0 && releaseSettled(law, n, seg))
+    word |= LENGTH_SETTLED;
   const apart = o + 3 + 3 * n;
+  const releaseLow = o + releaseLowAt(law[0] as Form, n);
   if (law[0] === BOUND) {
     const tau = law[2] as number;
     for (let i = 0; i < n; i++) {
@@ -58,15 +84,26 @@ export function putRun<I>(
         branch === Branch.CROSS
           ? crossingAt(speedLeft(y0, seg.v0[i] as number, tau), tau)
           : MAX_F32;
-      rows[apart + n + i] = Math.min(cross, MAX_F32);
+      putTime(rows, apart + n + i, releaseLow + 1 + i, Math.min(cross * 1000, MAX_F32));
     }
   }
-  rows[o] = seg.at - anchor;
+  putTime(rows, o, releaseLow, seg.at - anchor);
   rows[o + 1] = word;
-  rows[o + 2] = seg.ms;
+  if (law[0] === EASED) putTime(rows, o + 2, releaseLow + 1, seg.ms);
+  else rows[o + 2] = seg.ms;
   for (let i = 0; i < n; i++) {
-    rows[o + 3 + i] = seg.x0[i] as number;
-    rows[o + 3 + 2 * n + i] = seg.to[i] as number;
+    const release = seg.x0[i] as number;
+    const goal = seg.to[i] as number;
+    const turn = motions.turns?.[i] ?? 0;
+    if (turn > 0) {
+      const shifted = shortWay(goal, turn) + (release - goal);
+      const turns = Math.round((shifted - shortWay(release, turn)) / turn);
+      rows[o + 3 + i] = angleStop(release, turn) + turns * Math.fround(turn);
+      rows[o + 3 + 2 * n + i] = angleStop(goal, turn);
+    } else {
+      rows[o + 3 + i] = release;
+      rows[o + 3 + 2 * n + i] = goal;
+    }
     const v = seg.v0[i] as number;
     if (law[0] === EASED) {
       rows[o + 3 + n + i] = v;
@@ -74,7 +111,7 @@ export function putRun<I>(
     }
     // Above 0 where each axis settles on its own.
     const settle = law[1] as number;
-    const y0 = (seg.x0[i] as number) - (seg.to[i] as number);
+    const y0 = release - goal;
     rows[o + 3 + n + i] = settle > 0 ? clearOf(v, settle) : v;
     rows[apart + i] = settle > 0 ? clearOf(y0, settle) : y0;
   }

@@ -10,10 +10,11 @@ import crossfade from '@pg/blits/presets/crossfade';
 import ownerFade from '@pg/blits/presets/owner-fade';
 import { writesOf } from '@pg/blits/writes';
 import { bracketText, clipped, layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
-import { MixerDesk } from '@pg/widgets/MixerDesk/MixerDesk';
+import { MixerDesk, type MixerDeskProps } from '@pg/widgets/MixerDesk/MixerDesk';
+import type { Desk } from '@pg/widgets/MixerDesk/types';
 import { act, createElement } from 'react';
-import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { comp, group, voice } from './helpers';
 
@@ -144,29 +145,68 @@ it('keeps a name cue and a live level on a 20 px bracket', () => {
   expect(bracketText('Solo', 0, 20)).toBe('S 0');
   expect(bracketText('Solo', 0.85, 20)).toBe('S .85');
   expect(bracketText('Solo', 1, 20)).toBe('S 1');
+  expect(bracketText(' Echo', 0.85, 20)).toBe('E .85');
 });
 
-it('refits a label in both directions when fonts finish loading', async () => {
+describe('MixerDesk', () => {
   const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-  const previous = env.IS_REACT_ACT_ENVIRONMENT;
-  const fontDescriptor = Object.getOwnPropertyDescriptor(document, 'fonts');
   const textPrototype = SVGTextElement.prototype;
-  const fitDescriptor = Object.getOwnPropertyDescriptor(textPrototype, 'getComputedTextLength');
-  const fonts = new EventTarget();
+  const own = [
+    [document, 'fonts'],
+    [textPrototype, 'getComputedTextLength'],
+    [globalThis, 'ResizeObserver'],
+  ] as const;
+  const before = own.map(([on, key]) => Object.getOwnPropertyDescriptor(on, key));
   let measured = 200;
-  const measure = () => measured;
-  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-  Object.defineProperty(textPrototype, 'getComputedTextLength', {
-    configurable: true,
-    value: measure,
+  let fonts: EventTarget;
+  let resized: Set<() => void>;
+  let container: HTMLElement;
+  let root: Root;
+  beforeEach(() => {
+    env.IS_REACT_ACT_ENVIRONMENT = true;
+    measured = 200;
+    fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    Object.defineProperty(textPrototype, 'getComputedTextLength', {
+      configurable: true,
+      value: () => measured,
+    });
+    resized = new Set();
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      configurable: true,
+      value: class {
+        constructor(private readonly heard: () => void) {}
+        observe() {
+          resized.add(this.heard);
+        }
+        disconnect() {
+          resized.delete(this.heard);
+        }
+      },
+    });
+    container = document.body.appendChild(document.createElement('div'));
+    root = createRoot(container);
   });
-  env.IS_REACT_ACT_ENVIRONMENT = true;
-  const container = document.createElement('div');
-  const root = createRoot(container);
-  try {
-    await act(async () =>
-      root.render(createElement(MixerDesk, { desk: deskFor(crossfade), width: 480 })),
-    );
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    own.forEach(([on, key], i) => {
+      const was = before[i];
+      if (was) Object.defineProperty(on, key, was);
+      else Reflect.deleteProperty(on, key);
+    });
+  });
+  const show = (desk: Desk, props: Partial<MixerDeskProps> = {}) =>
+    act(async () => root.render(createElement(MixerDesk, { desk, width: 480, ...props })));
+  const one = (strip: Partial<Desk['strips'][number]>, rest: Partial<Desk> = {}): Desk => ({
+    buses: [{ id: 'glow', label: 'glow', rule: 'max' }],
+    strips: [{ id: 'a', label: 'a', hue: 0, taps: ['glow'], ...strip }],
+    ...rest,
+  });
+
+  it('refits a label in both directions when fonts finish loading', async () => {
+    await show(deskFor(crossfade));
     const label = container.querySelector('text[transform]');
     expect(label?.hasAttribute('textLength')).toBe(true);
     measured = 10;
@@ -175,12 +215,87 @@ it('refits a label in both directions when fonts finish loading', async () => {
     measured = 200;
     fonts.dispatchEvent(new Event('loadingdone'));
     expect(label?.hasAttribute('textLength')).toBe(true);
-  } finally {
-    await act(async () => root.unmount());
-    env.IS_REACT_ACT_ENVIRONMENT = previous;
-    if (fontDescriptor) Object.defineProperty(document, 'fonts', fontDescriptor);
-    else Reflect.deleteProperty(document, 'fonts');
-    if (fitDescriptor) Object.defineProperty(textPrototype, 'getComputedTextLength', fitDescriptor);
-    else Reflect.deleteProperty(textPrototype, 'getComputedTextLength');
-  }
+  });
+
+  it('fits every label to its room, with rules and numbers whole', async () => {
+    await show(
+      one(
+        { level: 100 },
+        {
+          buses: [
+            { id: 'glow', label: 'glow', rule: 'color(linearLight)', value: '-12000.0, -12000.0' },
+          ],
+          groups: [{ id: 'g', label: 'g', hue: 0, first: 'a', last: 'a', depth: 0 }],
+        },
+      ),
+    );
+    const labels = [...container.querySelectorAll('text')];
+    expect(labels.filter((t) => !t.hasAttribute('textLength'))).toEqual([]);
+    const drawn = labels.map((t) => t.lastChild?.textContent);
+    for (const text of ['glow', 'color(linearLight)', '-12000.0, -12000.0', '100.00'])
+      expect(drawn).toContain(text);
+  });
+
+  it('fits a label once a desk mounted hidden is shown', async () => {
+    measured = 0;
+    await show(deskFor(crossfade));
+    const label = container.querySelector('text[transform]');
+    expect(label?.hasAttribute('textLength')).toBe(false);
+    measured = 200;
+    for (const heard of resized) heard();
+    expect(label?.hasAttribute('textLength')).toBe(true);
+    await act(async () => root.render(null));
+    expect(resized.size).toBe(0);
+  });
+
+  it('picks once for a held key: Space as it comes up where it went down, Enter as it goes down', async () => {
+    const picked: (string | null)[] = [];
+    await show(deskFor(crossfade), { onSelect: (id) => picked.push(id) });
+    const strip = container.querySelector('[data-strip="warm"]') as Element;
+    const other = container.querySelector('[data-strip="cool"]') as Element;
+    const press = (el: Element, type: string, key: string, repeat = false) =>
+      act(async () => {
+        el.dispatchEvent(new KeyboardEvent(type, { key, repeat, bubbles: true, cancelable: true }));
+      });
+    await press(strip, 'keydown', ' ');
+    await press(strip, 'keydown', ' ', true);
+    expect(picked).toEqual([]);
+    await press(strip, 'keyup', ' ');
+    expect(picked).toEqual(['warm']);
+    await press(strip, 'keyup', ' ');
+    await press(strip, 'keydown', ' ');
+    await press(other, 'keyup', ' ');
+    await act(async () => {
+      strip.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+    await press(strip, 'keyup', ' ');
+    expect(picked).toEqual(['warm']);
+    await press(other, 'keydown', 'Enter');
+    await press(other, 'keydown', 'Enter', true);
+    expect(picked).toEqual(['warm', 'cool']);
+  });
+
+  it.each([undefined, () => {}])(
+    'says in words that a strip or group is faulted (%s)',
+    async (onSelect) => {
+      const groups = [
+        { id: 'g', label: 'pair', hue: 0, first: 'a', last: 'a', depth: 0, faulted: true },
+      ];
+      await show(one({ faulted: true }, { groups }), onSelect ? { onSelect } : {});
+      const said = (at: string) => {
+        const el = container.querySelector(at);
+        return [el?.getAttribute('aria-label'), el?.querySelector('title')?.textContent];
+      };
+      expect(said('[data-strip]')).toEqual(['voice a, faulted', 'a, faulted']);
+      expect(said('[data-group]')).toEqual(['group pair, faulted', 'pair, faulted']);
+    },
+  );
+
+  it('fills a tap by the weight of its strip, and not at all on an unlit desk', async () => {
+    const filled = () => container.querySelector('circle')?.getAttribute('fill-opacity');
+    await show(one({}));
+    expect(filled()).toBe('0');
+    await show(one({ level: 1 }));
+    expect(filled()).toBe('1');
+  });
 });

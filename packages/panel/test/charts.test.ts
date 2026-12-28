@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MarkInfo } from '../src/protocol.js';
 import { ChannelPlot } from '../src/ui/ChannelPlot.js';
-import { cellsOf } from '../src/ui/ColorStrip.js';
+import { ColorStrip, cellsOf } from '../src/ui/ColorStrip.js';
 import { hueColor, voiceHue } from '../src/ui/hue.js';
 import { Plan } from '../src/ui/Plan.js';
 
@@ -87,14 +87,14 @@ it('names every series whose line is under the pointer, in a shadow root too', a
   document.body.append(shadow.host);
   const host = shadow.appendChild(document.createElement('div'));
   const root = createRoot(host);
-  try {
-    await act(async () =>
+  const render = (last: number) =>
+    act(async () =>
       root.render(
         createElement(ChannelPlot, {
           label: 'x',
           times: [0, 1000],
           series: [
-            { id: 'solo', label: 'fade', hue: 0, values: [0, 1] },
+            { id: 'solo', label: 'fade', hue: 0, values: [0, last] },
             { id: 'cross', hue: 90, values: [1, 0] },
             { id: 'mix', hue: 0, values: [0, 1], thick: true },
           ],
@@ -102,6 +102,8 @@ it('names every series whose line is under the pointer, in a shadow root too', a
         }),
       ),
     );
+  try {
+    await render(1);
     const traces = [...host.querySelectorAll('g[clip-path] > path')];
     const titles = () => traces.map((p) => p.querySelector('title')?.textContent);
     // Topmost first, as a browser answers.
@@ -115,8 +117,20 @@ it('names every series whose line is under the pointer, in a shadow root too', a
     expect(titles()).toEqual(['fade\nmix', 'cross', 'fade\nmix']);
     await move(2, 1, 0);
     expect(titles()).toEqual(Array(3).fill('fade\ncross\nmix'));
-    await move(1);
+    let hits = 0;
+    shadow.elementsFromPoint = () => {
+      hits++;
+      return traces.slice(1);
+    };
+    await render(2);
+    expect(titles()).toEqual(['fade', 'cross\nmix', 'cross\nmix']);
+    await act(async () =>
+      traces[1]?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })),
+    );
     expect(titles()).toEqual(['fade', 'cross', 'mix']);
+    hits = 0;
+    await render(3);
+    expect(hits).toBe(0);
   } finally {
     await act(async () => root.unmount());
     shadow.host.remove();
@@ -257,7 +271,10 @@ it('draws each voice on a shared track in its own hue, as the weight plot does',
 });
 
 it('gives a voice canceled before it began its ticks and no bar', () => {
-  const cut = (at: number, m: string): MarkInfo => ({ ...mark(at, 1, m, 'cut'), unplayed: true });
+  const cut = (at: number, m: string): MarkInfo => ({
+    ...mark(at, 1, m, 'cut'),
+    unplayed: true as const,
+  });
   for (const marks of [
     [cut(50, 'out'), cut(50, 'end')],
     [mark(50, 1, 'end', 'cut'), mark(100, 1, 'start', 'cut')],
@@ -266,5 +283,131 @@ it('gives a voice canceled before it began its ticks and no bar', () => {
     expect(host.querySelector('.bp-plan-bar')).toBeNull();
     expect(host.querySelector('[aria-label^="cut:"]')).toBeNull();
     expect(host.querySelector('.bp-plan-tick[x1="50"] title')?.textContent).toContain('cut end');
+  }
+});
+
+it('draws the playhead only inside the span a plot shows, its ends included', () => {
+  const at = (playhead: number) => {
+    const shared = { label: 'x', times: [0, 1000], range: [200, 800] as const, playhead };
+    const plots = [
+      createElement(ChannelPlot, { ...shared, series: [{ id: 'x', hue: 0, values: [0, 1] }] }),
+      createElement(ColorStrip, { ...shared, colors: [['red'], ['blue']] }),
+    ];
+    return plots.map(
+      (plot) =>
+        /<line class="bp-(?:plot|strip)-playhead" x1="([^"]+)"/.exec(
+          renderToStaticMarkup(plot),
+        )?.[1],
+    );
+  };
+  expect([199, 200, 500, 800, 801].map(at)).toEqual([
+    [undefined, undefined],
+    ['0', '0'],
+    ['160', '160'],
+    ['320', '320'],
+    [undefined, undefined],
+  ]);
+});
+
+it('paints color samples in axis order even after the clock turns around', () => {
+  const paint = (times: number[], colors: string[]) =>
+    cellsOf(
+      times,
+      colors.map((c) => [c]),
+      (t) => t / 10,
+      200,
+    );
+  const ascending = paint([0, 1000, 2000], ['red', 'lime', 'blue']);
+  expect(paint([2000, 1000, 0], ['blue', 'lime', 'red'])).toEqual(ascending);
+  expect(paint([0, 2000, 1000, 1000], ['red', 'blue', 'green', 'lime'])).toEqual(ascending);
+});
+
+it('sets the rightmost sample in the last partial pixel', () => {
+  for (const width of [0.5, 320.5]) {
+    const cells = cellsOf([0, width], [['red'], ['blue']], (t) => t, width);
+    expect(cells.at(-1)).toEqual({ x0: Math.floor(width), x1: width, colors: ['blue'] });
+  }
+});
+
+it('leaves the latest color visible underneath the playhead time', () => {
+  const line = (time: number, playhead: number) =>
+    parse(
+      renderToStaticMarkup(
+        createElement(ColorStrip, {
+          label: 'x',
+          times: [0, time],
+          colors: [['red'], ['blue']],
+          range: [0, 640],
+          playhead,
+        }),
+      ),
+    )
+      .querySelector('.bp-strip-playhead')
+      ?.getAttribute('x1');
+  expect(line(321, 321)).toBe('161.5');
+  expect(line(640, 640)).toBe('320.5');
+  expect(line(321, 100)).toBe('50');
+});
+
+it('keeps visible cancellation ticks without consuming a bar row', () => {
+  const paint = (marks: MarkInfo[]) =>
+    parse(
+      renderToStaticMarkup(
+        createElement(Plan, {
+          marks,
+          voices: [],
+          range: [0, 75],
+          playhead: 50,
+        }),
+      ),
+    );
+  const legacy = [mark(50, 1, 'end', 'cut'), mark(100, 1, 'start', 'cut')];
+  const current = [mark(50, 1, 'out', 'cut'), mark(100, 1, 'end', 'cut')].map(
+    (m): MarkInfo => ({
+      ...m,
+      unplayed: true,
+    }),
+  );
+  for (const cut of [legacy, current]) {
+    const alone = paint(cut);
+    expect(alone.querySelector('.bp-plan-tick title')?.textContent).toContain('cut');
+    expect(alone.querySelector('svg')?.getAttribute('height')).toBe('30');
+    const shared = paint([...cut, mark(0, 2, 'start', 'playing'), mark(75, 2, 'end', 'playing')]);
+    expect(shared.querySelector('svg')?.getAttribute('height')).toBe('30');
+    expect(shared.querySelectorAll('.bp-plan-bar')).toHaveLength(1);
+  }
+});
+
+it('truncates lane names at whole graphemes', () => {
+  for (const [name, prefix] of [
+    ['Caffé latte', 'Caffé'],
+    ['abcd👩‍💻 tail', 'abcd👩‍💻'],
+  ] as const) {
+    expect(
+      plan([mark(300, 1, 'start', 'voice', name)]).querySelector('.bp-plan-name')?.textContent,
+    ).toBe(`${prefix}…`);
+  }
+});
+
+it('shades and labels the side the mix is running toward', () => {
+  for (const [backward, left, width, label] of [
+    [undefined, '250', '70', '1.40s'],
+    [true, '0', '250', '5.00s'],
+  ] as const) {
+    const host = parse(
+      renderToStaticMarkup(
+        createElement(Plan, {
+          marks: [],
+          voices: [],
+          range: [0, 6400],
+          playhead: 5000,
+          backward,
+        }),
+      ),
+    );
+    const shade = host.querySelector('.bp-plan-ahead');
+    expect(shade?.getAttribute('x')).toBe(left);
+    expect(shade?.getAttribute('width')).toBe(width);
+    expect(host.querySelector('figcaption')?.textContent).toContain(label);
   }
 });

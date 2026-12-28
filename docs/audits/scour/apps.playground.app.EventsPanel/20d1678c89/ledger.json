@@ -4,12 +4,7 @@
  "files": [
   "apps/playground/src/app/Events.module.css",
   "apps/playground/src/app/EventsPanel.tsx",
-  "apps/playground/src/app/FitSteps.tsx",
-  "apps/playground/src/app/PanelTabs.module.css",
-  "apps/playground/src/app/PanelTabs.tsx",
   "apps/playground/src/app/ReadBack.tsx",
-  "apps/playground/src/app/WeightField.tsx",
-  "apps/playground/src/app/drafting.ts",
   "apps/playground/src/app/ms.ts"
  ],
  "occasions": [
@@ -959,6 +954,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D1"
    }
   },
   {
@@ -987,6 +986,10 @@
       4
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D2"
    }
   },
   {
@@ -1020,6 +1023,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D3"
    }
   },
   {
@@ -1048,6 +1055,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D4"
    }
   },
   {
@@ -1074,6 +1085,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D5"
    }
   },
   {
@@ -1099,6 +1114,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D6"
    }
   },
   {
@@ -1124,6 +1143,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D7"
    }
   },
   {
@@ -1144,6 +1167,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D8"
    }
   },
   {
@@ -1165,6 +1192,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D9"
    }
   },
   {
@@ -1185,6 +1216,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D10"
    }
   },
   {
@@ -1205,6 +1240,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D11"
    }
   },
   {
@@ -1226,6 +1265,10 @@
      4,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D12"
    }
   },
   {
@@ -1250,6 +1293,10 @@
      4,
      10
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D13"
    }
   },
   {
@@ -1296,6 +1343,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D14"
    }
   },
   {
@@ -1320,6 +1371,10 @@
      11,
      12
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D15"
    }
   },
   {
@@ -1341,6 +1396,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D16"
    }
   },
   {
@@ -1415,6 +1474,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D17"
    }
   },
   {
@@ -1499,6 +1562,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D18"
    }
   },
   {
@@ -1520,6 +1587,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D19"
    }
   },
   {
@@ -1543,6 +1614,10 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D20"
    }
   },
   {
@@ -1567,6 +1642,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D21"
    }
   },
   {
@@ -1610,6 +1689,10 @@
     "sightings": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D22"
    }
   },
   {
@@ -2004,6 +2087,360 @@
      11
     ]
    }
+  },
+  {
+   "id": "D72",
+   "claim": "Resuming within one frame of the end jumps to the beginning",
+   "where": "apps/playground/src/app/usePlayback.ts:44 (play)",
+   "severity": "medium",
+   "scenario": "Pause or scrub a score to 995 ms of its 1000 ms length, then press Play. The restart threshold includes that point, so the player seeks to 0 instead of resuming from 995 ms. For a positive score shorter than one frame, every position qualifies for restart.",
+   "size": "line",
+   "cause": "restart tests a frame-wide window instead of the reached endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.PatchPanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D22",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.docs",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D5",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "The global Space shortcut cancels focused buttons",
+   "where": "apps/playground/src/app/usePlayback.ts:60 (key)",
+   "severity": "medium",
+   "scenario": "Tab to the “forward one frame” or “Show tracks” button and press Space. The window shortcut cancels its native activation and toggles playback instead, preventing standard keyboard activation of that control with Space.",
+   "size": "function",
+   "cause": "shortcut excludes text fields but intercepts button activation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.PatchPanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D23",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.docs",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D6",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Playback keeps syncing an unfocused playground",
+   "where": "apps/playground/src/app/usePlayback.ts:23 (usePlayback)",
+   "severity": "medium",
+   "scenario": "While the playground is playing, click into a different window while keeping the playground visible. Its frame callback continues to sync and can loop the score while unfocused. The repository's demo loop stops on loss of focus and rebases on return. A backward-seeking demo can skip the settlement fade to preserve the tape.",
+   "size": "function",
+   "cause": "frame loop has no focus lifecycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.PatchPanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D24",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.docs",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D10",
+        "sightings": [
+         1,
+         2,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "An external seek to the endpoint suppresses looping for only one frame",
+   "where": "apps/playground/src/app/usePlayback.ts:27 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Seek the debug transport to the score's endpoint while the playground is playing and leave the transport rate at zero. The first frame follows the external seek, but the next sync sees the same time it predicted, so following is false and the playground loops to zero. The external endpoint should remain visible while the clock is held.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "end-of-score policy uses a transient external-clock detection flag",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.PatchPanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D25",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.docs",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D11",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Finishing non-looping playback can erase live edits",
+   "where": "apps/playground/src/app/usePlayback.ts:29 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Select replay from 0, turn looping off, and make a live change such as muting before the end. When a frame lands past the score length, the hook seeks backward to the exact endpoint. Player.seek then rebuilds by replay, dropping the mute and clearing the live flag even though the user only let playback finish.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint overshoot corrected through the user scrub policy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.PatchPanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D26",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.docs",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D12",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Modulo-based score looping loses elapsed time across multiple laps",
+   "where": "apps/playground/src/app/usePlayback.ts:34 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Give the score a 10 ms length and play it at 4×. A normal 16 ms frame crosses six laps, but the callback reduces the clock modulo 10 and tells Player.lap to account for just one lap. The plot's running sample time loses five laps. CLAUDE.md also assigns looping motion to blits' cues and loop settings and limits frame callbacks to syncing, probing, and drawing.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "loop boundaries implemented as frame-loop math",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.PatchPanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D27",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.docs",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D16",
+        "sightings": [
+         3,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Playground playback stops on blur without settling its mixes",
+   "where": "apps/playground/src/app/usePlayback.ts:53 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Switch windows during playback. Blur cancels the next frame immediately, leaving the last pose on screen at its active gains. CLAUDE.md requires demos to settle by ramping mix gains down over 400 ms and back up on focus.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "focus handlers only control the frame request",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D31",
+      "sightings": [
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Normal Pause leaves the transport rate running",
+   "where": "apps/playground/src/app/usePlayback.ts:25 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Click Pause during forward playback and inspect the playground transport in the debug panel. Its rate still reads the forward rate because Pause cancels frame sync and Play rebases the clock. CLAUDE.md requires ordinary playback pause to go through the mix rate, with suspended sync reserved for scrubbing.",
+   "size": "design",
+   "cause": "pause and scrub share the frame-stop gate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.VoiceColumn",
+     "commit": "a11ee47a221bc59517063da2cde7a503b6013812",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.VoicePanel",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D37",
+      "sightings": [
+       8,
+       9
+      ]
+     }
+    }
+   }
   }
  ],
  "carried": {
@@ -2113,13 +2550,20 @@
   ]
  },
  "lines": 937,
- "reviewAt": "eceb01aad233d8388101bb00de5b0dc06ed2612b",
+ "reviewAt": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
  "fixMoves": [
   {
    "run": 523,
    "after": 4,
    "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
    "to": "ec8329013ca6897b2e9fba5a9ddf1b44558341ef",
+   "changed": true
+  },
+  {
+   "run": 755,
+   "after": 11,
+   "from": "eceb01aad233d8388101bb00de5b0dc06ed2612b",
+   "to": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
    "changed": true
   }
  ],
@@ -2130,6 +2574,17 @@
    "to": "eceb01aad233d8388101bb00de5b0dc06ed2612b",
    "kept": 1,
    "gained": 5
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "to": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "changed": false
   }
  ]
 }

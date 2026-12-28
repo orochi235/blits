@@ -35,7 +35,7 @@ export interface SpanHints {
   priority?: Strength;
   /**
    * The soonest it may start, as a time on the span's clock or an anchor. The fit never places it
-   * sooner during play, and the children after it are laid out from where it starts. An instant spill
+   * sooner during play, and under `queue` or `stagger` the children after it are laid out from where it starts. An instant spill
    * can jump to the end immediately when the earliest time lies outside the remaining budget. One already past when it is
    * cued places it there, partway through. One whose anchor has no answer yet waits, and under `queue` or
    * `stagger` so does every child after it. Its span waits with it, past the budget too, until the
@@ -191,9 +191,10 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    */
   stagger?: (subject: I) => number;
   /**
-   * Which edge frames a subject is shown while the voice is not playing. `before` shows the first
-   * frame before it starts, while the voice is pending and while the subject waits out its
-   * `stagger`; `after` shows the last frame of the last pass after a finite loop plays out; `both`
+   * Which frames a subject is shown while the voice is not playing. `before` holds the opening
+   * frame while the voice is pending, including a reverse cue’s end position or a seek. It holds
+   * the first frame while the subject waits out its `stagger`. `after` shows the last frame of the
+   * last pass after a finite loop plays out. `both`
    * shows both. A frozen subject's clock stands still: {@link Patch.at | `at`} is asked for the edge frame and {@link Patch.step | `step`}
    * does not run, past one last step to the end of the last pass. `fade.in` counts from the first
    * frame the voice shows. A voice freezing after stays, `frozen`, until `fade()` or an anchored

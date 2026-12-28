@@ -1,6 +1,6 @@
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
-import { type Bound, findIn } from '../mix/signals/bound.js';
+import { type Bound, findIn, foundSlot, inBound } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
 import type { Voice } from '../voice/voice.js';
 import type { Lanes } from './lanes.js';
@@ -50,8 +50,7 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
 }
 
 /**
- * Marks a newly linked subject from its own named off-lane reach: asks the voices `markReach` met
- * naming it, as every subject numbered before was marked from them, each as it stands now.
+ * Marks a newly linked subject from named off-lane voices and any bounds already marked this frame.
  */
 export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I): void {
   let off = 0;
@@ -63,6 +62,16 @@ export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I):
       const v = voices[i] as Voice<I, O>;
       if (v.state !== 'done' && v.holding === null && v.offLane !== undefined) {
         off = 1;
+        break;
+      }
+    }
+  }
+  if (!lanes.whole && !lanes.offAll && lanes.boundsAt === lanes.host.clock.frame) {
+    for (const voice of lanes.offBounds) {
+      const bound = voice.bound as Bound<I, O>;
+      if (voice.linked && inBound(bound.mix, bound, subject)) {
+        off |= 2;
+        lanes.boundSlots.push(slot);
         break;
       }
     }
@@ -116,6 +125,7 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
   lanes.offAll = lanes.offWide;
   if (lanes.offAll) return;
   for (const v of lanes.offBounds) {
+    if (!v.linked) continue;
     const b = v.bound as Bound<I, O>;
     const reads = b.reads;
     if (reads === null || v.out?.rest === true) {
@@ -128,20 +138,14 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
     const cap = lanes.cap;
     const found = b.found;
     for (let k = 0; k < count; k++) {
-      const slot = places.slots[found[k] as number] ?? -1;
+      const slot = foundSlot(b, places, found[k] as number);
       if (slot < 0 || slot >= cap || (off[slot] as number) & 2) continue;
       off[slot] = (off[slot] as number) | 2;
       marked.push(slot);
     }
-    for (const [held, slot] of reads) {
-      // Its subject gone, or the number another's: nothing will read the record again.
-      const subject = lanes.numbers.subject(slot);
-      if (
-        subject === absent ||
-        v.subjects.get(subject) !== held ||
-        (Object.is(held.weight, 0) && unbanded(held.bands))
-      ) {
-        reads.delete(held);
+    for (const slot of reads) {
+      if (!trackedRead(lanes, v, slot)) {
+        reads.delete(slot);
         continue;
       }
       if (slot >= cap || (off[slot] as number) & 2) continue;
@@ -149,6 +153,14 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
       marked.push(slot);
     }
   }
+}
+
+/** Whether the subject currently at this number can need its previous contribution. */
+export function trackedRead<I, O>(lanes: Lanes<I, O>, voice: Voice<I, O>, slot: number): boolean {
+  const subject = lanes.numbers.subject(slot);
+  if (subject === absent) return false;
+  const held = voice.subjects.get(subject);
+  return held !== undefined && !(Object.is(held.weight, 0) && unbanded(held.bands));
 }
 
 function unbanded(bands: Uint8Array | null): boolean {

@@ -1,6 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import type { Voice } from '../engine/voice/voice.js';
-import { type Answers, varies } from './answers.js';
+import { type Answers, oldestFrame, varies } from './answers.js';
 import { reaches } from './unread.js';
 
 /** The fold that last marked a voice, and the cue it marked: a park and a cue again make another. */
@@ -89,7 +89,7 @@ export class Met<I> {
         this.dropped.set(subject, takes);
       }
       this.epoch++;
-      keep(takes, { fold: this.folds, seq: mix.seq }, this.first());
+      keep(takes, { fold: this.folds, seq: mix.seq }, oldestFrame(mix));
       if (dropped !== undefined) for (const row of rows) dropped(row);
     };
     this.forgot = (voice, subject) => answers().forget(voice, subject);
@@ -116,7 +116,7 @@ export class Met<I> {
   /** This frame's folded voices: the CPU would hold a record of each subject they reach from now. */
   mark(voices: readonly Voice<I, unknown>[]): void {
     const fold = ++this.folds;
-    const first = this.first();
+    const first = oldestFrame(this.mix);
     const paged = this.mix.transport.pager !== null;
     for (const v of voices) {
       let mark = this.marks.get(v);
@@ -133,12 +133,6 @@ export class Met<I> {
         mark.epoch = this.epoch;
       }
     }
-  }
-
-  private first(): number {
-    const t = this.mix.transport;
-    if (t.history === undefined) return this.mix.seq;
-    return t.pager === null ? (t.frames.first?.seq ?? this.mix.seq) : 0;
   }
 
   /** Remembers when a subject joined, retaining drops of subjects still on the list. */

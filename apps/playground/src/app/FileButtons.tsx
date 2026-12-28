@@ -38,9 +38,12 @@ export function FileButtons({ comp, onRequest }: FileButtonsProps) {
       request.refuse(`could not read ${file.name}`);
       return;
     }
-    const c = fromFile(text);
+    let why: string | undefined;
+    const c = fromFile(text, (message) => {
+      why = message;
+    });
     if (c) request.open(c);
-    else request.refuse(`${file.name} holds no composition the playground can load`);
+    else request.refuse(why ?? `${file.name} holds no composition the playground can load`);
   };
   return (
     <>

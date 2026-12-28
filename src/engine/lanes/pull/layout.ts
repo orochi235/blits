@@ -1,5 +1,5 @@
 import type { Channel, Columns } from '../../../types.js';
-import { axesOf, isVec } from '../../fold/channels.js';
+import { axesOf, hasStoredWidth } from '../../fold/channels.js';
 import type { Mixer } from '../../mix/mixer.js';
 
 /** One channel `pull` writes: where in the kit, how many numbers a subject, and its rest. */
@@ -67,7 +67,7 @@ export function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
       key,
       slot,
       axes,
-      array: Array.isArray(rest) || isVec(channel),
+      array: Array.isArray(rest) || hasStoredWidth(channel),
       rest: at,
       bounds,
     };

@@ -1,0 +1,407 @@
+{
+ "run": 786,
+ "areas": [
+  {
+   "area": "core.gpu.mirror",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/gpu/anchors.ts",
+        "src/gpu/run-row.ts",
+        "src/gpu/runners/motion.ts",
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "src/gpu/mirrors.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/gpu/mirror.ts",
+        "src/gpu/prepare.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Rounded tween steps (scour) — fixed 788f8aaca. Is the extra split-clock arithmetic per motion row acceptable?",
+       "sha": "788f8aaca"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Early hard-stop crossing (scour) — fixed 788f8aaca. The same split-clock calculation adds one crossing residual per bounded axis.",
+       "sha": "788f8aaca"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Length-settled spring snaps at release (scour) — fixed edb3442f2. Is the extra CPU settle calculation when packing a changed row acceptable?",
+       "sha": "edb3442f2"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Failed shared fold leaks a motion watch (scour) — fixed 283a5ef96",
+       "sha": "283a5ef96"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] GPU-only motion retains obsolete versions (scour) — fixed b0be48204. Is scanning retained versions on due reads acceptable?",
+       "sha": "b0be48204"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Hidden staggered subject initializes early (scour) — fixed 468b3d16d. Is revisiting waiting rows each frame acceptable?",
+       "sha": "468b3d16d"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Empty fold retains packed voice owners (scour) — fixed bf5886657",
+       "sha": "bf5886657"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour786-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.158491266666667,
+     "minutes": 9.035372222222223
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.hosted",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/gpu/hosted.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/everyone.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/met.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/gpu/mirrors.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "src/gpu/mirrors.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/gpu/mirror.ts",
+        "src/gpu/prepare.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/gpu/mirrors.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/gpu/mirrors.ts",
+        "src/gpu/mirror.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Hosted clock skips silent reads (scour) — fixed 0a231d40b",
+       "sha": "0a231d40b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Hosted clock misses shared CPU records (scour) — fixed 0a231d40b",
+       "sha": "0a231d40b"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] CPU probe misses the hosted clock (scour) — fixed 0a231d40b. Is tracking per-subject clocks for numeric-weight shaders acceptable when their clocks differ?",
+       "sha": "0a231d40b"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Seek across a drop loses the hosted clock (scour) — fixed 0a231d40b",
+       "sha": "0a231d40b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Failed mirror construction leaves cached starts (scour) — fixed 90e02e816",
+       "sha": "90e02e816"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Dead motion registry entries accumulate (scour) — fixed 90e02e816. Verified with a throwaway weak-reference test.",
+       "sha": "90e02e816"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Closing after a failed fold leaves a watch attached (scour) — fixed 283a5ef96",
+       "sha": "283a5ef96"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Unregistering one side evicts another side’s start (scour) — fixed 90e02e816",
+       "sha": "90e02e816"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Oversized stand-in runs motion initializers (scour) — fixed 6647e4b36. Is the extra sizing pass for hosted candidates acceptable?",
+       "sha": "6647e4b36"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Wide stand-in calls a hosted shader before role refusal (scour) — fixed 6647e4b36",
+       "sha": "6647e4b36"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour786-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.654987523809524,
+     "minutes": 12.907674603174602
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.runner",
+   "ledgerCommit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/gpu/table.ts",
+        "src/gpu/row-clock.ts",
+        "src/gpu/wgsl/timing.ts",
+        "src/gpu/eligible.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/authored.ts",
+        "src/gpu/kernel.ts",
+        "src/gpu/kernels.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernel.ts",
+        "src/gpu/table.ts",
+        "src/gpu/wgsl/timing.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Long seek saturates the shader pass index (scour) — fixed afa89f931",
+       "sha": "afa89f931"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Voices share private shader scratch state (scour) — fixed 34fbbbf65. Is resetting each private variable on every runner call acceptable?",
+       "sha": "34fbbbf65"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] CPU and GPU select different texels at integer boundaries (scour) — fixed f12588268",
+       "sha": "f12588268"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Stand-in buffers exceed binding limits (scour) — fixed 55badcc28",
+       "sha": "55badcc28"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour786-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6619950095238096,
+     "minutes": 5.163069841269841
+    }
+   ]
+  }
+ ],
+ "commit": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T08:06:57.111Z",
+ "landing": "left out: scour786-group-b1 is not in main; red: batch/2026-12-28-scour786 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-28-scour786; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-786",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 38,
+    "testFiles": {
+     "failed": 0,
+     "passed": 508,
+     "total": 508
+    }
+   },
+   "costUsd": 0.20754660000000003,
+   "at": "2026-12-28T08:48:29.943Z"
+  }
+ ]
+}

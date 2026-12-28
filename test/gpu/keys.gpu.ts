@@ -201,9 +201,11 @@ test('keys: an almost half-turn keeps its authored direction before and at the e
 test('keys: a long piecewise-linear easing after a large stop list', async (d) => {
   const k = kit<{ s: number }>({ s: sum() });
   const subjects = [{}];
-  const points = new Array<number>(150_000).fill(0.5);
-  points[0] = 0;
-  points[points.length - 1] = 1;
+  const points = new Array<number | readonly [number, number]>(150_000).fill(0.5);
+  points[0] = [0, 0];
+  points[1] = [0.5, 0.25];
+  points[points.length - 2] = [0.5, 0.75];
+  points[points.length - 1] = [1, 1];
   const stops: Keyframe<{ s: number }>[] = Array.from({ length: 10_000 }, (_, index) => ({
     at: index / 9999,
     delta: { s: index === 0 ? 0 : 1 },
@@ -245,4 +247,110 @@ test('GPU keys at an interior stop take its value before easing', async (device)
   close(x[0] as number, 10, 'interior key');
   side.close();
   m.close();
+});
+
+test('GPU keys take steps and doubled linear inputs at a paused voice phase', async (device) => {
+  type Pose = { step: number; linear: number };
+  const subject = {};
+  const k = kit<Pose>({ step: sum(), linear: sum() });
+  const g = mix<object, Pose>(k, { engine: gpu({ device }) });
+  const c = mix<object, Pose>(k, { engine: mixer });
+  const p = keys<object, Pose>(1000, [
+    { at: 0.4, delta: { step: 0, linear: 0 } },
+    { at: 0.6, delta: { step: 100 }, ease: { steps: 2 } },
+    {
+      at: 0.6,
+      delta: { linear: 100 },
+      ease: {
+        linear: [
+          [0, 0, 0.5],
+          [1, 0.5, 1],
+        ],
+      },
+    },
+  ]);
+  try {
+    for (const m of [g, c]) {
+      m.sync(0);
+      m.cue({ patch: p });
+    }
+    const side = gpuOf(g);
+    side.subjects([subject], () => ({}));
+    side.channel('step');
+    await side.ready;
+    for (const now of [499, 500, 516]) {
+      for (const m of [g, c]) {
+        m.sync(now);
+        if (now === 500) m.ramp(0, 0);
+      }
+      for (const channel of ['step', 'linear'] as const) {
+        const out = side.channel(channel);
+        if (out === null) throw new Error(`${channel} is on the CPU`);
+        const values = await readBack(device, out.buffer, out.offset, 4);
+        close(values[0] as number, c.probe(subject)[channel], `${channel} at ${now}`);
+      }
+    }
+  } finally {
+    g.close();
+    c.close();
+  }
+});
+
+test('GPU keys leave narrow or late continuous segments to the CPU', async (device) => {
+  type Pose = { x: number };
+  const subject = {};
+  for (const [a, b, delay, now, value] of [
+    [0.9, 0.9001, 0, 900.025, 25],
+    [0, 1, 999, 999.001, 0.1],
+  ] as const) {
+    const k = kit<Pose>({ x: sum() });
+    const m = mix<object, Pose>(k, { engine: gpu({ device }) });
+    const p = keys<object, Pose>(
+      1000,
+      [
+        { at: a, delta: { x: 0 } },
+        { at: b, delta: { x: 100 } },
+      ],
+      { delayBy: () => delay },
+    );
+    try {
+      m.sync(0);
+      m.cue({ patch: p });
+      const side = gpuOf(m);
+      side.subjects([subject], () => ({}));
+      m.sync(now);
+      side.channel('x');
+      await side.ready;
+      if (side.channel('x') !== null) throw new Error('the steep segment was folded on the GPU');
+      close(m.probe(subject).x, value, `CPU segment at ${now}`);
+    } finally {
+      m.close();
+    }
+  }
+});
+
+test('GPU keys stay below a jump when the eased fraction rounds up', async (device) => {
+  const subject = {};
+  const m = mix<object, { x: number }>(kit({ x: sum() }), { engine: gpu({ device }) });
+  try {
+    m.sync(0);
+    m.cue({
+      patch: keys(1024, [
+        { at: 0.01, delta: { x: 0 } },
+        { at: 0.14, delta: { x: 100 }, ease: { steps: 2 } },
+      ]),
+    });
+    const side = gpuOf(m);
+    side.subjects([subject], () => ({}));
+    side.channel('x');
+    await side.ready;
+    // One f32 below the jump, where the packed segment's quotient is already 0.5.
+    m.sync((Math.fround(0.075) - 2 ** -27) * 1024);
+    const channel = side.channel('x');
+    if (channel === null) throw new Error('expected the GPU step channel');
+    const result = await readBack(device, channel.buffer, channel.offset, 4);
+    close(result[0] as number, m.probe(subject).x, 'phase below the jump');
+  } finally {
+    m.close();
+  }
 });

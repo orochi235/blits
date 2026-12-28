@@ -26,6 +26,7 @@ export class Numbering<I> {
     private readonly motions: Motions<I>,
     private readonly list: readonly I[],
     private readonly reach: Uint32Array | null = null,
+    readable: (row: number) => boolean = () => true,
   ) {
     this.slots = new Int32Array(list.length).fill(-1);
     list.forEach((subject, row) => {
@@ -34,8 +35,11 @@ export class Numbering<I> {
       if (rows === undefined) this.bySubject.set(subject, [row]);
       else rows.push(row);
     });
-    for (const [subject, rows] of this.bySubject)
-      if (motions.known(subject) === undefined) this.unmetAt(rows[0] as number);
+    for (const [subject, rows] of this.bySubject) {
+      if (motions.known(subject) !== undefined) continue;
+      const row = rows.find(readable);
+      if (row !== undefined) this.unmetAt(row);
+    }
     // An initializer can retarget a subject visited earlier. Read the numbers after they all run.
     for (const subject of this.bySubject.keys()) {
       const slot = motions.known(subject);
@@ -104,6 +108,11 @@ export class Numbering<I> {
       this.unmet[row] = u;
     }
     return u;
+  }
+
+  /** An unnumbered row's initialized stretch, if a read has met it. */
+  initial(row: number): Unmet | undefined {
+    return this.unmet[row];
   }
 
   /** Row `row`'s release time, voice ms; undefined for an unmet one not worked out yet. */

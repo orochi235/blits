@@ -70,7 +70,10 @@ export default demo((d) => {
   for (const dot of dots)
     d.on(dot.el, 'click', () => {
       if (locked()) return;
-      m.cue({ patch: hop, subjects: [dot.subject] });
+      // One hop at a time: a second's lift adds to the first's, and would carry the dot off the stage.
+      const tag = `hop ${dot.subject.index}`;
+      if (m.voices(tag).length > 0) return;
+      m.cue({ patch: hop, subjects: [dot.subject], tags: [tag] });
       // Cued after a seek back, it replaces what was played after.
       if (!hasFuture(m)) latest = m.now;
     });

@@ -1,13 +1,13 @@
 import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import {
+  backsWith,
   backWith,
   type Clock,
   crossingWith,
   elapsedWith,
   rampTurn,
   rateWith,
-  rebased,
   timeWith,
   turnsAround,
 } from './clock.js';
@@ -44,9 +44,21 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): nu
  * Infinity where it never will. `back` reads its own clock as one running back.
  */
 export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = false): number {
+  const ramp = rampForProjection(voice);
+  if (voice.owner !== null && ramp.ramp !== null && turnsAround(ramp.ramp)) {
+    const at = mappedTurn(ramp, voice.stopsAt, voice.owner, elapsed, elapsed);
+    if (Number.isFinite(at)) return at;
+  }
   const t = readsAt(voice, elapsed, back, elapsed, true);
   if (t > voice.stopsAt) return Number.POSITIVE_INFINITY;
   return voice.owner === null ? t : through(voice.owner, t, false, true);
+}
+
+/** The mix time an edge is reached on the opening leg of a ramp that reverses. */
+export function firstLegReach<I, O>(voice: Voice<I, O>, elapsed: number, back: boolean): number {
+  const at = crossingWith(voice, elapsed, back ? -1 : 1);
+  if (!Number.isFinite(at) || at > voice.stopsAt) return Number.POSITIVE_INFINITY;
+  return voice.owner === null ? at : through(voice.owner, at, false, true);
 }
 
 /** `mixTime`, or with `next`, when each owner next reads what the one below it is to. */
@@ -58,6 +70,18 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
   const flipped = owner.remap !== null && turnedBack(owner);
   const own = ownTimeFor(owner, t, owner.backs !== flipped);
   const turned = ownTimeFor(owner, t, !flipped);
+  const above = owner.owner;
+  const ramp = rampForProjection(owner);
+  if (
+    above !== null &&
+    ramp.ramp !== null &&
+    turnsAround(ramp.ramp) &&
+    (next || marked || owner.remap !== null)
+  ) {
+    const opening = ramp === owner ? own : ownTimeFor(owner, t, backsWith(ramp) !== flipped);
+    const at = mappedTurn(ramp, owner.stopsAt, above, opening, turned);
+    if (Number.isFinite(at)) return at;
+  }
   const up = next
     ? readsAt(owner, own, owner.backs, turned, true)
     : owner.turns && (marked || owner.remap !== null)
@@ -65,7 +89,51 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
       : owner.backs
         ? backWith(owner, own)
         : timeWith(owner, own);
-  return owner.owner === null ? up : through(owner.owner, up, marked, next);
+  return above === null ? up : through(above, up, marked, next);
+}
+
+/** A split ramp can reach its opening leg again only through an owner that can run back. */
+function rampForProjection<I, O>(voice: Voice<I, O>): Clock {
+  const opening = voice.ramp?.opening;
+  if (opening !== undefined) {
+    for (let owner = voice.owner; owner !== null; owner = owner.owner)
+      if (owner.backs || owner.turns) return opening;
+  }
+  return voice;
+}
+
+/** Map both reachable crossings before comparing them. */
+function mappedTurn<I, O>(
+  clock: Clock,
+  stopsAt: number,
+  above: Voice<I, O>,
+  own: number,
+  turned: number,
+): number {
+  const first = crossingWith(clock, own, 1);
+  const second = crossingWith(clock, turned, -1);
+  return Math.min(
+    first <= stopsAt ? reachableThrough(above, first) : Infinity,
+    second <= stopsAt ? reachableThrough(above, second) : Infinity,
+  );
+}
+
+/** A crossing that every clock above reaches after its own anchor. */
+function reachableThrough<I, O>(owner: Voice<I, O>, t: number): number {
+  if (t === Infinity) return t;
+  const above = owner.owner;
+  const flipped = owner.remap !== null && turnedBack(owner);
+  const clock = rampForProjection(owner);
+  const own = ownTimeFor(owner, t, (clock === owner ? owner.backs : backsWith(clock)) !== flipped);
+  if (clock.ramp !== null && turnsAround(clock.ramp)) {
+    const turned = ownTimeFor(owner, t, !flipped);
+    if (above !== null) return mappedTurn(clock, owner.stopsAt, above, own, turned);
+    const at = Math.min(crossingWith(clock, own, 1), crossingWith(clock, turned, -1));
+    return at <= owner.stopsAt ? at : Infinity;
+  }
+  const at = crossingWith(owner, own, owner.backs ? -1 : 1);
+  if (at > owner.stopsAt) return Infinity;
+  return above === null ? at : reachableThrough(above, at);
 }
 
 /**
@@ -104,8 +172,19 @@ export function runsThrough(clock: Clock, elapsed: number, direction: number): n
  * where it won't.
  */
 export function nextRead(clock: Clock, now: number, elapsed: number): number {
-  const c = rebased(clock, now);
-  return elapsed < c.anchorElapsed ? backWith(c, elapsed) : timeWith(c, elapsed);
+  const here = elapsedWith(clock, now);
+  if (elapsed === here) return now;
+  return crossingFrom(clock, now, elapsed, elapsed < here ? -1 : 1);
+}
+
+/** A directional crossing on the original clock, including its approach before the anchor. */
+export function crossingFrom(clock: Clock, now: number, elapsed: number, way: number): number {
+  if (now < clock.anchorNow && (clock.ramp?.from ?? clock.rate) * way > 0) {
+    const before = way > 0 ? timeWith(clock, elapsed) : backWith(clock, elapsed);
+    if (before < clock.anchorNow && before >= now) return before;
+  }
+  const at = crossingWith(clock, elapsed, way);
+  return at >= now ? at : Infinity;
 }
 
 /** When `clock` reads `t` running forward, a time before its anchor as it ran up to it. */
@@ -171,13 +250,12 @@ export function firstReadOn(log: readonly Clock[], elapsed: number): number {
  */
 export function untilOut(clock: Clock, top: number, bottom: number, now: number): number {
   const out = (at: number, way: number): boolean => (way > 0 ? at >= top : at <= bottom);
-  const c = rebased(clock, now);
-  const r = c.ramp;
-  if (out(elapsedWith(c, now), rateWith(c, now) || r?.to || c.lastWay || 1)) return 0;
-  let at = Math.min(crossingWith(c, top, 1), crossingWith(c, bottom, -1));
+  const r = clock.ramp;
+  if (out(elapsedWith(clock, now), rateWith(clock, now) || r?.to || clock.lastWay || 1)) return 0;
+  let at = Math.min(crossingFrom(clock, now, top, 1), crossingFrom(clock, now, bottom, -1));
   if (r !== null && turnsAround(r)) {
-    const turn = rampTurn(c, r);
-    if (turn < at && out(elapsedWith(c, turn), r.to)) at = turn;
+    const turn = rampTurn(clock, r);
+    if (turn >= now && turn < at && out(elapsedWith(clock, turn), r.to)) at = turn;
   }
   return at - now;
 }
@@ -192,8 +270,7 @@ export function leavesAt(clock: Clock, now: number, top: number, bottom: number)
     if (rate === 0) return Number.POSITIVE_INFINITY;
     return Math.max(now, rate > 0 ? timeWith(clock, top) : backWith(clock, bottom));
   }
-  const c = rebased(clock, now);
-  return Math.min(crossingWith(c, top, 1), crossingWith(c, bottom, -1));
+  return Math.min(crossingFrom(clock, now, top, 1), crossingFrom(clock, now, bottom, -1));
 }
 
 /** How long after its start a voice still waiting reads `elapsed`, in its local time. */
@@ -749,10 +826,10 @@ function datedOn<I, O>(
 }
 
 /** The latest mix time an anchor holds a voice, or one of its owners, to; -Infinity for none. */
-function floorOf<I, O>(voice: Voice<I, O>): number {
+function floorOf<I, O>(voice: Voice<I, O>, by = Infinity): number {
   let floor = Number.NEGATIVE_INFINITY;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
-    if (v.startFloor > floor) floor = v.startFloor;
+    if (v.startFloor <= by && v.startFloor > floor) floor = v.startFloor;
   return floor;
 }
 
@@ -781,17 +858,23 @@ function datedFrom<I, O>(
  * reads on as well.
  */
 export function ownerRead<I, O>(owner: Voice<I, O>, at: number): number {
+  return readBeforeOpening(owner, at, Infinity);
+}
+
+function readBeforeOpening<I, O>(owner: Voice<I, O>, at: number, by: number): number {
   const above = owner.owner;
   const opened = openedAt(owner);
   let then = at;
   if (at < opened) {
-    const floor = floorOf(owner);
+    const floor = floorOf(owner, by);
     const read = at < floor ? elapsedAt(owner, floor, true) : Number.NEGATIVE_INFINITY;
-    // A clock an anchor held it on had stood still until then.
-    if (read > Number.NEGATIVE_INFINITY)
-      then -= Math.max(0, floor - datedOn(owner, read, floor, BEFORE));
+    // Once removed, an inherited hold is past the dates that owners above may compensate for.
+    if (read > Number.NEGATIVE_INFINITY) {
+      by = datedOn(owner, read, floor, BEFORE);
+      then -= Math.max(0, floor - by);
+    }
   }
-  const t = above === null ? then : ownerRead(above, then);
+  const t = above === null ? then : readBeforeOpening(above, then, by);
   const clock =
     at < opened
       ? clockAt(owner, above === null ? opened : ownerReadingAt(above, opened, true), opened, true)

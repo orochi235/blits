@@ -94,7 +94,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   if (mix.transport.history !== undefined && placesLast(mix))
     landAnnounced(mix.transport, mix.transport.keepsFrom());
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
-  const queued = !mix.projecting && !mix.walkAll;
+  const rewound = !mix.projecting && now < mix.movedTo;
+  if (rewound) mix.due.clear();
+  const queued = !mix.projecting && !mix.walkAll && !rewound;
   const visit = queued ? popDue(mix, now) : mix.cued;
   let held: Voice<I, O>[] | null = null;
   try {
@@ -112,7 +114,8 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
     mix.leapt = null;
   } catch (error) {
     // A span's fit can throw while its children wait their turn, so those are filed again too.
-    if (queued) for (const voice of visit) if (voice.state !== 'done') schedule(mix, voice);
+    if (queued || rewound)
+      for (const voice of visit) if (voice.state !== 'done') schedule(mix, voice);
     throw error;
   } finally {
     if (queued) mix.due.finishEvery();
@@ -363,7 +366,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
               opening: !back && owned < 0,
               stays: voice.owner !== null && mix.holdsQuiet,
             },
-            Math.max(startOf(voice), Math.min(now, voice.endsAt())),
+            Math.max(startOf(voice), Math.min(now, voice.endsAt(now))),
           );
       }
     } else if (voice.state === 'frozen' && !(atStart && heads === 0)) voice.state = 'live';
@@ -371,20 +374,19 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   // A projection reads a finished ramp as weight 0, and leaves the live voice's subjects be.
   if (voice.parts !== null && !mix.projecting)
     for (const [subject, r] of voice.parts)
-      if (now - r.at >= r.over) part(mix, voice, subject, r.at + r.over);
+      if (now >= r.at + r.over) part(mix, voice, subject, r.at + r.over);
   if (voice.back !== null && now >= risenAt(voice) && !mix.projecting) {
     voice.back = null;
     mix.lanes?.refill();
   }
   if (voice.state === 'fading' && voice.out) {
     const { at, over, rest, deadline, restEmptied } = voice.out;
-    const spent = now - at;
     if (rest) {
-      const out = deadline !== undefined && spent >= deadline;
+      const out = deadline !== undefined && now >= at + deadline;
       const settled = (voice.seen > 0 || restEmptied) && voice.restedCount >= voice.seen;
       if (out) retire(mix, voice, at + (deadline as number));
       else if (settled) retire(mix, voice);
-    } else if (spent >= over) {
+    } else if (now >= at + over) {
       if (voice.out.stays) {
         stay(mix, voice, at + over);
         // A seek during the fade put its clock back in its passes: it comes back from the fade's end.
@@ -467,7 +469,7 @@ function inTurn<I, O>(mix: Mixer<I, O>, held: Voice<I, O>[], now: number): void 
             ? lapseOf(v)
             : v.out !== null
               ? v.reaches(v.soonest)
-              : v.endsAt();
+              : v.endsAt(now);
       // At one time an end comes first, as a fit from it counts a start there as still to come.
       if (next === undefined || t < when || (t === when && rank(v) < rank(next))) {
         next = v;
@@ -555,7 +557,12 @@ function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   const was = standing(voice);
   if (voice.owner !== null) voice.clockSince = at;
   voice.anchorElapsed = elapsedWith(voice, at);
-  voice.ramp = { from: 0, to: r.to, over: voice.anchorNow + r.over - at };
+  voice.ramp = {
+    from: 0,
+    to: r.to,
+    over: voice.anchorNow + r.over - at,
+  };
+  if (voice.owner !== null) voice.ramp.opening = was;
   voice.anchorNow = at;
   voice.lastWay = Math.sign(r.to);
   turned(voice, was, at, now);
@@ -698,7 +705,7 @@ function early<I, O>(mix: Mixer<I, O>, now: number): void {
   for (const v of mix.cued) {
     if (v.owner !== null || v.spec.start !== undefined || v.cuedAt !== Number.NEGATIVE_INFINITY)
       continue;
-    if (v.start !== 0 || v.endsAt() > now) continue;
+    if (v.start !== 0 || v.endsAt(now) > now) continue;
     warnOnce(
       mix,
       `${mix.name ?? 'a mix'}: ${v.spec.name ?? `voice ${v.id}`} was cued before the first sync, so it started at 0 and sync(${now}) finds it already past its end; cue it after the first sync, or give it a start`,

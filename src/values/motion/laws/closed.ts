@@ -88,7 +88,7 @@ const prepared = {
 };
 
 /** `t` seconds after release, the terms every axis shares, into `timed`. */
-function prepare(law: Float64Array, t: number): void {
+function prepare(law: ArrayLike<number>, t: number): void {
   const form = law[0] as number;
   const k1 = law[2] as number;
   const k2 = law[3] as number;
@@ -132,7 +132,7 @@ function prepare(law: Float64Array, t: number): void {
  * with `timed` prepared for `t`. Each form is a function of its own, small enough for V8 to inline
  * wherever `closed` is: as one switch over all four it was not, and spring fills ran at two speeds.
  */
-function solve(law: Float64Array, y0: number, v0: number, t: number): void {
+function solve(law: ArrayLike<number>, y0: number, v0: number, t: number): void {
   const form = law[0];
   if (form === UNDER) solveUnder(law, y0, v0);
   else if (form === CRITICAL) solveCritical(law, y0, v0, t);
@@ -141,7 +141,7 @@ function solve(law: Float64Array, y0: number, v0: number, t: number): void {
   else solveGlide(y0, v0);
 }
 
-function solveUnder(law: Float64Array, y0: number, v0: number): void {
+function solveUnder(law: ArrayLike<number>, y0: number, v0: number): void {
   const zeta = law[2] as number;
   const w0 = law[3] as number;
   const wd = law[4] as number;
@@ -154,7 +154,7 @@ function solveUnder(law: Float64Array, y0: number, v0: number): void {
   solved.dy = -zeta * w0 * y + e * wd * (b * cos - y0 * sin);
 }
 
-function solveCritical(law: Float64Array, y0: number, v0: number, t: number): void {
+function solveCritical(law: ArrayLike<number>, y0: number, v0: number, t: number): void {
   const w0 = law[3] as number;
   const e = timed.e;
   const b = v0 + w0 * y0;
@@ -163,7 +163,7 @@ function solveCritical(law: Float64Array, y0: number, v0: number, t: number): vo
   solved.dy = e * b - w0 * y;
 }
 
-function solveOver(law: Float64Array, y0: number, v0: number, t: number): void {
+function solveOver(law: ArrayLike<number>, y0: number, v0: number, t: number): void {
   if (t === 0) {
     solved.y = y0;
     solved.dy = v0;
@@ -218,7 +218,7 @@ export const crossingAt = (left: number, tau: number): number =>
  * at the speed it crossed at. The spring is critically damped, its ω₀ the law's `k2`.
  */
 function solveBound(
-  law: Float64Array,
+  law: ArrayLike<number>,
   x0: number,
   goal: number,
   v0: number,
@@ -353,7 +353,7 @@ export function backs(tau: number, lo: number, hi: number, x0: number, v0: numbe
 
 /** One axis of a reflecting glide heading for `goal`, its edges `lo` and `hi`, into `solved`. */
 function solveReflect(
-  law: Float64Array,
+  law: ArrayLike<number>,
   x0: number,
   goal: number,
   v0: number,
@@ -385,7 +385,7 @@ let dys = new Float64Array(4);
  * least edge, then every axis's greatest.
  */
 export function closed(
-  law: Float64Array,
+  law: ArrayLike<number>,
   ease: Curve | undefined,
   n: number,
   at: number,

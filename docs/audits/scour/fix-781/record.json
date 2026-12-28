@@ -1,0 +1,362 @@
+{
+ "run": 781,
+ "areas": [
+  {
+   "area": "site.src.styles.rig",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e2eb2f1a90f00d7a573c6d895b54a3d2544e672f",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/explainer.css"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/explainer.css"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/explainer.css"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/rig.css"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-debugging.css"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-debugging.css"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-scrubbing.css",
+        "site/src/live/guides/scrubbing.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-debugging.css"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-scrubbing.css"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-scrubbing.css"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-scrubbing.css"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/rig.css"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-scrubbing.css"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/rig.css"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/rig.css"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-frame-loop.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Explainer transport overflow (scour) | fixed 5cfa53e00",
+       "sha": "5cfa53e00"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Dimmed ledger value contrast (scour) | fixed 34eed9abe",
+       "sha": "34eed9abe"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Ledger color keys in forced colors (scour) | fixed 4b2258c82",
+       "sha": "4b2258c82"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Stack-order color keys in forced colors (scour) | fixed 4b2258c82",
+       "sha": "4b2258c82"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Clipped debugging lamps at enlarged text sizes (scour) | fixed d1db9504d",
+       "sha": "d1db9504d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Overlapping hops clip the selected lamp (scour) | fixed 4eed38174",
+       "sha": "4eed38174"
+      },
+      {
+       "id": "D49",
+       "verdict": "not a defect",
+       "line": "[D49] Overlapping hops clip scrubbing dots and projections (scour) | not a defect (no longer applies). The guide already limits each dot to one active hop, and an existing test covers rapid repeated activation.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Keyboard focus hides the lamp pulse (scour) | fixed 3c7781055",
+       "sha": "3c7781055"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Clipped scrubbing dots at enlarged text sizes (scour) | fixed 278fddd0e",
+       "sha": "278fddd0e"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Disabled scrubbing dots look clickable (scour) | fixed 6eb5770fc",
+       "sha": "6eb5770fc"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Disabled scrubbing dots look enabled in forced colors (scour) | fixed 6eb5770fc",
+       "sha": "6eb5770fc"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Disabled rig controls look enabled (scour) | fixed 6eb5770fc",
+       "sha": "6eb5770fc"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Coincident projected rings disappear (scour) | fixed 9cd504d68",
+       "sha": "9cd504d68"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Rig sliders overflow narrow control rows (scour) | fixed 22ee18ec0",
+       "sha": "22ee18ec0"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Retheme clips the Preview token (scour) | fixed ca44373c4",
+       "sha": "ca44373c4"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Diverging clock rates reflow the controls (scour) | fixed 1611f3dd3",
+       "sha": "1611f3dd3"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour781-site.src.styles.rig-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.4341791,
+     "minutes": 7.60845
+    },
+    {
+     "n": 2,
+     "on": "e08210d2c4044d427f54f302155c6cbe1ccd2df6",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/timeline.css"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/timeline.css"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/timeline.css"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-status-lights.css"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-status-lights.css"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-in-order.css"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/react.ts",
+        "site/src/styles/guide-react.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Future timeline curve contrast (scour) — fixed 35696a003. Chromium verified at least 4.52:1 ahead of the playhead across both themes.",
+       "sha": "35696a003"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Wrapped timeline labels overlap the next track (scour) — fixed 201fda509.",
+       "sha": "201fda509"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Collapsed timeline has a 13px scrub target (scour) — fixed aad083c76. The 24px target leaves the toggle reachable.",
+       "sha": "aad083c76"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Status lights clips Fetch at 200% text size (scour) — fixed 1dd9552b9.",
+       "sha": "1dd9552b9"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Query names overlap status text (scour) — fixed 1dd9552b9.",
+       "sha": "1dd9552b9"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Effects in order clips its report heading (scour) — fixed fc2ad9a63.",
+       "sha": "fc2ad9a63"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] React render and frame counters clip (scour) — fixed b9e29b5b4.",
+       "sha": "b9e29b5b4"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour781-site.src.styles.rig-b2",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6767774,
+     "minutes": 12.11475
+    }
+   ]
+  }
+ ],
+ "commit": "e2eb2f1a90f00d7a573c6d895b54a3d2544e672f",
+ "on": "main",
+ "started": "2026-12-28T07:12:30.148Z"
+}

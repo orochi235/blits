@@ -1,0 +1,442 @@
+{
+ "run": 768,
+ "areas": [
+  {
+   "area": "apps.devtools",
+   "ledgerCommit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "apps/devtools/src/pair.ts",
+        "apps/devtools/src/worker.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "apps/devtools/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/devtools/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/devtools/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/devtools/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/devtools/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/devtools/src/page.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/devtools/src/status.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] canceled history reload leaves the setting behind (scour): fixed 27cc41cd9",
+       "sha": "27cc41cd9"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] full sessionStorage silently rejects the history setting (scour): fixed 27cc41cd9",
+       "sha": "27cc41cd9"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] slow reload times out and loses the change (scour): fixed 27cc41cd9. In Chromium, Stop, `window.stop()`, a dismissed `beforeunload` prompt and an in-page navigation all abort the signal. Three cases needed their own handling:",
+       "sha": "27cc41cd9"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] attach order not kept across pairings (scour): fixed 60d2361e9",
+       "sha": "60d2361e9"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] failed detach notice skips closing the page port (scour): fixed 9cc4723a9",
+       "sha": "9cc4723a9"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] page paused during the handshake stays unreachable (scour): fixed 659791337",
+       "sha": "659791337"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] queued command from the old port runs on the new agent (scour): fixed 8f8af3e90",
+       "sha": "8f8af3e90"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] retry keeps showing the last failure (scour): fixed a98aa0ce8",
+       "sha": "a98aa0ce8"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour768-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 91,
+       "total": 91
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.511804466666667,
+     "minutes": 11.4535
+    }
+   ]
+  },
+  {
+   "area": "apps.fireworks",
+   "ledgerCommit": "15dd256157aef8b9beeb69329093834aad8ea441",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/main.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/main.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/main.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/launch.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/fireworks/src/launch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] speed thumb stays in drag mode after a window switch (scour): fixed 8ddf1fb6f",
+       "sha": "8ddf1fb6f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] audio left running in a hidden tab (scour): fixed e152664f5",
+       "sha": "e152664f5"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] stalled frame shows a bloom with no bang (scour): fixed 712c8281f. The Tone driver refuses `late: Infinity`, so the page passes 20 s, longer than a bloom lasts at the slowest slider speed. Question: this adds about 0.13 ms to the median frame in a headless run, because the booker lists 20 s of marks each frame. Is that acceptable?",
+       "sha": "712c8281f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] beat waiting for replay launches after a different seek (scour): fixed 87103af1d",
+       "sha": "87103af1d"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] whole flight replayed between frames launches a second shell (scour): fixed 87103af1d",
+       "sha": "87103af1d"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour768-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 91,
+       "total": 91
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.944877791666667,
+     "minutes": 7.158437500000001
+    }
+   ]
+  },
+  {
+   "area": "apps.playground",
+   "ledgerCommit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/main.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] failed debug panel load leaves the playground blank (scour): fixed 31a2aace5",
+       "sha": "31a2aace5"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour768-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 91,
+       "total": 91
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.18897555833333338,
+     "minutes": 1.4316875
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.useComposition",
+   "ledgerCommit": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useComposition.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useComposition.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/RulesPanel.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/RulesPanel.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/load.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/edits.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/fileButtons.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "[D34] reopening the saved score keeps live changes (scour): not a defect (no longer applies). 8f6138745 already rebuilds the player whenever `opened` changes, in `usePlayer`, and `usePlayer.test.ts` passes.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] opening another composition keeps the last mix's timing settings (scour): not a defect (no longer applies). 8f6138745 already keys the shared panels by `opened`, and `openedPanels.test.ts` covers this `maxDt` case.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] newer shared link leaves an older file in Undo (scour): fixed 66b6d90dd. A preset or file asked for after the link, but before `hashchange`, now wins over it too.",
+       "sha": "66b6d90dd"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] patch ruler scrubs a voice that has left the mix (scour): fixed 7cfec8df2",
+       "sha": "7cfec8df2"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] constant patch's scrubber always seeks to zero (scour): fixed 7cfec8df2",
+       "sha": "7cfec8df2"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] extra metadata makes a default rule look customized (scour): fixed 3184a0d3e",
+       "sha": "3184a0d3e"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] every bounds switch has the same accessible name (scour): fixed 2791a8861",
+       "sha": "2791a8861"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] fold rules refuse a fixed bound blits supports (scour): fixed b6fdd96bf",
+       "sha": "b6fdd96bf"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] undo and redo lose the current opening's identity (scour): fixed d0d7b3d6c. `openedDiagrams.test.ts` asserted the old behavior, so I changed it: a redo now returns to the layout made since the reopening.",
+       "sha": "d0d7b3d6c"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] dropping a refused link from the URL dismisses its notice (scour): fixed 845c08289. Only `docs/decisions.md`, the README and comments changed, as the ruling directs.",
+       "sha": "845c08289"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour768-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 91,
+       "total": 91
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.889755583333334,
+     "minutes": 14.316875000000001
+    }
+   ]
+  }
+ ],
+ "commit": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T04:35:31.734Z"
+}

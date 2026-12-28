@@ -26,7 +26,8 @@ each field.
 ## The screen
 
 The stage is top left, with a dots/letters switch above it and, beside the switch, the columns and
-rows or the text; clicking a subject picks it for the inspector. Beside the stage are the diagrams,
+rows or the text; clicking a subject picks it for the inspector. Tab to the stage and use the arrow keys to move
+between subjects, Home or End to pick the first or last, or Escape to clear the pick. Beside the stage are the diagrams,
 on four tabs: **Flow**, **Timing**, **Both**, and **Desk**. The right column runs the full height and
 has three tabs: **Plots**, the inspector; **Voice**, which holds the selected voice's or group's
 panels and below them the composition's levels, mix, and fold rules; and **Events**, what the score
@@ -49,7 +50,9 @@ inspector labels each channel with blits' `assess` answer for the picked subject
 `stepped`, or `held`. Space plays and pauses from anywhere but a text field, a menu, or a control
 that uses Space itself: a clip or group header on the score and a strip on the desk select theirs
 instead, a focused button is pressed, and a focused list that overflows scrolls. On a tab, Space plays rather than
-pressing it. The header
+pressing it. While playing, losing window focus lowers mix gain over 400 ms and then suspends
+playback. Focus resumes playback and raises the gain over 400 ms. Reduced-motion mixes snap to
+the target gain. The header
 holds the preset menu, the title and the length.
 
 These composition edits go through the same history as every other, so undo, storage and share cover
@@ -100,8 +103,8 @@ than `MAX_PLACE` characters.
 edits them. Unset, `stepMs` is one frame and the rest are blits' defaults.
 
 `rules` picks each channel's fold rule, from which `kitOf` in `src/blits/kit.ts` makes the kit
-every mix, wave, and flow node reads. A number channel takes `sum`, `mul`, `max`, `min`, `norm`, or `last`, and `turn` also
-`angle`, which adds the short way round; all but `last` and `angle` take `bounds`; `offset` folds
+every mix, wave, and flow node reads. A number channel takes `sum`, `mul`, `max`, `min`, `norm`, `mean`, or `last`, and `turn` also
+`angle`, which adds the short way round; `sum`, `mul`, `max`, `min`, and `norm` take `bounds`; `offset` folds
 its two numbers alike, so not by `last`; `rulesFor` in `src/blits/kit.ts` holds which channel takes which; `color`
 replaces, averages, or blends by any of blits' blend modes (`multiply`, `overlay`, `hue`, and the
 rest; `BLENDS` in `src/blits/kit.ts` lists them) over the subject's base color, as a `color` (straight across OKLab, as light mixes) or an `ink` (round the
@@ -179,8 +182,8 @@ own `patch`, `name`, `tags`, and `hits`, so it answers to its own name in an anc
 takes one spec for everything else, so that is held the same on every member: `src/blits/blend.ts`
 makes an edit to one member on all, and gives a voice that joins what the others share. A member
 loaded with a shared field that differs errors on its `role`. The members are cued together where
-the first sits. In a solo mix they are plain voices of one role, the soloed one weighted by blits'
-`share` of the signal.
+the first sits. A solo cues the same blend with the same selector shares, timing, and marks.
+The siblings still run their patches with their original shares, and their pose contributions are muted.
 
 ## The kit
 
@@ -300,6 +303,9 @@ A clip's menu, the more button (three dots) beside its label once it is selected
 another lane's voice or out of its role. Every handle takes keys too: the arrow keys move a body
 or a fade 100 ms, 1 s with Shift, and a right edge one pass; Enter or Space selects a clip or a
 header, and folds from its chevron; the ruler scrubs with the arrow keys, Home and End.
+
+Under a span, the right edge counts passes at the current fitted rate. On release, the score
+redraws the clip at the rate from the new fit.
 
 A voice whose period is 0, an aperiodic `fn` or a motion voice, has no passes, so its right edge
 does not drag. A voice at rate 0 never ends, and neither does one cued backward that loops for
@@ -421,7 +427,7 @@ at least 24 px apart; a desk with more voices than fit grows wider and the tab s
 | Group     | in place of Voice and Patch when a header is selected, one control panel in the same sections: name, kind, `owner`, start and anchor (not under a span), rate, `seek`, weight, fade, freeze, hints under a span; for a span a span section with its `duration`, `priority`, `order`, `share` (for `stagger`), `spill`, the fit steps (add, remove, reorder, presets; a code step in a code pane), and the live `FitResult`; `tags`, `score`, `hits` and `marks` as for a voice |
 | Weight    | a number, or a signal expression; a menu inserts common signals                         |
 | Patch     | a labkit `ControlPanel`: the kind (switching starts a blank patch of that kind) and its period or channel, then by kind: for `keys` a weasel `Timeline` track per channel, with an `EasingPicker` per key, the patch's ease, and a `ControlMatrix` of each channel's own wait and ease (`delayBy`, `easeBy`), which inherit the patch's until set. A channel that waits the whole period holds its first value until the end, so its keys sit where they were authored, those between its ends dimmed, with a line saying they never play; for `fn` the channels it writes and its code panes; for `wave` shape, cycles, phase and a depth per channel; for a motion a number or an expression per option, written on Enter, with its error under it. An ease is one row: steps or a curve, converting to bezier, and its plot |
-| Live      | in live mode only, a labkit `ControlPanel`: weight; `fade` with its `over`, `at` (a mix time or `'rest'`), `deadline` or the picked `subject`, and `rise` (`over` and `deadline` start auto, which leaves blits' default; click the label to set one); `seek`, showing the `Doubt` it answers, with `state: 'keep'`; the `rate` setter and `ramp`, which take a rate below 0 for a voice and not for a group; and for a motion voice a per-subject `to` (a glide's `velocity`, by `push`). A selected group gets the same on its handle in every mix, less `to`, and fades only as a whole |
+| Live      | in live mode only, a labkit `ControlPanel`: weight; `fade` with its `over`, `at` (a mix time or `'rest'`), `deadline` or the picked `subject`, and `rise` (`over` and `deadline` start auto, which leaves blits' default; click the label to set one); `seek`, showing the `Doubt` it answers, with `state: 'keep'`; the `rate` setter and `ramp`, which take a rate below 0 for both voices and groups; and for a motion voice a per-subject `to` (a glide's `velocity`, by `push`). A selected group gets the same on its handle in every mix, less `to`, and fades only as a whole |
 | Events    | the announced marks, to add, name, time, and remove; in live mode, `announce` a name now; whether to book and drain only one tag, and which, kept while it takes all; how far ahead the booker reads, 100 ms unless set, and typing 100 unsets it; then `mix.marks` for the running mix, those reached newest first and then those to come soonest first, and what `mix.book` handed over and what `mix.drain` returned, each newest first; each mark and booking with its score |
 | Levels    | per level, its name, value, min and max, and a remove button; add level                  |
 | Mix       | `stepMs` with a switch for a fixed step, `maxDt` with a switch to cap it, reduced motion, and lanes |
@@ -475,7 +481,10 @@ owner or a span; deleting a group moves what it held up to its parent.
   for that level changes or the level goes away.
 - **Recording level moves.** With the transport's record switch on, a slider dragged while the
   score plays records its moves into the level's `moves` (`{ at, value }` at score ms, at most
-  `MAX_MOVES`), each drag one undo step that replaces what it recorded across. The Player sets each
+  `MAX_MOVES`), each drag one undo step that replaces what it recorded across. A backward scrub starts a new
+  pass, and later passes win where they overlap. A loop records the held value across the seam.
+  At the move limit, the new take has priority, and samples are thinned across the recording
+  while keeping its endpoints. The Player sets each
   level from its moves before every sync and seek, holding a value until the next move and the
   level's own value before the first, except while a slider holds it; the drag that records lets
   go at its end. A level's "clear moves" button drops them (`src/blits/moves.ts`).
@@ -493,7 +502,7 @@ owner or a span; deleting a group moves what it held up to its parent.
   the `MAX_*` caps in `composition.ts` falls back to the default preset rather than a blank page.
   Save, beside Share, downloads the composition as `<title>.blits.json`; Open loads such a file
   through the same `load`, as one edit undo takes back. A link or file it refuses is named above the
-  panel tabs until something else is asked to open.
+  panel tabs until something else is asked to open, or, for a link, until the address no longer holds it.
 
 ## Presets
 

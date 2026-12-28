@@ -1,0 +1,355 @@
+{
+ "run": 793,
+ "areas": [
+  {
+   "area": "panel.ui.state",
+   "ledgerCommit": "fdd2de27db9305e231e8445f86abe20b1463fb21",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/arm.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/arm.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/state.ts",
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/picking.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Lost cancel leaves picking armed on close (scour) | fixed 571682b30",
+       "sha": "571682b30"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Closing another panel clears a pending pick (scour) | fixed 571682b30",
+       "sha": "571682b30"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Rapid rearming loses teardown ownership with an older agent (scour) | fixed 571682b30",
+       "sha": "571682b30"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Another viewer’s arm overrides a pending cancel (scour) | fixed 571682b30",
+       "sha": "571682b30"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Two rapid circles presses leave circles on (scour) | fixed 571682b30",
+       "sha": "571682b30"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Ending a hover promotes an older pointer’s outline (scour) | fixed 75d63a8aa",
+       "sha": "75d63a8aa"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] A stationary row loses its outline on source change (scour) | fixed fb63c8612",
+       "sha": "fb63c8612"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour793-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 104,
+       "total": 104
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6441203631578948,
+     "minutes": 6.327699122807018
+    }
+   ]
+  },
+  {
+   "area": "panel.ui.Panel",
+   "ledgerCommit": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts",
+        "packages/panel/src/mount.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] A modal dialog leaves the floating debugger visible but inert (scour) | fixed c5dea6edf",
+       "sha": "c5dea6edf"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour793-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 104,
+       "total": 104
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.09201719473684211,
+     "minutes": 0.9039570175438597
+    }
+   ]
+  },
+  {
+   "area": "panel.ui.Plots",
+   "ledgerCommit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+     "defects": [
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/lanes.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/Plots.tsx",
+        "packages/panel/src/ui/Panel.tsx",
+        "packages/panel/src/agent.ts",
+        "packages/panel/src/protocol.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx",
+        "packages/panel/src/ui/lanes.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ChannelPlot.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "[D58] Cropped plots pin the off-screen playhead to an edge (scour) | not a defect (no longer applies). Both plots already hide an out-of-range playhead, and the regression test covers both edges.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Descending timestamps lose color samples (scour) | fixed 4430f0770",
+       "sha": "4430f0770"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A fractional strip width cuts into the preceding pixel (scour) | fixed 4430f0770",
+       "sha": "4430f0770"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Fractional zoom exposes seams between color runs (scour) | fixed 0cda733d8",
+       "sha": "0cda733d8"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] The playhead covers the newest color sample (scour) | fixed b7d0d5f24",
+       "sha": "b7d0d5f24"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Cropping can hide in-range cancellation marks (scour) | fixed e47f6b583",
+       "sha": "e47f6b583"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Mark-only voices consume bar rows (scour) | fixed e47f6b583",
+       "sha": "e47f6b583"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Reverse playback shades the wrong side of the plan (scour) | fixed b47860c39",
+       "sha": "b47860c39"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Lane truncation splits graphemes (scour) | fixed ff7d42fcf",
+       "sha": "ff7d42fcf"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Grid sampling cuts short the lookahead window (scour) | fixed b875080e8",
+       "sha": "b875080e8"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Trace titles go stale under a stationary pointer (scour) | fixed ec2045edc",
+       "sha": "ec2045edc"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour793-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 104,
+       "total": 104
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.0121891421052631,
+     "minutes": 9.943527192982456
+    }
+   ]
+  }
+ ],
+ "commit": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T09:27:07.910Z"
+}

@@ -7,9 +7,7 @@
   "apps/playground/src/app/MarksFields.tsx",
   "apps/playground/src/app/OwnerField.tsx",
   "apps/playground/src/app/VoicePanel.tsx",
-  "apps/playground/src/app/edits.ts",
-  "apps/playground/src/app/useComposition.ts",
-  "apps/playground/src/app/useScore.ts"
+  "apps/playground/src/app/usePlayback.ts"
  ],
  "occasions": [
   {
@@ -66,6 +64,66 @@
    "at": "2026-12-07T01:46:30.255Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2795203,
+   "minutes": 1.8964166666666666,
+   "at": "2026-12-27T04:16:06.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.270267,
+   "minutes": 1.8420166666666669,
+   "at": "2026-12-27T04:18:09.232Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3020845,
+   "minutes": 2.074316666666667,
+   "at": "2026-12-27T04:20:21.448Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2952789,
+   "minutes": 2.0828166666666665,
+   "at": "2026-12-27T04:22:34.075Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3171391,
+   "minutes": 2.02245,
+   "at": "2026-12-27T04:24:41.833Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -216,6 +274,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D10"
    }
   },
   {
@@ -243,6 +305,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.SpecFields",
+    "id": "D20"
    }
   },
   {
@@ -386,6 +452,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D11"
    }
   },
   {
@@ -416,7 +486,11 @@
    },
    "fix": [
     "apps/playground/src/blits/compile.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.app.SpecFields",
+    "id": "D21"
+   }
   },
   {
    "id": "D14",
@@ -439,6 +513,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.drafting",
+    "id": "D12"
    }
   },
   {
@@ -612,6 +690,577 @@
      4
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Resuming within one frame of the end jumps to the beginning",
+   "where": "apps/playground/src/app/usePlayback.ts:44 (play)",
+   "severity": "medium",
+   "scenario": "Pause or scrub a score to 995 ms of its 1000 ms length, then press Play. The restart threshold includes that point, so the player seeks to 0 instead of resuming from 995 ms. For a positive score shorter than one frame, every position qualifies for restart.",
+   "size": "line",
+   "cause": "restart tests a frame-wide window instead of the reached endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The global Space shortcut cancels focused buttons",
+   "where": "apps/playground/src/app/usePlayback.ts:60 (key)",
+   "severity": "medium",
+   "scenario": "Tab to the “forward one frame” or “Show tracks” button and press Space. The window shortcut cancels its native activation and toggles playback instead, preventing standard keyboard activation of that control with Space.",
+   "size": "function",
+   "cause": "shortcut excludes text fields but intercepts button activation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D6",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D40"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Playback keeps syncing an unfocused playground",
+   "where": "apps/playground/src/app/usePlayback.ts:23 (usePlayback)",
+   "severity": "medium",
+   "scenario": "While the playground is playing, click into a different window while keeping the playground visible. Its frame callback continues to sync and can loop the score while unfocused. The repository's demo loop stops on loss of focus and rebases on return. A backward-seeking demo can skip the settlement fade to preserve the tape.",
+   "size": "function",
+   "cause": "frame loop has no focus lifecycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      4,
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D41"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An external seek to the endpoint suppresses looping for only one frame",
+   "where": "apps/playground/src/app/usePlayback.ts:27 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Seek the debug transport to the score's endpoint while the playground is playing and leave the transport rate at zero. The first frame follows the external seek, but the next sync sees the same time it predicted, so following is false and the playground loops to zero. The external endpoint should remain visible while the clock is held.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "end-of-score policy uses a transient external-clock detection flag",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D11",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Finishing non-looping playback can erase live edits",
+   "where": "apps/playground/src/app/usePlayback.ts:29 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Select replay from 0, turn looping off, and make a live change such as muting before the end. When a frame lands past the score length, the hook seeks backward to the exact endpoint. Player.seek then rebuilds by replay, dropping the mute and clearing the live flag even though the user only let playback finish.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint overshoot corrected through the user scrub policy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D12",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Modulo-based score looping loses elapsed time across multiple laps",
+   "where": "apps/playground/src/app/usePlayback.ts:34 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Give the score a 10 ms length and play it at 4×. A normal 16 ms frame crosses six laps, but the callback reduces the clock modulo 10 and tells Player.lap to account for just one lap. The plot's running sample time loses five laps. CLAUDE.md also assigns looping motion to blits' cues and loop settings and limits frame callbacks to syncing, probing, and drawing.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "loop boundaries implemented as frame-loop math",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D16",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D44"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Hit and mark editors block the final millisecond of a pass",
+   "where": "apps/playground/src/app/MarksFields.tsx:41 (atIn)",
+   "severity": "medium",
+   "scenario": "Set a patch period to 100 ms and enter a hit or mark at 99.5 ms. The editor clamps it to 99 ms even though inPass accepts every finite time below 100 ms.",
+   "fix": [
+    "apps/playground/src/app/MarksFields.tsx"
+   ],
+   "size": "function",
+   "cause": "integer offset used for an exclusive fractional bound",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Switching away from a voice forgets the pass count Repeat promises to restore",
+   "where": "apps/playground/src/app/VoicePanel.tsx:257 (VoicePanel)",
+   "severity": "medium",
+   "scenario": "Set a voice to three passes, turn Repeat on, select another voice, return, and turn Repeat off. VoiceColumn unmounts the keyed panel on selection change, so written restores one pass from the empty cache instead of three.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "design",
+   "cause": "remembered count belongs to the mounted editor",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Playground playback stops on blur without settling its mixes",
+   "where": "apps/playground/src/app/usePlayback.ts:53 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Switch windows during playback. Blur cancels the next frame immediately, leaving the last pose on screen at its active gains. CLAUDE.md requires demos to settle by ramping mix gains down over 400 ms and back up on focus.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "focus handlers only control the frame request",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D45"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Editing one mark can rename or remove other valid imported marks",
+   "where": "apps/playground/src/app/MarksFields.tsx:124 (marksOf)",
+   "severity": "medium",
+   "scenario": "Open a composition with marks \"start \" at 50 ms and \"beat\" at 80 ms. The loader and cue validator accept \"start \" as a distinct name. Change only the time of \"beat\" and click Done. The editor trims every name, treats \"start \" as the reserved name \"start\", and drops the unrelated mark.",
+   "fix": [
+    "apps/playground/src/app/MarksFields.tsx"
+   ],
+   "size": "function",
+   "cause": "commit normalizes untouched mark keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The voice panel hides the hit or mark error that prevents a blend from cueing",
+   "where": "apps/playground/src/app/VoicePanel.tsx:55 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Blend two 1000 ms voices, give one a hit at 800 ms, then shorten that member's patch to 500 ms. cueGroups reports a hits error on the member and refuses to cue the blend. The panel for that member shows the hit in its regular summary with no error. The reason only appears once the user opens the hits dialog.",
+   "fix": [
+    "apps/playground/src/app/MarksFields.tsx"
+   ],
+   "size": "function",
+   "cause": "structured hits and marks errors have no panel row mapping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The kind menu offers a span conversion that drops the edit when the owner has blended children",
+   "where": "apps/playground/src/app/GroupPanel.tsx:49 (KindRow)",
+   "severity": "medium",
+   "scenario": "Give an owner two finite keys voices in a blended role and choose span → the menu enables span, but setGroup silently keeps the owner. The conversion creates default span settings, which play children in queue order, while a blend requires together order. The span settings are inaccessible before converting.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "kind menu checks child patches but misses the blend order requirement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A keys blend member offers current-value capture when its blend cannot use it",
+   "where": "apps/playground/src/app/VoicePanel.tsx:121 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Blend a keys voice with a wave voice, select the keys member and enable from current → the switch is enabled, but withVoice refuses the edit because the shared setting requires every member to use keys. Show the blend-wide restriction on the control.",
+   "fix": [
+    "apps/playground/src/app/VoicePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "eligibility checks only the selected patch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Repeat controls imply a finite pass count for an endless motion patch",
+   "where": "apps/playground/src/app/VoicePanel.tsx:67 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Change a voice to a spring, turn repeat off and set passes to 1 → the panel accepts and saves a finite pass count, but the spring has no fixed pass and the voice remains endless. The controls should reflect that the patch has no pass to repeat.",
+   "fix": [
+    "apps/playground/src/app/VoicePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "repeat eligibility checks span placement without checking for a fixed pass",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Normal Pause leaves the transport rate running",
+   "where": "apps/playground/src/app/usePlayback.ts:25 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Click Pause during forward playback and inspect the playground transport in the debug panel. Its rate still reads the forward rate because Pause cancels frame sync and Play rebases the clock. CLAUDE.md requires ordinary playback pause to go through the mix rate, with suspended sync reserved for scrubbing.",
+   "size": "design",
+   "cause": "pause and scrub share the frame-stop gate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D46"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A loaded span child cannot clear the start that keeps it from cueing",
+   "where": "apps/playground/src/app/GroupPanel.tsx:86 (schemaOf)",
+   "severity": "medium",
+   "scenario": "Open a composition with a child span or finite voice whose start is 100 ms under a parent span. The loader accepts it and cueGroups reports that the parent places the child. GroupPanel hides the start row and VoicePanel disables it, so neither can set it to zero in place. The score also locks placement under a span.",
+   "fix": [
+    "apps/playground/src/app/VoicePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "placed children hide or disable correction of a stored start",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The voice rate control accepts a rate that drops a child from its span",
+   "where": "apps/playground/src/app/VoicePanel.tsx:65 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Put a finite, unblended keys voice under a span, then set the voice's rate to −1. The panel writes that rate and rebuilds. The engine refuses to cue a span child backward, so the voice disappears and its siblings are fitted without it. The authoring control should constrain the cue rate under a span.",
+   "size": "function",
+   "cause": "voice rate range ignores span ownership",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A recording can write one composition's slider samples into another",
+   "where": "apps/playground/src/app/useTakes.ts:12 (useTakes)",
+   "severity": "medium",
+   "scenario": "Open a file that is still being read, then start a recording drag on a level the file also contains under the same name. If the file opens before the drag finishes, the toolbar keeps that named control, and releasing it commits samples collected against the old score into the newly opened file. The same drag must not transfer automation across openings.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/Transport.tsx"
+   ],
+   "size": "design",
+   "cause": "pending takes keyed only by level name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.App",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D29",
+    "sightings": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.useComposition",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Recording across a lap silently drops the start of the next lap",
+   "where": "apps/playground/src/app/useTakes.ts:20 (useTakes)",
+   "severity": "medium",
+   "scenario": "With looping and recording on, start a level drag near the end of a short score, drag across the wrap, and release early in the next lap. The hook sends both laps to the same take. createTake discards all of the new lap's timestamps because they are below the last timestamp in the previous lap, and release then drops the live override. Playback at the start has none of the new values heard there during the drag.",
+   "fix": [
+    "apps/playground/src/blits/moves.ts",
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/useTakes.ts"
+   ],
+   "size": "design",
+   "cause": "one monotonic take spans a backward playhead jump",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.App",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D30",
+    "sightings": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.useComposition",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A canceled level drag is saved by the next drag",
+   "where": "apps/playground/src/app/useTakes.ts:14 (useTakes)",
+   "severity": "medium",
+   "scenario": "Enable recording during playback, drag a level, and press Escape. The slider restores its starting value through onInput and calls onCancel without onChange. Drag the same level again and release → the next committed take includes the canceled samples and overwrites existing automation over the entire combined span.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/Transport.tsx"
+   ],
+   "size": "function",
+   "cause": "the recording path only clears a take on commit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.App",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D38",
+    "sightings": [
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.useComposition",
+    "id": "D39"
+   }
   }
  ],
  "carried": {
@@ -640,6 +1289,50 @@
    "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
    "to": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
    "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bb05be551c392b41da04b82e5ebdea13787ff65a",
+   "to": "6fc5a55f6544ba33e7b0e0271a397889dc3edabe",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "6fc5a55f6544ba33e7b0e0271a397889dc3edabe",
+   "to": "6fc5a55f6544ba33e7b0e0271a397889dc3edabe",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "6fc5a55f6544ba33e7b0e0271a397889dc3edabe",
+   "to": "6fc5a55f6544ba33e7b0e0271a397889dc3edabe",
+   "changed": false
+  }
+ ],
+ "reviewAt": "815819fbde6eedc9df212e2a48ffcb65ce227425",
+ "fixMoves": [
+  {
+   "run": 30,
+   "after": 5,
+   "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "to": "bb05be551c392b41da04b82e5ebdea13787ff65a",
+   "changed": true
+  },
+  {
+   "run": 48,
+   "after": 5,
+   "from": "6fc5a55f6544ba33e7b0e0271a397889dc3edabe",
+   "to": "815819fbde6eedc9df212e2a48ffcb65ce227425",
+   "changed": true
   }
  ]
 }

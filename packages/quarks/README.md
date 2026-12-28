@@ -49,7 +49,9 @@ batch.update(Number.isNaN(from) ? 0 : Math.max(0, m.now - from) / 1000);   // pa
   has to survive a seek is an event a patch `send`s, as below.
 - **`emitter.drop()`** ends the voices cued on it, unbinds it, and drops its subject from the mix.
   A `cue` after it throws. Dropping a source's last emitter puts its authored values back.
-  **`source.drop()`** drops every emitter on it. Neither takes the system out of your scene.
+  **`source.drop()`** drops every emitter on it. Neither takes the system out of your scene. After a
+  seek back, either one called again ends the voices the seek revived. Inside a patch both throw and
+  change nothing.
 - **`source.copy()`** clones the system (`system.clone()`) and wires the clone as a source with no
   emitters. The clone shares the material, so a `BatchedRenderer` may draw both in one batch, and
   its `emitter` starts untransformed: add it to the scene and place it yourself. For another point
@@ -131,7 +133,8 @@ batch.update(Number.isNaN(from) ? 0 : Math.max(0, m.now - from) / 1000);   // yo
   `matrixWorld` update, so a rotated emitter shape still points where you turned it.
   It returns `quarks.emitted`, a map from each subject that emitted to how many particles it did,
   bursts included, which the driver reuses: read it before the next `write`.
-- **If a subject fails**, a failed probe drops that subject's emission for the frame. Particles
+  A `write` on any driver throws while a driver is emitting particles, as from a behavior's `initialize`.
+- **If a subject fails**, a failed probe drops that subject's emission for the frame, bursts included. Particles
   quarks made before a behavior threw stay and are counted in `emitted`. The driver restores your
   authored values and lets the other subjects emit before rethrowing the first error.
 
@@ -149,10 +152,11 @@ counts a long frame for no more than the mix's `maxDt`. But quarks moves particl
 `batch.update`: pass the mix time since the last frame, as above, so they slow and pause with it.
 
 A seek leaves the particles already alive where they are. They are output already shown, which
-quarks owns and history does not keep. Bursts patches `send` play again with the tape, and those
-from `burst` do not. The carry, the part of a particle each subject is owed, goes on from where it
-stood, so a stretch played again may emit one particle more or fewer per subject. A seek owes
-nothing itself, ahead or back: the frames played after it do.
+quarks owns and history does not keep. Bursts patches `send` play again with the tape, so a seek
+back to before one was sent drops it if it is still waiting for a `write`. Those from `burst` do
+not play again, and one still waiting is kept. The carry, the part of a particle each subject is
+owed, goes on from where it stood, so a stretch played again may emit one particle more or fewer
+per subject. A seek owes nothing itself, ahead or back: the frames played after it do.
 
 ## Limits
 

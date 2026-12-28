@@ -2,10 +2,10 @@
  "area": "site.src.explainers.Home",
  "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
  "files": [
+  "site/src/explainers/Channel.tsx",
   "site/src/explainers/Home.tsx",
   "site/src/explainers/Patch.tsx",
   "site/src/explainers/Role.tsx",
-  "site/src/explainers/Voice.tsx",
   "site/src/explainers/hues.ts"
  ],
  "occasions": [
@@ -1649,10 +1649,228 @@
      11
     ]
    }
+  },
+  {
+   "id": "D66",
+   "claim": "The channel number line clips values reachable with the sliders",
+   "where": "site/src/explainers/Channel.tsx:96 (Channel)",
+   "severity": "medium",
+   "scenario": "Choose sum, set both voices to 2 at full weight, and scrub to 0 ms. Folded reads 4.000 but its marker sits at 3. Set both voices to −1 at the same phase and the folded marker sits at −1 for a value of −2. The markers should align with their displayed values.",
+   "size": "line",
+   "cause": "fixed axis narrower than the possible folds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Signal",
+    "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.Channel",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The zero-weight caption gives last a rest value it does not have",
+   "where": "site/src/explainers/Channel.tsx:66 (Channel)",
+   "severity": "low",
+   "scenario": "Choose last and set both weights to zero. The lamps display a dash and the rows say “no value,” while the caption says a voice at weight zero leaves the value at the channel's rest. The caption should explain that last has no rest and a voice below the weight cutoff contributes nothing.",
+   "size": "line",
+   "cause": "caption generalizes numeric-channel rest behavior to last",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Signal",
+    "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+    "id": "D2",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.Channel",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D2",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Both explainers advance a host-owned timeline and feed synthetic time to blits",
+   "where": "site/src/explainers/Channel.tsx:61 (Channel), site/src/explainers/Score.tsx:61 (Score)",
+   "severity": "medium",
+   "scenario": "Play either explainer. The shared Explainer advances its own RAF cursor, clamps elapsed time to 100 ms, and chooses repeat direction there. Player turns that cursor into fixed steps on a synthetic clock and passes those to mix.sync. For example, a 250 ms delay between frames advances the demo by at most 100 ms. CLAUDE.md requires the mix to own time and sync from frame timestamps.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "host owns playback time and repeat direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Signal",
+    "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+    "id": "D5",
+    "sightings": [
+     2,
+     4,
+     5
+    ],
+    "from": {
+     "area": "site.src.explainers.Channel",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The Channel ledger drives unnamed mixes on separate transports",
+   "where": "site/src/explainers/Channel.tsx:55 (scene)",
+   "severity": "medium",
+   "scenario": "Open Channel with ?panel. Its ledger requests solo A and B poses for the lamps and number line. Player creates one unnamed mix per voice without a shared transport and immediately closes each in the panel registry while continuing to sync and probe it. The live solo readouts therefore come from mixes the panel cannot inspect, and each mix keeps its own transport. CLAUDE.md requires named mixes and a shared transport for demos with several mixes.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "solo mixes created and advanced outside the main transport",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Signal",
+    "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.Channel",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Channel clips lamp labels on phone-width stages",
+   "where": "site/src/explainers/Channel.tsx:82 (Channel)",
+   "severity": "medium",
+   "scenario": "With a 280 px wide stage, aspect 0.56 gives it 157 px of canvas height. The lamp label baseline lands about 5 px below the top, so the uppercase letters in A, B and Folded are clipped. The layout should leave room for the labels at supported narrow widths.",
+   "size": "function",
+   "cause": "fixed label offset inside a height that shrinks with width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Signal",
+    "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.Channel",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D7",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Channel's displayed equation stops balancing when the window loses focus",
+   "where": "site/src/explainers/Channel.tsx:69 (Channel)",
+   "severity": "medium",
+   "scenario": "Leave Sum playing with both weights at 1 and switch focus to another window → the folded result animates to zero while A and B retain their positive values. The lamps, numeric labels and graph all show a sum that contradicts the two displayed contributions. All three values should come from the same settling state.",
+   "fix": [
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "design",
+   "cause": "focus settling scales folded poses only",
+   "confidence": "sure",
+   "late": [
+    4,
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Signal",
+    "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+    "id": "D13",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "site.src.explainers.Channel",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D13",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Channel's value rows overlap on phones.",
+   "where": "site/src/explainers/Channel.tsx:72 (Channel draw)",
+   "severity": "low",
+   "scenario": "At a 320px canvas the lamp-name baseline is about 7px, clipping the tops of the names. The lower panel gets about 107px, but below roughly 298px canvas width it falls under the 100px needed for three rows and their axis padding. For example, at a 260px canvas the name baseline is about 3px and the rows have only about 14px each instead of 18px.",
+   "size": "function",
+   "cause": "fixed vertical split without minimum content heights",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Signal",
+    "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+    "id": "D23",
+    "sightings": [
+     3
+    ]
+   }
   }
  ],
  "lines": 931,
- "reviewAt": "a11ee47a221bc59517063da2cde7a503b6013812",
+ "reviewAt": "8a98df2a333c9872a364530852b5f2695751b290",
  "fixMoves": [
   {
    "run": 63,
@@ -1681,6 +1899,13 @@
    "from": "573d46f693c0b996978ade47e1770175854b43a4",
    "to": "cd65739ffefe963f4f960f9a0e7f6326077fc187",
    "changed": true
+  },
+  {
+   "run": 746,
+   "after": 11,
+   "from": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "to": "8a98df2a333c9872a364530852b5f2695751b290",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1691,6 +1916,17 @@
    "kept": 1,
    "gained": 1,
    "lost": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D46",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "8a98df2a333c9872a364530852b5f2695751b290",
+   "to": "8a98df2a333c9872a364530852b5f2695751b290",
+   "changed": false
   }
  ]
 }

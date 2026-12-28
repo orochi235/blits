@@ -30,6 +30,7 @@
 
 .live .react-counts {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.4rem;
   margin: 0;
@@ -39,12 +40,13 @@
   color: var(--ink-soft);
 }
 
-.live .react-counts span {
+.live .react-count-number {
+  display: inline-block;
   min-width: 7ch;
   font-weight: 700;
   color: var(--ink);
 }
 
-.live .react-counts span:first-child {
+.live .react-counts > :first-child .react-count-number {
   min-width: 4ch;
 }

@@ -11,14 +11,15 @@ export function draw(d: Deck, ctx: CanvasRenderingContext2D, w: number, h: numbe
   d.m.pull(d.elems, { x: d.x, opacity: d.opacity });
   const mine = d.builds.filter((b) => b.slide === slide);
   const count = mine.length;
+  const inner = Math.max(0, w - 2 * MARGIN);
   ctx.fillStyle = '#e8eefc';
   ctx.font = '600 15px system-ui, sans-serif';
-  ctx.fillText(`slide ${slide + 1} of ${last + 1}`, MARGIN, 26);
+  ctx.fillText(`slide ${slide + 1} of ${last + 1}`, MARGIN, 26, inner);
   const row = (h - 48) / Math.max(count, 1);
   const cardHeight = Math.min(64, Math.max(4, row - 10));
   // At most 180 px, and narrow enough on a small canvas to leave room to travel.
-  const inner = Math.max(0, w - 2 * MARGIN);
   const cardWidth = Math.min(180, inner * 0.6);
+  const inset = Math.min(10, cardWidth / 8);
   const baseline = ctx.textBaseline;
   ctx.textBaseline = 'middle';
   ctx.font = `600 ${Math.min(15, cardHeight - 2)}px system-ui, sans-serif`;
@@ -31,7 +32,7 @@ export function draw(d: Deck, ctx: CanvasRenderingContext2D, w: number, h: numbe
     const top = 40 + k * row;
     ctx.fillRect(x, top, cardWidth, cardHeight);
     ctx.fillStyle = '#0b0c0f';
-    ctx.fillText(`build ${b.build}`, x + 10, top + cardHeight / 2);
+    ctx.fillText(`build ${b.build}`, x + inset, top + cardHeight / 2, cardWidth - 2 * inset);
   });
   ctx.globalAlpha = 1;
   ctx.textBaseline = baseline;

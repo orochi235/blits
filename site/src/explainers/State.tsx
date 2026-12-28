@@ -3,7 +3,8 @@ import { f } from '@weasel-js/labkit';
 import { label, numberLine, numberLineHeight, trace } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
-import type { Scene } from './kit/scene';
+import { frameOf } from './kit/player';
+import { FRAME, type Scene } from './kit/scene';
 import { timeline } from './Time';
 
 interface Pose {
@@ -118,7 +119,7 @@ function rails(
   const rowH = h / rows.length;
   rows.forEach((row, i) => {
     const y = rowH * (i + 0.55);
-    label(ctx, row.name, left - 18, y + 4, ink.soft, 'right');
+    label(ctx, row.name, left - 8, y + 4, ink.soft, 'right');
     ctx.strokeStyle = ink.rule;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -194,7 +195,8 @@ export default function State() {
       draw={(ctx, frame, size, ink, c) => {
         const span = awayOf(c);
         const stage = Math.max(96, Math.round(size.h * 0.3));
-        const away = frame.t >= span.from && frame.t < span.to;
+        const slot = frameOf(frame.t) * FRAME;
+        const away = slot >= span.from && slot < span.to;
         rails(ctx, size.w, stage, ink, frame.history.at(-1)?.values[2] ?? target(frame.now), [
           { name: 'Steady', color: ink.voice('v1'), x: frame.poses[0]?.x },
           {
@@ -228,20 +230,14 @@ export default function State() {
         });
         const points = (i: number): [number, number][] =>
           frame.history.map((h) => [h.t, squash(h.values[i] ?? 0)]);
-        const resumed = points(1).flatMap((dot, i, all) => {
-          const previous = all[i - 1];
-          return previous && previous[0] < span.to && dot[0] >= span.to
-            ? [[dot[0], previous[1]] as [number, number], dot]
-            : [dot];
-        });
         trace(
           ctx,
           box,
           ink,
           [
-            { color: ink.soft, points: points(2), width: 1, dash: [3, 3] },
+            { color: ink.soft, points: points(2), step: true, width: 1, dash: [3, 3] },
             { color: ink.voice('v1'), points: points(0), width: 1.5 },
-            { color: ink.voice('v2'), points: resumed, unread: [span], width: 2.5 },
+            { color: ink.voice('v2'), points: points(1), unread: [span], width: 2.5 },
           ],
           { t: DURATION, span: DURATION, min: LO, max: HI, label: 'Position, target dashed' },
         );

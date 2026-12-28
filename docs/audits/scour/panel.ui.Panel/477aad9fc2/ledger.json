@@ -4,7 +4,6 @@
  "files": [
   "packages/panel/src/ui/Clock.tsx",
   "packages/panel/src/ui/Panel.tsx",
-  "packages/panel/src/ui/panel.css",
   "packages/panel/src/ui/place.ts",
   "packages/panel/src/ui/time.ts"
  ],
@@ -1033,7 +1032,7 @@
   "after": 6,
   "lines": 943
  },
- "reviewAt": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+ "reviewAt": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
  "drifts": [
   {
    "after": 0,
@@ -1081,6 +1080,13 @@
    "from": "a64f983d3cc1e454cf6dfee66d1d45fcc726c964",
    "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
    "changed": true
+  },
+  {
+   "run": 721,
+   "after": 13,
+   "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "to": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1109,6 +1115,15 @@
    "after": 8,
    "from": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
    "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "to": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
    "changed": false
   }
  ]

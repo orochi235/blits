@@ -71,6 +71,41 @@
    "at": "2026-12-11T18:39:16.313Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1589454,
+   "minutes": 1.2494166666666666,
+   "at": "2026-12-27T16:22:58.644Z",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2585904,
+   "minutes": 1.58515,
+   "at": "2026-12-27T16:24:36.851Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1743625,
+   "minutes": 0.9942666666666666,
+   "at": "2026-12-27T16:25:39.794Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -237,15 +272,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     6
+     3
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D9",
@@ -298,10 +334,50 @@
      6
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Pausing across a wall swap separates the outgoing show's fade from the incoming show's start",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:53 (show)",
+   "severity": "medium",
+   "scenario": "In the browser, pause the kiosk mix with the panel shortly before frame 18,000 and leave it paused across that frame. The browser keeps calling step, so show fades the old voice at the held mix time and pins the replacement to the advancing synthetic host time. The hold feeds a stationary timestamp into the mix, and cue maps the explicit start using that mix's offset. The replacement therefore starts in the future on the held clock. Step the panel through the crossover and the old show can fade before the replacement starts instead of both fades starting together.",
+   "size": "function",
+   "cause": "crossover uses two clocks that diverge under a panel hold",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The wall drift check skips the output of the measured bulk read, so errors in that output go unreported",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:83 (drift)",
+   "severity": "medium",
+   "scenario": "At frame 3,100 the headless runner has just called read, which supplies the wall's gain and color columns from pull. The drift check calls probe again for each sampled wall tile and compares those new results with the fresh mix. An incorrect gain or color in the bulk output can therefore go unreported when the corresponding single-subject probe is correct. The hourly comparison should validate the sampled values actually delivered by read.",
+   "size": "function",
+   "cause": "checkpoint resamples through a separate read path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
   }
  ],
  "lines": 238,
- "reviewAt": "c60c93906eff33d8c2466ccbd16c92adcf1566e7",
+ "reviewAt": "cf905388827ad7ae1a9f8d7e2c7694cac28c78a8",
  "fixMoves": [
   {
    "run": 155,
@@ -309,6 +385,21 @@
    "from": "d8b31a915a333e45b6325147cd78ab129f6784bb",
    "to": "c60c93906eff33d8c2466ccbd16c92adcf1566e7",
    "changed": true
+  },
+  {
+   "run": 378,
+   "after": 6,
+   "from": "c60c93906eff33d8c2466ccbd16c92adcf1566e7",
+   "to": "8a4de966ca6464d4cbaad3398ddae72703ac1519",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "8a4de966ca6464d4cbaad3398ddae72703ac1519",
+   "to": "cf905388827ad7ae1a9f8d7e2c7694cac28c78a8",
+   "kept": 1
   }
  ]
 }

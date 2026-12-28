@@ -36,6 +36,8 @@ export interface Stint extends Standing {
   readonly order?: number;
   /** Whether a seek put the voice on it, or will where its owner's clock reaches it. */
   readonly sought: boolean;
+  /** An owned write explicitly took effect behind its own clock boundary. */
+  readonly held?: true;
   /**
    * For one that jumps where an earlier seek had it jump: listed again as a ramp turned the voice
    * short of it, or written where that seek applies from and in its place. See `soughtThen`.
@@ -64,6 +66,12 @@ let written = 0;
 /** Where a stint was written among all voices'. One kept without it stands in its own list, before any since. */
 export function orderOf(stint: Stint): number {
   return stint.order ?? stint.n - Number.MAX_SAFE_INTEGER / 2;
+}
+
+/** Reserve the write orders in a restored list before any voice writes again. */
+export function restoredOrders(stints: readonly Stint[] | null): void {
+  if (stints === null) return;
+  for (const stint of stints) written = Math.max(written, orderOf(stint));
 }
 
 /** The next order, past that of the last stint in a list, which another session's store can put ahead. */
@@ -188,20 +196,22 @@ export interface Ran {
   /** The mix time it was written, where the controls were made later. */
   readonly wrote?: number;
   readonly sought?: true;
+  readonly held?: true;
   readonly again?: true;
 }
 
 /** What controls made at mix time `at` say of the stint a voice runs on. */
 export function ranOn<I, O>(voice: Voice<I, O>, at: number): Ran | undefined {
   if (voice.stints === null) return undefined;
-  const { from, since, sought, again } = voice.stints[running(voice, voice.stints)] as Stint;
+  const { from, since, sought, again, held } = voice.stints[running(voice, voice.stints)] as Stint;
   const moved = from !== clockBoundary(voice);
   const later = since !== at && Number.isFinite(since);
-  if (!moved && !later && !sought) return undefined;
+  if (!moved && !later && !sought && !held) return undefined;
   return {
     ...(moved && { applies: from === Number.NEGATIVE_INFINITY ? null : from }),
     ...(later && { wrote: since }),
     ...(sought && { sought }),
+    ...(held && { held }),
     ...(again && { again }),
   };
 }
@@ -235,7 +245,7 @@ export function stintsBy(
   // Only a store's controls reach back past the stints kept whole, to where some are joined or gone.
   if (stintCount(list) === count && found?.n === n && found.from < Number.POSITIVE_INFINITY)
     return list;
-  const { applies, wrote, sought = false, again } = c.ran ?? {};
+  const { applies, wrote, sought = false, again, held } = c.ran ?? {};
   const from = applies === undefined ? clockBoundary(c) : (applies ?? Number.NEGATIVE_INFINITY);
   const since = wrote ?? c.at ?? from;
   const before = list.slice(0, found?.n === n ? i : i + 1);
@@ -247,6 +257,7 @@ export function stintsBy(
     n,
     sought,
     ...(again && { again }),
+    ...(held && { held }),
     soughtBy: sought && !again ? since : soughtBy,
   };
   const out = [...before, found?.n === n && found.from < Number.POSITIVE_INFINITY ? found : stint];
@@ -288,6 +299,7 @@ function trim<I, O>(voice: Voice<I, O>, before: number): void {
   const turn = (n: number) => Math.floor((n - (voice.id % (MOST / 2))) / (MOST / 2));
   const given = stintCount(stints);
   if (turn(given) === turn(before)) return;
+  compactPause(voice, stints);
   let keep = given - MOST / 2;
   // Older ones its controls ran on, its owner having run back, are for `trimmed` to keep.
   const oldest = voice.log?.[0];
@@ -295,6 +307,42 @@ function trim<I, O>(voice: Voice<I, O>, before: number): void {
   let count = 0;
   while (count < stints.length && (stints[count] as Stint).n < keep) count++;
   if (count > 1) voice.stints = [...trimmed(voice, stints, count), ...stints.slice(count)];
+}
+
+/** Drop superseded rates at a single paused time once no retained control can name them. */
+function compactPause<I, O>(voice: Voice<I, O>, stints: Stint[]): void {
+  const last = stints[stints.length - 1] as Stint;
+  if (stints[stints.length - 2]?.since !== last.since || !Number.isNaN(voice.dozedAt)) return;
+  let first = stints.length - 1;
+  while (first > 0 && stints[first - 1]?.since === last.since) first--;
+  const named = new Set<number>([voice.stint]);
+  const log = voice.log;
+  if (log !== null) {
+    for (let i = log.length - 1; i >= 0; i--) {
+      const c = log[i] as (typeof log)[number];
+      if (c.at < last.since) break;
+      if (c.stint !== undefined) named.add(c.stint);
+      if (c.given !== undefined) named.add(c.given - 1);
+    }
+  }
+  let keep = first;
+  for (let i = first; i < stints.length - 1; i++) {
+    const s = stints[i] as Stint;
+    const next = stints[i + 1] as Stint;
+    // A write on another clock between these two can still date a read on the earlier one.
+    if (
+      !named.has(s.n) &&
+      !s.sought &&
+      !next.sought &&
+      s.from === next.from &&
+      clockBoundary(s) === clockBoundary(next) &&
+      orderOf(next) === orderOf(s) + 1
+    )
+      continue;
+    stints[keep++] = s;
+  }
+  stints[keep] = last;
+  stints.length = keep + 1;
 }
 
 /**
@@ -307,9 +355,10 @@ export function entered<I, O>(
   from: number,
   now: number,
   sought = false,
+  keepReach = false,
 ): void {
   const before = stintCount(voice.stints);
-  add(voice, was, from, now, sought);
+  add(voice, was, from, now, sought, keepReach);
   trim(voice, before);
 }
 
@@ -319,6 +368,7 @@ function add<I, O>(
   from: number,
   now: number,
   sought: boolean,
+  keepReach: boolean,
 ): void {
   if (voice.stints === null) {
     const first = Number.NEGATIVE_INFINITY;
@@ -331,8 +381,11 @@ function add<I, O>(
   const last = stints[stints.length - 1] as Stint;
   const since = now > last.since ? now : last.since;
   // Written where the clock it left began, under an owner, it takes that one's place before there too.
-  const replaces = voice.owner !== null && clockBoundary(was) === from;
   const left = stints[running(voice, stints)] as Stint;
+  const replaces = voice.owner !== null && clockBoundary(was) === from && (keepReach || !left.held);
+  const held =
+    voice.owner !== null &&
+    ((from === Number.NEGATIVE_INFINITY && !keepReach) || (keepReach && left.held));
   const jumps = replaces && left.sought && !sought;
   const stint: Stint = {
     ...standing(voice),
@@ -341,6 +394,7 @@ function add<I, O>(
     n,
     order: nextOrder(last),
     sought: sought || jumps,
+    ...(held && { held: true as const }),
     ...(jumps && { again: true }),
     soughtBy: sought ? since : last.soughtBy,
   };
@@ -372,7 +426,7 @@ export function turned<I, O>(voice: Voice<I, O>, was: Standing, from: number, no
     for (let i = stints.length - 1; i > on; i = nextBelow(stints, i))
       if ((stints[i] as Stint).from > from) ahead.push(stints[i] as Stint);
   }
-  add(voice, was, from, now, false);
+  add(voice, was, from, now, false, true);
   const list = voice.stints as Stint[];
   const { since, soughtBy } = list[list.length - 1] as Stint;
   for (let i = ahead.length - 1; i >= 0; i--)
@@ -421,7 +475,7 @@ export function keepOn<I, O>(voice: Voice<I, O>, from: number, now: number): voi
   const back = from === Number.NEGATIVE_INFINITY;
   if (changeAhead(voice) < 0 && !(back && changeBehind(voice) >= 0)) return;
   const { from: on } = stints[running(voice, stints)] as Stint;
-  entered(voice, standing(voice), back ? from : on, now);
+  entered(voice, standing(voice), back ? from : on, now, false, !back);
 }
 
 /**
@@ -431,7 +485,7 @@ export function keepOn<I, O>(voice: Voice<I, O>, from: number, now: number): voi
 export function wokeStints<I, O>(voice: Voice<I, O>, was: number, at: number, now: number): number {
   const stints = voice.stints;
   if (stints === null) return Number.NaN;
-  const { since } = stints[running(voice, stints)] as Stint;
+  const { since } = stints[stints.length - 1] as Stint;
   // Those the sleep wrote, at the mix time it stood still at; one written then before it began stays.
   for (let i = stints.length - 1; i > 0; i--) {
     const s = stints[i] as Stint;
@@ -453,12 +507,12 @@ export function wokeStints<I, O>(voice: Voice<I, O>, was: number, at: number, no
 export function undozed<I, O>(voice: Voice<I, O>): void {
   const stints = voice.stints;
   if (stints === null) return;
-  const { since } = stints[running(voice, stints)] as Stint;
+  const { since } = stints[stints.length - 1] as Stint;
   // A projection's copy can still hold the live voice's list.
   let own: Stint[] | null = null;
   for (let i = stints.length - 1; i > 0; i--) {
-    const { since: woke, asleep } = stints[i] as Stint;
-    if (woke !== since || asleep === undefined) break;
+    const { since: woke, asleep, n } = stints[i] as Stint;
+    if (n < voice.dozedStints || woke !== since || asleep === undefined) break;
     own ??= stints.slice();
     own[i] = asleep;
   }

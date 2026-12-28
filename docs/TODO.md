@@ -463,7 +463,8 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 - **[agent] Page GPU drop snapshots to the history store, and put them back on a paged seek** (2026-12-24, scour
   `core.gpu.table` D21). With a store, `Reads.read` (`src/gpu/reads.ts`) and `Met` (`src/gpu/met.ts`) never trim what they
-  keep for each drop, since a seek to a paged frame needs it, so it grows for the voice's life. Give `PagedStream` a stream
+  keep for each drop, since a seek to a paged frame needs it, so it grows for the voice's life. So does what `Answers`
+  (`src/gpu/answers.ts`) keeps of a dropped subject's `target` answer. Give `PagedStream` a stream
   of its own for a GPU subject's earlier timing: `left` and `met` records are unpacked as CPU records and motion meetings.
   Closes when both stay bounded over many drops with a store, and a seek to a paged frame before a drop reads the `dt`
   live play did.

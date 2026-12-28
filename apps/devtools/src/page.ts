@@ -15,11 +15,12 @@ interface Data {
 /** The agent running, and the token of the attach that started it. */
 let live: { token: string; end(): void } | null = null;
 
+/** The attach's number in its token, `id:generation`. */
+const generationOf = (token: string) => Number(token.slice(token.lastIndexOf(':') + 1));
+
 function start(token: string): boolean {
-  const colon = token.lastIndexOf(':');
-  if (live !== null && colon >= 0 && live.token.slice(0, colon + 1) === token.slice(0, colon + 1)) {
-    if (Number(live.token.slice(colon + 1)) > Number(token.slice(colon + 1))) return false;
-  }
+  // A start can land late, after one from a later attach, of the same pairing or a newer one.
+  if (live !== null && generationOf(live.token) > generationOf(token)) return false;
   live?.end();
   const newer = newerWatch(Object.getOwnPropertySymbols(globalThis));
   if (newer !== null)
@@ -27,12 +28,17 @@ function start(token: string): boolean {
       `blits DevTools: page runs a newer blits (watch/${newer}, this extension reads watch/${WATCH}); rebuild the extension`,
     );
   const a = agent();
+  // The attach sends its token down the port it opened: that port is this agent's. It takes commands
+  // and a bye from no other, since the port of the agent it replaced can have either still queued.
+  let port: unknown = null;
+  const hello = encode({ token });
   const wire: Wire = {
     send: (text) => window.postMessage({ source: TAG, up: text }, '*'),
     listen(fn) {
       const on = (ev: MessageEvent<Data>) => {
-        if (ev.source === window && ev.data?.source === TAG && typeof ev.data.down === 'string')
-          fn(ev.data.down);
+        if (ev.source !== window || ev.data?.source !== TAG || port === null) return;
+        const { down } = ev.data;
+        if (ev.data.port === port && typeof down === 'string' && down !== hello) fn(down);
       };
       addEventListener('message', on);
       return () => removeEventListener('message', on);
@@ -45,12 +51,9 @@ function start(token: string): boolean {
     a.dispose();
     throw error;
   }
-  // The attach sends its token down the port it opened: that port is this agent's, and a bye ends
-  // it only for that port, since the port of the agent this one replaced can close after it starts.
-  let port: unknown = null;
   const own = (ev: MessageEvent<Data>) => {
     if (ev.source !== window || ev.data?.source !== TAG) return;
-    if (ev.data.down === encode({ token })) {
+    if (ev.data.down === hello) {
       port = ev.data.port;
       window.postMessage({ source: TAG, up: encode({ ack: token }) }, '*');
     } else if (ev.data.bye !== undefined && ev.data.bye === port) me.end();

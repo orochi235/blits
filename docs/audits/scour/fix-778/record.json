@@ -1,0 +1,453 @@
+{
+ "run": 778,
+ "areas": [
+  {
+   "area": "core.mix.signals.bound",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "55c4ef43bd56425e1287316486b0964612b719dc",
+     "defects": [
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts",
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts",
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/blend.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/blend.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/blend.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/signals/bound-check.ts",
+        "src/engine/fold/weigh.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/signals/bound-check.ts",
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/off.ts",
+        "src/engine/mix/hosts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Current-time projection advances the blend selector (scour) | fixed 14339d2a7",
+       "sha": "14339d2a7"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Current-time projection reruns the finder (scour) | fixed 14339d2a7",
+       "sha": "14339d2a7"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Member rebuild resets selector state (scour) | fixed 9e2421b5d. Is walking the reaching members on stateful selector reads an acceptable cost?",
+       "sha": "9e2421b5d"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Projection loses selector progress when a member ends (scour) | fixed 9e2421b5d",
+       "sha": "9e2421b5d"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Cutoff diagnostics skip the unit subject (scour) | fixed f9adae949, 8e5f11ace",
+       "sha": "f9adae949"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Around selector clips the first blend member (scour) | fixed e0499cb59",
+       "sha": "e0499cb59"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Reused index inherits finder membership (scour) | fixed b50f67503. Is one holder lookup per cached finder candidate acceptable? An explicit drop opens a new frame, so the finder can sample again after it.",
+       "sha": "b50f67503"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Unrelated input invalidates a laned selector (scour) | fixed 73f9bec22. Is checking selector reporters when the global input counter advances acceptable on lanes?",
+       "sha": "73f9bec22"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Nested general probe disagrees with the lane fill (scour) | fixed 73f9bec22",
+       "sha": "73f9bec22"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Read-ahead reuses a stale selector value (scour) | fixed 73f9bec22",
+       "sha": "73f9bec22"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Ball motion on an unused axis invalidates the selector (scour) | fixed 5c230237b. Is reading the source’s dimensionality during geometry comparisons acceptable?",
+       "sha": "5c230237b"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] A point ball loses its center weight (scour) | fixed 7ea389dd5",
+       "sha": "7ea389dd5"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Cutoff diagnostics ignore reduced-motion `dt` (scour) | fixed 5747a5870",
+       "sha": "5747a5870"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Cutoff diagnostics omit patch state (scour) | fixed 5747a5870",
+       "sha": "5747a5870"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Retired blend retains selector reads (scour) | fixed e6205c645",
+       "sha": "e6205c645"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Bounded voice retains collected subject records (scour) | fixed 293aeacfc, 16c1fa0bd. Is an occasional growth-triggered scan on insertion acceptable?",
+       "sha": "293aeacfc"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour778-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 497,
+       "total": 497
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.8923702518518521,
+     "minutes": 15.970637037037038
+    }
+   ]
+  },
+  {
+   "area": "core.mix.debug.watch",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "55c4ef43bd56425e1287316486b0964612b719dc",
+     "defects": [
+      {
+       "id": "D145",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D142",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D143",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D137",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D144",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/frame.ts"
+       ]
+      },
+      {
+       "id": "D139",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/frame.ts",
+        "test/engine/mix/debug/tap.test.ts"
+       ]
+      },
+      {
+       "id": "D134",
+       "recurrent": false,
+       "files": [
+        "test/engine/mix/debug/tap.test.ts",
+        "src/engine/mix/probe.ts",
+        "src/engine/mix/mixer.ts",
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D138",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/frame.ts",
+        "src/engine/mix/debug/clone.ts",
+        "test/engine/mix/debug/tap.test.ts"
+       ]
+      },
+      {
+       "id": "D140",
+       "recurrent": false,
+       "files": [
+        "test/engine/mix/debug/watch.test.ts"
+       ]
+      },
+      {
+       "id": "D141",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts",
+        "test/engine/mix/debug/watch.test.ts"
+       ]
+      },
+      {
+       "id": "D136",
+       "recurrent": false,
+       "files": [
+        "test/engine/mix/debug/hold.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D145",
+       "verdict": "fixed",
+       "line": "[D145] Held step skips a sibling’s wake (scour) | fixed 620a191e1",
+       "sha": "620a191e1"
+      },
+      {
+       "id": "D142",
+       "verdict": "fixed",
+       "line": "[D142] Held playback rate is missing from grid deadlines (scour) | fixed ba8965572",
+       "sha": "ba8965572"
+      },
+      {
+       "id": "D143",
+       "verdict": "fixed",
+       "line": "[D143] Positive hold-rate changes leave stale wake deadlines (scour) | fixed ba8965572, 86780bac1",
+       "sha": "ba8965572"
+      },
+      {
+       "id": "D137",
+       "verdict": "fixed",
+       "line": "[D137] Collection strands a transport hold (scour) | fixed 5fb39db58",
+       "sha": "5fb39db58"
+      },
+      {
+       "id": "D144",
+       "verdict": "fixed",
+       "line": "[D144] Resubscribing reopens a visit delivered before a failed sync (scour) | fixed f5ecda681, 362455d1c",
+       "sha": "f5ecda681"
+      },
+      {
+       "id": "D139",
+       "verdict": "fixed",
+       "line": "[D139] Replacement watcher misses a frame begun while unwatched (scour) | fixed f5ecda681, 362455d1c. Is one counter increment per unwatched frame boundary acceptable?",
+       "sha": "f5ecda681"
+      },
+      {
+       "id": "D134",
+       "verdict": "not a defect",
+       "line": "[D134] Watching bypasses or discards host wrappers (scour) | not a defect (no longer applies). The engine reports reads without replacing the public methods.",
+       "sha": null
+      },
+      {
+       "id": "D138",
+       "verdict": "not a defect",
+       "line": "[D138] Watched snapshots drop symbol keys (scour) | not a defect (no longer applies). Snapshots preserve enumerable symbol keys, and existing tests cover one and two watchers.",
+       "sha": null
+      },
+      {
+       "id": "D140",
+       "verdict": "fixed",
+       "line": "[D140] Registry calls a stopped listener during dispatch (scour) | fixed ce9e5d111",
+       "sha": "ce9e5d111"
+      },
+      {
+       "id": "D141",
+       "verdict": "fixed",
+       "line": "[D141] Registry sample time ignores taped grid writes (scour) | fixed 038c8ec2f",
+       "sha": "038c8ec2f"
+      },
+      {
+       "id": "D136",
+       "verdict": "fixed",
+       "line": "[D136] Failed hold acquisition discards accepted clock writes (scour) | fixed d603cbfba",
+       "sha": "d603cbfba"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour778-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 497,
+       "total": 497
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3010045481481483,
+     "minutes": 10.979812962962962
+    }
+   ]
+  }
+ ],
+ "commit": "55c4ef43bd56425e1287316486b0964612b719dc",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T06:44:02.951Z",
+ "landing": "left out: scour778-group-b1 is not in main; red: batch/2026-12-28-scour778 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-28-scour778; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-778",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 498,
+     "total": 498
+    }
+   },
+   "costUsd": 0.17289300000000002,
+   "at": "2026-12-28T07:20:54.768Z"
+  }
+ ]
+}

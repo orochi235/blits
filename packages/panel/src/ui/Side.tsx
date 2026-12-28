@@ -12,38 +12,58 @@ export function useOutline(
   source: Source,
   viewer: string,
   listed: readonly SubjectInfo[],
+  ready: boolean,
 ): (pointer: number, id: number | null) => void {
   /** By pointer, the latest to enter a row last. */
   const hovers = useRef(new Map<number, number>());
-  /** Lets go of some pointers' rows, and outlines the latest left where that was one of them. */
-  const drop = useCallback(
-    (gone: (pointer: number, id: number) => boolean) => {
-      const active = hovers.current;
-      if (active.size === 0) return;
-      const shown = [...active.keys()].at(-1);
-      const left = [...active].filter(([pointer, id]) => !gone(pointer, id));
-      // First, so that one that could not be sent is tried again.
-      if (left.at(-1)?.[0] !== shown)
-        source.send({ kind: 'outline', subject: left.at(-1)?.[1] ?? null, viewer });
-      hovers.current = new Map(left);
-    },
+  const attached = useRef<Source | null>(null);
+  const outline = useCallback(
+    (pointer: number, subject: number | null) =>
+      source.send({ kind: 'outline', subject, viewer: `${viewer}:${pointer}` }),
     [source, viewer],
   );
-  // A row removed from under a pointer sends no leave. Thrown from an effect, an error would take the
-  // panel down, and a renewal that could not reach the page empties the list with the wire still down.
+  const drop = useCallback(
+    (gone: (id: number) => boolean) => {
+      for (const [pointer, id] of hovers.current) {
+        if (!gone(id)) continue;
+        outline(pointer, null);
+        hovers.current.delete(pointer);
+      }
+    },
+    [outline],
+  );
+  // A row removed from under a pointer sends no leave.
   useEffect(() => {
+    if (!ready) return;
     try {
-      drop((_, id) => !listed.some((x) => x.id === id));
+      const transferring = attached.current !== source;
+      if (transferring) {
+        for (const [pointer, id] of hovers.current) {
+          if (listed.some((x) => x.id === id)) outline(pointer, id);
+          else hovers.current.delete(pointer);
+        }
+        attached.current = source;
+      } else drop((id) => !listed.some((x) => x.id === id));
     } catch (error) {
       throwLater(error);
     }
   });
-  useEffect(() => () => drop(() => true), [drop]);
+  useEffect(
+    () => () => {
+      if (attached.current !== source) return;
+      for (const pointer of hovers.current.keys()) outline(pointer, null);
+      attached.current = null;
+    },
+    [source, outline],
+  );
   return (pointer, id) => {
-    if (id === null) return drop((p) => p === pointer);
-    hovers.current.delete(pointer);
-    hovers.current.set(pointer, id);
-    source.send({ kind: 'outline', subject: id, viewer });
+    if (id === null) {
+      if (hovers.current.has(pointer)) outline(pointer, null);
+      hovers.current.delete(pointer);
+    } else {
+      hovers.current.set(pointer, id);
+      outline(pointer, id);
+    }
   };
 }
 
@@ -71,6 +91,7 @@ export function Side({
   const mix = s.mixes.find((m) => m.id === s.mix);
   /** What was asked for last until the page answers, so a second press takes back the first. */
   const arming = s.arm.asked ?? s.arming;
+  const circles = s.arm.circles ?? s.circles;
   const circled = (v: VoiceInfo) => v.circled ?? v.bounded;
   return (
     <div className="bp-side">
@@ -113,11 +134,11 @@ export function Side({
         <h3 className="bp-head">voices</h3>
         <button
           type="button"
-          className={s.circles ? 'bp-on' : ''}
-          aria-pressed={s.circles}
-          disabled={!s.circles && !s.voices.some(circled)}
+          className={circles ? 'bp-on' : ''}
+          aria-pressed={circles}
+          disabled={!circles && !s.voices.some(circled)}
           title="draw each bounded voice's circle on the page"
-          onClick={() => send({ kind: 'circles', on: !s.circles })}
+          onClick={() => send({ kind: 'circles', on: !circles })}
         >
           ◯ circles
         </button>

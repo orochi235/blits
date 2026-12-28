@@ -2,7 +2,7 @@ import type { BlendMember, Handle, Mix, VoiceSpec } from '@msb235/blits';
 
 const MIN_WEIGHT = 1 / 256;
 
-type Scene<I, O> = BlendMember<I, O> & Pick<VoiceSpec<I, O>, 'loop' | 'role'>;
+type Scene<I, O> = BlendMember<I, O> & Pick<VoiceSpec<I, O>, 'loop' | 'role' | 'seek'>;
 
 /** Give the existing contributions one shared fade, complementary to the arriving voice. */
 export function handoff<I, O>(

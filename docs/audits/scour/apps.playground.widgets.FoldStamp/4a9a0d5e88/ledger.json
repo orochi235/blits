@@ -65,6 +65,54 @@
    "at": "2026-12-07T02:09:26.452Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2532593,
+   "minutes": 1.9126166666666666,
+   "at": "2026-12-27T04:45:48.685Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2168794,
+   "minutes": 1.2904,
+   "at": "2026-12-27T04:47:09.219Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.20892149999999998,
+   "minutes": 1.4865166666666667,
+   "at": "2026-12-27T04:48:44.013Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.21892109999999998,
+   "minutes": 1.5303833333333334,
+   "at": "2026-12-27T04:50:23.852Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -142,7 +190,8 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
@@ -150,7 +199,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -287,7 +337,208 @@
      4
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "The mean stamp uses the incoming weight as the interpolation fraction",
+   "where": "apps/playground/src/widgets/FoldStamp/curves.ts:55 (stampCurves)",
+   "severity": "medium",
+   "scenario": "In Weights, compare mean at full weight to a mix where a full-weight voice contributes 0.25 and a second full-weight voice contributes 0.75. At x = 0.25 the curve for 0.75 shows 0.75, but the mix returns 0.5. The stamp needs to account for the weight already folded and state which accumulated weight it assumes.",
+   "size": "design",
+   "cause": "accumulated weight omitted from mean calculation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/FoldStamp/stamp.ts",
+    "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Bounds accepted for unbounded rules can distort the stamp",
+   "where": "apps/playground/src/widgets/FoldStamp/stamp.ts:12 (StampOptions)",
+   "severity": "low",
+   "scenario": "Pass rule angle and bounds [0, 720] to FoldStamp. The image alt text advertises the bounds and the graph wraps at 720 degrees because its sweep maximum doubles as the wrap period. The kit ignores those bounds and its angle still turns every 360 degrees. The option type should refuse bounds for angle, mean, and last, as the composition loader already does.",
+   "fix": [
+    "apps/playground/src/widgets/FoldStamp/curves.ts",
+    "apps/playground/src/widgets/FoldStamp/FoldStamp.tsx",
+    "apps/playground/src/widgets/FlowDiagram/style.ts",
+    "apps/playground/src/widgets/FoldStamp/stamp.ts",
+    "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "unbounded rules accept bounds and the sweep uses them",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The grid stamp emits infinite dimensions for an empty letters stage",
+   "where": "apps/playground/src/widgets/FoldStamp/grid.ts:18 (gridHeight)",
+   "severity": "medium",
+   "scenario": "Clear the letters text in CompositionControls on a composition with a stagger. subjectsOf returns no subjects, and delaysOf passes a zero-column, one-row grid with no values. gridHeight divides by zero, so gridSvg emits an invalid SVG height and viewBox, and FlowDiagram gives its image row infinite height. An empty stage needs finite geometry.",
+   "size": "line",
+   "cause": "division by an empty grid's column count",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The image clips plotted endpoints at the smallest story size",
+   "where": "apps/playground/src/widgets/FoldStamp/FoldStamp.module.css:3 (.stamp)",
+   "severity": "low",
+   "scenario": "Set Controls to size 32, rule sum, and weight 1. The highest curve reaches the top-right plot endpoint at (29.5, 2.5), inside the SVG's scaled 2.5 px clip radius but outside the img element's fixed 10 px rounded corner. The image cuts off the end of the curve that stampSvg draws.",
+   "size": "line",
+   "cause": "fixed image radius overrides size-scaled SVG clipping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A zero-weight max stamp can raise the held value",
+   "where": "apps/playground/src/widgets/FoldStamp/curves.ts:53 (stampCurves)",
+   "severity": "medium",
+   "scenario": "In the playground, select max and set its bounds to [-1, 1], then pause at a point where its voice has not started so the diagram's stamp weight is 0. Over the negative half of the held-value sweep, every curve rises to 0 because max compares against the scaled contribution of 0. The stamp promises to pass the held value through at 0, so that half should retain its negative values.",
+   "size": "line",
+   "cause": "zero-weight voice still merged",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Narrow bounded curves clip the glowing stamp's halo",
+   "where": "apps/playground/src/widgets/FoldStamp/stamp.ts:79 (stampSvg)",
+   "severity": "low",
+   "scenario": "Use the default glowing sum stamp with bounds [0, 0.1], which the Playground Rules panel accepts. At 128 px, the curves can span only 5.4 px vertically, so the filter's 10% vertical margin gives the 1.4 px blur just 0.54 px of room on each side. The filter crops the glow close to the curve group even though the stamp has room to draw it.",
+   "size": "line",
+   "cause": "blur region sized to the curve bounds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 376
+ "lines": 376,
+ "reviewAt": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+ "fixMoves": [
+  {
+   "run": 146,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "792e74e905e47c125a494e87a9954b694bcf8b7f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "792e74e905e47c125a494e87a9954b694bcf8b7f",
+   "to": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "to": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "to": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "to": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "kept": 0.867
+  }
+ ]
 }

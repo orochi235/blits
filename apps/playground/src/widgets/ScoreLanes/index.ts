@@ -4,6 +4,8 @@ export interface Clip {
   label: string;
   hue: number;
   start: number; // ms
+  /** Where its clock starts under its owner, before any subject delay. */
+  entry?: number;
   pass: number; // ms one pass lasts; 0 = no passes
   passes: number; // Infinity = open-ended
   fadeIn: number;
@@ -14,6 +16,7 @@ export interface Clip {
   freezeBefore: boolean;
   freezeAfter: boolean;
   hatch?: Hatch;
+  backward?: true; // its clock runs back, so the score shows its freeze's edges the other way around
   inheritedHatch?: boolean;
   /** Motion clips cannot freeze outside their passes. */
   canHatch?: false;
@@ -30,6 +33,7 @@ export interface Clip {
   factor?: number; // its rate over its own, shown after the label when not 1
   skipped?: boolean; // jumped to its end: an outline at its natural length
   cut?: Cut;
+  ends?: Pick<Cut, 'at' | 'fade'>; // where its own anchor ends it, and the fade out there, whatever cuts it sooner
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
   tickPasses?: number; // authored passes on the clock that books hits
@@ -119,6 +123,8 @@ export type ClipEdit =
   | { clip: string; kind: 'link'; link: EdgeLink }
   | { clip: string; kind: 'hatch'; hatch: Hatch }
   | { clip: string; kind: 'group'; with: string | null }; // null leaves its group
+/** What an edit can change of a score. */
+export type ScoreRows = Pick<ScoreLanesProps, 'clips' | 'links' | 'headers'>;
 export interface ScoreLanesProps {
   clips: readonly Clip[];
   links: readonly Link[];
@@ -127,6 +133,8 @@ export interface ScoreLanesProps {
   selected: string | null;
   onSelect(id: string | null): void;
   onEdit(edit: ClipEdit): void;
+  /** The rows as they would be were `edit` made, which a drag shows until its release makes it. */
+  previewEdit(edit: ClipEdit): ScoreRows;
   onScrub(t: number): void;
   /** Changes when a pointer begins or ends a score scrub. */
   onScrubbing?(active: boolean): void;

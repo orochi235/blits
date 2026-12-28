@@ -1,0 +1,425 @@
+{
+ "run": 792,
+ "areas": [
+  {
+   "area": "apps.playground.blits.stages",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d759cbc16d1ebe2f6d247f53cb6d95b0469291c2",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/draw.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/Stage.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/stages/draw.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/draw.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/Stage.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/Stage.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/Stage.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stages/Stage.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Resting dots fit dense grid cells (scour) | fixed `b31253bdb`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Scaled letters pick by glyph ink (scour) | fixed `4d5be0e2f`. Should glyph samples be cached if pointer-down rasterization proves costly?",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Rotated notches let clicks reach the dot beneath (scour) | fixed `4d5be0e2f`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Spaces yield to visible letters at the same place (scour) | fixed `4d5be0e2f`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Layout changes reproject a stationary pointer (scour) | fixed `87db0405c`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Keyboard navigation selects stage subjects (scour) | fixed `f8edf9964`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] A canceled touch preserves selection (scour) | fixed `d07ff4630`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Presses pick before updating pointer weights (scour) | fixed `d07ff4630`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour792-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 84,
+       "total": 84
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.31904656666666664,
+     "minutes": 3.9778055555555554
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.expr",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d759cbc16d1ebe2f6d247f53cb6d95b0469291c2",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stamps.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stamps.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/stamps.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/place.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pointer.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/expr.ts",
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/compile.ts",
+        "apps/playground/src/blits/player.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "not a defect",
+       "line": "[D52] Empty letter stages produce an infinite stamp height (scour) | not a defect (no longer applies). The grid renderer already produces a finite empty strip for zero columns.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Stagger stamps follow screen columns (scour) | fixed `a58a31cc6`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Removed voices clear their delay stamps (scour) | fixed `ac7981d11`",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A throwing coordinate accessor only affects its subject (scour) | fixed `8e8af541a`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Mutating an easing shape preserves correct cache entries (scour) | fixed `8adcd546b`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Direct custom pointer curves retain their spatial bounds (scour) | fixed `34d7f877c`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Stagger previews and playback capture the same initial levels (scour) | fixed `c67acc79b`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour792-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 84,
+       "total": 84
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2791657458333333,
+     "minutes": 3.480579861111111
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.kit",
+   "ledgerCommit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d759cbc16d1ebe2f6d247f53cb6d95b0469291c2",
+     "defects": [
+      {
+       "id": "D94",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/RulesPanel.tsx",
+        "apps/playground/src/blits/load.ts",
+        "apps/playground/src/blits/kit.ts",
+        "apps/playground/src/widgets/FoldStamp/stamp.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/kit.ts",
+        "apps/playground/src/app/RulesPanel.tsx",
+        "apps/playground/src/blits/load.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/RulesPanel.tsx",
+        "apps/playground/src/widgets/FoldStamp/stamp.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/kit.ts",
+        "apps/playground/src/blits/desk.ts",
+        "apps/playground/src/app/Inspector.tsx",
+        "apps/playground/src/blits/playerColumns.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/playerColumns.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/cueBlend.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/composition.ts",
+        "apps/playground/src/blits/groupEdits.ts",
+        "apps/playground/src/app/GroupPanel.tsx"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/readBack.test.ts",
+        "apps/playground/src/blits/readBack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Authored fold rules match import restrictions (scour) | fixed `2929190b1`",
+       "sha": null
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] The angle rule is limited to rotation (scour) | fixed `2929190b1`",
+       "sha": null
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Unbounded rules reject bounds in their types (scour) | fixed `2929190b1`",
+       "sha": null
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Probe readers preserve absent channels (scour) | fixed `e697d4bf5`",
+       "sha": null
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Scratch frames own independent channel buffers (scour) | fixed `b1ddb4292`",
+       "sha": null
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] The blend guide describes muted solo members (scour) | fixed `0e45483dd`",
+       "sha": null
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Blend members retain their own tracks (scour) | fixed `c3e7751cb`",
+       "sha": null
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Only span groups accept span settings (scour) | fixed `0877d7602`",
+       "sha": null
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Trace-ahead preserves held jumps on the mix grid (scour) | fixed `51c1597f4`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour792-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 84,
+       "total": 84
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3589273874999999,
+     "minutes": 4.475031249999999
+    }
+   ]
+  }
+ ],
+ "commit": "d759cbc16d1ebe2f6d247f53cb6d95b0469291c2",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T09:14:35.929Z"
+}

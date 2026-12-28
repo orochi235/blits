@@ -1,7 +1,7 @@
 import { modelToPlot, Plot2D } from '@weasel-js/ui';
-import { type PointerEvent, useId, useState } from 'react';
+import { type PointerEvent, useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { hueColor } from './hue.js';
-import { hugeTick, insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
+import { hugeTick, inSpan, insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
 
 export interface ChannelPlotProps {
   label: string;
@@ -48,19 +48,36 @@ export function ChannelPlot({
   const size = { width, height };
   const x = (t: number) => modelToPlot({ x: t, y: yMin }, range, size).x;
   const y = (v: number) => modelToPlot({ x: xMin, y: v / unit }, range, size).y;
-  const px = x(Math.min(xMax, Math.max(xMin, playhead)));
+  const px = inSpan(playhead, [xMin, xMax]) ? x(playhead) : null;
   // The series whose strokes are under the pointer. The browser shows the title of the topmost alone,
   // so each of them is titled with all their names.
   const [under, setUnder] = useState<readonly string[]>([]);
-  const point = (e: PointerEvent<SVGGElement>) => {
-    const root = e.currentTarget.getRootNode() as Document | ShadowRoot;
-    const hit = root.elementsFromPoint(e.clientX, e.clientY);
-    const traces = e.currentTarget.children;
-    const ids = series.filter((_, i) => hit.includes(traces[i] as Element)).map((ser) => ser.id);
+  const group = useRef<SVGGElement>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const hitTest = useCallback(() => {
+    const el = group.current;
+    const at = pointer.current;
+    if (el === null || at === null) return;
+    const root = el.getRootNode() as Document | ShadowRoot;
+    const hit = root.elementsFromPoint(at.x, at.y);
+    const ids = series
+      .filter((_, i) => hit.includes(el.children[i] as Element))
+      .map((ser) => ser.id);
     setUnder((was) =>
       was.length === ids.length && was.every((id, i) => id === ids[i]) ? was : ids,
     );
+  }, [series]);
+  const point = (e: PointerEvent<SVGGElement>) => {
+    pointer.current = { x: e.clientX, y: e.clientY };
+    hitTest();
   };
+  const leave = () => {
+    pointer.current = null;
+    setUnder([]);
+  };
+  // The browser can hit-test the new strokes only after their geometry reaches the DOM.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: all inputs that can redraw the strokes
+  useLayoutEffect(hitTest, [hitTest, times, width, height, xMin, xMax, yMin, yMax, unit]);
   const nameOf = (ser: Series) => ser.label ?? ser.id;
   const together = series
     .filter((ser) => under.includes(ser.id))
@@ -87,7 +104,7 @@ export function ChannelPlot({
           </clipPath>
         </defs>
         {/* The surface lets ticks and labels overflow it; samples outside `range` must not. */}
-        <g clipPath={`url(#${clip})`} onPointerMove={point} onPointerLeave={() => setUnder([])}>
+        <g ref={group} clipPath={`url(#${clip})`} onPointerMove={point} onPointerLeave={leave}>
           {series.map((ser) => (
             <path
               key={ser.id}
@@ -99,7 +116,7 @@ export function ChannelPlot({
             </path>
           ))}
         </g>
-        <line className="bp-plot-playhead" x1={px} x2={px} y1={0} y2={height} />
+        {px !== null && <line className="bp-plot-playhead" x1={px} x2={px} y1={0} y2={height} />}
       </Plot2D>
     </figure>
   );

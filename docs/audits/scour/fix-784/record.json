@@ -1,0 +1,359 @@
+{
+ "run": 784,
+ "areas": [
+  {
+   "area": "apps.playground.blits.player",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8611645eb305219a3c3bd0e2c0b44f1870d49ea4",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/playerOps.ts",
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/playerOps.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/playerOps.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/staging.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/timingClock.ts",
+        "apps/playground/src/blits/timingLive.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Debugger seek merged with the next frame (scour) | fixed d59e64306",
+       "sha": "d59e64306"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Debugger step left a stale paused frame (scour) | fixed d59e64306",
+       "sha": "d59e64306"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Paused debugger seek missing from replay (scour) | fixed d59e64306",
+       "sha": "d59e64306"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Color columns too short after adding a voice (scour) | fixed d8883cb6c",
+       "sha": "d8883cb6c"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Redundant rebases queued under a debugger hold (scour) | fixed e5bca7b87",
+       "sha": "e5bca7b87"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Lap published incomplete plot history (scour) | fixed d22b3526f",
+       "sha": "d22b3526f"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Held frames used inputs from a later score time (scour) | fixed ddc0e579e",
+       "sha": "ddc0e579e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Rebuild lost a speed change replayed by the tape (scour) | fixed c37155510",
+       "sha": "c37155510"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Rebuild stopped a restored speed ramp (scour) | fixed c37155510",
+       "sha": "c37155510"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Exact-end laps grew the replay prefix (scour) | fixed d6102eeda",
+       "sha": "d6102eeda"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Repeated debugger scrubs grew the replay log (scour) | fixed d6102eeda",
+       "sha": "d6102eeda"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Folded frames broke old replay scrubs (scour) | fixed 1de2c834f",
+       "sha": "1de2c834f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Folded frames erased recorded inputs on rebuild (scour) | fixed 1de2c834f",
+       "sha": "1de2c834f"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Stationary frame coalescing erased host time (scour) | fixed c67dcce34",
+       "sha": "c67dcce34"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Repeated blur and focus grew the stationary replay log (scour) | fixed c67dcce34",
+       "sha": "c67dcce34"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Slider release left an unrecorded level overridden (scour) | fixed 5237ebc95",
+       "sha": "5237ebc95"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Timing started a pending group’s ramp early (scour) | fixed cb8f4e34a",
+       "sha": "cb8f4e34a"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour784-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 498,
+       "total": 498
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.30114005,
+     "minutes": 13.668296212121215
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.compile",
+   "ledgerCommit": "889a98c2a189b231418760642a5d20381c0d3bec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8611645eb305219a3c3bd0e2c0b44f1870d49ea4",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts",
+        "src/types/place.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/events.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx",
+        "apps/playground/src/blits/spec.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pointer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Replacing the player reset the booker clock jump (scour) | fixed 0a09db26d",
+       "sha": "0a09db26d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Non-unit booker rates skewed future bookings (scour) | fixed e5f85b5ef",
+       "sha": "e5f85b5ef"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Retagging erased matching sent events (scour) | fixed 1be8d7651",
+       "sha": "1be8d7651"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Glide rejected per-subject bounds expressions (scour) | fixed 17921eae5",
+       "sha": "17921eae5"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Bidi controls occupied visible stage cells (scour) | fixed 3fce8f891",
+       "sha": "3fce8f891"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour784-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 498,
+       "total": 498
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.38268825,
+     "minutes": 4.020087121212121
+    }
+   ]
+  }
+ ],
+ "commit": "8611645eb305219a3c3bd0e2c0b44f1870d49ea4",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T07:49:40.544Z"
+}

@@ -3,6 +3,8 @@ import { kit, last, max, mul, sum, vec } from '../../../../src/engine/fold/chann
 import { role } from '../../../../src/engine/fold/roles/rolefold.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../../src/types.js';
+import { color } from '../../../../src/values/color/color.js';
+import { difference } from '../../../../src/values/color/stack-rules.js';
 import { angle, quat } from '../../../../src/values/geometry/rotation.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
@@ -215,4 +217,96 @@ it('resolves a role vector with an angle and a rest-less member', () => {
       false,
     ),
   ).toEqual([30, 2]);
+});
+
+it('buffers mixed vector results and totals before writing over their inputs', () => {
+  const values = Float64Array.of(4, 3, 0);
+  const weights = Float64Array.of(0.5, 1, 0);
+  role(vec([sum(), mul()]))(values, weights, 1, values, 1, weights, 1);
+  expect([...values]).toEqual([4, 2, 3]);
+  expect([...weights]).toEqual([0.5, 0.5, 1]);
+});
+
+it('reads quaternion members before writing back to overlapping flat inputs', () => {
+  const channel = vec([sum(), quat()]);
+  const values = Float64Array.of(4, 0, 0, 0, 1, 0);
+  const weights = Float64Array.of(0.5, 1, 1, 1, 1, 0);
+  role(channel)(values, weights, 1, values, 1, weights, 1);
+  expect([...values]).toEqual([4, 2, 0, 0, 0, 1]);
+  expect([...weights]).toEqual([0.5, 0.5, 1, 1, 1, 1]);
+});
+
+it.each([
+  vec([vec([angle({ turn: 360 }), sum()]), sum()]),
+  vec([vec([vec([angle({ turn: 360 }), sum()]), sum()]), sum()]),
+  vec([vec([angle({ turn: 360 })]), mul()]),
+  vec([vec(1, angle({ turn: 360 })), mul()]),
+])('uses the same circular mean for nested headings in a flat role and mix', (channel) => {
+  const members = [120, 240, 0].map((heading) => ({
+    value: [heading, ...(channel.rest ?? []).slice(1)],
+    weight: 1,
+  }));
+  expect(folded(channel, members)).toEqual(mixed(channel as Channel<unknown>, members, false));
+});
+
+it.each([true, false])(
+  'fills short scalar vector role contributions from rest (lanes %s)',
+  (lanes) => {
+    const width: number = Number(3);
+    expect(
+      mixed(vec(width, sum()) as Channel<unknown>, [{ value: [4, 5], weight: 1 }], lanes),
+    ).toEqual([4, 5, 0]);
+    expect(
+      mixed(
+        vec([sum(), mul(), sum()]) as Channel<unknown>,
+        [
+          { value: [4, 5], weight: 0.5 },
+          { value: [6, 7], weight: 0.5 },
+        ],
+        lanes,
+      ),
+    ).toEqual([5, 6, 0]);
+  },
+);
+
+it.each([true, false])(
+  'calls the wide sibling’s interpolation with its receiver (lanes %s)',
+  (lanes) => {
+    const tint = color(difference());
+    const rest = tint.rest as number[];
+    const xy: Channel<number[]> = {
+      ...vec(2, sum()),
+      lerp(a, b, u) {
+        const origin = this.rest as number[];
+        return origin.map((x, i) => (a[i] ?? x) * (1 - u) + (b[i] ?? x) * u);
+      },
+    };
+    const channel = vec([tint, xy]);
+    const members = [2, 8].map((x) => ({ value: [...rest, x, x + 2], weight: 0.5 }));
+    expect(mixed(channel as Channel<unknown>, members, lanes).slice(-2)).toEqual([5, 7]);
+  },
+);
+
+it.each([true, false])('chooses each stock last member by weight (lanes %s)', (lanes) => {
+  const members = [0.2, 0.3, 0.4].map((weight, i) => ({
+    value: [i + 1, i + 1],
+    weight,
+  }));
+  expect(mixed(vec(2, last<number>()) as Channel<unknown>, members, lanes)).toEqual([3, 3]);
+  const blend = last<number>({ lerp: (a, b, u) => a + (b - a) * u });
+  for (const channel of [vec([last<number>(), blend]), vec([vec(1, last<number>()), blend])]) {
+    const pose = mixed(channel as Channel<unknown>, members, lanes);
+    expect(pose[0]).toBe(3);
+    expect(pose[1]).toBeCloseTo(2 / 0.9);
+    expect(
+      mixed(
+        channel as Channel<unknown>,
+        [
+          { value: [1, 1], weight: 0.5 },
+          { value: [2, 2], weight: 0.5 },
+        ],
+        lanes,
+      ),
+    ).toEqual([2, 1.5]);
+  }
 });

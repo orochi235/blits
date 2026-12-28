@@ -71,8 +71,9 @@ export function readOf<I, O>(
       const started = reading.aheadRuns?.get(motion)?.has(subject) === true;
       if (loan !== undefined || started || (beforeFrame && motion.known(subject) === undefined))
         return when === undefined ? undefined : freshRead(motion, subject, when, loan, back);
-      const { read } = patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined };
-      return backward.within(back, () => read.call(patch, subject, when));
+      return (
+        patch as unknown as { read(s: I, at?: number, back?: boolean): Motion<Value> | undefined }
+      ).read(subject, when, back);
     } finally {
       reading.ahead = ahead;
       reading.aheadRuns = aheadRuns;

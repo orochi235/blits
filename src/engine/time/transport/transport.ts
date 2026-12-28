@@ -60,7 +60,9 @@ import {
   driveFloor,
   driven,
   drivenWhen,
+  driveOn,
   floorCrossing,
+  logRun,
   steer,
   steerable,
 } from './drive.js';
@@ -101,6 +103,10 @@ export interface Frame {
 
 /** What a debugger watching or holding a transport does with its syncs, and hears of its frames. */
 export interface Debugging {
+  readonly held: {
+    lineAt(timestamp: number): number;
+    deadline(at: number, line: number, timestamp: number): number;
+  } | null;
   /** Takes a sync the transport has accepted, and calls `syncChecked` for it. */
   sync(timestamp: number): void;
   /** Hands watchers the frame before `move`, a seek or step, and counts all `move` does as one frame. */
@@ -173,6 +179,8 @@ export class Transport implements TransportApi {
   pace: Pace | null = null;
   /** Takes the host's syncs while a debugger watches a mix on it or holds it; null otherwise. */
   debug: Debugging | null = null;
+  /** The frame visit, including visits begun with no debugger attached. */
+  visit = 0;
   /** A debugger holds the clock at rate 0, so mix time stands still however host time runs. */
   heldStill = false;
   /** The latest mix time a voice any mix on it let go of from `gone` had left at. */
@@ -367,7 +375,14 @@ export class Transport implements TransportApi {
     c.past = this.past ?? this.frames;
     c.announced = this.announced.map((a) => ({ ...a }));
     c.nextId = this.nextId;
-    c.drive = this.drive === null ? null : { ...this.drive, clock: { ...this.drive.clock } };
+    const { drive } = this;
+    if (drive !== null)
+      c.drive = {
+        ...drive,
+        clock: { ...drive.clock },
+        ran: drive.ran.slice(),
+        floor: driveFloor(this),
+      };
     c.dozedRamp = this.dozedRamp;
     return c;
   }
@@ -420,7 +435,6 @@ export class Transport implements TransportApi {
   get inert(): boolean {
     // With no mix, the clock itself: stopped, with nothing changed since the last sync.
     if (this.members.length === 0) return !this.woken && this.rate === 0 && this.ramping === null;
-    if (this.driveMoves) return false;
     // Each mix's own `inert` puts it to sleep, which only a transport answering true may.
     if (!this.members.every((m) => !m.stirred && m.restful())) return false;
     return this.members.every((m) => m.inert);
@@ -510,6 +524,11 @@ export class Transport implements TransportApi {
     else this.debug.sync(timestamp);
   }
 
+  begins(back?: number): void {
+    if (this.debug === null) this.visit++;
+    else this.debug.begins(back);
+  }
+
   /**
    * Advances after the sync entry has accepted the host time and caller. A debugger's hold gives its
    * own `timestamp`, and the host's as `host`.
@@ -522,6 +541,7 @@ export class Transport implements TransportApi {
     const { u, last, hostLast, rebasing, drive } = this;
     const wall = drive?.wall;
     const clock = drive?.clock;
+    const ran = drive?.ran.length ?? 0;
     this.hostLast = host;
     this.parked.look(this);
     try {
@@ -530,12 +550,15 @@ export class Transport implements TransportApi {
         this.parked.note(this.tape);
       } catch (error) {
         // The drive counts host time too, so it goes back with the rest.
-        if (drive !== null && Object.is(this.now, before)) Object.assign(drive, { wall, clock });
+        if (drive !== null && Object.is(this.now, before)) {
+          Object.assign(drive, { wall, clock });
+          drive.ran.length = ran;
+        }
         this.cutShort(before, { u, last, hostLast, rebasing }, members);
         throw error;
       }
       if (!Number.isNaN(before) && this.now > before) this.played(before, members);
-      this.debug?.begins();
+      this.begins();
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
       this.unheld();
@@ -576,7 +599,7 @@ export class Transport implements TransportApi {
         this.u = stood.u;
         this.last = back;
       }
-      this.debug?.begins();
+      this.begins();
     }
     for (const m of this.members) m.stirred = true;
   }
@@ -927,6 +950,7 @@ export class Transport implements TransportApi {
     const clock = { ...drive.clock };
     rebaseWith(clock, drive.wall);
     clock.anchorElapsed = t;
+    logRun(drive);
     drive.clock = clock;
   }
 
@@ -986,7 +1010,7 @@ export class Transport implements TransportApi {
     if (this.drive !== null) return;
     const clock: Clock = { anchorNow: 0, anchorElapsed: t, rate, ramp: null };
     if (ramp !== null) retime(clock, 0, ramp.to, ramp.left);
-    this.drive = { clock, wall: 0, u: this.u };
+    this.drive = driveOn(this, clock);
   }
 
   /** The number for the next voice or announced mark. */
@@ -998,7 +1022,7 @@ export class Transport implements TransportApi {
 
   rebase(): void {
     refuseInAnyRead(this.members, 'rebase');
-    if (this.replaying || deferHeldCall.get(this)?.(() => this.rebase())) return;
+    if (this.replaying || deferHeldCall.get(this)?.(() => this.rebase(), 'rebase')) return;
     this.groupedRebase ||= calling.has(this);
     this.rebasing = true;
     this.settle();

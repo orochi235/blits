@@ -276,3 +276,73 @@ it('turns its dots off while a debugger holds the mix behind a recorded hop', ()
     finish();
   }
 });
+
+it('plays on after a value committed with neither a pointer nor focus on the slider', () => {
+  const { slider, mix, seek, finish } = guide();
+  try {
+    vi.advanceTimersByTime(1000);
+    const older = Number(slider.max) - 500;
+    seek(String(older));
+    slider.dispatchEvent(new Event('change'));
+    expect(mix.now).toBe(older);
+    vi.advanceTimersByTime(64);
+    expect(mix.now).toBeGreaterThan(older);
+  } finally {
+    finish();
+  }
+});
+
+const rise = (dot: HTMLElement) => -parseFloat(dot.style.transform.slice('translateY('.length));
+
+it('keeps one hop at a time on a dot, however often it is pressed, and each dot its own', () => {
+  const { root, dot, mix, finish } = guide();
+  const other = root.querySelectorAll<HTMLButtonElement>('.scrub-dot')[3];
+  if (!other) throw new Error('missing dot');
+  try {
+    let top = 0;
+    for (let i = 0; i < 12; i++) {
+      dot.click();
+      if (i === 2) other.click();
+      vi.advanceTimersByTime(48);
+      top = Math.max(top, rise(dot));
+    }
+    expect(top).toBeGreaterThan(30);
+    expect(top).toBeLessThanOrEqual(60);
+    expect(mix.voices('hop 0')).toHaveLength(1);
+    expect(mix.voices('hop 3')).toHaveLength(1);
+    vi.advanceTimersByTime(100);
+    dot.click();
+    expect(mix.voices('hop 0')).toHaveLength(1);
+    vi.advanceTimersByTime(300);
+    expect(rise(dot)).toBeGreaterThan(30);
+  } finally {
+    finish();
+  }
+});
+
+it('asks the mix whether a dot is hopping, so a seek back answers for where it lands', () => {
+  const { root, dot, mix, finish } = guide();
+  try {
+    vi.advanceTimersByTime(500);
+    const before = mix.now;
+    vi.advanceTimersByTime(32);
+    dot.click();
+    const count = mix.voices().length;
+    vi.advanceTimersByTime(300);
+    const middle = mix.now;
+    vi.advanceTimersByTime(1000);
+    setHeld(root, true);
+    const latest = root.querySelector('input')?.max;
+    mix.seek(middle);
+    dot.click();
+    expect(mix.voices()).toHaveLength(count);
+    // An ignored press replaces nothing, so what was played after is still there to reach.
+    expect(root.querySelector('input')?.max).toBe(latest);
+    mix.seek(before);
+    expect(mix.voices('hop 0')).toHaveLength(0);
+    dot.click();
+    expect(mix.voices('hop 0')).toHaveLength(1);
+  } finally {
+    finish();
+  }
+});

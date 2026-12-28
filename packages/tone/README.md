@@ -42,6 +42,8 @@ tone.write();
   and wires it as a sound of its own, with no voices and no connections. Copies of the four classes
   above come out with equal settings, a `PolySynth` keeping its voice class, `maxPolyphony` and
   `volume`. A copy starts from the original's base values, not from what a voice is playing.
+  A copy of a `Player` has its own copy of the sample. Made before the player has loaded one, as mid-load, it
+  gets the next one the player loads, unless it is disposed or has a sample of its own by then.
 - **`sound.drop()`** ends the voices cued on it, unwires the node, puts each driven parameter back
   to its value when wired, and drops the subject from the mix. A `cue` after it throws, and the
   node can be wired again. It leaves the node connected.
@@ -54,7 +56,7 @@ tone.write();
 ### Which parameters a sound drives
 
 Each of the node's own properties that is a Tone `Param` or `Signal` and has a channel of the same
-name in the kit. Nested ones, such as a synth's `oscillator.frequency`, are not reached. The value
+name in the kit that can hold one number. One whose channel holds a list, such as a `vec` or a color, is left to you. Nested ones, such as a synth's `oscillator.frequency`, are not reached. The value
 a parameter has when wired is its base, and the channel moves it from there:
 
 | Channel's `rest` | The parameter gets |
@@ -79,7 +81,9 @@ jump as `setValueAtTime`. Where a voice's shape is known, the trace gives its ow
 however coarse `grid`. A straight `keys` stretch is one ramp for a linear-unit target under a steady
 clock. A decibel target is subdivided in gain space to follow the decibel curve. An eased stop, a tween's
 stretch, a spring, glide, or fling until it settles, a fade, a sine `wave`, or a stretch whose voice's rate is ramping comes as a curve, which the driver writes as ramps that stand no further off it than
-1/10,000 of the curve's size. Anywhere else the mix is read every `grid` ms. The engine's docs
+1/10,000 of the curve's size. That is checked at least every `grid` ms, so a bump in an easing of your own narrower
+than `grid` can be missed. Anywhere else the mix is read every `grid` ms. A mix with a `grid` of its own, or its transport's, is written as the
+steps it shows, whatever the driver's `grid`. The engine's docs
 (the schema page's `mix.trace`) list what counts as known. Mix time is turned into audio time
 through `mix.time` and `mix.when`, so a `mix.ramp` lands where the mix will be. Hits and marks go
 through `mix.book`, which hands each one over before it comes and again if a seek or a rate change
@@ -155,7 +159,8 @@ tone.write();
 - **`drive(mix, options?)`** returns the driver. Options, all optional:
   - `kit`: the mix's kit, which `wire` reads.
   - `ahead`, default 150, and `grid`, default 5: how far ahead a curve is written and how far
-    apart its points are where the mix's shape is not known, in ms on the audio clock.
+    apart its points are where the mix's shape is not known, in ms on the audio clock. A curve whose
+    shape is known is checked at least that often.
   - `take(item, time, lateBy)`: called for each mark and hit within `ahead`, with `time` in
     seconds on the audio clock, to hand to Tone as it is. `lateBy` is how many ms past the item was when first seen. `item` is what `mix.book` gives its
     `take`: a hit carries `hit` and its `event`, and a mark has neither. Return a `cancel` to be
@@ -199,8 +204,8 @@ timestamp as usual. The driver maps one onto the other by the offset `mix.book` 
   `mix.project` yourself.
 - **Wiring is not on the tape.** `wire`, `attach`, `detach` and a sound's `drop` are the host's,
   and a seek does not undo them. A sound dropped after the time sought stays unwired: the seek
-  brings its voices back in the mix, but its node holds its base until the tape plays the drop
-  again, and `cue` on it still throws.
+  brings its voices back in the mix until the tape plays the drop again, but its node keeps its base,
+  and `cue` on it still throws.
 - **An `angle` channel is written as the numbers the mix gives**, so where it wraps between two
   points the parameter ramps the long way round.
 - **Tone's `Transport` is not involved.** Times are on the audio context's clock, and the mix's

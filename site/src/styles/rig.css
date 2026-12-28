@@ -70,7 +70,7 @@
 
 .live .rig-row input[type='range'] {
   flex: 1;
-  min-width: 8rem;
+  min-width: min(100%, 8rem);
 }
 
 .live .rig-chip {
@@ -107,10 +107,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--ink-soft);
-}
-
-.live-stage:has(.rig) {
-  padding-top: 2.5rem;
 }
 
 /* The retheme example's mock: every color is a custom property the frame loop sets. */
@@ -157,6 +153,7 @@
 
 .live .mock-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
 }
 

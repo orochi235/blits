@@ -10,7 +10,7 @@ interface Pose {
   size: Vec<2>;
   x: number;
   turns: Vec<2>;
-  tag: Vec<2>;
+  tag?: Vec<2>;
 }
 const K = kit<Pose>({
   pos: vec(3, sum()),

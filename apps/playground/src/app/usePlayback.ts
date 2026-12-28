@@ -1,6 +1,7 @@
 import type { Composition } from '@pg/blits/composition';
 import type { Player } from '@pg/blits/player';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { fadeToRest, type Settling } from '../../../../site/src/live/settle';
 
 /** Whether `el` holds more than it shows and scrolls down to it, as Space does once it has focus. */
 const scrollsDown = (el: Element): boolean =>
@@ -23,14 +24,33 @@ export function usePlayback(
   useEffect(() => {
     if (!playing || scrubbing) return;
     let id: number | null = null;
+    let focused = document.hasFocus();
+    let settling: Settling | undefined;
+    // The gains a settle turns: the player's mixes, and those under reduced motion.
+    const full = { gain: 1 };
+    const reduced = { gain: 1, reduced: true };
+    const ramp = () => (settling ??= fadeToRest(() => [full, reduced], performance.now()));
+    const restore = () => {
+      settling = undefined;
+      if (full.gain === 1 && reduced.gain === 1) return;
+      full.gain = 1;
+      reduced.gain = 1;
+      player.setPlaybackGain(1);
+      player.redraw();
+      tick();
+    };
     const step = (now: number) => {
       id = null;
+      const settled = settling?.at(now);
+      if (settling) player.setPlaybackGain(full.gain, reduced.gain);
+      if (settled && focused) settling = undefined;
       player.sync(now);
       const end = comp.current.length;
       // While something else moves the mix's clock, the score follows it and never loops.
       if (player.t >= end && !player.following) {
         if (!loop) {
           player.finishAt(end);
+          restore();
           tick();
           setPlaying(false);
           return;
@@ -38,25 +58,36 @@ export function usePlayback(
         player.lap(end);
       }
       tick();
-      id = requestAnimationFrame(step);
+      if (focused || !settled) id = requestAnimationFrame(step);
     };
     const start = () => {
-      if (id !== null) return;
       player.rebase();
-      id = requestAnimationFrame(step);
+      if (id === null) id = requestAnimationFrame(step);
     };
     const stop = () => {
       if (id === null) return;
       cancelAnimationFrame(id);
       id = null;
     };
-    window.addEventListener('blur', stop);
-    window.addEventListener('focus', start);
-    if (document.hasFocus()) start();
+    const blur = () => {
+      if (!focused) return;
+      focused = false;
+      ramp().fall(performance.now());
+    };
+    const focus = () => {
+      if (focused) return;
+      focused = true;
+      settling?.rise(performance.now());
+      start();
+    };
+    window.addEventListener('blur', blur);
+    window.addEventListener('focus', focus);
+    if (focused) start();
     return () => {
       stop();
-      window.removeEventListener('blur', stop);
-      window.removeEventListener('focus', start);
+      window.removeEventListener('blur', blur);
+      window.removeEventListener('focus', focus);
+      restore();
     };
   }, [playing, scrubbing, loop, player, tick, comp]);
 

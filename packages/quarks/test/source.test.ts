@@ -1,4 +1,5 @@
-import { kit, type Mix, mix, transport } from '@msb235/blits';
+import { kit, type Mix, mix, patch, transport } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { MeshBasicMaterial } from 'three';
 import {
   ConstantColor,
@@ -180,6 +181,59 @@ it('detaches all emitters when a source is dropped after its mix', () => {
   expect(() => source.drop()).toThrow();
   expect(detach.mock.calls).toEqual([[a], [b]]);
   expect(() => source.drop()).not.toThrow();
+});
+
+describe.each(['emitter', 'source'] as const)('a drop through the %s', (by) => {
+  it('is refused whole inside a patch, and taken after the read', () => {
+    const { m, q, write } = setup();
+    const src = q.wire(system());
+    const e = src.at([0, 0, 0]);
+    let refused: unknown;
+    const voice = e.cue({
+      patch: patch<unknown, Emission>(
+        0,
+        () => {
+          if (refused === undefined)
+            try {
+              (by === 'emitter' ? e : src).drop();
+            } catch (error) {
+              refused = error;
+            }
+          return { rate: 10 };
+        },
+        { writes: ['rate'] },
+      ),
+    });
+    run(10, 100, m, write);
+    expect(String(refused)).toMatch(/inside a patch/);
+    expect(src.system.particleNum).toBe(10);
+    (by === 'emitter' ? e : src).drop();
+    expect(voice.state).toBe('done');
+    expect(m.voices()).toHaveLength(0);
+    run(5, 100, m, write, 1100);
+    expect(src.system.particleNum).toBe(10);
+    expect(() => e.cue({ patch: hold({ rate: 1 }) })).toThrow(/dropped/);
+  });
+
+  it('ends the voices a seek back revived, and leaves another emitter on the system alone', () => {
+    const m = mix<unknown, Emission>(K, { history: { ms: 10_000, tape } });
+    const q = drive(m, { kit: K });
+    const s = system();
+    const src = q.wire(s);
+    const e = src.at([0, 0, 0]);
+    const other = q.wire(s).at([1, 0, 0]);
+    e.cue({ patch: hold({ rate: 10 }) });
+    const kept = other.cue({ patch: hold({ rate: 10 }) });
+    run(3, 100, m, () => q.write());
+    (by === 'emitter' ? e : src).drop();
+    m.sync(400);
+    m.seek(200);
+    expect(m.voices()).toHaveLength(2);
+    (by === 'emitter' ? e : src).drop();
+    expect(m.voices()).toEqual([kept]);
+    expect(() => e.cue({ patch: hold({ rate: 1 }) })).toThrow(/dropped/);
+    expect(() => e.burst(1)).toThrow(/dropped/);
+  });
 });
 
 it("refuses at compile time to make a source for a mix whose subject type can't hold an emitter", () => {

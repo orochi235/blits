@@ -103,7 +103,6 @@ pre.api-sig {
 }
 .tk-ref {
   color: var(--api-interface);
-  text-decoration-color: color-mix(in srgb, var(--api-interface) 45%, transparent);
 }
 .tk-lit {
   color: var(--api-const);
@@ -114,8 +113,13 @@ pre.api-sig {
 }
 
 .api-doc > p,
-.api-doc > pre {
+.api-doc > pre,
+.api-doc > .code {
   margin: 0.45rem 0 0;
+}
+
+.api-doc > .code > pre {
+  margin: 0;
 }
 
 .api-doc > :first-child {
@@ -191,18 +195,20 @@ pre.api-sig {
   top: 0;
   align-self: start;
   max-height: 100vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   margin: -3rem 0;
   padding: 2rem 0.25rem 2rem 0;
   font-size: 0.85rem;
 }
 
 .api-index-controls {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: none;
   padding-bottom: 0.35rem;
-  background: var(--paper);
+}
+
+.api-index-links {
+  overflow-y: auto;
 }
 
 .api-filter {
@@ -286,6 +292,10 @@ pre.api-sig {
 
 .api-none {
   color: var(--ink-soft);
+  margin: 0;
+}
+
+.api-none:not(:empty) {
   margin-top: 1rem;
 }
 
@@ -323,13 +333,16 @@ pre.api-sig {
   .page .api-rows td.api-row-doc {
     display: block;
   }
+  .api-row-name code,
+  .api-row-type code {
+    overflow-wrap: anywhere;
+  }
+  .api-row-name code {
+    white-space: normal;
+  }
   .api-row-type code {
     display: inline;
   }
-}
-
-a.api-link {
-  text-decoration-color: color-mix(in srgb, var(--focus) 45%, transparent);
 }
 
 .api-rows tr {
@@ -343,6 +356,20 @@ a.api-link {
 
 
 @media (forced-colors: active) {
+  .api-index a {
+    border-left-color: Canvas;
+  }
+
+  .api-index a[aria-current] {
+    border-left-color: Highlight;
+  }
+
+  .api-rows tr:target,
+  .api-entry:target > h3 {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
   .api-order button[aria-pressed='true'] {
     forced-color-adjust: none;
     background: Highlight;

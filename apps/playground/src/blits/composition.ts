@@ -134,11 +134,10 @@ export interface SpanSettings {
 }
 
 /** An owner (`mix.owns`) or a span (`mix.span`), holding the voices and groups that name it. */
-export interface Group {
+interface GroupBase {
   id: string;
   name: string;
   hue: number;
-  kind: 'owner' | 'span';
   /** The parent group's id. */
   owner?: string;
   start: number;
@@ -152,8 +151,6 @@ export interface Group {
   anchor?: Placement;
   /** Read only when the parent is a span. */
   hints?: Hints;
-  /** Only on kind 'span'. */
-  span?: SpanSettings;
   tags?: string[];
   score?: string;
   /** Events at ms on its own clock, booked once while it plays. */
@@ -162,10 +159,16 @@ export interface Group {
   marks?: Record<string, number>;
 }
 
+export type Group = GroupBase &
+  ({ kind: 'owner'; span?: never } | { kind: 'span'; span?: SpanSettings });
+
 export const FIT_PRESETS = {
   default: [{ kind: 'condense' }, { kind: 'shed' }],
   lax: [{ kind: 'condense' }, { kind: 'shed' }, { kind: 'overrun' }],
 } as const satisfies Record<string, FitStep[]>;
+
+/** Smallest fixed mix step accepted by the playground, in ms. */
+export const MIN_STEP_MS = 0.1;
 
 /** blits' `MixOptions` a composition may set; each unset one keeps the default `compile` gives. */
 export interface MixSettings {

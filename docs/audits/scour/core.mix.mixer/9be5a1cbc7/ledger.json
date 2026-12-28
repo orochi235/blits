@@ -2,8 +2,7 @@
  "area": "core.mix.mixer",
  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
  "files": [
-  "src/engine/mix/mixer.ts",
-  "src/engine/mix/touch.ts"
+  "src/engine/mix/mixer.ts"
  ],
  "occasions": [
   {
@@ -92,6 +91,78 @@
    "at": "2026-12-08T23:23:51.442Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4622541,
+   "minutes": 3.2671166666666664,
+   "at": "2026-12-27T14:35:42.568Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.37383229999999995,
+   "minutes": 2.233016666666667,
+   "at": "2026-12-27T14:38:13.528Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4776245,
+   "minutes": 3.3165666666666667,
+   "at": "2026-12-27T14:41:53.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4440723,
+   "minutes": 3.528366666666667,
+   "at": "2026-12-27T14:45:53.911Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.43998729999999997,
+   "minutes": 2.831383333333333,
+   "at": "2026-12-27T14:49:09.847Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.340452,
+   "minutes": 2.0379333333333336,
+   "at": "2026-12-27T14:51:31.307Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -114,17 +185,18 @@
    "sightings": [
     1,
     2,
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5
+     3
     ]
-   }
+   },
+   "late": [
+    5
+   ]
   },
   {
    "id": "D2",
@@ -451,22 +523,21 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    4,
-    6,
-    8
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     4,
-     6,
-     8
+     3
     ]
    },
    "fix": [
     "src/engine/time/transport/transport.ts",
     "src/engine/mix/mixer.ts"
+   ],
+   "late": [
+    4,
+    6,
+    8
    ]
   },
   {
@@ -804,10 +875,234 @@
      8
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "A seek on the transport can change a detached mix's sampling grid",
+   "where": "src/engine/mix/mixer.ts:702 (detach)",
+   "severity": "medium",
+   "scenario": "On a shared transport with a tape and no transport-wide grid, seek back and set one mix's grid to 20 while recorded calls still lie ahead. Drop that mix before replay catches up. Sync the transport twice, then seek back to the first of those two frames, which is still after the drop. The seek releases held grids on dropped members, so the detached mix now reports its old grid and can sample a different pose. Its grid and sampling time should stay as they were at the drop.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "the detached clock snapshots the transport grid but shares the mutable member grid",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A throwing named stagger loses the blend member index",
+   "where": "src/engine/mix/mixer.ts:910 (blend)",
+   "severity": "low",
+   "scenario": "Blend two patches with a named subject list and a stagger callback that throws while a member is being prepared. The callback runs in cueBlend's namedOf pass after the per-member catch, so blend throws the callback error directly. Its documented rejection shape identifies the zero-based member and preserves the original error as cause.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "callback preparation lies outside member error wrapping",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An arc's wake listeners see its stale reduced-motion setting",
+   "where": "src/engine/mix/mixer.ts:948 (arc)",
+   "severity": "medium",
+   "scenario": "While an arc with an open hold and a 100 ms blend is active, register an onWake listener that enables the mix's reduce callback and releases that arc. Cue a second arc to trigger the listener. The first arc's release still reads the second cue's cached false value and schedules the exit 50 ms later. The listener runs after the cue is complete and should release using the current reduced-motion setting, with no blend lead.",
+   "size": "function",
+   "cause": "wake dispatch precedes restoration of the cue's reduced-motion scope",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A mix detached by replacing its join branch cannot project its stopped time",
+   "where": "src/engine/mix/mixer.ts:982 (project)",
+   "severity": "medium",
+   "scenario": "On a transport with a history tape, join a second mix after a recorded call, seek back before the join, then make a new call that replaces that branch. The second mix detaches, so it still exposes its stopped now and seq, but project(m.now) tries the live transport’s frame. Branch replacement removes the mix without adding it to transport.dropped, so even while that frame is retained, the lookup throws that the mix is not on the transport. The stopped-time read should use the detached mix.",
+   "size": "function",
+   "cause": "stopped-time projection assumes every history-enabled detachment has a drop record",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A read callback can add a mix to its own transport",
+   "where": "src/engine/mix/mixer.ts:660 (constructor)",
+   "severity": "medium",
+   "scenario": "A shared transport member’s patch lazily creates a second mix on that transport the first time the patch runs. Calling mix(kit, { transport }) from the patch immediately joins the new member and updates the transport’s roster and score index during the read. The callback rule requires the change to throw before it alters the transport, as dropping a member from the same callback does.",
+   "size": "line",
+   "cause": "joining a supplied transport skips the in-read guard",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A step can drain its own events before a throw rolls them back",
+   "where": "src/engine/mix/mixer.ts:1140 (drain)",
+   "severity": "medium",
+   "scenario": "A stateful patch sends an event, then calls a host helper that drains the mix’s events and dispatches them, and then throws. The drain removes the event from the queue before runStep can discard that step’s sends. The failed step’s event has already reached the host. A drain from inside the read should be refused so it cannot consume or publish the in-progress events.",
+   "size": "line",
+   "cause": "draining mutates the event queue without checking the read scope",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Mute can fade some voices and leave the change off the tape when reduce throws",
+   "where": "src/engine/mix/mixer.ts:1114 (muteAs)",
+   "severity": "medium",
+   "scenario": "Cue two live voices on a mix with a history tape and a host reduce callback. Call mute({ over: 100 }) when reduce returns false for the first fade and throws for the second. The first voice is already fading, the second is untouched, and record is never reached. Playing the tape back through that moment cannot reproduce the fade that happened live. A single mute should resolve reduce before mutating either voice and use that answer for the whole call.",
+   "size": "function",
+   "cause": "reduced motion is read during the mutation loop",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An exact-time projection of a dropped mix can show a pose different from its stopped pose",
+   "where": "src/engine/mix/mixer.ts:982 (project)",
+   "severity": "medium",
+   "scenario": "On a transport with history, sync and probe a live constant voice, then mute it with over: 0 and drop the mix without syncing again. The mix stood muted at the drop and its direct probe gives rest. project(mix.now) instead requests the numbered frame and uses the historical cut for what had shown before the after-read mute. A numeric projection at the mix's own time should agree with its stopped probe.",
+   "size": "function",
+   "cause": "the stopped numeric read is converted to a historical frame read",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A standalone mix can put its frame loop to sleep while reverse playback is running",
+   "where": "src/engine/mix/mixer.ts:1074 (inert)",
+   "severity": "medium",
+   "scenario": "Play a long voice with constant weight on a standalone mix with history and a tape. Pause with rate = 0 and sync, then set rate = -1, rebase, and sync once. The rebase makes this sync hold mix time, and landing that frame clears stirred. The recorded pace is still stopped, so restful sees an already-started voice at steady weight and inert returns true. A ticker using the mix then has no reason to drive the next frame, even though the reverse drive would move the voice on it.",
+   "size": "line",
+   "cause": "the mix's sleep check ignores the active drive",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A sibling's drop can make a live mix project an outdated pose at its own time",
+   "where": "src/engine/mix/mixer.ts:987 (project)",
+   "severity": "medium",
+   "scenario": "Put two mixes on a transport with a history tape. Sync and probe a running voice on the first mix, mute it with `over: 0`, then drop the second mix before another sync. The first mix's `project(m.now).probe(subject)` reads the numbered frame from before the mute, while `m.probe(subject)` reads rest. The numeric projection at the first mix's own time should agree with its probe.",
+   "size": "line",
+   "cause": "live mix uses the transport's historical drop-frame fallback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 1000,
- "reviewAt": "fffdab542eb1d58825c6ae572d25821196147bf8",
+ "reviewAt": "1e4914449aae346bc42af7565ad61a5f5fa51b1c",
  "fixMoves": [
   {
    "run": 123,
@@ -815,6 +1110,42 @@
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "fffdab542eb1d58825c6ae572d25821196147bf8",
    "changed": true
+  },
+  {
+   "run": 246,
+   "after": 8,
+   "from": "fffdab542eb1d58825c6ae572d25821196147bf8",
+   "to": "db37bd5885e4c006a94797c25a54a87871271511",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "db37bd5885e4c006a94797c25a54a87871271511",
+   "to": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "to": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "to": "1e4914449aae346bc42af7565ad61a5f5fa51b1c",
+   "kept": 0.749,
+   "lost": 1
   }
  ]
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Mixer } from '../src/engine/mix/mixer.js';
 import type { Voice } from '../src/engine/voice/voice.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
+import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { kit, mix, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -204,4 +205,33 @@ it('coalesces paged meetings, rewinds to a prior fold and releases all marks on 
   side.close();
   expect(met.marks.has(voice)).toBe(false);
   m.close();
+});
+
+it('ends a voice met at weight 0 when the CPU does, by the delays its stagger gives', async () => {
+  const cell = { x: 1 };
+  const run = async (side: boolean) => {
+    const m = mix<C, P>(kit<P>({ y: sum() }), side ? { engine: gpu(fakeDevice()) } : {});
+    m.sync(0);
+    const h = m.cue({
+      patch: shaderPatch<C, P>(1000, { wgsl: 'out.y = 1.0;', at: () => ({ y: 1 }), writes: ['y'] }),
+      stagger: () => 800,
+      loop: false,
+      weight: 0,
+    });
+    // A host probes a channel the GPU does not fold.
+    const show = () => (side && gpuOf(m).channel('y') !== null ? 'gpu' : m.probe(cell).y);
+    if (side) {
+      gpuOf(m).subjects([cell], () => ({}));
+      // Compiled first, as a probe while it is would meet the subject.
+      gpuOf(m).channel('y');
+      await gpuOf(m).ready;
+    }
+    m.sync(100);
+    show();
+    m.sync(1100);
+    h.weight = 1;
+    return show();
+  };
+  expect(await run(false)).toBe(1);
+  expect(await run(true)).toBe(1);
 });

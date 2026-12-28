@@ -1,0 +1,374 @@
+{
+ "run": 772,
+ "areas": [
+  {
+   "area": "core.mix.mixer",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "efa8fbf203c952febd2b5c021104d2eba939a265",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts",
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] a read callback can add a mix to its own transport (scour): fixed a98278027",
+       "sha": "a98278027"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] an arc's wake listeners see its stale reduced-motion setting (scour): fixed e9e18d22b",
+       "sha": "e9e18d22b"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] mute can fade some voices off the tape when `reduce` throws (scour): fixed e9e18d22b, completed in bec4acf31. A call whose fades are all 0 ms does not ask `reduce`, because an existing test needs a drop at once to go through while `reduce` throws. For that reason a bound subject's `drop`, which cuts at 0 ms, is unchanged.",
+       "sha": "e9e18d22b"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] a mix detached by replacing its join branch cannot project its stopped time (scour): fixed 8301cd4db",
+       "sha": "8301cd4db"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] an exact-time projection of a dropped mix differs from its stopped pose (scour): fixed 8301cd4db",
+       "sha": "8301cd4db"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] a sibling's drop makes a live mix project an outdated pose (scour): fixed 8301cd4db",
+       "sha": "8301cd4db"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] a standalone mix can sleep while reverse playback runs (scour): fixed 52b25b4f8, completed in 71f0cbad3, which lets a mix rest under a drive standing at rate 0",
+       "sha": "52b25b4f8"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] a step can drain its own events before a throw rolls them back (scour): fixed 5676b209d",
+       "sha": "5676b209d"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] a seek on the transport changes a detached mix's grid (scour): fixed b7a8dcb86",
+       "sha": "b7a8dcb86"
+      },
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] a throwing named stagger loses the blend member index (scour): not a defect (no longer applies). 29f49cc78 already wraps `namedOf` in `asMember`, and `test/blending.test.ts` pins it with \"names the member whose stagger throws, and cues none\". Building the voices in `cueBlend` is still unwrapped, but I found no member error that reaches it past the checks.",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour772-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 499,
+       "total": 499
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.967290952380953,
+     "minutes": 15.819285714285716
+    }
+   ]
+  },
+  {
+   "area": "core.mix.debug.clone",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "efa8fbf203c952febd2b5c021104d2eba939a265",
+     "defects": [
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": true,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] a class value nested in a live pose loses its methods (scour): fixed 0373312ec",
+       "sha": "0373312ec"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] a projection at the current time strips a patch result's methods (scour): fixed 0373312ec",
+       "sha": "0373312ec"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] a detached view can erase the rest of a watched pose (scour): fixed 1777ea243",
+       "sha": "1777ea243"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] watched pose types expose symbol keys the snapshot removes (scour): fixed d1fa9b06e. The older changelog line saying they are left out sits under 3.1.0, so I left it and added an Unreleased line.",
+       "sha": "d1fa9b06e"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] a watcher can keep one sync draining queued frames forever (scour): fixed 0688e9142",
+       "sha": "0688e9142"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour772-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 499,
+       "total": 499
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.4836454761904765,
+     "minutes": 7.909642857142858
+    }
+   ]
+  },
+  {
+   "area": "core.mix.debug.drivercheck",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "efa8fbf203c952febd2b5c021104d2eba939a265",
+     "defects": [
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts",
+        "src/engine/mix/debug/driver-replay.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] a scene that reverses makes the checker seek to a discarded frame (scour): fixed ea5913bea. It departs from the ruling in two ways, both forced by the engine:",
+       "sha": "ea5913bea"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] failed driver teardown is discarded (scour): fixed 41a9cc7d9",
+       "sha": "41a9cc7d9"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] the seek check skips the draw at the destination for non-restoring drivers (scour): fixed 44188a89b",
+       "sha": "44188a89b"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] the size check reports a bounded log still filling (scour): fixed 603aa178a. `DriverRun` gains `limit`, and a `size` without one is now reported as a problem; the changelog lists this as breaking.",
+       "sha": "603aa178a"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] the size check misses a log that grows between windows (scour): fixed 603aa178a",
+       "sha": "603aa178a"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] a mismatch in own output fields prints as two identical values (scour): fixed 8465914c2",
+       "sha": "8465914c2"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour772-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 499,
+       "total": 499
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.7803745714285715,
+     "minutes": 9.491571428571428
+    }
+   ]
+  }
+ ],
+ "commit": "efa8fbf203c952febd2b5c021104d2eba939a265",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T05:17:18.254Z"
+}

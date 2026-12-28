@@ -117,6 +117,66 @@
    "at": "2026-12-23T04:52:01.680Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2786891,
+   "minutes": 2.1514166666666665,
+   "at": "2026-12-27T15:22:51.210Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.25199340000000003,
+   "minutes": 1.68835,
+   "at": "2026-12-27T15:24:36.768Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2845031,
+   "minutes": 2.07275,
+   "at": "2026-12-27T15:26:49.809Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2730467,
+   "minutes": 2.0253,
+   "at": "2026-12-27T15:29:00.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.25678349999999994,
+   "minutes": 1.6569666666666667,
+   "at": "2026-12-27T15:30:49.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -928,16 +988,342 @@
      9
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "A completion handler from before a rewind can make the next valid completion look duplicate",
+   "where": "apps/stress/src/scenarios/deck/done.ts:64 (hook)",
+   "severity": "low",
+   "scenario": "In the rewind-before-handler sequence covered by apps/stress/test/deck-detail.test.ts, scan the revived handle before yielding to the old promise's handler. The scan sees the fresh pending promise and clears the standing completion. The old handler then adds the handle back to standing even though the handle now exposes the new promise. If the next scan sees the revived voice done with the new promise, its valid resolution is flagged as duplicate. The obsolete handler should count its resolution without marking the revived voice as still completed.",
+   "size": "function",
+   "cause": "standing completion is keyed by handle and written by obsolete promise handlers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "One nonfinite channel prevents the replay checker from comparing every finite channel",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:174 (check)",
+   "severity": "medium",
+   "scenario": "Extend the readInto injection in apps/stress/test/deck-oracle.test.ts so that a checkpoint has NaN at one index and a separate finite live-versus-fresh mismatch at another. The checker reports the NaN and skips the whole checkpoint, losing the separate mismatch. It also skips finite fresh-versus-fresh disagreements if only the live pose is nonfinite. It should compare channels whose required operands are finite.",
+   "size": "function",
+   "cause": "pose-wide early exit for a channel-local failure",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/stress/test/deck-oracle.test.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "The final completion check can advance a frame for promises that have already resolved",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:97 (settleDone)",
+   "severity": "low",
+   "scenario": "Use the synchronous play helper in apps/stress/test/deck-oracle.test.ts and stop on a frame where a slide's voices become done. Their done handlers are queued, so calling check immediately enters the loop and syncs an extra frame before letting the handlers run. This changes the final mix time and can finish another voice during what was meant to be a check of the completed run. Let the queued handlers run before deciding whether further frames are needed.",
+   "size": "line",
+   "cause": "tail playback starts before queued completion handlers run",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Build labels can extend beyond their cards and be clipped by the canvas",
+   "where": "apps/stress/src/scenarios/deck/view.ts:34 (draw)",
+   "severity": "low",
+   "scenario": "At the 80-by-300 canvas size exercised by apps/stress/test/deck-detail.test.ts, cards are 28.8 px wide. A 15 px label drawn with a 10 px inset gets only 18.8 px in the card. As a card moves to the right its label can run off the canvas, even though the rectangle stays inside it. Fit the text within the card.",
+   "size": "function",
+   "cause": "card width limits the rectangle but places no bound on the label",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A missed seek counts the previous target as superseded",
+   "where": "apps/stress/src/scenarios/deck/script.ts:70 (go)",
+   "severity": "low",
+   "scenario": "During a mid-build double press, the first seek lands and leaves a pending target. The second lands at the wrong time, as exercised by the off-target seek injection in deck-detail.test.ts. The failed press increments superseded even though the presenter defines failed presses as no action. The pending sample can be discarded after the clock moved without counting a successful interruption.",
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ],
+   "size": "line",
+   "cause": "failed-seek cleanup updates the successful interruption count",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A backward press can erase a pending completion failure",
+   "where": "apps/stress/src/scenarios/deck/done.ts:87 (scan)",
+   "severity": "medium",
+   "scenario": "A slide ends shortly before the seeded presenter seeks back into it. If one build's done promise never resolves, the watcher starts a grace window when it sees the build done, then erases the window when the seek revives it before the 60-frame deadline. Ending the run on the revived slide makes check return without ever judging the missing completion from the observed ending.",
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ],
+   "size": "design",
+   "cause": "grace is tracked only while the handle is currently done",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A recycled completion promise passes as a fresh resolution",
+   "where": "apps/stress/src/scenarios/deck/done.ts:45 (hook)",
+   "severity": "medium",
+   "scenario": "A build ends with promise A and the watcher observes it resolve. BACK revives the build and supplies pending promise B. When the build ends again, a regression puts the already-settled A back on the handle. The watcher accepts A as a replacement for B, attaches another handler, and counts that handler as a new resolution. The second ending should be judged against the fresh promise supplied at revival.",
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ],
+   "size": "function",
+   "cause": "promise identity is checked only against the preceding frame's promise",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An extra start mark outside the slide window escapes the uniqueness check",
+   "where": "apps/stress/src/scenarios/deck/build.ts:133 (checkStartMarks)",
+   "severity": "low",
+   "scenario": "Extend the duplicate-mark injection in deck-detail.test.ts so the extra start mark for slide 0 build 1 is at 9000 ms in its two-slide deck. A marks implementation that respects the query window excludes that extra mark from the setup query, and the correct in-window mark lets the check pass despite the duplicate.",
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ],
+   "size": "line",
+   "cause": "uniqueness is tested over a bounded time window",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A fresh replay can fail its start-mark check and still be accepted",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:133 (check)",
+   "severity": "medium",
+   "scenario": "Apply the missing-mark injection from deck-detail.test.ts to a fresh replay only, leaving live marks and pose output intact. The fresh builder returns a markIssue but the checker reads only its mix. Both replay poses can match and check returns no finding. A replay whose scheduled marks failed validation should report that failure.",
+   "size": "function",
+   "cause": "replay discards the builder's validation result",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Coverage counts checkpoints whose pose comparison was skipped",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:172 (check)",
+   "severity": "low",
+   "scenario": "Run the existing nonfinite-pose case in deck-oracle.test.ts, where readInto writes NaN or Infinity into each sampled pose and both replays finish. The checker increments checked and checkedMid before skipping the pose comparison. The coverage stats can claim 20 mid-build comparisons even when no mid-build pose was compared.",
+   "size": "line",
+   "cause": "coverage is incremented before the validity gate",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A build that never transitions to done can pass the completion check",
+   "where": "apps/stress/src/scenarios/deck/done.ts:75 (scan)",
+   "severity": "medium",
+   "scenario": "Use the controllable handle pattern in deck-oracle.test.ts and keep a slide's build live with an unresolved promise after playback or a forward seek has passed that slide's scheduled end. The watcher never starts its grace clock, and the final check sees nothing outstanding. The pose comparison can also pass if a fresh deck has the same retirement defect. The scheduled slide end provides an independent point at which to check that the build reached done.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "completion checks trust the state they need to verify",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Rotating done promises can make the final completion check hang",
+   "where": "apps/stress/src/scenarios/deck/done.ts:44 (hook)",
+   "severity": "medium",
+   "scenario": "A build stays done, but a completion regression gives its handle a different pending promise on each frame. Each replacement starts a fresh grace window, so outstanding() stays true and scenario.check() keeps stepping and attaching handlers forever. A voice that stays done without resolving should fail within a bounded number of frames, even if its promise identity changes.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "function",
+   "cause": "completion deadline can be renewed indefinitely",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Fresh replays can compare poses at the wrong mix time",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:141 (check)",
+   "severity": "medium",
+   "scenario": "For a post-slide checkpoint, the replay seek lands correctly but a clock regression makes the replay's last sync stop one frame short. Both times are after all builds have ended, so every pose still matches and the check passes. Replays should verify that the final mix time matches the checkpoint before comparing poses.",
+   "size": "line",
+   "cause": "replay verifies the seek time only",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A debugger hold queues presenter presses that the script reports as failed",
+   "where": "apps/stress/src/scenarios/deck/script.ts:62 (go)",
+   "severity": "medium",
+   "scenario": "Open the stress deck with ?panel and hold its clock before the first scheduled press. The browser keeps stepping frames and Mix.seek defers the press until the hold is freed. The immediate time comparison calls it a miss and leaves the presenter index unchanged. After release the queued seek moves the deck anyway, and the next NEXT is calculated from the old index and can repeat the same build.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "presenter assumes every seek completes before returning",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 523,
- "reviewAt": "42af0e5bbfdfe173ca7e82ac5d960a6e55271a5b",
+ "reviewAt": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
  "fixMoves": [
   {
    "run": 59,
    "after": 3,
    "from": "d8b31a915a333e45b6325147cd78ab129f6784bb",
    "to": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+   "changed": true
+  },
+  {
+   "run": 500,
+   "after": 10,
+   "from": "42af0e5bbfdfe173ca7e82ac5d960a6e55271a5b",
+   "to": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
    "changed": true
   }
  ],
@@ -947,6 +1333,23 @@
    "from": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
    "to": "42af0e5bbfdfe173ca7e82ac5d960a6e55271a5b",
    "kept": 0.998
+  },
+  {
+   "after": 10,
+   "from": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
+   "to": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
+   "to": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
+   "changed": false
   }
  ]
 }

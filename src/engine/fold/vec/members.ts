@@ -1,7 +1,7 @@
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { shortWay } from '../../../values/geometry/turns.js';
-import { axesOf, numericGeometry } from '../channels.js';
+import { axesOf, hasStoredWidth, numericGeometry, rememberKind } from '../channels.js';
 import { type RoleTravel, roleTravelOf } from '../roles/first.js';
 
 const memberLists = shared<object, readonly Member[]>('vec-members@1');
@@ -18,6 +18,8 @@ export interface Member {
   readonly array: boolean;
   readonly turn: number;
   readonly signless: boolean;
+  /** Whether a nested vec has a stock last member of its own. */
+  readonly nestedLast?: boolean;
   /** How a role takes this member; absent where its `lerp` does it, or from an older copy of blits. */
   readonly role?: RoleTravel | undefined;
 }
@@ -29,7 +31,7 @@ export function membersOf(channel: Channel<unknown>): readonly Member[] | undefi
 
 /** Whether a member takes an array, even if that array has one axis or no rest. */
 export function arrayMember(of: Channel<unknown>, axes = axesOf(of)): boolean {
-  return axes !== 1 || Array.isArray(of.rest) || memberLists.has(of);
+  return axes !== 1 || Array.isArray(of.rest) || hasStoredWidth(of);
 }
 
 /** Whether a `vec` folds at least one member as an array. */
@@ -61,6 +63,11 @@ export function boundsOf(
   return b;
 }
 
+/** Whether a vec needs member resolution for a stock last writer. */
+export function hasLastMembers(channel: Channel<unknown>): boolean {
+  return membersOf(channel)?.some((m) => m.of.kind === 'last' || m.nestedLast === true) ?? false;
+}
+
 export function remember(channel: Channel<unknown>, list: readonly Channel<unknown>[]): void {
   const ms: Member[] = [];
   let at = 0;
@@ -74,11 +81,13 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
       array: arrayMember(of, axes),
       turn: axes === 1 ? (n?.turn ?? 0) : 0,
       signless: n?.signless === true,
+      nestedLast: hasLastMembers(of),
       role: roleTravelOf(of),
     });
     at += axes;
   }
   memberLists.set(channel, ms);
+  rememberKind(channel, list);
 }
 
 /**

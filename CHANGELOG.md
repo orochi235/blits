@@ -8,6 +8,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Nonnumeric means require a `lerp` callback. The numeric fallback produced invalid values for objects and strings.
+- A kit or patch kit requires optional fields for means and vectors of omissible channels. A pose can omit these fields when no voice writes them.
+
+- **`checkDriver` takes a `limit` beside a run's `size`, and reports a `size` without one.** It judged whether what a driver keeps
+  grows from three readings. A bounded log that was still filling was reported as a leak, and a leak that wrote every few seconds
+  passed. Give the most the driver may keep, from `opts.history.ms` where history bounds it, and it is held to that on every frame.
+- **`color(last())` refuses a contribution of any length but four numbers.** A folded five-number `ink()` pose, or an ordered blend's stack, showed
+  its color off lanes and was cut to its first four numbers on them, which drew the ink pose transparent. `ink(last())` already refused
+  the ink pose, and now refuses the stack too. A folded `multiply()` layer has four numbers and still goes in.
+
 - **`Columns` leaves out a channel that can be null.** `pull` took a column for a channel typed `number | null`, then threw at the first
   subject whose pose held null. NaN in a column means a subject has no value, and null is a value. A channel typed only `undefined`
   is left out too. Read such a channel by `probe`.
@@ -76,6 +86,371 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   shape of a bound.
 
 ### Fixed
+
+- GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.
+
+- GPU angle keys use CPU folding when a held easing level rounds across the half-turn cut.
+
+- GPU ink keys preserve which stop supplies the hue when chroma is near the gray cutoff.
+
+- GPU motion rows preserve the side of a half-turn cut for an angle held at its release or goal.
+
+- Cached GPU kernels respect device buffer limits, including development overflow flags when reused in production.
+
+- GPU folds restart when a host callback registers replacement subjects, keeping fields and rows aligned.
+
+- GPU shader editing runs at most two compilations per side and keeps only the newest waiting shape.
+
+- GPU reads return null from the moment mix close begins notifying registry listeners.
+
+- GPU frames that need no kernel clear readiness for the previous kernel.
+
+- GPU folds allocate and retain the output buffer usage required to reset overflow diagnostics.
+
+- GPU pipeline failures report the pipeline error when shader diagnostics are empty.
+- A span whose owner is sought back while its children play keeps its layout when an earlier child ends again. It was fitted
+  again there, counting children still ahead of its clock as playing, so the others changed speed.
+
+- An owned clock write made during sleep is dated from the wake even if an owner seek has already put the child back on an earlier clock.
+
+- Paused history frees superseded same-time rate writes whose frames can no longer be restored.
+
+- After loading history, new same-time clock writes are ordered after all restored writes.
+
+- Nested anchored fades subtract each inherited opening hold only once.
+
+- A nested ramp dates crossings in mix-time order when an owner above it reverses.
+
+- Timing queries, booked calls and held clocks preserve the exact endpoint of a ramp to rest.
+
+- Motion history reads use the current history window when its length changes within a frame.
+
+- Restoring a sleep leaves earlier wakes at the same mix time intact.
+
+- A forward child seek or rate change made at the same owner time as a backward write leaves that older write in effect behind the boundary.
+
+- Refitting a staggered span keeps a successor at the same point in its predecessor’s playback when the rate stays the same.
+
+- A span can find a finite speed that just fits its budget and can fill spare time with very large slowdown hints.
+
+- Fits piped after `conclude` see non-skippable children as still playing.
+
+- A span can retime large batches without exceeding the JavaScript argument limit.
+
+- A span waiting past its budget for unresolved anchors reports no spill until there is a child to place.
+
+- A child cued with a past earliest time keeps that start time when `conclude` or instant spill jumps it to its last frame.
+
+- Children in a `together` span start independently of the other children’s earliest times.
+
+- A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
+
+- A projected rise clears the previous rest fade’s subject flags, so a later rest fade reads those subjects afresh.
+
+- Rewinding keeps a reversing owner live while a quiet child is returning toward its passes.
+
+- Tape replay fits an entire blend together and keeps an arc’s replacement velocities consistent with its original cue.
+
+- Tape replay places an anchored child before starting it, so it respects the current anchor’s mix-time floor.
+
+- A replacement cue leaves its donor and motion unchanged if refitting the donor’s span fails.
+
+- The due queue releases peak heap storage after a temporary burst and sizes timed and every-frame pruning independently.
+
+- A delayed reverse cue with freeze before shows its opening frame while it waits, including after a pending rate flip.
+
+- Before play, changing the rate of an endless loop updates its opening direction, and pausing a reverse cue holds its first frame.
+
+- The scheduler visits finite voices on the sample that reaches their completion edge even when clock inversion rounds to a later time.
+
+- A paused voice frozen at its end can rest until its clock or stagger changes.
+
+- The runtime warning for undeclared patch writes names enumerable symbol keys.
+
+- A frozen voice updates when a grid change moves the mix sample backward.
+
+- A fading child stays hidden until its anchored start even when its owner already reads the local start time.
+
+- Voice and subject fades complete at their recorded deadline even when subtracting the start would round short.
+
+- The `Mix.inert` documentation links directly to the `scale` signal helper.
+- Means keep averaging through a replaced interpolation, and mixes honor merge changes just as standalone folds do.
+
+- Array means can declare their stored width for pull, including a one-number array.
+
+- Seeking restores role bands from silent frames and from frames where a channel threw after the band changed.
+
+- Cue rejects distinct stock channels whose matching kind labels no longer describe their arithmetic.
+
+- Role vectors pick each stock last member by weight, break ties by cue order, and blend custom interpolations.
+
+- Early child reads refresh changed owner inputs using the original frame gap.
+
+- Dry reads at zero weight turn off replacement bands for both keyed and function patches.
+
+- Retrying a failed patch sample keeps the frame gap without stepping again.
+
+- Wide custom channels keep their interpolation receiver alongside ordered color members.
+
+- Roles keep custom interpolations separate when multiple fields share a reusable result buffer.
+
+- Custom means keep their interpolation results stable across contributions and folds.
+
+- Roles fill short scalar vector contributions from rest, like ordinary vector folds.
+
+- Early reads hold a subject’s fade-in at the start of its fade-out, even before its first probe.
+
+- Flat vector roles preserve overlapping input buffers and use circular means for nested heading axes.
+
+- Roles include later voices that become subject-specific during a nested probe.
+
+- Layered angle mixes preserve the role mean when headings cancel over a rotated layer.
+
+- A debugger hold coalesces consecutive deferred rebases, keeping their order around other clock calls.
+- GPU-only motion reads prune obsolete versions of the current stretch as history expires.
+
+- GPU motions retain sub-f32 timing at tween jumps and bounded glide crossings.
+
+- Native GPU folds, hosted stand-ins and CPU probes share shader sampling clocks across silent reads, subject drops and seeks.
+
+- GPU length-settled motions use the CPU’s settle decision at release.
+
+- GPU motion initializers wait until each subject first shows at a readable weight.
+
+- Shaders that read a pass index outside the GPU’s signed 32-bit range fall back to the CPU.
+
+- Authored WGSL private variables restart at their declared values for each voice and subject.
+
+- Unusable GPU stand-ins are rejected before calling hosted shaders or motion initializers.
+
+- GPU folds skip cached stand-ins whose subject or output buffers exceed the device limit.
+
+- GPU sides keep shared motion starts until the last registration leaves, including starts cached before a failed fold. Long-lived sides also sweep dead motion registry entries as new motions arrive.
+
+- GPU folds release packed voice owners when subject registration changes or no channel folds.
+
+- A failed GPU fold releases the watch borrowed by a detached mirror of a shared motion.
+
+- Shader table reads on the CPU round coordinates to f32 before choosing a texel, matching WGSL.
+- A motion only the GPU engine folds keeps moving in production until every subject lands: `inert` and a handle's `landed` and
+  `landsIn` count subjects the CPU has never read.
+
+- Weight signals and function patches measure dt from the last probe of their subject, including when a lane filled a skipped frame.
+
+- Wide tween lanes preserve the enclosing contribution when an easing’s nested probe grows the lane table.
+
+- A failed keys easing leaves its weight signal’s last successful sample time intact.
+
+- Replacement bands change only when their subject is read.
+
+- Tween lane refills preserve the first held sample when a staggered subject is before its start.
+
+- Projecting an unread motion subject leaves its first live stretch to its first live probe.
+
+- State kept by a throwing patch or weight callback belongs to the subject whose read created it.
+
+- Array callback patches receive the same lane assignment and outline reason whether a probe occurs between cues.
+
+- Keys lanes evaluate host easing after each subject’s weight callback.
+
+- Qualification retries a failed motion sample and releases the retired lane or crowd seat once the sample succeeds.
+
+- Bounded voices let abandoned subjects be collected even when their patch state refers to them or a wide voice is active.
+
+- A nested probe that grows the lane table preserves the enclosing tween contribution.
+
+- A failed lane fill releases its temporary references to subjects.
+
+- A subject first probed inside a bound keeps its bounded contribution on same-frame refills.
+
+- Future bounded cues query their finder only once they can contribute, including while frozen before their start.
+
+- Expired event voices release their off-lane reach when queued retirements are compacted.
+
+- Packed keys crowds return the authored value at an exact interior stop.
+
+- Bounded voices release collected subject records while an unbounded general voice remains active.
+
+- Blend selectors keep their state through member rebuilds and share it with surviving projected members.
+
+- A same-frame finder result belongs to the placement it found, even if the index is reused.
+
+- A shared transport releases an orphaned debugger hold after its last listed mix is collected.
+
+- Watch subscriptions preserve frame delivery across failed syncs and advances made while unwatched.
+
+- Bound diagnostics sample weight with patch state and the engine’s reduced-motion timing.
+
+- A debugger hold schedules grid and tape deadlines at its playback rate and wakes hosts when that rate changes.
+
+- Moving a ball along an axis its source ignores leaves cached spatial reads valid.
+
+- A retired blend releases its selector cache even when the host retains a voice handle.
+
+- Current-time projections reuse the blend selector and finder results already sampled live.
+
+- Blend selector reads share one cache revision across lanes, probes, and read-ahead weights.
+
+- Debugger sample times account for grid changes recorded ahead on the tape.
+
+- A failed debugger hold preserves host clock writes accepted during acquisition.
+
+- An around ball keeps its center weight when it shrinks to a point.
+
+- A held step wakes the remaining mixes when a wake listener drops its own mix.
+
+- Bound diagnostics check a placed unit subject keyed by `undefined` and sample the full ring when its buffer grows.
+
+- An around selector gives the first blend member its full share outside the ball.
+
+- A registry listener stopped during a notification no longer receives that notification.
+
+- **`checkDriver` checks a scene whose rate goes below 0.** Running back discards the frames it passes, and the checks sought those by
+  their numbers, so a correct driver was reported for a seek that threw or for output from another part of the scene. They seek and
+  compare within the longest
+  stretch played forward that is still there.
+
+- **`checkDriver` shows how two outputs differ.** Fields holding `undefined`, holes, an array's own fields, `-0`, and a bigint or NaN
+  beside its text all printed alike on both sides, as did outputs that differ past what a problem has room for. Those now give the
+  place and the two values there.
+
+- **`checkDriver` draws a driver that doesn't restore where its seek lands.** A host that scrubs calls `frame` there, and the check
+  went straight on to the next frame, so a driver that threw on that draw passed.
+
+- **`checkDriver` reports a driver whose `close` throws.** It dropped the error and returned no problem, so a driver that failed to
+  free what it holds passed.
+
+- **A watcher that syncs and reads the mix more than once each time it is called no longer hangs the host's `sync`.** Each frame it
+  completed was handed over in the same delivery, which so never ended. Frames it completes now wait for the end of the host's move,
+  and those completed there for the next move, where of the frames begun while handing over a watcher's own only the newest is kept.
+
+- **A watched pose holding a view whose buffer was transferred away keeps its other fields.** The snapshot came out empty. The view is
+  kept as it is, and a pose or sample made of one no longer throws.
+
+- **A class instance in a pose keeps its class.** One nested in a record or array came back as a plain object without its methods,
+  and so did one held whole by a channel when read by `project(m.now)` or kept as a sample. Each is now kept by reference, as the
+  guide says, so a patch should return a new instance rather than change one it returned.
+
+- **A watched pose keeps the symbol-keyed fields of its plain objects and arrays, as `Cloned` types them.** The snapshot left them
+  out, so a watcher reading one the types gave it threw.
+
+- **`inert` stays false on a mix made alone while a rate below 0 runs its clock back.** Paused, turned back and rebased, it read as
+  at rest, so a `ticker` stopped with the mix still to move. A mix on a transport read so too, though the transport did not, and a
+  GPU mix could show the last frame's values again.
+
+- **A dropped mix's own grid stays as it was at the drop.** A `seek` on its transport that left it dropped still took back a grid set
+  on it after an earlier seek back, so its `grid` and what it sampled changed. A seek to before the drop still puts the mix back on
+  the grids the tape recorded.
+
+- **`drain` inside a read throws.** A step that sent an event, drained the mix and then threw had handed the event out already, and
+  sent it again as it was stepped again.
+
+- **A mix made on a transport from inside a read of that transport's mixes throws.** A patch that made one on the transport it plays
+  on changed the transport's mixes and score partway through the read, where dropping a mix there already threw.
+
+- **`project(m.now)` reads what `probe` does, whatever left the transport in that frame.** After a mix, or one beside it, was
+  dropped, it read the frame as history kept it, from before a `mute({ over: 0 })` made since. For a mix that a new call after a
+  seek back took off with the branch it joined on, it threw that the mix is not on the transport.
+
+- **A call asks `reduce` once, before it changes anything, and tells `onWake` after it is done with the answer.** `mute` asked for
+  each voice it faded, so a `reduce` that threw at the second left the first fading and the tape without the mute. An `onWake`
+  listener that `arc` told read motion as it was when the arc was cued, so one that turned `reduce` on and released another arc
+  still got the blend's lead. A handle's `fade`, `rise` and `release` ask once too.
+- `marks` between a timestamp it gave and the same one lists the marks at it, where a rebased host clock could round
+  them out of the window.
+
+- `timing` reads an owner's eased remap on the side its clock runs on: with the mix running back, a child's `rate` at
+  a corner of the curve is the one it goes on at, and a child that has left has the rate it left at. A child gives its
+  `pass` length once its owner's clock is past the remap's window and moving away.
+
+- `timing` gives when a voice starts and shows where its owner's clock runs back to 0 or past it, then turns and
+  comes to its start, as playback does; it had the voice never starting.
+
+- `marks`, `Watched.marks` and a booker list an announced mark that a clock running back has left ahead of it at the
+  host time it was announced for, passed or still to come, where each sync moved it later; a debugger plots one
+  passed since the clock was told to turn back at the mix time it was passed at. One announced for a time ahead
+  while the clock runs back keeps that time.
+
+- `marks`, `Watched.marks` and a booker date a mark a mix played and ran back from by what it played: one on
+  the forward half of a ramp that reverses stays listed once the clock is back below it, one played at an
+  earlier rate keeps its time however far back the clock runs, and a dropped mix lists no mark on an upswing
+  the end of its history would have stopped it short of.
+
+- A motion on a color channel contributes nothing while its coverage is 0 or below, as keys do. An ease or a spring that undershot on
+  `ink()` took other voices' colors away, and one that landed on a coverage of exactly -1 on `ink(last())` or `color(last())` was drawn as
+  a multiply layer. `read` and a retarget still see the signed numbers.
+
+- A motion on a blend mode's channel shows on lanes where it holds a folded pose, such as `color(multiply())`'s. Once any mix had played a
+  motion on more than four axes, the pose was read as no color.
+
+- A motion on a `vec` with an `ink()` member keeps the chroma of a pose that blended two hues. A tween, spring or glide from one dropped to a
+  duller color on its first frame. The chroma now moves on its own axis, with its own speed.
+
+- An ease or a spring that runs past gray on `ink()` holds a chroma above 0. It held one below 0, which took color away from the other
+  voices.
+
+- A tween on `ink()` retargeted in flight starts at the color it had. One released while an ease held its coverage below 0 took the new
+  target's color at once, and one released close to gray took the new target's hue.
+
+- `layHex`'s docs say when `divide()` undoes `multiply()`: with the same opaque color, where none of its channels is 0.
+
+- A contribution to `ink()` with coverage below 0 takes its chroma away along with the rest of its color. The chroma was added, so red
+  less a fifth of itself came out more vivid than red.
+
+- A `color()` or `ink()` value with no coverage contributes nothing. A key whose ease ran past its start to a coverage of exactly 0 kept
+  some lightness and hue, which tinted the other voices. The GPU's `color()` did the same.
+
+- `checkPatch` refuses a `clone` that splits memory the state holds through two `SharedArrayBuffer` objects, as two `structuredClone`s of
+  one give. A write through one no longer showed through the other.
+
+- `checkPatch` no longer reports a subject holding a small Node `Buffer` as changed when the patch makes a scratch `Buffer` of its own.
+  The two share a pool, and the whole pool was compared. A subject that holds a view but not its buffer now answers for the bytes viewed.
+
+- `checkPatch` finds a `SharedArrayBuffer` a `clone` shares while a worker toggles its first byte. A write put back at the wrong moment
+  passed the two for separate memory.
+
+- `checkPatch` refuses a `clone` that copies a callback without what the callback's `prototype` inherits. Instances made with the copy
+  lost the inherited methods.
+
+- `checkPatch` refuses a `clone` that copies an array into an ordinary object with an array's prototype. The copy has no `length`.
+- **A tween read before its release stands at its start.** Under an easing that jumps at 0, as `jump: 'start'` does, it read as already
+  past the jump. The GPU's copy does the same.
+
+- **A motion patch's own `read` gives the velocity on the side its clock runs on to.** At an easing's corner on a voice running back, it
+  gave the slope of the segment just left, where the handle's `read` gave the one ahead.
+
+- **An easing asked by a motion patch's own `read` may not change a mix that plays the patch.** A `cue`, `seek`, `rate` or `to` there
+  throws, as in any other read. The mix could move on halfway through the value it was asked for.
+
+- **A motion patch two voices play keeps the stretches either may still read.** One in a mix without history, or on a clock further on,
+  let go of what the other still had to play, seek back to, or project.
+
+- **A motion patch several voices play reads and retargets each subject on the clock of a voice that plays it.** It asked only the voice
+  cued last. So `read(subject)` gave undefined, and `to`, `set` and `push` landed a frame late, where that voice played other subjects
+  or had ended while another mix played on. `handle.landed` could wait on a subject its voice does not play. A patch also no longer
+  keeps a record of every mix it was ever cued on.
+
+- **An owner stands still up to a jump in its remap, not from just before it.** A stepped owner read as moving 1e-7 ms short of the
+  step, and a function curve was called past 1 there, or below 0, though its pass was not over.
+
+- **An owner's children never step back at the end of a remap whose curve ends a rounding off 0 or 1.** Over a long window the overshoot
+  could reach a child that starts just past it.
+
+- **An owner remapped by a smooth function stands still to the end of a hold.** Just before the release its children's clock read as
+  running back, so `describe` and a child waiting on it said it moved.
+
+- **A voice remapped by a Bézier reads the speed it leaves a vertical point at.** Where the curve turned back there, its velocity had
+  one sign both ways, wrong for one of them.
+
+- **A retarget under a function easing that starts at rest no longer steps back first.** For one like `u => u ** 1.1`, which settles to
+  a speed of 0 slowly, blits took it to start at a speed and bent the way against it.
+
+- **`remapStretches` finds a function easing's turns where they are.** It lost a peak it had read, ended a hold up to 4 ms early in a
+  1000 ms pass, and spread a jump back over the hold after it. A jump back in a function now has a stretch of no length, as the
+  same jump in a `linear` easing does.
+
+- **`remapStretches` keeps a jump back at no length whatever the curve does next.** One that went on the same way, or held,
+  stretched the jump over that time, so a host crossing marks met those the jump passed late.
 
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
@@ -382,6 +757,49 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **A reflecting glide read as it meets a wall has turned back from it.** A `glide` with `edge: { reflect }` could be at a wall still moving into it, by a rounding in how many walls it had met, and a push that took its velocity there set off the wrong way.
 
 - **An undamped spring still at one moment of its swing lands there.** Where its distance and speed come within `settle` together at a single phase, or several axes do, `solveSpring`'s `landsIn` could round past it and answer Infinity.
+
+- A voice eased by a Bézier that stands still partway, such as `bezier: [1, 0, 0, 1]`, stays on the CPU, with a reason
+  saying so. Rounding its progress to f32 moved it as far as 0.002 near its middle on the GPU.
+
+- A `linear` easing with a plateau whose ends round to one f32 folds on the GPU. It was kept on the CPU as a changed
+  curve, though its outputs agree.
+
+- On the GPU, a folded additive pose held in a role opposite a color no longer turns to it the other way round. The
+  check that keeps such a pair on the CPU read the pose as having no color.
+
+- Two opposite angles held in one role at weights a hair apart, such as 0.5 and 0.50000001, turn on the GPU as on the
+  CPU. f32 took the two weights as equal, and the angle came out half a turn away. Their channel now stays on the CPU,
+  with a reason saying so.
+
+- The GPU engine lets go of a large stagger’s staged buffer once its voice is over, where a seek back and a new call
+  left the cue behind, or the voice ended while every channel was on the CPU. It was kept until the subject list
+  changed.
+
+- The GPU engine’s development check names a runner that disagrees with its patch’s JS only where the runner’s voice
+  alone gave the value, at full weight. Two errors that canceled, or one at a tiny weight, passed the check for good,
+  and a right runner folded beside a wrong one was named too. A mismatch several voices share is now reported as one
+  of theirs.
+
+- The GPU engine’s development check confirms a wrong shader on a paused mix once a seek moves its voice, and no
+  longer blames a right one held at rate 0 on a jump while the mix runs. It went by the mix’s time, not by where the
+  voice was.
+
+- A voice at weight 0 with a stagger over no named list ends on the GPU when it does on the CPU. The GPU met its
+  subjects without moving its end by their delays, so raising the weight late could find it gone. Its channels now
+  stay on the CPU, with a reason saying so.
+
+- A voice sought back before its cue and played again asks its `target` afresh, on the GPU and the CPU. It could take
+  the answer the GPU engine kept from before the seek, even after the engine closed or its device was lost.
+
+- A subject the CPU met decides the GPU engine’s answers for it, wherever it was met. A probe made inside `target` or
+  `stagger`, or while the subject was off the list, gave the CPU one answer and the GPU folded by another.
+
+- A seek back over a drop restores what a voice’s `target` said of the subject before it, where only the GPU folded
+  the voice. The answer given after the drop was kept, so a subject the voice had reached could be missing.
+
+- Closing a GPU engine from inside a callback it called, such as a spring’s `from`, a retarget’s `ms` or a shader’s
+  `at`, leaves nothing behind. The fold under way went on to dispatch, make buffers, or attach a watch to the patch
+  after the close.
 
 ## 3.1.1
 

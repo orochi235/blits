@@ -6,7 +6,6 @@
   "apps/playground/src/widgets/ScoreLanes/clip-edit.ts",
   "apps/playground/src/widgets/ScoreLanes/drag.ts",
   "apps/playground/src/widgets/ScoreLanes/geometry.ts",
-  "apps/playground/src/widgets/ScoreLanes/gesture.ts",
   "apps/playground/src/widgets/ScoreLanes/index.ts"
  ],
  "occasions": [
@@ -118,6 +117,66 @@
    "at": "2026-12-23T05:10:46.029Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3601775,
+   "minutes": 2.5193833333333333,
+   "at": "2026-12-27T15:44:32.267Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4427592,
+   "minutes": 2.7329833333333333,
+   "at": "2026-12-27T15:47:22.874Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4982577,
+   "minutes": 3.504516666666667,
+   "at": "2026-12-27T15:51:01.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3360249,
+   "minutes": 2.177783333333333,
+   "at": "2026-12-27T15:53:21.989Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3396806,
+   "minutes": 1.98425,
+   "at": "2026-12-27T15:55:33.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1475,10 +1534,472 @@
      10
     ]
    }
+  },
+  {
+   "id": "D55",
+   "claim": "Backward clips lose their hatch direction after choosing Both or No hatch",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:95 (withHatch)",
+   "severity": "medium",
+   "scenario": "In a stateful ScoreLanes caller such as the story harness, a backward clip with authored Before and a displayed after hatch is edited to Both, then Before again. The second edit shows the hatch on the before side. The same loss occurs after clearing the hatch and setting it again. Choosing a hatch must preserve the direction of the clip's clock.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/clip-edit.ts",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "direction inferred from the current one-sided hatch",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Moving a clip shifts an independent end anchor in the link preview",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:43 (withStart)",
+   "severity": "medium",
+   "scenario": "Give a voice an end anchored to another voice's mark but leave its start free, then drag the body earlier. Its fixed cut stays at the score time set by the anchor, but the local edit shifts its placed end mark. ScoreLanes renders the link from that shifted end while dragging, so the connector moves away from the locked end and jumps back when the score is rebuilt on release.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+   ],
+   "size": "design",
+   "cause": "translating external marks as if they depend on the cue",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Shortening a clip can leave its fade-in mark past its new end",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:60 (withPasses)",
+   "severity": "medium",
+   "scenario": "Drag an ordinary two-pass clip with 1 s passes and a 1.5 s placed fade-in down to one pass. The preview clamps the fade-in to 1 s, yet keeps the placed in mark at 1.5 s. A connector waiting on in still meets the old time, even though the edited bar stops rising by 1 s. A shortening to before the engine's in mark needs to update or clear that mark along with the fade.",
+   "size": "function",
+   "cause": "fade clamped after marks are updated",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The pass handle can lengthen a clip whose fade already reaches its fixed cut",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:41 (endRoom)",
+   "severity": "medium",
+   "scenario": "Start a clip at 0 with 1 s passes, two passes, and a 500 ms fade-out under a group that ends at 2.4 s. Its end is already drawn at the cut. A 500 ms right drag changes it to three passes, and the End key reaches the same extra pass. The cut is still at 2.4 s, so the edit changes the voice's repeat behavior without extending the clip. The pass handle should already be at the cut when it is drawn there.",
+   "size": "function",
+   "cause": "converting the cut to passes without accounting for the fade tail",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A staggered clip's pass preview can show hits from an extra loop",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:55 (withPasses)",
+   "severity": "medium",
+   "scenario": "Give a voice a 600 ms period, hits on its own clock, and a positive stagger with the last subject starting 400 ms after the first. Shorten the voice to one authored loop using its displayed stop of 1⅔ passes. With the hit clock starting at the cue, the preview rounds the displayed count to two and draws a second iteration of the hit ticks. Committing the edit books and displays only one iteration.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+   ],
+   "size": "design",
+   "cause": "using staggered body extent to infer repetitions on the hit clock",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Pass dividers before time zero can draw through the lane label",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:227 (passLines)",
+   "severity": "low",
+   "scenario": "Pass a pre-roll clip like those in scoreLanes.test.ts with start -2000 ms, a 1000 ms period, and three passes. Its polygon starts at score time zero, but passLines emits a divider at -1000 ms and ClipLane draws it without a lane clip path. With a 300-unit label column and a 4 s viewport, that divider lands inside the label column. Only dividers inside the score should render.",
+   "size": "function",
+   "cause": "upper viewport bound applied without a lower bound",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A clip entering during its group's fade-out draws at full height",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:116 (fallStart)",
+   "severity": "low",
+   "scenario": "In a composition like owner fade, with a group fading from 2.4 s to 2.8 s, set a finite-period member to enter at 2.6 s and run past the group end. Its clip begins at full height and fades over the remaining 200 ms because the fall onset is clamped to the member's entry. The drawing should enter halfway down the group's fade.",
+   "size": "function",
+   "cause": "moving the fade onset instead of clipping an existing slope",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An outward arrow on a focused pass slider can scroll the page",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:86 (keyEdit)",
+   "severity": "low",
+   "scenario": "In the arrangement story, reduce rewind to its first pass stop and press ArrowDown again while the pass slider has focus. stepEnd returns null and the handler leaves the browser's default scrolling behavior enabled. The slider should consume its navigation key at a bound without emitting an edit.",
+   "size": "function",
+   "cause": "suppressing the keyboard default only when an edit is emitted",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A group bar and its end links stay behind when its last member is extended",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:227 (Lanes)",
+   "severity": "medium",
+   "scenario": "Put a single finite clip under an owner with no end anchor, link another clip to that owner's end, and drag the member's pass handle to add a pass. The clip preview grows through the old group end, but the header and the link stay at that old end until release. The preview should move the owner end with the member that determines it.",
+   "size": "design",
+   "cause": "preview applied only to clips while rendering raw headers and header endpoints",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/clip-edit.ts",
+    "apps/playground/src/blits/score.ts"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "A fade-out preview moves a fixed end anchor",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:25 (clipEdit)",
+   "severity": "medium",
+   "scenario": "Give a voice a 1000 ms pass and a numeric end anchor at 1400 ms, with a 400 ms fade-out. Shorten that fade with the handle to 200 ms. The preview puts the end and any link to it at 1200 ms. The committed edit leaves the end at 1400 ms and moves the start of the fade to 1200 ms.",
+   "size": "function",
+   "cause": "every fade-out edit assumes the end follows the out mark",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A group cut before an interrupted fade-in makes the clip appear too loud",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:218 (clipPolygon)",
+   "severity": "medium",
+   "scenario": "Give a linear fade-in 1000 ms, place the clip's own out at 400 ms and use a nonzero fade-out. The producer records a peak of 0.4 at 400 ms and rewrites the shown fade-in length to 400 ms. Put that clip under a group ending abruptly at 300 ms. Dropping the peak makes the bar reach height 0.75 just before the cut, although the original fade has reached only 0.30 there.",
+   "size": "function",
+   "cause": "cutting away the peak discards the incoming slope's weight",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A link edit can name different source clips for the story and the playground",
+   "where": "apps/playground/src/widgets/ScoreLanes/index.ts:119 (ClipEdit)",
+   "severity": "low",
+   "scenario": "A typechecked link edit can set clip to wave and link.from.clip to pulse, with a target of settle. The story's editLink updates pulse's link while the playground's applyEdit writes wave's anchor. The edit should have a single source identity.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts",
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/test/score-placed.test.ts",
+    "apps/playground/test/scoreLanes.test.ts",
+    "apps/playground/test/score.test.ts",
+    "apps/playground/test/wire.test.ts"
+   ],
+   "size": "design",
+   "cause": "duplicate source identifier",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A secondary click on the score background clears the selection",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:135 (Lanes)",
+   "severity": "low",
+   "scenario": "Select wave in the arrangement story and right-click an unused spot on the score. The background pointer handler sends onSelect(null), closing wave's menu and clearing its selection. The clip and ruler handlers decline the same secondary press, and the background should preserve selection as well.",
+   "size": "line",
+   "cause": "background selection bypasses the primary-button guard",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "The pass drag snaps using unfaded lengths at a fixed cut",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:79 (endEdit)",
+   "severity": "medium",
+   "scenario": "Use the playground's owner end anchor and voice fade controls to place a fixed cut at 2750 ms on a looping 1000 ms voice starting at zero with a 600 ms fade-out. Drag its displayed end 800 ms left to 1950 ms. The widget snaps to two passes, which draw to 2600 ms, even though one pass draws to 1600 ms and is closer. The cut and the pass stops should be compared in the same displayed time coordinates.",
+   "size": "function",
+   "cause": "cut threshold and natural pass stops use different end coordinates",
+   "confidence": "sure",
+   "recurs": "D50",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Wide announced mark labels can overprint ruler ticks",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:75 (clearTicks)",
+   "severity": "low",
+   "scenario": "In a 6000 ms score with the default label width, use the announced-marks editor to place 開始時刻 at 1330 ms. The fixed 6.2 units per character puts the estimated label start near x=303 and retains the 1s label ending near x=299. At ordinary UI font sizes the four full-width glyphs extend left into the tick label. Collision checks should use the mark's rendered width or a width estimate that accounts for full-width text.",
+   "size": "function",
+   "cause": "uniform character widths in collision checks",
+   "confidence": "likely",
+   "recurs": "D11",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Group brackets can disappear past the left edge of the score",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:189 (Lanes)",
+   "severity": "low",
+   "scenario": "Use the playground's supported 64 voices and give each pair of voices in lanes i and i+32 a separate role. All 32 bracket spans overlap. With the default 140-unit label column, the bracket in column 31 is drawn at x=−19 and is clipped entirely, so its group has no bracket. The bracket layout should keep the grouping cues visible within the score.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "fixed bracket spacing without a column-width limit",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Fade-in edits erase an overlapping fade's peak in the preview",
+   "where": "apps/playground/src/widgets/ScoreLanes/clip-edit.ts:21 (clipEdit)",
+   "severity": "medium",
+   "scenario": "In the playground, give a 500 ms keys voice a 1000 ms fade-in and a 200 ms fade-out. Drag the fade-in grip right. The engine-derived clip records a half-height peak at out and exposes the truncated 500 ms rise as fadeIn. The drag caps its edit at 500 ms but clears the peak, drawing a full-height bar before release. The edit also changes the authored fade-in to 500 ms even though the gesture was to lengthen it.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/drag.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx",
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "design",
+   "cause": "authored fade duration and displayed rise share one field",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Dragging a clip's end previews its link stretching while the dependent clip stays put",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:72 (Lanes)",
+   "severity": "medium",
+   "scenario": "In the playground, extend an ordinary finite clip whose end anchors another clip's start, as in the Anchors preset. The preview updates only the edited clip's end. The anchored clip and its end stay at their old times while the connecting line stretches. Releasing the pointer rebuilds the score and the dependent clip jumps to its new time. The drag should preview the timing the edit will commit.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "design",
+   "cause": "clip-local projection of a score-wide edit",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A small left drag on a view-clipped end can discard whole passes before the handle moves visibly",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:80 (endEdit)",
+   "severity": "low",
+   "scenario": "In the ScoreLanes Controls story, set duration to 1500 ms. Wave has two 1000 ms passes and a 250 ms fade. Its end is drawn at 1500 ms, so the drag starts at 1.25 passes in the calculation. Drag left by 1 ms and it immediately snaps to one pass and commits an end at 1250 ms. A drag starting at the clipped position should keep the current passes until it crosses the snap threshold, rather than treating the viewport as an already-applied trim.",
+   "size": "function",
+   "cause": "clipped drag origin has no no-change snap point",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Extending an interrupted fade-in can shorten the authored fade",
+   "where": "apps/playground/src/widgets/ScoreLanes/drag.ts:20 (dragEdit)",
+   "severity": "medium",
+   "scenario": "Use the voice from the interrupted-fade case in apps/playground/test/score-placed.test.ts. It has a 1000 ms fade-in interrupted by an out anchor at 400 ms. The score clip stores 400 ms in fadeIn and carries a peak at 40% weight. Drag the fade-in handle 100 ms right. The editor computes 500 ms from the displayed duration and can clamp it further at the cut. The commit writes the result as the authored duration, so an increase gesture shortens the original 1000 ms fade and raises the weight reached at 400 ms.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+   ],
+   "size": "design",
+   "cause": "using the visible rise duration as the authored edit baseline",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 777,
- "reviewAt": "959aa8c2363ab846550de4299557c535cc7710d3",
+ "reviewAt": "b213bdda43c2d7ae80db4a23c077c8127487f626",
  "fixMoves": [
   {
    "run": 10,
@@ -1492,6 +2013,13 @@
    "after": 5,
    "from": "3448fb7e218c2b207d0ff62f8d7d5f62f64622f7",
    "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  },
+  {
+   "run": 495,
+   "after": 10,
+   "from": "959aa8c2363ab846550de4299557c535cc7710d3",
+   "to": "c5dbe819abe168bd61786897d53b2a9726529536",
    "changed": true
   }
  ],
@@ -1558,6 +2086,24 @@
    "from": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
    "to": "31d1cbbd1202d2e385f0d0916a1d256d81a7e629",
    "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "c5dbe819abe168bd61786897d53b2a9726529536",
+   "to": "c5dbe819abe168bd61786897d53b2a9726529536",
+   "changed": false
+  },
+  {
+   "id": "D48",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "c5dbe819abe168bd61786897d53b2a9726529536",
+   "to": "c5dbe819abe168bd61786897d53b2a9726529536",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1568,6 +2114,12 @@
    "kept": 1,
    "gained": 2,
    "lost": 2
+  },
+  {
+   "after": 10,
+   "from": "c5dbe819abe168bd61786897d53b2a9726529536",
+   "to": "b213bdda43c2d7ae80db4a23c077c8127487f626",
+   "kept": 0.982
   }
  ]
 }

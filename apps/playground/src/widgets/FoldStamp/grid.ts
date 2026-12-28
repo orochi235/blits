@@ -13,9 +13,10 @@ const PAD = 6 / 128;
 /** The flattest a grid stamp gets, height over width, so a one-row stage still reads as a strip. */
 const FLATTEST = 0.3;
 
-/** A grid stamp's height for `size` wide: the stage's own proportions, no flatter than a strip. */
+/** A grid stamp's height for `size` wide: the stage's own proportions, no flatter than a strip, which
+ *  a stage with no columns is. */
 export const gridHeight = (cols: number, rows: number, size: number) =>
-  Math.round(size * Math.max(FLATTEST, rows / cols));
+  Math.round(size * Math.max(FLATTEST, cols > 0 ? rows / cols : 0));
 
 /** A stage as a standalone SVG document: a dot per subject in its place, shaded by its value from
  *  the lowest to the highest in the stamps' ramp, glowing as the fold stamps do. */

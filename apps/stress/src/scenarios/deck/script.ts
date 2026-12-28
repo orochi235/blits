@@ -1,3 +1,4 @@
+import { watched } from '@msb235/blits';
 import { rng } from '@stress/rng';
 import { type Build, buildEnd, type Deck } from './build';
 
@@ -18,12 +19,16 @@ export interface Target {
  * A presenter stepping through the deck. NEXT (70%), BACK (15%), a jump to a seeded slide (5%), and
  * NEXT pressed again mid-build (10%); each is a `seek` to the target build's start mark. A press
  * that another cuts short is superseded and never settles. A press whose seek throws or lands
- * elsewhere is an error, and counts as no action.
+ * elsewhere is an error, and counts as no action. While a debugger holds the mix the script stands
+ * still, since each seek would wait and they would all land together once it is freed.
  */
 export function presenter(seed: number, d: Deck) {
   const r = rng(seed ^ 0x9e3779b9);
   const last = d.builds.length - 1;
   const slides = (d.builds[last] as Build).slide + 1;
+  const entry = watched()
+    .entries()
+    .find((e) => Object.is(e.mix, d.m));
   const recent: string[] = [];
   const errors = new Map<string, string>();
   let at = 0;
@@ -84,6 +89,11 @@ export function presenter(seed: number, d: Deck) {
 
   /** Makes frame `f`'s presses, before its sync. */
   function act(f: number): void {
+    if (entry?.held) {
+      next++;
+      if (second >= 0) second++;
+      return;
+    }
     if (f === second) {
       if (press(f)) mids++;
       second = -1;

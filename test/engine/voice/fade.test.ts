@@ -229,13 +229,12 @@ it('removes a parted subject from a bounded voice’s read index', () => {
   expect(m.probe(a).x).toBe(2);
   const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
   expect(v?.laned).toBe(false);
-  const held = v?.subjects.get(a);
-  expect(held).toBeDefined();
-  if (held === undefined) throw new Error('missing subject record');
-  expect(v?.bound?.reads?.has(held)).toBe(true);
+  expect(v?.subjects.get(a)).toBeDefined();
+  const slot = (m as Mixer<Part, Pose>).chain(a).slot;
+  expect(v?.bound?.reads?.has(slot)).toBe(true);
   h.fade({ subject: a, over: 0 });
   m.drop(a);
-  expect(v?.bound?.reads?.has(held)).toBe(false);
+  expect(v?.bound?.reads?.has(slot)).toBe(false);
   m.close();
 });
 
@@ -420,4 +419,71 @@ it.each(['ramp', 'rest'] as const)('starts a sleeping cue already fading at wake
   m.probe(a);
   m.sync(740);
   expect(h.state).toBe('done');
+});
+
+it('holds the fade-in at the start of an unprobed subject fade', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = part();
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (_p, _a, s) => ({ x: s.weight }), {
+      writes: ['x'],
+      velocity: () => ({ x: 0 }),
+    }),
+    fade: { in: 200 },
+  });
+  m.sync(50);
+  h.fade({ subject: a, over: 200 });
+  m.sync(100);
+  const early = h.read(a, 100)?.value;
+  m.probe(a);
+  expect(early).toBeCloseTo(h.weightOf(a), 12);
+  expect(early).toBeCloseTo(0.1875, 12);
+});
+
+it('completes voice and subject fades at their recorded fractional deadline', () => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  const b = part();
+  m.sync(0);
+  const voice = m.cue({ patch: one(), loop: true, subjects: [a] });
+  const subject = m.cue({ patch: one(), loop: true, subjects: [b] });
+  m.sync(100);
+  voice.fade({ over: 16.1 });
+  subject.fade({ subject: b, over: 16.1 });
+  m.sync(116.1);
+  expect(voice.state).toBe('done');
+  expect(m.probe(b).x).toBe(0);
+  m.close();
+});
+
+it('reads a subject afresh after a projected rise and second rest fade', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 2000, tape } });
+  const a = part();
+  const b = part();
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (_u, s) => ({ x: s.value }), { writes: ['x'] }),
+    loop: true,
+  });
+  m.sync(10);
+  m.probe(a);
+  m.probe(b);
+  h.fade({ at: 'rest' });
+  a.value = 0;
+  m.sync(20);
+  m.probe(a);
+  m.probe(b);
+  m.sync(30);
+  h.rise({ over: 0 });
+  a.value = 1;
+  m.sync(40);
+  h.fade({ at: 'rest' });
+  m.sync(50);
+  expect(m.probe(a).x).toBe(1);
+  m.seek(20);
+  expect(m.probe(a).x).toBe(0);
+  expect(m.probe(b).x).toBe(1);
+  expect(m.project(50).probe(a).x).toBe(1);
+  m.close();
 });

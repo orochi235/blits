@@ -72,6 +72,54 @@
    "at": "2026-12-09T01:22:38.575Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.9673263000000001,
+   "minutes": 4.7706333333333335,
+   "at": "2026-12-27T13:55:23.385Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4588104,
+   "minutes": 2.7784,
+   "at": "2026-12-27T13:58:11.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5206718,
+   "minutes": 3.1638,
+   "at": "2026-12-27T14:01:27.592Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.46805240000000004,
+   "minutes": 2.8895,
+   "at": "2026-12-27T14:04:23.494Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -165,15 +213,16 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    4
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     4
+     1
     ]
-   }
+   },
+   "late": [
+    4
+   ]
   },
   {
    "id": "D5",
@@ -376,10 +425,142 @@
      5
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Packed crowd keys apply easing at an exact interior stop",
+   "where": "src/engine/lanes/crowd/crowd.ts:386 (rows)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms numeric keys patch on one named subject with values 0, 10 and 20 at phases 0, 0.5 and 1. Give the middle stop a custom easing `u => u / 2`, probe to place the row and keep the crowd filling, then probe at 500 ms. The packed path eases the incoming segment at 1 and folds 5. The ordinary keys reader returns the keyed value 10 directly at that stop.",
+   "fix": [
+    "src/engine/lanes/keys/keyrows.ts"
+   ],
+   "size": "function",
+   "cause": "packed stop search treats an exact interior hit as interpolation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Wide tween refills reconstruct a backward-held sample before its first frame",
+   "where": "src/engine/lanes/crowd/bare.ts:170 (unbareLane)",
+   "severity": "medium",
+   "scenario": "On a wide linear tween of 100 ms with subjects staggered by 0 and 200 ms, retarget the later subject from 0 to 100 at explicit voice time -50 ms and let the change commit. Reverse the voice after both subjects have started. When the voice reads 140 ms, the earlier subject is still playing and the later one holds its first frame at effective elapsed 0, where the tween reads 50. Probe that subject from the lane, queue a later retarget at voice time 5, then probe again at the same mix time. Stretch invalidation reconstructs the cached sample at raw elapsed -60, yielding 0, which `settle` can reuse in the refill. The previous lane sample was 50 and the queued change is still ahead.",
+   "size": "line",
+   "cause": "sample reconstruction omits the first-frame clamp applied by the fill",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A nested probe can lose the current bare tween contribution",
+   "where": "src/engine/lanes/crowd/bare.ts:97 (bareRows)",
+   "severity": "medium",
+   "scenario": "Fill a crowd of named tweens after placing enough subjects to fill the lane table's capacity. On the next frame, have the first tween's custom easing probe a new subject once and then return its normal linear result. Registering that subject grows the lane table and replaces each channel's values buffer. The outer tween folds into the old buffer it captured before calling the easing, so its subject's probe reads a pose missing that tween's contribution.",
+   "size": "line",
+   "cause": "channel buffer captured before a reentrant easing call",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Retargeting or retiring a tween can call its easing again for a frame already read",
+   "where": "src/engine/lanes/crowd/bare.ts:146 (unbare), src/engine/lanes/crowd/bare.ts:171 (unbareLane)",
+   "severity": "medium",
+   "scenario": "Cue a numeric tween with a callback easing that reads another mix, which the callback rules allow. Probe midway once the tween is on the bare path. Change the mix the easing reads, and sample another tween at a different progress so the shared `left` memo no longer holds the first tween's easing result. Retarget the first tween or retire its voice. Materializing its last sample calls the host easing again, so it can save a different value under the old fill's stamp or throw from the retarget or retirement if the dependency now throws. The old fill should retain the value it actually showed.",
+   "fix": [
+    "src/engine/lanes/crowd/sample.ts",
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "callback-based samples are reconstructed from time and curve identity alone",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A probe made by an earlier crowd row is missed by later rows in the same loop",
+   "where": "src/engine/lanes/crowd/crowd.ts:317 (rows)",
+   "severity": "medium",
+   "scenario": "Warm a crowd with an earlier named callback patch and a later named tween so both subjects are already placed. On the first fill of a new frame the earlier patch probes the tween's subject from inside its callback. That probe takes the general path and saves the tween's delta. If the tween is handled by the same `rows` loop, such as a tween with a numeric fade in, the loop still has `probed = false` from before the callback. It samples the tween again instead of taking `move` and reusing the delta. An easing whose dependency returns a different value on the second call can therefore give two poses for that subject in the same frame. A nested probe from a custom easing can produce the same sequence between consecutive rows in `bareRows`. In either loop, an intervening easing read with a different curve or progress evicts the shared easing memo so the second sampling reaches the callback.",
+   "fix": [
+    "src/engine/lanes/crowd/bare.ts"
+   ],
+   "size": "function",
+   "cause": "the probe-count guard is captured before callbacks run",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A crowd fill's bare tween loop can resample a tween that a nested probe already read in the same frame",
+   "where": "src/engine/lanes/crowd/bare.ts:42 (bareRows)",
+   "severity": "medium",
+   "scenario": "In a warmed-up crowd, give two named tweens different custom easings and put A before B. During the first fill of a new frame, A's easing probes B and then changes a plain variable that controls B's easing. The nested probe reads B on the general path and caches its delta. A finishes its own easing evaluation, replacing the easing memo entry. The crowd still uses the `probed` value captured before A ran, so it samples B again with the new easing value. A subsequent lane probe of B in the same frame reads that new value instead of reusing the delta already read that frame, as `move` does. The general crowd loop has the same stale check when it takes its closed-form motion path.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "probe activity cached across callbacks that can probe the mix",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 847,
- "reviewAt": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+ "reviewAt": "d4b4312618ae59d8c22dc711d092516f072e275e",
  "fixMoves": [
   {
    "run": 178,
@@ -387,6 +568,21 @@
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
    "changed": true
+  },
+  {
+   "run": 273,
+   "after": 6,
+   "from": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+   "to": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
+   "to": "d4b4312618ae59d8c22dc711d092516f072e275e",
+   "kept": 0.973
   }
  ]
 }

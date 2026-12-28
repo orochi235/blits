@@ -1,0 +1,434 @@
+{
+ "run": 794,
+ "areas": [
+  {
+   "area": "core.voice.voice",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b2ba40fc51c7b6ac3bded38ca957d5d42e4df813",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/handle.ts",
+        "src/engine/time/stints.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/handle.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts",
+        "src/engine/mix/turn-exit.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/doze.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Pending endless loop opens in the wrong direction, scour | fixed 758f5a88e",
+       "sha": "758f5a88e"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Paused pending reverse voice finishes at its start, scour | fixed 758f5a88e",
+       "sha": "758f5a88e"
+      },
+      {
+       "id": "D27",
+       "verdict": "question",
+       "line": "[D27] History loses a reverse-frozen child’s state during a remap hold, scour | question (how should restoration recover the direction at the hold?) The shared direction change broke existing playback behavior and was reverted.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Reverse remap hold ends a child before it reaches its passes, scour | question (how should completion remember crossings made before a reversal on a hold?) Using the current direction alone discarded a forward crossing that had already happened.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Reverse child flashes its last frame during a remap hold, scour | question (how should a hold preserve visibility and completion together?) The attempted fix hid the flash but also retired a child that should stay live at its exact start.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Seek freezes an owner with a returning child, scour | fixed 70a4d03e6",
+       "sha": "70a4d03e6"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A pending fade shows before its anchored start, scour | fixed edf9466a8",
+       "sha": "edf9466a8"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A delayed reverse cue freezes on the wrong frame, scour | fixed fe0efde2c",
+       "sha": "fe0efde2c"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] The first-delta check misses undeclared symbols, scour | fixed 3c55fb032",
+       "sha": "3c55fb032"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] A replayed child starts before its anchor, scour | fixed 00ec7ad30",
+       "sha": "00ec7ad30"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A reversing ramp hides a reachable natural exit, scour | fixed 9654ef6d7",
+       "sha": "9654ef6d7"
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "[D37] Waking a fade rewrites an earlier history entry, scour | not a defect (no longer applies) The saved ramp stays marked as waiting, and branching invalidates its recorded wake. The existing sleep-replay tests passed.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] A projected rise leaves stale subject rest flags, scour | fixed bc10634a6",
+       "sha": "bc10634a6"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour794-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 501,
+       "total": 501
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.30265075,
+     "minutes": 10.537291666666667
+    }
+   ]
+  },
+  {
+   "area": "core.voice.cue",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b2ba40fc51c7b6ac3bded38ca957d5d42e4df813",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/replaces.ts",
+        "src/engine/time/span-plan.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/engine/voice/replaces.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] A throwing fit leaves a replacement partly applied, scour | fixed 4104a3dcb",
+       "sha": "4104a3dcb"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Replay passes a partial blend to a together-span fit, scour | fixed aeb581304",
+       "sha": "aeb581304"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Arc replay reads velocity after an earlier donor leaves, scour | fixed aeb581304",
+       "sha": "aeb581304"
+      },
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] An implicit owned cue spends its animation during sleep, scour | question (how should wake placement and span fitting share the owner’s wake time?) Owned cues still take the sleeping sample, and fitted children need a wake layout that respects the batch and replays consistently.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] Motion replay uses another kit’s arithmetic, scour | question (where should replay and projection acquire a private motion binding?) Both can still use the last kit’s binding, and rebinding the shared motion would change a voice playing on that kit.",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour794-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 501,
+       "total": 501
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.390795225,
+     "minutes": 3.1611875
+    }
+   ]
+  },
+  {
+   "area": "core.voice.due",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b2ba40fc51c7b6ac3bded38ca957d5d42e4df813",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Every-frame work inflates the timed heap’s stale budget, scour | fixed e9ff5bb70",
+       "sha": "e9ff5bb70"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A drained timed heap carries its old stale budget, scour | fixed e9ff5bb70",
+       "sha": "e9ff5bb70"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] The due heap retains peak buffers, scour | fixed e9ff5bb70",
+       "sha": "e9ff5bb70"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A paused frozen voice stays on the every-frame queue, scour | fixed 0a9da7c7c",
+       "sha": "0a9da7c7c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Inverse rounding delays completion by a frame, scour | fixed 366fa1f8a",
+       "sha": "366fa1f8a"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Timed fades survive their recorded deadline, scour | fixed 2aca01fa0",
+       "sha": "2aca01fa0"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A grid rewind skips a frozen voice, scour | fixed e423c148b",
+       "sha": "e423c148b"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour794-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 501,
+       "total": 501
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.911855525,
+     "minutes": 7.376104166666666
+    }
+   ]
+  }
+ ],
+ "commit": "b2ba40fc51c7b6ac3bded38ca957d5d42e4df813",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T09:34:08.205Z"
+}

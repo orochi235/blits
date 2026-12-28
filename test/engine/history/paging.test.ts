@@ -798,7 +798,7 @@ describe('a read back and a seek to before a rate change, once a mark after it h
     const { m, frame } = await played();
     const to = by === 'time' ? 65 : { frame };
     let read: number | null | undefined;
-    projectAll(m.transport, to, undefined, undefined, undefined, false, (copies) => {
+    projectAll(m.transport, to, undefined, undefined, undefined, undefined, (copies) => {
       read = outOf(copies.get(m as never) as never);
     });
     expect(read).toBe(100);

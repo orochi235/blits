@@ -23,7 +23,7 @@ export function hostLead(edges: readonly TimingEdge[], clock: (asker: string) =>
 }
 
 interface Ramp {
-  start: number;
+  start: number | (() => number);
   from: number;
   to: number;
   over: number;
@@ -34,13 +34,18 @@ const controls = new WeakMap<object, Ramp[]>();
 /** Remembers a successful Live rate write, measured on the handle's parent clock. */
 export function noteClock(
   handle: object,
-  start: number,
+  start: Ramp['start'],
   from: number,
   to: number,
   over: number,
 ): void {
-  if (!Number.isFinite(start)) return;
-  const timeline = (controls.get(handle) ?? []).filter((ramp) => ramp.start < start);
+  if (typeof start === 'number' && !Number.isFinite(start)) return;
+  const timeline =
+    typeof start === 'function'
+      ? []
+      : (controls.get(handle) ?? []).filter(
+          (ramp) => typeof ramp.start === 'function' || ramp.start < start,
+        );
   timeline.push({ start, from, to, over });
   controls.set(handle, timeline);
 }
@@ -52,19 +57,31 @@ function integrated({ from, to, over }: Ramp, dt: number): number {
   return from * dt + ((to - from) * (dt / over) * dt) / 2;
 }
 
-function reading<I>(owner: Handle<I>, now: number, at: number): number {
+function reading<I>(owner: Handle<I>, now: number, at: number, starts: Map<Ramp, number>): number {
   const parent = owner.owner;
-  const there = parent === undefined ? at : reading(parent, now, at);
+  const there = parent === undefined ? at : reading(parent, now, at, starts);
   const here = parent?.elapsed ?? now;
   const timeline = controls.get(owner);
   if (timeline === undefined) return owner.elapsed + (there - here) * owner.rate;
+  const startOf = (ramp: Ramp): number => {
+    if (typeof ramp.start === 'number') return ramp.start;
+    const known = starts.get(ramp);
+    if (known !== undefined) return known;
+    const atStart = ramp.start();
+    const start = parent === undefined ? atStart : reading(parent, now, atStart, starts);
+    starts.set(ramp, start);
+    return start;
+  };
   const integral = (to: number) => {
     let elapsed = 0;
     for (let i = 0; i < timeline.length; i++) {
       const ramp = timeline[i] as Ramp;
-      const stop = Math.min(to, timeline[i + 1]?.start ?? Infinity);
-      if (to < ramp.start) return i === 0 ? integrated(ramp, to - ramp.start) : elapsed;
-      elapsed += integrated(ramp, stop - ramp.start);
+      const start = startOf(ramp);
+      const next = timeline[i + 1];
+      const stop = Math.min(to, next === undefined ? Infinity : startOf(next));
+      if (to < start)
+        return i === 0 && typeof ramp.start === 'number' ? integrated(ramp, to - start) : elapsed;
+      elapsed += integrated(ramp, stop - start);
     }
     return elapsed;
   };
@@ -89,14 +106,16 @@ export function rampShift<I>(
     rate *= h.rate;
   }
   if (!known) return null;
-  const start = reading(owner, now, from);
+  const starts = new Map<Ramp, number>();
+  const start = reading(owner, now, from, starts);
   if (!Number.isFinite(start)) return undefined;
-  const sign = Math.sign(reading(owner, now, from + 1) - start) || Math.sign(rate) || 1;
+  const sign = Math.sign(reading(owner, now, from + 1, starts) - start) || Math.sign(rate) || 1;
   const direction = sign * Math.sign(by);
   let lo = 0;
   let hi = Math.max(1, Math.abs(by / (rate || 1)));
   const reached = (distance: number) =>
-    (reading(owner, now, from + direction * distance) - start) * Math.sign(by) >= Math.abs(by);
+    (reading(owner, now, from + direction * distance, starts) - start) * Math.sign(by) >=
+    Math.abs(by);
   for (let i = 0; i < 54 && !reached(hi); i++) hi *= 2;
   if (!Number.isFinite(hi) || !reached(hi)) return undefined;
   for (let i = 0; i < 54; i++) {

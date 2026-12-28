@@ -1,5 +1,5 @@
 import type { Pass } from '@msb235/blinken';
-import { LEAVE, SHADE } from '../explainers/hues';
+import { CYCLE, LEAVE, SHADE } from '../explainers/hues';
 
 /**
  * How long the logo will draw the same frame from now, ms: while its pass stands in the program's
@@ -16,4 +16,14 @@ export function stillFor(pass: Pass | null, hue: number | null): number {
   if (hue === null) return Math.max(0, standing);
   const into = ((hue % SHADE) + SHADE) % SHADE;
   return Math.max(0, Math.min(standing, LEAVE - into));
+}
+
+/**
+ * Which still picture the logo draws now: which hue of the pass stands across the sign, -1 for none
+ * while the hue voice is still, or null while anything moves. Two frames of one still picture are the same,
+ * however far apart, so a clock that runs over a whole sweep between them is still told apart.
+ */
+export function stillAs(pass: Pass | null, hue: number | null): number | null {
+  if (!(stillFor(pass, hue) > 0)) return null;
+  return hue === null ? -1 : Math.floor((((hue % CYCLE) + CYCLE) % CYCLE) / SHADE);
 }

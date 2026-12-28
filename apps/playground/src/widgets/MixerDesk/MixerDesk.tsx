@@ -15,9 +15,27 @@ export interface MixerDeskProps {
 
 const TAP = 5;
 const unit = (v: number) => Math.min(1, Math.max(0, v));
+/** A strip's or group's name, with its fault in words, since color and dashes alone do not reach everyone. */
+const named = (name: string, faulted: boolean | undefined) => (faulted ? `${name}, faulted` : name);
 const colorOf = (hue: number | undefined) =>
   hue === undefined ? 'var(--wzl-fg-muted)' : hueColor(hue);
 
+/** How long `label` runs unsqueezed; 0 where it cannot be measured, as in a hidden desk. */
+function lengthOf(label: SVGTextElement): number {
+  try {
+    return label.getComputedTextLength?.() ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+function fit(label: SVGTextElement, room: number) {
+  label.removeAttribute('textLength');
+  if (lengthOf(label) > room) label.setAttribute('textLength', String(room));
+}
+
+/** Text squeezed to `room` px where it is wider. Every visible label on the desk is one, so none runs
+ *  into its neighbor; a name may be clipped first, a number or a rule never. */
 function FittedText({
   text,
   room,
@@ -25,19 +43,27 @@ function FittedText({
   ...props
 }: ComponentProps<'text'> & { text: string; room: number; title?: string }) {
   const ref = useRef<SVGTextElement>(null);
+  const roomNow = useRef(room);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `text` is measured off the element
+  useLayoutEffect(() => {
+    roomNow.current = room;
+    if (ref.current) fit(ref.current, room);
+  }, [text, room]);
+  // Apart from the fit above, so a live number's new text does not subscribe again.
   useLayoutEffect(() => {
     const label = ref.current;
-    if (!label?.getComputedTextLength) return;
-    const fit = () => {
-      label.removeAttribute('textLength');
-      if (text.length > 0 && label.getComputedTextLength() > room)
-        label.setAttribute('textLength', String(room));
-    };
-    fit();
+    if (!label) return;
+    const refit = () => fit(label, roomNow.current);
     const fonts = document.fonts;
-    fonts?.addEventListener('loadingdone', fit);
-    return () => fonts?.removeEventListener('loadingdone', fit);
-  }, [text, room]);
+    fonts?.addEventListener('loadingdone', refit);
+    // A hidden desk measures nothing; its svg gains a size as it is shown.
+    const shown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refit);
+    if (label.ownerSVGElement) shown?.observe(label.ownerSVGElement);
+    return () => {
+      fonts?.removeEventListener('loadingdone', refit);
+      shown?.disconnect();
+    };
+  }, []);
   return (
     <text {...props} ref={ref} lengthAdjust="spacingAndGlyphs">
       {title !== undefined && <title>{title}</title>}
@@ -49,6 +75,8 @@ function FittedText({
 export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
   const at = layoutOf(desk, width);
   const pick = (id: string | null) => onSelect?.(id);
+  /** The strip or group Space went down on, picked as it comes up, as a native button is. */
+  const pressed = useRef<string | null>(null);
   const button = (id: string, label: string) =>
     onSelect
       ? {
@@ -60,7 +88,17 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
           onKeyDown: (e: KeyboardEvent) => {
             if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
             e.preventDefault();
-            pick(e.key === 'Escape' ? null : id);
+            pressed.current = e.key === ' ' ? id : null;
+            if (e.key === 'Escape') pick(null);
+            if (e.key === 'Enter' && !e.repeat) pick(id);
+          },
+          onKeyUp: (e: KeyboardEvent) => {
+            if (e.key !== ' ' || pressed.current !== id) return;
+            pressed.current = null;
+            pick(id);
+          },
+          onBlur: () => {
+            pressed.current = null;
           },
         }
       : { 'aria-label': label };
@@ -83,9 +121,9 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
             key={st.id}
             className={selected === st.id ? `${s.strip} ${s.picked}` : s.strip}
             data-strip={st.id}
-            {...button(st.id, `voice ${st.label}`)}
+            {...button(st.id, named(`voice ${st.label}`, st.faulted))}
           >
-            <title>{st.detail ? `${st.label} · ${st.detail}` : st.label}</title>
+            <title>{named(st.detail ? `${st.label} · ${st.detail}` : st.label, st.faulted)}</title>
             <rect
               className={s.hit}
               x={x - at.pitch / 2 + 1}
@@ -101,10 +139,14 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         const y = at.y.get(b.id) ?? 0;
         return (
           <g key={b.id} data-bus={b.id}>
-            <text className={s.busLabel} x={BUS_LABEL - 6} y={y + 4}>
-              <title>{b.label}</title>
-              {clipped(b.label, 8)}
-            </text>
+            <FittedText
+              className={s.busLabel}
+              x={BUS_LABEL - 6}
+              y={y + 4}
+              room={BUS_LABEL - 6}
+              title={b.label}
+              text={clipped(b.label, 8)}
+            />
             <line
               className={s.bus}
               x1={BUS_LABEL - 2}
@@ -126,10 +168,14 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
               height={28}
               rx={3}
             />
-            <text className={s.ruleText} x={ruleLeft + 5} y={y - 3}>
-              <title>{b.rule}</title>
-              {clipped(b.rule, 16)}
-            </text>
+            <FittedText
+              className={s.ruleText}
+              x={ruleLeft + 5}
+              y={y - 3}
+              room={RULE_BOX - 20}
+              title={b.rule}
+              text={b.rule}
+            />
             {b.swatch && (
               <rect
                 className={s.swatch}
@@ -147,7 +193,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
                 y={y + 10}
                 room={RULE_BOX - (b.swatch ? 33 : 20)}
                 title={b.value}
-                text={clipped(b.value, b.swatch ? 12 : 16)}
+                text={b.value}
               />
             )}
           </g>
@@ -157,7 +203,7 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
         const k = at.brackets.get(g.id);
         if (!k) return null;
         const level = g.level === undefined ? '' : ` ${g.level.toFixed(2)}`;
-        const title = `${g.label}${level}`;
+        const title = named(`${g.label}${level}`, g.faulted);
         const text = bracketText(g.label, g.level, k.x1 - k.x0);
         return (
           <g
@@ -186,15 +232,15 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
       {desk.strips.map((st) => {
         const x = at.x.get(st.id) ?? 0;
         const stroke = st.faulted ? 'var(--wzl-danger)' : colorOf(st.hue);
-        const lit = st.level === undefined ? 1 : unit(st.level);
-        const fill = st.level === undefined ? 0 : meterHeight * unit(st.level);
+        const lit = unit(st.level ?? 0);
+        const fill = meterHeight * lit;
         return (
           <g key={st.id} pointerEvents="none">
             <FittedText
               className={st.faulted ? `${s.stripLabel} ${s.faulted}` : s.stripLabel}
               transform={`translate(${x + 4} ${at.stripTop - 6}) rotate(-90)`}
               room={STRIP_LABEL - 6}
-              text={clipped(st.label, 13)}
+              text={clipped(st.label.trim(), 13)}
             />
             <line
               className={st.faulted ? `${s.stripLine} ${s.faulted}` : s.stripLine}
@@ -237,9 +283,13 @@ export function MixerDesk({ desk, width, selected, onSelect }: MixerDeskProps) {
                 fill={stroke}
               />
             )}
-            <text className={s.readout} x={x} y={meterTop + meterHeight + 13}>
-              {st.level === undefined ? '' : st.level.toFixed(2)}
-            </text>
+            <FittedText
+              className={s.readout}
+              x={x}
+              y={meterTop + meterHeight + 13}
+              room={at.pitch - 2}
+              text={st.level === undefined ? '' : st.level.toFixed(2)}
+            />
           </g>
         );
       })}

@@ -43,6 +43,66 @@
    "at": "2026-12-11T20:53:55.912Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.18967130000000001,
+   "minutes": 1.2144333333333333,
+   "at": "2026-12-27T10:37:48.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3315906,
+   "minutes": 1.9556833333333334,
+   "at": "2026-12-27T10:39:48.152Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2682696,
+   "minutes": 1.4524499999999998,
+   "at": "2026-12-27T10:41:17.782Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3234057,
+   "minutes": 1.9010333333333334,
+   "at": "2026-12-27T10:43:14.377Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2832454,
+   "minutes": 1.7385166666666665,
+   "at": "2026-12-27T10:45:00.268Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -754,13 +814,22 @@
    "severity": "low",
    "scenario": "Open Driving three.js in a browser with WebGL unavailable. The demo wrapper reports the renderer startup error inside the stage and returns a no-op cleanup, but Live treats the module's presence as successful playback and offers Pause. It can also announce that focusing the window will resume the failed run. Keep retry available while showing playback controls that reflect startup failure.",
    "fix": [
-    "site/src/live/demo.ts"
+    "site/src/live/demo.ts",
+    "site/src/components/Live.tsx"
    ],
    "size": "design",
    "cause": "setup failure is only communicated through stage DOM",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
    "carried": {
     "area": "site.src.components.Source",
     "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
@@ -768,7 +837,8 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D23",
@@ -1026,15 +1096,11 @@
    "cause": "selector only matches Shiki output",
    "confidence": "sure",
    "sightings": [
-    1,
-    2,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3
+     1
     ]
    },
    "carried": {
@@ -1046,7 +1112,11 @@
      11
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2,
+    3
+   ]
   },
   {
    "id": "D35",
@@ -1454,6 +1524,337 @@
      3
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "Source can show a TypeScript sibling in place of an explicitly imported JavaScript file",
+   "where": "site/src/components/sourceFiles.ts:78 (resolve)",
+   "severity": "medium",
+   "scenario": "An explainer imports `./palette.js` and both `palette.js` and `palette.ts` exist as typecheckable modules with different implementations. The site bundler resolves the existing explicit JavaScript path, but Source picks the TypeScript sibling, links to it and walks its imports. The same ordering issue applies to an existing JSX file with a TSX sibling.",
+   "fix": [
+    "site/src/components/sourceFiles.ts"
+   ],
+   "size": "function",
+   "cause": "extension substitution precedes exact-file lookup",
+   "confidence": "likely",
+   "recurs": "D48",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Source misses valid CSS imports with comments beside the import keyword",
+   "where": "site/src/components/sourceFiles.ts:92 (cssDependencies)",
+   "severity": "low",
+   "scenario": "In a stylesheet reached from an explainer, write `@import/* shared styles */\"./base.css\";`. The CSS comment can separate the at-keyword from the quoted URL, but the scanner deletes the comment and then requires whitespace there. The valid import and its transitive dependencies disappear from Source. A normal `@IMPORT \"./base.css\";` is also skipped by the case-sensitive scanner.",
+   "fix": [
+    "site/src/components/sourceFiles.ts"
+   ],
+   "size": "function",
+   "cause": "CSS import matching does not follow CSS tokenization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Source mistakes CSS string contents for stylesheet imports",
+   "where": "site/src/components/sourceFiles.ts:94 (cssDependencies)",
+   "severity": "low",
+   "scenario": "An explainer's stylesheet uses `.example::before { content: '@import \"theme.css\";'; }` to show CSS syntax. Source treats the displayed string as an import and throws during page rendering when no theme.css exists. With a file of that name it lists an unrelated dependency instead.",
+   "fix": [
+    "site/src/components/sourceFiles.ts"
+   ],
+   "size": "function",
+   "cause": "CSS import matching scans strings as rules",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A local JSON import can prevent an explainer page from rendering",
+   "where": "site/src/components/Source.astro:14 (text)",
+   "severity": "medium",
+   "scenario": "An explainer imports `./presets.json` to keep its demo data next to the component. The site tsconfig enables JSON imports and the bundler can load the module. Source follows the import but its raw glob never loads JSON, so sourceFiles throws while rendering the page instead of showing the explainer and its source.",
+   "fix": [
+    "site/src/components/sourceFiles.ts"
+   ],
+   "size": "function",
+   "cause": "the raw module inventory excludes JSON",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Uppercase CSS import rules are not recognized, so the stylesheets they import are missing from the source viewer",
+   "where": "site/src/components/sourceFiles.ts:94 (cssDependencies)",
+   "severity": "low",
+   "scenario": "An explainer stylesheet writes `@IMPORT \"./theme.css\";`. CSS accepts the case-insensitive at-rule, but the source viewer silently omits theme.css and everything that stylesheet imports.",
+   "size": "line",
+   "cause": "case-sensitive at-rule matching",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Copy buttons are missing from fenced API documentation examples",
+   "where": "site/src/components/CopyCode.astro:50 (code block initialization)",
+   "severity": "low",
+   "scenario": "Render a fenced example in an API entry through Doc.astro. It emits a plain `pre` containing `code`, and the copy initializer skips it even though it adds buttons to the highlighted examples and signatures alongside it.",
+   "size": "line",
+   "cause": "selector omits the API prose renderer's code blocks",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Back navigation can show the debug panel on a URL that explicitly turns it off",
+   "where": "site/src/components/DebugPanel.astro:64 (pageshow listener)",
+   "severity": "low",
+   "scenario": "Open a guide with `?panel=off`, follow a link to a page that enables it with `?panel`, and go Back. A back-forward cache restore opens the panel on the original `?panel=off` URL by reading the newer preference. Loading that same URL afresh leaves the panel off.",
+   "size": "function",
+   "cause": "restored pages skip the URL override used at initialization",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Raw text imports are followed as executable dependency graphs, so Source treats a file imported only as text as a module whose imports it follows",
+   "where": "site/src/components/sourceFiles.ts:68 (resolve)",
+   "severity": "low",
+   "scenario": "An explainer imports `./sample.ts?raw` to show the text of a standalone example that contains `import './helper'`. Vite provides the text without resolving helper. The source viewer strips the query and then traverses sample.ts as a module, so a helper absent from the source viewer's allowed roots makes the explainer page fail to build.",
+   "size": "function",
+   "cause": "stripping the raw query loses how the imported file is consumed",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A package stylesheet import is treated as a missing explainer file",
+   "where": "site/src/components/sourceFiles.ts:98 (cssDependencies)",
+   "severity": "low",
+   "scenario": "A local explainer stylesheet imports `@weasel-js/labkit/styles.css` with CSS `@import`, using the same package stylesheet that Explainer.tsx currently imports from TypeScript. The dependency walker turns the CSS form into `./@weasel-js/labkit/styles.css` and throws. The TypeScript form leaves the installed package out of the source listing and succeeds.",
+   "fix": [
+    "site/src/components/sourceFiles.ts"
+   ],
+   "size": "function",
+   "cause": "CSS import resolution treats package specifiers as local-only",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "GitHub links can open a different revision from the source displayed on the page",
+   "where": "site/src/components/Source.astro:30 (source links)",
+   "severity": "low",
+   "scenario": "A commit changes an explainer on main while the previous static site is still deployed, or its deployment fails. The Source panel continues to show the deployed build's code, but both its entry and dependency links resolve to main, where the file can already have changed or moved.",
+   "fix": [
+    ".github/workflows/site.yml"
+   ],
+   "size": "function",
+   "cause": "mutable branch link for a build-time snapshot",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Source accepts engine subpath imports that the explainer rules prohibit",
+   "where": "site/src/components/sourceFiles.ts:41 (dependencies)",
+   "severity": "low",
+   "scenario": "An explainer imports a public binding from `@msb235/blits/lean`, a subpath explicitly configured in the site → the package regex accepts it and Source builds the page, although HANDOFF.md requires explainer code to import blits only as `@msb235/blits` and identifies Source as the build check enforcing that rule.",
+   "size": "line",
+   "cause": "package matcher accepts prohibited blits subpaths",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A transient demo-module download failure leaves the demo disabled until a page reload",
+   "where": "site/src/components/Live.tsx:64 (Live)",
+   "severity": "low",
+   "scenario": "The page and Live island load, but the separate three.js demo chunk fails to download during a brief network interruption → after connectivity returns, the island still displays “This demo could not load” with an inert Play control. The Run again recovery path is available only after a module has loaded, so a reader cannot recover this demo from its controls.",
+   "size": "design",
+   "cause": "module-load failure has no recovery path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The React demo can collapse its stage while restarting after a scroll",
+   "where": "site/src/components/Live.tsx:98 (Live run effect)",
+   "severity": "low",
+   "scenario": "On the React guide, scroll the running card demo out of view and then return from below. Cleanup pins the stage to its old height, but the restart removes that pin before `guides/react.ts` schedules the cards in a separate React root. The stage temporarily holds only the counters, so the returning stage can shrink above the viewport and move the surrounding text until the cards commit.",
+   "size": "function",
+   "cause": "pinned height released before the new output mounts",
+   "confidence": "likely",
+   "recurs": "D15",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Direct requests for the built index file lose the reading-order links",
+   "where": "site/src/components/Pager.astro:8 (reading-order lookup)",
+   "severity": "low",
+   "scenario": "Open the built site at `/guides/react/index.html` on a static server that serves the file directly, as the site's smoke server does. The React guide renders, but Pager compares `/guides/react/index.html/` against `/guides/react/`, finds no match, and omits both links.",
+   "size": "line",
+   "cause": "file and directory URLs are normalized differently",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "An extensionless type import can break the Source block even though it typechecks",
+   "where": "site/src/components/sourceFiles.ts:76 (resolve)",
+   "severity": "medium",
+   "scenario": "Put a type in `site/src/explainers/widget.d.ts` and reference it with `import type { Widget } from './widget'` from an explainer shown by Source. TypeScript resolves the type and the bundler erases the import. The source glob includes the declaration file, but the walk never tries `widget.d.ts`, so rendering the page throws.",
+   "size": "function",
+   "cause": "declaration files missing from extension lookup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -1593,7 +1994,106 @@
     "findings": 5
    }
   ],
-  "after": 12
+  "after": 12,
+  "earlier": [
+   {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.17079039999999998,
+      "minutes": 1.4479,
+      "at": "2026-12-07T17:21:10.926Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.1835588,
+      "minutes": 1.6591833333333332,
+      "at": "2026-12-07T17:22:51.171Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 13
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.15557680000000002,
+      "minutes": 1.161,
+      "at": "2026-12-07T17:24:01.616Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     }
+    ],
+    "after": 3
+   },
+   {
+    "area": "site.src.components.CopyCode",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.11591560000000001,
+      "minutes": 1.0463,
+      "at": "2026-12-07T04:37:37.251Z",
+      "findings": 8
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.1726776,
+      "minutes": 1.9354833333333334,
+      "at": "2026-12-07T04:39:34.293Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 12
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.1516808,
+      "minutes": 1.41085,
+      "at": "2026-12-07T04:40:59.634Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
- "lines": 642
+ "lines": 642,
+ "reviewAt": "46ad40e4835a6e7246b58dddd2df5d56b7553efe",
+ "fixMoves": [
+  {
+   "run": 369,
+   "after": 3,
+   "from": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+   "to": "d6f99218be1e6361ef97e939748b955607fe5632",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "d6f99218be1e6361ef97e939748b955607fe5632",
+   "to": "46ad40e4835a6e7246b58dddd2df5d56b7553efe",
+   "kept": 1
+  }
+ ]
 }

@@ -55,10 +55,15 @@ export interface TrackContext {
   ease?: Ease;
   easeBy?: Partial<Record<ChannelName, Ease>>;
   delayBy?: Delays;
+  graph?: boolean;
 }
 
 /** The timeline carries the curve with a key when the key moves or changes value. */
 const sources = new WeakMap<(t: number) => number, { stop: Stop; index: number }>();
+
+const displayKeys = new WeakSet<(t: number) => number>();
+export const isDisplayKey = (easing: KeyEasing | undefined): boolean =>
+  typeof easing === 'function' && displayKeys.has(easing);
 
 export const stopOfKey = (easing: KeyEasing | undefined): Stop | undefined =>
   typeof easing === 'function' ? sources.get(easing)?.stop : undefined;
@@ -100,6 +105,18 @@ export function tracksOf(
       if (Array.isArray(value)) offset.set(value, stop);
       return [{ t: timeOf(stop.at, period, delay), value, easing }];
     });
+    const initial = keys[0];
+    const final = keys.at(-1);
+    if (held && cx.graph && initial && final && final.t < period && final.value !== initial.value) {
+      const resetAt = final.t + Math.max(Number.MIN_VALUE, final.t * Number.EPSILON);
+      const display = (t: number, value: typeof final.value) => {
+        const easing = (u: number) => (u < 1 ? 0 : 1);
+        displayKeys.add(easing);
+        keys.push({ t, value, easing });
+      };
+      if (resetAt < period) display(resetAt, initial.value);
+      display(period, final.value);
+    }
     if (ch === 'offset') {
       const ordered = [...keys].sort((a, b) => a.t - b.t);
       let left: number[] | undefined;
@@ -176,6 +193,7 @@ export function stopsOf(
     const ch = track.label as ChannelName;
     const delay = delayBy[ch] ?? 0;
     for (const key of track.keys) {
+      if (isDisplayKey(key.easing)) continue;
       const origin = typeof key.easing === 'function' ? sources.get(key.easing) : undefined;
       const prior = origin?.stop;
       const at =

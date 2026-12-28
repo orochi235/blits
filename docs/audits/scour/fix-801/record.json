@@ -1,0 +1,245 @@
+{
+ "run": 801,
+ "areas": [
+  {
+   "area": "core.gpu.webgpu",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "804347f2f8c34a5ea62342862c6ff187abeeb986",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/bounds.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": true,
+       "files": [
+        "src/gpu/kernels.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/gpu/buffers.ts",
+        "src/gpu/kernels.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/gpu/compile.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts",
+        "src/engine/mix/mixer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Subject replacement leaves mismatched GPU rows (scour) | fixed 876a53ab5",
+       "sha": "876a53ab5"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Cached kernels can exceed buffer limits (scour) | fixed 3810f37b0",
+       "sha": "3810f37b0"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Frames without a kernel retain stale readiness (scour) | fixed 252f8ff84",
+       "sha": "252f8ff84"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Obsolete shader compilations accumulate (scour) | fixed f902624f8",
+       "sha": "f902624f8"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Reused output buffers lack overflow-reset usage (scour) | fixed 58d240652",
+       "sha": "58d240652"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Empty shader diagnostics hide pipeline errors (scour) | fixed a075cb811",
+       "sha": "a075cb811"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Close listeners can dispatch GPU work (scour) | fixed 914383f62",
+       "sha": "914383f62"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour801-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 501,
+       "total": 501
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.5796208076923077,
+     "minutes": 14.626365384615386
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.runners",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "804347f2f8c34a5ea62342862c6ff187abeeb986",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/keys.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/keys-pack.ts",
+        "src/gpu/runners/keys.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/keys-pack.ts",
+        "src/gpu/runners/keys.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/keys.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/keys.ts",
+        "src/gpu/wgsl/lch.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/gpu/run-row.ts",
+        "src/gpu/mirror.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Closely spaced keyframes change slope (scour) | fixed 67bd1358c",
+       "sha": "67bd1358c"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Late track delays distort ramp progress (scour) | fixed 67bd1358c",
+       "sha": "67bd1358c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Exact keyframe midpoints miss steps (scour) | fixed 67bd1358c",
+       "sha": "67bd1358c"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Held angles round across the half-turn cut (scour) | fixed 2b31c7e4f",
+       "sha": "2b31c7e4f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Nearly neutral ink stops use the wrong hue (scour) | fixed 70e217f62",
+       "sha": "70e217f62"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Resting motions fold to the wrong side of a half-turn (scour) | fixed b3a1f29f6",
+       "sha": "b3a1f29f6"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour801-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 501,
+       "total": 501
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3539606923076923,
+     "minutes": 12.536884615384617
+    }
+   ]
+  }
+ ],
+ "commit": "804347f2f8c34a5ea62342862c6ff187abeeb986",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T15:13:07.378Z"
+}

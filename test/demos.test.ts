@@ -60,7 +60,6 @@ const reachReasons: Record<string, string[]> = {
   'watches the window or the pointer, which no seek moves': [
     'live/guides/react-stage.tsx: listener',
     'live/guides/three-fit.ts: listener',
-    'live/start/field.ts: listener',
   ],
   "React's own way to hold a mix and its elements, with what it shows read from the mix each paint":
     ['live/guides/react-stage.tsx: hook'],
@@ -128,7 +127,7 @@ const keepReasons: Record<string, string[]> = {
   ],
   'where a choice made before the GPU is ready waits for its mix': [
     'live/examples/light-board.ts: looks',
-    'live/examples/stack-order.ts: refresh',
+    'live/examples/stack-order.ts: choose',
     'live/examples/threshold-wipe.ts: remix',
   ],
   'made again from the pick its paint finds playing': [
@@ -142,6 +141,7 @@ const keepReasons: Record<string, string[]> = {
   ],
   'a record of what was drawn last, to skip drawing it again': [
     'live/examples/stack-order.ts: drawnAt',
+    'live/examples/stack-order.ts: drawnStamp',
     'live/guides/in-order.ts: count',
   ],
   'set once and looked up after': [
@@ -205,11 +205,24 @@ test('the browser check covers every demo on a page, in the order the page has t
   const shown = pages.flatMap((path) => {
     const page = path.replace(/(?:\/index)?\.mdx$/, '');
     const text = readFileSync(new URL(`pages/${path}`, site), 'utf8');
-    return [...text.matchAll(/<Live [^>]*of="([^"]+)"/g)].map((m) => `${page}: ${m[1]}`);
+    const explainers = new Set(
+      [...text.matchAll(/^import (.+?) from ['"][^'"]*\/explainers\/[^'"]+['"]/gm)].flatMap(
+        (m) => m[1]?.match(/[A-Z]\w*/g) ?? [],
+      ),
+    );
+    return [...text.matchAll(/<([A-Z]\w*)\b([^>]*)>/g)].flatMap(
+      ([, component = '', attrs = '']) => {
+        if (component === 'Live') {
+          const of = attrs.match(/\bof="([^"]+)"/)?.[1];
+          return of ? [`${page}: live ${of}`] : [];
+        }
+        return explainers.has(component) ? [`${page}: explainer ${component}`] : [];
+      },
+    );
   });
   const list = readFileSync(new URL('../scripts/panel-demos.json', site), 'utf8');
-  const checked = (JSON.parse(list) as { page: string; of: string }[]).map(
-    ({ page, of }) => `${page}: ${of}`,
+  const checked = (JSON.parse(list) as { page: string; of: string; explainer?: boolean }[]).map(
+    ({ page, of, explainer }) => `${page}: ${explainer ? 'explainer' : 'live'} ${of}`,
   );
   for (const page of new Set(pages.map((path) => path.replace(/(?:\/index)?\.mdx$/, '')))) {
     const on = (list: string[]) => list.filter((entry) => entry.startsWith(`${page}: `));

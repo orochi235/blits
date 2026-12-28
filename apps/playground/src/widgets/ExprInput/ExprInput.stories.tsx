@@ -8,14 +8,15 @@ export default meta;
 
 function Harness({ initial, hideLabel }: { initial: string; hideLabel?: boolean }) {
   const [v, setV] = useState(initial);
-  const result = compileExpr<() => number>({ code: v }, scopeOf([]), 0);
+  // Blank is no stagger, as the voice panel has it, so there is nothing to compile.
+  const result = v.trim() === '' ? null : compileExpr<() => number>({ code: v }, scopeOf([]), 0);
   return (
     <ExprInput
       label="stagger"
       hideLabel={hideLabel}
       value={v}
       onCommit={setV}
-      error={'error' in result ? result.error : null}
+      error={result && 'error' in result ? result.error : null}
     />
   );
 }

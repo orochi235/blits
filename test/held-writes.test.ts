@@ -179,3 +179,18 @@ describe('a child sought while its owner speeds up running back', () => {
     expect(originOf(voice, 30, true)).toBeCloseTo(200 + (Math.sqrt(22000) - 100) / 2, 9);
   });
 });
+
+it.each(['rate', 'seek'] as const)(
+  'limits a forward %s at the boundary of a held seek',
+  (write) => {
+    const { owner, v, x } = scene();
+    v.seek(400);
+    owner.rate = 1;
+    if (write === 'rate') v.rate = 3;
+    else v.seek(700);
+    owner.rate = -1;
+    expect(x(2040)).toBeCloseTo(390);
+    owner.rate = 1;
+    expect(x(2060)).toBeCloseTo(write === 'rate' ? 430 : 710);
+  },
+);

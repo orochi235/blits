@@ -39,6 +39,7 @@ import {
   vividLight,
 } from '@msb235/blits';
 import type { Composition } from './composition';
+import { sameJson } from './same';
 
 /** What an author writes: color as 0xrrggbb, as the color picker and the presets hold it. */
 export interface Pose {
@@ -52,6 +53,9 @@ export interface Pose {
 
 /** What the mix folds: color as OKLab with coverage, which `compile` turns each authored color into. */
 export type Mixed = Omit<Pose, 'color'> & { color: number[] };
+
+/** A probe omits rest-less channels when nothing writes them. */
+export type ReadPose = Partial<Mixed>;
 
 export type ChannelName = keyof Pose;
 
@@ -69,24 +73,49 @@ export type SwingName = { [K in keyof Mixed]: Mixed[K] extends number ? K : neve
 
 export const SWINGS: readonly SwingName[] = ['turn', 'scale', 'opacity', 'glow'];
 
-/** How a channel of one or more numbers folds its voices. */
-export const NUMBER_RULES = ['sum', 'mul', 'max', 'min', 'norm', 'mean', 'last', 'angle'] as const;
-export type NumberRule = (typeof NUMBER_RULES)[number];
+/** Whether each numeric fold takes bounds. */
+const BOUNDED = {
+  sum: true,
+  mul: true,
+  max: true,
+  min: true,
+  norm: true,
+  mean: false,
+  last: false,
+  angle: false,
+} as const;
 
-/** The rules that take no bounds: `mean` and `last` have no rest, and an `angle` wraps round. */
-export const UNBOUNDED: readonly NumberRule[] = ['mean', 'last', 'angle'];
+export type NumberRule = keyof typeof BOUNDED;
+type BoundedRule = { [R in NumberRule]: (typeof BOUNDED)[R] extends true ? R : never }[NumberRule];
+type UnboundedRule = Exclude<NumberRule, BoundedRule>;
+export const NUMBER_RULES = Object.keys(BOUNDED) as readonly NumberRule[];
+export const takesBounds = (rule: NumberRule): rule is BoundedRule => BOUNDED[rule];
+export const UNBOUNDED: readonly NumberRule[] = NUMBER_RULES.filter((r) => !BOUNDED[r]);
+
+const ANGLE_CHANNEL = 'turn';
+const VECTOR_CHANNEL = 'offset';
+type NumberChannel = Exclude<ChannelName, 'color'>;
+type RuleFor<C extends NumberChannel> =
+  | Exclude<NumberRule, 'angle' | 'last'>
+  | (C extends typeof ANGLE_CHANNEL ? 'angle' : never)
+  | (C extends typeof VECTOR_CHANNEL ? never : 'last');
+
+/** The numeric folds the given channel supports. */
+export const rulesFor = <C extends NumberChannel>(ch: C): readonly RuleFor<C>[] =>
+  NUMBER_RULES.filter((r): r is RuleFor<C> =>
+    r === 'angle' ? ch === ANGLE_CHANNEL : r !== 'last' || ch !== VECTOR_CHANNEL,
+  );
+
+export type NumberRuleSpec<R extends NumberRule = NumberRule> =
+  | { rule: Extract<R, BoundedRule>; bounds?: [number, number] }
+  | { rule: Extract<R, UnboundedRule>; bounds?: never };
 
 /**
- * The rules a number channel takes: `angle` only for `turn`, the one rotation, and not `last` for
- * `offset`, two numbers folded alike, which `last` cannot vouch for.
+ * Whether `v` is a pair of bounds a number rule folds within, as blits takes them: finite, since a
+ * saved file holds nothing else, and not crossed. Equal ones hold the channel at one value.
  */
-export const rulesFor = (ch: Exclude<ChannelName, 'color'>): readonly NumberRule[] =>
-  NUMBER_RULES.filter((r) => (r === 'angle' ? ch === 'turn' : !(ch === 'offset' && r === 'last')));
-
-export interface NumberRuleSpec {
-  rule: NumberRule;
-  bounds?: [number, number];
-}
+export const isBounds = (v: unknown): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n)) && v[0] <= v[1];
 
 const BLENDS = {
   multiply,
@@ -135,14 +164,9 @@ export interface ColorRuleSpec {
 }
 
 /** Each channel's fold rule; `rulesFor` says which a channel takes. */
-export interface Rules {
-  offset: NumberRuleSpec & { rule: Exclude<NumberRule, 'last' | 'angle'> };
-  turn: NumberRuleSpec;
-  scale: NumberRuleSpec;
+export type Rules = { [C in NumberChannel]: NumberRuleSpec<RuleFor<C>> } & {
   color: ColorRuleSpec;
-  opacity: NumberRuleSpec;
-  glow: NumberRuleSpec;
-}
+};
 
 export const DEFAULT_RULES: Rules = {
   offset: { rule: 'sum' },
@@ -152,6 +176,16 @@ export const DEFAULT_RULES: Rules = {
   opacity: { rule: 'mul', bounds: [0, 1] },
   glow: { rule: 'max' },
 };
+
+/**
+ * Whether two rules of `ch` fold alike: they agree in what `kitOf` reads of them. A loaded rule keeps
+ * whatever else its file held, which the fold never sees.
+ */
+export function foldsAlike<K extends ChannelName>(ch: K, a: Rules[K], b: Rules[K]): boolean {
+  if (a.rule !== b.rule) return false;
+  if (ch === 'color') return (a as ColorRuleSpec).type === (b as ColorRuleSpec).type;
+  return sameJson((a as NumberRuleSpec).bounds, (b as NumberRuleSpec).bounds);
+}
 
 const RULES = { sum, mul, max, min, norm } as const;
 

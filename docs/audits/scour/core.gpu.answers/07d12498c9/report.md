@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.gpu.answers` (4 files, 549 lines) at th
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.28. `skulkr scour report core.gpu.answers` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.24. `skulkr ledger report core.gpu.answers` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,9 +18,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        7 |   7 |        7 |   7 |   0 |          – |      – |        – | $0.32 |    $0.05 |     1.8 |
 |   2 | codex  |       10 |   4 |       11 |   5 |   6 |       12.0 |    1.0 |     8.7% | $0.32 |    $0.06 |     2.0 |
 |   3 | codex  |        9 |   4 |       15 |   9 |   2 |       28.5 |   13.5 |    29.5% | $0.24 |    $0.06 |     1.7 |
-|   4 | codex  |        8 |   6 |       21 |  13 |   4 |       36.8 |   15.8 |    32.7% | $0.55 |    $0.07 |     3.2 |
-|   5 | codex  |        5 |   0 |       21 |   9 |   7 |       25.6 |    4.6 |    17.1% | $0.49 |    $0.09 |     2.1 |
-|   6 | codex  |        7 |   1 |       22 |   8 |   5 |       27.3 |    5.3 |    14.2% | $0.54 |    $0.11 |     3.8 |
+|   4 | codex  |        8 |   6 |       20 |  13 |   3 |       41.1 |   21.1 |    36.3% | $0.55 |    $0.07 |     3.2 |
+|   5 | codex  |        5 |   0 |       20 |  10 |   6 |       26.7 |    6.7 |    22.6% | $0.49 |    $0.10 |     2.1 |
+|   6 | codex  |        7 |   1 |       21 |   9 |   5 |       27.8 |    6.8 |    18.4% | $0.54 |    $0.12 |     3.8 |
+|   7 | codex  |        7 |   6 |       27 |  15 |   5 |       46.3 |   19.3 |    29.3% | $0.58 |    $0.11 |     3.1 |
 
 ## Estimates
 
@@ -29,7 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         6 |       22 |        6.0 |    5.3 |    14.2% |       – |
+| codex       | Chao2     |         1 |        6 |          – |      – |        – |       – |
+| all sources | Chao2     |         7 |       27 |        7.0 |   19.3 |    29.3% |       – |
 
 ## Defects
 
@@ -45,7 +47,7 @@ Each source's column counts the occasions that found the defect.
 | D6  | A role can fold at the wrong position when its first member writes another channel                                 | src/gpu/eligible.ts:146 (eligibility)             |     1 |     2 | medium   |
 | D7  | GPU device loss leaves CPU target and stagger hooks attached                                                       | src/gpu/answers.ts:88 (Answers.of)                |     1 |     3 | medium   |
 | D8  | A subject's positive weight can keep a motion change pending on the GPU.                                           | src/gpu/unread.ts:38 (unreadOf)                   |     2 |     1 | low      |
-| D9  | Seeking backward can leave the GPU using target membership from after a drop.                                      | src/gpu/answers.ts:157 (Answers.unnamed)          |     2 |     3 | medium   |
+| D9  | Seeking backward can leave the GPU using target membership from after a drop.                                      | src/gpu/answers.ts:157 (Answers.unnamed)          |     2 |     1 | medium   |
 | D10 | Seeking backward can retain GPU-only subject meetings and drops from the future.                                   | src/gpu/met.ts:33 (Met constructor unheld hook)   |     2 |     1 | medium   |
 | D11 | Inspecting GPU channels can lock in target answers for a voice that stays on the CPU.                              | src/gpu/eligible.ts:100 (why)                     |     2 |     1 | medium   |
 | D12 | Filtering out a CPU-only role member can reorder GPU layers                                                        | src/gpu/eligible.ts:150 (eligibility)             |     3 |     1 | medium   |
@@ -54,7 +56,7 @@ Each source's column counts the occasions that found the defect.
 | D15 | Motion changes can commit at a weight that the GPU rounds to zero                                                  | src/gpu/unread.ts:38 (unreadOf)                   |     3 |     1 | low      |
 | D16 | An uncommitted GPU answer survives a CPU meeting that contradicts it                                               | src/gpu/answers.ts:95 (Answers.of)                |     4 |     3 | medium   |
 | D17 | A seek landing between two folds erases the earlier GPU meeting                                                    | src/gpu/met.ts:64 (Met constructor seek listener) |     4 |     3 | medium   |
-| D18 | Registering one subject repeatedly can give its rows different stagger delays                                      | src/gpu/answers.ts:174 (Answers.answer)           |     4 |     3 | medium   |
+| D18 | Registering one subject repeatedly can give its rows different stagger delays                                      | src/gpu/answers.ts:174 (Answers.answer)           |     4 |     4 | medium   |
 | D19 | A seek landing between two drops brings back a subject the earlier drop released                                   | src/gpu/met.ts:61 (Met constructor seek listener) |     4 |     2 | medium   |
 | D20 | GPU subject rows leave a zero-weight spring's clock unstarted                                                      | src/gpu/eligible.ts:53 (idle)                     |     4 |     3 | medium   |
 | D21 | Dropping one subject makes a CPU probe forget a different subject's GPU answer                                     | src/gpu/answers.ts:81 (Answers.forget)            |     4 |     2 | medium   |
@@ -69,3 +71,19 @@ Each source's column counts the occasions that found the defect.
 | D30 | A runner's twin check can run and pass before the runner has contributed any values, so it is never really checked | src/gpu/twins.ts:126 (Twins.after)                |     – |     0 | medium   |
 | D31 | The twin check falsely warns when f32 timing crosses a supported discontinuity.                                    | src/gpu/twins.ts:60 (differs)                     |     – |     0 | low      |
 | D32 | Once one output of a runner has been twin-checked, later checks of that runner's other outputs are skipped         | src/gpu/twins.ts:173 (Twins.after)                |     – |     0 | low      |
+| D33 | Re-registering subjects makes an old fold count as a meeting for new or dropped subjects                           | src/gpu/met.ts:60 (Met.clear)                     |     – |     0 | medium   |
+| D34 | A fully faded-out subject still has a motion clock from its old GPU fold                                           | src/gpu/met.ts:32 (Met constructor)               |     – |     0 | medium   |
+| D35 | A subject's positive weight can keep a motion change pending on the GPU.                                           | src/gpu/unread.ts:38 (unreadOf)                   |     – |     0 | low      |
+| D36 | Seeking backward can retain GPU-only subject meetings and drops from the future.                                   | src/gpu/met.ts:33 (Met constructor unheld hook)   |     – |     0 | medium   |
+| D37 | Motion changes can commit at a weight that the GPU rounds to zero                                                  | src/gpu/unread.ts:38 (unreadOf)                   |     – |     0 | low      |
+| D38 | A seek landing between two folds erases the earlier GPU meeting                                                    | src/gpu/met.ts:64 (Met constructor seek listener) |     – |     0 | medium   |
+| D39 | A seek landing between two drops brings back a subject the earlier drop released                                   | src/gpu/met.ts:61 (Met constructor seek listener) |     – |     0 | medium   |
+| D40 | Paged histories retain a meeting in memory for every fold.                                                         | src/gpu/met.ts:119 (Met.mark)                     |     – |     0 | medium   |
+| D41 | An existing CPU record misses later GPU samples when a channel falls back.                                         | src/gpu/met.ts:73 (Met.sample hook)               |     – |     0 | medium   |
+| D42 | Closing the GPU side leaves meeting histories attached to live voices.                                             | src/gpu/met.ts:141 (Met.close)                    |     – |     0 | low      |
+| D43 | A first GPU fold can override a CPU meeting made inside its callback                                               | src/gpu/answers.ts:289 (Answers.unnamed)          |     7 |     1 | medium   |
+| D44 | Seeking back before a drop can keep the replacement GPU target answer                                              | src/gpu/answers.ts:287 (Answers.unnamed)          |     7 |     1 | medium   |
+| D45 | Re-registering a subject can override its CPU meeting with an old GPU answer                                       | src/gpu/answers.ts:280 (Answers.unnamed)          |     7 |     1 | medium   |
+| D46 | Seeking past a cue leaves a parked voice's GPU answer hook attached                                                | src/gpu/answers.ts:139 (Answers.detach)           |     7 |     1 | medium   |
+| D47 | Zero weight bypasses the GPU refusal for a finite unnamed stagger                                                  | src/gpu/eligible.ts:55 (idle)                     |     7 |     1 | medium   |
+| D48 | Paged history leaves GPU drop and meeting history in memory                                                        | src/gpu/met.ts:139 (Met.first)                    |     7 |     1 | medium   |

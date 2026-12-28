@@ -123,43 +123,80 @@ test('a filtered item retires without coming back in the read or the drawing', (
   }
 });
 
-test.each([false, true])(
-  'one check catches a stalled original completion, with replacement %s',
-  async (replacement) => {
-    const { s, through, depart } = controlled();
-    try {
-      through(30);
-      const voices = watched()
-        .entries()
-        .find((entry) => entry.name === 'feed')
-        ?.mix.voices()
-        .filter((voice) => voice.state === 'frozen');
-      expect(voices).toHaveLength(400);
-      const stalled = new Promise<void>(() => {});
-      const other = Promise.resolve();
-      for (const voice of voices ?? [])
-        vi.spyOn(voice, 'done', 'get').mockImplementation(() =>
-          replacement && voice.state === 'done' ? other : stalled,
-        );
-      depart();
-      through(31);
-      expect(await s.check()).toEqual([
-        {
-          kind: 'fail',
-          at: expect.any(Number),
-          what: expect.stringMatching(/done has not resolved 61 frames on/),
-        },
-      ]);
-    } finally {
-      s.close();
-    }
-  },
-);
+/** Has every entrance show `original` as its done until it has left, and `after` from then on. */
+function rigDone(original: Promise<void>, after: Promise<void>): void {
+  const voices = watched()
+    .entries()
+    .find((entry) => entry.name === 'feed')
+    ?.mix.voices()
+    .filter((voice) => voice.state === 'frozen');
+  expect(voices).toHaveLength(400);
+  for (const voice of voices ?? [])
+    vi.spyOn(voice, 'done', 'get').mockImplementation(() =>
+      voice.state === 'done' ? after : original,
+    );
+}
+
+const stalled = new Promise<void>(() => {});
+test.each([
+  ['a stalled original', stalled, stalled],
+  ['a stalled original whose replacement resolves', stalled, Promise.resolve()],
+  ['a stalled replacement', undefined, stalled],
+])('one check catches %s', async (_name, original, after) => {
+  const { s, through, depart } = controlled();
+  let leave = () => {};
+  const left = new Promise<void>((resolve) => {
+    leave = resolve;
+  });
+  try {
+    through(30);
+    rigDone(original ?? left, after);
+    depart();
+    for (let f = 31; f < 200 && (f === 31 || s.stats().pending); f++) through(f);
+    leave();
+    await null;
+    expect(await s.check()).toEqual([
+      {
+        kind: 'fail',
+        at: expect.any(Number),
+        what: expect.stringMatching(/done has not resolved 61 frames on$/),
+      },
+    ]);
+    expect(s.stats()).toMatchObject({ departures: 1, resolved: original === after ? 0 : 1 });
+  } finally {
+    s.close();
+  }
+});
+
+test('a duplicate completion is reported at the frame it was seen, however often the check runs', async () => {
+  const { s, through, depart } = controlled();
+  let leave = () => {};
+  const left = new Promise<void>((resolve) => {
+    leave = resolve;
+  });
+  try {
+    through(30);
+    rigDone(left, Promise.resolve());
+    depart();
+    let f = 31;
+    for (through(f); s.stats().pending; through(f)) f++;
+    leave();
+    await null;
+    const found = await s.check();
+    expect(found).toEqual([
+      { kind: 'fail', at: f, what: expect.stringMatching(/resolved its done twice$/) },
+    ]);
+    expect(await s.check()).toEqual(found);
+    expect(s.stats()).toMatchObject({ departures: 1, resolved: 1 });
+  } finally {
+    s.close();
+  }
+});
 
 test('size ten keeps room for about 400 live items while more than 100 depart', async () => {
   const s = feed({ seed: 1, size: 10 });
   try {
-    expect(s.width).toBe(1602);
+    expect(s.width).toBe(1422);
     for (let f = 0; f < 240; f++) {
       s.step(f);
       await null;
@@ -168,6 +205,117 @@ test('size ten keeps room for about 400 live items while more than 100 depart', 
     expect(stats.departures).toBeGreaterThan(3300);
     expect(stats.pending).toBeGreaterThan(100);
     expect(stats.items).toBeGreaterThan(350);
+  } finally {
+    s.close();
+  }
+});
+
+test.each([10, 200])('at size %i no item leaves before its entrance has finished', async (size) => {
+  const s = feed({ seed: 1, size });
+  const mix = watched()
+    .entries()
+    .find((entry) => entry.name === 'feed')?.mix;
+  if (!mix) throw new Error('expected a watched feed');
+  const cue = mix.cue.bind(mix);
+  const states = new Set<string>();
+  vi.spyOn(mix, 'cue').mockImplementation((spec) => {
+    const h = cue(spec);
+    const fade = h.fade.bind(h);
+    h.fade = (...args) => {
+      states.add(h.state);
+      return fade(...args);
+    };
+    return h;
+  });
+  try {
+    for (let f = 0; f < 60; f++) {
+      s.step(f);
+      await null;
+    }
+    expect(s.stats().departures).toBeGreaterThan(size * 30);
+    expect([...states]).toEqual(['frozen']);
+    expect(s.stats().waiting).toBeLessThan(size);
+  } finally {
+    s.close();
+  }
+});
+
+test('a fade that interrupts an entrance leaves from the opacity it reached', () => {
+  const { s, through } = controlled();
+  try {
+    through(8);
+    const entrances = watched()
+      .entries()
+      .find((entry) => entry.name === 'feed')
+      ?.mix.voices()
+      .filter((voice) => voice.state === 'live');
+    const before = opacities(s).at(-1) as number;
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(1);
+    for (const voice of entrances ?? []) if (voice.elapsed > 0) voice.fade({ over: 200 });
+    let last = Number.POSITIVE_INFINITY;
+    let peak = 0;
+    for (let f = 9; f <= 19; f++) {
+      through(f);
+      last = opacities(s).at(-1) as number;
+      peak = Math.max(peak, last);
+    }
+    expect(peak).toBeLessThan(1);
+    expect(last).toBeLessThan(before);
+    through(22);
+    expect(opacities(s).at(-1)).toBe(0);
+  } finally {
+    s.close();
+  }
+});
+
+test('a burst the feed has no room for is carried until every arrival is cued', async () => {
+  const real = sampler.poisson;
+  let sampled = 0;
+  /** Whether the next sample is a frame's first, its arrivals; one after it is its departures. */
+  let arriving = true;
+  const s = feed({ seed: 1, size: 0.05 });
+  const mix = watched()
+    .entries()
+    .find((entry) => entry.name === 'feed')?.mix;
+  if (!mix) throw new Error('expected a watched feed');
+  const cue = vi.spyOn(mix, 'cue');
+  vi.spyOn(sampler, 'poisson').mockImplementation((rand, mean) => {
+    const n = sampled === 0 ? 100 : real(rand, mean);
+    if (arriving) sampled += n;
+    arriving = false;
+    return n;
+  });
+  try {
+    s.step(0);
+    expect(s.stats().waiting).toBeGreaterThan(0);
+    for (let f = 1; f < 900; f++) {
+      arriving = true;
+      s.step(f);
+      await null;
+    }
+    expect(s.stats().waiting).toBe(0);
+    expect(sampled).toBeGreaterThan(100);
+    expect(cue).toHaveBeenCalledTimes(sampled);
+    expect(await s.check()).toEqual([]);
+  } finally {
+    s.close();
+  }
+});
+
+test.each([1, 100])('at size %i the settled list fills most of the canvas', async (size) => {
+  const s = feed({ seed: 1, size });
+  try {
+    for (let f = 0; f < 300; f++) {
+      s.step(f);
+      await null;
+    }
+    const fillRect = vi.fn<(x: number, y: number, w: number, h: number) => void>();
+    s.draw?.({ fillRect } as unknown as CanvasRenderingContext2D, 400, 400);
+    let lowest = 0;
+    for (const [, y, , h] of fillRect.mock.calls) lowest = Math.max(lowest, y + h);
+    expect(lowest).toBeGreaterThan(280);
+    expect(lowest).toBeLessThanOrEqual(400);
   } finally {
     s.close();
   }
@@ -193,6 +341,103 @@ test('the debug feed exposes a tape and seeks back to an earlier entrance pose',
   } finally {
     s.close();
   }
+});
+
+/** A debug feed at size 1, played and read by `to` through a frame, with its entry in the registry. */
+function debugged() {
+  const s = feed({ seed: 1, size: 1, debug: true });
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'feed');
+  if (!entry) throw new Error('expected a watched feed');
+  let next = 0;
+  const out = new Float64Array(s.width);
+  return {
+    s,
+    entry,
+    async to(last: number) {
+      for (; next <= last; next++) {
+        s.step(next);
+        s.read(out);
+        s.verify?.(next);
+        await null;
+      }
+    },
+  };
+}
+
+const poses = (s: Scenario) => {
+  const out = new Float64Array(s.width);
+  s.read(out);
+  return Array.from(out);
+};
+
+test.each([
+  ['the page seeks', 5000, false],
+  ['a panel seeks and frees its hold', 5000, true],
+  ['a panel seeks to the start', 0, true],
+])('played on after a seek back, the feed settles again: %s', async (_name, target, panel) => {
+  const { s, entry, to } = debugged();
+  try {
+    await to(420);
+    const before = s.stats();
+    expect(before.departures).toBeGreaterThan(50);
+    expect(before.pending).toBeGreaterThan(0);
+    if (panel) {
+      const hold = entry.hold();
+      hold.seek(target);
+      await to(440);
+      // Nothing arrives or leaves under the hold, and the tape ahead is whole.
+      expect(s.stats()).toMatchObject({ departures: before.departures, items: before.items });
+      hold.seek(6000);
+      hold.seek(target);
+      hold.free();
+    } else entry.mix.seek(target);
+    await to(700);
+    const after = s.stats();
+    const live = (after.voices as number) - (after.pending as number) - 1;
+    // About 20 fade at once; the entrances put back have all gone.
+    expect(after.pending).toBeLessThan(40);
+    expect(live).toBeGreaterThan(350);
+    expect(live).toBeLessThan(464);
+    expect(after.departures).toBeGreaterThan(before.departures as number);
+    expect(await s.check()).toEqual([]);
+    const end = s.stats();
+    expect(end.pending).toBe(0);
+    expect(end.resolved).toBe(end.departures);
+    // Each item on the list comes to rest at its own row.
+    await s.check();
+    const y = poses(s).slice(0, end.items);
+    for (const [row, v] of y.entries()) expect(v).toBeCloseTo(row * 20, 3);
+  } finally {
+    s.close();
+  }
+});
+
+test('a scrub back and forward to the present adds no call and changes no row', async () => {
+  const run = async (scrub: boolean) => {
+    const { s, entry, to } = debugged();
+    try {
+      await to(420);
+      if (scrub) {
+        const { now } = entry.mix;
+        entry.mix.seek(5000);
+        entry.mix.seek(now);
+      }
+      await to(600);
+      return { stats: s.stats(), calls: entry.mix.tape?.undoDepth(), poses: poses(s) };
+    } finally {
+      s.close();
+    }
+  };
+  const plain = await run(false);
+  const scrubbed = await run(true);
+  expect(scrubbed.stats).toEqual(plain.stats);
+  expect(plain.calls).toBeGreaterThan(0);
+  expect(scrubbed.calls).toBe(plain.calls);
+  for (const [k, v] of plain.poses.entries())
+    if (Number.isNaN(v)) expect(scrubbed.poses[k]).toBeNaN();
+    else expect(scrubbed.poses[k]).toBeCloseTo(v, 1);
 });
 
 function rectangles(listed: number) {

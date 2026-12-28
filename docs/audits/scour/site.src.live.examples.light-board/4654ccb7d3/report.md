@@ -1,11 +1,11 @@
 # site.src.live.examples.light-board: saturation
 
-Repeated blind reviews of the area `site.src.live.examples.light-board` (5 files, 996 lines) at the frozen commit
+Repeated blind reviews of the area `site.src.live.examples.light-board` (4 files, 996 lines) at the frozen commit
 `4654ccb7d3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.27. `skulkr scour report site.src.live.examples.light-board` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D90 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report site.src.live.examples.light-board` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        5 |   5 |       20 |  12 |   4 |       33.5 |   13.5 |    30.7% | $0.55 |    $0.08 |     2.9 |
 |   5 | codex  |        4 |   0 |       20 |   8 |   8 |       23.2 |    3.2 |    14.8% | $0.44 |    $0.10 |     1.8 |
 |   6 | codex  |        5 |   1 |       21 |   9 |   4 |       29.4 |    8.4 |    18.6% | $0.51 |    $0.12 |     2.5 |
+|   7 | codex  |        3 |   3 |       24 |  12 |   4 |       39.4 |   15.4 |    24.5% | $0.38 |    $0.12 |     2.4 |
+|   8 | codex  |        3 |   2 |       26 |  13 |   5 |       40.8 |   14.8 |    24.9% | $0.35 |    $0.12 |     2.2 |
+|   9 | codex  |        5 |   3 |       29 |  15 |   5 |       49.0 |   20.0 |    26.6% | $0.33 |    $0.12 |     2.0 |
+|  10 | codex  |        5 |   1 |       30 |  13 |   8 |       39.5 |    9.5 |    20.1% | $0.39 |    $0.13 |     2.1 |
+|  11 | codex  |        6 |   2 |       32 |  15 |   5 |       52.5 |   20.5 |    22.3% | $0.42 |    $0.14 |     2.5 |
 
 ## Estimates
 
@@ -29,7 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         9 |       33 |        6.0 |    9.4 |    17.1% |       – |
+| codex       | Chao2     |         5 |       11 |       17.0 |    6.0 |    25.2% |       – |
+| all sources | Chao2     |        14 |       44 |       11.0 |   18.6 |    20.1% |       – |
 
 ## Defects
 
@@ -93,3 +99,45 @@ Each source's column counts the occasions that found the defect.
 | D54 | The reveal can wrap in the middle of a word                                                                         | site/src/live/examples/reveal.ts:39 (demo setup)                                                               |     – |     0 | low      |
 | D55 | Reveal can show the full phrase before the first animation frame.                                                   | site/src/live/examples/reveal.ts:41 (demo setup)                                                               |     – |     0 | low      |
 | D56 | On narrow stages the reveal text can break in the middle of a word                                                  | site/src/live/examples/reveal.ts:39 (demo setup)                                                               |     – |     0 | low      |
+| D57 | Stopping the inks demo leaves its swatch grid mounted in the root                                                   | site/src/live/examples/inks.ts:37 (demo setup)                                                                 |     – |     0 | medium   |
+| D58 | Inks begins its swatch animation partway through, at an offset set by how long the page has been open               | site/src/live/examples/inks.ts:61 (demo setup)                                                                 |     – |     0 | low      |
+| D59 | The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime | site/src/live/examples/inks.ts:61 (demo setup)                                                                 |     – |     0 | low      |
+| D60 | Burst accepts an unbounded queue of clicks while the debug clock is paused                                          | site/src/live/examples/burst.ts:88 (canvas click handler)                                                      |     – |     0 | low      |
+| D61 | A burst clicked before the first sync is never pruned.                                                              | site/src/live/examples/burst.ts:88 (canvas click handler)                                                      |     – |     0 | low      |
+| D62 | Repeated branching at one mix time accumulates discarded bursts.                                                    | site/src/live/examples/burst.ts:101 (demo frame)                                                               |     – |     0 | low      |
+| D63 | Clicks recorded ahead of a rewind still count and stop new bursts from spawning                                     | site/src/live/examples/burst.ts:93 (canvas click handler)                                                      |     – |     0 | medium   |
+| D64 | Stopping the burst demo leaves its canvas mounted                                                                   | site/src/live/examples/burst.ts:67 (demo setup)                                                                |     – |     0 | medium   |
+| D65 | A debugger seek on a paused stage leaves the bursts and canvas showing the old time                                 | site/src/live/examples/burst.ts:100 (demo frame)                                                               |     – |     0 | medium   |
+| D66 | Bursts whose sparks have already faded still count toward the burst limit, so rapid clicks stop spawning new bursts | site/src/live/examples/burst.ts:93 (canvas click handler)                                                      |     – |     0 | low      |
+| D67 | Burst fails silently, with no error shown, when the canvas context is unavailable                                   | site/src/live/examples/burst.ts:69 (demo setup)                                                                |     – |     0 | low      |
+| D68 | Inactive particle rounds become visible as the burst demo settles                                                   | site/src/live/examples/burst.ts:20 (SPARK)                                                                     |     – |     0 | medium   |
+| D69 | Sequence maintains a separate frame-time origin                                                                     | site/src/live/examples/sequence.ts:86 (demo frame callback)                                                    |     – |     0 | low      |
+| D70 | The sequence slider can seek before retained history and throw                                                      | site/src/live/examples/sequence.ts:77 (scrub input handler)                                                    |     – |     0 | medium   |
+| D71 | The sequence slider moves without updating the bars while the stage is paused.                                      | site/src/live/examples/sequence.ts:75 (scrub input handler)                                                    |     – |     0 | medium   |
+| D72 | Keyboard scrubbing skips the sequence endpoint.                                                                     | site/src/live/examples/sequence.ts:103 (demo frame)                                                            |     – |     0 | medium   |
+| D73 | The sequence keeps playing while the scrubber thumb is held.                                                        | site/src/live/examples/sequence.ts:89 (sequence input handlers)                                                |     – |     0 | medium   |
+| D74 | The sequence advances once when initialized on an already paused stage.                                             | site/src/live/examples/sequence.ts:102 (sequence frame registration)                                           |     – |     0 | low      |
+| D75 | The sequence comment misstates the relationship between the last two bars.                                          | site/src/live/examples/sequence.ts:48 (demo setup)                                                             |     – |     0 | low      |
+| D76 | Sequence leaves its lanes and slider mounted after teardown.                                                        | site/src/live/examples/sequence.ts:77 (demo setup)                                                             |     – |     0 | medium   |
+| D77 | Playback advances faster than keyboard scrubbing can move the sequence backward.                                    | site/src/live/examples/sequence.ts:112 (slider input and change handlers)                                      |     – |     0 | low      |
+| D78 | A queued sequence restart overrides a later debugger seek                                                           | site/src/live/examples/sequence.ts:117 (frame callback)                                                        |     – |     0 | medium   |
+| D79 | When a sequence drag is interrupted, the release handler never runs and playback stays paused                       | site/src/live/examples/sequence.ts:94 (scrub release handler)                                                  |     – |     0 | medium   |
+| D80 | Each sequence loop lap restores the opening rate, overriding the current speed                                      | site/src/live/examples/sequence.ts:168 (frame callback)                                                        |     – |     0 | medium   |
+| D81 | The sequence stays frozen after a keyboard adjustment of the slider ends                                            | site/src/live/examples/sequence.ts:140 (change handler)                                                        |     – |     0 | medium   |
+| D82 | The sequence lets a historical seek set its playback rate instead of restoring the rate itself                      | site/src/live/examples/sequence.ts:168 (frame callback)                                                        |     – |     0 | medium   |
+| D83 | Sequence can close the mix while the debugger is still controlling it                                               | site/src/live/examples/sequence.ts:161 (demo frame callback)                                                   |     – |     0 | low      |
+| D84 | The sequence freezes mid-motion when the window loses focus                                                         | site/src/live/examples/sequence.ts:146 (clock)                                                                 |     – |     0 | medium   |
+| D85 | Releasing the pointer resumes sequence playback even though a keyboard scrub key is still held                      | site/src/live/examples/sequence.ts:117 (end)                                                                   |     – |     0 | low      |
+| D86 | Playing the sequence under the debug panel can grow frame history without a bound                                   | site/src/live/examples/sequence.ts:57 (demo setup)                                                             |     – |     0 | medium   |
+| D87 | The sequence slider cannot scrub while the debug panel holds the mix.                                               | site/src/live/examples/sequence.ts:86 (demo setup)                                                             |     – |     0 | medium   |
+| D88 | Pressing Blackout again briefly relights a blacked-out stage                                                        | site/src/live/examples/light-board-looks.ts:114 (select)                                                       |     7 |     2 | medium   |
+| D89 | Rapid look changes cut visible spots before their fades finish                                                      | site/src/live/examples/light-board-looks.ts:98 (room)                                                          |     7 |     3 | medium   |
+| D90 | The GPU difference count stays stale when a paused demo settles on blur                                             | site/src/live/examples/stack-order.ts:404 (due)                                                                |     7 |     5 | medium   |
+| D91 | Light board accumulates every click while WebGPU initializes                                                        | site/src/live/examples/light-board.ts:197 (choose)                                                             |     8 |     1 | low      |
+| D92 | Taking over the automatic show stops sweeping spots before they finish fading                                       | site/src/live/examples/light-board-looks.ts:94 (leave)                                                         |     8 |     1 | low      |
+| D93 | Look buttons accept changes that disappear on the next panel seek                                                   | site/src/live/examples/light-board.ts:197 (choose)                                                             |     9 |     3 | medium   |
+| D94 | Changing order or blend mode while rewound can discard a recorded comparison                                        | site/src/live/examples/stack-order.ts:379 (refresh)                                                            |     9 |     3 | medium   |
+| D95 | A comparison change updates the display directly from its input handler                                             | site/src/live/examples/stack-order.ts:384 (refresh)                                                            |     9 |     1 | low      |
+| D96 | The sequence scrubber can lose its exact right endpoint as history advances                                         | site/src/live/examples/sequence.ts:96 (paint)                                                                  |    10 |     1 | low      |
+| D97 | The GPU stack-order difference readout can describe a different frame than the one the three canvases show          | site/src/live/examples/stack-order.ts:404 (due)                                                                |    11 |     1 | low      |
+| D98 | The light-board and stack-order play buttons can disagree with actual playback while the debugger controls it       | site/src/live/examples/light-board.ts:193 (playPause setup)                                                    |    11 |     1 | low      |

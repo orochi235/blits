@@ -280,7 +280,6 @@ const tables: Record<string, string[]> = {
   'the voice or plan holding it, which goes with it': [
     'engine/mix/signals/blend.ts: members',
     'engine/mix/signals/blend.ts: reads',
-    'engine/mix/signals/bound.ts: reads',
     'engine/subject/named.ts: list',
     'engine/subject/named.ts: places',
     'engine/time/span-plan.ts: kids',
@@ -354,7 +353,10 @@ const shared: Record<string, string[]> = {
     'engine/history/tape/tape.ts: walking',
   ],
   'the next capture, which sweeps out each that holds its pointer no longer': ['fling.ts: captors'],
-  'nothing: it holds keys of what was collected': ['engine/mix/debug/tap.ts: collected'],
+  'nothing: it holds keys of what was collected': [
+    'engine/mix/debug/tap.ts: collected',
+    'engine/mix/debug/watch.ts: collected',
+  ],
 };
 
 test('a table that holds what a mix lets go of says what takes it off', () => {

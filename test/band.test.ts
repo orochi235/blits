@@ -188,3 +188,49 @@ it('keeps a band change when folding the next channel throws', () => {
   w = 0.5;
   expect(m.probe('a').label).toBe('on');
 });
+
+describe('band crossings for subjects skipped by a fill', () => {
+  for (const history of [false, true])
+    for (const kind of ['keys', 'signal', 'bound', 'role'] as const)
+      it.each([false, true])(
+        `keeps the last probed band for ${kind}, history ${history}, initially on %s`,
+        (on) => {
+          if (kind === 'bound' && !on) return;
+          const runs = [false, true].map((lanes) => {
+            const m = mix<Part, Pose>(kit<Pose>({ x: sum(), tint: color(last()) }), {
+              lanes,
+              band: { on: 0.7, off: 0.3 },
+              ...(history ? { history: { ms: 500, tape }, keyOf: (p: Part) => p.id } : {}),
+            });
+            const a = parts[0] as Part;
+            const b = parts[1] as Part;
+            const ball = { x: 0, r: 1 };
+            let weight = on ? 1 : 0.5;
+            if (kind === 'bound') m.plot([a, b], new Float64Array(4));
+            m.sync(0);
+            const h = m.cue({
+              patch: patches.keys(),
+              weight: kind === 'keys' ? weight : () => weight,
+              ...(kind === 'role' ? { role: 'r' } : {}),
+              ...(kind === 'bound' ? { within: ball } : {}),
+            });
+            for (const t of [0, 10, 20]) {
+              m.sync(t);
+              m.probe(a);
+              m.probe(b);
+            }
+            if (kind === 'bound') m.put(a, 10, 0);
+            else weight = on ? 0 : 1;
+            if (kind === 'keys') h.weight = weight;
+            m.sync(30);
+            m.probe(b);
+            if (kind === 'bound') m.put(a, 0, 0);
+            weight = 0.5;
+            if (kind === 'keys') h.weight = weight;
+            m.sync(40);
+            return m.probe(a).tint !== undefined;
+          });
+          expect(runs).toEqual([on, on]);
+        },
+      );
+});

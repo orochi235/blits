@@ -105,7 +105,10 @@ const walking = new Set<Tape>();
 export const calling = new Map<Transport, PlacedIn>();
 
 /** Queues a live driver call until the debugger releases the transport. */
-export const deferHeldCall = new WeakMap<Transport, (run: () => void) => boolean>();
+export const deferHeldCall = new WeakMap<
+  Transport,
+  (run: () => void, kind?: 'rebase') => boolean
+>();
 
 /** When a debugger is holding the clock, its seeks and calls made behind the tape are not taped. */
 export const muteHeldTape = new WeakMap<Transport, () => boolean>();
@@ -386,7 +389,7 @@ function begin(onto: Transport, at: number, now: number, lands: boolean, u: numb
   }
   // With no mix on it to move, its clock still moves.
   onto.now = to;
-  onto.debug?.begins();
+  onto.begins();
 }
 
 /** The host time at which the mix clock reads `t`, under the rate it has now. */

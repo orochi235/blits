@@ -240,3 +240,46 @@ it.each([false, true])(
     expect(Number(slider.value)).toBeGreaterThan(400);
   },
 );
+
+it('keeps its end on a whole step of the slider where history starts at a fraction', () => {
+  const { root, slider } = start();
+  vi.advanceTimersByTime(32);
+  const held = watched()
+    .entries()
+    .find((e) => e.name === 'sequence');
+  if (!held) throw new Error('missing sequence mix');
+  const from = held.mix.now;
+  const hold = held.hold();
+  try {
+    hold.step(3 * 3200 + 700.4);
+    hold.seek(from + 1500.7);
+  } finally {
+    setHeld(root, true);
+    hold.free();
+  }
+  vi.advanceTimersByTime(32);
+  const min = Number(slider.min);
+  expect(held.mix.horizon % 1).not.toBe(0);
+  expect(min).toBeGreaterThan(0);
+  expect(Number.isInteger(min)).toBe(true);
+});
+
+it('keeps the panel’s final position when it frees a paused stage', () => {
+  const { root, slider } = start();
+  vi.advanceTimersByTime(32);
+  setHeld(root, true);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'sequence');
+  if (!entry) throw new Error('missing sequence mix');
+  const hold = entry.hold();
+  hold.step(3500);
+  const end = entry.mix.now;
+  hold.free();
+  vi.advanceTimersByTime(32);
+  expect(entry.mix.now).toBe(end);
+  expect(slider.value).toBe('3200');
+  setHeld(root, false);
+  vi.advanceTimersByTime(48);
+  expect(Number(slider.value)).toBeLessThan(3200);
+});

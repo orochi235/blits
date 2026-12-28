@@ -21,4 +21,5 @@ it('explains an inverted or empty time range instead of plotting another span', 
   const html = renderToStaticMarkup(createElement(LastSample));
   expect(html).toContain('<svg');
   expect(html).toContain('outside the plotted span');
+  expect(html).not.toContain('<line class="bp-plot-playhead"');
 });

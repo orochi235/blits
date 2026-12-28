@@ -93,6 +93,42 @@
    "at": "2026-12-08T19:30:02.798Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1592031,
+   "minutes": 1.2012666666666667,
+   "at": "2026-12-27T15:40:19.570Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1537885,
+   "minutes": 0.96035,
+   "at": "2026-12-27T15:41:21.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.1781508,
+   "minutes": 1.1132166666666667,
+   "at": "2026-12-27T15:42:32.405Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -209,11 +245,13 @@
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    9
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     9
     ]
    }
   },
@@ -260,16 +298,67 @@
      8
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "The span controls draw a playhead where the story says there is none",
+   "where": "apps/playground/src/widgets/ChannelPlot.stories.tsx:73 (Controls.render)",
+   "severity": "low",
+   "scenario": "Enable Span, set From to 2000 ms, and leave To at 3000 ms and Playhead at its default 1500 ms. The status correctly reports that 1500 ms is outside the plotted span, but the plot pins its red playhead to the left edge, the position for 2000 ms. There should be no playhead marker inside the selected span until the playhead enters it.",
+   "fix": [
+    "packages/panel/src/ui/ChannelPlot.tsx"
+   ],
+   "size": "function",
+   "cause": "raw out-of-span time passed to a plot that clamps its marker to the edge",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Restoring the original visible code can still rewrite an imported patch",
+   "where": "apps/playground/src/widgets/draft.ts:21 (useDraft)",
+   "severity": "low",
+   "scenario": "Import a composition whose function patch has CRLF line endings in its `at` string. In PatchPanel's CodePane, type a character, delete it, and then blur. CodePane receives LF-normalized text from the textarea, so the hook sees a difference from the saved CRLF string and calls onCommit, rewriting the patch despite the editor showing exactly its original contents. Restoring the displayed code before committing should preserve the saved source.",
+   "fix": [
+    "apps/playground/src/widgets/CodePane/CodePane.tsx"
+   ],
+   "size": "line",
+   "cause": "raw source compared with textarea-normalized draft",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 116,
- "reviewAt": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+ "reviewAt": "6057cd90b5b3c91e3e9e17f26a2d7b88de0c1a8f",
  "fixMoves": [
   {
    "run": 195,
    "after": 5,
    "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
    "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  },
+  {
+   "run": 265,
+   "after": 8,
+   "from": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+   "to": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
    "changed": true
   }
  ],
@@ -282,6 +371,14 @@
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "to": "6057cd90b5b3c91e3e9e17f26a2d7b88de0c1a8f",
+   "kept": 1
   }
  ]
 }

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.stress.scenarios.deck` (5 files, 523 li
 `d8b31a915a`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report apps.stress.scenarios.deck` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D40 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr ledger report apps.stress.scenarios.deck` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        6 |   3 |       35 |  16 |   9 |       47.4 |   12.4 |    21.5% | $0.22 |    $0.05 |     1.3 |
 |   9 | codex  |        5 |   1 |       36 |  15 |  10 |       46.0 |   10.0 |    18.6% | $0.21 |    $0.05 |     1.0 |
 |  10 | codex  |        1 |   0 |       36 |  15 |  10 |       46.1 |   10.1 |    18.7% | $0.17 |    $0.06 |     0.9 |
+|  11 | codex  |        4 |   4 |       40 |  19 |  10 |       56.4 |   16.4 |    23.2% | $0.28 |    $0.06 |     2.2 |
+|  12 | codex  |        7 |   4 |       44 |  20 |  13 |       58.1 |   14.1 |    22.1% | $0.25 |    $0.06 |     1.7 |
+|  13 | codex  |        4 |   2 |       46 |  22 |  11 |       66.3 |   20.3 |    23.9% | $0.28 |    $0.06 |     2.1 |
+|  14 | codex  |        5 |   1 |       47 |  20 |  14 |       60.3 |   13.3 |    20.1% | $0.27 |    $0.07 |     2.0 |
+|  15 | codex  |        5 |   3 |       50 |  23 |  13 |       69.0 |   19.0 |    22.4% | $0.26 |    $0.07 |     1.7 |
 
 ## Estimates
 
@@ -33,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       17 |       27.7 |   10.7 |    30.4% |       – |
-| all sources | Chao2     |        10 |       36 |       10.0 |   10.1 |    18.7% |       – |
+| codex       | Chao2     |         5 |       14 |       22.5 |    8.5 |    26.9% |       – |
+| all sources | Chao2     |        15 |       50 |       15.0 |   19.0 |    22.4% |       – |
 
 ## Defects
 
@@ -78,3 +83,17 @@ Each source's column counts the occasions that found the defect.
 | D34 | A short run can pass without ever comparing the deck with a fresh replay                    | apps/stress/src/scenarios/deck/scenario.ts:79 (check)         |     8 |     1 | low      |
 | D35 | The done checker drops unresolved completions at the end of the run                         | apps/stress/src/scenarios/deck/done.ts:58 (scan)              |     8 |     1 | low      |
 | D36 | An early completion can escape the done watcher when the build ends on the next frame       | apps/stress/src/scenarios/deck/done.ts:34 (hook)              |     9 |     1 | medium   |
+| D37 | A completion handler from before a rewind can make the next valid completion look duplicate | apps/stress/src/scenarios/deck/done.ts:64 (hook)              |    11 |     3 | low      |
+| D38 | One nonfinite channel prevents the replay checker from comparing every finite channel       | apps/stress/src/scenarios/deck/scenario.ts:174 (check)        |    11 |     2 | medium   |
+| D39 | The final completion check can advance a frame for promises that have already resolved      | apps/stress/src/scenarios/deck/scenario.ts:97 (settleDone)    |    11 |     1 | low      |
+| D40 | Build labels can extend beyond their cards and be clipped by the canvas                     | apps/stress/src/scenarios/deck/view.ts:34 (draw)              |    11 |     5 | low      |
+| D41 | A missed seek counts the previous target as superseded                                      | apps/stress/src/scenarios/deck/script.ts:70 (go)              |    12 |     2 | low      |
+| D42 | A backward press can erase a pending completion failure                                     | apps/stress/src/scenarios/deck/done.ts:87 (scan)              |    12 |     2 | medium   |
+| D43 | A recycled completion promise passes as a fresh resolution                                  | apps/stress/src/scenarios/deck/done.ts:45 (hook)              |    12 |     1 | medium   |
+| D44 | An extra start mark outside the slide window escapes the uniqueness check                   | apps/stress/src/scenarios/deck/build.ts:133 (checkStartMarks) |    12 |     1 | low      |
+| D45 | A fresh replay can fail its start-mark check and still be accepted                          | apps/stress/src/scenarios/deck/scenario.ts:133 (check)        |    13 |     3 | medium   |
+| D46 | Coverage counts checkpoints whose pose comparison was skipped                               | apps/stress/src/scenarios/deck/scenario.ts:172 (check)        |    13 |     1 | low      |
+| D47 | A build that never transitions to done can pass the completion check                        | apps/stress/src/scenarios/deck/done.ts:75 (scan)              |    14 |     1 | medium   |
+| D48 | Rotating done promises can make the final completion check hang                             | apps/stress/src/scenarios/deck/done.ts:44 (hook)              |    15 |     1 | medium   |
+| D49 | Fresh replays can compare poses at the wrong mix time                                       | apps/stress/src/scenarios/deck/scenario.ts:141 (check)        |    15 |     1 | medium   |
+| D50 | A debugger hold queues presenter presses that the script reports as failed                  | apps/stress/src/scenarios/deck/script.ts:62 (go)              |    15 |     1 | medium   |

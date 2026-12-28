@@ -94,6 +94,54 @@
    "at": "2026-12-23T04:56:09.872Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1340864,
+   "minutes": 1.1758,
+   "at": "2026-12-27T15:15:01.330Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1370612,
+   "minutes": 1.0947166666666668,
+   "at": "2026-12-27T15:16:17.541Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.18361480000000002,
+   "minutes": 1.2524666666666666,
+   "at": "2026-12-27T15:17:51.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.13225520000000002,
+   "minutes": 1.0968833333333334,
+   "at": "2026-12-27T15:19:10.731Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -275,16 +323,100 @@
      8
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "Blurring during IME composition can submit both the provisional and the final text",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:81 (ExprInput)",
+   "severity": "medium",
+   "scenario": "A user types an expression with a Japanese string literal, blurs while the kana is still provisional, and the IME delivers compositionend before the input event that replaces the kana with the selected kanji. The compositionend handler submits the provisional draft immediately, then onChange submits the finalized expression. Both strings can be valid expressions. In AimField, a valid submission can push a motion voice, so one edit can apply two pushes. Only the finalized expression should be submitted.",
+   "fix": [
+    "apps/playground/test/exprInput.test.ts"
+   ],
+   "size": "function",
+   "cause": "compositionend submits the draft before the final input event",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Safari can treat the IME confirmation key as a field submission",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:49 (ExprInput.key)",
+   "severity": "medium",
+   "scenario": "On Safari, press Enter to confirm a Japanese IME candidate in a focused expression field that has settling disabled, such as ExprRow. Safari can deliver compositionend before that keydown and mark the keydown as non-composing while still reporting IME key code 229. The handler sees both composing flags as false and commits on the IME confirmation key. The user should be able to confirm the candidate and continue editing until a separate Enter or blur.",
+   "fix": [
+    "apps/playground/test/exprInput.test.ts"
+   ],
+   "size": "line",
+   "cause": "the key guard misses Safari's IME confirmation event",
+   "confidence": "likely",
+   "recurs": "D1",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The stagger stories show a compile error when the stagger expression is cleared",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.stories.tsx:11 (Harness)",
+   "severity": "low",
+   "scenario": "Clear the stagger field in the Valid story and press Enter. Harness compiles the empty string and displays an error. The Playground voice panel treats empty or whitespace-only stagger text as no stagger, so clearing the example field should leave it valid.",
+   "size": "line",
+   "cause": "story sends blank text directly to the expression compiler",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 130,
- "reviewAt": "d1a641b815ec9bb3d91d93ed9561253041e89b5b",
+ "reviewAt": "3c4cae767029323cab222311cf032bfdbfe976d1",
  "fixMoves": [
   {
    "run": 143,
    "after": 5,
    "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
    "to": "a66a88def1103aefc12bce18655ca4812612992a",
+   "changed": true
+  },
+  {
+   "run": 523,
+   "after": 8,
+   "from": "d1a641b815ec9bb3d91d93ed9561253041e89b5b",
+   "to": "ec8329013ca6897b2e9fba5a9ddf1b44558341ef",
    "changed": true
   }
  ],
@@ -305,6 +437,12 @@
    "from": "32a31ef3be7d4cb3455f248143c60feabf11d8d8",
    "to": "d1a641b815ec9bb3d91d93ed9561253041e89b5b",
    "kept": 0.973
+  },
+  {
+   "after": 8,
+   "from": "ec8329013ca6897b2e9fba5a9ddf1b44558341ef",
+   "to": "3c4cae767029323cab222311cf032bfdbfe976d1",
+   "kept": 1
   }
  ]
 }

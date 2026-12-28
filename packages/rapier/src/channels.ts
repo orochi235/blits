@@ -65,5 +65,5 @@ const unit = (q: Vec<4>): Vec<4> => {
 export const kinematic3: Kit<Kinematic3> = {
   goal: vec(3, mean()),
   // A keyed facing need not be unit length, and slerp weighs its ends by their lengths.
-  facing: mean({ lerp: (a: Vec<4>, b: Vec<4>, u: number) => slerp(unit(a), unit(b), u) }),
+  facing: mean({ width: 4, lerp: (a: Vec<4>, b: Vec<4>, u: number) => slerp(unit(a), unit(b), u) }),
 };

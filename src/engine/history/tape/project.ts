@@ -26,7 +26,15 @@ import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
 import { touchedFields } from '../host-touches.js';
-import { begunEarly, type Cut, cuedEarly, doneEarly, noteBegun, within } from '../seek/cut.js';
+import {
+  begunEarly,
+  type Cut,
+  clockOf,
+  cuedEarly,
+  doneEarly,
+  noteBegun,
+  within,
+} from '../seek/cut.js';
 import { Store } from '../seek/store.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
@@ -59,17 +67,27 @@ function stillAsleep(stood: Transport, t: number): void {
  */
 export function standingAt<I, O>(mix: Mixer<I, O>, t: number): Mixer<I, O> | undefined {
   let on: Mixer<unknown, unknown> | undefined;
-  projectAll(mix.transport, t, undefined, undefined, undefined, false, (copies) => {
+  projectAll(mix.transport, t, undefined, undefined, undefined, undefined, (copies) => {
     on = copies.get(mix as unknown as Mixer<unknown, unknown>);
   });
   return on as Mixer<I, O> | undefined;
+}
+
+/** The sample time a projected read uses after replaying any recorded calls ahead. */
+export function projectedSample<I, O>(mix: Mixer<I, O>, at: number): number {
+  if (Number.isFinite(at) && at > mix.now && !mix.dropped && mix.transport.callsAhead) {
+    const copy = standingAt(mix, at);
+    if (copy !== undefined) return sampleOf(copy, at);
+  }
+  return sampleOf(mix, at);
 }
 
 /**
  * Every mix on a transport read at mix time `t`, through copies of them on a transport of their
  * own, moved together so an anchor across mixes answers as it would live. Ahead, they stop at each
  * known event on the way, and a subject asked about is read at each before `t`. A `live` read at
- * the transport's own time reads it as it stands, never the frame as it stood before a drop.
+ * the transport's own time reads it as it stands, never the frame as it stood before a drop: one
+ * for the `host` still answers after a later drop, and one of the `engine`'s own is over by then.
  */
 export function projectAll(
   transport: Transport,
@@ -77,7 +95,7 @@ export function projectAll(
   stopped?: Mixer<unknown, unknown>,
   originals?: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
   options?: ProbeOptions,
-  live = false,
+  live?: 'host' | 'engine',
   stand?: (copies: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>) => void,
 ): TransportProjection {
   const kept = transport.history !== undefined;
@@ -92,7 +110,7 @@ export function projectAll(
     // The current frame can still be read as it stood before a mix was dropped from it, except by a
     // live read, which sees what was cued since.
     if (
-      !live &&
+      live === undefined &&
       stopped === undefined &&
       kept &&
       t === transport.now &&
@@ -107,14 +125,14 @@ export function projectAll(
   const ahead = numbered === undefined && (Number.isNaN(transport.now) || t >= transport.now);
   const pace = transport.pace;
   // Behind, the last frame at or before `t`, read as it showed when `t` is that frame's own time.
-  let cut: Cut = { seq: transport.seq, strict: false };
+  let cut: Cut = { seq: transport.seq, strict: false, clock: clockOf(transport) };
   let u = ahead ? transport.u : hostAt(transport, t);
   if (!ahead && kept) {
     if (numbered === undefined) cover(transport, t);
     const frame = numbered ?? transport.frames.at(t);
     if (frame === undefined)
       throw new Error(`blits: ${t} is older than this mix's history reaches`);
-    cut = { seq: frame.seq, strict: frame.at === t };
+    cut = { seq: frame.seq, strict: frame.at === t, clock: clockOf(transport) };
     if (frame.at === t) u = frame.u;
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);
@@ -147,7 +165,7 @@ export function projectAll(
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
-    const copy = copyMix(mix, c);
+    const copy = copyMix(mix, c, undefined, stopped !== undefined);
     if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
     copies.set(mix, copy);
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
@@ -220,14 +238,17 @@ export function projectAll(
       reading.copies = spatial;
     }
   };
+  const firstRuns: NonNullable<typeof reading.traceRuns> = reading.traceRuns ?? new Map();
   const read = <T>(mix: Mixer<unknown, unknown>, f: () => T): T => {
     // A probe nested in another projection's read hands that read its own context back. Kept in
     // locals: a copy of `reading` was an object a probe, `back` 1000×3 120 kB a frame.
     const live = reading.live;
     const outerAhead = reading.ahead;
     const outerBack = reading.back;
+    const outerRuns = reading.traceRuns;
     const outerRetimed = reading.retimed;
     reading.live = false;
+    reading.traceRuns = firstRuns;
     reading.ahead = stood.ahead.size > 0 ? stood.ahead : null;
     reading.back = back;
     reading.retimed = retimed;
@@ -237,6 +258,7 @@ export function projectAll(
     } finally {
       mix.endRead();
       reading.live = live;
+      reading.traceRuns = outerRuns;
       reading.ahead = outerAhead;
       reading.back = outerBack;
       reading.retimed = outerRetimed;
@@ -320,7 +342,7 @@ export function projectAll(
     },
   };
   // Not the engine's own reads, each over before anything can be dropped.
-  if (!live && options === undefined && originals === undefined && stand === undefined)
+  if (live !== 'engine' && options === undefined && originals === undefined && stand === undefined)
     outstand(transport, settling);
   return projection;
 }

@@ -1,3 +1,5 @@
+import type { Demo } from '../demo';
+
 /** One dot on the canvas, in 0..1 across and down. */
 export interface Dot {
   x: number;
@@ -14,7 +16,12 @@ const EDGE_Y = RADIUS + 5;
 const edgeX = (width: number) => Math.min(RADIUS, width / 2);
 
 /** A canvas in `root` with a `COLS` × `ROWS` grid of dots, and where the pointer is over it. */
-export function field(root: HTMLElement) {
+export function field({
+  root,
+  on,
+  stops,
+  repaint,
+}: Pick<Demo, 'root' | 'on' | 'stops' | 'repaint'>) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (ctx === null) throw new Error('Unable to create a 2D canvas context.');
@@ -65,23 +72,26 @@ export function field(root: HTMLElement) {
     client = undefined;
     at(-1, -1, true);
   };
-  canvas.addEventListener('pointerenter', move);
-  canvas.addEventListener('pointermove', move);
-  canvas.addEventListener('pointerleave', leave);
-  window.addEventListener('scroll', place, { capture: true, passive: true });
+  on(canvas, 'pointerenter', move);
+  on(canvas, 'pointermove', move);
+  on(canvas, 'pointerleave', leave);
+  on(window, 'scroll', place);
+  on(window, 'resize', place);
+  const resize = new ResizeObserver(() => {
+    place();
+    repaint();
+  });
+  resize.observe(canvas);
+  stops(() => {
+    resize.disconnect();
+    moved.length = 0;
+    canvas.remove();
+  });
 
   let width = 0;
   return {
     dots,
     pointer,
-    stop() {
-      canvas.removeEventListener('pointerenter', move);
-      canvas.removeEventListener('pointermove', move);
-      window.removeEventListener('scroll', place, true);
-      canvas.removeEventListener('pointerleave', leave);
-      moved.length = 0;
-      canvas.remove();
-    },
     /** Calls `f` whenever the pointer moves. */
     onPointer: (f: () => void) => moved.push(f),
     /** Clears the canvas for a new frame. */

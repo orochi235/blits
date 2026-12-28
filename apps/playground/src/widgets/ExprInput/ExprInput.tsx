@@ -1,6 +1,7 @@
 import { TextArea, useIdleSettle } from '@weasel-js/ui';
-import { type KeyboardEvent, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
 import { type Refuse, useDraft } from '../draft';
+import { tookByIme } from '../textarea';
 import s from './ExprInput.module.css';
 
 export interface ExprInputProps {
@@ -32,10 +33,30 @@ export function ExprInput({
   const composing = useRef(false);
   /** Focus has left the field, so what an IME still puts in it is committed as it lands. */
   const left = useRef(false);
+  /** The commit waiting to see whether an IME sends its final text after composing ends. */
+  const late = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Calls off the waiting commit; whether there was one. */
+  const dropLate = () => {
+    if (late.current === null) return false;
+    clearTimeout(late.current);
+    late.current = null;
+    return true;
+  };
   const commit = () => {
     idle.stop();
+    dropLate();
     if (!composing.current) send();
   };
+  const latest = useRef(commit);
+  useLayoutEffect(() => {
+    latest.current = commit;
+  });
+  useEffect(
+    () => () => {
+      if (late.current !== null) latest.current();
+    },
+    [],
+  );
   // Turned off, it drops a wait already begun; on, the kit's own setting still has its say.
   const idle = useIdleSettle(commit, settleOnIdle ? undefined : false);
   /** After a change: commits it in a field already left, else once typing rests. */
@@ -45,13 +66,14 @@ export function ExprInput({
     else idle.typed();
   };
   const key = (e: KeyboardEvent) => {
-    if (composing.current || e.nativeEvent.isComposing) return;
+    if (composing.current || tookByIme(e.nativeEvent)) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       commit();
     }
     if (e.key === 'Escape') {
       idle.stop();
+      dropLate();
       revert();
     }
   };
@@ -75,13 +97,17 @@ export function ExprInput({
       onCompositionStart={() => {
         composing.current = true;
         idle.stop();
+        dropLate();
       }}
       onCompositionEnd={() => {
         composing.current = false;
-        changed();
+        // The final text may still come, as an input event of its own, and only it is committed.
+        if (left.current) late.current = setTimeout(() => latest.current(), 0);
+        else idle.typed();
       }}
       onFocus={() => {
         left.current = false;
+        if (dropLate()) idle.typed();
       }}
       onBlur={() => {
         left.current = true;

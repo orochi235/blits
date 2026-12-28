@@ -7,7 +7,8 @@
   "apps/playground/src/app/KeyEditor.tsx",
   "apps/playground/src/app/PatchLive.module.css",
   "apps/playground/src/app/PatchPanel.tsx",
-  "apps/playground/src/app/WaveFields.tsx"
+  "apps/playground/src/app/WaveFields.tsx",
+  "apps/playground/src/app/useScore.ts"
  ],
  "occasions": [
   {
@@ -64,6 +65,66 @@
    "at": "2026-12-07T01:40:14.841Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2939106,
+   "minutes": 2.0147,
+   "at": "2026-12-27T04:29:27.424Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3274745,
+   "minutes": 2.3089833333333334,
+   "at": "2026-12-27T04:31:51.277Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.38893089999999997,
+   "minutes": 2.73465,
+   "at": "2026-12-27T04:34:42.215Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3354977,
+   "minutes": 2.1345,
+   "at": "2026-12-27T04:36:58.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.33708560000000004,
+   "minutes": 2.4269166666666666,
+   "at": "2026-12-27T04:39:34.137Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -607,6 +668,589 @@
      4
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "Resuming within one frame of the end jumps to the beginning",
+   "where": "apps/playground/src/app/usePlayback.ts:44 (play)",
+   "severity": "medium",
+   "scenario": "Pause or scrub a score to 995 ms of its 1000 ms length, then press Play. The restart threshold includes that point, so the player seeks to 0 instead of resuming from 995 ms. For a positive score shorter than one frame, every position qualifies for restart.",
+   "size": "line",
+   "cause": "restart tests a frame-wide window instead of the reached endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The global Space shortcut cancels focused buttons",
+   "where": "apps/playground/src/app/usePlayback.ts:60 (key)",
+   "severity": "medium",
+   "scenario": "Tab to the “forward one frame” or “Show tracks” button and press Space. The window shortcut cancels its native activation and toggles playback instead, preventing standard keyboard activation of that control with Space.",
+   "size": "function",
+   "cause": "shortcut excludes text fields but intercepts button activation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D6",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Playback keeps syncing an unfocused playground",
+   "where": "apps/playground/src/app/usePlayback.ts:23 (usePlayback)",
+   "severity": "medium",
+   "scenario": "While the playground is playing, click into a different window while keeping the playground visible. Its frame callback continues to sync and can loop the score while unfocused. The repository's demo loop stops on loss of focus and rebases on return. A backward-seeking demo can skip the settlement fade to preserve the tape.",
+   "size": "function",
+   "cause": "frame loop has no focus lifecycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An external seek to the endpoint suppresses looping for only one frame",
+   "where": "apps/playground/src/app/usePlayback.ts:27 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Seek the debug transport to the score's endpoint while the playground is playing and leave the transport rate at zero. The first frame follows the external seek, but the next sync sees the same time it predicted, so following is false and the playground loops to zero. The external endpoint should remain visible while the clock is held.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "end-of-score policy uses a transient external-clock detection flag",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Finishing non-looping playback can erase live edits",
+   "where": "apps/playground/src/app/usePlayback.ts:29 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Select replay from 0, turn looping off, and make a live change such as muting before the end. When a frame lands past the score length, the hook seeks backward to the exact endpoint. Player.seek then rebuilds by replay, dropping the mute and clearing the live flag even though the user only let playback finish.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint overshoot corrected through the user scrub policy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D12",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Modulo-based score looping loses elapsed time across multiple laps",
+   "where": "apps/playground/src/app/usePlayback.ts:34 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Give the score a 10 ms length and play it at 4×. A normal 16 ms frame crosses six laps, but the callback reduces the clock modulo 10 and tells Player.lap to account for just one lap. The plot's running sample time loses five laps. CLAUDE.md also assigns looping motion to blits' cues and loop settings and limits frame callbacks to syncing, probing, and drawing.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "loop boundaries implemented as frame-loop math",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.docs",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D16",
+    "sightings": [
+     3,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoicePanel",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Fold state retains IDs from every composition opened",
+   "where": "apps/playground/src/app/useScore.ts:16 (useScore)",
+   "severity": "low",
+   "scenario": "Open a succession of compositions containing different groups and fold a group in each. Each old ID remains in the set, which grows for the life of the app. Loading another composition that reuses an old ID also gives its unrelated group the old fold state.",
+   "size": "function",
+   "cause": "folds are never reconciled with the current composition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.App",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.SpecFields",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.VoicePanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.SpecFields",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The score preview creates an unnamed mix",
+   "where": "apps/playground/src/app/useScore.ts:17 (useScore)",
+   "severity": "low",
+   "scenario": "Open the playground and render the score. Its compile call omits name, so compile makes an unnamed mix and immediately removes it from the debug panel. CLAUDE.md requires every demo mix to be named so the panel can list it.",
+   "size": "function",
+   "cause": "unnamed unlisted preview compile",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.App",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.docs",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.SpecFields",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.VoicePanel",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D13",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.app.SpecFields",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The timeline offers scrubbing after the voice can no longer seek",
+   "where": "apps/playground/src/app/PatchPanel.tsx:315 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Play a finite one-shot until its handle is done, then drag its patch timeline ruler. VoiceColumn still supplies onSeek because the handle still exists. The timeline accepts the gesture, but the handle has no cued voice and seek returns without moving anything. The timeline should disable scrubbing when this happens.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "handle existence is used as a proxy for seek availability",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Scrubbing a backward loop to its right edge renders the next pass's first key",
+   "where": "apps/playground/src/app/PatchPanel.tsx:96 (elapsedForPhase)",
+   "severity": "medium",
+   "scenario": "Use a backward keys voice from the backward preset during its first 1000 ms pass and scrub to that pass's right edge. The seek writes exactly 1000 ms. The patch timeline passes the reverse-edge flag and displays the right edge, while the engine samples phase 0 at the same internal boundary. The seek should land on the current pass's last-key side of the boundary.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/test/phase.test.ts"
+   ],
+   "size": "function",
+   "cause": "the editor and sampler assign reverse pass boundaries to different passes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A pending backward voice's playhead points to the last key while the stage holds the first",
+   "where": "apps/playground/src/app/PatchPanel.tsx:240 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Open the backward preset and select its backward voice before its 500 ms start. Its freeze-both setting makes the engine sample the first frame until the voice starts. The editor computes phase from the handle's raw starting elapsed of 2000 ms and shows the last key. The playhead should show the held frame until the voice starts or a pending seek changes the held frame.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "the playhead uses the raw clock without the pending hold",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The selected key survives replacing the entire patch",
+   "where": "apps/playground/src/app/PatchPanel.tsx:258 (PatchPanel)",
+   "severity": "low",
+   "scenario": "Select the second scale key of a keys patch, switch its kind to wave, then switch back to keys. The replacement's unrelated second scale key becomes selected because the old channel and index are still stored. A blank replacement should open with no selected key.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "key selection is not cleared when the patch is replaced",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A channel's curve editor silently changes other channels on the same stop",
+   "where": "apps/playground/src/app/PatchPanel.tsx:366 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "In the stagger-wave preset, select the scale key at the shared middle stop and change “curve in” or toggle “same as patch.” The code writes the shared stop's ease, so the offset curve also changes. The channel key editor should communicate the shared edit and its scope or apply the edit only to the selected channel.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/src/app/KeyEditor.tsx",
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "design",
+   "cause": "channel-specific controls edit a stop-wide property",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Scrubbing to a finite patch's last key never reaches a held channel's final value",
+   "where": "apps/playground/src/app/PatchPanel.tsx:97 (elapsedForPhase)",
+   "severity": "medium",
+   "scenario": "Use a forward one-pass 1000 ms keys patch with freeze-after enabled, scale moving from 1 to 2, and a scale wait of 1000 ms. Pause the mix partway through and scrub to the right end. The seek subtracts an epsilon from 1000, leaving scale at 1 when the last key says 2. The terminal boundary has no following pass and should be reachable.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/test/phase.test.ts"
+   ],
+   "size": "function",
+   "cause": "the internal-boundary adjustment also applies at the terminal boundary",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The wave phase stepper can step a valid wave out of playback",
+   "where": "apps/playground/src/app/WaveFields.tsx:32 (waveNodes)",
+   "severity": "medium",
+   "scenario": "Switch a voice to wave, which starts at phase 0, then press ArrowDown on its phase field. The unbounded stepper writes -0.05 and the compiler omits the wave from playback. Stepping down at the phase field's lower endpoint should leave the wave at phase 0.",
+   "fix": [
+    "apps/playground/src/app/WaveFields.tsx"
+   ],
+   "size": "line",
+   "cause": "the phase number control has a step but no bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The glide editor leaves out the stiffness option",
+   "where": "apps/playground/src/app/PatchPanel.tsx:37 (OPTIONS)",
+   "severity": "low",
+   "scenario": "Choose a glide, set its bounds, and try to tune the spring that returns it from outside those bounds. The compiler supports glide stiffness, but the panel has no field to read or change it, including when a loaded composition already specifies it.",
+   "size": "line",
+   "cause": "incomplete glide option list",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "A forward looping voice frozen before its start shows a mid-pass playhead",
+   "where": "apps/playground/src/app/PatchPanel.tsx:72 (phaseOf)",
+   "severity": "medium",
+   "scenario": "Use a 1000 ms keys patch with loop enabled, rate 1, freeze set to before, and an elapsed seek of -250 ms. Blits holds the first sample because this forward voice has a first pass. The timeline treats every infinite loop as beginless and puts its playhead at 750 ms. Scrubbing to 250 ms from there also seeks back to -750 ms and leaves the stage frozen, instead of reaching 250 ms in the first pass.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "design",
+   "cause": "infinite pass count conflated with a beginless voice",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Per-channel waits cannot be authored past one minute",
+   "where": "apps/playground/src/app/ChannelTiming.tsx:51 (ChannelTiming)",
+   "severity": "low",
+   "scenario": "Set a keys patch's period to 90000 ms and try to hold scale for the whole patch using the per-channel wait field. The period editor accepts 90000 ms and the engine accepts a 90000 ms wait, but the wait field's range stops at 60000 ms.",
+   "size": "line",
+   "cause": "wait field ceiling independent of the supported period",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The patch ease help text states the wrong precedence for a channel override",
+   "where": "apps/playground/src/app/PatchPanel.tsx:397 (PatchPanel)",
+   "severity": "low",
+   "scenario": "Set the scale channel ease to steps, leave its stops without explicit eases, and edit the patch ease. The help says the patch ease applies to every segment without a stop override, but scale keeps its channel ease. The help should describe both overrides so users can tell why the patch ease did not change the segment.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "help omits per-channel precedence",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Motion fields suggest scalar input for a color motion",
+   "where": "apps/playground/src/app/PatchPanel.tsx:422 (PatchPanel)",
+   "severity": "low",
+   "scenario": "With the default replace color rule, choose color for a tween and clear its From field. The placeholder displays `0 or (s) => …` because the channel has no rest. Entering the suggested 0 is rejected because color motion requires four numbers. The placeholder should show an example of the accepted value shape.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "generic zero fallback ignores color motion's four-axis input",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A fully delayed lane's graph shows its last key taking effect too early",
+   "where": "apps/playground/src/app/PatchPanel.tsx:300 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "In a keys patch with period 1,000 ms, drag the last scale key to 750 ms, then set the scale delay to 1,000 ms and switch to graph mode. The panel gives Timeline the last key at its authored 750 ms and its graph segment reaches that key's value there. The engine holds the first value until 1,000 ms before jumping to the last value, as the panel's own hint says. The authored marker can stay at 750 ms, but the graph should show the jump at the end of the period.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "design",
+   "cause": "one timeline track serves both authored key placement and playback graph",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -625,5 +1269,60 @@
    }
   ]
  },
- "lines": 762
+ "lines": 762,
+ "reviewAt": "8a0bc08e41919297af79562da80d5312b470153a",
+ "fixMoves": [
+  {
+   "run": 46,
+   "after": 5,
+   "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "to": "5acc69dba8affcb8a381b0a100030e49891ca30d",
+   "changed": true
+  },
+  {
+   "run": 48,
+   "after": 5,
+   "from": "ac63b5c58f9302be4b4413bf90a6ea59e1a82742",
+   "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5acc69dba8affcb8a381b0a100030e49891ca30d",
+   "to": "ac63b5c58f9302be4b4413bf90a6ea59e1a82742",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ac63b5c58f9302be4b4413bf90a6ea59e1a82742",
+   "to": "ac63b5c58f9302be4b4413bf90a6ea59e1a82742",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "ac63b5c58f9302be4b4413bf90a6ea59e1a82742",
+   "to": "ac63b5c58f9302be4b4413bf90a6ea59e1a82742",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "to": "8a0bc08e41919297af79562da80d5312b470153a",
+   "kept": 0.88,
+   "gained": 1
+  }
+ ]
 }

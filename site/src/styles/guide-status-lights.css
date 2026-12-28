@@ -6,14 +6,20 @@
 }
 
 .live .status-row {
-  display: grid;
-  grid-template-columns: 1.1rem minmax(0, 5rem) minmax(min-content, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: clamp(0.35rem, 2vw, 0.8rem);
   font: 500 0.9rem var(--label);
 }
 
+.live .status-row .rig-row {
+  width: auto;
+  margin-inline-start: auto;
+}
+
 .live .status-light {
+  flex-shrink: 0;
   width: 1.1rem;
   height: 1.1rem;
   border-radius: 50%;
@@ -23,6 +29,7 @@
 }
 
 .live .status-state {
+  flex: 1 1 auto;
   font: 500 0.8rem var(--mono);
   color: var(--ink-soft);
 }

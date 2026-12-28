@@ -110,3 +110,48 @@ fn blits_ease(at: u32, u: f32) -> f32 {
   }
 }
 `;
+
+/** The same curves on a motion's clock, keeping the residual when deciding which edge it reached. */
+export const MOTION_EASING_WGSL = /* wgsl */ `
+fn blits_scale_time(a: vec2f, b: vec2f, flags: u32) -> vec2f {
+  let high = blits_keep(a.x * b.x, flags);
+  let low = fma(a.x, b.x, -high) + a.y * b.x + a.x * b.y;
+  return vec2f(high, low);
+}
+
+fn blits_motion_ease(at: u32, u: f32, elapsed: vec2f, ms: vec2f, flags: u32) -> f32 {
+  let kind = u32(values[at]);
+  if (kind == ${CURVES.steps}u) {
+    let n = values[at + 1u];
+    let jumps = n + values[at + 3u];
+    let scaled = blits_scale_time(elapsed, vec2f(n, 0.0), flags);
+    var k = floor(clamp(u, 0.0, 1.0) * n);
+    let next = blits_scale_time(ms, vec2f(k + 1.0, 0.0), flags);
+    let edge = blits_scale_time(ms, vec2f(k, 0.0), flags);
+    if (blits_apart(scaled.x, scaled.y, next.x, next.y, flags) >= 0.0) {
+      k += 1.0;
+    } else if (blits_apart(scaled.x, scaled.y, edge.x, edge.y, flags) < 0.0) {
+      k -= 1.0;
+    }
+    return min(jumps, k + values[at + 2u]) / jumps;
+  }
+  if (kind == ${CURVES.points}u) {
+    let p = at + u32(values[at + 1u]) + (u32(values[at + 3u]) << 16u);
+    let n = u32(values[at + 2u]);
+    var below = -1;
+    for (var i = 0u; i < n; i++) {
+      let x = vec2f(values[p + 2u * i], values[p + 2u * n + i]);
+      let edge = blits_scale_time(ms, x, flags);
+      if (blits_apart(elapsed.x, elapsed.y, edge.x, edge.y, flags) >= 0.0) { below = i32(i); }
+    }
+    let a = u32(min(max(below, 0), i32(n) - 2));
+    let ax = values[p + 2u * a];
+    let ay = values[p + 2u * a + 1u];
+    let bx = values[p + 2u * a + 2u];
+    let by = values[p + 2u * a + 3u];
+    if (ax == bx) { return select(ay, by, below > i32(a)); }
+    return ay + (by - ay) * ((u - ax) / (bx - ax));
+  }
+  return blits_ease(at, u);
+}
+`;

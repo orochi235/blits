@@ -381,7 +381,7 @@ describe('a callback that throws', () => {
       });
       // Once refused, and once for the trial its own fit then takes.
       expect(asked).toEqual([2, 2]);
-      // Cued again by the tape, a member at a time, they land where they were.
+      // Replay and projection ask for the same complete blend as the original cue.
       const mixer = m as unknown as Mixer<Part, Pose>;
       const layout = () => [mixer.cued.map((v) => [v.id, v.start, v.rate, v.state]), left(m).ends];
       m.sync(50);
@@ -389,7 +389,11 @@ describe('a callback that throws', () => {
       const [s] = parts(1) as [Part];
       const pose = m.probe(s).a;
       m.seek(0);
+      asked.length = 0;
+      expect(m.project(50).probe(s).a).toBe(pose);
       m.sync(100);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every((n) => n === 2)).toBe(true);
       expect(m.now).toBe(50);
       expect(layout()).toEqual(then);
       expect(m.probe(s).a).toBe(pose);
@@ -508,6 +512,64 @@ describe('a callback that throws', () => {
       expect([kid.state, kid.elapsed]).toEqual(['live', 10]);
     });
   }
+
+  it('out of `reduce` in a mute fades no voice and tapes nothing, and a mute asks it once', () => {
+    let asked = 0;
+    let throws = false;
+    const m = mix<Part, Pose>(K(), {
+      ...past,
+      reduce: () => {
+        asked++;
+        if (throws) boom();
+        return false;
+      },
+    });
+    const voices = [m.cue({ patch: line(1000) }), m.cue({ patch: line(1000) })];
+    m.sync(0);
+    m.sync(100);
+    const { tape } = m as unknown as Mixer<Part, Pose>;
+    const depth = tape?.undoDepth();
+    throws = true;
+    expect(() => m.mute({ over: 100 })).toThrow('boom');
+    expect(voices.map((h) => h.state)).toEqual(['live', 'live']);
+    expect(tape?.undoDepth()).toBe(depth);
+    throws = false;
+    asked = 0;
+    m.mute({ over: 100 });
+    expect(asked).toBe(1);
+    expect(voices.map((h) => h.state)).toEqual(['fading', 'fading']);
+  });
+
+  it('refuses a mix made on its own transport, and leaves the transport as it was', () => {
+    const t = transport({ history: { ms: 1000, tape, store: memoryStore() } });
+    const [p] = parts(1) as [Part];
+    const keyOf = (d: Part) => String(d.id);
+    let apart: Mix<Part, Pose> | undefined;
+    const m = mix<Part, Pose>(K(), { transport: t, keyOf, name: 'm' });
+    t.sync(0);
+    m.cue({
+      patch: patch<Part, Pose>(
+        400,
+        () => {
+          apart ??= mix<Part, Pose>(K());
+          mix<Part, Pose>(K(), { transport: t, keyOf, name: 'late' });
+          return { a: 1 };
+        },
+        { writes: ['a'] },
+      ),
+    });
+    t.sync(16);
+    for (const read of [
+      () => m.probe(p),
+      () => m.project(16).probe(p),
+      () => m.project(50).probe(p),
+    ])
+      expect(read).toThrow(/cannot make a mix on its transport inside a patch/);
+    expect(apart).toBeDefined();
+    expect((t as unknown as Mixer<Part, Pose>['transport']).members).toHaveLength(1);
+    // The name the refused one asked for is still free.
+    expect(t.has(mix<Part, Pose>(K(), { transport: t, keyOf, name: 'late' }))).toBe(true);
+  });
 
   it('out of `reduce` in a cue leaves no voice behind', () => {
     let throws = false;
@@ -706,6 +768,51 @@ describe('a callback inside a read', () => {
       t.seek(0);
       expect(heard).toEqual([]);
     });
+});
+
+describe('an easing asked by a motion patch’s own read', () => {
+  it.each(['cue', 'seek', 'rate', 'to'])('may not change a mix that plays it: %s', (call) => {
+    for (const mixes of [1, 2]) {
+      const [s] = parts(1) as [Part];
+      let act: (() => void) | undefined;
+      const p = tween<Part, Pose>('a', {
+        from: 0,
+        to: 100,
+        ms: 100,
+        ease: (u) => {
+          const now = act;
+          act = undefined;
+          now?.();
+          return u;
+        },
+      });
+      const all = Array.from({ length: mixes }, () => mix<Part, Pose>(K(), past));
+      for (const m of all) {
+        m.sync(0);
+        m.cue({ patch: p });
+        m.sync(10);
+        m.probe(s);
+      }
+      for (const m of all) {
+        const change = {
+          cue: () => void m.cue({ patch: line(100) }),
+          seek: () => void m.seek(0),
+          rate: () => {
+            m.rate = 2;
+          },
+          to: () => p.to(s, 5),
+        }[call] as () => void;
+        act = change;
+        expect(() => p.read(s, 33)).toThrow('inside a patch, easing or signal');
+        // Reading one is as free as in any other read.
+        act = () => void m.probe(s);
+        expect(p.read(s, 44)).toBeDefined();
+        change();
+        m.sync(20);
+        m.probe(s);
+      }
+    }
+  });
 });
 
 describe('a callback that reads the mix', () => {

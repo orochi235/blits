@@ -136,6 +136,28 @@ describe('arc parts', () => {
     expect(seen).toContain('e');
   });
 
+  it('gives a release its wake listener makes no blend lead once the listener reduces motion', () => {
+    let still = false;
+    const m = make({ reduce: () => still });
+    const open = m.arc({
+      active: { patch: part('b', 1000) },
+      exit: { name: 'x', patch: part('c', 200) },
+      hold: 'open',
+      blend: 100,
+    });
+    at(m, 0);
+    at(m, 300);
+    m.onWake(() => {
+      still = true;
+      open.release();
+    });
+    m.arc({ enter: { patch: part('a', 100) } });
+    const exit = m
+      .marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
+      .find((e) => e.name === 'x' && e.mark === 'start');
+    expect(exit?.timestamp).toBe(300);
+  });
+
   it('plays an elapsed part again on a seek of its handle back under history', () => {
     const m = make({ history: { ms: 10_000, tape } });
     const h = m.arc({ enter: { patch: part('a', 100) }, active: { patch: part('b', 300) } });

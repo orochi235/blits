@@ -2,11 +2,12 @@ import type { WatchedMark } from '../../types.js';
 import { pacesOf } from '../history/unpage.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
+import { readDriven } from '../time/transport/drive.js';
 import type { Pace } from '../time/transport/pace.js';
 import { timeRounding } from '../trace/trace-time.js';
 import { listedAnnounced, sees, withLoaded } from './listed.js';
-import { listedVoice, readingAt } from './marks.js';
-import { playedStamp, reachOf, stampOf } from './stamp.js';
+import { listedVoice } from './marks.js';
+import { announcedAt, playedStamp, reachOf, stampOf } from './stamp.js';
 
 /**
  * Every mark of `mix` from mix time `from` to `to`, earliest first, for a debugger that plots them
@@ -34,20 +35,21 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
   let whole: Pace | undefined;
   const playedAt = (a: Announced): number => {
     if (a.t !== undefined) return a.t;
-    const { pace } = clock;
-    if (pace === null || pace.holds(a.at)) return readingAt(clock, a.at);
+    // Passed under the drive, it was read on the drive's own clock; before it, on the pace it turned back.
+    if (drive !== null && a.at > drive.u) return readDriven(drive, a.at - drive.u);
+    const pace = reach === null ? clock.pace : reach.pace;
+    if (pace === null) return a.at;
+    if (pace.holds(a.at)) return pace.reading(a.at);
     whole ??= pace.reaching(mix.transport.pace, pacesOf(records));
     return (whole.holds(a.at) ? whole : pace).reading(a.at);
   };
   for (const a of withLoaded(clock, mix.transport, records)) {
     // One a seek back took the mix to before is not announced yet.
     if (!sees(mix, a) || a.seq > clock.seq) continue;
-    const timestamp = a.at + clock.offset;
+    const timestamp = announcedAt(clock, a.at);
     const ahead = timestamp > last + timeRounding(timestamp, last);
-    // While the clock runs back, a mark it played past before the turn stands where it was passed.
-    const passed = !ahead || (drive !== null && a.at <= drive.u && a.seq < clock.seq);
-    if (!passed && (mix.dropped || clock.restsBefore(timestamp))) continue;
-    const at = passed ? playedAt(a) : mix.time(timestamp);
+    if (ahead && (mix.dropped || clock.restsBefore(timestamp))) continue;
+    const at = ahead ? mix.time(timestamp) : playedAt(a);
     if (at >= from && at <= to) out.push({ ...listedAnnounced(a, timestamp), at });
   }
   return out.sort((a, b) => a.at - b.at || a.order - b.order).map(({ order: _, ...m }) => m);

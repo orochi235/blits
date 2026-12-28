@@ -9,15 +9,21 @@ export interface BoardLook<I, O> {
 
 export const FADE = 900;
 export const HOLD = 4000;
-export const SPOT_LAYERS = 6;
+/**
+ * The most spots a look has. Spot n of every look plays one role, which takes one layer however many
+ * looks are fading at once.
+ */
+export const SPOT_LAYERS = 3;
 
-interface Taken<I> {
+interface Taken<I, O> {
   look: number;
   start?: number;
   at: number;
-  spots: Handle<I>[];
   voices: Handle<I>[];
+  /** What each of `voices` was cued with, less when and how it comes and goes. */
+  specs: Part<I, O>[];
 }
+type Part<I, O> = Pick<VoiceSpec<I, O>, 'role'> & { patch: Patch<I, O> };
 
 export function playLooks<I, O>(
   mix: Mix<I, O>,
@@ -26,10 +32,10 @@ export function playLooks<I, O>(
   dark: Patch<I, O>,
 ) {
   // The transport's history retains cue handles for as long as it can restore them.
-  const of = new WeakMap<Handle<I>, Taken<I>>();
+  const of = new WeakMap<Handle<I>, Taken<I, O>>();
   const current = () => {
     const voices = mix.voices();
-    const ordered = new Set<Taken<I>>();
+    const ordered = new Set<Taken<I, O>>();
     for (const voice of voices) {
       const look = of.get(voice);
       if (look !== undefined) ordered.add(look);
@@ -39,39 +45,38 @@ export function playLooks<I, O>(
   const period = looks.length * HOLD;
   // An unlit look still has a voice the board can identify when reading or seeking.
   const cueOnly = patch<I, O>(0, () => ({}), { writes: [] });
+  /**
+   * How far up a look of the running show is, `since` ms after its first turn began. Each look's
+   * turn comes round every `period`: it fades in, and overlaps the next for FADE.
+   */
+  const envelope = (since: number) => {
+    if (since < 0) return 0;
+    if (looks.length === 1) return Math.min(1, since / FADE);
+    const t = since % period;
+    return Math.max(0, Math.min(1, t / FADE, (HOLD + FADE - t) / FADE));
+  };
   const take = (i: number, delay?: number) => {
     const at = mix.now;
     const start = delay === undefined ? undefined : at + delay;
     const look = looks[i] as BoardLook<I, O>;
-    const specs: VoiceSpec<I, O>[] = look.spots.map((patch) => ({ patch, loop: true }));
+    // A look's parts stand in for the last look's, so each shares a role with its like.
+    const specs: Part<I, O>[] = look.spots.map((patch, n) => ({ patch, role: `spot-${n}` }));
     if (look.gel !== undefined) specs.push({ patch: look.gel, role: 'gel' });
-    if (look.blackout) specs.push({ patch: dark });
+    if (look.blackout) specs.push({ patch: dark, role: 'master' });
     if (specs.length === 0) specs.push({ patch: cueOnly });
-    // Each looking window has the same periodic clock. Incoming looks fade in, and the
-    // previous looks overlap them for FADE. Voices remain cued across the whole show.
-    const phase = (elapsed: number) => elapsed % period;
-    const weight = (_subject: I, { elapsed }: { elapsed: number }) => {
-      const shifted = elapsed - (delay ?? 0);
-      if (shifted < 0) return 0;
-      if (looks.length === 1) return Math.min(1, shifted / FADE);
-      const t = phase(shifted);
-      return Math.max(0, Math.min(1, t / FADE, (HOLD + FADE - t) / FADE));
-    };
-    const voices = specs.map((spec) =>
+    // Voices of the running show remain cued across all of it.
+    const weight = (_subject: I, { elapsed }: { elapsed: number }) =>
+      envelope(elapsed - (delay ?? 0));
+    const voices = specs.map((spec, n) =>
       mix.cue({
         ...spec,
         subjects,
+        loop: start !== undefined || n < look.spots.length,
         fade: { in: start === undefined ? FADE : 0, out: FADE },
-        ...(start === undefined ? {} : { weight, loop: true }),
+        ...(start === undefined ? {} : { weight }),
       }),
     );
-    const taken = {
-      look: i,
-      start,
-      at,
-      voices,
-      spots: voices.slice(0, look.spots.length),
-    };
+    const taken = { look: i, start, at, voices, specs };
     for (const voice of voices) of.set(voice, taken);
   };
   const phaseOf = (start: number) => (mix.now - start) % period;
@@ -86,35 +91,33 @@ export function playLooks<I, O>(
     for (const voice of show.voices) {
       if (voice.state === 'fading') continue;
       const look = of.get(voice);
-      // Voices outside the current crossfade reserve no spot layers when switching to manual.
-      const silent =
-        look?.start !== undefined && (mix.now <= look.start || phaseOf(look.start) >= HOLD + FADE);
-      const instant = voice.state === 'pending' || look?.at === mix.now || silent;
-      // Hold the automatic envelope at its current level while the mix fades it out.
-      if (!instant && look?.start !== undefined) voice.rate = 0;
-      voice.fade(instant ? { over: 0 } : undefined);
+      const level = look?.start === undefined ? undefined : envelope(mix.now - look.start);
+      const seen = voice.state !== 'pending' && look?.at !== mix.now && level !== 0;
+      if (seen && look !== undefined && level !== undefined) carry(voice, look, level);
+      voice.fade(seen && level === undefined ? undefined : { over: 0 });
     }
   };
-  const room = (show: ReturnType<typeof current>, i: number) => {
-    let open = SPOT_LAYERS;
-    for (const look of show.looks)
-      open -= look.spots.filter((spot) => show.voices.has(spot) && spot.state !== 'done').length;
-    const needed = looks[i]?.spots.length ?? 0;
-    for (const look of show.looks) {
-      for (const spot of look.spots) {
-        if (open >= needed) return;
-        if (!show.voices.has(spot) || spot.state === 'done') continue;
-        if (spot.state === 'fading') spot.rise({ over: 0 });
-        spot.fade({ over: 0 });
-        open++;
-      }
-    }
+  /**
+   * Fades out a voice of the running show from `level`, by a copy that takes over where it stands.
+   * The show's envelope reads the voice's own clock, so holding that would stop its sweep too.
+   */
+  const carry = (voice: Handle<I>, look: Taken<I, O>, level: number) => {
+    const spec = look.specs[look.voices.indexOf(voice)] as Part<I, O>;
+    const copy = mix.cue({
+      ...spec,
+      subjects,
+      loop: true,
+      seek: voice.elapsed,
+      weight: level,
+      fade: { in: 0, out: FADE },
+    });
+    of.set(copy, { look: look.look, at: mix.now, voices: [copy], specs: [spec] });
+    copy.fade();
   };
   return {
     select(i: number) {
       const show = current();
       leave(show);
-      room(show, i);
       take(i);
     },
     run() {
@@ -122,7 +125,6 @@ export function playLooks<I, O>(
       if (looks.length === 0 || running(show)) return;
       const from = lit(show);
       leave(show);
-      room(show, (from + 1) % looks.length);
       for (let offset = 0; offset < looks.length; offset++)
         take((from + 1 + offset) % looks.length, offset * HOLD);
     },

@@ -1,0 +1,340 @@
+{
+ "run": 783,
+ "areas": [
+  {
+   "area": "apps.playground.app.docs",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "147d42168afb7952296a74deecbf8d17b05acd75",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/LivePanel.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/LivePanel.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/Transport.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/LivePanel.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts",
+        "apps/playground/src/blits/compile.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AimField.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ExprInput/ExprInput.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "apps/playground/scripts/docs.mjs"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/LiveMix.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/docsControls.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] At-rest fade duration (scour) — fixed 9321af3d7",
+       "sha": "9321af3d7"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Writes to completed voices (scour) — fixed c25d42613",
+       "sha": "c25d42613"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Live status before a retained edit (scour) — fixed c25d42613",
+       "sha": "c25d42613"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Seek doubt surviving handle replacement (scour) — fixed 442d5ccef",
+       "sha": "442d5ccef"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Pointer positions for live aim (scour) — fixed b05f8c4f7",
+       "sha": "b05f8c4f7"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Frame stepping at variable rates (scour) — fixed 0ac5f0bc6",
+       "sha": "0ac5f0bc6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Reused live aim vectors (scour) — fixed e5ce65442",
+       "sha": "e5ce65442"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Double push on draft blur (scour) — fixed 2d7271ea0",
+       "sha": "2d7271ea0"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Missing fade tooltips (scour) — fixed c20779726",
+       "sha": "c20779726"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Blank live duration label (scour) — fixed 9a7d47b4a",
+       "sha": "9a7d47b4a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Reverse group rate documentation (scour) — fixed 2e0444b69",
+       "sha": "2e0444b69"
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Timing defaults surviving an opening (scour) — not a defect (no longer applies). The opening token already remounts the shared panels and resets the timing controls.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Sub-millisecond fixed steps (scour) — fixed 3431b08dc",
+       "sha": "3431b08dc"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour783-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 76,
+       "total": 76
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7563979222222224,
+     "minutes": 10.819274074074075
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.EventsPanel",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "147d42168afb7952296a74deecbf8d17b05acd75",
+     "defects": [
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Mix gains on window blur (scour) — fixed 9dca5834a",
+       "sha": "9dca5834a"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour783-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 76,
+       "total": 76
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.05818445555555556,
+     "minutes": 0.8322518518518519
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.useComposition",
+   "ledgerCommit": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "147d42168afb7952296a74deecbf8d17b05acd75",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/useCourses.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/Transport.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/Transport.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/moves.ts",
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/useTakes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "not a defect",
+       "line": "[D40] Previous score curves after opening (scour) — not a defect (no longer applies). The opening token already clears stale tracks and rebuilds the player, including on equal-content reopens.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Recording across composition openings (scour) — fixed e8c04e24e",
+       "sha": "e8c04e24e"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Canceled samples saved by the next drag (scour) — fixed e8c04e24e",
+       "sha": "e8c04e24e"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Recording across a lap (scour) — fixed e8c04e24e",
+       "sha": "e8c04e24e"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour783-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 76,
+       "total": 76
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.23273782222222225,
+     "minutes": 3.3290074074074076
+    }
+   ]
+  }
+ ],
+ "commit": "147d42168afb7952296a74deecbf8d17b05acd75",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T07:33:49.572Z"
+}

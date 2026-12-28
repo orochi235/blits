@@ -52,7 +52,7 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
     if (edit) actions.onEdit(edit);
   };
   const fade = (handle: 'fadeIn' | 'fadeOut', x: number, y: number) => {
-    const room = fadeRoom(raw, handle);
+    const room = fadeRoom(c, handle);
     const bounded = Number.isFinite(room);
     const value = Math.round(Math.min(c[handle], room));
     return (

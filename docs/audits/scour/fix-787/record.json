@@ -1,0 +1,456 @@
+{
+ "run": 787,
+ "areas": [
+  {
+   "area": "core.lanes.qualify",
+   "ledgerCommit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/off.ts",
+        "src/engine/lanes/subjects/lanesubjects.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/off.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts",
+        "src/engine/fold/contribution.ts",
+        "src/engine/voice/drop.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/off.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "src/engine/lanes/qualify.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts",
+        "src/engine/lanes/crowd/rows.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/lanes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Newly numbered subjects miss bound marks (scour) | fixed 9231ea94e",
+       "sha": "9231ea94e"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Wide voices prevent bounded-read reclamation (scour) | fixed 6de2e5b17, 2dabaca81. Throwaway GC check passed with a wide voice active.",
+       "sha": "6de2e5b17"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Bounded reads retain abandoned subjects (scour) | fixed 6de2e5b17. Throwaway GC check passed with subject references in patch state.",
+       "sha": "6de2e5b17"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Future cues query finders early (scour) | fixed 849bbbb50",
+       "sha": "849bbbb50"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] A throwing easing interrupts qualification (scour) | fixed 1631701ad",
+       "sha": "1631701ad"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Failed retirement leaves a row and watcher (scour) | fixed 1631701ad",
+       "sha": "1631701ad"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Incremental qualification gives the wrong shared-channel reason (scour) | fixed 12a02ec10",
+       "sha": "12a02ec10"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Joining array callbacks bypass qualification (scour) | fixed 12a02ec10",
+       "sha": "12a02ec10"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Touch compaction leaves expired event reach (scour) | fixed b73e19d12",
+       "sha": "b73e19d12"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour787-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.2818983142857143,
+     "minutes": 13.347778571428572
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.crowd.crowd",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/bare.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/bare.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/keyrows.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Nested probes lose a bare crowd tween contribution (scour) | fixed f831683ec",
+       "sha": "f831683ec"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Reverse tween refills rebuild before the held first frame (scour) | fixed 564b99837",
+       "sha": "564b99837"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Packed crowd keys ease through exact stops (scour) | fixed f18a488f6",
+       "sha": "f18a488f6"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour787-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7606327714285716,
+     "minutes": 4.449259523809524
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.crowd.rows",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/rows.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/fill.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/sample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Retirement retry decrements idle reach twice (scour) | fixed 1631701ad",
+       "sha": "1631701ad"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Speculative motion samples advance `dt` (scour) | fixed a41ced2a2, c428db731. Is one extra timestamp per lane slot acceptable? Local signal allocation returned to baseline, and timing remained inconclusive.",
+       "sha": "a41ced2a2"
+      },
+      {
+       "id": "D16",
+       "verdict": "question",
+       "line": "[D16] An unrelated probe receives a delayed tween’s easing error (scour) | question (Can subject-scoped recovery cover wide lanes, crowds, and roles in one change?) The reproduction confirmed that the error aborts the whole fill. Recovery needs to preserve each loop’s state as it resumes.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "question",
+       "line": "[D18] An earlier callback sees a later retarget (scour) | question (Can this share an ordered motion-commit path with pull D50?) The reproduction confirmed that the fill commits the retarget before the earlier voice’s callback runs.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour787-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5070885142857143,
+     "minutes": 2.966173015873016
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.keys",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/fill.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/fill.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/keyrows.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/keyrows.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/crowd.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/gather.ts",
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motion.ts",
+        "src/values/motion/motions.ts",
+        "src/engine/history/then.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A failed fill retains temporary subject references (scour) | fixed c5ba6da74",
+       "sha": "c5ba6da74"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A throwing patch leaves kept state shared (scour) | fixed cca32e474",
+       "sha": "cca32e474"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Keys fills reuse host easing across signal reads (scour) | fixed 247d27819",
+       "sha": "247d27819"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Packed keys interpolate through exact stops (scour) | fixed f18a488f6",
+       "sha": "f18a488f6"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A throwing keys easing advances the signal clock (scour) | fixed df680fe46",
+       "sha": "df680fe46"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] A fill changes the band of an unread subject (scour) | fixed 17bcea211",
+       "sha": "17bcea211"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Projection installs the first live motion stretch (scour) | fixed dfef214b9",
+       "sha": "dfef214b9"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour787-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7748098000000003,
+     "minutes": 10.381605555555558
+    }
+   ]
+  }
+ ],
+ "commit": "eb4be1e3241a1b3645d93f104ef7b8046e6ffbac",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T08:08:04.353Z",
+ "landing": "left out: scour787-group-b1 is not in main; red: batch/2026-12-28-scour787 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-28-scour787; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-787",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 44,
+    "testFiles": {
+     "failed": 0,
+     "passed": 512,
+     "total": 512
+    }
+   },
+   "costUsd": 0.1664118,
+   "at": "2026-12-28T08:53:09.987Z"
+  }
+ ]
+}

@@ -72,6 +72,54 @@
    "at": "2026-12-09T03:09:09.086Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5419965,
+   "minutes": 3.8800833333333333,
+   "at": "2026-12-27T14:52:27.871Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5662895000000001,
+   "minutes": 3.8472,
+   "at": "2026-12-27T14:56:33.359Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5593663,
+   "minutes": 3.8013000000000003,
+   "at": "2026-12-27T15:00:40.660Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5543869,
+   "minutes": 3.79935,
+   "at": "2026-12-27T15:04:50.371Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -382,10 +430,170 @@
      6
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Packed key rows ease through exact interior stops instead of landing on the stop's value",
+   "where": "src/engine/lanes/keys/keyrows.ts:200 (KeyRows.search)",
+   "severity": "medium",
+   "scenario": "Cue one numeric keys voice per subject and pull all subjects until the crowd is busy. Give the voices keys at 0, 0.5 and 1 with values 0, 10 and 20 and put `ease: { linear: [0, 0.5] }` on the middle key. At phase 0.5 the packed row yields 5. The ordinary reader returns the middle key's value of 10 directly.",
+   "size": "function",
+   "cause": "missing exact-stop branch after locating an interior stop",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/lanes/keys/keyrows.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Packed crowd rows reuse custom easing results across different signal reads",
+   "where": "src/engine/lanes/keys/keyrows.ts:147 (KeyRows.fold)",
+   "severity": "medium",
+   "scenario": "Cue the same numeric keys patch separately on subjects A and B, and pull both until the crowd is busy. The patch runs from 0 to 100 with a shared ease `u => u ** exponent`. Each voice's weight signal sets the host's exponent from its subject and returns 1. At phase 0.5, A uses exponent 1 and B uses exponent 2. The crowd calls both weight signals but returns 50 for both rows because their phase and timing ID match. The general fold reads the ease after each signal and returns 50 for A and 25 for B.",
+   "size": "function",
+   "cause": "easing function identity used as a cache key for its result",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "src/engine/lanes/keys/keyrows.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A keys easing that throws still advances the lane signal's sample time",
+   "where": "src/engine/lanes/keys/fill.ts:227 (signalled)",
+   "severity": "medium",
+   "scenario": "Pull a signal-weighted numeric keys voice on several subjects until its lane is busy. Let the 10 ms pull succeed, then let the easing throw once on the first subject at 20 ms. Catch the error and pull again at 30 ms. For that subject the signal sees a 10 ms gap because `signalled` stamped the sample before the easing ran. The general path stamps after the keys read succeeds and gives the signal a 20 ms gap. A signal using `dt / 100` gives different output after recovery.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "sample timestamp committed before keys evaluation succeeds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A throwing lane patch can leave one subject's kept state shared with other subjects",
+   "where": "src/engine/lanes/keys/fill.ts:549 (call)",
+   "severity": "medium",
+   "scenario": "Cue a function patch with numeric writes over every subject, with no history or declared state. Pull A and B for the first few frames so the patch is on a busy lane and still shares a record. On the next frame have A's patch call `setting.keep(key, () => ({ id: subject.id }))` and then throw once. Catch the error and pull again. The keep entry survives, but the throw skipped `host.kept`, so the voice still shares A's record. The retry finds the existing entry without incrementing the keep counter, and B reads A's ID from it instead of initializing its own state.",
+   "size": "function",
+   "cause": "shared-record promotion only runs after a successful patch call",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A lane fill that throws keeps its strong references to subjects, so they are retained after the failure",
+   "where": "src/engine/lanes/keys/fill.ts:123 (fillAll)",
+   "severity": "low",
+   "scenario": "Probe a set of object subjects on a laned keys voice with a weight callback. On the next frame have the callback throw, catch the probe error, and discard the subjects while keeping the mix running. The failed fill leaves its subject lookup array populated and keeps those subjects alive until a later successful fill or explicit cleanup. A failed fill should release the temporary references it used.",
+   "size": "function",
+   "cause": "subject cache cleanup runs only on successful fills",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A keys fill changes the replacement band for subjects the caller skipped",
+   "where": "src/engine/lanes/keys/keyfill.ts:89 (runKeys)",
+   "severity": "medium",
+   "scenario": "Cue a shared keys voice writing a constant color on `color(last())`, with a band of on 0.7 and off 0.3. At voice weight 0.5, probe A and B, leaving both off. At weight 0.9 on the next frame, probe only B. The lane also folds A and turns on its band because A was probed in the preceding frame. At weight 0.5 on the following frame, probe A: its color is present with lanes enabled and absent with lanes disabled, where A never read a weight above the on threshold.",
+   "fix": [
+    "src/engine/lanes/pull/gather.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "design",
+   "cause": "speculative fills commit hysteresis before a subject is read",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Projecting an unread motion subject installs its first live stretch",
+   "where": "src/engine/lanes/keys/moved.ts:40 (moved)",
+   "severity": "medium",
+   "scenario": "Cue the documented tween with from: (node) => node.x and to: (node) => node.goal. With no recorded calls ahead, call project(50).probe(node) before the first live probe of node, then update node.x. The projection has already installed a stretch on the shared Motions instance, so the live probe uses the previous node.x. Without the projection that first live probe takes the updated node.x. The projection also leaves the subject numbered on the live patch.",
+   "fix": [
+    "src/values/motion/motion.ts",
+    "src/values/motion/motions.ts",
+    "src/engine/history/then.ts"
+   ],
+   "size": "design",
+   "cause": "read-ahead sampling allocates a live run",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 965,
- "reviewAt": "e07a37a58de48ffdaf1442c99ec03185cf76a009",
+ "reviewAt": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
  "fixMoves": [
   {
    "run": 164,
@@ -393,6 +601,21 @@
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "e07a37a58de48ffdaf1442c99ec03185cf76a009",
    "changed": true
+  },
+  {
+   "run": 252,
+   "after": 6,
+   "from": "e07a37a58de48ffdaf1442c99ec03185cf76a009",
+   "to": "1fec4684b6cc2c893bd6db188277c8f6c5d121ec",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "1fec4684b6cc2c893bd6db188277c8f6c5d121ec",
+   "to": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
+   "kept": 0.971
   }
  ]
 }

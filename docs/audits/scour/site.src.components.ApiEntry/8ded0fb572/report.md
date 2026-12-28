@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.components.ApiEntry` (10 files, 666
 `8ded0fb572`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D20 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report site.src.components.ApiEntry` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D34 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr ledger report site.src.components.ApiEntry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        8 |   3 |       31 |  14 |   8 |       42.1 |   11.1 |    21.7% | $0.38 |    $0.16 |     2.2 |
 |  12 | codex  |        6 |   1 |       32 |  15 |   5 |       52.6 |   20.6 |    22.1% | $0.38 |    $0.17 |     2.1 |
 |  13 | codex  |        6 |   1 |       33 |  15 |   5 |       53.8 |   20.8 |    20.3% | $0.32 |    $0.17 |     1.8 |
+|  14 | codex  |        4 |   4 |       37 |  19 |   5 |       70.5 |   33.5 |    24.7% | $0.28 |    $0.16 |     2.1 |
+|  15 | codex  |        3 |   2 |       39 |  20 |   6 |       70.1 |   31.1 |    24.9% | $0.23 |    $0.16 |     1.5 |
+|  16 | codex  |        3 |   1 |       40 |  20 |   6 |       71.3 |   31.3 |    24.0% | $0.22 |    $0.16 |     1.7 |
+|  17 | codex  |        3 |   1 |       41 |  20 |   7 |       67.9 |   26.9 |    23.1% | $0.22 |    $0.16 |     1.3 |
+|  18 | codex  |        3 |   1 |       42 |  21 |   6 |       76.7 |   34.7 |    23.6% | $0.23 |    $0.16 |     1.6 |
 
 ## Estimates
 
@@ -36,8 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        13 |       33 |       13.0 |  140.0 |    80.9% |       – |
-| codex × claude | Chapman   |         – |       33 |      173.0 |  140.0 |        – |       0 |
+| codex          | Chao2     |         5 |        9 |       15.0 |    6.0 |    34.6% |       – |
+| all sources    | Chao2     |        18 |       42 |       18.0 |  185.0 |    81.5% |       – |
+| codex × claude | Chapman   |         – |       42 |      227.0 |  185.0 |        – |       0 |
 
 ## Defects
 
@@ -78,3 +84,12 @@ Each source's column counts the occasions that found the defect.
 | D31 | The Escape handler ignores IME composition, so Escape while composing clears the search                              | site/src/components/Search.astro:96 (search keydown handler)            |    11 |     1 |      0 | medium   |
 | D32 | The site README describes an API summary control that the reference no longer renders                                | site/src/components/ApiEntry.astro:31 (ApiEntry)                        |    12 |     2 |      0 | low      |
 | D33 | The rail disables its logo fallback before the canvas has drawn, leaving no logo visible in the meantime             | site/src/components/Rail.astro:59 (logo startup script)                 |    13 |     1 |      0 | low      |
+| D34 | Clicking the search field again cannot retry a failed query                                                          | site/src/components/Search.astro:61 (run)                               |    14 |     5 |      0 | medium   |
+| D35 | A failed result fetch discards every successful search hit                                                           | site/src/components/Search.astro:79 (run)                               |    14 |     1 |      0 | medium   |
+| D36 | Clicking a search result can close the popup before the link activates                                               | site/src/components/Search.astro:110 (focusout handler)                 |    14 |     3 |      0 | medium   |
+| D37 | The export filter does not announce when it finds no matches                                                         | site/src/components/ApiIndex.astro:27 (api-none)                        |    14 |     1 |      0 | low      |
+| D38 | Restored reference filters can hide the destination of a fragment navigation                                         | site/src/components/ApiIndex.astro:156 (pageshow handler)               |    15 |     1 |      0 | low      |
+| D39 | Reverse tabbing can focus export links underneath the sticky filter                                                  | site/src/components/ApiIndex.astro:141 (mark)                           |    15 |     2 |      0 | medium   |
+| D40 | Site search indexes the reference's export navigation as page content                                                | site/src/components/ApiIndex.astro:7 (Exports navigation)               |    16 |     1 |      0 | low      |
+| D41 | On mobile, the rail's footer links can overlap the search results                                                    | site/src/components/Rail.astro:154 (rail stacking styles)               |    17 |     1 |      0 | low      |
+| D42 | The global slash shortcut can steal focus during speech navigation                                                   | site/src/components/ApiIndex.astro:74 (keydown listener)                |    18 |     1 |      0 | low      |

@@ -141,6 +141,20 @@ it('tells a function’s steep start from a jump or a vertical one', () => {
   expect(startSlope((u) => u * u + 2e-16)).toBeCloseTo(0, 6);
 });
 
+it('leaves 0 at rest under a function that starts at no speed, however slowly it settles to it', () => {
+  for (const k of [1, -1])
+    for (const p of [1.01, 1.1, 1.2, 1.26, 1.3, 1.5, 1.8]) {
+      const f = (u: number) => k * u ** p;
+      expect(startSlope(f), `${k} ${p}`).toBeCloseTo(0, 12);
+      // The same answer, but for the 0 only a flat curve gives.
+      expect(slopeAt(f, 0) * k, `${k} ${p}`).toBeGreaterThan(0);
+      expect(slopeAt(f, 0), `${k} ${p}`).toBeCloseTo(0, 12);
+    }
+  // Settling to a slope of 1, not to rest.
+  expect(startSlope((u) => (u + u ** 1.1) / 2)).toBeCloseTo(1, 0);
+  expect(slopeAt((u) => Math.max(0, 2 * u - 1), 0)).toBe(0);
+});
+
 it('solves a Bézier near its vertical endpoint rather than accepting small input error', () => {
   const u = 1e-8;
   const t = Math.cbrt(u);
@@ -174,6 +188,23 @@ it('gives a curve’s slope on the side asked, at and beside a corner, a jump an
   expect(slopeAt((u) => u * u, 0.5)).toBeCloseTo(1, 9);
 });
 
+it('gives a Bézier’s slope on the side asked where it is vertical', () => {
+  const cusp = curve({ bezier: [1, 1.5, 0, 0.5] });
+  expect(slopeAt(cusp, 0.5)).toBeLessThan(-1);
+  expect(slopeAt(cusp, 0.5, true)).toBeGreaterThan(1);
+  expect(slopeAt(cusp, 0.6)).toBeCloseTo(slopeAt(cusp, 0.6, true), 9);
+  const upright = curve({ bezier: [1, 0, 0, 1] });
+  for (const back of [false, true]) {
+    expect(slopeAt(upright, 0.5, back)).toBeGreaterThan(10);
+    expect(slopeAt(upright, 0.5, back)).toBeLessThan(Infinity);
+    expect(slopeAt(curve({ bezier: [0, 1, 0, 1] }), 0, back)).toBeGreaterThan(10);
+    expect(slopeAt(curve({ bezier: [1, 0, 1, 0] }), 1, back)).toBeLessThan(Infinity);
+  }
+  for (const c of [curve('ease'), curve('ease-in-out'), curve({ bezier: [0.3, -0.6, 0.6, 1.6] })])
+    for (const u of [0.01, 0.2, 0.5, 0.8, 0.99])
+      expect(slopeAt(c, u), `${u}`).toBeCloseTo((c(u + 1e-5) - c(u - 1e-5)) / 2e-5, 2);
+});
+
 describe('a function easing’s slope', () => {
   const agree = (f: (u: number) => number, packed: Easing, at: number[]) => {
     const own = curve(packed);
@@ -201,5 +232,32 @@ describe('a function easing’s slope', () => {
       expect(slopeAt((v) => v ** 3, u, true)).toBeCloseTo(3 * u * u, 5);
     }
     expect(slopeAt((v) => v * v, 0)).not.toBe(0);
+  });
+  it('is exactly 0 on a hold and never of a sign the curve does not have, however near the release', () => {
+    for (const p of [1.1, 2, 3])
+      for (const base of [0, 0.25]) {
+        const f = (u: number) => base + 0.5 * Math.max(0, 2 * u - 1) ** p;
+        const mirrored = (u: number) => 1 - f(1 - u);
+        for (const d of [0.3, 9e-5, 7e-5, 5e-5, 3e-5, 1e-5, 1e-6]) {
+          const name = `${p} ${base} ${d}`;
+          expect(slopeAt(f, 0.5 - d), name).toBe(0);
+          expect(slopeAt(f, 0.5 - d, true), name).toBe(0);
+          if (d > 2e-6 || base === 0) {
+            expect(slopeAt(f, 0.5 + d), name).toBeGreaterThan(0);
+            expect(slopeAt(f, 0.5 + d, true), name).toBeGreaterThan(0);
+          }
+          expect(slopeAt(mirrored, 0.5 + d, true), name).toBe(0);
+          // This near the release, a cube's change is lost beside the value.
+          if (d > 2e-6) expect(slopeAt(mirrored, 0.5 - d), name).toBeGreaterThan(0);
+        }
+        // Resting at a point going on, and flat going back.
+        if (p < 3 || base === 0) expect(slopeAt(f, 0.5), `${p} ${base}`).toBeGreaterThan(0);
+        expect(slopeAt(f, 0.5), `${p} ${base}`).toBeLessThan(1e-3);
+        expect(slopeAt(f, 0.5, true), `${p} ${base}`).toBe(0);
+      }
+    // At the top of a hump the curve goes down on both sides.
+    const hump = (u: number) => Math.sin(u * Math.PI);
+    expect(slopeAt(hump, 0.5)).toBeCloseTo(0, 3);
+    expect(slopeAt(hump, 0.5 - 1e-5)).toBeCloseTo(Math.PI ** 2 * 1e-5, 6);
   });
 });

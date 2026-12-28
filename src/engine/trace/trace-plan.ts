@@ -159,7 +159,7 @@ function shapeOf<I, O>(
   at(voice.start);
   at(time(0));
   if (Number.isFinite(span)) at(time(span));
-  const ends = voice.endsAt();
+  const ends = voice.endsAt(mix.sampled);
   at(ends);
 
   // A voice sharing one record shows every subject from its time; one not met yet, from when it

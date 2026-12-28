@@ -48,6 +48,7 @@ it('subdivides a short eased segment until its lines fit', () => {
     0,
     1,
     1,
+    5,
     (value, at) => points.push([at, value]),
   );
   points.push([1, 1]);

@@ -1,6 +1,7 @@
 import { byId } from '../history/sorted.js';
 import type { Mixer } from '../mix/mixer.js';
 import { ended, heldBy, riseEnd } from '../time/clock.js';
+import { timeRounding } from '../trace/trace-time.js';
 import type { Ref } from './ref.js';
 import type { Voice } from './voice.js';
 
@@ -31,10 +32,11 @@ export class DueQueue<I, O> {
   private refs: (Ref<Voice<I, O>> | undefined)[] = [];
   /** The size past which stale entries are pruned, so a voice rescheduled often cannot grow it. */
   private limit = 64;
+  private everyLimit = 64;
 
   push(at: number, voice: Voice<I, O>, token: number): void {
     if (at === Number.NEGATIVE_INFINITY) {
-      if (this.every.length >= this.limit) this.pruneEvery();
+      if (this.every.length >= this.everyLimit) this.pruneEvery();
       this.every.push(voice);
       this.everyTokens.push(token);
       return;
@@ -88,6 +90,7 @@ export class DueQueue<I, O> {
     this.spare = every;
     this.spareTokens = tokens;
     this.everySorted = sorted;
+    this.everyLimit = Math.max(64, 2 * n);
     this.everyLeft = false;
     return every;
   }
@@ -95,6 +98,7 @@ export class DueQueue<I, O> {
   /** Lets go of the last batch after its caller has visited it. */
   finishEvery(): void {
     this.spare.length = 0;
+    this.trimHeap();
   }
 
   /** Takes off the earliest entry, giving its voice where it is current and undefined where stale. */
@@ -127,7 +131,10 @@ export class DueQueue<I, O> {
   pruneRetired(): void {
     // At once, since these hold the voice itself, and nothing takes them if no frame follows.
     if (this.everyLeft) this.pruneEvery();
-    if (this.retiredEntries > this.size / 2) this.prune();
+    if (this.retiredEntries > this.size / 2) {
+      this.prune();
+      this.trimHeap();
+    }
   }
 
   clear(): void {
@@ -144,6 +151,8 @@ export class DueQueue<I, O> {
     this.spareTokens.length = 0;
     this.refs = [];
     this.limit = 64;
+    this.everyLimit = 64;
+    this.trimHeap();
   }
 
   private move(from: number, to: number): void {
@@ -184,6 +193,18 @@ export class DueQueue<I, O> {
     this.tokens = tokens;
   }
 
+  /** Shrinks after a batch is refiled, leaving room for ordinary changes in queue size. */
+  private trimHeap(): void {
+    const size = this.size;
+    if (4 * size <= this.limit) this.limit = Math.max(64, 2 * size);
+    const capacity = this.at.length;
+    if (capacity <= 64 || 4 * size > capacity) return;
+    let next = capacity / 2;
+    while (next > 64 && 4 * size <= next) next /= 2;
+    this.at = this.at.slice(0, next);
+    this.tokens = this.tokens.slice(0, next);
+  }
+
   /** Drops the entries due every frame made stale by a later one. */
   private pruneEvery(): void {
     const every = this.every;
@@ -198,7 +219,7 @@ export class DueQueue<I, O> {
     every.length = n;
     tokens.length = n;
     this.everyLeft = false;
-    this.limit = Math.max(this.limit, 2 * n);
+    this.everyLimit = Math.max(64, 2 * n);
   }
 
   /** Drops the entries made stale by a later one and heapifies what is left. */
@@ -279,16 +300,26 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     // Frozen at its end, it goes live again once its clock is back before it: by a seek, by a
     // subject staggered later than any before, or by running back, which is checked each frame
     // while it can.
-    if (voice.rate <= 0 || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
+    if (voice.backs || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
     if (at < voice.span + voice.latest) return Number.NEGATIVE_INFINITY;
   }
   if (voice.state === 'live') {
     // `endsAt` says when its clock next reads its edge, which one put past it may never do: a handle
     // can seek it there and ramp it on from rest.
     const now = mix.sampled;
-    if (voice.spent(voice.elapsedAt(now), voice.directionAt(now) < 0))
-      return Number.NEGATIVE_INFINITY;
-    due = Math.min(due, voice.endsAt());
+    const back = voice.directionAt(now) < 0;
+    if (voice.spent(voice.elapsedAt(now), back)) return Number.NEGATIVE_INFINITY;
+    const edge = voice.edge(back);
+    if (Number.isFinite(edge)) {
+      // Budget for rounding in elapsed time before inverting the clock, so slow rates and ramps
+      // near a stop get the corresponding larger margin in mix time.
+      const r = voice.ramp;
+      const travel = r === null ? 0 : Math.max(Math.abs(r.from), Math.abs(r.to)) * r.over;
+      const slack =
+        8 * Number.EPSILON * Math.max(Math.abs(edge), Math.abs(voice.anchorElapsed), travel);
+      const at = voice.reaches(back ? edge + slack : edge - slack);
+      if (Number.isFinite(at)) due = Math.min(due, at - timeRounding(voice.anchorNow, at));
+    }
   }
   return due;
 }

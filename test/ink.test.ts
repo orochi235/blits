@@ -272,6 +272,50 @@ describe("ink()'s lerp", () => {
   });
 });
 
+it('takes a negative coverage’s chroma away along with the rest of its color', () => {
+  const channel = ink();
+  const less = oklab(RED).map((x) => x * -0.2);
+  const want = channel.scale?.(oklab(RED), 0.8) as number[];
+  const close = (pose: number[]) => {
+    for (let i = 0; i < 5; i++) expect(pose[i]).toBeCloseTo(want[i] as number, 12);
+    expect(toHex(pose.map((x) => x / 0.8))).toBe(RED);
+  };
+  close(channel.merge(oklab(RED), less));
+  close(
+    channel.merge(
+      oklab(RED),
+      channel.scale?.(
+        oklab(RED).map((x) => -x),
+        0.2,
+      ) as number[],
+    ),
+  );
+  close(
+    channel.fold?.(
+      oklab(RED),
+      oklab(RED).map((x) => -x),
+      0.2,
+    ) as number[],
+  );
+  both((lanes) => {
+    const m = mix<Part, Pose>(kit<Pose>({ tint: ink() }), { lanes });
+    m.cue({ patch: holds(oklab(RED)) });
+    m.cue({ patch: holds(less) });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      close(m.probe(part).tint);
+    }
+  });
+});
+
+it('gives ease overshoot past gray the chroma ink(last()) widens to', () => {
+  const four = ink(last()).lerp(oklab(RED), oklab(0x808080), 1.1);
+  const five = ink().lerp(oklab(RED), oklab(0x808080), 1.1);
+  const widened = ink().scale?.(four, 1) as number[];
+  expect(five[3]).toBeGreaterThan(0.01);
+  for (let i = 0; i < 5; i++) expect(five[i]).toBeCloseTo(widened[i] as number, 12);
+});
+
 it.each([false, true])('sums a role’s signed coverage as a voice’s, lanes %s', (lanes) => {
   const cells = [{ id: 'a' }, { id: 'b' }];
   const m = mix<Part, Pose>(kit<Pose>({ tint: ink() }), { lanes });
@@ -282,7 +326,7 @@ it.each([false, true])('sums a role’s signed coverage as a voice’s, lanes %s
     m.sync(t);
     for (const s of cells) {
       const { tint } = m.probe(s);
-      const want = [0.7, 0.4, 0.1, Math.hypot(0.4, 0.1), 2];
+      const want = [0.7, 0.4, 0.1, -Math.hypot(0.4, 0.1), 2];
       for (const [i, x] of want.entries()) expect(tint[i]).toBeCloseTo(x, 9);
     }
   }

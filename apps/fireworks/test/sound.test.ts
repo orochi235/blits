@@ -5,6 +5,7 @@ import type { Pose, Shell, Sound } from '../src/show.js';
 
 // After the harness, so Tone finds Web Audio as it loads.
 const { createSounds } = await import('../src/sound.js');
+const { hitsOf } = await import('../src/hits.js');
 const { cue, KIT } = await import('../src/show.js');
 
 const SR = 48000;
@@ -61,11 +62,7 @@ async function show(
         let read = 0;
         const sound = drive<Shell, Pose, Sound>(m, {
           clock: () => read / 1000,
-          take: (item, time) => {
-            if (!('hit' in item)) return undefined;
-            const fired = item.subjects?.[0];
-            return fired === undefined ? undefined : sounds.play(item.event, fired, time);
-          },
+          ...hitsOf(m, sounds),
         });
         const launch = (s: Shell) => {
           const whistle = sounds.borrow();

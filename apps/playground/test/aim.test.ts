@@ -60,3 +60,39 @@ it.each<Motion>([
   expect(aim.error).toBeNull();
   expect(aim.values).toHaveLength(subjects.length);
 });
+
+it('captures reusable vector results at each subject', () => {
+  const aim = aimOf(
+    TWEEN,
+    scopeOf([]),
+    subjects,
+    '(() => { const goal = [0, 0]; return s => { goal[0] = s.col; return goal; }; })()',
+  );
+  expect(aim.values).toEqual(subjects.map((s) => [s.col, 0]));
+});
+
+it.each([false, true])(
+  'provides current around positions for live aim with custom placement %s',
+  (placed) => {
+    const c = {
+      ...comp([]),
+      ...(placed ? { place: { code: '(s, t) => [s.col + t / 1000, s.row]' } } : {}),
+    };
+    const p = new Player((listed) => compile(c, subjects, { listed }), subjects, {
+      levels: c.levels,
+      listed: false,
+    });
+    p.seek(800);
+    const [s] = subjects;
+    if (!s) throw new Error('missing subject');
+    const src = 's => [100 * around(4)(s), 0]';
+    const aimAtFirst = () => {
+      p.point(s.col + (placed ? p.t / 1000 : 0), s.row);
+      return aimOf(TWEEN, p.scopeForAim(src), subjects, src).values?.[0];
+    };
+    expect(p.places === null).toBe(!placed);
+    expect(aimAtFirst()).toEqual([100, 0]);
+    p.seek(400);
+    expect(aimAtFirst()).toEqual([100, 0]);
+  },
+);

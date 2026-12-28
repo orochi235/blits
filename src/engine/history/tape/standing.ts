@@ -1,3 +1,4 @@
+import { isMean } from '../../fold/mean.js';
 import { recount } from '../../fold/roles/roster.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -30,7 +31,13 @@ function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): string | undefined {
     spec.role === undefined &&
     !((voice.fade.in ?? 0) > 0) &&
     !((voice.fade.out ?? 0) > 0);
-  if (!steady && voice.slots.some((s) => mix.channels[s]?.rest === undefined && !mix.means[s]))
+  if (
+    !steady &&
+    voice.slots.some((s) => {
+      const channel = mix.channels[s];
+      return channel !== undefined && channel.rest === undefined && !isMean(channel);
+    })
+  )
     return 'it writes a channel with no rest at a weight that moves';
   return undefined;
 }

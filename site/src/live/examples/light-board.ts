@@ -19,7 +19,7 @@ import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
-import { playPause } from '../play';
+import { playPause, unrecorded } from '../play';
 import { type BoardLook, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
 interface Cell {
@@ -58,8 +58,7 @@ const lab = (rgb: number): Lab => {
 };
 
 /** A layer of `c` over a cell, `cov` of it. */
-function layer(c: Lab, cov: number): number[] | undefined {
-  if (cov <= 0) return undefined;
+function layer(c: Lab, cov: number): number[] {
   return [c.L * cov, c.A * cov, c.B * cov, cov];
 }
 
@@ -88,14 +87,17 @@ const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** Where the spots land on the floor. */
 const FLOOR = 0.84;
 
+const UNLIT: Light = { spots: NONE };
+
 /** A spot hung above `cx`: a beam widening down to a pool on the floor, squashed by the angle. */
 function spot(c: Lab, cx: number, cell: Cell): Light {
   const dx = Math.abs(cell.x - cx) * ASPECT;
   const down = Math.min(1, cell.y / FLOOR);
   const beam = 0.5 * (0.3 + 0.7 * down) * smooth(1 - dx / (0.06 + 0.26 * down));
   const pool = smooth(1 - Math.hypot(dx, (cell.y - FLOOR) * 3) / 0.4);
-  const spots = layer(c, Math.max(beam, pool));
-  return spots === undefined ? {} : { spots };
+  const cov = Math.max(beam, pool);
+  // Unlit, it still takes its share of its role, as the WGSL's always does.
+  return cov > 0 ? { spots: layer(c, cov) } : UNLIT;
 }
 /** The same spot in WGSL, for the GPU. */
 const SPOT_WGSL = `fn board_smooth(t: f32) -> f32 {
@@ -191,17 +193,22 @@ export default gpuDemo((d, ready) => {
 
   const show = transport({ history: d.history(4 * HOLD) });
   const relabel = playPause(d, show, play);
-  type Board = ReturnType<typeof playLooks<Cell, Light>>;
-  let looks: Board | undefined;
-  const queued: ((board: Board) => void)[] = [];
-  const choose = (pick: (board: Board) => void) => {
-    if (looks === undefined) queued.push(pick);
-    else pick(looks);
+  // What the choices made before the device is ready come to: the last look, and whether the show
+  // runs on from it.
+  const asked = { look: undefined as number | undefined, run: false };
+  let looks: Pick<ReturnType<typeof playLooks<Cell, Light>>, 'select' | 'run'> = {
+    select(i) {
+      asked.look = i;
+      asked.run = false;
+    },
+    run() {
+      asked.run = true;
+    },
   };
   buttons.forEach((button, i) => {
-    d.on(button, 'click', () => choose((looks) => looks.select(i)));
+    d.on(button, 'click', () => looks.select(i));
   });
-  d.on(auto, 'click', () => choose((looks) => looks.run()));
+  d.on(auto, 'click', () => looks.run());
   ready(start);
 
   function start(device: GpuDevice | null, d: Demo): void {
@@ -229,7 +236,7 @@ export default gpuDemo((d, ready) => {
         side: gpuOf(m),
         channels: [
           { name: 'gel', axes: 18 },
-          { name: 'spots', axes: 26 },
+          { name: 'spots', axes: 2 + 4 * SPOT_LAYERS },
           { name: 'master', axes: 4 },
         ],
         bases: CELLS.map((c) => c.base),
@@ -257,15 +264,26 @@ export default gpuDemo((d, ready) => {
       };
     }
 
+    const locked = unrecorded(m);
+    const picks = [...buttons, auto];
     d.stops(() => {
-      looks = undefined;
+      looks = { select() {}, run() {} };
       free();
     });
-    looks = board;
-    if (queued.length === 0) board.run();
-    for (const pick of queued.splice(0)) pick(board);
+    looks = {
+      select(i) {
+        if (!locked()) board.select(i);
+      },
+      run() {
+        if (!locked()) board.run();
+      },
+    };
+    if (asked.look !== undefined) board.select(asked.look);
+    if (asked.run || asked.look === undefined) board.run();
     const paint = () => {
       relabel();
+      const off = locked();
+      for (const b of picks) b.disabled = off;
       const { selected, running } = board.read();
       buttons.forEach((b, i) => {
         b.ariaPressed = String(i === selected);

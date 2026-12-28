@@ -3,6 +3,7 @@
  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
  "files": [
   "apps/devtools/src/devtools.ts",
+  "apps/devtools/src/history.ts",
   "apps/devtools/src/link.ts",
   "apps/devtools/src/names.ts",
   "apps/devtools/src/page.ts",
@@ -47,6 +48,66 @@
    "at": "2026-12-07T16:55:23.910Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2154719,
+   "minutes": 1.91885,
+   "at": "2026-12-27T15:32:13.046Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.233598,
+   "minutes": 1.4924833333333332,
+   "at": "2026-12-27T15:33:53.452Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.18258560000000001,
+   "minutes": 1.3007166666666665,
+   "at": "2026-12-27T15:35:24.957Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1973522,
+   "minutes": 1.2795333333333334,
+   "at": "2026-12-27T15:36:53.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2081217,
+   "minutes": 1.2679833333333332,
+   "at": "2026-12-27T15:38:18.797Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -792,13 +853,20 @@
    "scenario": "Turn on history, then open a same-origin document in a new tab with window.open and retain the opener → the new tab starts with a copy of the opener's session storage, so its mixes get debugger history without that tab opting in. The document-start check should honor the inspected tab's preference.",
    "fix": [
     "apps/devtools/src/pair.ts",
-    "apps/devtools/src/worker.ts"
+    "apps/devtools/src/worker.ts",
+    "apps/devtools/src/history.ts"
    ],
    "size": "design",
    "cause": "copied session storage used as tab identity",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "apps.devtools",
     "commit": "15dd256157aef8b9beeb69329093834aad8ea441",
@@ -807,7 +875,8 @@
      3,
      4
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D28",
@@ -952,13 +1021,20 @@
    "fix": [
     "apps/devtools/src/names.ts",
     "apps/devtools/src/pair.ts",
-    "apps/devtools/src/worker.ts"
+    "apps/devtools/src/worker.ts",
+    "apps/devtools/src/history.ts"
    ],
    "size": "design",
    "cause": "copied sessionStorage is used as proof of a tab-specific request",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "apps.devtools.names",
     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
@@ -967,7 +1043,8 @@
      1,
      2
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D34",
@@ -1010,6 +1087,201 @@
      3
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "A full sessionStorage rejects the history setting write, so Reload with history silently has no effect",
+   "where": "apps/devtools/src/history.ts:17 (reloadHistory)",
+   "severity": "medium",
+   "scenario": "Open the panel on an app that has filled its origin's sessionStorage and click Reload with history → getItem succeeds, setItem throws in pagehide, the exception is swallowed, and the replacement document attaches with no fallback or refusal. The panel should report that history could not be enabled.",
+   "fix": [
+    "apps/devtools/src/pair.ts"
+   ],
+   "size": "design",
+   "cause": "storage write errors discarded after reload acceptance",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A canceled history reload leaves the setting change behind, so a later navigation changes the preference",
+   "where": "apps/devtools/src/history.ts:15 (reloadHistory)",
+   "severity": "medium",
+   "scenario": "Click Reload with history on an editing page with a beforeunload confirmation, cancel the reload, then leave the page via an ordinary link within ten seconds and accept the confirmation → the later navigation's pagehide writes the fallback mark from the canceled reload. The preference should stay as it was when the reload was canceled.",
+   "fix": [
+    "apps/devtools/src/pair.ts",
+    "apps/devtools/src/worker.ts"
+   ],
+   "size": "design",
+   "cause": "pagehide listener is tied to a timeout rather than the requested navigation",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Retrying the history toggle keeps showing the previous attempt's failure",
+   "where": "apps/devtools/src/status.ts:64 (toggle)",
+   "severity": "low",
+   "scenario": "Cancel a history reload, wait for the refusal, then click Reload with history again → the second request disables the button while the previous failure stays visible throughout the retry. Starting a fresh request should clear the previous response.",
+   "size": "line",
+   "cause": "toggle carries the previous refusal into the pending state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "If sending the detach notification fails, closing the page port is skipped",
+   "where": "apps/devtools/src/pair.ts:79 (detach)",
+   "severity": "medium",
+   "scenario": "A replacement document finishes loading while the previous attachment is still recorded, and the user closes DevTools before the worker receives the panel port's disconnect event → if posting detached throws on the closed panel port, detach exits before disconnecting the page port or ending its agent. The eventual panel disconnect handler sees page already cleared and cannot finish that teardown.",
+   "size": "function",
+   "cause": "notification precedes resource cleanup after the attachment reference is cleared",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The reconnect token ordering resets when the worker makes a new pairing, so attach order is not kept across pairings",
+   "where": "apps/devtools/src/page.ts:19 (start)",
+   "severity": "medium",
+   "scenario": "A panel disconnects with its start injection outstanding and reconnects to the same document. If the new pairing starts and acknowledges before the outstanding start runs, the old start replaces the live agent because the pairings have different token prefixes. The old pairing's cleanup then ends its own agent, leaving the new panel marked attached with no agent. The token and ack guard orders starts within one pairing and does not reject this late start across pairings.",
+   "fix": [
+    "apps/devtools/src/pair.ts"
+   ],
+   "size": "design",
+   "cause": "attach generations are scoped to each pairing",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A slow successful reload can time out and lose the requested history change",
+   "where": "apps/devtools/src/history.ts:20 (reloadHistory)",
+   "severity": "medium",
+   "scenario": "Click Reload with history on a page whose reload takes more than ten seconds to receive the new HTML, leaving the original document active. The page timer removes the listener before pagehide, and the worker's timer reports that the reload was canceled. The reload can then commit normally with no history mark. A successful reload should apply the requested preference even when the response is slow.",
+   "fix": [
+    "apps/devtools/src/pair.ts"
+   ],
+   "size": "design",
+   "cause": "elapsed time is treated as evidence that navigation was canceled",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A queued command from the previous port can run on the replacement agent",
+   "where": "apps/devtools/src/page.ts:34 (start)",
+   "severity": "low",
+   "scenario": "Send a command such as Pick on the page and close DevTools while the relay's window message is queued. Reopen DevTools on the same document. If the replacement starts before that queued message is delivered, its serve listener processes the old port's command, even before the replacement receives its own token. The new panel can inherit a pick armed by the closed panel. The relay supplies the port ID on each message, so commands should reach only the agent that owns that port.",
+   "size": "function",
+   "cause": "only teardown checks port ownership",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A temporary pause during the handshake leaves the panel unreachable after the page resumes",
+   "where": "apps/devtools/src/pair.ts:143 (attach)",
+   "severity": "medium",
+   "scenario": "Open the blits panel on a fully loaded page and pause the inspected page in Sources after the worker starts the agent but before the page processes the token message. After five seconds the worker closes the pending port and reports the page unreachable. Resuming the debugger produces no new load event, so the panel never retries on the now-responsive page.",
+   "size": "function",
+   "cause": "handshake timeout has no recovery on the same document",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -1050,5 +1322,24 @@
    }
   ]
  },
- "lines": 542
+ "lines": 542,
+ "reviewAt": "177673b25bacc291445bbd920e2aef091b51cb0d",
+ "fixMoves": [
+  {
+   "run": 102,
+   "after": 3,
+   "from": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+   "to": "d5598ca4c8e9c6247eb897ac86ea832dd42d3079",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "d5598ca4c8e9c6247eb897ac86ea832dd42d3079",
+   "to": "177673b25bacc291445bbd920e2aef091b51cb0d",
+   "kept": 0.974,
+   "gained": 1
+  }
+ ]
 }

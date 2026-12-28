@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.live.examples.crossfade` (4 files, 
 `c8eb28136e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.40. `skulkr scour report site.src.live.examples.crossfade` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.96). The next defect should cost about $0.27. `skulkr ledger report site.src.live.examples.crossfade` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        2 |   0 |        5 |   2 |   2 |        5.8 |    0.8 |    15.9% | $0.21 |    $0.27 |     1.2 |
 |   7 | codex  |        1 |   0 |        5 |   2 |   2 |        5.9 |    0.9 |    15.0% | $0.17 |    $0.31 |     0.7 |
 |   8 | codex  |        2 |   0 |        5 |   2 |   1 |        5.4 |    0.4 |    14.6% | $0.20 |    $0.34 |     1.1 |
+|   9 | codex  |        2 |   2 |        7 |   4 |   1 |        9.7 |    2.7 |    26.9% | $0.25 |    $0.28 |     1.9 |
+|  10 | codex  |        1 |   0 |        7 |   3 |   2 |        9.0 |    2.0 |    17.4% | $0.19 |    $0.31 |     1.3 |
+|  11 | codex  |        2 |   2 |        9 |   5 |   2 |       14.7 |    5.7 |    27.2% | $0.31 |    $0.28 |     2.2 |
+|  12 | codex  |        2 |   0 |        9 |   4 |   2 |       12.7 |    3.7 |    19.3% | $0.27 |    $0.30 |     1.6 |
 
 ## Estimates
 
@@ -31,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        11 |        6 |        6.9 |    0.9 |    11.9% |       – |
-| all sources | Chao2     |        11 |        6 |        8.0 |    0.9 |    11.9% |       – |
+| codex       | Chao2     |         4 |        4 |        4.4 |    0.4 |    21.4% |       – |
+| all sources | Chao2     |        27 |       18 |       12.0 |    9.8 |    25.6% |       – |
 
 ## Defects
 
@@ -67,3 +71,7 @@ Each source's column counts the occasions that found the defect.
 | D25 | Switching loops near the end of a crossfade briefly reduces the dots' opacity                                       | site/src/live/examples/crossfade.ts:85 (switch click handler)        |     3 |     3 | low      |
 | D26 | Forced colors hide the crossfade's color transition                                                                 | site/src/live/examples/crossfade.ts:101 (paint)                      |     5 |     1 | medium   |
 | D27 | A touch or pen drag that starts outside the card row cannot light a card                                            | site/src/live/examples/glow.ts:48 (demo setup)                       |     5 |     1 | low      |
+| D28 | A raised glow card extends its own hover target into the surrounding gap                                            | site/src/live/examples/glow.ts:40 (cardAt)                           |     9 |     3 | medium   |
+| D29 | Clicking the empty glow stage fails to pause or resume it                                                           | site/src/live/examples/glow.ts:57 (demo setup)                       |     9 |     1 | low      |
+| D30 | A touch dragged from the stage padding onto a card never lights it                                                  | site/src/live/examples/glow.ts:57 (demo setup)                       |    11 |     2 | low      |
+| D31 | Hover Glow releases pointer capture held by sibling controls                                                        | site/src/live/examples/glow.ts:58 (demo setup)                       |    11 |     1 | low      |

@@ -1,0 +1,405 @@
+{
+ "run": 782,
+ "areas": [
+  {
+   "area": "apps.playground.app.PatchPanel",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e2eb2f1a90f00d7a573c6d895b54a3d2544e672f",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx",
+        "apps/playground/test/phase.test.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx",
+        "apps/playground/test/phase.test.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx",
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/keys.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/VoiceColumn.tsx",
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx",
+        "apps/playground/src/app/KeyEditor.tsx",
+        "apps/playground/src/blits/keys.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/ChannelTiming.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/WaveFields.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Glide stiffness field and bounds error · scour | fixed bcd884fc1",
+       "sha": "bcd884fc1"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Forward endless loop’s playhead before its start · scour | fixed 04cf77581",
+       "sha": "04cf77581"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Backward scrubbing at an internal pass boundary · scour | fixed 04cf77581",
+       "sha": "04cf77581"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Scrubbing to the final value of a frozen pass · scour | fixed 04cf77581",
+       "sha": "04cf77581"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Pending backward voice’s held playhead · scour | fixed 04cf77581",
+       "sha": "04cf77581"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Key selection survives patch replacement · scour | fixed 7c54da802",
+       "sha": "7c54da802"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Fully delayed graph jumps before the period ends · scour | fixed 0b7714637",
+       "sha": "0b7714637"
+      },
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] Timeline offers scrubbing after the voice is done · scour | not a defect (no longer applies). The current tree disables scrubbing when the handle’s elapsed time is nonfinite.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Curve edits silently affect other channels · scour | fixed eee2559af",
+       "sha": "eee2559af"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Patch ease help omits channel overrides · scour | fixed 1b84f4fb7",
+       "sha": "1b84f4fb7"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Color motion suggests scalar input · scour | fixed 56f38f65f",
+       "sha": "56f38f65f"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Channel waits stop at one minute · scour | fixed 7b0037f76",
+       "sha": "7b0037f76"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Wave phase stepper writes out-of-range values · scour | fixed 6f13011cd",
+       "sha": "6f13011cd"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour782-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 497,
+       "total": 497
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.309746412,
+     "minutes": 11.232676
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.App",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e2eb2f1a90f00d7a573c6d895b54a3d2544e672f",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnnouncedFields.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnnouncedFields.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/app/SpecFields.tsx",
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/app/usePlayback.ts",
+        "apps/playground/src/blits/player.ts",
+        "apps/playground/src/app/App.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/Inspector.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/player.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/Inspector.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useTracksOpen.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/useCourses.ts",
+        "apps/playground/src/blits/course.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Announced-mark example omits score scope · scour | fixed c757c4e33",
+       "sha": "c757c4e33"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Announced-mark edits can strand an anchored voice · scour | fixed 5aa17d0bc",
+       "sha": "5aa17d0bc"
+      },
+      {
+       "id": "D26",
+       "verdict": "not a defect",
+       "line": "[D26] Voice deletion can strand an anchored voice · scour | not a defect (no longer applies). The current deletion path already refuses edits that remove the last anchor target and keeps the selection when refused.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Ordered color edits outgrow player buffers · scour | fixed f38877086",
+       "sha": "f38877086"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Playback stops abruptly on blur · scour | fixed 449ac803f",
+       "sha": "449ac803f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Authored marker disappears after history expires · scour | fixed b1805ec7b",
+       "sha": "b1805ec7b"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Opening a composition retains the selected voice · scour | fixed 60293b96e",
+       "sha": "60293b96e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Failed probes show the no-selection prompt · scour | fixed bcea9b3d1",
+       "sha": "bcea9b3d1"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Plot cursor stalls when a probe throws · scour | fixed bcea9b3d1",
+       "sha": "bcea9b3d1"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Plot tooltips show internal IDs · scour | fixed 15b0a5453",
+       "sha": "15b0a5453"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Track visibility reads outside its Lab provider · scour | fixed b6f4f3d9e",
+       "sha": "b6f4f3d9e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Clearing the subject pick plots subject zero · scour | fixed 765d67f60",
+       "sha": "765d67f60"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour782-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 497,
+       "total": 497
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.208996688,
+     "minutes": 10.368623999999999
+    }
+   ]
+  }
+ ],
+ "commit": "e2eb2f1a90f00d7a573c6d895b54a3d2544e672f",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T07:21:58.348Z"
+}

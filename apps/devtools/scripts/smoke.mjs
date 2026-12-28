@@ -1,6 +1,6 @@
 // Loads the built extension into headless Chromium, runs the fireworks app without its in-page
 // panel, opens the extension's panel page for that tab, and drives it: pick, hold, step, then
-// "Reload with history" and scrub. Fails on a page error or on any step that finds nothing.
+// drop a reload, "Reload with history" and scrub. Fails on a page error or on any step that finds nothing.
 // `--shots <dir>` keeps the screenshots, which otherwise go to a temp directory removed on exit.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -84,6 +84,28 @@ await smoke('devtools', { port: 4897 }, async ({ origin, shots, step, watch, def
     await panel.click('.bp-bar button[title="step one frame"]');
     await changed(time, still, 'step');
     await panel.click('.bp-bar button[title="free the clock"]');
+  });
+  await step('keep the preference when the reload is stopped or brings no document', async () => {
+    const mark = () => app.evaluate(() => sessionStorage.getItem('blits-devtools:history'));
+    const cdp = await context.newCDPSession(app);
+    const drops = {
+      stopped: async () => {
+        await cdp.send('Page.stopLoading');
+      },
+      'answered with a 204': (route) => route.fulfill({ status: 204 }),
+    };
+    for (const [how, drop] of Object.entries(drops)) {
+      const asked = Promise.withResolvers();
+      await app.route(url, asked.resolve);
+      await panel.click('button:has-text("Reload with history")');
+      const route = await asked.promise;
+      if ((await panel.locator('.dt-down').count()) > 0)
+        throw new Error('a refusal showed while the reload was pending');
+      await drop(route);
+      await panel.locator('.dt-down', { hasText: 'the reload was canceled' }).waitFor();
+      if ((await mark()) !== null) throw new Error(`the mark stayed after a reload ${how}`);
+      await app.unroute(url);
+    }
   });
   await step('reload with history', async () => {
     await panel.click('button:has-text("Reload with history")');

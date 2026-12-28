@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- The 3D kinematic facing channel declares its four-number width so it can be read with `pull`.
+
 - The `gravity` array is copied when `physics` is called. Writing to it before the first step changed the world's gravity.
 - Calling `step` before the mix's first sync does nothing. Several such calls logged frames with no time, and the first
   real step could take the empty controls of one of them in place of a drive's force.

@@ -11,8 +11,10 @@ import { forgetVoiceReleases } from './lives.js';
  * `test/owners.test.ts` lists every table and how it lets go.
  */
 function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-  if (voice.motion !== undefined && mix.owner !== null)
+  if (voice.motion !== undefined && mix.owner !== null) {
     forgetVoiceReleases(voice.motion, mix.owner, voice.id);
+    voice.motion.passOut(mix.owner, voice.id);
+  }
   mix.parters.delete(voice);
   mix.departed.add(mix, voice);
   mix.markIx.drop(mix, voice);

@@ -1,11 +1,14 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { HistoryMiss } from '../../../src/engine/history/paging.js';
 import { watched } from '../../../src/engine/mix/debug/watch.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Mix } from '../../../src/types.js';
 import { keys } from '../../../src/values/motion/patch.js';
+
+import { memoryStore } from '../../store.js';
 
 interface Pose {
   x: number;
@@ -113,4 +116,167 @@ it('books nothing a clock running back does not come to, and nothing it played a
     expect.arrayContaining(['played.coast 410', 'played.out 410', 'played.end 410']),
   );
   expect(took.filter((t) => t.startsWith('played'))).toHaveLength(3);
+});
+
+/** A mix with a voice ending at each mix time, and the host timestamp each end is listed at. */
+function ending(...ends: number[]) {
+  const clock = transport({ history: { ms: 20_000, tape } });
+  const m = mix<string, Pose>(K, { transport: clock });
+  clock.sync(0);
+  for (const end of ends) m.cue({ patch: line(end), name: `at ${end}` });
+  const at = (end: number) =>
+    m.marks(-1e5, 1e5).find((k) => k.name === `at ${end}` && k.mark === 'end')?.timestamp;
+  return { clock, m, at };
+}
+
+describe('a mark a drive played and ran back from', () => {
+  it('keeps the time a reversing ramp played it at, before its turn', () => {
+    const { clock, m, at } = ending(225, 260);
+    for (const t of [100, 200]) clock.sync(t);
+    clock.ramp(-1, 200);
+    const played = 200 + 100 * (1 - Math.sqrt(1 - 25 / 50));
+    clock.sync(300);
+    expect(clock.now).toBe(250);
+    clock.sync(400);
+    expect(clock.now).toBe(200);
+    expect(at(225)).toBeCloseTo(played, 6);
+    expect(at(260)).toBeUndefined();
+    clock.drop(m);
+    expect(at(225)).toBeCloseTo(played, 6);
+  });
+
+  it('keeps it through more rates written as the drive runs, and a rebase', () => {
+    const { clock, at } = ending(225, 235);
+    for (const t of [100, 200]) clock.sync(t);
+    clock.ramp(-1, 200);
+    clock.sync(300);
+    clock.rate = -1;
+    clock.sync(400);
+    expect(clock.now).toBe(150);
+    // Up again, not steadily, so the drive goes on.
+    clock.ramp(1, 100);
+    clock.sync(480);
+    clock.rate = -0.5;
+    clock.sync(500);
+    const played = 200 + 100 * (1 - Math.sqrt(1 - 25 / 50));
+    expect(at(225)).toBeCloseTo(played, 6);
+    clock.rebase();
+    clock.sync(1500);
+    expect(at(225)).toBeCloseTo(played + 1000, 6);
+  });
+
+  it('goes by the rate it was played at, once rewound past the change to it', () => {
+    const { clock, at } = ending(80, 150);
+    clock.sync(100);
+    clock.rate = 2;
+    clock.sync(150);
+    expect(at(150)).toBe(125);
+    clock.rate = -1;
+    clock.sync(300);
+    expect(clock.now).toBe(50);
+    expect(at(150)).toBe(125);
+    expect(at(80)).toBe(80);
+  });
+
+  it('is none that lies on an upswing the floor of history stops the drive short of', () => {
+    const { clock, m, at } = ending(150);
+    clock.sync(100);
+    clock.rate = -1;
+    clock.ramp(1, 800);
+    expect(at(150)).toBeUndefined();
+    clock.drop(m);
+    expect(at(150)).toBeUndefined();
+    const other = ending(150);
+    other.clock.sync(100);
+    other.clock.rate = -1;
+    other.clock.ramp(1, 800);
+    // Past where it stopped at 0, and where the ramp alone would have gone by 150.
+    for (const t of [900, 1500]) {
+      other.clock.sync(t);
+      expect(other.clock.now).toBe(0);
+      expect(other.at(150)).toBeUndefined();
+    }
+  });
+});
+
+describe('an announced mark under a clock running back', () => {
+  /** Marks between two mix times, as a debugger plots them, by name. */
+  const plotted = (m: Mix<string, Pose>) =>
+    watched()
+      .entries()
+      .find((e) => e.mix === (m as unknown))
+      ?.marks?.(-1e5, 1e5)
+      .map((k) => [k.name, k.at, k.timestamp]);
+  function announced(...at: number[]) {
+    const clock = transport({ history: { ms: 20_000, tape } });
+    const m = mix<string, Pose>(K, { transport: clock });
+    clock.sync(0);
+    for (const t of at) m.announce(`${t}`, { at: t });
+    return { clock, m };
+  }
+
+  it('keeps when it was passed, and when it is to come', () => {
+    const { clock, m } = announced(950, 1200, 1350);
+    clock.sync(1000);
+    clock.rate = -1;
+    const stands = (of: Pick<Mix<string, Pose>, 'marks'>) =>
+      of.marks(-1e5, 1e5).map((k) => k.timestamp);
+    for (const t of [1000, 1100, 1300]) {
+      clock.sync(t);
+      expect(stands(m)).toEqual([950, 1200, 1350]);
+      expect(stands(clock)).toEqual([950, 1200, 1350]);
+      expect(m.marks(950, 950)).toHaveLength(1);
+      // Mix time at each: before the turn, and on the way back.
+      expect(plotted(m)).toEqual([
+        ['1350', 650, 1350],
+        ['1200', 800, 1200],
+        ['950', 950, 950],
+      ]);
+    }
+    clock.drop(m);
+    expect(stands(m)).toEqual([950, 1200, 1350]);
+    expect(plotted(m)?.map(([name]) => name)).toEqual(['1200', '950']);
+  });
+
+  it('stays where the forward half of a reversing ramp passed it', () => {
+    const { clock, m } = announced();
+    clock.sync(100);
+    m.announce('on the way', { at: 115 });
+    clock.ramp(-1, 200);
+    const at = 100 + 15 - (15 * 15) / 200;
+    for (const t of [200, 295]) {
+      clock.sync(t);
+      expect(plotted(m)).toEqual([
+        ['on the way', expect.closeTo(at, 6), t === 200 ? expect.any(Number) : 115],
+      ]);
+    }
+  });
+
+  it('comes when the host said, announced while the clock runs back', () => {
+    const { clock, m } = announced();
+    clock.sync(1000);
+    clock.rate = -1;
+    clock.sync(1300);
+    m.announce('later', { at: 1400 });
+    m.announce('now');
+    expect(m.marks(0, 1e5).map((k) => [k.name, k.timestamp])).toEqual([
+      ['now', 1300],
+      ['later', 1400],
+    ]);
+  });
+
+  it('is missed or found where it is dated, once only a store has it', async () => {
+    const clock = transport({ history: { ms: 100, tape, store: memoryStore() } });
+    const m = mix<string, Pose>(K, { transport: clock, name: 'paged' });
+    clock.sync(0);
+    for (const at of [40, 50, 60]) m.announce('beat', { at });
+    for (let t = 20; t <= 400; t += 20) clock.sync(t);
+    clock.rate = -1;
+    clock.sync(450);
+    // Behind the clock at 350, it goes by the offset, which has moved by 100.
+    expect(m.marks(50, 50)).toEqual([]);
+    expect(() => m.marks(150, 150)).toThrow(HistoryMiss);
+    await clock.prepare(0);
+    expect(m.marks(150, 150)).toHaveLength(1);
+  });
 });

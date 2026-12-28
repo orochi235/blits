@@ -66,7 +66,10 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
     // A record of it is only in a voice over every subject, one naming it, or one gone; a ramp out
     // of a voice that does not name it is in `parters`, and a patch's own state in `motions`.
     const kept = releasing(this);
-    for (const voice of this.general) this.dropIn(voice, subject, kept);
+    for (const voice of this.general) {
+      if (slot >= 0 && !this.projecting) voice.bound?.reads?.delete(slot);
+      this.dropIn(voice, subject, kept);
+    }
     const named = this.named.get(subject);
     if (named !== undefined) for (const voice of [...named]) this.dropIn(voice, subject, kept);
     const gone = goneIndex(this);
@@ -105,7 +108,6 @@ export function dropIn<I, O>(
 ): void {
   // Asked once: a copy's or a sought voice's store makes the record it is asked for.
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
-  if (held !== undefined && !this.projecting) voice.bound?.reads?.delete(held);
   leaveVoice(this, voice, subject, held);
   if (held === undefined) voice.subjects.delete(subject);
   else {

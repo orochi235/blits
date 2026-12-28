@@ -163,7 +163,13 @@ const startRow: LeafRenderer = (row) => <StartRow row={row} />;
 
 function StartRow({ row }: { row: LeafContext }) {
   const { spanned } = useSpec();
-  return <NotedRow row={row} off={spanned ? 'a span places it' : 'its anchor places it'} />;
+  return (
+    <NotedRow
+      row={row}
+      hint={spanned && !row.disabled ? 'the span places it; set start to 0' : undefined}
+      off={spanned ? 'a span places it' : 'its anchor places it'}
+    />
+  );
 }
 
 /** The freeze row, whose unset choice says what the voice or group takes from its groups instead. */
@@ -320,12 +326,18 @@ function DeleteButton({ label }: { label: string }) {
 
 /** Errors on fields that have no row of their own, in a list. */
 export const looseErrorsRow =
-  (fields: ReadonlySet<string>): LeafRenderer =>
-  (row) => <LooseErrors fields={fields} label={row.pref.name} />;
+  (claimed: (field: string, spec: Spec) => boolean): LeafRenderer =>
+  (row) => <LooseErrors claimed={claimed} label={row.pref.name} />;
 
-function LooseErrors({ fields, label }: { fields: ReadonlySet<string>; label: string }) {
+function LooseErrors({
+  claimed,
+  label,
+}: {
+  claimed: (field: string, spec: Spec) => boolean;
+  label: string;
+}) {
   const spec = useSpec();
-  const loose = spec.errors.filter((e) => e.voice === spec.x.id && fields.has(e.field));
+  const loose = spec.errors.filter((e) => e.voice === spec.x.id && !claimed(e.field, spec));
   if (loose.length === 0) return null;
   return (
     <div className={g.wide} role="alert">

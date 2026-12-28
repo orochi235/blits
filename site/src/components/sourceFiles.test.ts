@@ -113,3 +113,92 @@ it('follows transitive local stylesheet imports', () => {
     'colors.css',
   ]);
 });
+
+it('lists JSON data without following text inside it', () => {
+  const files = new Map([
+    ['Main.tsx', "import './data.json';"],
+    ['data.json', '{"example": "import whatever from nowhere"}'],
+  ]);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(['Main.tsx', 'data.json']);
+});
+
+it.each(['/lean', '/gpu'])('refuses blits subpath %s', (subpath) => {
+  expect(() => sourceFiles('Main.tsx', () => `import '@msb235/blits${subpath}';`)).toThrow(
+    /import blits as @msb235\/blits/,
+  );
+});
+
+it('allows the blits entry and separate packages', () => {
+  expect(
+    sourceFiles('Main.tsx', () => "import '@msb235/blits'; import '@msb235/blits-panel';"),
+  ).toEqual(['Main.tsx']);
+});
+
+it.each([
+  ["import './sample.ts?raw';", false],
+  ["import './sample.ts?raw'; import './sample.ts';", true],
+  ["import './sample.ts'; import './sample.ts?raw';", true],
+])('walks modules but only lists raw text for %s', (code, follow) => {
+  const files = new Map([
+    ['Main.tsx', code],
+    ['sample.ts', "import './helper';"],
+    ...(follow ? [['helper.ts', ''] as const] : []),
+  ]);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(
+    follow ? ['Main.tsx', 'sample.ts', 'helper.ts'] : ['Main.tsx', 'sample.ts'],
+  );
+});
+
+it.each([
+  ['./palette.js', ['palette.js', 'palette.ts'], 'palette.js'],
+  ['./palette.jsx', ['palette.jsx', 'palette.tsx'], 'palette.jsx'],
+  ['./palette', ['palette.js', 'palette.ts'], 'palette.js'],
+  ['./palette.js', ['palette.ts', 'palette.d.ts'], 'palette.ts'],
+  ['./palette', ['palette.d.ts'], 'palette.d.ts'],
+  ['./palette.js', ['palette.d.ts'], 'palette.d.ts'],
+  ['./palette.jsx', ['palette.d.ts'], 'palette.d.ts'],
+  ['./palette', ['palette.d.ts', 'palette/index.js'], 'palette/index.js'],
+  ['./palette/', ['palette/index.d.ts'], 'palette/index.d.ts'],
+])('resolves %s with %j to %s', (spec, paths, expected) => {
+  const files = new Map(paths.map((path) => [path, '']));
+  files.set('Main.tsx', `import '${spec}';`);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(['Main.tsx', expected]);
+});
+
+it.each([
+  '@import/* comment */"./base.css";',
+  '@IMPORT "./base.css";',
+  '@import URL("./base.css") layer(theme) screen;',
+  '@import url(./base.css);',
+])('reads the stylesheet dependency in %s', (code) => {
+  const files = new Map([
+    ['main.css', code],
+    ['base.css', ''],
+  ]);
+  expect(sourceFiles('main.css', (name) => files.get(name))).toEqual(['main.css', 'base.css']);
+});
+
+it('ignores @import inside CSS comments, strings and nested rules', () => {
+  const code = `
+    /* @import './comment.css'; */
+    .example::before { content: '/* @import "example.css"; */ @import "theme.css";'; }
+    @media screen { @import './nested.css'; }
+  `;
+  expect(sourceFiles('main.css', (name) => (name === 'main.css' ? code : undefined))).toEqual([
+    'main.css',
+  ]);
+});
+
+it('leaves package stylesheets out of the listing', () => {
+  const code = '@import "@weasel-js/labkit/styles.css";';
+  expect(sourceFiles('main.css', (name) => (name === 'main.css' ? code : undefined))).toEqual([
+    'main.css',
+  ]);
+});
+
+it('reports missing explicitly relative stylesheets', () => {
+  const code = '@import "./missing.css";';
+  expect(() => sourceFiles('main.css', (name) => (name === 'main.css' ? code : undefined))).toThrow(
+    /imports \.\/missing.css/,
+  );
+});

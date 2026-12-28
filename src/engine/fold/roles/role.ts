@@ -3,9 +3,10 @@ import type { Mixer } from '../../mix/mixer.js';
 import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
+import { owned } from '../blank.js';
 import { markAxial, resolve, together } from '../vec/axes.js';
 import { checkWidth, memberValue } from '../vec/member-value.js';
-import { isWide, membersOf } from '../vec/members.js';
+import { isWide } from '../vec/members.js';
 
 /**
  * What a fold with a role in play gathers, kept from one fold to the next: the contributions in
@@ -140,9 +141,9 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       const value = delta[key];
       if (value === undefined) continue;
       const channel = this.channels[slot] as Channel<unknown>;
-      const last = membersOf(channel)?.at(-1);
-      if (last !== undefined) checkWidth(value as ArrayLike<number>, last.at + last.axes);
-      if (together(k, slot, this.turns[slot] as number)) {
+      const width = this.roleStoredWidths[slot];
+      if (width !== undefined) checkWidth(value as ArrayLike<number>, width);
+      if (together(k, slot, this.roleByMember[slot] === true)) {
         if (k.met[slot] === 0) {
           k.met[slot] = 1;
           k.touched.push(slot);
@@ -179,18 +180,25 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       const was = k.values[slot];
       const lerp = this.lerpsInto[slot];
       const ordered = this.roleTravels[slot]?.travel;
-      k.values[slot] =
+      const result =
         ordered !== undefined
           ? ordered(was as number[], value as number[], weight / total)
           : lerp !== undefined && was === k.owned[slot]
             ? lerp(was as unknown[], was, value, weight / total)
             : channel.lerp(was, value, weight / total);
+      k.values[slot] =
+        ordered === undefined &&
+        lerp === undefined &&
+        result !== null &&
+        (typeof result === 'object' || typeof result === 'function')
+          ? owned(channel, result)
+          : result;
     }
   }
   for (let t = 0; t < k.touched.length; t++) {
     const slot = k.touched[t] as number;
     k.met[slot] = 0;
-    if (!together(k, slot, this.turns[slot] as number)) continue;
+    if (!together(k, slot, this.roleByMember[slot] === true)) continue;
     const name = this.names[slot] as string;
     k.values[slot] = resolve(
       k,

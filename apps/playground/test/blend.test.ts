@@ -9,6 +9,7 @@ import {
 } from '@pg/blits/blend';
 import { close, compile } from '@pg/blits/compile';
 import type { Composition, PatchSource, Voice } from '@pg/blits/composition';
+import { cueBlend } from '@pg/blits/cueBlend';
 import { flowOf } from '@pg/blits/flow';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, type Mixed } from '@pg/blits/kit';
@@ -551,4 +552,26 @@ it('preserves a playable together-span blend when a member is edited backward', 
     blends: { tone: { code: BY } },
   };
   expect(withVoice(c, { ...member(1, { owner: 's', loop: false }), rate: -1 })).toBe(c);
+});
+
+it('keeps the track of each member in a blend', () => {
+  const m = mix<Subject, Mixed>(KIT);
+  const patch = keys<Subject, Mixed>(100, [{ at: 0, delta: { scale: 1 } }]);
+  cueBlend(
+    m,
+    [
+      { id: 'first', spec: { patch, name: 'first', track: 'foreground' } },
+      { id: 'second', spec: { patch, name: 'second', track: 'background' } },
+    ],
+    () => 0.5,
+    null,
+  );
+  m.sync(0);
+  m.sync(50);
+  expect(
+    m
+      .marks(0, 50)
+      .filter((mark) => mark.mark === 'start')
+      .map((mark) => mark.track),
+  ).toEqual(['foreground', 'background']);
 });

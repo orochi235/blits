@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.stress.scenarios` (3 files, 230 lines) 
 `4a9a0d5e88`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.48). The next defect should cost about $0.28. `skulkr scour report apps.stress.scenarios` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.71). The next defect should cost about $0.23. `skulkr ledger report apps.stress.scenarios` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |        2 |   0 |       12 |   4 |   1 |       14.6 |    2.6 |    10.5% | $0.13 |    $0.08 |     0.6 |
 |   8 | codex  |        1 |   0 |       12 |   4 |   0 |       17.3 |    5.3 |    10.1% | $0.14 |    $0.09 |     0.7 |
 |   9 | codex  |        1 |   0 |       12 |   4 |   0 |       17.3 |    5.3 |    10.0% | $0.14 |    $0.11 |     0.7 |
+|  10 | codex  |        1 |   1 |       13 |   5 |   0 |       22.0 |    9.0 |    12.5% | $0.16 |    $0.11 |     0.9 |
+|  11 | codex  |        1 |   0 |       13 |   4 |   1 |       15.7 |    2.7 |     9.8% | $0.18 |    $0.12 |     1.0 |
+|  12 | codex  |        1 |   0 |       13 |   4 |   0 |       18.5 |    5.5 |     9.4% | $0.14 |    $0.13 |     0.7 |
 
 ## Estimates
 
@@ -32,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        3 |        3.8 |    0.8 |    20.0% |       – |
-| all sources | Chao2     |         9 |       12 |        9.0 |    5.3 |    10.0% |       – |
+| codex       | Chao2     |         3 |        1 |        1.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |        12 |       13 |       12.0 |    5.5 |     9.4% |       – |
 
 ## Defects
 
@@ -55,3 +58,4 @@ Each source's column counts the occasions that found the defect.
 | D12 | Browser drawing can display the previous frame or caller-modified pixels      | apps/stress/src/scenarios/heatmap/scenario.ts:167 (draw)         |     6 |     1 | low      |
 | D13 | Closing the heatmap leaves the lane snapshots allocated                       | apps/stress/src/scenarios/heatmap/scenario.ts:174 (close)        |     6 |     1 | low      |
 | D14 | Dense heatmaps skip entire rows or columns of cells                           | apps/stress/src/scenarios/heatmap/view.ts:19 (draw)              |     6 |     4 | medium   |
+| D15 | Heatmap charges lane-check snapshot work to benchmark read time               | apps/stress/src/scenarios/heatmap/scenario.ts:168 (heatmap)      |    10 |     3 | medium   |

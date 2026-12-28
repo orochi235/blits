@@ -1,7 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry } from '../channels.js';
-import { isMean } from '../mean.js';
 import type { RoleScratch } from '../roles/role.js';
 import { memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
@@ -129,8 +128,8 @@ function foldMember(m: Member, into: number[], v: ArrayLike<number>, w: number):
  * an angle meets at its members' mean direction, and a member weighing axes apart is folded axis
  * by axis.
  */
-export function together<I, O>(k: RoleScratch<I, O>, slot: number, turn: number): boolean {
-  return turn > 0 || k.axial[slot] === 1;
+export function together<I, O>(k: RoleScratch<I, O>, slot: number, byMember: boolean): boolean {
+  return byMember || k.axial[slot] === 1;
 }
 
 /** Marks in `k.axial` each slot a member of role `group` weighs axis by axis; true if any. */
@@ -195,7 +194,7 @@ function resolveMembers<I, O>(
   for (const m of members) {
     const at = offset + m.at;
     const children = membersOf(m.of);
-    if (children !== undefined && memberTurns(m.of) !== undefined) {
+    if (children !== undefined && (m.nestedLast || memberTurns(m.of) !== undefined)) {
       resolveMembers(k, slot, name, children, at, out, taken);
       continue;
     }
@@ -218,7 +217,7 @@ function resolveMembers<I, O>(
       if (!(w > 0)) continue;
       const part = m.array ? memberValue({ of: m.of, at, axes: m.axes }, v) : (v[at] ?? fill);
       const total = sum + w;
-      if (rest === undefined && !isMean(m.of)) {
+      if (m.of.kind === 'last') {
         if (w >= heaviest) {
           heaviest = w;
           acc = part;

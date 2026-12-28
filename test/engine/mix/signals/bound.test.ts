@@ -1,6 +1,7 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Mixer } from '../../../../src/engine/mix/mixer.js';
 import {
   input,
   keys,
@@ -574,4 +575,149 @@ it('finds once for multiple probes of one projected frame', () => {
   expect(once.probe(a).gain).toBe(2);
   expect(once.probe(b).gain).toBe(1);
   expect(calls).toBe(1);
+});
+
+it.each([{ x: 0, r: 1 }, { find: () => 0 }])(
+  'checks the placed unit subject outside %j',
+  (within) => {
+    const m = mix<undefined, Pose>(K, { lanes: false });
+    m.plot([undefined], Float64Array.of(1.1, 0), { cell: 1 });
+    m.cue({
+      patch: patch<undefined, Pose>(1000, () => ({ gain: 2 }), { writes: ['gain'] }),
+      weight: () => 1,
+      within,
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      for (let f = 0; f < 16; f++) {
+        m.sync(f);
+        m.probe(undefined);
+      }
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);
+
+it('carries a sampled finder into a current-time projection', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const [a, b] = grid() as [Dot, Dot, ...Dot[]];
+  m.plot([a, b], xyOf([a, b]));
+  let selected = 0;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    within: {
+      find: (out) => {
+        out[0] = selected;
+        return 1;
+      },
+    },
+  });
+  m.sync(0);
+  const live = m.probe(a).gain;
+  selected = 1;
+  expect(m.project(m.now).probe(a).gain).toBe(live);
+  expect(m.probe(a).gain).toBe(live);
+});
+
+it.each([false, true])(
+  'uses first-read patch state and reduced dt in the cutoff diagnostic, reduced %s',
+  (reduced) => {
+    const m = mix<Dot, Pose>(K, { lanes: false, reduce: reduced });
+    const [dot] = grid() as [Dot, ...Dot[]];
+    m.plot([dot], Float64Array.of(1.1, 0), { cell: 1 });
+    m.cue({
+      patch: patch<Dot, Pose>(1000, () => ({ gain: 2 }), {
+        writes: ['gain'],
+        state: () => ({ enabled: true }),
+      }),
+      weight: (_, setting) =>
+        Number(
+          reduced
+            ? setting.dt !== Infinity
+            : (setting.state as { enabled?: boolean } | undefined)?.enabled === true,
+        ),
+      within: { x: 0, r: 1 },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      for (let f = 0; f < 16; f++) {
+        m.sync(f);
+        m.probe(dot);
+      }
+      expect(warn).toHaveBeenCalledTimes(reduced ? 0 : 1);
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);
+
+it.each([true, false])(
+  'keeps finder membership with the sampled index holder, lanes %s',
+  (lanes) => {
+    for (const occupied of [false, true]) {
+      const m = mix<Dot, Pose>(K, { lanes });
+      const [a, b, c] = grid() as [Dot, Dot, Dot, ...Dot[]];
+      m.plot([a, b], Float64Array.of(0, 0, 0, 0));
+      m.cue({
+        patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { gain: 2 } }]),
+        weight: () => 1,
+        within: {
+          find(out) {
+            out[0] = 0;
+            out[1] = 1;
+            return 2;
+          },
+        },
+      });
+      m.sync(0);
+      if (!occupied) m.drop(b);
+      expect(m.probe(a).gain).toBe(2);
+      if (occupied) m.drop(b);
+      expect(m.place(c)).toBe(1);
+      // An explicit drop after the read opens a new frame, so the finder answers again.
+      expect(m.probe(c).gain).toBe(occupied ? 2 : 1);
+      m.sync(16);
+      expect(m.probe(c).gain).toBe(2);
+      m.close();
+    }
+  },
+);
+
+it('sweeps collected bounded records while an unbounded general voice is active', async () => {
+  setFlagsFromString('--expose_gc');
+  const gc = runInNewContext('gc') as () => void;
+  const m = mix<Dot, Pose>(K, { lanes: true }) as Mixer<Dot, Pose>;
+  const area = { x: 0, r: 2 };
+  m.place({ seed: -1, x: 0, y: 0 });
+  m.cue({
+    patch: patch<Dot, Pose>(1000, () => ({ gain: 1.5 }), { writes: ['gain'], state: () => ({}) }),
+    weight: (dot) => Number(dot.x === 0),
+    within: area,
+    loop: true,
+  });
+  m.cue({
+    patch: patch<Dot, Pose>(1000, () => ({ gain: 1 }), { writes: ['gain'], state: () => ({}) }),
+    loop: true,
+  });
+  m.cue({ patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { gain: 1 } }]), loop: true });
+  const bound = m.cued[0]?.bound;
+  for (let batch = 0; batch < 8; batch++) {
+    m.sync(batch * 16);
+    for (let i = 0; i < 40; i++) {
+      const dot = { seed: i, x: 0, y: 0 };
+      m.place(dot);
+      m.put(dot, 0, 0);
+      m.probe(dot);
+    }
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      gc();
+    }
+  }
+  expect(m.lanes?.offWide).toBe(true);
+  expect(bound?.reads?.size).toBeLessThan(180);
+  m.close();
 });

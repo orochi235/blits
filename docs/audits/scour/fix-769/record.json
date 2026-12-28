@@ -1,0 +1,471 @@
+{
+ "run": 769,
+ "areas": [
+  {
+   "area": "apps.stress.scenarios.deck",
+   "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-oracle.test.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] extra start mark outside the slide window escapes the uniqueness check (scour): fixed 856a43739",
+       "sha": "856a43739"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] rotating done promises can hang the final check (scour): fixed c4f0fd162",
+       "sha": "c4f0fd162"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] a settled promise shown again at a later ending counts as a new resolution (scour): fixed c4f0fd162",
+       "sha": "c4f0fd162"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] a completion handler from before a rewind makes the next valid completion look duplicate (scour): fixed c4f0fd162",
+       "sha": "c4f0fd162"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] a build that never becomes done passes the completion check (scour): fixed c4f0fd162",
+       "sha": "c4f0fd162"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] a backward press erases a pending completion failure (scour): fixed c4f0fd162",
+       "sha": "c4f0fd162"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] the final check plays a frame for promises already resolved (scour): fixed c88cbf8f9",
+       "sha": "c88cbf8f9"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] a fresh replay that fails its start-mark check is still accepted (scour): fixed aee0ef4fd",
+       "sha": "aee0ef4fd"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] fresh replays can compare poses at the wrong mix time (scour): fixed aee0ef4fd",
+       "sha": "aee0ef4fd"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] coverage counts checkpoints whose comparison was skipped (scour): fixed 8f7a47c5d",
+       "sha": "8f7a47c5d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] one nonfinite channel stops every finite channel being compared (scour): fixed 8f7a47c5d",
+       "sha": "8f7a47c5d"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] a debugger hold queues presenter presses that are then reported as failed (scour): fixed 9da3ccfa5",
+       "sha": "9da3ccfa5"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] build labels and the slide title run past their width (scour): fixed 10487edfa",
+       "sha": "10487edfa"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour769-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.1068871416666672,
+     "minutes": 14.961329861111112
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/heatmap/scenario.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] heatmap charges snapshot work to the read time (scour): fixed 6e5595d42",
+       "sha": "6e5595d42"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour769-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.1620682416666667,
+     "minutes": 1.1508715277777777
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios.cues",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/cues/model.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/cues/view.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] the reference starts a frame-0 GO one frame early (scour): fixed 53332e62b",
+       "sha": "53332e62b"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] a short canvas inverts the level bars (scour): fixed a35bb4919",
+       "sha": "a35bb4919"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour769-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3241364833333334,
+     "minutes": 2.3017430555555554
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios.feed",
+   "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/feed/scenario.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/feed/scenario.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/feed/scenario.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/feed/scenario.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/feed/scenario.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/feed/scenario.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] playing on after a debug seek strands restored entrance voices (scour): fixed 80d3f369a. Beyond the ruling, nothing arrives or leaves while a debugger holds the mix; otherwise the arrivals D24 now carries would pile up during a hold.",
+       "sha": "80d3f369a"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] a stalled replacement completion promise passes the final check (scour): fixed b41a73660",
+       "sha": "b41a73660"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] duplicate completions are dated at the end of the grace drain (scour): fixed b41a73660",
+       "sha": "b41a73660"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] high churn sends arriving bars into their exit before they have appeared (scour): fixed 6f2aa07af. Question: is the heavier load at high sizes acceptable? At size 100 the feed held 4,904 voices against 2,291 before, and took about 14 ms a frame against 12–15 ms (one run on a busy machine). At size 1000 many frames took 2–8 s on the same busy machine, and a 60-frame run did not finish in 100 s; I did not time the old code at that size.",
+       "sha": "6f2aa07af"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] small feeds discard ordinary arrival bursts (scour): fixed d12a5ff50",
+       "sha": "d12a5ff50"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] the canvas scales rows to storage capacity instead of the list (scour): fixed d12a5ff50",
+       "sha": "d12a5ff50"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour769-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9724094500000002,
+     "minutes": 6.9052291666666665
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios.kiosk",
+   "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/kiosk/scenario.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/kiosk/scenario.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] pausing across a wall swap separates the outgoing fade from the incoming start (scour): fixed 02f5e702e",
+       "sha": "02f5e702e"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] the wall drift check skips the bulk read's output (scour): fixed 16469fb36",
+       "sha": "16469fb36"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour769-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3241364833333334,
+     "minutes": 2.3017430555555554
+    }
+   ]
+  }
+ ],
+ "commit": "36716fc7770dd46325f4a3d023f02ad07c8819bb",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T04:37:49.357Z"
+}

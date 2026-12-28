@@ -27,7 +27,7 @@ import { type Players, usePlayers } from './players';
 import { REPEATS, type Repeat } from './playhead';
 import { usePref } from './prefs';
 import type { Frame, Scene } from './scene';
-import { settled, useSettle } from './settle';
+import { useSettle } from './settle';
 import { onSpace } from './space';
 import { Timeline } from './Timeline';
 import { onIn } from './voice-switches';
@@ -38,6 +38,8 @@ export interface ExplainerProps<I, O, C> {
   /** Builds the scene from the current config. Called again whenever a control moves. */
   scene: (config: C) => Scene<I, O, C>;
   schema?: Schema<C>;
+  /** A control that changes which subject the ledger reads on the current run. */
+  ledgerView?: { key: keyof C; subject(subjects: I[], config: C): I };
   /** Supplies control limits that depend on the current config. */
   schemaFor?(config: C): Schema<C>;
   /** Applies constraints shared by several controls after a panel edit. */
@@ -48,6 +50,8 @@ export interface ExplainerProps<I, O, C> {
   aspect?: number;
   /** Minimum height in pixels for a stage with fixed-height rows. */
   minHeight?: number;
+  /** The drawing consults played weights or historical projections during a focus fade. */
+  drawAtPlayedGain?: boolean;
   draw(
     ctx: CanvasRenderingContext2D,
     frame: Frame<I, O>,
@@ -106,14 +110,11 @@ interface Shown<I, O, C> {
   f: Frame<I, O>;
   other?: Frame<I, O>;
   t: number;
+  view: Frame<I, O>;
+  twinView?: Frame<I, O>;
+  focus: number;
+  config: C;
 }
-
-/** `shown`'s frame settled toward rest by `w`, through its own scene's channels. */
-const settledOf = <I, O, C>({ by, f }: Shown<I, O, C>, w: number): Frame<I, O> => {
-  const { ledger } = by.scene;
-  const focus = ledger ? f.subjects.indexOf(ledger.subject(f.subjects)) : -1;
-  return settled(by.scene.kit, f, w, by.scene.options?.(by.config).band?.off, focus);
-};
 
 const noConfig = { defaults: () => ({}) } as unknown as Schema<never>;
 
@@ -129,10 +130,12 @@ function ExplainerBody<I, O, C>({
   scene,
   schema,
   schemaFor,
+  ledgerView,
   normalize,
   duration: length,
   aspect = 0.4,
   minHeight,
+  drawAtPlayedGain,
   draw,
   format,
   caption,
@@ -142,22 +145,38 @@ function ExplainerBody<I, O, C>({
   names,
 }: ExplainerProps<I, O, C>) {
   const s = (schema ?? noConfig) as Schema<C>;
-  const [config, setConfig] = useState<C>(() => s.defaults());
+  const [{ config, run }, edit] = useState(() => {
+    const config = s.defaults();
+    return { config, run: config };
+  });
+  const setConfig = (change: Partial<C>, path?: string) => {
+    edit(({ config, run }) => {
+      const next = { ...config, ...change };
+      const changed = path === undefined ? next : (normalize?.(next, path) ?? next);
+      const viewOnly =
+        ledgerView &&
+        Object.keys(changed as object).every((key) => {
+          const field = key as keyof C;
+          return field === ledgerView.key || Object.is(changed[field], config[field]);
+        });
+      return { config: changed, run: viewOnly ? run : changed };
+    });
+  };
   const resolved = useMemo(() => {
     const controls = schemaFor?.(config) ?? schema;
     return controls ? resolveConfigSchema(controls) : null;
   }, [schemaFor, config, schema]);
-  const built = useMemo(() => scene(config), [scene, config]);
-  const duration = typeof length === 'function' ? length(config) : length;
+  const built = useMemo(() => scene(run), [scene, run]);
+  const duration = typeof length === 'function' ? length(run) : length;
   const page = document.title.replace(/^blits: /, '');
   const name = useMemo(() => {
-    const voices = built.voices(config).map((v) => v.name);
+    const voices = built.voices(run).map((v) => v.name);
     const own = names?.main ?? voices.join(', ');
     return own ? `${page}: ${own}` : page;
-  }, [page, names?.main, built, config]);
+  }, [page, names?.main, built, run]);
   const players = usePlayers(
     built,
-    config,
+    run,
     duration,
     { main: name, twin: `${page}: ${names?.twin ?? 'twin'}` },
     twin,
@@ -177,12 +196,12 @@ function ExplainerBody<I, O, C>({
     return names;
   });
   const courses = useMemo(
-    () => coursesOver(built, config, duration, `${name}: tracks`),
-    [built, config, duration, name],
+    () => coursesOver(built, run, duration, `${name}: tracks`),
+    [built, run, duration, name],
   );
   const tracks = useMemo(
-    () => tracksOf(built, config, duration, courses, new Set(off.split('\n'))),
-    [built, config, duration, courses, off],
+    () => tracksOf(built, run, duration, courses, new Set(off.split('\n'))),
+    [built, run, duration, courses, off],
   );
 
   const [open, setOpen] = usePref(TRACKS_KEY, openOf, keptOpen);
@@ -206,14 +225,68 @@ function ExplainerBody<I, O, C>({
   // Leaving the window, it settles to rest over the frame it stopped on, and rises from it.
   const shown = useSettle(`${name}: settle`, playing && visible && !focused);
 
+  const gain = useRef(shown);
+  const viewValue = ledgerView ? config[ledgerView.key] : undefined;
+  const viewConfig = useMemo(
+    () => (ledgerView ? { ...run, [ledgerView.key]: viewValue } : run),
+    [run, ledgerView, viewValue],
+  );
+  const select = useRef({ ledgerView, config: viewConfig, run });
+  const selected = useRef<{ by: Players<I, O, C>; focus: number; config: C } | null>(null);
+  const display = useCallback(
+    (by: Players<I, O, C>, f: Frame<I, O>, other: Frame<I, O> | undefined): Shown<I, O, C> => {
+      let raw = f;
+      if (selected.current?.by !== by) {
+        const { ledgerView, config, run } = select.current;
+        const ledger = by.scene.ledger;
+        const subject =
+          ledgerView && ledger
+            ? ledgerView.subject(f.subjects, config)
+            : ledger?.subject(f.subjects);
+        if (ledger && ledgerView) raw = by.main.setLedgerSubject(f, subject as I);
+        selected.current = {
+          by,
+          focus: ledger ? f.subjects.indexOf(subject as I) : -1,
+          config:
+            ledgerView && by.config !== run
+              ? { ...by.config, [ledgerView.key]: config[ledgerView.key] }
+              : ledgerView
+                ? config
+                : by.config,
+        };
+      }
+      return {
+        by,
+        f: raw,
+        other,
+        t: by.head.t,
+        view: by.main.settled(raw, gain.current),
+        twinView: other && by.twin?.settled(other, gain.current),
+        focus: selected.current.focus,
+        config: selected.current.config,
+      };
+    },
+    [],
+  );
+  useEffect(() => {
+    gain.current = shown;
+    if (select.current.config !== viewConfig || select.current.ledgerView !== ledgerView) {
+      select.current = { ledgerView, config: viewConfig, run };
+      selected.current = null;
+    }
+    store.update((current) =>
+      current?.by === players ? display(current.by, current.f, current.other) : current,
+    );
+  }, [shown, players, store, display, ledgerView, viewConfig, run]);
+
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
   const show = useCallback(
     (by: Players<I, O, C>, f: Frame<I, O>, other?: Frame<I, O>) => {
       at.current = by.head.t;
-      store.set({ by, f, other: other ?? by.twin?.seek(by.head.t), t: by.head.t });
+      store.set(display(by, f, other ?? by.twin?.seek(by.head.t)));
     },
-    [store],
+    [store, display],
   );
   useEffect(() => {
     if (players) show(players, players.head.seek(at.current));
@@ -261,7 +334,7 @@ function ExplainerBody<I, O, C>({
       if (f) at.current = players.head.t;
       store.update((current) =>
         current?.by === players
-          ? { ...current, f: f ?? current.f, other: other ?? current.other, t: players.head.t }
+          ? display(players, f ?? current.f, other ?? current.other)
           : current,
       );
     };
@@ -275,20 +348,7 @@ function ExplainerBody<I, O, C>({
       for (const off of offs) off?.();
       cancelAnimationFrame(id);
     };
-  }, [players, playing, visible, focused, store]);
-
-  // Settled once a frame, so the stage and the ledger show the same one.
-  const viewOf = useMemo(() => {
-    let last: Shown<I, O, C> | null = null;
-    let view: Frame<I, O> | null = null;
-    return (frame: Shown<I, O, C>): Frame<I, O> => {
-      if (frame !== last) {
-        last = frame;
-        view = settledOf(frame, shown);
-      }
-      return view as Frame<I, O>;
-    };
-  }, [shown]);
+  }, [players, playing, visible, focused, store, display]);
 
   const dark = useDark();
   const ratio = usePixelRatio();
@@ -297,22 +357,21 @@ function ExplainerBody<I, O, C>({
     const el = canvas.current;
     const frame = store.get();
     if (!frame || !el || size.w === 0) return;
-    const view = viewOf(frame);
     el.width = Math.round(size.w * ratio);
     el.height = Math.round(size.h * ratio);
     const ctx = el.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
-    const { by } = frame;
-    const other = frame.other;
-    const twinScene = by.twinScene;
-    const twinView =
-      other &&
-      twinScene &&
-      settled(twinScene.kit, other, shown, twinScene.options?.(by.config).band?.off);
-    draw(ctx, view, size, readInk(el), by.config, twinView ?? undefined);
-  }, [store, viewOf, size, draw, shown, dark, ratio]);
+    const ink = readInk(el);
+    if (drawAtPlayedGain && frame.view.fade !== undefined) {
+      frame.by.main.atPlayedGain(() =>
+        draw(ctx, frame.view, size, ink, frame.config, frame.twinView),
+      );
+    } else {
+      draw(ctx, frame.view, size, ink, frame.config, frame.twinView);
+    }
+  }, [store, size, draw, drawAtPlayedGain, dark, ratio]);
   useEffect(() => {
     paint();
     return store.subscribe(paint);
@@ -344,7 +403,12 @@ function ExplainerBody<I, O, C>({
   const toggled = new Set<string>(toggles?.map((g) => g.key));
   const panel = resolved && Object.keys(s.defaults() as object).some((k) => !toggled.has(k));
   return (
-    <figure className="explainer" ref={figure}>
+    <figure
+      className="explainer"
+      ref={figure}
+      data-mix={name}
+      data-twin-mix={twin ? `${page}: ${names?.twin ?? 'twin'}` : undefined}
+    >
       <div className="explainer-stage">
         <button
           type="button"
@@ -363,7 +427,7 @@ function ExplainerBody<I, O, C>({
             ((e) => {
               const r = e.currentTarget.getBoundingClientRect();
               const change = pick(e.clientX - r.left, e.clientY - r.top, size, config);
-              if (change) setConfig((c) => ({ ...c, ...change }));
+              if (change) setConfig(change);
             })
           }
         />
@@ -408,12 +472,11 @@ function ExplainerBody<I, O, C>({
           {(frame) => {
             const ledger = frame?.by.scene.ledger;
             if (!frame || !ledger) return null;
-            const view = viewOf(frame);
             return (
               <Ledger
-                frame={view}
+                frame={frame.view}
                 channels={ledger.channels}
-                focus={view.subjects.indexOf(ledger.subject(view.subjects))}
+                focus={frame.focus}
                 format={format}
                 toggles={toggles?.map((g) => ({
                   name: g.name,
@@ -432,12 +495,7 @@ function ExplainerBody<I, O, C>({
             <ControlPanel
               schema={resolved}
               config={config as Record<string, unknown>}
-              setConfig={(path, value) =>
-                setConfig((c) => {
-                  const next = { ...c, [path]: value } as C;
-                  return normalize?.(next, path) ?? next;
-                })
-              }
+              setConfig={(path, value) => setConfig({ [path]: value } as Partial<C>, path)}
             />
           </div>
         )}

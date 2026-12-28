@@ -91,6 +91,42 @@
    "minutes": 1.19775,
    "at": "2026-12-08T19:29:33.457Z",
    "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1590731,
+   "minutes": 0.8370333333333333,
+   "at": "2026-12-27T15:57:26.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1209614,
+   "minutes": 0.80335,
+   "at": "2026-12-27T15:58:24.005Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.12822730000000002,
+   "minutes": 0.7265833333333334,
+   "at": "2026-12-27T15:59:15.181Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -228,16 +264,50 @@
      6
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "A failed debug panel load prevents the standalone playground from opening",
+   "where": "apps/playground/src/main.tsx:8 (standalone bootstrap)",
+   "severity": "medium",
+   "scenario": "Open the standalone playground with `?panel` after a deployment while the browser still has the previous entry module and its lazy panel chunk is gone. The import rejects and the root stays blank because the only render on this path is in the success callback. The playground should still render when its optional panel fails to load. A synchronous throw from `mount()` also skips that render.",
+   "fix": [
+    "apps/playground/src/main.tsx"
+   ],
+   "size": "function",
+   "cause": "app render gated on successful optional panel setup",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
   }
  ],
  "lines": 43,
- "reviewAt": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+ "reviewAt": "f92a50e9f3936ee0d52f531690528517f76e064c",
  "fixMoves": [
   {
    "run": 194,
    "after": 5,
    "from": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
    "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  },
+  {
+   "run": 268,
+   "after": 8,
+   "from": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+   "to": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
    "changed": true
   }
  ],
@@ -250,6 +320,14 @@
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "to": "f92a50e9f3936ee0d52f531690528517f76e064c",
+   "kept": 1
   }
  ]
 }

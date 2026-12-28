@@ -16,8 +16,11 @@ const SPAN: Record<NumberRule, readonly [number, number]> = {
  *  bound shows it. */
 const WITHIN: readonly NumberRule[] = ['max', 'min', 'norm'];
 
-/** What the stamp sweeps for a rule: its span, widened to take in its bounds. */
-function sweepOf({ rule, bounds }: NumberRuleSpec): readonly [number, number] {
+/** What the stamp sweeps for a rule: its span, widened to take in the bounds its channel holds it to. */
+function sweepOf(
+  rule: NumberRule,
+  bounds: readonly [number, number] | undefined,
+): readonly [number, number] {
   const [lo, hi] = SPAN[rule];
   if (bounds === undefined) return SPAN[rule];
   const past = WITHIN.includes(rule) ? (bounds[1] - bounds[0]) / 4 : 0;
@@ -33,7 +36,8 @@ export interface StampCurve {
 
 /**
  * The output of `rule` against what the fold holds so far, once for each of `count` voice values,
- * folded by the kit's own channel at `weight` and held to its bounds as the mix holds the pose.
+ * folded by the kit's own channel at `weight` and held to its bounds as the mix holds the pose. As in
+ * the mix, a voice at weight 0 folds nothing. A `mean` counts what the fold holds at weight 1.
  */
 export function stampCurves(
   spec: NumberRuleSpec,
@@ -43,16 +47,19 @@ export function stampCurves(
 ): StampCurve[] {
   const { rule } = spec;
   const channel = numberChannel(spec);
-  const [lo, hi] = sweepOf(spec);
+  const [lo, hi] = sweepOf(rule, channel.bounds);
   const [min, max] = channel.bounds ?? [-Infinity, Infinity];
   const shown =
     rule === 'angle'
       ? (o: number) => ((o % hi) + hi) % hi
       : (o: number) => Math.min(max, Math.max(min, o));
-  const fold = (a: number, v: number) =>
-    channel.scale
+  const share = rule === 'mean' ? weight / (1 + weight) : weight;
+  const fold = (a: number, v: number) => {
+    if (!(weight > 0)) return a;
+    return channel.scale
       ? channel.merge(a, channel.scale(v, weight))
-      : channel.lerp(a, channel.merge(a, v), weight);
+      : channel.lerp(a, channel.merge(a, v), share);
+  };
   const raw = Array.from({ length: count }, (_, k) => {
     const v = lo + ((hi - lo) * (k + 0.5)) / count;
     return Array.from({ length: steps + 1 }, (_, i) => {

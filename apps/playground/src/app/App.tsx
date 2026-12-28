@@ -1,17 +1,16 @@
 import { withVoice } from '@pg/blits/blend';
-import { type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
+import { type Composition, type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
 import { withLevelMoves } from '@pg/blits/edit';
-import { FRAME } from '@pg/blits/frame';
 import { addGroup, deleteGroup, deleteVoice, setGroup } from '@pg/blits/groupEdits';
 import { placedAnnouncements } from '@pg/blits/placed';
 import type { SeekBy } from '@pg/blits/player';
 import { DEFAULT, PRESETS } from '@pg/blits/presets';
 import { applyEdit } from '@pg/blits/score';
-import { subjectsOf } from '@pg/blits/stage';
+import { type Subject, subjectsOf } from '@pg/blits/stage';
 import { Stage } from '@pg/blits/stages/Stage';
 import { type ClipEdit, ScoreLanes } from '@pg/widgets/ScoreLanes';
 import { Lab, type LabContribution, localStorageAdapter } from '@weasel-js/labkit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import s from './App.module.css';
 import { StageControls } from './CompositionControls';
 import { DiagramTabs } from './DiagramTabs';
@@ -49,7 +48,7 @@ export function App() {
   const [scrubbing, setScrubbing] = useState(false);
   const { playing, play } = usePlayback(player, compRef, { loop, tick, scrubbing });
   const [recording, setRecording] = useState(false);
-  const recordLevel = useTakes(player, recording && playing);
+  const takes = useTakes(player, opened, comp.levels, recording && playing);
   const [live, setLive] = useState(false);
   const [seekBy, setSeekBy] = useState<SeekBy>('seek');
   // In live mode, how long a rate change ramps and a mute fades, ms; undefined at once.
@@ -57,7 +56,13 @@ export function App() {
   useEffect(() => {
     player.seekBy = seekBy;
   }, [player, seekBy]);
+  const repeatMemory = useMemo(() => ({ opened, counts: new Map<string, number>() }), [opened]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectionOpening, setSelectionOpening] = useState(opened);
+  if (selectionOpening !== opened) {
+    setSelectionOpening(opened);
+    setSelected(null);
+  }
   const [tab, setTab] = useState<PanelTab>('plots');
   const faultKey = JSON.stringify(player.built.errors.flatMap((e) => (e.voice ? [e.voice] : [])));
   const faulted = useMemo(() => new Set<string>(JSON.parse(faultKey)), [faultKey]);
@@ -79,14 +84,12 @@ export function App() {
     return () => clearTimeout(id);
   }, [shared]);
 
-  const { clips, links, headers, built, fold } = useScore(comp, subjects, opened);
+  const { clips, links, headers, built, fold, preview } = useScore(comp, subjects, opened);
   const marks = [...placedAnnouncements(player.built)].map(([mark, { at }]) => ({
     at,
     label: mark.name,
   }));
-  const [tracksOpen, toggleTracks] = useTracksOpen();
   const [accent, setAccent] = useState<string>();
-  const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen, opened, accent);
   const scrub = (t: number) => {
     player.seek(Math.min(Math.max(t, 0), comp.length));
     tick();
@@ -133,7 +136,6 @@ export function App() {
       const preset = PRESETS.find((x) => x.name === name);
       if (!preset) return;
       open(preset.comp);
-      setSelected(null);
     },
     [open],
   );
@@ -168,6 +170,7 @@ export function App() {
         <VoiceColumn
           comp={comp}
           opened={opened}
+          keptPasses={repeatMemory.counts}
           onComp={set}
           onRequestFile={requestFile}
           voice={voice}
@@ -223,7 +226,7 @@ export function App() {
                 stage={comp.stage}
                 subjects={subjects}
                 columns={player.columns}
-                colorAxes={player.built.colorAxes}
+                colorAxes={player.colorAxes}
                 frame={frame}
                 picked={shown}
                 onPick={setPicked}
@@ -249,69 +252,101 @@ export function App() {
             />
           }
           score={
-            <section className={s.score}>
-              <Transport
-                playing={playing}
-                onPlaying={play}
-                rate={player.rate}
-                onRate={(r) => {
-                  player.setRate(r, live ? over : undefined);
-                  tick();
-                }}
-                loop={loop}
-                onLoop={setLoop}
-                t={player.t}
-                length={comp.length}
-                live={live}
-                onLive={setLive}
-                livened={player.livened}
-                seekBy={seekBy}
-                onSeekBy={setSeekBy}
-                onStep={(n) => scrub(player.t + n * FRAME)}
-                clock={player.clock}
-                over={over}
-                onOver={setOver}
-                onMute={(over) => {
-                  player.liveMix((m) => m.mute(over === undefined ? undefined : { over }));
-                  tick();
-                }}
-                levels={comp.levels}
-                levelOf={(name) => player.levelOf(name)}
-                onLevel={(name, v, done) => {
-                  player.setLevel(name, v);
-                  const take = recordLevel(name, v, done);
-                  if (take) {
-                    player.release(name);
-                    set(withLevelMoves(compRef.current, name, take));
-                  }
-                  tick();
-                }}
-                recording={recording}
-                onRecording={setRecording}
-                onClearMoves={(name) => set(withLevelMoves(compRef.current, name, null))}
-                tracksOpen={tracksOpen}
-                onTracks={toggleTracks}
-              />
-              <ScoreLanes
-                clips={clips}
-                links={links}
-                headers={headers}
-                marks={marks}
-                onFold={fold}
-                tracks={tracks}
-                open={tracksOpen}
-                duration={comp.length}
-                playhead={player.t}
-                selected={selected}
-                onSelect={pickVoice}
-                onScrub={scrub}
-                onScrubbing={setScrubbing}
-                onEdit={edit}
-              />
-            </section>
+            <Score
+              comp={comp}
+              subjects={subjects}
+              shown={shown}
+              opened={opened}
+              accent={accent}
+              render={(tracks, tracksOpen, toggleTracks) => (
+                <>
+                  <Transport
+                    playing={playing}
+                    onPlaying={play}
+                    rate={player.rate}
+                    onRate={(r) => {
+                      player.setRate(r, live ? over : undefined);
+                      tick();
+                    }}
+                    loop={loop}
+                    onLoop={setLoop}
+                    t={player.t}
+                    length={comp.length}
+                    live={live}
+                    onLive={setLive}
+                    livened={player.livened}
+                    liveAhead={player.liveAhead}
+                    seekBy={seekBy}
+                    onSeekBy={setSeekBy}
+                    onStep={(n) => scrub(player.stepTime(n))}
+                    clock={player.clock}
+                    over={over}
+                    onOver={setOver}
+                    onMute={(over) => {
+                      player.liveMix((m) => m.mute(over === undefined ? undefined : { over }));
+                      tick();
+                    }}
+                    levels={comp.levels}
+                    opened={opened}
+                    onCancelLevel={takes.cancel}
+                    levelOf={(name) => player.levelOf(name)}
+                    onLevel={(name, v, done) => {
+                      const take = takes.change(name, v, done);
+                      if (take) {
+                        player.release(name);
+                        set(withLevelMoves(compRef.current, name, take));
+                      }
+                      tick();
+                    }}
+                    recording={recording}
+                    onRecording={setRecording}
+                    onClearMoves={(name) => set(withLevelMoves(compRef.current, name, null))}
+                    tracksOpen={tracksOpen}
+                    onTracks={toggleTracks}
+                  />
+                  <ScoreLanes
+                    clips={clips}
+                    links={links}
+                    headers={headers}
+                    marks={marks}
+                    onFold={fold}
+                    tracks={tracks}
+                    open={tracksOpen}
+                    duration={comp.length}
+                    playhead={player.t}
+                    selected={selected}
+                    onSelect={pickVoice}
+                    onScrub={scrub}
+                    onScrubbing={setScrubbing}
+                    onEdit={edit}
+                    previewEdit={preview}
+                  />
+                </>
+              )}
+            />
           }
         />
       </Lab>
     </Drafting.Provider>
   );
+}
+
+function Score({
+  comp,
+  subjects,
+  shown,
+  opened,
+  accent,
+  render,
+}: {
+  comp: Composition;
+  subjects: readonly Subject[];
+  shown: number | null;
+  opened: number;
+  accent: string | undefined;
+  render(tracks: ReturnType<typeof useCourses>, open: boolean, toggle: () => void): ReactNode;
+}) {
+  const [open, toggle] = useTracksOpen();
+  const tracks = useCourses(comp, subjects, shown, open, opened, accent);
+  return <section className={s.score}>{render(tracks, open, toggle)}</section>;
 }

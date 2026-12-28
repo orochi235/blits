@@ -1,5 +1,5 @@
 import type { Doubt, Mix, Run } from '@msb235/blits';
-import { type Mixed, SWINGS, type SwingName } from './kit';
+import { type Mixed, type ReadPose, SWINGS, type SwingName } from './kit';
 import { copied } from './playerColumns';
 import type { Subject } from './stage';
 
@@ -8,7 +8,9 @@ type Failed = { error: string };
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** One subject's pose at a past mix time, as `project` reads it from history, with how sure it is. */
-export type ReadBack = { at: number; pose: Mixed; doubts: { [K in keyof Mixed]: Doubt } } | Failed;
+export type ReadBack =
+  | { at: number; pose: ReadPose; doubts: { [K in keyof Mixed]: Doubt } }
+  | Failed;
 
 export function readBack(mix: Mix<Subject, Mixed>, subject: Subject, at: number): ReadBack {
   try {
@@ -32,7 +34,11 @@ export type Traced = { from: number; to: number; runs: Record<SwingName, Run> } 
 export function traceAhead(mix: Mix<Subject, Mixed>, subject: Subject, ahead: number): Traced {
   try {
     const span = Math.min(ahead, TRACE_AHEAD_MAX);
-    const t = mix.trace(mix.now, mix.now + span, { grid: Math.max(5, span / TRACE_STEPS) });
+    const t = mix.trace(
+      mix.now,
+      mix.now + span,
+      mix.grid > 0 ? undefined : { grid: Math.max(5, span / TRACE_STEPS) },
+    );
     const runs = Object.fromEntries(SWINGS.map((ch) => [ch, t.of(subject, ch)])) as Record<
       SwingName,
       Run

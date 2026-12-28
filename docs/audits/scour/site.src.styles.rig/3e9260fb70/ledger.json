@@ -2,16 +2,16 @@
  "area": "site.src.styles.rig",
  "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
  "files": [
+  "site/src/styles/explainer.css",
   "site/src/styles/glyph.css",
   "site/src/styles/guide-debugging.css",
   "site/src/styles/guide-in-order.css",
   "site/src/styles/guide-patch-library.css",
   "site/src/styles/guide-react.css",
   "site/src/styles/guide-scrubbing.css",
-  "site/src/styles/guide-three.css",
+  "site/src/styles/guide-status-lights.css",
   "site/src/styles/live.css",
-  "site/src/styles/rig.css",
-  "site/src/styles/timeline.css"
+  "site/src/styles/rig.css"
  ],
  "occasions": [
   {
@@ -79,6 +79,102 @@
    "at": "2026-12-11T18:03:01.757Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2665423,
+   "minutes": 1.9495333333333331,
+   "at": "2026-12-27T10:30:32.894Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2553406,
+   "minutes": 1.82365,
+   "at": "2026-12-27T10:32:24.995Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2680485,
+   "minutes": 1.9631,
+   "at": "2026-12-27T10:34:24.912Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2576068,
+   "minutes": 1.8179833333333333,
+   "at": "2026-12-27T10:36:16.082Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2954768,
+   "minutes": 2.5312333333333337,
+   "at": "2026-12-27T10:38:50.647Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.1848349,
+   "minutes": 0.9372333333333334,
+   "at": "2026-12-27T10:39:48.798Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3041376,
+   "minutes": 1.9673166666666666,
+   "at": "2026-12-27T10:41:48.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.24013980000000001,
+   "minutes": 1.7940166666666668,
+   "at": "2026-12-27T10:43:37.691Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -143,17 +239,11 @@
    "cause": "glyphs drawn only with forced backgrounds",
    "confidence": "likely",
    "sightings": [
-    1,
-    2,
-    3,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3,
-     5
+     1
     ]
    },
    "carried": {
@@ -165,7 +255,16 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2,
+    3,
+    5
+   ],
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D43"
+   }
   },
   {
    "id": "D4",
@@ -190,6 +289,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D25"
    }
   },
   {
@@ -256,6 +359,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D26"
    }
   },
   {
@@ -327,7 +434,11 @@
    "firstOccasion": 1,
    "fix": [
     "site/src/live/examples/crossfade.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D44"
+   }
   },
   {
    "id": "D11",
@@ -404,6 +515,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D45"
    }
   },
   {
@@ -557,6 +672,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D46"
    }
   },
   {
@@ -660,6 +779,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D47"
    }
   },
   {
@@ -745,6 +868,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D48"
    }
   },
   {
@@ -764,6 +891,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D49"
    }
   },
   {
@@ -783,6 +914,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D50"
    }
   },
   {
@@ -802,6 +937,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D51"
    }
   },
   {
@@ -902,6 +1041,766 @@
      6
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "The home explainer ledger overflows a narrow page",
+   "where": "site/src/styles/explainer.css:83 (.ledger .num)",
+   "severity": "medium",
+   "scenario": "Open the home explainer with Tint enabled at a 320px viewport. The ledger has 288px of page width, but its five columns must fit the checkbox, swatch and voice name together, the weight and two fixed-decimal values, a seven-character hex color, and 64px of cell padding. The nonwrapping cells set a minimum table width wider than the figure, so the last column overflows the page rather than remaining readable within the explainer.",
+   "fix": [
+    "site/src/styles/explainer.css",
+    "site/src/explainers/kit/Ledger.tsx"
+   ],
+   "size": "function",
+   "cause": "nonwrapping table minimum width without a scroll container",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.styles.explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Turning a voice off dims the control used to turn it back on.",
+   "where": "site/src/styles/explainer.css:101 (.ledger tr.gone)",
+   "severity": "medium",
+   "scenario": "Uncheck Pulse in the home explainer and tab back to its checkbox. The 40% row opacity applies to the still-interactive checkbox, its focus outline, and its label. In the light theme the label blends to about #9a9ea4 on #edeff2, roughly 2.3:1. The control and its focus indicator should stay legible while the voice is off.",
+   "size": "line",
+   "cause": "inactive voice styling applied to the entire interactive row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "site.src.styles.explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D7",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Explainer transport overflows the page at 200% text size",
+   "where": "site/src/styles/explainer.css:23 (.explainer-transport)",
+   "severity": "medium",
+   "scenario": "Open an explainer with its default Boomerang repeat mode on a 320 CSS-pixel viewport and enlarge the browser's default text size from 16px to 32px → the tracks button, the unbreakable “Boomerang” label and its button padding, and the preformatted 7-character time display cannot fit in the page's 256px content width. The single flex row overflows instead of moving controls to a second row.",
+   "size": "line",
+   "cause": "nonwrapping transport with fixed minimum content widths",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "site/src/styles/explainer.css"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "The React demo clips its render and frame counters at 200% text size",
+   "where": "site/src/styles/guide-react.css:31 (.react-counts)",
+   "severity": "medium",
+   "scenario": "Open From React on a 320 CSS-pixel viewport with a 32px browser default font size → “React commits”, “frames drawn”, and the two counters compete for a single flex line. The two counter minima, the longest word in each label, the gaps and the horizontal padding exceed the stage width even if both labels break internally. The centered overflow is clipped by .live-stage, rather than keeping both label-value pairs readable.",
+   "fix": [
+    "site/src/live/guides/react.ts",
+    "site/src/styles/guide-react.css"
+   ],
+   "size": "function",
+   "cause": "nonwrapping flex row with separately sized labels and values",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The scrubbing guide clips dot buttons at 200% text size",
+   "where": "site/src/styles/guide-scrubbing.css:8 (.scrub-dots)",
+   "severity": "medium",
+   "scenario": "Open Scrubbing and reading ahead at 320 CSS pixels with a 32px browser default font size → the seven nonshrinking 1.5rem columns alone need 336px, and the stage is 256px wide before its demo padding. Reducing the gap to zero still leaves dot buttons clipped by the stage, so some hops cannot be triggered by clicking the corresponding dot.",
+   "size": "function",
+   "cause": "fixed column widths with gap-only scaling",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "site/src/styles/guide-scrubbing.css"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "The scrubbing guide draws enabled and disabled dots identically in forced colors",
+   "where": "site/src/styles/guide-scrubbing.css:53 (.live .scrub-dot)",
+   "severity": "low",
+   "scenario": "Enable forced colors, hold the demo in the debug panel, and seek back into recorded history → the guide sets each hop button's disabled property, but the forced-colors rule opts out of the browser's disabled palette and always paints an opaque ButtonText circle with a pointer cursor. The same dots still look clickable when a click can no longer cue a hop.",
+   "size": "line",
+   "cause": "forced-color opt-out without a disabled-state style",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Status lights clips Fetch buttons at 200% text size",
+   "where": "site/src/styles/guide-status-lights.css:10 (.status-row)",
+   "severity": "medium",
+   "scenario": "Open Status lights from queries at 320 CSS pixels with a 32px browser default font size and let a demo query run → the 35px lamp, the minimum width of “fetching” in the status column, the padded Fetch button and the three gaps already exceed the 192px available inside the rig before the query name is laid out. The stage clips the action at the right instead of placing it where it can be read and clicked.",
+   "size": "function",
+   "cause": "fixed four-column grid with content minimums that exceed the available width",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Live playback controls overflow the stage at 200% text size",
+   "where": "site/src/styles/live.css:55 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "Start a live demo on a 320 CSS-pixel viewport with a 32px browser default font size → both Pause and Run again appear in the 218px-wide control strip. Their glyph, labels and button padding exceed that width, and the absolute row forbids both shrinking and wrapping, so the restart control extends outside the stage and can require horizontal scrolling.",
+   "fix": [
+    "site/src/components/Live.tsx"
+   ],
+   "size": "design",
+   "cause": "absolute, single-line controls without layout space for a second row",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Retheme clips part of the Preview token at 200% text size",
+   "where": "site/src/styles/rig.css:158 (.live .mock-row)",
+   "severity": "medium",
+   "scenario": "Open Retheme at 320 CSS pixels with a 32px browser default font size → after page, rig and card padding, the row containing Publish and Preview has about 132px. The two unbreakable labels and their horizontal padding need over 250px, so the mock's overflow clipping cuts off Preview and its recolored fill instead of letting both tokens remain visible.",
+   "size": "line",
+   "cause": "mock action row cannot wrap",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "site/src/styles/rig.css"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Effects in order clips its report heading at 200% text size",
+   "where": "site/src/styles/guide-in-order.css:12 (.live .in-order-head)",
+   "severity": "medium",
+   "scenario": "Open Effects in order on a 320 CSS-pixel viewport with a 32px browser default font size and let the heading finish typing → the 192px card leaves about 110px inside its border and padding. “Quarterly” alone exceeds that width at 41.6px bold, and the permanently reserved badge and gap take more room. The header overflows the card and the stage cuts off text, even before Data loaded reveals the badge.",
+   "size": "function",
+   "cause": "unbreakable heading shares a nonwrapping row with a reserved badge",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/styles/guide-in-order.css"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Repeated Hop clicks can send the selected lamp out of the debugging stage",
+   "where": "site/src/styles/guide-debugging.css:18 (.live .debug-lamp)",
+   "severity": "low",
+   "scenario": "Select a lamp and click Hop several times quickly. Each click schedules a separate hop on the same lamp, and the guide sums their displacements. Three nearly simultaneous hops lift it about 84px, exceeding the roughly 72px from the stage top to the resting lamp. The stage clips the lamp and can leave its selection button temporarily unreachable by pointer. The lamp should stay in the visible demonstration area as the hops combine.",
+   "size": "line",
+   "cause": "unbounded summed translation in a clipped stage",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Keyboard focus hides the debugging lamp's pulse in forced colors",
+   "where": "site/src/styles/guide-debugging.css:47 (.live .debug-lamp:focus-visible)",
+   "severity": "low",
+   "scenario": "In a Windows contrast theme, Tab to lamp A or C while idle is running. The forced-colors renderer shows the pulse by varying outline width, but the focus rule replaces that outline with a fixed 2px outline. The lamp's pulse disappears for as long as it has keyboard focus.",
+   "size": "function",
+   "cause": "focus and pulse use the same outline",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "site/src/styles/guide-debugging.css"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Rapid hops can clip the scrubbing demo's current and projected dots",
+   "where": "site/src/styles/guide-scrubbing.css:16 (.live .scrub-column)",
+   "severity": "low",
+   "scenario": "Activate one dot several times in quick succession with Enter or Space. Each activation adds a hop to the sum, so three roughly overlapping hops can send both the dot and, earlier, its projected ghost beyond the top of the clipped Live stage. The preview should keep both positions visible, and the focused dot should stay visible while it can still be activated.",
+   "fix": [
+    "site/src/styles/guide-scrubbing.css",
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "size": "function",
+   "cause": "unrestricted additive displacement in a fixed-height stage",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Scrubbing dots keep their clickable appearance after the debug panel disables them",
+   "where": "site/src/styles/guide-scrubbing.css:29 (.scrub-dot)",
+   "severity": "low",
+   "scenario": "Hold the scrubbing mix in the debug panel. The demo sets each hop button's disabled property, but each dot keeps the same fill and pointer cursor. A visitor trying to hop a dot gets no response and no visual indication that the button is unavailable.",
+   "size": "line",
+   "cause": "enabled styling also applies to disabled buttons",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Status lights lose their reply flash in Windows High Contrast (forced colors)",
+   "where": "site/src/styles/guide-status-lights.css:22 (.status-light)",
+   "severity": "low",
+   "scenario": "Open the Status lights guide with forced colors active and fetch a query. The guide shows the busy pulse and state, but the response flash disappears because the browser suppresses the box shadow, the only rendering of the flash value. The forced-colors rule preserves the lamp fill and adds a static border.",
+   "size": "function",
+   "cause": "flash is rendered only as a box shadow",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The pause hint can extend into the live demo at narrow widths",
+   "where": "site/src/styles/live.css:55 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "On a narrow viewport with enlarged text, start a live demo and switch focus away. Pause and Run again stay on one line and cannot shrink, so the focus hint either wraps into the artwork or is squeezed out. The absolute control row cannot increase the fixed space reserved by the stage.",
+   "fix": [
+    "site/src/components/Live.tsx",
+    "site/src/styles/rig.css",
+    "site/src/styles/live.css"
+   ],
+   "size": "design",
+   "cause": "fixed stage inset for a variable-height overlay",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13,
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.api",
+    "id": "D53"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The report's unrevealed text is exposed to screen readers before it is revealed",
+   "where": "site/src/styles/guide-in-order.css:39 (.in-order-rest)",
+   "severity": "low",
+   "scenario": "Seek to the beginning of the Effects in order demo and read the card with a screen reader. The heading and report text are already exposed because the span containing the unrevealed text only has zero opacity. Its space needs to be reserved without exposing its contents before their reveal.",
+   "size": "line",
+   "cause": "opacity hides pixels but leaves text in the accessibility tree",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Dimmed ledger values fall below readable text contrast",
+   "where": "site/src/styles/explainer.css:112 (.ledger tr.gone > td)",
+   "severity": "low",
+   "scenario": "Turn off a voice whose row still displays weights or channel values. The ledger keeps the numbers but draws them at 40% opacity against the paper color. With the light theme's ink and paper, even the normal ink color drops below 3:1 contrast and the values are small monospace text.",
+   "size": "line",
+   "cause": "row status dims the numeric text with opacity",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Disabled rig controls keep their enabled appearance",
+   "where": "site/src/styles/rig.css:56 (.rig-row button)",
+   "severity": "low",
+   "scenario": "Hold the Debugging guide's mix in the panel. The demo disables Hop and Stop idle, but the rig button rule applies the same text color, background, border, and pointer cursor to both. The normal-color view gives no visual feedback that clicks are disabled.",
+   "size": "line",
+   "cause": "rig button styling ignores disabled state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The scrubbing guide hides the projected marker when it coincides with the current dot",
+   "where": "site/src/styles/guide-scrubbing.css:36 (.live .scrub-ghost)",
+   "severity": "medium",
+   "scenario": "Scrub the idle bob to a point where a dot is at the same height 500 ms later. The dashed marker and the solid button occupy the same 24 px circle, and the button is painted over the entire marker because it comes later in the DOM. The guide should show both positions even when they agree.",
+   "fix": [
+    "site/src/styles/guide-scrubbing.css"
+   ],
+   "size": "line",
+   "cause": "overlapping markers painted in DOM order",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Query names overlap status text in the compressed status grid",
+   "where": "site/src/styles/guide-status-lights.css:10 (.live .status-row)",
+   "severity": "medium",
+   "scenario": "At a 200 CSS px viewport, fetch builds. The rig leaves 136 px for the row. The lamp, gaps, Fetch button, and min-content width of the fetching status use almost all or more than that width, leaving the name track too narrow for “builds”. The unbreakable name paints into the neighboring state instead of remaining distinct.",
+   "fix": [
+    "site/src/styles/guide-status-lights.css"
+   ],
+   "size": "function",
+   "cause": "query name track can shrink below the name while other columns retain their minimums",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Forced colors erase the explainer ledger's voice color keys",
+   "where": "site/src/styles/explainer.css:116 (.swatch)",
+   "severity": "low",
+   "scenario": "Turn on forced colors and open a voice ledger with differently colored voices. Each empty swatch gets its identity solely from a forced background color, so the swatches become uniform or disappear and can no longer serve as keys to the explainer drawing.",
+   "fix": [
+    "site/src/styles/explainer.css"
+   ],
+   "size": "line",
+   "cause": "color-only swatches inherit forced background replacement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The rig's minimum slider width can put its track outside the clipping edge",
+   "where": "site/src/styles/rig.css:71 (.rig-row input[type='range'])",
+   "severity": "medium",
+   "scenario": "Open Effects in order at 320 CSS pixels with a 40px root font size. Page and rig padding leave 160px for the controls, but the slider has a 320px minimum even on a line by itself. The stage clips part of the range, preventing a pointer user from dragging the thumb to positions on the hidden track. The range should fit the row independently of whether other controls wrap.",
+   "size": "line",
+   "cause": "slider minimum can exceed its containing row",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The debugging lamp row loses its end buttons on narrow pages with enlarged text",
+   "where": "site/src/styles/guide-debugging.css:2 (.debug-lamps)",
+   "severity": "medium",
+   "scenario": "Open the Debugging guide at 320 CSS pixels with a 40px root font size. The rig has 160px inside its padding. The three fixed gaps already need 180px before accounting for the four labeled buttons. The row cannot wrap and the live stage clips the overflowing ends, so some lamp controls are lost. A through D should each remain visible and selectable.",
+   "size": "function",
+   "cause": "fixed gaps in a nonwrapping lamp row",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Stack-order chips lose their color key in forced colors",
+   "where": "site/src/styles/rig.css:91 (.rig-chip-a, .rig-chip-b, .rig-chip-c)",
+   "severity": "low",
+   "scenario": "Open the stack-order demo in Windows High Contrast. The three chips lose their orange, teal, and purple backgrounds while the canvas still draws its layers in those colors. The letters remain readable, but the viewer loses the color key for mapping them to the canvas.",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "size": "line",
+   "cause": "forced-colors adjustment applies to the key but cannot recolor the canvas pixels",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Expanded timelines intercept vertical page swipes",
+   "where": "site/src/styles/timeline.css:13 (.timeline)",
+   "severity": "medium",
+   "scenario": "On a phone, start a vertical swipe over the expanded five-track Mix explainer. Its full-width scrub region prevents native vertical panning and the pointer handlers seek and pause the explainer instead. Readers should be able to scroll past it with a vertical gesture while retaining horizontal scrubbing.",
+   "fix": [
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "all native touch gestures disabled with immediate pointer-down seeking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.styles.rig",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "site.src.styles.explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D5",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The timeline playhead disappears in forced-colors mode.",
+   "where": "site/src/styles/timeline.css:100 (.timeline-head)",
+   "severity": "medium",
+   "scenario": "Open an explainer under Windows High Contrast and scrub the timeline. Forced colors remaps the playhead and track backgrounds to the same canvas color and removes the playhead's shadow. The moving position marker should remain distinct from the track.",
+   "size": "line",
+   "cause": "playhead relies on author colors and a box shadow",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "site.src.styles.rig",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "site.src.styles.explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D9",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The frame-loop rate slider changes rows when its clocks disagree",
+   "where": "site/src/styles/guide-frame-loop.css:3 (.grid-rate)",
+   "severity": "low",
+   "scenario": "On a roughly 360px viewport, pause just one of the frame-loop grid demo's two clocks through the debug panel. The readout changes from one value such as `1.00×` to `0.00× 1.00×`. The 5ch minimum only reserves one value, so the wrapping flex row no longer fits the label, range and readout together. Restoring equal rates shifts the controls again. The layout should accommodate both readout states without reflowing the controls.",
+   "size": "line",
+   "cause": "width budget covers only one clock",
+   "confidence": "sure",
+   "fix": [
+    "site/src/styles/guide-frame-loop.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D30",
+    "sightings": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Hiding a single-track timeline shrinks its pointer target to 13 pixels",
+   "where": "site/src/styles/timeline.css:99 (collapsed timeline tracks)",
+   "severity": "low",
+   "scenario": "On a phone, choose Hide tracks in the Seconds explainer and try to scrub. The timeline still acts as the time slider, but its only track is 5px high, and padding and borders bring the whole hit area to just 13px. A touch slightly above or below the strip misses the slider. The collapsed timeline should preserve a usable hit area while rendering the compact strip.",
+   "size": "line",
+   "cause": "collapsed artwork sets the slider hit area",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D31",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Wrapped timeline labels can be drawn on top of the next track",
+   "where": "site/src/styles/timeline.css:60 (.timeline-name)",
+   "severity": "low",
+   "scenario": "In the time explainer, enlarge text and narrow the viewport until “Sweep, one pass sweep” wraps. The absolutely positioned label uses 36px line boxes in a track that is always 36px high. Its second line is drawn into the following Fade in track, where it can be obscured or read as part of that track.",
+   "size": "function",
+   "cause": "multiline label in a fixed-height track",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D36",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Future timeline curves have low contrast against their tracks",
+   "where": "site/src/styles/timeline.css:48 (.timeline-ahead .timeline-curve)",
+   "severity": "low",
+   "scenario": "In light mode, open the home explainer's tracks and scrub near the start. The amber Wave curve ahead of the playhead is drawn at 45% opacity over a track tinted with the same amber, yielding about 1.48:1 contrast. A low-vision reader can lose the curve used to show how the voice changes over time.",
+   "size": "line",
+   "cause": "translucent stroke over a same-color tint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D42",
+    "sightings": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -944,7 +1843,7 @@
   "after": 3
  },
  "lines": 647,
- "reviewAt": "573d46f693c0b996978ade47e1770175854b43a4",
+ "reviewAt": "2b80a0cf2c675f442c72c72d555891cf702d2809",
  "fixMoves": [
   {
    "run": 299,
@@ -959,6 +1858,34 @@
    "from": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
    "to": "573d46f693c0b996978ade47e1770175854b43a4",
    "changed": true
+  },
+  {
+   "run": 364,
+   "after": 6,
+   "from": "573d46f693c0b996978ade47e1770175854b43a4",
+   "to": "73f0abb2c101e726c322ca47cd584207a35c563e",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "73f0abb2c101e726c322ca47cd584207a35c563e",
+   "to": "2b80a0cf2c675f442c72c72d555891cf702d2809",
+   "kept": 0.997,
+   "gained": 2,
+   "lost": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D52",
+   "run": null,
+   "verdict": "moved",
+   "after": 14,
+   "from": "2b80a0cf2c675f442c72c72d555891cf702d2809",
+   "to": "2b80a0cf2c675f442c72c72d555891cf702d2809",
+   "changed": false
   }
  ]
 }

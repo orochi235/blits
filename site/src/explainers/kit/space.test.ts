@@ -23,7 +23,7 @@ function demo() {
     y: 0,
     toJSON: () => ({}),
   } as DOMRect);
-  const toggled = { count: 0 };
+  const toggled = { count: 0, el };
   release = onSpace({ el, toggle: () => toggled.count++ });
   return toggled;
 }
@@ -59,4 +59,53 @@ describe('the space bar shortcut', () => {
     expect(press(document.body, { repeat: true }).defaultPrevented).toBe(true);
     expect(toggled.count).toBe(1);
   });
+});
+
+it('leaves Space to controls inside an open shadow root and to overflowing regions', () => {
+  const toggled = demo();
+  const host = document.body.appendChild(document.createElement('div'));
+  const button = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('button'));
+  expect(press(button, { composed: true }).defaultPrevented).toBe(false);
+  const region = document.body.appendChild(document.createElement('div'));
+  region.style.overflowY = 'auto';
+  Object.defineProperty(region, 'scrollHeight', { value: 100 });
+  const height = vi.spyOn(region, 'clientHeight', 'get').mockReturnValue(50);
+  expect(press(region).defaultPrevented).toBe(false);
+  height.mockReturnValue(100);
+  expect(press(region).defaultPrevented).toBe(true);
+  expect(toggled.count).toBe(1);
+});
+
+it('leaves repeats to the page if the initial press scrolled it', () => {
+  const toggled = demo();
+  const figure = toggled.el;
+  const rect = figure.getBoundingClientRect();
+  vi.mocked(figure.getBoundingClientRect).mockReturnValueOnce({ ...rect, bottom: 0 });
+  expect(press(document.body).defaultPrevented).toBe(false);
+  expect(press(document.body, { repeat: true }).defaultPrevented).toBe(false);
+  expect(toggled.count).toBe(0);
+});
+
+it('leaves an offscreen demo alone after panning the visual viewport', () => {
+  const toggled = demo();
+  vi.stubGlobal('visualViewport', { offsetLeft: 410, offsetTop: 0, width: 200, height: 300 });
+  try {
+    expect(press(document.body).defaultPrevented).toBe(false);
+    expect(toggled.count).toBe(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps a second registration alive when the first is released twice', () => {
+  const initial = demo();
+  release?.();
+  const toggle = vi.fn();
+  const entry = { el: initial.el, toggle };
+  const first = onSpace(entry);
+  release = onSpace(entry);
+  first();
+  first();
+  press(document.body);
+  expect(toggle).toHaveBeenCalledOnce();
 });

@@ -1,7 +1,7 @@
 import type { Pass, PassScene } from '@msb235/blinken';
 import { expect, it } from 'vitest';
-import { LEAVE, SHADE } from '../explainers/hues';
-import { stillFor } from './logo-rest';
+import { CYCLE, LEAVE, SHADE } from '../explainers/hues';
+import { stillAs, stillFor } from './logo-rest';
 
 const scene = (n: number, start: number, ms: number, enter = 0): PassScene => ({
   scene: n,
@@ -33,4 +33,13 @@ it('draws every frame while a hue sweeps, the standing scene enters, or another 
   expect(stillFor(pass(200), 0)).toBe(0);
   expect(stillFor(pass(15_000), 0)).toBe(0);
   expect(stillFor(null, 0)).toBe(0);
+});
+
+it('tells one still hue from another, however the clock got there', () => {
+  expect(stillAs(pass(1000), null)).toBe(-1);
+  expect(stillAs(pass(1000), 0)).toBe(0);
+  expect(stillAs(pass(1000), LEAVE)).toBe(null);
+  expect(stillAs(pass(1000), SHADE)).toBe(1);
+  expect(stillAs(pass(1000), CYCLE)).toBe(0);
+  expect(stillAs(pass(15_000), 0)).toBe(null);
 });

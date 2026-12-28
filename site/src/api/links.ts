@@ -1,6 +1,8 @@
+import ts from 'typescript';
 import { type Entry, entries, inheritedSources, membersOf } from './entries';
 import { exports } from './typedoc';
 
+const declarations = new Map(exports.map((n) => [n.name, n]));
 const byName = new Map(entries.map((e) => [e.name, e]));
 
 /** Each export's reflection id, and each of its members', mapped to the entry and anchor it links to. */
@@ -53,7 +55,8 @@ const member = (entry: Entry, key: string) =>
 /**
  * What a code span names, if it names an export: `Mix`, `Mix.cue()`, `Mix.cue`, or `mix.cue` for an
  * instance. A bare member name resolves against `owner`, the entry whose doc it appears in, ahead
- * of an export by that name, then as a method only one entry has. Anything else takes an explicit link: `{@link Mix.seek | seek}`
+ * of an export by that name. Outside its owner, a name shared by an export and a method
+ * requires an explicit link. A bare method name must belong to just one entry. Explicit links look like `{@link Mix.seek | seek}`
  * in a doc comment, ``[`seek`](Mix.seek)`` on a page.
  */
 export function resolve(
@@ -61,13 +64,38 @@ export function resolve(
   owner?: string,
 ): { entry: Entry; anchor: string } | undefined {
   const span = code.trim();
-  const text = /^(\w+(?:\.\w+)?)\s*(?:<[\s\S]*>)?\([\s\S]*\)$/.exec(span)?.[1] ?? span;
+  const call = /^(\w+(?:\.\w+)?)\s*(?:<[\s\S]*>)?\([\s\S]*\)$/.exec(span);
+  const text = call?.[1] ?? span;
   const bare = /^\w+$/.test(text);
   const own = bare && owner ? byName.get(owner) : undefined;
   const mine = own && member(own, text);
   if (mine) return mine;
   const whole = byName.get(text);
-  if (whole) return { entry: whole, anchor: `api-${whole.name}` };
+  if (whole) {
+    if (methods.has(text)) return undefined;
+    const signatures = declarations.get(text)?.signatures;
+    if (call && whole.kind === 'function' && signatures?.length) {
+      const source = ts.createSourceFile('span.ts', span, ts.ScriptTarget.Latest, false);
+      const statement = source.statements[0];
+      if (
+        statement &&
+        ts.isExpressionStatement(statement) &&
+        ts.isCallExpression(statement.expression)
+      ) {
+        const args = statement.expression.arguments;
+        if (
+          !args.some(ts.isSpreadElement) &&
+          !signatures.some(
+            (sig) =>
+              (sig.parameters?.length ?? 0) >= args.length ||
+              sig.parameters?.some((p) => p.flags?.isRest),
+          )
+        )
+          return undefined;
+      }
+    }
+    return { entry: whole, anchor: `api-${whole.name}` };
+  }
   if (bare) {
     const has = methods.get(text) ?? [];
     return has.length === 1 && has[0] ? member(has[0], text) : undefined;
@@ -97,6 +125,12 @@ function href(hit: { entry: Entry; anchor: string }, here: string, base: string)
   return local ? `#${hit.anchor}` : `${base}${hit.entry.word}/#${hit.anchor}`;
 }
 
+/** Where a signature token already identified as an exported type links. */
+export function hrefForType(name: string, here: string, base: string): string | undefined {
+  const entry = byName.get(name);
+  return entry && href({ entry, anchor: `api-${name}` }, here, base);
+}
+
 /** Where a `{@link}` in a doc comment links, by its target's reflection id; a URL target is its own. */
 export function hrefForLink(
   to: number | string,
@@ -111,7 +145,7 @@ export function hrefForLink(
 }
 
 /**
- * Where a code span or type name links: its entry on this page, or on the page that files it. `here`
+ * Where a prose code span links: its entry on this page, or on the page that files it. `here`
  * is `reference`, a word's slug, or empty on a page with no entries. `self` is the anchor being
  * described, which never links to itself, and whose entry a bare member name resolves against.
  */

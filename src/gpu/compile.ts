@@ -65,7 +65,7 @@ export function compile(
           .then(() => module.getCompilationInfo?.())
           .catch(() => undefined);
         const said =
-          info?.messages.map((m) => `line ${m.lineNum}: ${m.message}`).join('\n') ?? String(err);
+          info?.messages.map((m) => `line ${m.lineNum}: ${m.message}`).join('\n') || String(err);
         console.error(`blits: the gpu engine's kernel did not compile\n${said}`);
         throw err;
       },

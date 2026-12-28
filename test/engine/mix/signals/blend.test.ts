@@ -227,9 +227,12 @@ it('takes both retired members back when playing through the blend cue', () => {
   m.blend([finite(0), finite(10)], level<Part>(0.5));
   const of = blendIn(m);
   m.sync(30);
-  expect(m.probe({ id: 'a' }).crawl).toBe(5);
+  const a = { id: 'a' };
+  expect(m.probe(a).crawl).toBe(5);
   m.sync(90);
   expect(of.members).toHaveLength(0);
+  expect(of.subject).toBeUndefined();
+  expect(of.reads.has(a)).toBe(false);
   m.seek(0);
   m.sync(120);
   expect(of.members).toHaveLength(2);
@@ -300,4 +303,155 @@ describe("a blend selector's setting", () => {
     const dts = [0, 16, 16, 40, Number.POSITIVE_INFINITY];
     expect(seen).toEqual(dts.map((dt) => [dt, dt]));
   });
+});
+
+it('shares the selector revision between lanes and the general fold', () => {
+  const m = mix<Part, Pose>(K, { lanes: true });
+  const selector = level<Part>(0.2);
+  const unrelated = level<Part>(0);
+  const parts = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  m.blend([holds(0), holds(10)], selector);
+  for (const t of [0, 16, 32]) {
+    m.sync(t);
+    for (const subject of parts) m.probe(subject);
+  }
+  const blend = blendIn(m);
+  const cell = blend.reads.get(parts[0] as Part);
+  expect(cell).toBeDefined();
+  const before = cell?.heard;
+  unrelated.set(1);
+  expect(m.probe(parts[0] as Part).crawl).toBeCloseTo(2);
+  expect(cell?.heard).toBe(before);
+  selector.set(0.8);
+  expect(m.probe(parts[0] as Part).crawl).toBeCloseTo(8);
+  expect(cell?.heard).not.toBe(before);
+});
+
+it('carries the live frame selector read into a current-time projection', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
+  m.blend([holds(0), holds(10)], by);
+  m.sync(0);
+  const live = m.probe(a).crawl;
+  expect(live).toBeCloseTo(1);
+  expect(m.project(m.now).probe(a).crawl).toBe(live);
+  expect(m.probe(a).crawl).toBe(live);
+});
+
+it('keeps the selector state when blend member records rebuild', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
+  const finite = (v: number) =>
+    patch<Part, Pose>(1000, () => ({ crawl: v }), { writes: ['crawl'] });
+  const [first, second] = m.blend([finite(0), finite(10)], by);
+  m.sync(0);
+  expect(m.probe(a).crawl).toBeCloseTo(1);
+  first?.seek(10);
+  second?.seek(10);
+  m.sync(16);
+  expect(m.probe(a).crawl).toBeCloseTo(2);
+  first?.fade({ over: 0 });
+  m.sync(32);
+  expect(m.probe(a).crawl).toBeCloseTo(3);
+});
+
+it('carries projected selector progress past the member that sampled it', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
+  m.blend(
+    [
+      patch<Part, Pose>(50, () => ({ crawl: 0 }), { writes: ['crawl'] }),
+      patch<Part, Pose>(100, () => ({ crawl: 10 }), { writes: ['crawl'] }),
+    ],
+    by,
+  );
+  m.sync(0);
+  expect(m.probe(a).crawl).toBeCloseTo(1);
+  m.announce('mid', { at: 25 });
+  const ahead = m.project(75).probe(a).crawl;
+  m.sync(25);
+  expect(m.probe(a).crawl).toBeCloseTo(2);
+  // Projection also reads at the first member’s end, a stop on the way to 75.
+  m.sync(50);
+  expect(m.probe(a).crawl).toBeCloseTo(3);
+  m.sync(75);
+  expect(m.probe(a).crawl).toBeCloseTo(4);
+  expect(ahead).toBeCloseTo(4);
+});
+
+it('reuses a general selector read nested in an active lane fill', () => {
+  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+  const parts = Array.from({ length: 16 }, (_, id) => ({ id: String(id) }));
+  const a = parts[0] as Part;
+  const b = parts[1] as Part;
+  const reads = new Map<Part, number>();
+  const by: Signal<Part> = (subject) => {
+    const count = (reads.get(subject) ?? 0) + 1;
+    reads.set(subject, count);
+    return count / 10;
+  };
+  let armed = false;
+  let nested: number | undefined;
+  m.blend(
+    [
+      patch<Part, Pose>(
+        0,
+        (_, subject) => {
+          if (armed && subject === a && m.lanes?.filling && nested === undefined)
+            nested = m.probe(b).crawl;
+          return { crawl: 0 };
+        },
+        { writes: ['crawl'] },
+      ),
+      holds(10),
+    ],
+    by,
+  );
+  for (const time of [0, 16, 32]) {
+    m.sync(time);
+    reads.clear();
+    for (const subject of parts) m.probe(subject);
+  }
+  armed = true;
+  reads.clear();
+  m.sync(48);
+  m.probe(a);
+  const outer = m.probe(b).crawl;
+  expect(nested).toBeCloseTo(1);
+  expect(outer).toBe(nested);
+  expect(reads.get(b)).toBe(1);
+});
+
+it('updates read-ahead weight after a selector input reports during an interrupted frame', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const subject = { id: 'a' };
+  const by = level<Part>(0.25);
+  let fail = true;
+  const [_, second] = m.blend(
+    [
+      patch<Part, Pose>(
+        1000,
+        () => {
+          if (fail) {
+            fail = false;
+            throw new Error('sample interrupted');
+          }
+          return { crawl: 0 };
+        },
+        { writes: ['crawl'] },
+      ),
+      patch<Part, Pose>(1000, (_, _subject, setting) => ({ crawl: setting.weight }), {
+        writes: ['crawl'],
+        velocity: () => ({ crawl: 0 }),
+      }),
+    ],
+    by,
+  );
+  m.sync(0);
+  expect(() => m.probe(subject)).toThrow('sample interrupted');
+  by.set(0.75);
+  expect(second?.read(subject, 10)?.value).toBeCloseTo(0.75);
 });

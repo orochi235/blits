@@ -98,3 +98,43 @@ describe.each(Object.entries(stops))(
     });
   },
 );
+
+it('keeps a child hidden when it fades before its anchored start floor', () => {
+  const m: M = mix(K);
+  m.sync(0);
+  const owner = m.owns({ rate: 0 });
+  m.cue({ patch: still(), start: 500, name: 'bell', score: 's' });
+  m.sync(50);
+  const child = m.cue({
+    owner,
+    patch: patch<object, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    anchor: { start: { with: { name: 'bell', score: 's' } } },
+  });
+  expect(child.state).toBe('pending');
+  child.fade({ over: 100 });
+  m.sync(75);
+  expect(m.probe(subject).x).toBe(0);
+  m.close();
+});
+
+it('places a taped child again before deciding whether its anchored cue starts', () => {
+  const m: M = mix(K, { history: { ms: 5000, tape } });
+  m.sync(0);
+  const owner = m.owns({ rate: 0 });
+  m.cue({ patch: still(), start: 500, name: 'bell', score: 's' });
+  m.sync(50);
+  const child = m.cue({
+    owner,
+    patch: still(),
+    anchor: { start: { with: { name: 'bell', score: 's' } } },
+  });
+  m.sync(100);
+  expect(child.state).toBe('pending');
+  m.seek(0);
+  m.sync(200);
+  expect(m.now).toBe(100);
+  expect(child.state).toBe('pending');
+  m.sync(600);
+  expect(child.state).toBe('live');
+  m.close();
+});

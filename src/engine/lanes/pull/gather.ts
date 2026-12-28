@@ -1,4 +1,4 @@
-import { checkInkReplacement } from '../../../values/color/color.js';
+import { checkReplacement } from '../../../values/color/color.js';
 import {
   foldTurn,
   foldTurns,
@@ -412,10 +412,22 @@ export function foldDelta<I, O>(
   }
 }
 
+/**
+ * A motion's sample at the channel's own length, which its `fold` can tell poses apart by: the
+ * buffer it was read into is as long as the widest motion any mix has played.
+ */
+function exactly(ch: Laned, xs: Float64Array): Float64Array {
+  const n = ch.axes;
+  if (xs.length === n) return xs;
+  ch.exact ??= new Float64Array(n);
+  for (let a = 0; a < n; a++) ch.exact[a] = xs[a] as number;
+  return ch.exact;
+}
+
 /** Folds a motion sample's axes, kept apart from `foldInto` so neither reads two array kinds. */
 export function foldRun<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, xs: Float64Array): void {
   if (!ch.plain) {
-    this.unplain(ch, slot, ch.scalar ? xs[0] : xs);
+    this.unplain(ch, slot, ch.scalar ? xs[0] : exactly(ch, xs));
     return;
   }
   const w = this.arg[Arg.WEIGHT] as number;
@@ -436,7 +448,7 @@ export function foldInto<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, value
       this.gate(ch, slot);
     return;
   }
-  if (ch.channel.kind === 'ink(last)') checkInkReplacement(value);
+  checkReplacement(ch.channel, value);
   if (this.into !== null) {
     gatherInto(this, this.into, ch, slot, value);
     return;
@@ -468,12 +480,16 @@ export function gate<I, O>(this: Lanes<I, O>, ch: Laned, slot: number): boolean 
   const lane = this.folding as Lane<I, O>;
   const rec = this.rec as Subject<unknown>;
   const i = lane.chans.indexOf(ch);
-  const bands = rec.bands ?? new Uint8Array(lane.chans.length);
-  rec.bands = bands;
-  const band = bands[i];
+  const band = rec.bands?.[i] ?? 0;
   const on = this.host.passes(band === 0 ? undefined : band === 1, w);
   const next = on ? 1 : 2;
   if (band !== next) {
+    if (!this.meeting) {
+      this.late.push(slot);
+      return false;
+    }
+    const bands = rec.bands ?? new Uint8Array(lane.chans.length);
+    rec.bands = bands;
     // A channel `writes` names twice crosses in every place it has: `indexOf` finds only the first.
     for (let j = i; j < bands.length; j++) if (lane.chans[j] === ch) bands[j] = next;
     this.host.banded(rec, slot);

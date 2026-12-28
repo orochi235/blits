@@ -380,6 +380,13 @@ describe('groups on the score', () => {
     expect(clip('c')).toMatchObject({ start: 500, pass: 200, skipped: true });
     expect(clip('b')).not.toHaveProperty('skipped');
   });
+  it('retains the skipped status of ballast with an end anchor', () => {
+    const d = {
+      ...g,
+      voices: g.voices.map((x) => (x.id === 'c' ? { ...x, anchor: { end: 10000 } } : x)),
+    };
+    expect(scoreOf(d, subjects).clips.find((x) => x.id === 'c')?.skipped).toBe(true);
+  });
   it('does not mark an already-finished child as shed when another child was skipped', () => {
     const fitted = comp(
       [
@@ -421,7 +428,9 @@ describe('groups on the score', () => {
     const tight = {
       ...g,
       groups: g.groups?.map((x) =>
-        x.id === 's' ? { ...x, span: { duration: 300, fit: [{ kind: 'overrun' as const }] } } : x,
+        x.id === 's' && x.kind === 'span'
+          ? { ...x, span: { duration: 300, fit: [{ kind: 'overrun' as const }] } }
+          : x,
       ),
     };
     const s = clipsOf(tight, subjects, { built: compile(tight, subjects) }).headers[1];

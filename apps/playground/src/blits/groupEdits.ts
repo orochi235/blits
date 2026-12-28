@@ -1,5 +1,6 @@
 import { anchorsFault } from './anchorFaults';
 import { newBlendFault, syncBlend } from './blend';
+import type { Announced } from './composition';
 import {
   type Attempt,
   type Composition,
@@ -83,14 +84,19 @@ export function addGroup(c: Composition, kind: Group['kind']): Composition {
     id: freshId(c),
     name: `group ${n}`,
     hue: ((c.voices.length + groups.length) * 67 + 31) % 360,
-    kind,
     start: 0,
     rate: 1,
     weight: 1,
     fade: {},
-    ...(kind === 'span' ? { span: {} } : {}),
+    ...(kind === 'span' ? { kind, span: {} } : { kind }),
   };
   const next = { ...c, groups: [...groups, g] };
+  return anchorsFault(c, next) === null ? next : c;
+}
+
+/** Changes the host marks while preserving targets for existing anchors. */
+export function setAnnounced(c: Composition, marks: Announced[]): Composition {
+  const next = withKey(c, 'announced', marks.length > 0 ? marks : undefined);
   return anchorsFault(c, next) === null ? next : c;
 }
 
@@ -103,7 +109,7 @@ export function tryDeleteVoice(c: Composition, id: string): Attempt {
   return refused === null ? { comp: next, refused } : { comp: c, refused };
 }
 
-/** Group `id` removed; what it held moves up to its parent. Refused where an anchor would break. */
+/** Group `id` removed, promoting its children only where blends and anchors remain valid. */
 export function tryDeleteGroup(c: Composition, id: string): Attempt {
   const g = c.groups?.find((x) => x.id === id);
   if (!g) return { comp: c, refused: null };
@@ -111,6 +117,10 @@ export function tryDeleteGroup(c: Composition, id: string): Attempt {
   const up = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, parent) : x);
   const groups = (c.groups ?? []).filter((x) => x.id !== id).map(up);
   const next = { ...c, voices: c.voices.map(up), groups };
+  for (const v of c.voices) {
+    const fault = v.owner === id ? newBlendFault(c, next, v.role) : null;
+    if (fault !== null) return { comp: c, refused: fault };
+  }
   const refused = anchorsFault(c, next);
   return refused === null ? { comp: inCueOrder(next), refused } : { comp: c, refused };
 }

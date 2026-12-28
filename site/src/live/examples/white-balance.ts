@@ -17,7 +17,8 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type GridBody, gpuGrid, probed } from '../gpu-grid';
-import { playPause } from '../play';
+import { frameTime } from '../loop';
+import { playPause, unrecorded } from '../play';
 
 interface Cell {
   x: number;
@@ -141,6 +142,7 @@ export default gpuDemo((d, ready) => {
     // Both voices loop on one period, cued together, so the correction divides by the very color
     // the cast multiplies by, whichever way the light has drifted. Their weights are the sliders.
     const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     const m = mix<Cell, Balance>(
       BALANCE,
       d.options('white-balance', {
@@ -163,10 +165,13 @@ export default gpuDemo((d, ready) => {
       name: 'correction',
       weight: Number(fixWeight.input.value),
     });
+    const locked = unrecorded(m);
     d.on(castWeight.input, 'input', () => {
+      if (locked()) return;
       lit.weight = Number(castWeight.input.value);
     });
     d.on(fixWeight.input, 'input', () => {
+      if (locked()) return;
       fixed.weight = Number(fixWeight.input.value);
     });
     const relabel = playPause(d, show, play);
@@ -246,6 +251,9 @@ export default gpuDemo((d, ready) => {
       (now) => show.sync(now),
       () => {
         relabel();
+        const off = locked();
+        castWeight.input.disabled = off;
+        fixWeight.input.disabled = off;
         castWeight.input.value = String(lit.weight);
         fixWeight.input.value = String(fixed.weight);
         draw();

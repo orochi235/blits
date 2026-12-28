@@ -72,8 +72,6 @@ export function layered(channel: Channel<number> | Channel<number[]>): LayerFold
   const turns = Float64Array.from({ length: axes }, (_, a) => n.turns?.[a] ?? n.turn ?? 0);
   const acc = new Float64Array(axes);
   const open = new Float64Array(axes);
-  let distances = new Float64Array(1);
-  let shares = new Float64Array(1);
 
   const fold = (
     values: ArrayLike<number>,
@@ -103,7 +101,7 @@ export function layered(channel: Channel<number> | Channel<number[]>): LayerFold
       }
       let j = i + 1;
       if (mode === LAYER.mix) while (j < members && modes[j] === LAYER.mix) j++;
-      // The run as a role folds it, each member a distance from what is under it.
+      // Fold the run as a role, then travel from what is under it.
       for (let a = 0; a < axes; a++) {
         const from = a * members;
         const under = acc[a] as number;
@@ -111,19 +109,12 @@ export function layered(channel: Channel<number> | Channel<number[]>): LayerFold
         let total = 0;
         let v = 0;
         if (turn > 0) {
-          const k = j - i;
-          if (distances.length < k) {
-            distances = new Float64Array(k);
-            shares = new Float64Array(k);
-          }
-          for (let m = 0; m < k; m++) {
-            const w = weights[from + i + m] as number;
-            distances[m] = (values[from + i + m] as number) - under;
-            shares[m] = w;
+          for (let m = from + i; m < from + j; m++) {
+            const w = weights[m] as number;
             if (w > 0) total += w;
           }
           if (!(total > 0)) continue;
-          v = shortWay(meanTurn(distances, shares, 0, k, turn), turn);
+          v = shortWay(meanTurn(values, weights, from + i, from + j, turn) - under, turn);
         } else {
           for (let m = from + i; m < from + j; m++) {
             const w = weights[m] as number;

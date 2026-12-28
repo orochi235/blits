@@ -19,11 +19,12 @@ import {
   MAX_TAGS,
   MAX_TEXT,
   MAX_VOICES,
+  MIN_STEP_MS,
 } from './composition';
 import { isEase } from './easing';
 import { levelsOk } from './edit';
 import { parentOf, treeFault } from './groups';
-import { CHANNELS, COLOR_RULES, rulesFor, SWINGS, UNBOUNDED } from './kit';
+import { CHANNELS, COLOR_RULES, isBounds, rulesFor, SWINGS, UNBOUNDED } from './kit';
 import { lettersIn } from './stage';
 
 type Rec = Record<string, unknown>;
@@ -227,7 +228,7 @@ const stage = (v: unknown) =>
 
 const mixSettings = (v: unknown) =>
   obj(v) &&
-  opt(v.stepMs, (x) => x === 'off' || positive(x)) &&
+  opt(v.stepMs, (x) => x === 'off' || (num(x) && x >= MIN_STEP_MS)) &&
   opt(v.maxDt, positive) &&
   opt(v.reduce, (x) => typeof x === 'boolean') &&
   opt(v.lanes, (x) => typeof x === 'boolean');
@@ -237,14 +238,12 @@ const bookSettings = (v: unknown) =>
   opt(v.ahead, (x) => num(x) && x >= 0 && x <= MAX_AHEAD) &&
   opt(v.clock, (c) => obj(c) && num(c.rate) && c.rate > 0 && c.rate <= MAX_CLOCK_RATE);
 
-const bounds = (v: unknown) =>
-  Array.isArray(v) && v.length === 2 && v.every(num) && (v[0] as number) < (v[1] as number);
 const numberRule =
   (...rules: string[]) =>
   (v: unknown) =>
     obj(v) &&
     rules.includes(v.rule as string) &&
-    opt(v.bounds, bounds) &&
+    opt(v.bounds, isBounds) &&
     !(UNBOUNDED.includes(v.rule as never) && v.bounds !== undefined);
 const RULE_CHECKS: Record<string, (v: unknown) => boolean> = {
   offset: numberRule(...rulesFor('offset')),
@@ -268,11 +267,15 @@ const rules = (v: unknown) =>
   );
 
 /** `raw` as a composition when it is a version 1 one of the right shape, else null. */
-export function load(raw: unknown): Composition | null {
+export function load(raw: unknown, refuse?: (why: string) => void): Composition | null {
   if (!obj(raw) || raw.version !== 1) return null;
   if (!str(raw.title) || !num(raw.length) || raw.length <= 0 || raw.length > MAX_LENGTH)
     return null;
   if (!stage(raw.stage)) return null;
+  if (obj(raw.mix) && num(raw.mix.stepMs) && raw.mix.stepMs < MIN_STEP_MS) {
+    refuse?.(`Fixed steps must be at least ${MIN_STEP_MS} ms.`);
+    return null;
+  }
   if (!opt(raw.mix, mixSettings) || !opt(raw.book, bookSettings) || !opt(raw.rules, rules))
     return null;
   if (
@@ -324,13 +327,13 @@ export function toHash(c: Composition): string {
 }
 
 /** The composition a `#c=…` hash carries, or null when it carries none that loads. */
-export function fromHash(hash: string): Composition | null {
+export function fromHash(hash: string, refuse?: (why: string) => void): Composition | null {
   const c = new URLSearchParams(hash.replace(/^#/, '')).get('c');
   if (!c) return null;
   try {
     const bin = atob(c.replace(/-/g, '+').replace(/_/g, '/'));
     const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
-    return load(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
+    return load(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), refuse);
   } catch {
     return null;
   }

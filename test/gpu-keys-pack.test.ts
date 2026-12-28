@@ -5,13 +5,16 @@ import { mixerOf } from '../src/gpu/engine.js';
 import { packOf } from '../src/gpu/runner.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
 import {
+  angle,
   type Channel,
   type Easing,
+  ink,
   keys,
   kit,
   last,
   min,
   mix,
+  overlay,
   spring,
   sum,
   tween,
@@ -38,7 +41,7 @@ const lookup = new Map([
 const pack = (patch: object) => packOf(patch, lookup);
 
 describe('packing a keys patch', () => {
-  it('packs the duration, then per track its delay, stop count, and each stop', () => {
+  it('packs the phase floor, stop count, and each stop per track', () => {
     const k = keys<unknown, O>(1000, [
       { at: 0, delta: { v: 0 } },
       { at: 0.5, delta: { v: 2 }, ease: 'ease-in' },
@@ -48,9 +51,7 @@ describe('packing a keys patch', () => {
     if (got === undefined || !('values' in got))
       throw new Error(`not packed: ${JSON.stringify(got)}`);
     expect(got.values).toEqual(
-      Float32Array.from([
-        1000, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0.5, 1, 0.42, 0, 1, 1, 2, 1, 0, 0, 0, 0, 0, 1,
-      ]),
+      Float32Array.from([0, 3, 0, 0, 0, 0, 0, 0, 0, 0.5, 1, 0.42, 0, 1, 1, 2, 1, 0, 0, 0, 0, 0, 1]),
     );
     expect(got.runner.writes).toEqual(['v']);
   });
@@ -66,7 +67,7 @@ describe('packing a keys patch', () => {
     expect(pack(k)).toMatchObject({ runner: { writes: ['v'] } });
   });
 
-  it('packs tracks in channel order, each with its delay and its axes', () => {
+  it('packs tracks in channel order, each with its phase floor and its axes', () => {
     const k = keys<unknown, O>(
       500,
       [
@@ -78,7 +79,33 @@ describe('packing a keys patch', () => {
     const got = pack(k);
     if (got === undefined || !('values' in got)) throw new Error('not packed');
     expect([...got.values]).toEqual([
-      500, 0, 2, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0, 0, 3, 4, 100, 1, 1, 0, 0, 0, 0, 0, 5,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      4,
+      Math.fround(0.2),
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5,
     ]);
   });
   it('moves the points of a linear easing after every track, its head pointing to them', () => {
@@ -89,7 +116,7 @@ describe('packing a keys patch', () => {
     const got = pack(k);
     if (got === undefined || !('values' in got)) throw new Error('not packed');
     const values = [...got.values];
-    const head = 1 + 2 + 7 + 1;
+    const head = 2 + 7 + 1;
     expect(values.slice(head, head + 5)).toEqual([3, values.length - 6 - head, 3, 0, 0]);
     expect(values.slice(-6)).toEqual([0, 0, 0.25, 0.5, 1, 1]);
   });
@@ -149,6 +176,51 @@ describe('packing a keys patch', () => {
     expect(pack(eased(doubled))).toHaveProperty('values');
     expect(pack(tweened(doubled))).toHaveProperty('values');
   });
+  it('packs a linear easing whose inputs round together where its outputs there agree', () => {
+    const why = 'its linear easing rounds to a different curve in f32';
+    const tweened = (linear: readonly (readonly [number, number])[]) =>
+      pack(tween<unknown, O>('v', { from: 0, to: 1, ms: 1000, ease: { linear } }));
+    const near = 0.50000001;
+    const flat = [
+      [0, 0],
+      [0, 0.5],
+      [0, near],
+      [1, 1],
+    ] as const;
+    expect(tweened(flat)).toHaveProperty('values');
+    expect(tweened([...flat.slice(0, 3), [0, 0.50000002], [1, 1]])).toHaveProperty('values');
+    // A steep ramp becomes a jump, and three points lose the one between.
+    expect(
+      tweened([
+        [0, 0],
+        [0, 0.5],
+        [1, near],
+        [1, 1],
+      ]),
+    ).toEqual({ why });
+    expect(
+      tweened([
+        [0, 0],
+        [0, 0.5],
+        [1, near],
+        [0, 0.50000002],
+        [1, 1],
+      ]),
+    ).toEqual({ why });
+    // The first and last segments run on to 0 and 1, where a slight slope over so little is large.
+    expect(
+      tweened([
+        [0, 0.5],
+        [1e-6, near],
+      ]),
+    ).toEqual({ why });
+    expect(
+      tweened([
+        [0, 0.5],
+        [0, near],
+      ]),
+    ).toHaveProperty('values');
+  });
   it('leaves a bezier on the CPU where rounding its control points to f32 bends the curve', () => {
     const why = 'its bezier easing rounds to a different curve in f32';
     const eased = (ease: Easing) =>
@@ -160,8 +232,9 @@ describe('packing a keys patch', () => {
     const bent: Easing = { bezier: [0.99999999, 0, 0, 1] };
     expect(pack(eased(bent))).toEqual({ why });
     expect(pack(tweened(bent))).toEqual({ why });
-    // As flat, but f32 holds its control points exactly.
-    expect(pack(tweened({ bezier: [1, 0, 0, 1] }))).toHaveProperty('values');
+    // f32 holds its control points exactly, but not the progress it is read at, and it is as flat.
+    expect(pack(tweened({ bezier: [1, 0, 0, 1] }))).toEqual({ why });
+    expect(pack(tweened({ bezier: [0.87, 0, 0.13, 1] }))).toHaveProperty('values');
     for (const ease of [...Object.keys(named), ...Object.keys(penner)] as Easing[])
       expect(pack(tweened(ease)), String(ease)).toHaveProperty('values');
   });
@@ -374,4 +447,62 @@ it('keeps a proven vector on the CPU after its member gains a custom lerp', () =
   expect(codeFor(ch as Channel<unknown>)).toBeDefined();
   axis.lerp = (a, b, u) => a + (b - a) * u * u;
   expect(codeFor(ch as Channel<unknown>)).toBeUndefined();
+});
+
+it.each([false, true])('packs which ink stop lends its hue (reverse %s)', (reverse) => {
+  const inkCode = codeOf(ink(overlay()) as Channel<unknown>);
+  const gray = [0.6, 0.000099999999, 0, 1];
+  const colored = [0.6, 0, 0.1, 1];
+  const p = keys<unknown, { c: number[] }>(1000, [
+    { at: 0, delta: { c: reverse ? colored : gray } },
+    { at: 1, delta: { c: reverse ? gray : colored } },
+  ]);
+  const got = packOf(p, new Map([['c', inkCode]]));
+  if (got === undefined || !('values' in got)) throw new Error('not packed');
+  expect(got.values.at(-1)).toBe(reverse ? 8 : 4);
+});
+
+it.each([360, 2 * Math.PI])(
+  'leaves held key levels at the half-turn cut on the CPU (%s)',
+  (turn) => {
+    const code = codeOf(angle({ turn }) as Channel<unknown>);
+    for (const ease of [{ steps: 2 }, { linear: [0, [0.5, 0.25, 0.75], 1] }] as const) {
+      const p = keys<unknown, { a: number }>(1000, [
+        { at: 0, delta: { a: turn / 2 - turn * 1e-9 } },
+        { at: 1, delta: { a: turn / 2 + turn * 1e-9 }, ease },
+      ]);
+      expect(packOf(p, new Map([['a', code]]))).toEqual({
+        why: 'a held angle crosses a different half-turn cut in f32',
+      });
+    }
+  },
+);
+
+it.each([
+  [0.9, 0.9001, 0],
+  [0, 1, 999],
+])(
+  'keeps a continuous segment on the CPU when its voice clock strays (%s to %s, delay %s)',
+  (a, b, delay) => {
+    const p = keys<unknown, O>(
+      1000,
+      [
+        { at: a, delta: { v: 0 } },
+        { at: b, delta: { v: 100 } },
+      ],
+      { delayBy: () => delay },
+    );
+    expect(pack(p)).toEqual({ why: 'a keys segment rounds to a different line in f32' });
+  },
+);
+
+it('packs a step edge in the voice phase so its exact midpoint takes the jump', () => {
+  const p = keys<unknown, O>(1000, [
+    { at: 0.4, delta: { v: 0 } },
+    { at: 0.6, delta: { v: 100 }, ease: { steps: 2 } },
+  ]);
+  const got = pack(p);
+  if (got === undefined || !('values' in got)) throw new Error('not packed');
+  expect(got.values.at(-1)).toBe(0.5);
+  expect(got.runner.wgsl).toContain('blits_keys_ease');
 });

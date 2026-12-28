@@ -1,4 +1,11 @@
-import { type MouseEvent, type PointerEvent, type RefObject, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
 import { barOf, RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge, Header } from './index';
@@ -28,10 +35,31 @@ export interface GestureOptions {
 }
 
 /** A press that can start a gesture: a touch, a pen, or the main mouse button. */
-export const primary = (e: PointerEvent): boolean => e.button === 0;
+export const primary = (e: MouseEvent): boolean => e.button === 0;
 
 /** Whether the button `primary` begins with is still down. Let go with another held, it sends a move, not an up. */
 export const holding = (e: PointerEvent): boolean => (e.buttons & 1) !== 0;
+
+const sameEdit = (a: ClipEdit | null, b: ClipEdit | null): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** Whether Alt is held, while this window has the keyboard: a press then would start a link. */
+export function useAltHeld(): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const read = (e: globalThis.KeyboardEvent) => setHeld(e.altKey);
+    const clear = () => setHeld(false);
+    window.addEventListener('keydown', read);
+    window.addEventListener('keyup', read);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', read);
+      window.removeEventListener('keyup', read);
+      window.removeEventListener('blur', clear);
+    };
+  }, []);
+  return held;
+}
 
 /** The open score's pointer gestures: clip edits, links, group drops, and scrubbing. */
 export function useGesture(o: GestureOptions) {
@@ -58,8 +86,8 @@ export function useGesture(o: GestureOptions) {
   // The score holds the pointer, not the handle pressed: a drag can unmount that handle.
   const capture = (e: PointerEvent) => o.svg.current?.setPointerCapture(e.pointerId);
   /** A press that only selects, `null` for the background: nothing while a gesture is held. */
-  const select = (id: string | null) => {
-    if (!drag) o.onSelect(id);
+  const select = (e: MouseEvent, id: string | null) => {
+    if (primary(e) && !drag) o.onSelect(id);
   };
   /** Acts for a click no pointer made, as assistive technology sends: a pointer's press has acted. */
   const click = (e: MouseEvent, act: () => void) => {
@@ -125,7 +153,9 @@ export function useGesture(o: GestureOptions) {
     else if ('group' in drag) setDrag({ ...drag, x: p.x, y: p.y });
     else {
       if (!drag.moved && travels(drag, p)) setDrag({ ...drag, moved: true });
-      setPreview(editAt(drag, p.x));
+      const edit = editAt(drag, p.x);
+      // Many moves snap to one edit, whose preview stands.
+      setPreview((was) => (sameEdit(was, edit) ? was : edit));
     }
   };
   const travels = (d: { x0: number; y0: number }, p: { x: number; y: number }) =>

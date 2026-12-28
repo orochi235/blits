@@ -1,4 +1,5 @@
 import type { Channel, Signal } from '../../types.js';
+import type { Coverage } from '../../values/color/coverage.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
@@ -6,6 +7,7 @@ import { type Built, readKeys } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
 import { moved } from '../lanes/keys/moved.js';
+import { trackedRead } from '../lanes/off.js';
 import type { Sample } from '../lanes/pull/trail.js';
 import { copySample } from '../mix/debug/clone.js';
 import { stateful } from '../mix/hosts.js';
@@ -60,6 +62,7 @@ function rebuild<I, O>(
   held.ticks = 0;
   held.stepped = held.since < now ? held.since : now;
   held.probed = Number.NaN;
+  held.provisional = false;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
   if (mix.opts.history !== undefined && !mix.projecting) {
     logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds));
@@ -90,17 +93,26 @@ export function contribution<I, O>(
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
   held.weight = 0;
-  if (!held.reaches) return null;
+  if (!held.reaches) {
+    this.w = 0;
+    return null;
+  }
   // Outside its bound the signal reads 0 unread. What a read at weight 0 still does is done there:
   // a patch that steps steps, a `from: 'current'` voice takes its base, and an input is recorded.
   // A read back of recorded inputs reads them, not the bound as it stands now.
   const outside = outsideBound(this, voice, subject, held);
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
-  if (voice.out?.rest && isRested(held)) return null;
+  if (voice.out?.rest && isRested(held)) {
+    this.w = 0;
+    return null;
+  }
   const skip =
     outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current';
-  if (skip && voice.spec.role === undefined && !voice.out?.rest) return null;
+  if (skip && voice.spec.role === undefined && !voice.out?.rest) {
+    this.w = 0;
+    return null;
+  }
   let afresh = false;
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
@@ -120,12 +132,13 @@ export function contribution<I, O>(
     // Kept as made, so a seek back into its wait puts it back rather than meeting it again later.
     if (held.snaps === undefined && this.opts.history !== undefined)
       remember(this, voice, subject, held);
+    this.w = 0;
     return null;
   }
   if (skip) {
     // Not from inside its own finder, which has yet to say whether the subject is within.
     if (voice.out?.rest && !this.stop && !voice.bound?.finding)
-      return settleAtRest(voice, held, now, this.seq);
+      return settleAtRest(this, voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
@@ -147,6 +160,7 @@ export function contribution<I, O>(
   ) {
     held.stepped = sample.stepped;
     held.probed = sample.probed;
+    held.provisional = false;
     held.steppedFrom = Number.NaN;
     held.delta = null;
   }
@@ -163,13 +177,11 @@ export function contribution<I, O>(
 
   // A signal that keeps state makes its voice stateful, as a patch that does: a lane would call
   // it for subjects no probe asked about.
-  const keptAtWeigh = reading.kept;
-  const weight = outside ? 0 : this.weigh(voice, subject, now, held);
+  const weight = outside ? 0 : weighKeeping(this, voice, subject, now, held);
   if (recorded) recordInput(this, voice, subject, held, 0);
-  if (reading.kept !== keptAtWeigh) stateful(this, voice, subject);
   setting.weight = weight;
   held.weight = weight;
-  if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+  if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
 
   if (
     held.probed === now &&
@@ -180,14 +192,16 @@ export function contribution<I, O>(
     // Read by its own weight signal, it came to rest there.
     if (voice.out?.rest && isRested(held)) {
       held.weight = 0;
+      this.w = 0;
       return null;
     }
     if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
+    held.provisional = false;
     this.w = weight;
     return held.delta;
   }
 
-  const keptBefore = reading.kept;
+  let keptBefore = reading.kept;
   const history = this.opts.history;
   // Read aside, or inside the fold that finds this very base, what the subject leaves from may lack a
   // voice still being read under it.
@@ -301,6 +315,7 @@ export function contribution<I, O>(
         setting,
         held,
         voice.motionLoan,
+        this.coverages[voice.slots[0] as number] as Coverage | null,
       );
     } finally {
       reading.horizon = outer;
@@ -310,20 +325,25 @@ export function contribution<I, O>(
       remap === null
         ? phaseOf(elapsed, duration, voice.passes)
         : sourcePhase(source, voice.patch.duration);
-    delta = functionDelta(voice, subject, phase);
+    delta = functionDelta(this, voice, subject, phase, keptBefore);
+    keptBefore = reading.kept;
     held.deltaWeight = weight;
   }
   if (!provisional) {
     held.delta = delta;
     held.probed = now;
+    held.provisional = false;
     held.seeks = voice.seeks;
     if (history !== undefined) remember(this, voice, subject, held);
   }
   if (reading.kept !== keptBefore) stateful(this, voice, subject);
   if (delta === null) {
     if (outside && voice.out?.rest && !this.stop && !voice.bound?.finding)
-      return settleAtRest(voice, held, now, this.seq);
-    if (!member) return null;
+      return settleAtRest(this, voice, held, now, this.seq);
+    if (!member) {
+      this.w = 0;
+      return null;
+    }
     this.w = weight;
     return NOTHING;
   }
@@ -333,18 +353,20 @@ export function contribution<I, O>(
     !this.stop &&
     this.isRest(delta, voice.patch.writes as readonly (keyof O)[])
   )
-    return settleAtRest(voice, held, now, this.seq);
+    return settleAtRest(this, voice, held, now, this.seq);
   this.w = weight;
   return delta;
 }
 
 function settleAtRest<I, O>(
+  mix: Mixer<I, O>,
   voice: Voice<I, O>,
   held: Subject<unknown>,
   now: number,
   seq: number,
 ): null {
   held.weight = 0;
+  mix.w = 0;
   // Its own patch read it to rest first: counted once, or the voice leaves before its other subjects.
   if (isRested(held)) return null;
   held.restedAt = now;
@@ -874,19 +896,24 @@ export function isRest<I, O>(
   return true;
 }
 
-/** Keeps a record a bounded voice off lanes gave a weight other than 0: see `Bound.reads`. */
-function noteRead<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  subject: I,
-  held: Subject<unknown>,
-): void {
+/** Notes the number of a subject a bounded voice off lanes gave a nonzero weight. */
+function noteRead<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   const b = voice.bound;
   if (b === null || b.reads === null || mix.projecting) return;
   const slot = slotOf(mix, subject);
   // A record of a subject with no number cannot be marked: every subject reads it from now on.
-  if (slot < 0) b.reads = null;
-  else b.reads.set(held, slot);
+  if (slot < 0) {
+    b.reads = null;
+    return;
+  }
+  const reads = b.reads;
+  const lanes = mix.lanes;
+  if (lanes !== null && reads.size >= 2 * b.sweptReads + 64) {
+    for (const number of reads) if (!trackedRead(lanes, voice, number)) reads.delete(number);
+    b.sweptReads = reads.size;
+  }
+  // The caller just read a nonzero contribution, even if the record still holds its old weight.
+  reads.add(slot);
 }
 
 function sameDeltaWeight<I, O>(
@@ -897,14 +924,35 @@ function sameDeltaWeight<I, O>(
   return voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight;
 }
 
+function weighKeeping<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  now: number,
+  held: Subject<unknown>,
+): number {
+  const kept = reading.kept;
+  try {
+    return mix.weigh(voice, subject, now, held);
+  } finally {
+    if (reading.kept !== kept) stateful(mix, voice, subject);
+  }
+}
+
 function functionDelta<I, O>(
+  mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
   phase: number,
+  kept = reading.kept,
 ): Record<string, unknown> {
-  const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
-  if (voice.unchecked) checkWrites(voice, delta);
-  return delta;
+  try {
+    const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
+    if (voice.unchecked) checkWrites(voice, delta);
+    return delta;
+  } finally {
+    if (reading.kept !== kept) stateful(mix, voice, subject);
+  }
 }
 
 /** `contribution`, or for a dry fold a subject already probed this frame, without advancing it. */
@@ -917,7 +965,10 @@ export function read<I, O>(
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
   if (dry) {
-    if (voice.out?.rest && isRested(held)) return null;
+    if (voice.out?.rest && isRested(held)) {
+      this.w = 0;
+      return null;
+    }
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
       // Reading rest does not publish a new weight for the already probed subject.
       const raw = voice.rawAt(now, held.delay);
@@ -931,25 +982,27 @@ export function read<I, O>(
       placeSetting(this, voice, held, subject);
       const weight = outsideBound(this, voice, subject, held)
         ? 0
-        : this.weigh(voice, subject, now, held);
-      this.w = weight;
-      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
+        : weighKeeping(this, voice, subject, now, held);
+      if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
       if (!sameDeltaWeight(voice, held, weight)) {
-        if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
+        if (silent(voice, weight)) {
+          this.w = 0;
+          return voice.spec.role === undefined ? null : NOTHING;
+        }
         voice.setting.weight = weight;
         this.sending.voice = voice;
         this.sending.subject = subject;
-        const keptBefore = reading.kept;
         const delta = functionDelta(
+          this,
           voice,
           subject,
           voice.remap === null ? phase : sourcePhase(source, voice.patch.duration),
         );
-        if (reading.kept !== keptBefore) stateful(this, voice, subject);
         this.w = weight;
         return delta;
       }
       if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
+      this.w = weight;
       return held.delta;
     }
   }

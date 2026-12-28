@@ -1,0 +1,2760 @@
+{
+ "area": "apps.playground.blits.course",
+ "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+ "files": [
+  "apps/playground/src/blits/color.ts",
+  "apps/playground/src/blits/course.ts",
+  "apps/playground/src/blits/edit.ts",
+  "apps/playground/src/blits/groupEdits.ts",
+  "apps/playground/src/blits/moves.ts",
+  "apps/playground/src/blits/staging.ts",
+  "apps/playground/src/blits/weight.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3269468,
+   "minutes": 1.7568,
+   "at": "2026-12-27T09:52:41.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4136579,
+   "minutes": 2.3737333333333335,
+   "at": "2026-12-27T09:55:06.133Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.425189,
+   "minutes": 2.48795,
+   "at": "2026-12-27T09:57:38.048Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3788102,
+   "minutes": 1.9664666666666666,
+   "at": "2026-12-27T09:59:37.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3946927,
+   "minutes": 2.2542,
+   "at": "2026-12-27T10:01:53.838Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Score traces skip stateful playback on frames between samples",
+   "where": "apps/playground/src/blits/course.ts:126 (tracing)",
+   "severity": "medium",
+   "scenario": "Use a four-second or longer composition with stepMs off and a function patch whose step increments a counter on each frame. For a six-second composition the default track samples only 241 of 361 frames. The trace syncs on the other frames but never pulls or probes a solo on those frames, so its subject's step runs fewer times than in Player playback and the plotted counter is wrong.",
+   "size": "function",
+   "cause": "solo contributions evaluated only when recording samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D144",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D81",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D4",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The score can sample the wrong frame when the composition ends between frames",
+   "where": "apps/playground/src/blits/course.ts:54 (frames)",
+   "severity": "low",
+   "scenario": "Set the composition length to 1001 ms. The midpoint of the default 241 samples is 500.5 ms, whose nearest played frame is 500 ms. The sampler rounds half of 61 frame intervals up to frame 31 at 516.67 ms because it treats the shortened last frame as a full interval. The trace and weights should sample the nearest frame to the requested score time.",
+   "size": "function",
+   "cause": "frame index rounded against a ceiled duration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D145",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D82",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D12",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D7",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Score weights can reuse a previous frame's readings after a failed pull",
+   "where": "apps/playground/src/blits/course.ts:85 (weighing)",
+   "severity": "medium",
+   "scenario": "Let a weight expression on the first subject return a Symbol after a time threshold, causing the mixer to throw when it multiplies the signal result. A later subject can still hold its weight from the previous frame. The course ignores the failed pull and draws that stale weight as a fresh sample.",
+   "size": "function",
+   "cause": "discarded pull failure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D146",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D83",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D13",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D9",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A fully transparent multiply voice can show an opaque color track",
+   "where": "apps/playground/src/blits/course.ts:143 (tracing)",
+   "severity": "medium",
+   "scenario": "Use the multiply color rule and give a delayed function voice a constant color of [0, 0, 0, 0]. It has no visible effect on the stage. Before it starts the solo yields a clear color. Once it starts the tagged multiply pose is serialized as opaque white, so the course sees two distinct colors and displays a color track for an invisible contribution.",
+   "size": "function",
+   "cause": "blend-layer CSS sampled without its compositing semantics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D147",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D84",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D11",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Solo traces skip the frame reads that drive stateful signals",
+   "where": "apps/playground/src/blits/course.ts:124 (tracing)",
+   "severity": "medium",
+   "scenario": "Trace a voice whose weight is `lag((s, set) => set.timestamp / 8000, { riseMs: 150 })` across eight seconds. The player reads that changing input every frame. Tracing syncs every frame but probes only at the plotted sample times, so the lag follows a coarser sequence of inputs and the channel line differs from the solo playback.",
+   "size": "function",
+   "cause": "solo probing tied to chart sampling",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D148",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D85",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D15",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D18",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D2",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Custom score sampling counts can make track construction throw",
+   "where": "apps/playground/src/blits/course.ts:167 (tracksOf)",
+   "severity": "low",
+   "scenario": "Call `coursesOf` on an animated composition with 200,000 samples. The sampler can produce that many finite entries by taking several samples per frame, then spreading the entries into Math.max and Math.min exceeds the JavaScript engine's call argument limit.",
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D149",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D86",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D16",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D19",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D3",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Nearest-frame sampling shifts earlier samples when the last frame is short",
+   "where": "apps/playground/src/blits/course.ts:54 (frames)",
+   "severity": "low",
+   "scenario": "Sample a 1010 ms score at three points. Its midpoint is 505 ms and the nearest frame is 500 ms, but rounding half of the 61 frame intervals picks frame 31 at about 516.67 ms. A transition between those frames is shown on the wrong side of the midpoint.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "function",
+   "cause": "sample indices scaled by the rounded-up frame count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D150",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D87",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D17",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D26",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D17",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A transparent multiply layer produces an opaque color on the score",
+   "where": "apps/playground/src/blits/course.ts:143 (tracing)",
+   "severity": "medium",
+   "scenario": "Use the multiply color rule and a voice starting partway into the score whose fn always returns `{ color: [0, 0, 0, 0] }`. Before the voice starts the track samples are clear. When it starts, the multiply fold produces its tagged neutral layer, which css serializes as opaque white. Score gradients lack the multiply context, so the track shows a visible color change even though the layer never changes the stage.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "function",
+   "cause": "blend-mode CSS color sampled without its compositing mode",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D151",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D88",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D18",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D28",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D19",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Solo tracks omit numeric channels set to Last.",
+   "where": "apps/playground/src/blits/course.ts:78 (coursesOf)",
+   "severity": "medium",
+   "scenario": "Set Turn to the Last fold rule and give a voice a turn animation that starts partway through the composition. Last has no rest, so its solo probe yields undefined before the voice contributes. A single undefined makes both extrema NaN, and the score never selects Turn even though it varies during the voice.",
+   "size": "function",
+   "cause": "extrema include missing samples",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts",
+    "apps/playground/src/blits/course.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D152",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D89",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D19",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D38",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D29",
+         "sightings": [],
+         "from": {
+          "area": "apps.playground.blits.cueGroups",
+          "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+          "id": "D14",
+          "sightings": [
+           1,
+           2,
+           3
+          ],
+          "from": {
+           "area": "apps.playground.blits.compile",
+           "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+           "id": "D11",
+           "sightings": [
+            2
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Recomputing tracks can block the editor on supported large compositions.",
+   "where": "apps/playground/src/blits/course.ts:49 (coursesOf)",
+   "severity": "medium",
+   "scenario": "Load a two-minute 64-by-64 dot composition with several long-running motion voices, then select a dot or edit a voice. App.tsx recalculates the tracks synchronously during render. With 16 solo mixes, the loop pulls about 500 million subject poses for the full mix and solos before the render can finish, even though it plots only 241 samples. Input and painting wait for the whole simulation.",
+   "fix": [
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "design",
+   "cause": "full score simulation runs synchronously on the render path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D153",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D90",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D20",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D39",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D30",
+         "sightings": [],
+         "from": {
+          "area": "apps.playground.blits.cueGroups",
+          "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+          "id": "D15",
+          "sightings": [],
+          "from": {
+           "area": "apps.playground.blits.compile",
+           "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+           "id": "D13",
+           "sightings": [
+            2
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Course sampling leaves the final partial frame unrepresented.",
+   "where": "apps/playground/src/blits/course.ts:41 (coursesOf)",
+   "severity": "medium",
+   "scenario": "Set the composition length to 1010 ms and start a sustained voice at 1005 ms. Playback can show the voice before stopping at 1010 ms, but the sampler stops at 1000 ms and every sample reports zero. The score also draws a blank interval at the right edge because its track path ends at the last sample.",
+   "size": "function",
+   "cause": "rounding the sampling horizon down to a whole frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D154",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D91",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D21",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D40",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D31",
+         "sightings": [],
+         "from": {
+          "area": "apps.playground.blits.cueGroups",
+          "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+          "id": "D16",
+          "sightings": [],
+          "from": {
+           "area": "apps.playground.blits.compile",
+           "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+           "id": "D14",
+           "sightings": [
+            3,
+            4,
+            5
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Bare groups can show full course weight before starting.",
+   "where": "apps/playground/src/blits/course.ts:54 (coursesOf)",
+   "severity": "medium",
+   "scenario": "Cue a weight-1 owner at 500 ms with no fade-in and add a child that starts on the owner's clock at zero. The course samples the pending owner's weight as 1 from composition time zero. For owners, the handle getter computes the envelope directly, and without a fade-in that envelope is 1 even before the owner can show its child.",
+   "size": "function",
+   "cause": "treating the group envelope as active weight before the group starts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D155",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D92",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D22",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D41",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D32",
+         "sightings": [],
+         "from": {
+          "area": "apps.playground.blits.cueGroups",
+          "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+          "id": "D17",
+          "sightings": [],
+          "from": {
+           "area": "apps.playground.blits.compile",
+           "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+           "id": "D15",
+           "sightings": [
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A failed solo pull can throw out of track generation.",
+   "where": "apps/playground/src/blits/course.ts:59 (coursesOf)",
+   "severity": "medium",
+   "scenario": "Enter a function patch whose `at` returns an object with an `offset` getter that throws. The expression wrapper returns that object successfully, and the patch throws when it reads the property. The track catches the solo's failing pull via tryPull, discards the error, and probes the same solo anyway with no catch. The score render can fail instead of omitting the broken solo sample and leaving the editor available.",
+   "size": "function",
+   "cause": "unguarded probe after a failed pull",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D156",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D93",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D23",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D42",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D33",
+         "sightings": [],
+         "from": {
+          "area": "apps.playground.blits.cueGroups",
+          "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+          "id": "D18",
+          "sightings": [
+           1,
+           2
+          ],
+          "from": {
+           "area": "apps.playground.blits.compile",
+           "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+           "id": "D17",
+           "sightings": [
+            4,
+            5
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An unwritten color can appear as a changing color track",
+   "where": "apps/playground/src/blits/course.ts:64 (coursesOf)",
+   "severity": "low",
+   "scenario": "With the default replace color rule, delay a function voice that writes the fully transparent OKLab value [0, 0, 0, 0]. The samples before it starts use transparent, and the later samples use oklab(0 0 0 / 0). The score classifies the two encodings as a change even though both render fully transparent.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "line",
+   "cause": "two string encodings for the same absent color",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D157",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D94",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D24",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D45",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D36",
+         "sightings": [],
+         "from": {
+          "area": "apps.playground.blits.cueGroups",
+          "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+          "id": "D25",
+          "sightings": [
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The score sampler creates unnamed mixes",
+   "where": "apps/playground/src/blits/course.ts:32 (coursesOf)",
+   "severity": "low",
+   "scenario": "Open the playground score. The sampler cues and plays a full mix and solo mixes through the composition with no names, and explicitly unregisters them. The repository requires every demo mix to have a name so its behavior can be inspected through the panel.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "function",
+   "cause": "score compile omits the mix name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D158",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D95",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D25",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.kit",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D46",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.spec",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D37",
+         "sightings": [],
+         "from": {
+          "area": "apps.playground.blits.cueGroups",
+          "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+          "id": "D26",
+          "sightings": [
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Course sampling skips a composition endpoint just past a 60 Hz frame",
+   "where": "apps/playground/src/blits/course.ts:56 (frames)",
+   "severity": "low",
+   "scenario": "Load a composition of length 1000.00000001 ms. Subtracting the epsilon before rounding makes frame 60 the last frame, and its timestamp remains 1000 ms. The final sample therefore misses the composition's end, including any voice that starts at that end.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "line",
+   "cause": "epsilon rounds away the terminal partial frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D159",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D96",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D54",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.spec",
+        "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+        "id": "D1",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Blend modes in score tracks use the default blue even when the stage uses the theme accent",
+   "where": "apps/playground/src/blits/course.ts:135 (tracing)",
+   "severity": "medium",
+   "scenario": "Open a score with a color-only voice that fades in a multiply color, under a theme whose accent differs from #7aa2ff. The stage composites the color over its measured accent while the score gradient composites it over #7aa2ff, so the gradient shows different colors across the fade.",
+   "fix": [
+    "apps/playground/src/blits/course.ts",
+    "apps/playground/src/app/useCourses.ts",
+    "apps/playground/src/blits/stages/Stage.tsx",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "design",
+   "cause": "score tracing hardcodes the blend backdrop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D160",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D97",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D55",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.spec",
+        "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+        "id": "D2",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Score weights and color traces can be joined to a different sampling grid.",
+   "where": "apps/playground/src/blits/course.ts:184 (tracksOf)",
+   "severity": "low",
+   "scenario": "Sample one composition with `weighing(c, subjects, 241)` and `tracing(c, subjects, 0, 2)`, then pass both results to `tracksOf`. The final trace value is paired with the second weight timestamp near the beginning, even though the trace value was sampled at the end.",
+   "size": "function",
+   "cause": "trace rows are attached by index without checking their sampling grid",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D161",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D98",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D56",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.spec",
+        "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+        "id": "D8",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The score turns a short rotation into a large reverse jump.",
+   "where": "apps/playground/src/blits/course.ts:194 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Select the angle rule and key turn from 170 to 190 degrees. Blits folds those poses through the equivalent values just below 180 and just above -180. The score draws a steep reverse jump and judges it as almost 360 degrees of motion, even though the stage rotates smoothly by 20 degrees.",
+   "size": "function",
+   "cause": "wrapped angle samples are treated as linear numbers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D162",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D99",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D57",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.spec",
+        "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+        "id": "D10",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "One failed bulk pull erases every voice and group weight at that sample.",
+   "where": "apps/playground/src/blits/course.ts:103 (weighing)",
+   "severity": "medium",
+   "scenario": "Add a healthy voice and an authored function patch whose declared output getter throws on one subject. The bulk pull fails and Score Lanes records zero even for healthy voices and subjects whose weights are readable. The chart should preserve readable weights or show a gap where the frame could not be measured.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts"
+   ],
+   "size": "function",
+   "cause": "whole-pull success used as a gate for every weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D163",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D100",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D58",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.spec",
+        "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+        "id": "D12",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Angle tracks can erase whole turns between score samples.",
+   "where": "apps/playground/src/blits/course.ts:215 (tracksOf)",
+   "severity": "medium",
+   "scenario": "On a 120-second score, a looping 500 ms function patch returns turn = 360 * phase using the angle fold rule. The default 241 sample points are 500 ms apart. Each sample sees the same wrapped angle, so the track can omit the rotation entirely even though tracing already probes the intermediate frames and each frame moves only 12 degrees.",
+   "size": "function",
+   "cause": "rotation is unwrapped after intermediate readings are discarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D164",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D101",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D65",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Weight tracks hide a voice that freezes before its cue.",
+   "where": "apps/playground/src/blits/course.ts:105 (weighing)",
+   "severity": "medium",
+   "scenario": "A voice cued at 200 ms with freeze \"before\", weight 1 and no fade already applies its first frame at 0 ms. After the pull its handle is still pending and weightOf returns 1, as in test/freeze.test.ts. The course sampler skips every pending handle to account for owners and records 0 for this voice.",
+   "size": "line",
+   "cause": "pending-owner check also filters audible pending voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D165",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D102",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+       "id": "D66",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Group weight tracks keep a subject's strength after the last child contributing to it leaves",
+   "where": "apps/playground/src/blits/course.ts:105 (weighing)",
+   "severity": "medium",
+   "scenario": "Give an owner weight `s => s.col === 0 ? 1 : 0.25`. Give it a short child targeting column zero and a long child targeting column one. After the short child ends, the group stays live but the engine no longer updates its column-zero weight record. The track still takes the stale 1 from that record as its maximum instead of showing the remaining contribution of 0.25.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "max includes owner records from earlier pulls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D166",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D140",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.player",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D28",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.composition",
+        "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+        "id": "D81",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The course erases a pending owner's weight even when a frozen child uses it",
+   "where": "apps/playground/src/blits/course.ts:105 (weighing)",
+   "severity": "medium",
+   "scenario": "Start an owner at 500 ms with weight 0.5, no fades and freeze before, and give it a child holding a visible first key. Before the cue, the child inherits the freeze and its fold uses the owner's 0.5 weight. The voice track records that weight but the group track forces it to zero because the owner is pending.",
+   "size": "line",
+   "cause": "pending state used as a proxy for zero contribution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D167",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D141",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.player",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D29",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.composition",
+        "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+        "id": "D84",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A group weight track drops a recorded positive weight when its only child sits at zero weight",
+   "where": "apps/playground/src/blits/course.ts:117 (weighing)",
+   "severity": "medium",
+   "scenario": "Turn lanes off, give an owner a constant weight of 0.75, and give its active child a fade-in. At the child's initial sample the engine records the owner weight before applying the child's fade, so the owner's handle reads 0.75 and the child's reads 0. The score samples a group weight of 0 and shows a late start once the child fades in.",
+   "size": "function",
+   "cause": "positive child contribution is used as a proxy for a fresh owner record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D168",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D142",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.player",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D30",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.composition",
+        "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+        "id": "D121",
+        "sightings": [
+         10
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Color tracks parse valid CSS backdrop colors as the wrong underlay",
+   "where": "apps/playground/src/blits/course.ts:154 (tracing)",
+   "severity": "medium",
+   "scenario": "Give the stage and track the same CSS accent `rgb(0, 128, 255)` in a composition with multiply color folding. The stage resolves that accent through packedColor. The track slices off the first character and parses the remaining string as hex, yielding NaN and compositing against a different base. A short hex accent such as `#08f` similarly becomes 0x00008f instead of 0x0088ff.",
+   "size": "line",
+   "cause": "track color conversion assumes six-digit hex",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D169",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D143",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.player",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D31",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.composition",
+        "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+        "id": "D122",
+        "sightings": [
+         10,
+         11,
+         12,
+         13
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Score playback previews ignore authored subject placement.",
+   "where": "apps/playground/src/blits/course.ts:114 (weighing), apps/playground/src/blits/course.ts:190 (tracing)",
+   "severity": "medium",
+   "scenario": "Author a place expression that moves a subject across an around(3) weight's boundary and open the score tracks. Player.prepare stages those positions before each sync. Both score replay loops sync and read the grid positions initially plotted by compile, so the weight and solo tracks omit the change shown on stage.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "function",
+   "cause": "replay skips frame staging",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D170",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D53",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An unwritten mean offset aborts all score traces.",
+   "where": "apps/playground/src/blits/course.ts:15 (tracing)",
+   "severity": "medium",
+   "scenario": "Set offset to mean and open the score for a voice that writes only scale. The mean vector has no rest, so this solo's pose has no offset. Reading offset[0] throws in the sampling callback, outside the probe's catch, and interrupts the entire trace. The unwritten offset should leave a gap while scale still traces.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked indexing of an absent channel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D171",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D55",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Score tracks omit recorded level changes.",
+   "where": "apps/playground/src/blits/course.ts:114 (weighing), apps/playground/src/blits/course.ts:190 (tracing)",
+   "severity": "medium",
+   "scenario": "Record a level moving from 0 to 1 on the playground and use that level as a voice's weight. Playback applies the recorded values before each sync. Score replay uses the level's authored starting value throughout, so the weight track can stay flat at zero while the voice fades in on stage. Solo patch expressions that read the level likewise miss the recording.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "function",
+   "cause": "replay skips recorded input staging",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D172",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D56",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A zero-weight child makes the score hide a live owner's weight.",
+   "where": "apps/playground/src/blits/course.ts:139 (weighing)",
+   "severity": "medium",
+   "scenario": "Play a child with an authored weight of 0 under an owner weighted at 0.75 with lanes disabled → the engine reads and records the owner weight before multiplying in the child's zero, but the owner's score track draws zero because its child has no positive final weight. The same problem occurs during a blend while a child is at a zero stop.",
+   "size": "design",
+   "cause": "final child weight is used as a proxy for whether the owner was read",
+   "confidence": "sure",
+   "recurs": "D50",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D173",
+    "sightings": [
+     13
+    ],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D58",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Fast forward turns unwrap as backward turns in score traces.",
+   "where": "apps/playground/src/blits/course.ts:234 (advanceTurn)",
+   "severity": "medium",
+   "scenario": "Use the looping angle-rule function patch from apps/playground/test/course.test.ts with a 25 ms period → at each 60 Hz course frame its forward turn is 240 degrees, which the trace interprets as a backward turn of 120 degrees. The plotted curve moves backward while the authored rotation moves forward.",
+   "size": "design",
+   "cause": "shortest-arc unwrapping aliases motion above half a turn per frame",
+   "confidence": "sure",
+   "recurs": "D46",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D174",
+    "sightings": [
+     10,
+     12
+    ],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D59",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D32",
+   "claim": "Average-color tracks use a different underlay from the stage.",
+   "where": "apps/playground/src/blits/course.ts:179 (tracing)",
+   "severity": "low",
+   "scenario": "Use the average color rule with a red voice fading in over the blue stage accent → the stage forms a packed color by interpolating red and the accent in OKLab, while the score emits translucent red that is composited against the score lane instead. The visible intermediate colors differ for the same solo and weight.",
+   "size": "line",
+   "cause": "only blend-mode traces use the stage's packed underlay",
+   "confidence": "sure",
+   "recurs": "D51",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D175",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stamps",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D61",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Moving a backward voice into a span leaves it unplayable",
+   "where": "apps/playground/src/blits/groupEdits.ts:12 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Set a keys voice's rate to -1, then choose a span as its owner. The edit clears the start and may shorten the loop, but it keeps the negative rate. Blits rejects children cued backward, so the voice vanishes from playback. Switching an owner holding the same voice to a span has the same result. The edit should refuse the incompatible move or convert the child to a forward rate as part of fitting it.",
+   "size": "function",
+   "cause": "refitting omits the span child's rate restriction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D98",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D1",
+      "sightings": [
+       1
+      ],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D4",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Adding a level can create a duplicate name that prevents reloading",
+   "where": "apps/playground/src/blits/edit.ts:91 (addLevel)",
+   "severity": "medium",
+   "scenario": "Open a composition with one level named `\" level 2 \"`. Load accepts it. Add a level and the editor generates `\"level 2\"` because its name set compares raw strings. The next open or reload rejects the composition because levelsOk compares trimmed names. The generated name should follow the same uniqueness rule.",
+   "size": "line",
+   "cause": "untrimmed name lookup",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D9",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A loaded backward span silently drops unrelated edits",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "medium",
+   "scenario": "Open a composition with a span at rate -1. The README allows it to load with a field error. Rename the span or correct a different field, and setGroup returns the original composition because the preexisting rate is still negative. Unrelated edits should commit while the rate error remains visible.",
+   "size": "line",
+   "cause": "rate guard rejects existing errors on unrelated edits",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D10",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Moving a blend into a group can leave the stored voices out of cue order",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "low",
+   "scenario": "Start with voices in order A, X, B, where A and B share a blend and X is unrelated. Join A to an empty owner using its panel. joinGroup sorts while only A is under the owner, then the panel's syncBlend moves B under it without sorting again. The stored order stays A, X, B while rowsOf and the cue path use A, B, X. The stored order should match the resulting tree's cue order.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "sorting before synchronizing shared ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D101",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D11",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Deleting a group leaves other clips waiting on its marks.",
+   "where": "apps/playground/src/blits/groupEdits.ts:73 (deleteGroup)",
+   "severity": "medium",
+   "scenario": "At the top level, wire a voice to start after a finite span named `intro`. Delete `intro`. Its children are promoted, but the dependent voice still has `start: { after: 'intro' }` in its anchor, so it waits for a mark that can no longer occur. Deleting a group should resolve or explicitly refuse edits that would leave its dependents stranded.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "deletion rewrites owner links only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D102",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D13",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Moving a clip into an owner can strand its sibling-scoped anchor.",
+   "where": "apps/playground/src/blits/groupEdits.ts:98 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Two top-level voices are named `intro` and `follow`, and `follow` starts after `intro` by plain name. Move only `follow` into an owner. The edit retains the start anchor, but the query now looks among members of that owner and can no longer find `intro`. The edit should resolve or refuse the broken dependency.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "reparenting changes anchor scope without checking existing references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D103",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D15",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Moving a blend into a group can reverse its stops",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Put C in a group, followed by top-level blend members A then B. Using B's owner control to move the blend into C's group first sorts the partially moved tree to C, B, A. The caller then propagates B's new owner to A and leaves B ahead of A. The same signal value of 0 now selects B instead of A even though the user only changed the owner.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts",
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "cue order computed before moving the whole blend",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D16",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.groupEdits",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D6",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Moving a reverse-playing voice into a span leaves it uncued.",
+   "where": "apps/playground/src/blits/groupEdits.ts:14 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Select a finite voice with rate -1 and move it into a span, or switch its existing owner to a span. The edit clears the placement fields but preserves the negative rate. Blits rejects the child, so it disappears from playback. The move should be refused or the rate made compatible with the span.",
+   "size": "function",
+   "cause": "span placement omits the forward-rate constraint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D105",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D8",
+      "sightings": [
+       1
+      ],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D17",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.groupEdits",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D7",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Adding a level can make a loadable composition fail to reload",
+   "where": "apps/playground/src/blits/edit.ts:93 (addLevel)",
+   "severity": "low",
+   "scenario": "Load a composition with one level named \" level 2 \". This name passes levelsOk. Click Add Level. addLevel checks the raw spelling and creates \"level 2\", but load checks uniqueness after trimming and refuses the saved result. The generated name should pass the same check as a typed name.",
+   "size": "line",
+   "cause": "generated names bypass trimmed uniqueness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D18",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.groupEdits",
+        "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+        "id": "D11",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A combined reparent and kind change is rejected against the old parent",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "low",
+   "scenario": "Set a span nested under another span to kind owner and move it to the top in the same edit. The recursive update checks the new kind under the old span and refuses it before the move. The requested final tree is valid and should be accepted.",
+   "size": "function",
+   "cause": "intermediate tree validated as final",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D107",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D19",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.score",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D2",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Renaming a level can duplicate a displayed name when an imported name has padding.",
+   "where": "apps/playground/src/blits/edit.ts:104 (nameFree)",
+   "severity": "medium",
+   "scenario": "Import a saved level named \" gain \" and a second level named \"amount\". The loader accepts the padded name. Rename \"amount\" to \"gain\" and the edit succeeds because it compares the trimmed new name with the untrimmed existing name. Reloading the resulting composition fails levelsOk when it trims \" gain \" and finds \"gain\".",
+   "size": "function",
+   "cause": "inconsistent name normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D108",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D20",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.score",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D17",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Level validation accepts names that differ only in leading or trailing whitespace.",
+   "where": "apps/playground/src/blits/edit.ts:114 (levelsOk)",
+   "severity": "low",
+   "scenario": "Import two levels both named \" speed \" with valid bounds. The distinct-name check searches for \"speed\" among untrimmed names, so the import succeeds and the expression scope's Map keeps only the second level. Duplicate names should be rejected.",
+   "size": "function",
+   "cause": "trimmed lookup compared with raw names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D109",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D21",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.score",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D25",
+        "sightings": [
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Turning a backward owner into a span leaves it unable to compile",
+   "where": "apps/playground/src/blits/groupEdits.ts:113 (setGroup)",
+   "severity": "medium",
+   "scenario": "Set an owner to rate -1, then select span in the kind menu. The menu allows the switch when the owner holds only voices, but the edit retains the negative rate and the compiler rejects the span and leaves out its descendants.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "kind switch preserves an incompatible rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D110",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D22",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.score",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D29",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Moving a voice can create a cycle between two previously working anchors.",
+   "where": "apps/playground/src/blits/groupEdits.ts:119 (joinGroup)",
+   "severity": "medium",
+   "scenario": "On score `main`, put A inside owner group G and B and C at the top. Tag A and C `lead`. Give A a start anchor explicitly naming B on `main` and B a start anchor querying the sibling tag `lead`. B initially follows C. Move B into G and its query now selects A, so A and B wait on each other. Both anchors still have candidates, so the edit passes the lost-target check even though cueing rejects the cycle.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "regrouping checks target existence without checking changed dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D111",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D17",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Renaming a group strands voices anchored to its name",
+   "where": "apps/playground/src/blits/groupEdits.ts:147 (setGroup)",
+   "severity": "medium",
+   "scenario": "Place a voice after the end of a sibling group named `intro`, then rename the group to `opening` in its fields → the edit succeeds because its owner did not change, and the dependent voice still asks for `intro` and waits indefinitely. Deleting or moving the group is refused when it would strand that same anchor. A rename should preserve the reference or be refused as well.",
+   "size": "function",
+   "cause": "anchor preservation is checked only for owner changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D112",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D20",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Editing a group's tags or marks can leave an existing anchor that refers to them unresolved",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Give a group named Intro a custom mark named peak and anchor a sibling with `{\"start\":{\"of\":\"Intro\",\"mark\":\"peak\"}}`. Remove peak in the group panel. The edit skips the dependency checks and leaves the sibling waiting for a mark that no longer exists, even though deleting Intro itself would be refused. Removing the group's only matching tag strands a tag-based anchor the same way.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "dependency validation only runs for owner, name, and score changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D113",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D71",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D107",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Group edits can place an aperiodic function voice inside a span, which cannot play it",
+   "where": "apps/playground/src/blits/groupEdits.ts:112 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Create a function patch with period 0 and put it in an otherwise empty span through the owner menu. The move is offered and accepted, but a period of 0 remains endless even when the loop is reduced to one pass. The engine refuses the span child and the voice disappears from playback. Converting a plain owner that already holds this voice also fails to catch the endless child in `spanFault` at line 33.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "span eligibility assumes non-motion patches have a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D114",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D72",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D108",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Setting a group's anchor in the panel accepts a wait that wiring later refuses",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Create sibling groups A and B and anchor A's start with B. With the JSON anchor field, set B's start to `{\"start\":{\"with\":\"A\"}}`. The edit commits a cycle. During the rebuild blits refuses the second group at cue, leaving the first pending on a group that never cues. The diagram refuses the same edit before committing it, while `setGroup` skips that check on an anchor-only edit.",
+   "size": "function",
+   "cause": "dependency validation skips anchor-only writes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D115",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D73",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D111",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The letter limit still segments and allocates for the whole of a large paste before truncating",
+   "where": "apps/playground/src/blits/edit.ts:42 (lettersOf)",
+   "severity": "low",
+   "scenario": "Paste a large text selection into the letters stage and commit it. `lettersIn` materializes an array of every grapheme before the editor slices off all but the first 200. Opening a composition with oversized stage text does the same work before rejecting it at load.ts:211. Both paths can stop segmenting as soon as they have enough graphemes to decide the result.",
+   "fix": [
+    "apps/playground/src/blits/stage.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "letter limits checked after eager segmentation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D116",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D74",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D112",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Adding an empty group can break a working last-match anchor",
+   "where": "apps/playground/src/blits/groupEdits.ts:67 (addGroup)",
+   "severity": "medium",
+   "scenario": "Give a top-level source voice a custom mark named peak and anchor a second top-level voice to it with `{\"start\":{\"of\":{\"resolver\":\"last\"},\"mark\":\"peak\"}}`. Add an empty top-level owner. It cues after the voices and becomes the last match, but has no peak, so the anchored voice loses its start. Adding the group should protect the working anchor, as the other group tree edits do.",
+   "size": "function",
+   "cause": "group creation bypasses the anchor-loss check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D117",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.blend",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D75",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D113",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Deleting a nested span can leave a blend in an incompatible parent span",
+   "where": "apps/playground/src/blits/groupEdits.ts:98 (deleteGroup)",
+   "severity": "medium",
+   "scenario": "Put two short voices in a blend inside a together span, and nest that span in a sequential span. Delete the inner span. The edit promotes both blend members into the sequential span and accepts the composition. A span holding a blend must play its children together, and moving the same blend directly with joinGroup is refused.",
+   "size": "function",
+   "cause": "promotion bypasses blend validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "A child's fade-in mark can revive a stale group weight on subjects it never targets",
+   "where": "apps/playground/src/blits/course.ts:149 (weighing)",
+   "severity": "medium",
+   "scenario": "Disable lanes and give an owner weight 1 on column 0 and 0.25 on column 1. Let a short child targeting only column 0 end before a second child targeting only column 1 starts fading in at a sampled time such as 500 ms. The start mark passes the child check for both columns, so the old column-0 owner record makes the group track jump to 1. Only column 1 should count, giving 0.25.",
+   "size": "design",
+   "cause": "voice-wide start marks used as subject participation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "Angle tracks jump a full turn when a weighted spin crosses the wrap point",
+   "where": "apps/playground/src/blits/course.ts:238 (advanceTurn)",
+   "severity": "medium",
+   "scenario": "Use the Angle rule for turn and give a looping voice weight 2 and a 500 ms function patch that returns turn as 360 times phase. The solo folds the short-way angle at double weight. Near a half turn its frame values can jump from 336 to -360, a change of -696 degrees. The track adds just one turn and plots a -336-degree step where the visible rotation advanced 24 degrees.",
+   "size": "line",
+   "cause": "single-turn correction for a multi-turn difference",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The group weight track misses a staggered child's first fade frame",
+   "where": "apps/playground/src/blits/course.ts:135 (weighing)",
+   "severity": "low",
+   "scenario": "Give an owner weight 0.75 and its only child a 100 ms stagger and a fade in. At the sampled 100 ms frame the child reads the owner but its own fade is still zero. The track plots 0 for the owner because the child's voice-wide start mark is at 0 ms. An unstaggered child gets the correct 0.75 at the equivalent opening frame.",
+   "size": "design",
+   "cause": "a voice-wide start mark substitutes for a subject's first contributing read",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "Recording across a loop silently drops slider moves at the start of the new lap",
+   "where": "apps/playground/src/blits/moves.ts:34 (createTake)",
+   "severity": "medium",
+   "scenario": "With recording and looping on, start dragging a level near the end of the score and keep dragging across the loop point. The live level changes during the new lap, but every sample below the previous lap's last time is discarded. On replay the level at the start of the score never follows the movements just recorded there.",
+   "fix": [
+    "apps/playground/src/app/useTakes.ts",
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "size": "design",
+   "cause": "a drag is represented as one monotonically increasing interval",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A full level recording silently ignores a later take",
+   "where": "apps/playground/src/blits/moves.ts:57 (withTake)",
+   "severity": "medium",
+   "scenario": "Record 256 distinct samples early in the score, then record another slider drag later. The merge sorts the new moves after all 256 existing moves and discards the entire take. The transport releases the slider as if the drag was saved. The later edit should take effect or be explicitly refused.",
+   "fix": [
+    "apps/playground/src/blits/edit.ts",
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/blits/moves.ts"
+   ],
+   "size": "design",
+   "cause": "time-order truncation gives older moves priority over the entire new take",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Resubmitting an unchanged level bound rebuilds a score with recorded moves",
+   "where": "apps/playground/src/blits/edit.ts:204 (tuneLevel)",
+   "severity": "low",
+   "scenario": "Record moves on a level with maximum 1, then submit `1` again in its maximum field. The move values stay the same, but their new array makes `withLevels` return a new composition. The app recompiles and replays to the playhead for an edit that changed no authored value.",
+   "fix": [
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "size": "line",
+   "cause": "unchanged automation is copied before the identity comparison",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.blits.load",
+  "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+  "reviewAt": "e31c83dde9d3ee12498e8bad3b51ed4437350d7f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3018488,
+    "minutes": 2.1023666666666667,
+    "at": "2026-12-07T15:22:34.616Z",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3234964,
+    "minutes": 2.3226999999999998,
+    "at": "2026-12-07T15:24:55.270Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3562148,
+    "minutes": 2.0016000000000003,
+    "at": "2026-12-07T15:26:56.468Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.47346900000000003,
+    "minutes": 2.260083333333333,
+    "at": "2026-12-08T18:03:01.865Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.566487,
+    "minutes": 3.3192500000000003,
+    "at": "2026-12-08T18:06:22.276Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5931766,
+    "minutes": 2.88685,
+    "at": "2026-12-08T18:09:22.583Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5992566,
+    "minutes": 2.7449500000000002,
+    "at": "2026-12-08T18:12:09.566Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.469237,
+    "minutes": 1.8018333333333334,
+    "at": "2026-12-08T18:13:58.737Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.4420157,
+    "minutes": 2.1103833333333335,
+    "at": "2026-12-22T00:58:14.736Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3805864,
+    "minutes": 1.7590000000000001,
+    "at": "2026-12-22T01:00:02.067Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3267101,
+    "minutes": 1.5026166666666667,
+    "at": "2026-12-22T01:01:33.330Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.3796482,
+    "minutes": 1.9868666666666668,
+    "at": "2026-12-22T01:03:33.647Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4694745,
+    "minutes": 2.4074,
+    "at": "2026-12-22T01:05:59.315Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 13,
+  "lines": 617
+ },
+ "reviewAt": "3801efdf4f731e261cb63aa229493bef44cc533d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea32e789bd40b23f7465644156630d9042d95388",
+   "to": "3801efdf4f731e261cb63aa229493bef44cc533d",
+   "kept": 1
+  }
+ ],
+ "lines": 818
+}

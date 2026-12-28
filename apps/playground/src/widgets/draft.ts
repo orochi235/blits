@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { asShown } from './textarea';
 
 /** Why a draft cannot be committed, or null when it can. */
 export type Refuse = (text: string) => string | null;
 
 /**
- * A field's text being edited, committed when it differs from `value`, and only once. A draft
+ * A textarea's text being edited, committed when it reads differently from `value`, whose line breaks
+ * the textarea may have changed, and only once. A draft
  * `refuse` turns down stays, with `refused` saying why until it changes, is reverted, or `value`
  * does; `refuse` is asked again as it changes, so the reason goes once it no longer holds.
  */
@@ -27,7 +29,7 @@ export function useDraft(value: string, onCommit: (next: string) => void, refuse
   };
   const commit = () => {
     const text = current.current;
-    if (text === value || text === sent.current) return;
+    if (text === sent.current || asShown(text) === asShown(value)) return;
     if (refuse && refuse(text) !== null) {
       setTried(text);
       return;

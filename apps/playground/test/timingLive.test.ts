@@ -288,3 +288,12 @@ it('does not light a pre-opening scored end on an owned voice', () => {
   );
   expect(metAt(c, 1590, 'voice:cue', 'voice:x')).toBe(false);
 });
+
+it('starts a waiting owner’s live ramp at its cue', () => {
+  const c = comp([voice({ id: 'x', patch: keys, owner: 'g' })], [group({ id: 'g', start: 200 })]);
+  const subs = subjectsOf(c.stage);
+  const p = new Player(() => compile(c, subs), subs);
+  p.liveRate('g', 2, 100);
+  expect(liveOf(p.built, 0).shift?.('x', 200, 150)).toBeCloseTo(300);
+  p.list(false);
+});

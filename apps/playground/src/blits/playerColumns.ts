@@ -1,6 +1,6 @@
 import type { Mix } from '@msb235/blits';
 import type { Built } from './compile';
-import { COLOR_AXES, colorAxesOf, type Mixed } from './kit';
+import { COLOR_AXES, colorAxesOf, type Mixed, type ReadPose } from './kit';
 import { messageOf } from './spec';
 import type { Subject } from './stage';
 
@@ -24,10 +24,34 @@ export function columnsFor(n: number, colorAxes = COLOR_AXES): Columns {
   };
 }
 
+/** A staging frame owns one buffer per channel for as long as it is reused. */
+class ScratchColumns implements Readonly<Columns> {
+  declare private readonly scratchBrand: undefined;
+  readonly offset: Float64Array;
+  readonly turn: Float64Array;
+  readonly scale: Float64Array;
+  readonly color: Float64Array;
+  readonly opacity: Float64Array;
+  readonly glow: Float64Array;
+
+  constructor(n: number, colorAxes: number) {
+    const columns = columnsFor(n, colorAxes);
+    this.offset = columns.offset;
+    this.turn = columns.turn;
+    this.scale = columns.scale;
+    this.color = columns.color;
+    this.opacity = columns.opacity;
+    this.glow = columns.glow;
+    Object.freeze(this);
+  }
+}
+
+export const scratchFor = (n: number, colorAxes = COLOR_AXES) => new ScratchColumns(n, colorAxes);
+
 /** A probe's pose, copied: probes write into a pose the mix reuses. */
-export const copied = (p: Mixed): Mixed => ({
+export const copied = (p: ReadPose): ReadPose => ({
   ...p,
-  offset: [...p.offset],
+  ...(p.offset ? { offset: [...p.offset] } : {}),
   ...(p.color ? { color: [...p.color] } : {}),
 });
 
@@ -43,7 +67,7 @@ export function tryPull(
   m: Mix<Subject, Mixed>,
   subjects: readonly Subject[],
   out: Columns,
-  scratch?: Columns,
+  scratch?: ScratchColumns,
 ): string | null {
   try {
     let colorAxes = colors.get(m);
@@ -77,8 +101,8 @@ export function tryPull(
 }
 
 export interface FrameSample {
-  full: Mixed;
-  solos: ReadonlyMap<string, Mixed>;
+  full?: ReadPose;
+  solos: ReadonlyMap<string, ReadPose>;
   weights: ReadonlyMap<string, number>;
 }
 
@@ -87,9 +111,9 @@ export function sampleOf(
   built: Built,
   subject: Subject,
   report: (id: string | null, error: string) => void,
-): FrameSample | undefined {
+): FrameSample {
   const { mix, solos, handles, groupHandles } = built;
-  const soloPoses = new Map<string, Mixed>();
+  const soloPoses = new Map<string, ReadPose>();
   const weights = new Map<string, number>();
   const blamed = new Set<string>();
   const sample = <T>(id: string | null, read: () => T): T | undefined => {
@@ -107,7 +131,7 @@ export function sampleOf(
     if (pose !== undefined) soloPoses.set(id, pose);
   }
   const full = sample(null, () => copied(mix.probe(subject)));
-  if (full === undefined) return;
+  if (full === undefined) return { solos: soloPoses, weights };
   for (const group of [handles, groupHandles])
     for (const [id, handle] of group) {
       const weight = sample(id, () => handle.weightOf(subject));

@@ -1,4 +1,5 @@
 import { recount } from '../../fold/roles/roster.js';
+import { readTime } from '../../fold/weigh.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
@@ -12,6 +13,7 @@ import type { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { originate } from '../../voice/records/held.js';
+import { isRested } from '../../voice/records/record.js';
 import { unreached } from '../../voice/records/unreached.js';
 import { type Asked, previewAnswers } from '../../voice/stagger/asked.js';
 import { reservedDelay } from '../../voice/stagger/delay.js';
@@ -24,20 +26,26 @@ import { queuedOn } from './stagger-branches.js';
 /**
  * A projection's empty copy of `mix`, on the projection's own transport `on`. It joins in the mix's
  * own slot, so the copies there are placed in the order their mixes are, whatever dropped between them.
+ * A mix off its transport is copied as it was on it, and with `stopped` as it stands off it.
  */
-export function copyMix<I, O>(mix: Mixer<I, O>, on: Transport, name = mix.opts.name): Mixer<I, O> {
+export function copyMix<I, O>(
+  mix: Mixer<I, O>,
+  on: Transport,
+  name = mix.opts.name,
+  stopped = false,
+): Mixer<I, O> {
   on.slots = mix.slot;
   const copy = new Mixer<I, O>(
     mix.kit,
     { ...mix.opts, name, history: undefined, lanes: false, grid: undefined, transport: on },
     null,
   );
-  standIn(mix, copy);
+  standIn(mix, copy, stopped);
   return copy;
 }
 
 /** Gives a projection's copy of `mix` what it takes of the mix before anything is copied into it. */
-function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
+function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): void {
   standsFor(copy, mix);
   copy.projecting = true;
   copy.unmoved = mix.unmoved;
@@ -46,7 +54,7 @@ function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
   copy.holdsQuiet = mix.holdsQuiet;
   copy.share = mix.share;
   copy.places = mix.places;
-  copy.grids = mix.grids?.copy() ?? null;
+  copy.grids = (mix.dropped && !stopped ? mix.returnGrids : mix.grids)?.copy() ?? null;
 }
 
 /**
@@ -135,7 +143,7 @@ export function copyVoices<I, O>(
     if (at !== undefined) pin(c, copy, at);
     return copy;
   });
-  ownBlends(c.cued);
+  ownBlends(c.cued, current ? { live: mix.frame, copy: c.frame } : undefined);
   if (mix.owners !== null) rewire(c.cued, seq);
 }
 
@@ -210,6 +218,7 @@ class Link implements Asked<unknown> {
   private readonly preview: Asked<unknown> | undefined;
   /** The copy's `made` as it was made. */
   made = 0;
+  restEpoch = 0;
   /** Whether the copy has taken a record from `voice`. */
   filled = false;
   /** The store the copies descending from one live voice share, and this copy's place along it. */
@@ -268,6 +277,7 @@ function linkOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, copy: Mixer<I, O>): 
 /** Has `copy` ask through `link`, and the copies made from it at later stops find it. */
 function join<I, O>(link: Link, copy: Voice<I, O>): void {
   link.made = copy.made;
+  link.restEpoch = copy.restEpoch;
   links.set(copy, link);
   copy.asked = link as Asked<I>;
 }
@@ -334,10 +344,20 @@ function carry<I, O>(
     (!live.reaches && voice.parted?.has(subject) === true && copy.parts?.has(subject) === true)
   )
     return undefined;
-  const probed = live.probed;
+  const probed = readTime(mix, live, subject);
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
+  if (isRested(h)) {
+    if (copy.restEpoch !== link.restEpoch) {
+      h.restedAt = Number.NaN;
+      h.restedSeq = Number.POSITIVE_INFINITY;
+    } else if (copy.out?.rest) {
+      // The copy already inherited the count. Keep the record so its rise clears this flag.
+      copy.restedRecords ??= new Set();
+      copy.restedRecords.add(h);
+    }
+  }
   if (voice.sharing) h.probed = probed;
-  if (current && probed === mix.sampled && live.delta !== null) {
+  if (current && probed === live.probed && probed === mix.sampled && live.delta !== null) {
     h.probed = probed;
     // A keys voice's delta holds its scratch, which another subject's read may have written over
     // since: read again then, from the stops.

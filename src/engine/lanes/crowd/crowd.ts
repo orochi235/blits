@@ -1,3 +1,4 @@
+import { cover } from '../../../values/color/coverage.js';
 import type { Curve } from '../../../values/motion/easing/easing.js';
 import { closed } from '../../../values/motion/laws/closed.js';
 import type { Placed } from '../../../values/motion/laws/spaces.js';
@@ -7,6 +8,7 @@ import type { Subject } from '../../subject/subject.js';
 import { clampWeight, passAt, phaseAt, weighed } from '../../time/clock.js';
 import { isUnread } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
+import { stampSignal } from '../keys/fill.js';
 import { KeyRows } from '../keys/keyrows.js';
 import { Arg, keepProbed, type Laned, Per, type Positions, Row, SPARSE } from '../lane.js';
 import type { Lanes } from '../lanes.js';
@@ -319,6 +321,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
   const xs = c.xs;
   const vs = c.vs;
   const samples = c.samples;
+  const coverage = ch.coverage?.axes === n ? ch.coverage : null;
   let p = first;
   for (; p < list.length; p++) {
     const h = p * H;
@@ -358,8 +361,9 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       continue;
     }
     let w: number;
+    const signal = !fast && typeof voice.spec.weight === 'function';
     if (fast) w = hot[h + Hot.WEIGHT] as number;
-    else if (typeof voice.spec.weight === 'function') {
+    else if (signal) {
       // The envelope first: it may call out, and `signalled` reads `arg` as it starts.
       const fade = lanes.host.envelope(voice, data[o + Row.SINCE] as number);
       arg[Arg.ELAPSED] = elapsed;
@@ -390,6 +394,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
           slot,
           w,
         );
+      if (signal) stampSignal(lanes, record, voice);
       continue;
     }
     arg[Arg.ELAPSED] = elapsed;
@@ -397,6 +402,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     arg[Arg.WEIGHT] = w;
     if ((f & Flag.MOTION) === 0) {
       lanes.row(c, p, voice, slot);
+      if (signal && voice.built !== null) stampSignal(lanes, record, voice);
       continue;
     }
     // Met as `runMotion` meets one.
@@ -474,6 +480,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
         xs,
         vs,
       );
+    if (coverage !== null) cover(coverage, xs, hot, h + Hot.X0, hot, h + Hot.X0 + 2 * n);
     for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
     if (c.deltas[p] !== null) c.deltas[p] = null;
     data[o + Row.SAMPLED] = fills;

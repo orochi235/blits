@@ -1,3 +1,4 @@
+import { uncovers } from '../../../values/color/coverage.js';
 import type { Curve } from '../../../values/motion/easing/easing.js';
 import { between, left, progress } from '../../../values/motion/easing/tweened.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
@@ -45,6 +46,7 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
   const op = ch.op;
   // `foldNumber`'s sum written out, its op asked once a fill rather than once an axis.
   const sum = op === 'sum';
+  const coverage = ch.coverage?.axes === n ? ch.coverage : null;
   // Ids are finite, so a fill running to the end need not read each row's.
   const bounded = id !== Number.POSITIVE_INFINITY;
   for (; p < list.length; p++) {
@@ -78,6 +80,22 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     if (!landed) {
       elapsed = clock(hot, h, now) - (data[o + Row.DELAY] as number);
       if (!(elapsed >= 0)) break;
+      // A color short of coverage is left to `rows`, which folds it as none.
+      if (
+        coverage !== null &&
+        uncovers(
+          coverage,
+          hot,
+          h + Hot.X0,
+          hot,
+          h + Hot.X0 + 2 * n,
+          left(
+            c.eases[p] as Curve,
+            progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number),
+          ),
+        )
+      )
+        break;
     }
     keepProbed(data, o, per, q, fills);
     const w = hot[h + Hot.WEIGHT] as number;
@@ -94,11 +112,11 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
       hot[h + Hot.FLAGS] = f | Flag.READY;
       hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
     }
-    const values = ch.values;
     const base = slot * n;
     const x = h + Hot.X0;
     const g = x + 2 * n;
     if (landed) {
+      const values = ch.values;
       if (sum)
         for (let a = 0; a < n; a++)
           values[base + a] = (values[base + a] as number) + (hot[g + a] as number) * w;
@@ -109,6 +127,8 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     }
     const u = progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number);
     const share = left(c.eases[p] as Curve, u);
+    // A probe from the easing can grow and replace the channel's buffer.
+    const values = ch.values;
     if (u >= 1 && (hot[h + Hot.RATE] as number) > 0) hot[h + Hot.LANDED] = now;
     if (sum) {
       for (let a = 0; a < n; a++)
@@ -167,7 +187,8 @@ export function unbareLane<I, O>(lane: Lane<I, O>, p: number): void {
   const runs = run.runs;
   const n = run.n;
   const b = run.base(data[o + Row.MSLOT] as number);
-  const elapsed = lane.bareElapsed - (data[o + Row.DELAY] as number);
+  // A bare sample before the subject's start held the first frame.
+  const elapsed = Math.max(0, lane.bareElapsed - (data[o + Row.DELAY] as number));
   const share = left(
     run.ease as Curve,
     progress(elapsed, runs[b + RunField.AT] as number, runs[b + RunField.MS] as number),

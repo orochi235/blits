@@ -1,5 +1,7 @@
 .desk {
   display: block;
+  /* The layout runs left to right on any page, and text anchors follow the direction. */
+  direction: ltr;
   font-family: var(--wzl-font-ui);
   /* The flow diagram's channel green. */
   --desk-bus: #3f9a52;

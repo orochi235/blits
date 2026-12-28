@@ -153,7 +153,11 @@ function writeGrid(
 export function nextFrameAt(mix: Any, timestamp: number): number {
   // No frame reaches a dropped mix.
   if (mix.dropped) return Number.POSITIVE_INFINITY;
-  return byReplay(mix.transport, nextStepAt(mix.transport, mix.grids, timestamp), timestamp);
+  const t = mix.transport;
+  const held = t.debug?.held;
+  const line = held?.lineAt(timestamp) ?? timestamp;
+  const at = byReplay(t, nextStepAt(t, mix.grids, line), line);
+  return held?.deadline(at, line, timestamp) ?? at;
 }
 
 /** `at`, or the host timestamp from `timestamp` on at which `t` plays a recorded call again if sooner. */
@@ -184,8 +188,14 @@ function nextStepAt(t: Transport, own: GridLine | null, timestamp: number): numb
  * none while another does. With no mix, the transport's own clock on its own grid.
  */
 export function nextFrameOn(t: Transport, timestamp: number): number {
+  const held = t.debug?.held;
+  const line = held?.lineAt(timestamp) ?? timestamp;
+  const at = nextTransportStep(t, line);
+  return held?.deadline(at, line, timestamp) ?? at;
+}
+
+function nextTransportStep(t: Transport, timestamp: number): number {
   if (t.members.length === 0) return byReplay(t, nextStepAt(t, null, timestamp), timestamp);
-  const moves = t.driveMoves;
   let next = Number.POSITIVE_INFINITY;
   let resting = Number.POSITIVE_INFINITY;
   let awake = false;
@@ -193,7 +203,7 @@ export function nextFrameOn(t: Transport, timestamp: number): number {
     const at = nextStepAt(t, m.grids, timestamp);
     // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
     if (awake && !(at < next)) continue;
-    if (!moves && !m.stirred && m.restful()) resting = Math.min(resting, at);
+    if (!m.stirred && m.restful()) resting = Math.min(resting, at);
     else {
       awake = true;
       next = at;
@@ -228,7 +238,7 @@ export function commitGrids(t: Transport): void {
     else if (m.grids?.held) t.gridsHeld = true;
   }
   // A dropped mix keeps the grid it was dropped with, which a drive back brings it back on.
-  for (const d of t.dropped) if (d.mix.grids?.held) t.gridsHeld = true;
+  for (const d of t.dropped) if (d.mix.returnGrids?.held) t.gridsHeld = true;
   if (shared === null && mine.length === 0) return;
   const was = gridForWrite(t.grids, t.now, true);
   t.hushed++;
@@ -272,6 +282,6 @@ export function dropGrids(t: Transport): void {
   t.gridsHeld = false;
   if (t.grids?.release()) for (const m of t.members) m.stir();
   for (const m of t.members) if (m.grids?.release()) m.stir();
-  // The seek may bring one of these back.
-  for (const d of t.dropped) d.mix.grids?.release();
+  // The seek may bring one of these back. One it leaves off still reads by the grid it stopped on.
+  for (const d of t.dropped) d.mix.returnGrids?.release();
 }

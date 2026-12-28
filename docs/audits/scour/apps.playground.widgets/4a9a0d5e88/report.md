@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.widgets` (3 files, 116 lines
 `4a9a0d5e88`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.26. `skulkr scour report apps.playground.widgets` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.96). The next defect should cost about $0.17. `skulkr ledger report apps.playground.widgets` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,8 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        2 |   0 |        3 |   1 |   0 |        3.0 |    0.0 |     0.0% | $0.09 |    $0.13 |     0.8 |
 |   5 | codex  |        2 |   0 |        3 |   1 |   0 |        3.0 |    0.0 |     0.0% | $0.12 |    $0.17 |     1.0 |
 |   6 | codex  |        1 |   1 |        4 |   2 |   0 |        4.8 |    0.8 |    13.0% | $0.33 |    $0.21 |     1.9 |
-|   7 | codex  |        1 |   1 |        5 |   3 |   0 |        7.6 |    2.6 |    21.4% | $0.20 |    $0.21 |     0.7 |
-|   8 | codex  |        2 |   2 |        7 |   5 |   0 |       15.8 |    8.8 |    33.3% | $0.34 |    $0.20 |     2.5 |
+|   7 | codex  |        1 |   1 |        4 |   2 |   0 |        4.9 |    0.9 |    13.6% | $0.20 |    $0.26 |     0.7 |
+|   8 | codex  |        2 |   2 |        6 |   4 |   0 |       11.3 |    5.3 |    28.1% | $0.34 |    $0.23 |     2.5 |
+|   9 | codex  |        1 |   0 |        6 |   4 |   0 |       11.3 |    5.3 |    28.4% | $0.16 |    $0.26 |     1.2 |
+|  10 | codex  |        1 |   1 |        7 |   5 |   0 |       16.0 |    9.0 |    33.8% | $0.15 |    $0.24 |     1.0 |
+|  11 | codex  |        1 |   1 |        8 |   6 |   0 |       21.6 |   13.6 |    38.5% | $0.18 |    $0.23 |     1.1 |
 
 ## Estimates
 
@@ -31,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        4 |        8.0 |    4.0 |    75.0% |       – |
-| all sources | Chao2     |         8 |        7 |        8.0 |    8.8 |    33.3% |       – |
+| codex       | Chao2     |         3 |        2 |        2.7 |    0.7 |    50.0% |       – |
+| all sources | Chao2     |        11 |        8 |       11.0 |   13.6 |    38.5% |       – |
 
 ## Defects
 
@@ -44,6 +47,8 @@ Each source's column counts the occasions that found the defect.
 | D2  | Revising a rejected draft and then restoring it suppresses the next commit                                                    | apps/playground/src/widgets/draft.ts:13 (useDraft)                       |     1 |     5 | medium   |
 | D3  | ChannelPlot span sliders can select a window beyond the sample data                                                           | apps/playground/src/widgets/ChannelPlot.stories.tsx:67 (Controls.render) |     2 |     1 | low      |
 | D4  | After a start anchor is rejected and the voice leaves its span, the anchor cannot be committed again                          | apps/playground/src/widgets/draft.ts:17 (useDraft)                       |     6 |     1 | medium   |
-| D5  | The voice-fold story scrubs a standalone playhead over a hand-computed mix instead of running on the mix's own clock and seek | apps/playground/src/widgets/ChannelPlot.stories.tsx:63 (Controls.render) |     7 |     1 | low      |
+| D5  | The voice-fold story scrubs a standalone playhead over a hand-computed mix instead of running on the mix's own clock and seek | apps/playground/src/widgets/ChannelPlot.stories.tsx:63 (Controls.render) |     7 |     2 | low      |
 | D6  | The playhead control can display a time that the plot draws at a different position                                           | apps/playground/src/widgets/ChannelPlot.stories.tsx:56 (Controls)        |     8 |     1 | low      |
 | D7  | Committing right after setting or reverting a draft reads the stale previous text                                             | apps/playground/src/widgets/draft.ts:16 (useDraft)                       |     8 |     1 | low      |
+| D8  | The span controls draw a playhead where the story says there is none                                                          | apps/playground/src/widgets/ChannelPlot.stories.tsx:73 (Controls.render) |    10 |     1 | low      |
+| D9  | Restoring the original visible code can still rewrite an imported patch                                                       | apps/playground/src/widgets/draft.ts:21 (useDraft)                       |    11 |     1 | low      |

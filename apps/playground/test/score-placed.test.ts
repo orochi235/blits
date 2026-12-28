@@ -3,7 +3,7 @@ import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
 import { linksOf } from '@pg/blits/scoreLinks';
 import { type Clip, hatchOf, markAt } from '@pg/widgets/ScoreLanes';
-import { dragEdit } from '@pg/widgets/ScoreLanes/drag';
+import { dragEdit, limitEdit } from '@pg/widgets/ScoreLanes/drag';
 import {
   bodyStart,
   clipPolygon,
@@ -170,6 +170,15 @@ it('retains the fitted child’s seek, pass boundaries, hits and end stops', () 
   expect(a && passLines(a, 1000)).toEqual([100]);
   expect(applyEdit(c, { clip: 'a', kind: 'passes', passes: 1.25 }, built)).toBe(c);
   expect(applyEdit(c, { clip: 'a', kind: 'passes', passes: 0.25 }, built).voices[0]?.loop).toBe(1);
+});
+
+it('says which clips run backward, whether or not they freeze', () => {
+  const at = (v: Partial<Voice>) => drawn(comp([once('a', v)])).clip('a')?.backward;
+  expect([at({ rate: -1 }), at({ rate: -1, freeze: 'both' }), at({})]).toEqual([
+    true,
+    true,
+    undefined,
+  ]);
 });
 
 it('draws reverse freeze edges in chronological order', () => {
@@ -760,4 +769,103 @@ it('draws the placed turn when an outward fade interrupts the voice’s fade in'
   const c = comp([once('a', { loop: true, fade: { in: 1000, out: 400 }, anchor: { out: 400 } })]);
   const a = drawn(c).clip('a');
   expect(a).toMatchObject({ fadeIn: 400, fadePeak: { at: 400, weight: 0.4 } });
+});
+
+it.each([
+  [
+    'its own out',
+    comp([once('a', { loop: true, fade: { in: 1000, out: 400 }, anchor: { out: 400 } })]),
+  ],
+  [
+    'its group’s end',
+    comp(
+      [once('a', { owner: 'o', loop: true, fade: { in: 1000 } })],
+      [group({ id: 'o', anchor: { end: 400 } })],
+    ),
+  ],
+])(
+  'never shortens a fade in that %s interrupts, but by a drag left from where it is drawn',
+  (_, c) => {
+    const a = drawn(c).clip('a') as Clip;
+    expect(dragEdit(a, 'fadeIn', 100)).toBeNull();
+    expect(limitEdit(a, 'fadeIn', true)).toBeNull();
+    expect(dragEdit(a, 'fadeIn', -100)).toEqual({ clip: 'a', kind: 'fadeIn', ms: 300 });
+  },
+);
+
+it('draws a clip by its own fades, as anchors end them, times those of the group that cuts it', () => {
+  const s = scaleOf(1000, 1000, 0);
+  const shape = (v: Partial<Voice>, g: Partial<Group>) => {
+    const c = comp([once('a', { owner: 'o', loop: true, ...v })], [group({ id: 'o', ...g })]);
+    const a = drawn(c).clip('a');
+    return a && clipPolygon(a, s, 0, 10, 1000);
+  };
+  const own = { fade: { out: 200 }, anchor: { end: 600 } };
+  expect(shape(own, {})).toBe('0,10 0,0 400,0 600,10');
+  expect(shape({}, { anchor: { end: 600 }, fade: { out: 200 } })).toBe('0,10 0,0 400,0 600,10');
+});
+
+it('uses the opening of a late owner as the fade origin and retains its cue mark', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        start: 100,
+        fade: { in: 200 },
+        patch: { kind: 'keys', period: 1000, stops: [] },
+      }),
+    ],
+    [group({ id: 'o', start: 1000, seek: 500 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({
+    start: 1000,
+    entry: 1000,
+    fadeIn: 200,
+    marks: { start: 600 },
+  });
+});
+
+it('shows hits after the voice enters but before its first staggered subject', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        start: 100,
+        stagger: { code: '() => 600' },
+        hits: [{ at: 500, event: 'beat' }],
+        patch: { kind: 'keys', period: 1000, stops: [] },
+      }),
+    ],
+    [group({ id: 'o', start: 1000, seek: 500 })],
+  );
+  const clip = drawn(c).clip('a') as Clip;
+  expect(clip.start).toBe(1200);
+  expect(tickTimes(clip, 2000)).toContain(1100);
+});
+
+it('keeps the weight zero when an anchored fade-out starts at the cue', () => {
+  const c = comp([once('a', { start: 100, anchor: { out: 100 }, fade: { in: 400, out: 200 } })]);
+  expect(drawn(c).clip('a')).toMatchObject({ fadeIn: 0, fadePeak: { at: 100, weight: 0 } });
+});
+
+it.each([{ end: 500 }, { out: 500 }])('keeps an unmatched anchored clip empty', (anchor) => {
+  const c = comp([once('a', { anchor, target: { code: '() => false' }, freeze: 'both' })]);
+  expect(drawn(c).clip('a')).toMatchObject({
+    unmatched: true,
+    empty: true,
+    passes: 0,
+    freezeBefore: true,
+    freezeAfter: true,
+  });
+});
+
+it('does not draw stagger spread for subjects entering beyond the cut', () => {
+  const c = comp([
+    once('a', {
+      anchor: { end: 300 },
+      stagger: { code: '(s) => s.index * 500' },
+      patch: { kind: 'keys', period: 1000, stops: [] },
+    }),
+  ]);
+  expect(drawn(c).clip('a')?.spread).toBe(0);
 });

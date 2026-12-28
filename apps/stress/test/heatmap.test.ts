@@ -12,6 +12,7 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
     trace.push(Array.from(buf));
   }
   return { s, trace };
@@ -21,6 +22,55 @@ test('cells settle on their last targets and the lanes agree with the general pa
   const { s } = play('heatmap', 0.1, 300);
   expect((await s.check()).filter((f) => f.kind === 'fail')).toEqual([]);
   s.close();
+});
+
+test('a sampled frame is copied by verify, and a lanes difference there is reported at it', async () => {
+  const entry = scenarios.heatmap;
+  if (!entry) throw new Error('missing heatmap');
+  const pull = Mixer.prototype.pull;
+  let reads = 0;
+  const spied = vi.spyOn(Mixer.prototype, 'pull').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+    ...args
+  ) {
+    pull.apply(this, args);
+    // The live run's 31st read, frame 30, delivers one wrong number.
+    if (++reads === 31) ((args[1] as { value: Float64Array }).value[3] as number) += 1;
+  } as typeof pull);
+  const s = entry.make({ seed: 1, size: 0.05 });
+  const copied = vi.spyOn(Float64Array, 'from');
+  const set = vi.spyOn(Float64Array.prototype, 'set');
+  try {
+    const buf = new Float64Array(s.width);
+    let sampledRead = 0;
+    let plainRead = 0;
+    let sampledVerify = 0;
+    let plainVerify = 0;
+    for (let f = 0; f <= 40; f++) {
+      s.step(f);
+      const calls = () => set.mock.calls.length + copied.mock.calls.length;
+      const before = calls();
+      s.read(buf);
+      const read = calls();
+      s.verify?.(f);
+      const verified = calls();
+      if (f === 29) [plainRead, plainVerify] = [read - before, verified - read];
+      if (f === 30) [sampledRead, sampledVerify] = [read - before, verified - read];
+    }
+    expect(sampledRead).toBe(plainRead);
+    expect(plainVerify).toBe(0);
+    expect(sampledVerify).toBeGreaterThan(0);
+    expect(await s.check()).toContainEqual({
+      kind: 'fail',
+      at: 30,
+      what: expect.stringContaining('differ at cell 3 value'),
+    });
+  } finally {
+    s.close();
+    spied.mockRestore();
+    copied.mockRestore();
+    set.mockRestore();
+  }
 });
 
 test('the same seed plays the same bits, lanes on or off', () => {

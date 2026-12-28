@@ -20,6 +20,14 @@ interface Pose {
   flicker: number;
 }
 
+const layers = [
+  { key: 'wave', name: 'Wave', color: 'v1' },
+  { key: 'pulse', name: 'Pulse', color: 'v2' },
+  { key: 'swell', name: 'Swell', color: 'v3' },
+  { key: 'ripple', name: 'Ripple', color: 'v4' },
+  { key: 'flicker', name: 'Flicker', color: 'v5' },
+] as const;
+
 const COUNT = 12;
 const DURATION = 8000;
 const MUTE_OVER = 1500;
@@ -78,6 +86,11 @@ function blend(ink: Ink, parts: { color: string; v: number }[]): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+const ledgerView = {
+  key: 'focus',
+  subject: (s: Subject[], c: Config) => (s[c.focus] ?? s[0]) as Subject,
+} as const;
+
 function scene(c: Config): Scene<Subject, Pose, Config> {
   return {
     kit: kit<Pose>({
@@ -89,11 +102,9 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
       flicker: sum(),
     }),
     subjects: () => subjects,
-    voices: () => [
-      {
-        name: 'Wave',
-        color: 'v1',
-        spec: {
+    voices: () => {
+      const specs = {
+        wave: {
           patch: patch<Subject, Pose>(
             3000,
             (phase, s) => {
@@ -105,11 +116,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
           loop: true,
           weight: c.wave,
         },
-      },
-      {
-        name: 'Pulse',
-        color: 'v2',
-        spec: {
+        pulse: {
           patch: patch<Subject, Pose>(
             1200,
             (phase) => {
@@ -122,11 +129,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
           target: (s) => s.i % 2 === 0,
           weight: c.pulse,
         },
-      },
-      {
-        name: 'Swell',
-        color: 'v3',
-        spec: {
+        swell: {
           patch: patch<Subject, Pose>(
             4000,
             (phase) => {
@@ -138,11 +141,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
           loop: true,
           weight: c.swell,
         },
-      },
-      {
-        name: 'Ripple',
-        color: 'v4',
-        spec: {
+        ripple: {
           patch: patch<Subject, Pose>(
             1400,
             (phase) => {
@@ -155,11 +154,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
           stagger: (s) => s.i * 120,
           weight: c.ripple,
         },
-      },
-      {
-        name: 'Flicker',
-        color: 'v5',
-        spec: {
+        flicker: {
           patch: patch<Subject, Pose>(
             900,
             (phase, s) => {
@@ -172,8 +167,12 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
           subjects: subjects.filter((s) => flickering.has(s.i)),
           weight: c.flicker,
         },
-      },
-    ],
+      } satisfies Record<
+        (typeof layers)[number]['key'],
+        ReturnType<Scene<Subject, Pose, Config>['voices']>[number]['spec']
+      >;
+      return layers.map(({ key, name, color }) => ({ name, color, spec: specs[key] }));
+    },
     events: () =>
       c.muteAt <= LAST_MUTE
         ? [
@@ -184,7 +183,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
             },
           ]
         : [],
-    ledger: { subject: (s) => (s[c.focus] ?? s[0]) as Subject, channels: ['height'] },
+    ledger: { subject: (s) => ledgerView.subject(s, c), channels: ['height'] },
   };
 }
 
@@ -192,10 +191,12 @@ export default function Mix() {
   return (
     <Explainer
       scene={scene}
+      ledgerView={ledgerView}
       schema={config}
       duration={DURATION}
       aspect={0.56}
-      caption="Each lamp is one subject, lit to its folded height and tinted by the voices lighting it; the pips under it are the voices that reach it. Below, each column stacks what each voice adds, and the line on top is the folded pose. Pulse only reaches the even ones and flicker only lamps 2, 7, and 8; ripple sweeps the row once and leaves. At the “Mute at” time every voice leaves together; at the right end, never. Click a column to itemize it in the table."
+      minHeight={185}
+      caption="Each lamp is one subject, lit to its folded height and tinted by the voices lighting it; the pips under it show the voices currently reaching it with positive weight. Below, each column stacks what each voice adds, and the line on top is the folded pose. Pulse only reaches the even ones and flicker only lamps 2, 7, and 8; ripple sweeps the row once and leaves. At the “Mute at” time any voices still playing fade out together. At the right end, the mix never mutes. Click a column to itemize it in the table."
       pick={(x, _y, size) => {
         const i = Math.floor((x - EDGE) / ((size.w - 2 * EDGE) / COUNT));
         return i >= 0 && i < COUNT ? { focus: i } : undefined;
@@ -220,16 +221,8 @@ export default function Mix() {
         ctx.lineTo(right, bottom + 0.5);
         ctx.stroke();
 
-        const layers = [
-          { key: 'wave', color: ink.voice('v1') },
-          { key: 'pulse', color: ink.voice('v2') },
-          { key: 'swell', color: ink.voice('v3') },
-          { key: 'ripple', color: ink.voice('v4') },
-          { key: 'flicker', color: ink.voice('v5') },
-        ] as const;
-        const reaches = (key: (typeof layers)[number]['key'], i: number) =>
-          key === 'pulse' ? i % 2 === 0 : key === 'flicker' ? flickering.has(i) : true;
-
+        const painted = layers.map(({ key, color }) => ({ key, color: ink.voice(color) }));
+        const pips = frame.fade === 0 ? undefined : painted;
         frame.subjects.forEach((s, i) => {
           const pose = frame.poses[i];
           const cx = left + col * (i + 0.5);
@@ -240,10 +233,10 @@ export default function Mix() {
             ctx.fillRect(cx - col / 2 + 2, top - 6, col - 4, bottom - top + 6);
             ctx.globalAlpha = 1;
           }
-          const parts = layers.map((l) => ({ color: l.color, v: pose?.[l.key] ?? 0 }));
+          const parts = painted.map((l) => ({ color: l.color, v: pose?.[l.key] ?? 0 }));
           lamp(ctx, ink, cx, lampY, r, (pose?.height ?? 0) / FULL, blend(ink, parts));
-          layers.forEach((l, k) => {
-            if (!reaches(l.key, s.i)) return;
+          pips?.forEach((l, k) => {
+            if (!(frame.handles[k]?.weightOf(s) > 0)) return;
             const v = parts[k]?.v ?? 0;
             ctx.fillStyle = l.color;
             ctx.beginPath();
@@ -252,7 +245,7 @@ export default function Mix() {
             ctx.fill();
           });
           let base = 0;
-          for (const layer of layers) {
+          for (const layer of painted) {
             const v = pose?.[layer.key] ?? 0;
             if (v <= 0) continue;
             ctx.fillStyle = layer.color;

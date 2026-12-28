@@ -1,6 +1,6 @@
 import { modelToPlot } from '@weasel-js/ui';
 import { useId } from 'react';
-import { timeSpan } from './path.js';
+import { inSpan, timeSpan } from './path.js';
 
 export interface ColorStripProps {
   label: string;
@@ -23,6 +23,8 @@ const CSS = `
 .bp-strip-label { font-family: var(--wzl-font-ui); font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
 .bp-strip-check-a { fill: var(--wzl-surface-sunken); }
 .bp-strip-check-b { fill: var(--wzl-border); }
+.bp-strip svg { overflow: visible; }
+.bp-strip-cell { shape-rendering: crispEdges; }
 .bp-strip-playhead { stroke: var(--wzl-danger); stroke-width: 1; }
 .bp-strip-layer-label { font-family: var(--wzl-font-ui); font-size: 8px; fill: var(--wzl-fg-muted); }
 `;
@@ -46,17 +48,31 @@ export function cellsOf(
   width: number,
 ): Cell[] {
   const cells: Cell[] = [];
-  times.forEach((t, i) => {
+  const lastPixel = Math.max(0, Math.ceil(width) - 1);
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i] as number;
     const c = colors[i];
     const at = x(t);
     const following = times[i + 1];
+    if (following !== undefined && !(t <= following)) {
+      const samples = times.flatMap((time, index) =>
+        Number.isFinite(time) ? [{ time, colors: colors[index] }] : [],
+      );
+      samples.sort((a, b) => a.time - b.time);
+      return cellsOf(
+        samples.map((s) => s.time),
+        samples.map((s) => s.colors),
+        x,
+        width,
+      );
+    }
     const projected = following === undefined ? Number.NaN : x(following);
     const hasNext = Number.isFinite(projected);
-    if (!Number.isFinite(at)) return;
+    if (!Number.isFinite(at)) continue;
     // One with a next sample shows only where its stretch overlaps the strip.
-    if (hasNext ? at >= width || projected <= 0 : at > width || at < 0) return;
+    if (hasNext ? at >= width || projected <= 0 : at > width || at < 0) continue;
     const next = hasNext ? projected : at + 1;
-    const x0 = Math.max(0, Math.min(width - 1, Math.floor(at)));
+    const x0 = Math.max(0, Math.min(lastPixel, Math.floor(at)));
     const x1 = Math.min(width, Math.max(x0 + 1, Math.floor(next)));
     for (let last = cells.at(-1); last !== undefined && last.x1 > x0; last = cells.at(-1)) {
       if (last.x0 < x0) {
@@ -66,7 +82,7 @@ export function cellsOf(
       cells.pop();
     }
     if (c !== undefined) cells.push({ x0, x1, colors: c });
-  });
+  }
   return cells;
 }
 
@@ -90,7 +106,12 @@ export function ColorStrip({
   const visible = cellsOf(times, colors, x, width);
   const layers = visible.reduce((n, cell) => Math.max(n, cell.colors.length - 1), 0);
   const height = SHOWN + layers * (LAYER + GAP);
-  const px = x(Math.min(xMax, Math.max(xMin, playhead)));
+  const at = inSpan(playhead, [xMin, xMax]) ? x(playhead) : null;
+  const last = visible.at(-1);
+  const px =
+    at !== null && last !== undefined && last.x1 - last.x0 <= 1 && at >= last.x0 && at <= last.x1
+      ? last.x1 + 0.5
+      : at;
   const row = (j: number) =>
     j === 0 ? { y: 0, h: SHOWN } : { y: SHOWN + (j - 1) * (LAYER + GAP) + GAP, h: LAYER };
   const bands = Array.from({ length: layers + 1 }, (_, j) => ({
@@ -123,14 +144,22 @@ export function ColorStrip({
           <rect key={b.name} y={b.y} width={width} height={b.h} fill={`url(#${check})`} />
         ))}
         {cells.map((c) => (
-          <rect key={c.key} x={c.x} y={c.y} width={c.w} height={c.h} fill={c.fill} />
+          <rect
+            key={c.key}
+            className="bp-strip-cell"
+            x={c.x}
+            y={c.y}
+            width={c.w}
+            height={c.h}
+            fill={c.fill}
+          />
         ))}
         {bands.slice(1).map((b) => (
           <text key={b.name} className="bp-strip-layer-label" x={2} y={b.y + LAYER - 1}>
             {b.layer}
           </text>
         ))}
-        <line className="bp-strip-playhead" x1={px} x2={px} y1={0} y2={height} />
+        {px !== null && <line className="bp-strip-playhead" x1={px} x2={px} y1={0} y2={height} />}
       </svg>
     </figure>
   );

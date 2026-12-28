@@ -65,7 +65,7 @@ function guide() {
     root.remove();
     undo();
   };
-  return { mix: entry.mix, entry, read, hop, idle, panel, finish };
+  return { root, mix: entry.mix, entry, read, hop, idle, panel, finish };
 }
 
 it('turns Hop and Stop idle off while a debugger holds the mix behind a recorded call', () => {
@@ -106,6 +106,20 @@ it('keeps a Hop pressed while a debugger holds the mix at its live end', () => {
     hold.seek(live);
     expect(mix.voices()).toHaveLength(3);
     hold.free();
+  } finally {
+    finish();
+  }
+});
+
+it('keeps the selected lamp in the stage when hops overlap', () => {
+  const { root, mix, hop, finish } = guide();
+  try {
+    const lamp = root.querySelector<HTMLElement>('.debug-lamp[aria-pressed="true"]');
+    if (!lamp) throw new Error('missing selected lamp');
+    for (let i = 0; i < 4; i++) hop.click();
+    vi.advanceTimersByTime(750);
+    expect(mix.voices('hop')).toHaveLength(4);
+    expect(Number.parseFloat(lamp.style.getPropertyValue('--y'))).toBe(-34);
   } finally {
     finish();
   }

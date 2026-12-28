@@ -229,3 +229,59 @@ it('projects the current drop frame by timestamp and sequence', () => {
   expect(t.project(now).of(a).probe(subject).x).toBe(10);
   expect(() => t.project(now + 1).of(a)).toThrow(/not on this transport/);
 });
+
+describe("a mix's projection at its own time agrees with its probe after an after-read mute", () => {
+  const p = { id: 'p' };
+  const lift = keys<Part, Pose>(1000, [{ at: 0, delta: { x: 10 } }]);
+  const agrees = (m: ReturnType<typeof mix<Part, Pose>>) => {
+    expect(m.probe(p).x).toBe(0);
+    expect(m.project(m.now).probe(p).x).toBe(0);
+  };
+
+  for (const gone of ['itself', 'its sibling'])
+    it(`with ${gone} dropped in the frame`, () => {
+      const t = transport({ history: { ms: 1000, tape } });
+      const a = mix<Part, Pose>(KIT, { transport: t });
+      const b = mix<Part, Pose>(KIT, { transport: t });
+      t.sync(0);
+      a.cue({ patch: lift });
+      t.sync(100);
+      expect(a.probe(p).x).toBe(10);
+      a.mute({ over: 0 });
+      t.drop(gone === 'itself' ? a : b);
+      agrees(a);
+    });
+
+  it('once a call made after a seek back replaced the branch it joined on', () => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+    t.sync(0);
+    a.cue({ patch: lift });
+    t.sync(100);
+    a.announce('mark');
+    t.sync(200);
+    const b = mix<Part, Pose>(KIT, { transport: t, name: 'b' });
+    b.cue({ patch: lift });
+    t.sync(300);
+    expect(b.probe(p).x).toBe(10);
+    b.mute({ over: 0 });
+    t.seek(50);
+    a.announce('other');
+    expect(t.has(b)).toBe(false);
+    expect(b.project(b.now).probe(p)).toEqual(b.probe(p));
+  });
+
+  it('and still answers for a subject its mix drops later', () => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const a = mix<Part, Pose>(KIT, { transport: t });
+    const b = mix<Part, Pose>(KIT, { transport: t });
+    t.sync(0);
+    a.cue({ patch: lift, subjects: [p] });
+    t.sync(100);
+    a.probe(p);
+    t.drop(b);
+    const read = a.project(a.now);
+    a.drop(p);
+    expect(read.probe(p).x).toBe(10);
+  });
+});

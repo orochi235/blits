@@ -125,11 +125,27 @@ export function weighAt<I, O>(voice: Voice<I, O>, slot: number, w: number, cap: 
 /** Where a subject's timing numbers sit in `stamps`. */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package
 const enum Stamp {
-  SIZE = 4,
+  SIZE = 5,
   PROBED = 0,
   SEEKS = 1,
   STEPPED = 2,
   DELTA_WEIGHT = 3,
+  PROVISIONAL = 4,
+}
+
+/** A subject's CPU clock without borrowing or moving the voice's shared record. */
+export function clockOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
+  const rec = voice.subjects.get(subject);
+  if (rec !== undefined) return rec;
+  const stamps = voice.stamps;
+  if (stamps === null) return undefined;
+  const slot = slotOf(mix, subject);
+  if (slot < 0 || slot * Stamp.SIZE >= stamps.length) return undefined;
+  const at = slot * Stamp.SIZE;
+  const probed = stamps[at + Stamp.PROBED] as number;
+  return Number.isNaN(probed)
+    ? undefined
+    : { probed, stepped: stamps[at + Stamp.STEPPED] as number, reaches: true };
 }
 
 /**
@@ -146,12 +162,14 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
   rec.stepped = rec.since;
   if (stamps === null || slot < 0 || o >= stamps.length) {
     rec.probed = Number.NaN;
+    rec.provisional = false;
     rec.seeks = 0;
     rec.delta = null;
     return;
   }
   const at = stamps[o + Stamp.PROBED] as number;
   rec.probed = at;
+  rec.provisional = stamps[o + Stamp.PROVISIONAL] === 1;
   rec.seeks = stamps[o + Stamp.SEEKS] as number;
   rec.deltaWeight = stamps[o + Stamp.DELTA_WEIGHT] as number;
   if (!Number.isNaN(at)) rec.stepped = stamps[o + Stamp.STEPPED] as number;
@@ -220,6 +238,7 @@ export function shut<I, O>(
     voice.deltas ??= [];
   }
   stamps[o + Stamp.PROBED] = rec.probed;
+  stamps[o + Stamp.PROVISIONAL] = rec.provisional ? 1 : 0;
   stamps[o + Stamp.SEEKS] = rec.seeks;
   stamps[o + Stamp.STEPPED] = rec.stepped;
   stamps[o + Stamp.DELTA_WEIGHT] = rec.deltaWeight ?? Number.NaN;
@@ -252,6 +271,7 @@ export function resight<I, O>(voice: Voice<I, O>, from: number, to: number, cap:
       voice.stamps = stamps;
     }
     stamps[t + Stamp.PROBED] = stamps[o + Stamp.PROBED] as number;
+    stamps[t + Stamp.PROVISIONAL] = stamps[o + Stamp.PROVISIONAL] as number;
     stamps[t + Stamp.SEEKS] = stamps[o + Stamp.SEEKS] as number;
     stamps[t + Stamp.STEPPED] = stamps[o + Stamp.STEPPED] as number;
     stamps[t + Stamp.DELTA_WEIGHT] = stamps[o + Stamp.DELTA_WEIGHT] as number;
@@ -273,6 +293,7 @@ export function unsight<I, O>(voice: Voice<I, O>, slot: number): void {
   const o = slot * Stamp.SIZE;
   if (stamps !== null && o < stamps.length) {
     stamps[o + Stamp.PROBED] = Number.NaN;
+    stamps[o + Stamp.PROVISIONAL] = 0;
     (voice.deltas as Subject<unknown>['delta'][])[slot] = null;
   }
 }

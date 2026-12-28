@@ -143,3 +143,91 @@ it('prunes dropped bound records while a wide off-lane voice is active', () => {
   m.pull(parts, { y });
   expect(bound?.reads?.size).toBe(2);
 });
+
+it.each([false, true])('clears compacted event reach, named %s', (named) => {
+  const { m, parts } = scene();
+  const subject = parts[0] as object;
+  m.sync(0);
+  const event = patch<object, Pose>(20, () => ({}), { writes: [] });
+  for (let i = 0; i < 300; i++)
+    m.cue({ patch: event, loop: false, ...(named ? { subjects: [subject] } : {}) });
+  m.probe(subject);
+  expect(m.lanes?.whole).toBe(false);
+  m.sync(100);
+  m.cue({ patch: keys(1000, [{ at: 0, delta: { x: 1 } }]) });
+  m.probe(subject);
+  expect(m.lanes?.offAll).toBe(false);
+  expect(m.lanes?.offNamed).toHaveLength(0);
+  expect(m.lanes?.whole).toBe(true);
+});
+
+it.each([false, true])('queries a future finder only when linked, frozen %s', (frozen) => {
+  const { m, parts } = scene();
+  const subject = parts[0] as object;
+  let ready = frozen;
+  let calls = 0;
+  m.cue({
+    patch: stateful,
+    weight: () => 1,
+    start: 50,
+    ...(frozen ? { freeze: 'before' } : {}),
+    within: {
+      find(out) {
+        calls++;
+        if (!ready) throw new Error('finder not ready');
+        out[0] = 0;
+        return 1;
+      },
+    },
+  });
+  m.sync(10);
+  expect(m.probe(subject).y).toBe(frozen ? 3 : 0);
+  expect(calls > 0).toBe(frozen);
+  ready = true;
+  m.sync(50);
+  expect(m.probe(subject).y).toBe(3);
+  expect(calls).toBeGreaterThan(0);
+});
+
+it.each(['closed', 'open'] as const)(
+  'qualifies a joining callback consistently on a %s channel',
+  (kind) => {
+    type Vectors = { x: number[]; y: number[] };
+    const subject = {};
+    const other = {};
+    const decisions = [false, true].map((between) => {
+      const m = mix<object, Vectors>(kit({ x: vec(2, sum()), y: vec(2, sum()) })) as Mixer<
+        object,
+        Vectors
+      >;
+      m.sync(0);
+      if (kind === 'closed') {
+        m.cue({ patch: keys(100, [{ at: 0, delta: { x: [1, 0] } }]) });
+        m.cue({
+          patch: patch<object, Vectors>(100, () => ({ x: [1, 0] }), {
+            writes: ['x'],
+            state: () => 0,
+          }),
+        });
+      } else {
+        m.cue({ patch: keys(100, [{ at: 0, delta: { y: [1, 0] } }]) });
+        m.cue({
+          patch: patch<object, Vectors>(100, () => ({ x: [1, 0], y: [1, 0] }), {
+            writes: ['x', 'y'],
+          }),
+          subjects: [subject],
+        });
+      }
+      if (between) m.probe(subject);
+      m.cue({
+        patch: patch<object, Vectors>(100, () => ({ x: [1, 0] }), { writes: ['x'] }),
+        subjects: [other],
+      });
+      m.sync(1);
+      m.probe(other);
+      return m.cued.map((voice) => voice.laneDecision);
+    });
+    expect(decisions[1]).toEqual(decisions[0]);
+    expect(decisions[0]?.at(-1)).toBe(kind === 'closed' ? 'shared' : 'calls');
+  },
+);

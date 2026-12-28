@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { clockOf } from '../engine/voice/records/everyone.js';
 import { heldBack } from '../engine/voice/records/held.js';
 import { SampleSetting } from '../engine/voice/sample-setting.js';
 import type { Voice } from '../engine/voice/voice.js';
@@ -41,18 +42,23 @@ function sweepDrops(history: Drop[], transport: Mixer<unknown, unknown>['transpo
   nextDropSweep.set(history, Math.max(64, kept * 2));
 }
 
-interface Held {
-  values: Float32Array;
-  precise: Float64Array;
+export interface ReadClock {
   stepped: number;
   probed: number;
   steps: Float64Array | null;
   probes: Float64Array | null;
 }
 
-const heldOf = (n: number): Held => ({
-  values: new Float32Array(n),
-  precise: new Float64Array(n),
+interface Held extends ReadClock {
+  readonly n: number;
+  values: Float32Array | null;
+  precise: Float64Array | null;
+}
+
+const heldOf = (n: number, weight: boolean): Held => ({
+  n,
+  values: weight ? new Float32Array(n) : null,
+  precise: weight ? new Float64Array(n) : null,
   stepped: Number.NaN,
   probed: Number.NaN,
   steps: null,
@@ -73,20 +79,14 @@ function cpuClock(
 }
 
 /** The origin of a read's dt, shared by GPU weight and hosted patch reads. */
-export function stepFrom<I>(
+function stepFrom<I>(
   mix: Mixer<I, unknown>,
   voice: Voice<I, unknown>,
   delay: number,
   now: number,
   stepped: number,
   probed: number,
-  cpu?: TimeSample & { reaches: boolean },
 ): number {
-  const newer = cpuClock(cpu, stepped, probed);
-  if (newer !== undefined) {
-    stepped = newer.stepped;
-    probed = newer.probed;
-  }
   if (probed < now) return probed;
   if (stepped <= now) return stepped;
   const since = mix.sinceOf(voice, delay);
@@ -114,6 +114,7 @@ export class Reads<I> {
   private held = new Map<Voice<I, unknown>, Held>();
   /** The last `read`'s reads, by voice. */
   private by = new Map<Voice<I, unknown>, Held>();
+  private readonly clocks = new Map<Voice<I, unknown>, Held>();
   private placed: Laid<Float32Array>[] = [];
   private readonly drops = new Map<Voice<I, unknown>, Map<I, Drop[]>>();
   /** The signal being read, which `keep` and `send` refuse. */
@@ -189,6 +190,7 @@ export class Reads<I> {
       return;
     }
     this.by.clear();
+    this.clocks.clear();
     this.placed = [];
     this.length = 0;
     if (this.held.size === 0) return;
@@ -198,7 +200,7 @@ export class Reads<I> {
       for (const s of drops.keys()) if (!kept.has(s)) drops.delete(s);
     for (let i = 0; i < was.length; i++) at.set(was[i] as I, i);
     for (const [voice, old] of this.held) {
-      const held = heldOf(list.length);
+      const held = heldOf(list.length, old.values !== null);
       const steps = new Float64Array(list.length).fill(Number.NaN);
       const probes = new Float64Array(list.length).fill(Number.NaN);
       for (let j = 0; j < list.length; j++) {
@@ -240,7 +242,7 @@ export class Reads<I> {
   }
 
   private time(held: Held, row: number, sample: TimeSample): void {
-    const n = held.values.length;
+    const n = held.n;
     held.steps ??= new Float64Array(n).fill(held.stepped);
     held.probes ??= new Float64Array(n).fill(held.probed);
     held.steps[row] = sample.stepped;
@@ -252,6 +254,7 @@ export class Reads<I> {
     this.held.clear();
     this.drops.clear();
     this.by.clear();
+    this.clocks.clear();
     this.placed = [];
     this.length = 0;
   }
@@ -266,20 +269,12 @@ export class Reads<I> {
     list: readonly I[],
     answers: Answers<I>,
   ): boolean {
-    const n = list.length;
+    this.beginChoice();
     const by = new Map<Voice<I, unknown>, Held>();
     this.refusedNow = false;
     for (const voice of voices) {
       if (!perSubject(voice)) continue;
-      const previous = this.held.get(voice);
-      const held =
-        previous === undefined || previous.values.length !== n
-          ? heldOf(n)
-          : {
-              ...previous,
-              steps: previous.steps?.slice() ?? null,
-              probes: previous.probes?.slice() ?? null,
-            };
+      const held = this.copy(voice, list.length, true);
       by.set(voice, held);
       const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
       const delays = answer?.delays ?? null;
@@ -287,9 +282,7 @@ export class Reads<I> {
       this.setting.host = voice.setting.host;
       this.reading = voice.spec.weight as Signal<I>;
       try {
-        this.resume(voice, held, list);
-        if (delays === null && held.steps === null) this.readAlike(mix, voice, held, list, reach);
-        else this.readApart(mix, voice, held, list, reach, delays);
+        this.advance(mix, voice, held, list, reach, delays);
       } catch (error) {
         if (error !== REFUSED) throw error;
       } finally {
@@ -316,10 +309,58 @@ export class Reads<I> {
     return !this.refusedNow;
   }
 
+  private copy(voice: Voice<I, unknown>, n: number, weight: boolean): Held {
+    const previous = this.held.get(voice);
+    return previous === undefined || previous.n !== n || (previous.values !== null) !== weight
+      ? heldOf(n, weight)
+      : {
+          ...previous,
+          steps: previous.steps?.slice() ?? null,
+          probes: previous.probes?.slice() ?? null,
+        };
+  }
+
+  /** Starts a candidate's numeric-weight reads afresh; weight signals have already been read. */
+  beginChoice(): void {
+    this.clocks.clear();
+  }
+
+  stage(
+    mix: Mixer<I, unknown>,
+    voice: Voice<I, unknown>,
+    list: readonly I[],
+    answers: Answers<I>,
+  ): void {
+    if (this.by.has(voice)) return;
+    const held = this.copy(voice, list.length, false);
+    const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
+    this.advance(mix, voice, held, list, answer?.reach ?? null, answer?.delays ?? null);
+    this.clocks.set(voice, held);
+  }
+
+  clock(voice: Voice<I, unknown>): ReadClock {
+    return (this.by.get(voice) ?? this.clocks.get(voice)) as Held;
+  }
+
+  private advance(
+    mix: Mixer<I, unknown>,
+    voice: Voice<I, unknown>,
+    held: Held,
+    list: readonly I[],
+    reach: Uint32Array | null,
+    delays: Float64Array | null,
+  ): void {
+    if (held.values !== null || voice.seen !== 0 || voice.stamps !== null)
+      this.resume(mix, voice, held, list);
+    if (delays === null && reach === null && held.steps === null)
+      this.readAlike(mix, voice, held, list);
+    else this.readApart(mix, voice, held, list, reach, delays);
+  }
+
   /** Advances signal time only for the voices in the fold the device accepted. */
   commit(voices: readonly Voice<I, unknown>[]): void {
     for (const voice of voices) {
-      const held = this.by.get(voice);
+      const held = this.by.get(voice) ?? this.clocks.get(voice);
       if (held !== undefined) this.held.set(voice, held);
     }
   }
@@ -333,11 +374,16 @@ export class Reads<I> {
   }
 
   /** Continue a subject's step from its more recent CPU probe after a fallback. */
-  private resume(voice: Voice<I, unknown>, held: Held, list: readonly I[]): void {
+  private resume(
+    mix: Mixer<I, unknown>,
+    voice: Voice<I, unknown>,
+    held: Held,
+    list: readonly I[],
+  ): void {
     let { steps, probes } = held;
     for (let row = 0; row < list.length; row++) {
       const cpu = cpuClock(
-        voice.subjects.get(list[row] as I),
+        clockOf(mix, voice, list[row] as I),
         steps === null ? held.stepped : (steps[row] as number),
         probes === null ? held.probed : (probes[row] as number),
       );
@@ -357,18 +403,18 @@ export class Reads<I> {
     voice: Voice<I, unknown>,
     held: Held,
     list: readonly I[],
-    reach: Uint32Array | null,
   ): void {
     const now = mix.sampled;
     const { values, precise } = held;
     const elapsed = elapsedOf(voice, now);
     if (Number.isNaN(elapsed)) {
-      values.fill(0);
-      precise.fill(0);
+      values?.fill(0);
+      precise?.fill(0);
       return;
     }
     held.stepped = stepFrom(mix, voice, 0, now, held.stepped, held.probed);
     held.probed = now;
+    if (values === null || precise === null) return;
     const s = this.setting;
     s.timestamp = now;
     s.dt = mix.capped(now - held.stepped);
@@ -377,10 +423,6 @@ export class Reads<I> {
     const signal = voice.spec.weight as Signal<I>;
     const base = baseOf(voice);
     for (let i = 0; i < list.length; i++) {
-      if (!reaches(reach, i)) {
-        values[i] = precise[i] = 0;
-        continue;
-      }
       s.weight = 0;
       const weight = signal(list[i] as I, s) * base;
       precise[i] = weight;
@@ -411,17 +453,17 @@ export class Reads<I> {
     s.timestamp = now;
     const signal = voice.spec.weight as Signal<I>;
     const base = baseOf(voice);
-    let alike = delays === null;
+    let alike = delays === null && reach === null;
     let common = Number.NaN;
     for (let i = 0; i < n; i++) {
       if (!reaches(reach, i)) {
-        values[i] = precise[i] = 0;
+        if (values !== null && precise !== null) values[i] = precise[i] = 0;
         continue;
       }
       const delay = delays === null ? 0 : (delays[i] as number);
       const elapsed = elapsedOf(voice, now, delay);
       if (Number.isNaN(elapsed)) {
-        values[i] = precise[i] = 0;
+        if (values !== null && precise !== null) values[i] = precise[i] = 0;
         alike = false;
         continue;
       }
@@ -432,6 +474,7 @@ export class Reads<I> {
         if (Number.isNaN(common)) common = stepped;
         else alike = false;
       }
+      if (values === null || precise === null) continue;
       s.dt = mix.capped(now - stepped);
       s.place(voice, elapsed);
       s.lag = delay;
@@ -460,7 +503,7 @@ export class Reads<I> {
 
   /** Where each voice's reads start in `persub`, in voice order, laid from `from`. */
   place(voices: readonly Voice<I, unknown>[], from: number): (number | undefined)[] {
-    const all = voices.map((voice) => this.by.get(voice)?.values);
+    const all = voices.map((voice) => this.by.get(voice)?.values ?? undefined);
     const { placed, offsets, end } = lay(all, from, (values) => values.length);
     this.placed = placed;
     this.length = end - from;

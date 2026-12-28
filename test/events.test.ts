@@ -173,6 +173,39 @@ describe('events', () => {
     expect(m.drain().map((send) => send.event)).toEqual(['nested']);
   });
 
+  it('refuses a drain from inside a step, so one that throws takes its events back', () => {
+    const m = mix<Part, Pose>(PART);
+    const a = { id: 'a' };
+    let throws = true;
+    let how: () => unknown = () => {};
+    m.cue({
+      patch: patch<Part, Pose, { n: number }>(0, () => ({}), {
+        writes: [],
+        state: () => ({ n: 0 }),
+        step: (_s, _dt, _subject, setting) => {
+          setting.send('sent');
+          how();
+          if (throws) throw new Error('step');
+        },
+      }),
+      tags: ['t'],
+    });
+    m.sync(0);
+    m.probe(a);
+    m.drain();
+    m.sync(16);
+    for (const drain of [() => m.drain(), () => m.drain('t'), () => m.drain('none')]) {
+      how = drain;
+      expect(() => m.probe(a)).toThrow(/cannot drain inside a patch/);
+    }
+    how = () => {};
+    expect(() => m.probe(a)).toThrow('step');
+    expect(m.drain()).toEqual([]);
+    throws = false;
+    m.probe(a);
+    expect(m.drain().map((e) => e.event)).toEqual(['sent']);
+  });
+
   it('drains what step sent, earliest first, with its subject and voice, and only once', () => {
     const a = { id: 'a' };
     const b = { id: 'b' };

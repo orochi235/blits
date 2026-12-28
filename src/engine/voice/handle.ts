@@ -15,6 +15,20 @@ import { type Fade, handleFade } from './fade-options.js';
 import { phaseOf } from './phase.js';
 import type { Voice } from './voice.js';
 
+/** The unstaggered clock as the sampler sees it, and the bounds this cue can hold. */
+export interface SampledPlayhead {
+  elapsed: number;
+  beginless: boolean;
+  before: boolean;
+  after: boolean;
+  direction: number;
+}
+
+/** Reads the engine's playhead for the playground. */
+export function playheadOf<I>(handle: Handle<I> | undefined): SampledPlayhead | undefined {
+  return handle instanceof VoiceHandle ? handle.playhead : undefined;
+}
+
 /** What a voice's handle asks of the mix that cued it: one per mix, shared by every handle. */
 export interface HandleHost<I, O> {
   /** The mix clock, or its owner's for a voice one holds; the voice's start before either reads. */
@@ -62,6 +76,12 @@ export interface HandleHost<I, O> {
   /** Defers wake listeners until a handle write and its tape record are complete. */
   hush(): void;
   unhush(): void;
+  /**
+   * `hush` for a write that `asks` `reduce`, which is asked once before it: `endCall` takes what this
+   * answers.
+   */
+  beginCall(asks: boolean): boolean | null;
+  endCall(was: boolean | null): void;
 }
 
 /** Refuses a voice rate no clock can run at. */
@@ -223,6 +243,21 @@ export class VoiceHandle<I, O> implements Handle<I> {
     return Number.isNaN(now) ? voice.anchorElapsed : voice.rawAt(now, 0);
   }
 
+  get playhead(): SampledPlayhead | undefined {
+    const voice = this.#cued;
+    if (voice === null) return undefined;
+    this.#host.restoreClock(voice);
+    const now = this.#host.mixNow();
+    const raw = Number.isNaN(now) ? voice.anchorElapsed : voice.rawAt(now, 0);
+    return {
+      elapsed: voice.shownTime(raw, voice.before(raw, now), now),
+      beginless: voice.beginless,
+      before: voice.freezesBefore,
+      after: voice.freezesAfter,
+      direction: voice.directionAt(now),
+    };
+  }
+
   get rate(): number {
     const voice = this.#voice;
     if (voice === null) return this.#gone?.rate ?? 0;
@@ -252,11 +287,9 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const was = standing(voice);
         voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
         voice.rate = r;
-        voice.lastWay = Math.sign((over > 0 ? from : r) || from || r) || voice.lastWay;
-        // Nothing has played for a flip to carry on from: it starts at the end its rate there says.
-        if (!voice.pendingSeek && !voice.skipped && Number.isFinite(voice.span))
-          voice.anchorElapsed = (voice.ramp?.from ?? r) < 0 ? voice.span : 0;
-        if (voice.stints !== null) entered(voice, was, clockBoundary(voice), this.#host.mixNow());
+        voice.poseOpening();
+        if (voice.stints !== null)
+          entered(voice, was, clockBoundary(voice), this.#host.mixNow(), false, true);
       } else if (voice.ramp === null && voice.rate === r) {
         // Its clock runs on unchanged, and only a change it would take again goes.
         const mixNow = this.#host.mixNow();
@@ -304,7 +337,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
         voice.pendingSeek = true;
         voice.pendingKeep = options?.state === 'keep';
         if (voice.stints !== null)
-          entered(voice, was, clockBoundary(voice), this.#host.mixNow(), true);
+          entered(voice, was, clockBoundary(voice), this.#host.mixNow(), true, true);
       } else {
         const u = this.#host.nowFor(voice);
         const before = elapsedWith(voice, u);
@@ -339,12 +372,12 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   #fade(voice: Voice<I, O>, fade: Fade<I>): void {
-    this.#host.hush();
+    const reduced = this.#host.beginCall((fade.over ?? voice.fade.out ?? 0) !== 0);
     try {
       this.#host.fade(voice, fade);
       if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.#again(fade));
     } finally {
-      this.#host.unhush();
+      this.#host.endCall(reduced);
     }
   }
 
@@ -361,13 +394,15 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.writable('rise');
     const voice = this.#cued;
     if (voice === null) return;
-    this.#host.hush();
+    const reduced = this.#host.beginCall(
+      (options?.over ?? voice.fade.in ?? voice.fade.out ?? 0) !== 0,
+    );
     try {
       if (!this.#host.rise(voice, options)) return;
       voice.written = true;
       if (this.#host.taping()) this.#host.record(this, 'rise', (h) => h.rise(options));
     } finally {
-      this.#host.unhush();
+      this.#host.endCall(reduced);
     }
   }
 
@@ -392,13 +427,13 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.writable('release');
     const voice = this.#cued;
     if (voice === null) return;
-    this.#host.hush();
+    const reduced = this.#host.beginCall(true);
     try {
       voice.written = true;
       this.#host.release(voice);
       if (this.#host.taping()) this.#host.record(this, 'release', (h) => h.release());
     } finally {
-      this.#host.unhush();
+      this.#host.endCall(reduced);
     }
   }
 

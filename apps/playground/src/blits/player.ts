@@ -2,10 +2,21 @@ import type { Doubt, Handle, Mix, Patch } from '@msb235/blits';
 import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
+import type { Scope } from './expr';
 import { movedElsewhere } from './follow';
+import { FRAME } from './frame';
 import { COLOR_AXES, type Mixed } from './kit';
-import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
-import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
+import { rememberAnnouncements } from './placed';
+import {
+  type Columns,
+  columnsFor,
+  type FrameSample,
+  sampleOf,
+  scratchFor,
+  tryPull,
+} from './playerColumns';
+import { type Act, coalesceHold, cutBranch, type Op, prefixThrough } from './playerOps';
+import { namesAround } from './pointer';
 import type { Subject } from './stage';
 import { Staging } from './staging';
 import { noteClock } from './timingClock';
@@ -43,7 +54,9 @@ export class Player {
   seekBy: SeekBy = 'seek';
   /** What the full mix booked and sent since it was last built. */
   readonly events = new EventLog();
-  readonly columns: Columns;
+  columns: Columns;
+  /** Color stride of the last complete frame. */
+  colorAxes = COLOR_AXES;
   // What the host did since the transport was made, which a replay does again; cut back on a seek back.
   private ops: Op[] = [];
   // Host time at the last sync; it only goes forward, even across a seek.
@@ -51,18 +64,19 @@ export class Player {
   // Where the transport's clock stood after the player's last sync of it; null before the first.
   private lastNow: number | null = null;
   private follows = false;
-  private shownSeq = -1;
-  private shownNow = Number.NaN;
-  private offSeek: (() => void) | undefined;
+  private offClock: (() => void) | undefined;
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
-  private readonly scratch: Columns;
-  private readonly soloScratch: Columns;
+  private scratch: ReturnType<typeof scratchFor>;
+  private soloScratch: Columns;
+  private capacity = COLOR_AXES;
   // Slider moves outlive a rebuild: a replay plays them at their current value.
   private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
   private readonly staging = new Staging();
-  private isLive = false;
+  private playbackGain = 1;
+  private reducedGain = 1;
+  private liveTimes: number[] = [];
   // Where the stage's pointer last was, in dots, which a rebuild's `around` circles start at.
   private at: { x: number; y: number } | null = null;
   private picked: number | null = null;
@@ -84,22 +98,21 @@ export class Player {
      */
     init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean; length?: number },
   ) {
+    this.columns = columnsFor(subjects.length);
+    this.scratch = scratchFor(subjects.length);
+    this.soloScratch = columnsFor(subjects.length);
     this.isListed = init?.listed ?? true;
     const from = init?.from;
     if (from) {
+      from.takeOutsideMove();
       this.at = from.at;
-      this.events.tag = from.events.tag;
-      this.events.chosen = from.events.chosen;
+      this.events.inherit(from.events);
       this.slid = new Map(from.slid);
       this.authored = from.authored && new Map(from.authored);
       this.seekBy = from.seekBy;
     }
     if (init) this.author(init.levels);
     this.built = this.fresh();
-    const colorAxes = Math.max(COLOR_AXES, this.built.colorAxes);
-    this.columns = Player.columnsFor(subjects.length, colorAxes);
-    this.scratch = Player.columnsFor(subjects.length, colorAxes);
-    this.soloScratch = Player.columnsFor(subjects.length, colorAxes);
     if (from) this.replay(from.ops, Math.min(from.t, init?.length ?? Infinity), from.lastHost);
     else this.apply({ kind: 'sync', at: 0 });
     this.emit();
@@ -115,13 +128,14 @@ export class Player {
     if (on) this.rebuild();
     else {
       this.events.detach();
-      this.offSeek?.();
+      this.offClock?.();
       close(this.built);
     }
   }
 
   /** Plays one frame: syncs the transport at host time `now`, the animation frame's. */
   sync(now: number): void {
+    this.takeOutsideMove();
     if (now - this.lastHost > STALL_MS) this.apply({ kind: 'rebase' });
     this.apply({ kind: 'sync', at: Math.max(now, this.lastHost) });
     this.emit();
@@ -129,6 +143,7 @@ export class Player {
 
   /** Takes the time since the last sync off the clock, as playing resumes after a pause. */
   rebase(): void {
+    this.takeOutsideMove();
     this.apply({ kind: 'rebase' });
   }
 
@@ -139,6 +154,7 @@ export class Player {
 
   /** Sets the rate, ramping it there over `over` ms of host time when given. */
   setRate(rate: number, over?: number): void {
+    this.takeOutsideMove();
     this.apply({ kind: 'rate', rate, over: over ?? 0 });
     this.emit();
   }
@@ -149,18 +165,55 @@ export class Player {
    * time, which leaves the score where it was.
    */
   seek(t: number): boolean {
+    this.takeOutsideMove();
+    const from = this.t;
+    return this.moveTo(t, () => this.noteJump(from, this.t));
+  }
+
+  /**
+   * Moves the score to `t` as `seek` does, calling `jumped` once it has moved. The caller has taken
+   * any outside move, and emits for itself where `publish` is false.
+   */
+  private moveTo(t: number, jumped: () => void, publish = true): boolean {
     if (!Number.isFinite(t) || t < 0) return false;
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
     if (t > transport.now) ok = this.apply({ kind: 'seek', to: t });
     else if (!(this.seekBy === 'seek' && this.seekBack(t))) this.replay(this.ops, t);
-    this.emit();
+    jumped();
+    if (publish) this.emit();
     return ok;
+  }
+
+  /** A frame step uses retained playback times going back and the current rate as a fallback. */
+  stepTime(direction: -1 | 1): number {
+    if (direction === -1) {
+      let crossedSeek = false;
+      for (let i = this.ops.length - 1; i >= 0; i--) {
+        const op = this.ops[i] as Op;
+        if (op.kind === 'seek') crossedSeek = true;
+        if (op.kind === 'sync' && op.now < this.t && (op.now > 0 || !crossedSeek)) return op.now;
+      }
+    }
+    return this.t + direction * FRAME * (this.rate || 1);
+  }
+
+  private readonly jumps = new Set<(from: number, to: number) => void>();
+
+  onJump(listener: (from: number, to: number) => void): () => void {
+    this.jumps.add(listener);
+    return () => this.jumps.delete(listener);
+  }
+
+  private noteJump(from: number, to: number): void {
+    if (from === to) return;
+    for (const listener of this.jumps) listener(from, to);
   }
 
   /** Corrects a final playback overshoot using retained history, without dropping live changes. */
   finishAt(t: number): void {
+    this.takeOutsideMove();
     if (this.built.transport.now > t && this.seekBack(t)) this.emit();
   }
 
@@ -174,12 +227,14 @@ export class Player {
       this.seek(0);
       return;
     }
+    this.takeOutsideMove();
     const t = this.t % length;
     const kept = this.samples;
     const rate = this.rate;
     const ramp = this.built.transport.ramping;
     this.lapped += Math.floor(this.t / length) * length;
-    this.seek(t);
+    // Listeners hear the wrap itself, end to start, not the frame's overshoot past either.
+    this.moveTo(t, () => this.noteJump(length, 0), false);
     // Even unchanged: the seek back restored the rate recorded there, and this one plays the tape on.
     this.apply({ kind: 'rate', rate, over: 0 });
     if (ramp !== null) this.apply({ kind: 'rate', rate: ramp.to, over: ramp.left });
@@ -217,6 +272,7 @@ export class Player {
    * changed, so an edit takes effect.
    */
   rebuild(levels?: readonly Level[], length = Infinity): void {
+    this.takeOutsideMove();
     if (levels) this.author(levels);
     this.replay(this.ops, Math.min(this.built.transport.now, length));
     this.emit();
@@ -255,6 +311,7 @@ export class Player {
     if (!this.slid.has(name)) return;
     this.slid = new Map(this.slid);
     this.slid.delete(name);
+    this.staging.release(this.built, name);
     this.prepare(this.built.transport.now);
     this.shown();
     this.emit();
@@ -291,14 +348,14 @@ export class Player {
     ) => void,
   ): void {
     const handle = this.handleOf(id);
-    if (!handle) return;
+    if (!handle || handle.state === 'done') return;
     const group = this.built.groupHandles.has(id);
     act(handle, this.built.patches.get(id), true, true);
     for (const [solo, cued] of this.built.soloVoices) {
       const h = cued.handles.get(id) ?? cued.groupHandles.get(id);
-      if (h) act(h, cued.patches.get(id), group || solo === id, false);
+      if (h && h.state !== 'done') act(h, cued.patches.get(id), group || solo === id, false);
     }
-    this.isLive = true;
+    this.noteLive();
     this.shown();
     this.emit();
   }
@@ -307,7 +364,16 @@ export class Player {
   liveRate(id: string, to: number, over = 0): void {
     this.live(id, (handle, _, _heard, full) => {
       const from = handle.rate;
-      const start = handle.owner?.elapsed ?? this.built.transport.now;
+      const { mix, transport } = this.built;
+      const start =
+        handle.state === 'pending'
+          ? () => {
+              const mark = mix
+                .marks(-Infinity, Infinity)
+                .find((m) => m.voice === handle.id && m.mark === 'start');
+              return mark === undefined ? Number.NaN : transport.time(mark.timestamp);
+            }
+          : (handle.owner?.elapsed ?? transport.now);
       handle.ramp(to, over);
       if (full) noteClock(handle, start, from, to, over);
     });
@@ -317,9 +383,31 @@ export class Player {
   liveMix(act: (mix: Mix<Subject, Mixed>) => void): void {
     act(this.built.mix);
     for (const m of this.built.solos.values()) act(m);
-    this.isLive = true;
+    this.noteLive();
     this.shown();
     this.emit();
+  }
+
+  /** Sets host gain without writing to the transport tape. */
+  setPlaybackGain(gain: number, reducedGain = gain): void {
+    this.playbackGain = gain;
+    this.reducedGain = reducedGain;
+    this.applyPlaybackGain(this.built);
+  }
+
+  /** Shows the current mix gain while playback is stopped. */
+  redraw(): void {
+    this.shown();
+    this.emit();
+  }
+
+  private applyPlaybackGain(built: Built): void {
+    const set = (mix: Mix<Subject, Mixed>) => {
+      const gain = 'reduced' in mix && mix.reduced === true ? this.reducedGain : this.playbackGain;
+      if (mix.gain !== gain) mix.gain = gain;
+    };
+    set(built.mix);
+    for (const mix of built.solos.values()) set(mix);
   }
 
   /** Host time at the last sync. */
@@ -329,7 +417,20 @@ export class Player {
 
   /** Whether a live change is in force, which the next rebuild drops. */
   get livened(): boolean {
-    return this.isLive;
+    const first = this.liveTimes[0];
+    return first !== undefined && first <= this.built.transport.now;
+  }
+
+  /** Whether retained live changes will replay ahead of the playhead. */
+  get liveAhead(): boolean {
+    const last = this.liveTimes.at(-1);
+    return last !== undefined && last > this.built.transport.now;
+  }
+
+  private noteLive(): void {
+    const { now } = this.built.transport;
+    while ((this.liveTimes.at(-1) ?? -Infinity) > now) this.liveTimes.pop();
+    if (this.liveTimes.at(-1) !== now) this.liveTimes.push(now);
   }
 
   /**
@@ -386,38 +487,50 @@ export class Player {
    */
   private apply(op: Act, replaying = false): boolean {
     const { transport } = this.built;
-    let beforeRate: number | undefined;
-    let held = false;
+    const meetsTape = op.kind === 'sync' || op.kind === 'seek' || op.kind === 'land';
+    const depth = meetsTape && !replaying ? transport.tape?.undoDepth() : undefined;
+    let paced = false;
+    let held: number | undefined;
     if (op.kind === 'sync') {
       const before = transport.now;
+      const timestamp = transport.timestamp;
+      const host = this.lastHost;
+      const rebased = this.rebased;
       // A sync after a rebase carries the clock over the gap rather than moving it.
       const expect =
         this.lastNow === null ? Number.NaN : this.rebased ? before : transport.time(op.at);
       this.rebased = false;
       // The booker reads the host's clock during the sync.
       this.lastHost = op.at;
-      this.prepare(Number.isNaN(expect) ? transport.time(op.at) : expect);
+      const staged = Number.isNaN(expect) ? transport.time(op.at) : expect;
+      this.prepare(staged);
       transport.sync(op.at);
+      if (transport.now !== staged) this.prepare(transport.now);
+      paced = depth !== transport.tape?.undoDepth() && !replaying;
       const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
-      this.follows = moved || (this.follows && transport.now === before);
-      held = this.lastNow === transport.now && before === transport.now;
+      this.follows = (moved && !paced) || (this.follows && transport.now === before);
+      if (!paced && this.lastNow === transport.now && before === transport.now)
+        held = rebased ? 0 : Math.max(0, Math.min(op.at - host, transport.timestamp - timestamp));
+      if (transport.now < before) cutBranch(this.ops, transport.now);
+      if (moved) op = { kind: 'land', at: op.at, to: transport.now, taped: paced };
       this.lastNow = transport.now;
-      if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
       this.anchorHost(op.at);
       this.prepare(op.to);
       if (transport.now !== op.to) transport.seek(op.to);
-      this.follows = true;
-      held = this.lastNow === transport.now;
+      if (transport.now !== op.to) this.prepare(transport.now);
+      this.follows = !op.taped || (this.follows && this.lastNow === transport.now);
+      if (this.lastNow === transport.now) held = 0;
       this.lastNow = transport.now;
     } else if (op.kind === 'rate') transport.ramp(op.rate, op.over);
     else if (op.kind === 'rebase') {
+      if (this.rebased) return true;
       transport.rebase();
       this.rebased = true;
     } else {
       if (op.at !== undefined) this.anchorHost(op.at);
       const before = transport.now;
-      beforeRate = transport.rate;
+      const beforeRate = transport.rate;
       this.prepare(op.to);
       try {
         transport.seek(op.to);
@@ -431,13 +544,32 @@ export class Player {
         this.prepare(before);
         return true;
       }
+      if (transport.now !== op.to) this.prepare(transport.now);
+      paced = transport.rate !== beforeRate;
       this.lastNow = transport.now;
     }
-    if (held) coalesceHold(this.ops, transport.now);
+    if (held !== undefined) held = coalesceHold(this.ops, transport.now, held);
     this.remember(op, held);
-    if (!replaying && beforeRate !== undefined) this.rememberSeekRate(beforeRate);
+    if (!replaying && (paced || (meetsTape && depth !== transport.tape?.undoDepth())))
+      this.rememberPace();
     this.shown();
     return true;
+  }
+
+  /** Records a clock move made between player frames before the next operation reads the log. */
+  private takeOutsideMove(): void {
+    const { now } = this.built.transport;
+    if (this.lastNow === null || now === this.lastNow) return;
+    const from = Math.max(0, this.lastNow);
+    if (now < this.lastNow) cutBranch(this.ops, now);
+    this.remember({ kind: 'land', at: this.lastHost, to: now });
+    this.rememberPace();
+    this.lastNow = now;
+    this.follows = true;
+    this.prepare(now);
+    this.shown();
+    this.noteJump(from, this.t);
+    this.emit();
   }
 
   /** Replays an operation at its original host timestamp with the omitted gap taken out. */
@@ -449,36 +581,26 @@ export class Player {
     transport.sync(at);
   }
 
-  /** A native seek can restore a taped rate that the player did not explicitly set there. */
-  private rememberSeekRate(before: number): void {
-    const { rate } = this.built.transport;
-    if (rate !== before) this.remember({ kind: 'rate', rate, over: 0 });
+  /** Records the whole pace a landing took from the transport's tape. */
+  private rememberPace(): void {
+    const { rate, ramping } = this.built.transport;
+    this.remember({ kind: 'rate', rate, over: 0 });
+    if (ramping !== null) this.remember({ kind: 'rate', rate: ramping.to, over: ramping.left });
   }
 
-  private remember(op: Act, held = false): void {
-    const { now, rate, ramping, history } = this.built.transport;
-    this.ops.push({
-      ...op,
-      now,
-      host: this.lastHost,
-      rateAfter: rate,
-      rampAfter: ramping,
-      held: held ? true : undefined,
-    });
-    const cutoff = now - Math.max(WINDOW, history?.ms ?? 0);
-    foldHistory(this.ops, cutoff);
+  private remember(op: Act, held?: number): void {
+    this.ops.push({ ...op, now: this.built.transport.now, held });
   }
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
   private shown(): void {
-    const { now, seq } = this.built.transport;
-    this.shownSeq = seq;
-    this.shownNow = now;
+    const { now } = this.built.transport;
     const t = Math.max(0, now);
     if (t < this.t) {
       this.events.cut(now);
       this.samples = this.samples.filter((s) => s.t <= this.lapped + t);
     }
+    rememberAnnouncements(this.built);
     this.pull();
     this.events.drain(this.built);
     this.t = t;
@@ -500,7 +622,8 @@ export class Player {
       blamed.add(error);
     }
     const error = tryPull(mix, this.subjects, this.columns, this.scratch);
-    if (error !== null && !blamed.has(error)) this.report(null, error);
+    if (error === null) this.colorAxes = this.built.colorAxes;
+    else if (!blamed.has(error)) this.report(null, error);
   }
 
   private report(voice: string | null, error: string): void {
@@ -513,7 +636,6 @@ export class Player {
   private seekBack(t: number): boolean {
     const { transport } = this.built;
     const before = transport.now;
-    const rate = transport.rate;
     this.prepare(t);
     try {
       transport.seek(t);
@@ -525,17 +647,13 @@ export class Player {
       this.prepare(before);
       return true;
     }
-    this.cutOps(t);
+    if (transport.now !== t) this.prepare(transport.now);
+    cutBranch(this.ops, transport.now);
     this.remember({ kind: 'seek', to: t, at: this.lastHost });
-    this.rememberSeekRate(rate);
+    this.rememberPace();
     this.lastNow = transport.now;
     this.shown();
     return true;
-  }
-
-  /** Drops the trailing ops after `t`, keeping any earlier branch the host played through. */
-  private cutOps(t: number): void {
-    this.ops.length = prefixThrough(this.ops, t);
   }
 
   /**
@@ -544,11 +662,20 @@ export class Player {
    * last synced at, which the replay leaves the clock standing at, so the next frame plays on.
    */
   private replay(ops: readonly Op[], t: number, host = this.lastHost): void {
-    const kept = ops.slice(0, prefixThrough(ops, t));
-    const cut = kept.length < ops.length;
+    const end = prefixThrough(ops, t);
+    const cut = end < ops.length;
+    const kept = ops.slice(0, end);
+    if (cut) cutBranch(kept, t, end);
     this.built = this.fresh();
-    for (const { now: _, host: __, rateAfter: ___, rampAfter: ____, held: _____, ...op } of kept)
+    for (const { now: _, held, ...op } of kept) {
+      if (held !== undefined && (op.kind === 'sync' || op.kind === 'land')) {
+        const counted = this.lastHost + held;
+        if (held > 0 && (counted < op.at || op.kind === 'land'))
+          this.apply({ kind: 'sync', at: counted }, true);
+        if (op.kind === 'sync' && counted < op.at) this.apply({ kind: 'rebase' }, true);
+      }
       this.apply(op, true);
+    }
     if (this.ops.length === 0) this.apply({ kind: 'sync', at: 0 });
     if (this.built.transport.now < t) this.apply({ kind: 'seek', to: t });
     // The cut ops left the clock at the host time it first passed `t`; play on from now instead.
@@ -561,9 +688,19 @@ export class Player {
 
   private fresh(): Built {
     // Unset only while the constructor makes the first.
-    this.offSeek?.();
+    this.offClock?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
+    if (this.playbackGain !== 1 || this.reducedGain !== 1) this.applyPlaybackGain(built);
+    if (built.colorAxes > this.capacity) {
+      this.capacity = built.colorAxes;
+      const n = this.subjects.length;
+      const color = new Float64Array(n * this.capacity);
+      color.set(this.columns.color);
+      this.columns = { ...this.columns, color };
+      this.scratch = scratchFor(n, this.capacity);
+      this.soloScratch = columnsFor(n, this.capacity);
+    }
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
     this.staging.reset();
     if (this.at !== null) built.pointer.move(this.at.x, this.at.y);
@@ -572,23 +709,22 @@ export class Player {
     this.lastNow = null;
     this.follows = false;
     this.rebased = false;
-    this.isLive = false;
+    this.liveTimes = [];
     this.samples = [];
     this.t = 0;
     this.events.attach(built, () => this.lastHost);
     if (this.isListed) {
-      this.offSeek = built.transport.onSeek(() => {
-        // The player draws its own seeks before this microtask. A debugger seek may happen
-        // between frames, including while the playground's playback is paused.
+      const wake = () => {
         queueMicrotask(() => {
-          if (!this.isListed || this.built !== built) return;
-          const { seq, now } = built.transport;
-          if (this.shownSeq === seq && this.shownNow === now) return;
-          this.prepare(now);
-          this.shown();
-          this.emit();
+          if (this.isListed && this.built === built) this.takeOutsideMove();
         });
-      });
+      };
+      const offSeek = built.transport.onSeek(wake);
+      const offWake = built.transport.onWake(wake);
+      this.offClock = () => {
+        offSeek();
+        offWake();
+      };
     }
     return built;
   }
@@ -596,6 +732,13 @@ export class Player {
   /** Readies the mixes to read score ms `t`, as `Staging.stage` says. */
   private prepare(t: number): void {
     this.staging.stage(this.built, this.subjects, this.slid, t);
+  }
+
+  /** Scope for a live aim, with current custom positions when the expression reads them. */
+  scopeForAim(source: string): Scope {
+    const { mix, place, scope } = this.built;
+    if (place !== null && namesAround(source)) mix.moved();
+    return scope;
   }
 
   /** Each subject's position in dots, column then row, where the composition places them. */
@@ -611,7 +754,6 @@ export class Player {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return;
     const sample = sampleOf(this.built, subject, (id, error) => this.report(id, error));
-    if (sample === undefined) return;
     const h = this.samples;
     const t = this.lapped + this.t;
     if (h.length > 0 && (h[h.length - 1] as Sample).t === t) h.pop();

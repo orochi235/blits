@@ -4,6 +4,27 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `quarks-v*` tag with no
 section here.
 
+## Unreleased
+
+### Breaking
+
+- **`write` throws while another driver is emitting particles,** as when a behavior's `initialize` calls it. The rest
+  of the outer burst was born at the wrong speed, size, life, or color, and with the inner burst's scale and rotation.
+  Write each driver after the other returns.
+
+### Fixed
+
+- Attaching or detaching a subject on a second driver from a behavior's `initialize` no longer takes the first driver's
+  scaled start values as authored, or puts the authored ones back before the first driver's burst is done.
+- A burst a patch sent on a frame whose probe failed is dropped with that frame, whichever driver drained it. It came a
+  write late where the subject's own driver did.
+- A seek back drops a patch's burst still waiting for a second driver's `write`, where it was sent after the time sought.
+  It came at the earlier frame, and again as the tape sent it.
+- An emitter's or source's `drop` called inside a patch is refused whole. It detached the emitter and left its voices
+  playing, and a later `drop` did nothing.
+- `drop` on an emitter or source dropped before ends the voices a seek back revived. They played on, with nothing
+  to end them.
+
 ## 0.19.2
 
 ### Changed

@@ -32,6 +32,7 @@ import type {
   VelocityQuery,
   VoiceSpec,
 } from '../../types.js';
+import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
@@ -69,13 +70,13 @@ import {
   passes,
   shared,
 } from '../fold/fold.js';
-import { isMean } from '../fold/mean.js';
 import { type RoleTravel, roleTravelOf } from '../fold/roles/first.js';
 import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
 import type { StepBatches } from '../fold/step-batches.js';
 import type { SendLog } from '../fold/step-sends.js';
 import { turnOf } from '../fold/vec/axes.js';
+import { hasLastMembers, isWide, membersOf } from '../fold/vec/members.js';
 import {
   base,
   capped,
@@ -156,7 +157,7 @@ import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
-import { refuseInRead } from './refuse.js';
+import { refuseInAnyRead, refuseInRead } from './refuse.js';
 import { noteSent, sift } from './sent-frames.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
@@ -321,6 +322,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   gpuSample:
     | ((voice: Voice<I, O>, subject: I) => { stepped: number; probed: number } | undefined)
     | null = null;
+  /** The GPU side closes here once the mix's close refusal checks have passed. */
+  closing: (() => void) | null = null;
+
   /**
    * The gpu side's: handed each voice cued with a named stagger, to work out its delays' levels
    * ahead of the frame it starts. Null with no gpu engine attached.
@@ -331,6 +335,11 @@ export class Mixer<I, O> implements Mix<I, O> {
    * alone folds having met no subject on the CPU. Null with no gpu engine attached.
    */
   unseen: ((voice: Voice<I, O>) => boolean) | null = null;
+  /**
+   * The gpu side's: the subjects it folds, which a motion may not have numbered, so `landed` asks
+   * after them. Null with no gpu engine attached.
+   */
+  folds: (() => readonly I[]) | null = null;
   /** The gpu side's: told of each subject `drop` lets go of. Null with no gpu engine attached. */
   unmet: ((subject: I) => void) | null = null;
   /** Whether history records each input signal's reads, which `record` keeps. */
@@ -601,12 +610,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly bounded: number[];
   /** By slot, a stock array channel's in-place `lerp`. */
   readonly lerpsInto: (LerpInto | undefined)[];
+  /** By slot, how many numbers a wide `vec` stores, its members' axes together; undefined for any other. */
+  readonly roleStoredWidths: (number | undefined)[];
   /** By slot, how a role takes its members where the channel's `lerp` alone would not do. */
   readonly roleTravels: (RoleTravel | undefined)[];
   /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
   readonly reuses: boolean[];
-  /** By slot, whether the channel folds as a `mean`. */
-  readonly means: boolean[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
   readonly arrayRests: ReadonlySet<unknown>;
@@ -614,8 +623,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly exclusive: Exclusive;
   /** By slot, a stock scalar channel's arithmetic, which a fold applies without calling the channel. */
   readonly scalars: (StockScalar | undefined)[];
+  /** By slot, where a motion on the channel moves colors with coverage; null for none. */
+  readonly coverages: (Coverage | null)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
   readonly turns: number[];
+  /** By slot, whether a role folds the channel member by member: an angle, or a `vec` with a `last` member. */
+  readonly roleByMember: boolean[];
   /** What a fold with a role in play gathers into, one per depth of folds under way. */
   readonly roleScratch: RoleScratch<I, O>[] = [];
   roleDepth = 0;
@@ -650,9 +663,12 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.channels = this.names.map((k) => kit[k] as Channel<unknown>);
     this.bounded = this.channels.flatMap((c, i) => (c.bounds ? [i] : []));
     this.lerpsInto = this.channels.map((c) => lerpInto(c));
+    this.roleStoredWidths = this.channels.map((channel) => {
+      const last = isWide(channel) ? membersOf(channel)?.at(-1) : undefined;
+      return last === undefined ? undefined : last.at + last.axes;
+    });
     this.roleTravels = this.channels.map(roleTravelOf);
     this.reuses = this.channels.map((c) => reusesHeld(c));
-    this.means = this.channels.map(isMean);
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;
@@ -662,7 +678,11 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.exclusive = createExclusive(this.arrayNames, this.arrayRests);
     this.pose = blanks(this.names as string[], this.channels);
     this.scalars = this.channels.map(cacheScalar);
+    this.coverages = this.channels.map(coverageOf);
     this.turns = this.channels.map((c) => turnOf(c));
+    this.roleByMember = this.channels.map(
+      (c, slot) => (this.turns[slot] as number) > 0 || hasLastMembers(c),
+    );
     this.names.forEach((k, i) => {
       this.slotOf.set(k, i);
     });
@@ -724,15 +744,24 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Stops its clock where its transport stands, the host time there being `timestamp`. */
   detach(timestamp: number): void {
     this.clock = this.transport.stopped(this as unknown as Mixer<unknown, unknown>, timestamp);
+    this.returnGrids = this.grids;
+    this.grids = this.grids?.copy() ?? null;
     this.sampledFor = Number.NaN;
   }
   /** Puts it back on its transport's clock. */
   attach(): void {
     this.clock = this.transport;
+    this.grids = this.returnGrids;
+    this.returnGrids = null;
     this.sampledFor = Number.NaN;
   }
-  /** This mix's own grid settings, read where its transport has none on; null until it has one. */
+  /**
+   * This mix's own grid settings, read where its transport has none on; null until it has one. Off
+   * its transport, a copy as they stood, which nothing done there reaches.
+   */
   grids: GridLine | null = null;
+  /** Off its transport, the settings a seek back puts it back with, or reads it by; null while on. */
+  returnGrids: GridLine | null = null;
   private sampledFor = Number.NaN;
   // Begun as null so V8 keeps the field tagged: a double field hands out a fresh box on every
   // read the getter isn't inlined into, 16 B a probe (`bench/runs/2026-12-11-grid-alloc.txt`).
@@ -857,6 +886,25 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.reducedHeld = was;
   }
 
+  /**
+   * Begins a host call that asks `reduce`: asked once, before anything changes, so one that throws
+   * leaves nothing behind, and held for the whole call, its `onWake` listeners told after it. Give
+   * what this answers to `endCall`. One made inside another keeps the outer one's answer. One whose
+   * every fade is 0 ms has no length to ask about, so it does not ask, and goes through where `reduce`
+   * throws.
+   */
+  beginCall(asks = true): boolean | null {
+    const was = asks ? this.holdReduced() : this.reducedHeld;
+    this.transport.hushed++;
+    return was;
+  }
+
+  /** Ends what `beginCall` began. The answer goes first: a listener reads what the host says now. */
+  endCall(was: boolean | null): void {
+    this.freeReduced(was);
+    this.transport.unhush();
+  }
+
   /** Asks the host whether motion is reduced. */
   askReduced(): boolean {
     const r = this.opts.reduce;
@@ -970,11 +1018,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   arc(spec: ArcSpec<I, O>): ArcHandle<I> {
     refuseInRead(this, 'cue an arc');
     this.attached();
-    const reduced = this.holdReduced();
+    const reduced = this.beginCall();
     try {
       return cueArc(this, spec);
     } finally {
-      this.freeReduced(reduced);
+      this.endCall(reduced);
     }
   }
 
@@ -1005,10 +1053,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   project(at: number | { readonly frame: number }): Projection<I, O> {
-    if (this.dropped && at === this.now) {
-      if (this.transport.history === undefined) return projectStopped(this);
-      return projectAll(this.transport, { frame: this.seq }).of<I, O, unknown>(this);
-    }
+    // At its own time it reads as `probe` does, whatever left the transport in this frame.
+    if (at === this.now)
+      return this.dropped
+        ? projectStopped(this)
+        : projectAll(this.transport, at, undefined, undefined, undefined, 'host').of<I, O, unknown>(
+            this,
+          );
     return projectAll(this.transport, at).of<I, O, unknown>(this);
   }
 
@@ -1140,7 +1191,8 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   private muteAs(fade: ReturnType<typeof muteFade>): void {
     const owners: typeof fade = fade.kind === 'rest' ? { kind: 'voice', over: fade.over } : fade;
-    this.transport.hushed++;
+    const { over } = fade;
+    const reduced = this.beginCall(this.cued.some((v) => (over ?? v.fade.out ?? 0) !== 0));
     try {
       for (const voice of this.cued) {
         voice.written = true;
@@ -1148,7 +1200,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       }
       record(this, 'mute', (stage) => stage.mix(this)?.muteAs(fade));
     } finally {
-      this.transport.unhush();
+      this.endCall(reduced);
     }
   }
 
@@ -1165,6 +1217,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   drain<E = unknown>(tag?: string): Sent<I, E>[] {
+    // Before the empty queue answers: what a step under way sent goes with the step where it throws.
+    refuseInRead(this, 'drain');
     const all = this.sent;
     if (all.length === 0) return [];
     let out = all;
@@ -1315,6 +1369,10 @@ export function made<I, O, H>(
   lanes: typeof Lanes | null,
   initialize?: (mix: Mixer<I, O>) => void,
 ): Mix<I, O, H> {
+  // Joining changes the transport's roster and score, as dropping a mix from it does. Asked here and
+  // not as a mix joins: a read makes copies, and a seek puts a mix back.
+  const on = opts.transport as Transport | undefined;
+  if (on !== undefined) refuseInAnyRead(on.members, 'make a mix on its transport');
   const { history, added } = historyFor(opts);
   const m = new Mixer<I, O>(kit, added ? { ...opts, history } : opts, lanes);
   initialize?.(m);

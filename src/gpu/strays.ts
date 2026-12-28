@@ -14,15 +14,30 @@ function flattest(x1: number, x2: number): number {
   return x1 <= 1 - x2 ? 0 : 1;
 }
 
+/** Half the step from an f32 in 0..1 to the next one down (`way` -1) or up (1): what rounds to it. */
+function halfStep(x: number, way: -1 | 1): number {
+  if (x === 0) return 2 ** -150;
+  const e = Math.floor(Math.log2(x));
+  return 2 ** (Math.max(e, -126) - (way < 0 && x === 2 ** e ? 25 : 24));
+}
+
+/**
+ * The kernel is given its input in f32 too, so the packed curve at each one is held to the exact
+ * curve over all the inputs that round to it: where x stands still, those are far apart in y.
+ */
 function bezierStrays(exact: Curve, points: readonly [number, number, number, number]): boolean {
   const rounded = points.map(Math.fround) as [number, number, number, number];
-  if (rounded.every((p, i) => p === points[i])) return false;
   if (!rounded.every(Number.isFinite)) return true;
   const packed = curve({ bezier: rounded });
   const [x1, , x2] = points;
   const apart = (t: number) => {
     const u = ((1 + 3 * x1 - 3 * x2) * t + 3 * (x2 - 2 * x1)) * t * t + 3 * x1 * t;
-    return differs(packed(u), exact(u));
+    const given = Math.fround(u);
+    const y = packed(given);
+    return (
+      differs(y, exact(Math.max(0, given - halfStep(given, -1)))) ||
+      differs(y, exact(Math.min(1, given + halfStep(given, 1))))
+    );
   };
   for (let i = 1; i < EVEN; i++) if (apart(i / EVEN)) return true;
   const flat = flattest(x1, x2);
@@ -35,23 +50,80 @@ function bezierStrays(exact: Curve, points: readonly [number, number, number, nu
 }
 
 /**
+ * Whether the segment from point `i`, whose ends pack to one input, gives other outputs than its line
+ * from `from` to `to`. The kernel gives the first output packed there below that input, and the
+ * last at it and above.
+ */
+function mergedStrays(points: readonly number[], i: number, from: number, to: number): boolean {
+  const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
+  const at = Math.fround(a);
+  let first = i;
+  let last = i + 2;
+  while (first > 0 && Math.fround(points[first - 2] as number) === at) first -= 2;
+  while (last + 2 < points.length && Math.fround(points[last + 2] as number) === at) last += 2;
+  const below = Math.fround(points[first + 1] as number);
+  const above = Math.fround(points[last + 1] as number);
+  return [from, a, b, to].some((u) =>
+    differs(Math.fround(u) < at ? below : above, ya + (yb - ya) * ((u - a) / (b - a))),
+  );
+}
+
+/** Two lines are furthest apart at their ends. A packed input can also stand for a bin of f64 inputs. */
+export function lineStrays(
+  a: number,
+  ya: number,
+  b: number,
+  yb: number,
+  from: number,
+  to: number,
+  roundedInput = false,
+): boolean {
+  const pa = Math.fround(a);
+  const pb = Math.fround(b);
+  const pya = Math.fround(ya);
+  const pyb = Math.fround(yb);
+  if (pa === pb) return false;
+  const exact = (u: number) => ya + (yb - ya) * ((u - a) / (b - a));
+  const packed = (u: number) => pya + (pyb - pya) * ((u - pa) / (pb - pa));
+  for (const u of [from, to]) {
+    if (!roundedInput) {
+      if (differs(packed(u), exact(u))) return true;
+      continue;
+    }
+    const q = Math.fround(u);
+    // The first whole bin inside the line also sees the full error caused by input rounding.
+    const inner = q + (u === from ? 2 * halfStep(Math.abs(q), 1) : -2 * halfStep(Math.abs(q), -1));
+    for (const sample of [q, Math.fround(inner)]) {
+      const at = Math.min(pb, Math.max(pa, sample));
+      const low = Math.max(from, sample - halfStep(Math.abs(sample), sample < 0 ? 1 : -1));
+      const high = Math.min(to, sample + halfStep(Math.abs(sample), sample < 0 ? -1 : 1));
+      if (low <= high && (differs(packed(at), exact(low)) || differs(packed(at), exact(high))))
+        return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Whether a `linear` easing's `points`, input then output, give a segment another line in f32. Two
  * lines are furthest apart at an end, and the first and last segments run on to 0 and 1. A doubled
- * input is a jump, which stays one, so it is no segment.
+ * input is a jump, which stays one, so it is no segment. One whose ends round together is held to
+ * what the kernel gives there, so a plateau stays and a steep ramp made a jump does not.
  */
 function pointsStray(points: readonly number[]): boolean {
   const last = points.length - 4;
   for (let i = 0; i <= last; i += 2) {
     const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
     if (a === b) continue;
-    const [pa, pya, pb, pyb] = [a, ya, b, yb].map(Math.fround) as [number, number, number, number];
-    if (pa === pb) return true;
+    const pa = Math.fround(a);
+    const pb = Math.fround(b);
     const from = i === 0 ? Math.min(a, 0) : a;
     const to = i === last ? Math.max(b, 1) : b;
-    for (const u of [from, to]) {
-      const exact = ya + (yb - ya) * ((u - a) / (b - a));
-      if (differs(pya + (pyb - pya) * ((u - pa) / (pb - pa)), exact)) return true;
+    if (pa === pb) {
+      if (mergedStrays(points, i, from, to)) return true;
+      continue;
     }
+    if (lineStrays(a, ya, b, yb, from, to)) return true;
   }
   return false;
 }

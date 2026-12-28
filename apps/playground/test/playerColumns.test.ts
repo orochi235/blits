@@ -1,7 +1,7 @@
 import { keys, mix, patch } from '@msb235/blits';
 import { close, compile } from '@pg/blits/compile';
 import { KIT, type Mixed } from '@pg/blits/kit';
-import { columnsFor, sampleOf, tryPull } from '@pg/blits/playerColumns';
+import { columnsFor, sampleOf, scratchFor, tryPull } from '@pg/blits/playerColumns';
 import type { Subject } from '@pg/blits/stage';
 import { expect, it } from 'vitest';
 import { comp, subjects, voice } from './helpers';
@@ -31,7 +31,7 @@ it('keeps the previous columns when a pull throws with aliasing scratch', () => 
     ),
   });
   m.sync(0);
-  const out = columnsFor(2);
+  const out = scratchFor(2);
   out.glow.fill(2);
   expect(tryPull(m, pair, out, out)).toBe('bad row');
   expect([...out.glow]).toEqual([2, 2]);
@@ -64,7 +64,7 @@ it('reads the picked subject’s updated weights after its independent probe', (
     picked,
     () => {},
   );
-  expect(sampled?.full.glow).toBe(3);
+  expect(sampled.full?.glow).toBe(3);
   expect(sampled?.weights.get('signal')).toBe(0.75);
   close(built);
 });
@@ -83,4 +83,40 @@ it('retains every overlapping ordered color voice', () => {
   built.transport.sync(0);
   expect(built.mix.probe(picked).color[1]).toBe(5);
   close(built);
+});
+
+it('samples a mean offset only while its writer contributes', () => {
+  const c = comp([
+    voice({
+      id: 'offset',
+      start: 100,
+      loop: 1,
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { offset: [4, 2] } }] },
+    }),
+    voice({
+      id: 'scale',
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { scale: 2 } }] },
+    }),
+  ]);
+  c.rules = { offset: { rule: 'mean' } };
+  const built = compile(c, subjects, { listed: false, solos: true });
+  try {
+    for (const [at, offset] of [
+      [0, undefined],
+      [150, [4, 2]],
+      [250, undefined],
+    ] as const) {
+      built.transport.sync(at);
+      const sample = sampleOf(built, picked, (_id, error) => {
+        throw new Error(error);
+      });
+      expect(sample.full?.offset).toEqual(offset);
+      expect(sample.full?.scale).toBe(2);
+      expect(sample.solos.get('scale')).toMatchObject({ scale: 2 });
+      expect(sample.solos.get('scale')?.offset).toBeUndefined();
+      expect(sample.weights.get('scale')).toBe(1);
+    }
+  } finally {
+    close(built);
+  }
 });

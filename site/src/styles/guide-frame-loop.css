@@ -1,5 +1,5 @@
-/* The frame-loop guide's grid demo: the rate readout keeps its width as the digits change. */
+/* Reserve space for both clock rates and the space between them. */
 .live .grid-rate {
-  min-width: 5ch;
+  min-width: 11ch;
   text-align: end;
 }

@@ -1,6 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
 import { barOf, headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
@@ -10,6 +10,8 @@ import { TrackLayers } from './TrackLayers';
 
 const BAR_H = 8;
 const FOLD_W = 14;
+/** Room a fallen span's status takes at the label column's right edge. */
+const FELL_W = 40;
 
 export interface HeaderLaneProps {
   header: Header;
@@ -27,10 +29,8 @@ export interface HeaderLaneProps {
   played: string;
   ahead: string;
   onSelect(id: string): void;
-  /** A pointer press that selects it, unlike a key, only while no gesture is held. */
-  onPress(id: string): void;
-  /** Runs `act` for a click no pointer made, while no gesture is held. */
-  onClick(e: MouseEvent, act: () => void): void;
+  /** A click that selects it, unlike a key, only while no gesture is held. */
+  onPress(e: MouseEvent, id: string): void;
   onFold?(id: string, folded: boolean): void;
   /** An Alt-press on its bar, which starts a link from the group's edge. */
   onLink?(e: PointerEvent, header: Header): void;
@@ -41,17 +41,17 @@ export function HeaderLane(p: HeaderLaneProps) {
   const { header: hd, scale, laneTop, laneH, duration } = p;
   const mid = laneTop + laneH / 2;
   const foldX = 6 + INDENT * hd.depth;
+  const labelClip = `score-heading-${useId().replace(/[^\w-]/g, '')}`;
   const bar = headerExtent(hd, scale);
   const visible = barOf(hd, scale, duration) !== undefined;
   const label = hd.pending
     ? `${hd.label}, waiting`
     : `${hd.label}, starts ${seconds(bar.start)}${hd.fell ? ', fell' : ''}`;
   const selected = p.selected ? 'true' : undefined;
-  const select = (e: PointerEvent) => {
-    e.stopPropagation();
-    p.onPress(hd.id);
-  };
-  const click = (e: MouseEvent) => p.onClick(e, () => p.onSelect(hd.id));
+  // A click selects, whether a pointer or assistive technology made it: a press must only not reach
+  // the score, which would deselect.
+  const press = (e: PointerEvent) => e.stopPropagation();
+  const click = (e: MouseEvent) => p.onPress(e, hd.id);
   const key = (e: KeyboardEvent, act: () => void) => {
     if (!activates(e)) return;
     e.preventDefault();
@@ -65,6 +65,17 @@ export function HeaderLane(p: HeaderLaneProps) {
       : null;
   return (
     <g className={p.selected ? `${s.header} ${s.selected}` : s.header}>
+      <defs>
+        <clipPath id={labelClip}>
+          <rect
+            x={0}
+            y={laneTop}
+            width={Math.max(0, p.labelW - (hd.fell ? FELL_W : 0))}
+            height={laneH}
+          />
+        </clipPath>
+      </defs>
+      <title>{label}</title>
       <rect className={s.headerBand} x={0} y={laneTop} width={WIDTH} height={laneH} />
       {p.track && (
         <TrackLayers
@@ -88,7 +99,7 @@ export function HeaderLane(p: HeaderLaneProps) {
           tabIndex={0}
           aria-label={`${hd.folded ? 'unfold' : 'fold'} ${hd.label}`}
           aria-expanded={!hd.folded}
-          onPointerDown={(e) => e.stopPropagation()}
+          onPointerDown={press}
           onClick={fold}
           onKeyDown={(e) => key(e, fold)}
         >
@@ -98,6 +109,7 @@ export function HeaderLane(p: HeaderLaneProps) {
       )}
       <text
         className={s.headerLabel}
+        clipPath={`url(#${labelClip})`}
         x={foldX + FOLD_W}
         y={mid + 4}
         aria-hidden={visible || undefined}
@@ -105,8 +117,8 @@ export function HeaderLane(p: HeaderLaneProps) {
         tabIndex={visible ? undefined : 0}
         aria-current={visible ? undefined : selected}
         aria-label={visible ? undefined : label}
-        onPointerDown={select}
-        onClick={visible ? undefined : click}
+        onPointerDown={press}
+        onClick={click}
         onKeyDown={visible ? undefined : (e) => key(e, () => p.onSelect(hd.id))}
       >
         {hd.label}
@@ -136,7 +148,7 @@ export function HeaderLane(p: HeaderLaneProps) {
           tabIndex={0}
           aria-current={selected}
           aria-label={label}
-          onPointerDown={(e) => (e.altKey && p.onLink ? p.onLink(e, hd) : select(e))}
+          onPointerDown={(e) => (e.altKey && p.onLink ? p.onLink(e, hd) : press(e))}
           onClick={click}
           onKeyDown={(e) => key(e, () => p.onSelect(hd.id))}
         />

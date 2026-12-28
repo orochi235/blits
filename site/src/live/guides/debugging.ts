@@ -8,7 +8,8 @@ interface Pose {
   glow: number;
 }
 
-const LAMP = kit<Pose>({ y: sum(), glow: sum() });
+// Allow one full hop plus the idle bob while keeping overlapping hops inside the stage.
+const LAMP = kit<Pose>({ y: sum({ bounds: [-34, 6] }), glow: sum() });
 const NAMES = ['A', 'B', 'C', 'D'];
 /** Voice rows the readout holds room for. */
 const ROWS = 5;

@@ -1,11 +1,11 @@
 # apps.playground.widgets.CodePane: saturation
 
-Repeated blind reviews of the area `apps.playground.widgets.CodePane` (4 files, 210 lines) at the frozen commit
+Repeated blind reviews of the area `apps.playground.widgets.CodePane` (5 files, 210 lines) at the frozen commit
 `4a9a0d5e88`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D11 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report apps.playground.widgets.CodePane` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.71). The next defect should cost about $0.23. `skulkr ledger report apps.playground.widgets.CodePane` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        3 |   1 |       15 |   5 |   4 |       17.7 |    2.7 |    11.3% | $0.12 |    $0.05 |     0.6 |
 |   9 | codex  |        4 |   1 |       16 |   5 |   5 |       18.2 |    2.2 |    10.0% | $0.14 |    $0.06 |     0.8 |
 |  10 | codex  |        2 |   1 |       17 |   6 |   5 |       20.2 |    3.2 |    12.1% | $0.14 |    $0.06 |     0.7 |
+|  11 | codex  |        3 |   3 |       20 |   9 |   5 |       27.4 |    7.4 |    18.0% | $0.17 |    $0.06 |     1.5 |
+|  12 | codex  |        3 |   1 |       21 |   8 |   7 |       25.2 |    4.2 |    14.4% | $0.17 |    $0.07 |     1.4 |
+|  13 | codex  |        3 |   0 |       21 |   6 |   8 |       23.1 |    2.1 |     9.6% | $0.15 |    $0.08 |     1.2 |
+|  14 | codex  |        3 |   0 |       21 |   6 |   6 |       23.8 |    2.8 |     9.6% | $0.15 |    $0.08 |     1.3 |
 
 ## Estimates
 
@@ -33,8 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        8 |       12.0 |    4.0 |    28.4% |       – |
-| all sources | Chao2     |        10 |       17 |       10.0 |    3.2 |    12.1% |       – |
+| codex       | Chao2     |         4 |        4 |        4.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |        14 |       21 |       14.0 |    2.8 |     9.6% |       – |
 
 ## Defects
 
@@ -59,3 +63,7 @@ Each source's column counts the occasions that found the defect.
 | D15 | The Controls story allows error lines with no corresponding gutter row                                | apps/playground/src/widgets/CodePane/CodePane.stories.tsx:45 (Controls)       |     8 |     1 | low      |
 | D16 | The editor gives no indication of the keyboard way to move focus forward out of it, since Tab indents | apps/playground/src/widgets/CodePane/CodePane.tsx:41 (CodePane key)           |     9 |     1 | medium   |
 | D17 | A native edit back to the original text can be lost after Tab indentation                             | apps/playground/src/widgets/CodePane/CodePane.tsx:47 (CodePane)               |    10 |     1 | medium   |
+| D18 | The error stories attach an old diagnostic to newly committed text                                    | apps/playground/src/widgets/CodePane/CodePane.stories.tsx:14 (Harness)        |    11 |     4 | low      |
+| D19 | Fallback Tab indentation can delete a selection without an undo step                                  | apps/playground/src/widgets/CodePane/CodePane.tsx:21 (insert)                 |    11 |     2 | low      |
+| D20 | JavaScript line separators can put the error mark on an unrelated editor row                          | apps/playground/src/widgets/CodePane/CodePane.tsx:62 (CodePane)               |    11 |     3 | low      |
+| D21 | Restoring a CRLF draft to its original text still commits an edit                                     | apps/playground/src/widgets/CodePane/CodePane.tsx:26 (CodePane)               |    12 |     3 | low      |

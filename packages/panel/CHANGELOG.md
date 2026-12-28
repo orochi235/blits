@@ -15,6 +15,32 @@ section here.
 
 ### Fixed
 
+- Adjacent color-strip swatches meet without seams at fractional browser zoom.
+
+- The mounted debugger shows why its controls are unavailable while a native modal dialog blocks them.
+
+- Trace titles follow the lines under a stationary pointer as the plot redraws.
+
+- Pick and circles presses remain pending until their own replies. Closing a panel ends any pick it still owns, including after a lost cancel.
+
+- A subject row still under the pointer transfers its outline when a panel changes sources.
+
+- Ending a pointer hover restores the newest remaining outline across all panels and pointers.
+
+- The plot lookahead uses raw mix time, so a grid cannot clip marks the page sent within that window.
+
+- The plan shades and labels the time ahead on the left when a mix runs backward, including under a debugger hold.
+
+- Plan labels keep accented letters and joined emoji intact when truncated.
+
+- The plan keeps visible cancellation marks and reserves bar rows only for voices with visible bars.
+
+- The color strip keeps the newest swatch visible when the playhead is in its pixel column.
+
+- The color strip paints samples in time order during reverse playback and keeps right-edge samples inside the final pixel column.
+
+- `ChannelPlot` and the color strip draw no playhead where it is outside the span they show. They pinned it to the nearer edge,
+  where it read as a time it was not at.
 - The grid menu sets the picked mix's grid or is off, with a title that says why. While held it changed every mix on a transport with a
   grid of its own, and free, there or on a mix from before grids, it did nothing.
 - The note over a mix with no tape says its own clock is stopped where it is at rate 0. It offered playback, which a hold at any

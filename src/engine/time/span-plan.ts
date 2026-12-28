@@ -13,7 +13,8 @@ import type { Fitting } from './spans.js';
 
 /**
  * Whether a span's clock went back over a child at span ms `local`: it holds one kept quiet that
- * ran back to its start, or that starts after `local`, which only a clock gone back leaves quiet.
+ * ran back to its start, or that starts after `local`, which only a clock gone back leaves quiet,
+ * or one still in its passes that a seek took back before its start.
  * Its layout up to there was made going forward, and stands until the clock passes it again.
  */
 export function ranBackOver<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, local: number): boolean {
@@ -24,7 +25,19 @@ export function ranBackOver<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, local: nu
       child.quietAt(mix.sampled)
     )
       return true;
+    else if (child.start > local && soughtBefore(mix, span, child)) return true;
   return false;
+}
+
+/**
+ * Whether a child that has started, and not left its passes, starts after where its span's clock
+ * stood at the last frame. One this frame started does too, as one its cue started can, with no
+ * clock gone back.
+ */
+function soughtBefore<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice<I, O>): boolean {
+  if (child.out !== null || child.state === 'pending' || child.state === 'done') return false;
+  if (cuedNow(child) || (mix.moving && child.begunSeq === mix.transport.seq)) return false;
+  return child.start > clockOf(span, mix.movedTo);
 }
 
 /**
@@ -102,6 +115,14 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
   const { rate, ramp, lastWay } = child;
   const clock = { anchorNow: 0, anchorElapsed: initialElapsed(child), rate, ramp, lastWay };
   return untilOut(clock, top, soonest, 0);
+}
+
+/** Playback already used, in the same units as the remaining claim. */
+function playedBy<I, O>(child: Voice<I, O>, local: number): number {
+  const ownRate = child.spec.rate ?? 1;
+  if (child.rateWritten || ownRate <= 0) return Math.max(0, local - child.start);
+  const opening = child.spec.seek ?? 0;
+  return Math.max(0, (elapsedWith(child, local) - opening) / ownRate);
 }
 
 /**
@@ -211,6 +232,7 @@ export function planFit<I, O>(
     return {
       floor: floors[i],
       natural: remaining(mix, c, local, by),
+      ...(playing && { played: playedBy(c, local) }),
       state: playing ? 'playing' : 'pending',
       faster: c.rateWritten ? 1 : Math.max(1, s.faster ?? 1),
       slower: c.rateWritten ? 1 : Math.max(1, s.slower ?? 1),

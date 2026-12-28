@@ -27,7 +27,7 @@ export interface TransportProps {
   seekBy: SeekBy;
   onSeekBy(s: SeekBy): void;
   /** Moves the playhead by whole frames. */
-  onStep(frames: number): void;
+  onStep(frames: -1 | 1): void;
   /** The transport's clock and frame number, shown while a scrub back goes by `transport.seek`. */
   clock: { now: number; seq: number };
   /** In live mode, how long a rate change ramps and a mute fades, ms; undefined at once. */
@@ -37,7 +37,10 @@ export interface TransportProps {
   onMute(over: number | undefined): void;
   /** Whether a live change is in force; the next edit drops it, and a replay back does too. */
   livened: boolean;
+  liveAhead?: boolean;
   levels: readonly Level[];
+  opened?: number;
+  onCancelLevel?(name: string): void;
   /** What a level plays at now, where that is not the composition's value. */
   levelOf(name: string): number | undefined;
   /** A slider moved to `v`; `done` at the end of the edit, a drag's release. */
@@ -112,7 +115,7 @@ export function Transport(p: TransportProps) {
         />
       )}
       {p.levels.map((l) => (
-        <span key={l.name} className={s.level}>
+        <span key={`${p.opened} ${l.name}`} className={s.level}>
           <PropertyField
             hug
             layout="inline"
@@ -125,6 +128,7 @@ export function Transport(p: TransportProps) {
             value={p.levelOf(l.name) ?? l.value}
             onInput={(v) => p.onLevel(l.name, v, false)}
             onChange={(v) => p.onLevel(l.name, v, true)}
+            onCancel={() => p.onCancelLevel?.(l.name)}
           />
           {l.moves?.length ? (
             <Button size="sm" variant="ghost" onClick={() => p.onClearMoves(l.name)}>
@@ -133,13 +137,15 @@ export function Transport(p: TransportProps) {
           ) : null}
         </span>
       ))}
-      {(p.live || p.livened) && (
+      {(p.live || p.livened || p.liveAhead) && (
         <span className={s.badge} role="status">
           {p.livened
             ? p.seekBy === 'seek'
               ? 'live changes in force: the next edit drops them; transport.seek replays them within retained history'
               : 'live changes in force: the next edit or scrub back drops them'
-            : 'live: changes are temporary'}
+            : p.liveAhead
+              ? 'live changes ahead: playing or seeking forward replays them'
+              : 'live: changes are temporary'}
         </span>
       )}
     </div>

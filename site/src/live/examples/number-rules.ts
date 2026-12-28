@@ -21,6 +21,7 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
 
@@ -144,22 +145,24 @@ function shade(v: number | undefined): number {
   }
   return out;
 }
-const rgbWgsl = (c: number) => `vec3f(${c >> 16}.0, ${(c >> 8) & 0xff}.0, ${c & 0xff}.0)`;
+const rgbWgsl = (c: number, fraction = '0') =>
+  `vec3f(${c >> 16}.${fraction}, ${(c >> 8) & 0xff}.${fraction}, ${c & 0xff}.${fraction})`;
 /**
  * `shade` in WGSL, for a grid's body: cell `i`'s value in channel `name` as `shown`. A value below
  * zero is one the CPU found no voice writing, which only `last` leaves.
  */
 function shadeWgsl(name: Rule): string {
+  // Offset the stops once so floor rounds halfway bytes up, as Math.round does.
   return `{
     let v = c_${name}(i, 0u);
     if (v < 0.0) {
       shown = blits_decode(${rgbWgsl(NONE)} / 255.0);
     } else {
-      var stops = array<vec3f, ${STOPS.length}>(${STOPS.map(rgbWgsl).join(', ')});
+      var stops = array<vec3f, ${STOPS.length}>(${STOPS.map((c) => rgbWgsl(c, '5')).join(', ')});
       let t = clamp(v, 0.0, 2.0) / 2.0 * ${lit(STOPS.length - 1)};
       let k = min(${STOPS.length - 2}u, u32(floor(t)));
       let u = t - f32(k);
-      shown = blits_decode(round(mix(stops[k], stops[k + 1u], u)) / 255.0);
+      shown = blits_decode(floor(mix(stops[k], stops[k + 1u], u)) / 255.0);
     }
   }`;
 }
@@ -216,6 +219,7 @@ export default gpuDemo((d, ready) => {
   const thumbs = NAMES.map((name) => {
     const button = document.createElement('button');
     button.type = 'button';
+    button.disabled = true;
     const el = canvas(48, 21);
     const text = document.createElement('span');
     text.textContent = TITLE[name];
@@ -225,9 +229,12 @@ export default gpuDemo((d, ready) => {
   });
   const play = document.createElement('button');
   play.type = 'button';
+  play.disabled = true;
+  play.textContent = 'Play';
   play.className = 'switch';
   const scrub = document.createElement('input');
   scrub.type = 'range';
+  scrub.disabled = true;
   scrub.min = '0';
   scrub.max = String(PERIOD);
   scrub.step = 'any';
@@ -251,6 +258,7 @@ export default gpuDemo((d, ready) => {
     // made again for each pick, since a probe pays for every channel in its kit. Both run on one
     // transport, whose history keeps two sweeps so the debug panel can seek back through them.
     const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     const m = mix<Cell, Values>(
       kit<Values>(RULES),
       d.options('number-rules', { transport: show, ...engine }),
@@ -266,7 +274,6 @@ export default gpuDemo((d, ready) => {
     }
 
     let draw: () => void;
-    let free = () => {};
     let picked: (pick: Pick) => void;
     if (device !== null) {
       gpuOf(m).subjects(small, fieldsOf);
@@ -288,19 +295,21 @@ export default gpuDemo((d, ready) => {
           body: shadeWgsl(name),
           cpu: probed(mx, cells, -1),
         });
-      const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
+      const tiles: Grid[] = [];
       let large1: Grid | undefined;
+      d.stops(() => {
+        for (const g of tiles) g.destroy();
+        large1?.destroy();
+      });
+      for (const t of thumbs) tiles.push(view(t.el, m, small, t.name));
       picked = ({ name, mixes: [mx], side }) => {
         large1?.destroy();
+        large1 = undefined;
         large1 = view(big, mx, large, name, side);
       };
       draw = () => {
         for (const g of tiles) g.draw();
         large1?.draw();
-      };
-      free = () => {
-        for (const g of tiles) g.destroy();
-        large1?.destroy();
       };
     } else {
       const pose = m.pose();
@@ -335,6 +344,7 @@ export default gpuDemo((d, ready) => {
       picked(pick);
     });
     const choose = (name: Rule) => {
+      if (picks.locked()) return;
       const at = place();
       const view = mix<Cell, Values>(
         kit<Values>({ [name]: RULES[name] } as Kit<Values>),
@@ -346,15 +356,20 @@ export default gpuDemo((d, ready) => {
       side?.subjects(large, fieldsOf);
       picks.keep({ name, mixes: [view], sweeps, side });
     };
-    for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
+    for (const t of thumbs) {
+      d.on(t.button, 'click', () => choose(t.name));
+      t.button.disabled = false;
+    }
+    scrub.disabled = false;
 
+    d.stops(() => picks.close());
     choose('norm2');
-    d.stops(() => {
-      picks.close();
-      free();
-    });
     const paint = () => {
       picks.follow();
+      const locked = picks.locked();
+      if (locked !== thumbs[0]?.button.disabled) {
+        for (const t of thumbs) t.button.disabled = locked;
+      }
       scrub.value = String(place());
       draw();
     };

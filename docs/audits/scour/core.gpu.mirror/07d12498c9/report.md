@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.gpu.mirror` (5 files, 607 lines) at the
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D10 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report core.gpu.mirror` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D19 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr ledger report core.gpu.mirror` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        3 |   1 |       16 |   9 |   3 |       27.3 |   11.3 |    29.4% | $0.47 |    $0.14 |     2.5 |
 |   7 | codex  |        5 |   2 |       18 |  11 |   1 |       41.6 |   23.6 |    33.4% | $0.48 |    $0.15 |     2.3 |
 |   8 | codex  |        4 |   0 |       18 |  10 |   2 |       39.9 |   21.9 |    26.3% | $0.55 |    $0.18 |     3.2 |
+|   9 | codex  |        2 |   2 |       20 |  12 |   2 |       52.0 |   32.0 |    30.3% | $0.37 |    $0.18 |     2.1 |
+|  10 | codex  |        2 |   0 |       20 |  10 |   4 |       31.3 |   11.3 |    23.0% | $0.48 |    $0.21 |     3.2 |
+|  11 | codex  |        2 |   1 |       21 |  11 |   3 |       39.3 |   18.3 |    24.8% | $0.51 |    $0.22 |     3.8 |
+|  12 | codex  |        5 |   3 |       24 |  14 |   2 |       68.9 |   44.9 |    29.0% | $0.59 |    $0.22 |     3.5 |
+|  13 | codex  |        2 |   1 |       25 |  15 |   2 |       76.9 |   51.9 |    29.9% | $0.49 |    $0.23 |     3.6 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        9 |       13.0 |    4.0 |    22.7% |       – |
-| all sources | Chao2     |         8 |       18 |        8.0 |   21.9 |    26.3% |       – |
+| codex       | Chao2     |         5 |        7 |       15.0 |    8.0 |    34.2% |       – |
+| all sources | Chao2     |        13 |       25 |       13.0 |   51.9 |    29.9% |       – |
 
 ## Defects
 
@@ -58,3 +63,10 @@ Each source's column counts the occasions that found the defect.
 | D16 | A retarget issued by a replacement motion initializer is not picked up by the fold that runs that initializer      | src/gpu/mirror.ts:215 (Mirror.prepare)          |     6 |     1 | medium   |
 | D17 | Calling dirtyRows has a side effect that can leave a re-numbered subject stuck on its initial stretch              | src/gpu/mirror.ts:141 (dirtyRows)               |     7 |     1 | low      |
 | D18 | A sleeping motion's preview within the same frame gives a different value on the GPU than on the CPU               | src/gpu/mirror.ts:247 (write)                   |     7 |     1 | medium   |
+| D19 | A failed fold can leave a detached mirror watching a shared patch                                                  | src/gpu/mirror.ts:185 (Mirror.prepare)          |     9 |     5 | medium   |
+| D20 | A length-settled spring can snap to its goal on the release frame                                                  | src/gpu/run-row.ts:78 (putRun)                  |     9 |     3 | low      |
+| D21 | Rounding a hard-edge crossing can snap the other axis a frame early                                                | src/gpu/run-row.ts:61 (putRun)                  |    11 |     1 | low      |
+| D22 | Unregistering the last GPU subjects leaves the last fold's voice owners retained                                   | src/gpu/region.ts:25 (Regions)                  |    12 |     1 | medium   |
+| D23 | A staggered GPU motion takes a subject's starting position while the subject is still hidden                       | src/gpu/numbering.ts:38 (Numbering.constructor) |    12 |     1 | medium   |
+| D24 | A GPU-only motion can keep obsolete versions of its current stretch indefinitely                                   | src/gpu/mirror.ts:236 (Mirror.prepare)          |    12 |     1 | low      |
+| D25 | Rounding the clock and release separately delays a step in a tween                                                 | src/gpu/mirror.ts:253 (Mirror.prepare)          |    13 |     1 | medium   |

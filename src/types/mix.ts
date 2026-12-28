@@ -214,7 +214,7 @@ export type ProbeOptions =
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
  * number or a fixed-width array of numbers, or undefined where a subject has none. One that can be
  * null is left out, since NaN says a subject has no value, and null is one. Declare the width of a rest-less array channel
- * with `vec(n, last())`.
+ * with `vec(n, last())` or `mean({ width, lerp })`.
  *
  * @category mix
  */
@@ -644,7 +644,7 @@ export interface Mix<I, O, H = unknown> {
    * every voice is done, frozen at a steady weight, or a motion whose every subject has landed on
    * its target. A span whose children have all played keeps it false until the span's own `coast`, where
    * its `played` settles. A steady weight is a number, a `level`, an `input` that has reported a change by
-   * {@link Input.touch | `touch`}, a `peak`, `share` or `scale` of those, or, in a mix with no
+   * {@link Input.touch | `touch`}, a `peak`, `share` or {@link scale | `scale`} of those, or, in a mix with no
    * `history`, a `slew`, `lag` or `gate` over them that every subject read this frame has landed on;
    * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice
    * not done has started, at a steady weight, with no anchor. On the `gpu` engine, a voice under an
@@ -757,6 +757,7 @@ export interface Mix<I, O, H = unknown> {
    * A weight signal over the positions `plot` or `put` gave, highest at a ball's center. It is 1
    * at the center and 0 beyond {@link Ball.r | `r`}. The edge is inclusive and takes `ease(0)`,
    * which is 0 with the default linear easing. Easing runs from the edge (0) to the center (1).
+   * At radius 0, the center takes `ease(1)`.
    * The host moves or resizes the ball by writing to
    * it. A voice it weighs is bounded to the ball as if cued {@link VoiceSpec.within | `within`} it, with no check, since the
    * ball is the signal's own edge, from the first `place` or `plot` for one cued before it. A
@@ -801,7 +802,8 @@ export interface Mix<I, O, H = unknown> {
    * first probe for every subject probed that frame or the last. Events sent from a fixed
    * {@link MixOptions.stepMs | `stepMs`} interval carry that interval's end. Events sent from
    * a frame callback carry its sampled time. Time `rebase` took out sends nothing. Given a tag, it takes only the events
-   * of voices carrying it and leaves the rest for whoever drains them. `E` is the caller's
+   * of voices carrying it and leaves the rest for whoever drains them. It throws inside a read, as
+   * from a patch or an easing: a step that throws takes its events back. `E` is the caller's
    * assertion about the events it receives, unchecked.
    */
   drain<E = unknown>(tag?: string): Sent<I, E>[];

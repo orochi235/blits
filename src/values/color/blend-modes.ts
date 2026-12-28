@@ -62,6 +62,9 @@ export function modeOf(of: Channel<unknown>): BlendMode | undefined {
   return Object.hasOwn(MODES, kind) || ordered(kind) ? (kind as BlendMode) : undefined;
 }
 
+/** Whether a pose's fourth number is the tag of a mode whose pose is one layer. */
+export const isFreeTag = (tag: number): boolean => BY_TAG[-tag] !== undefined;
+
 /** The mode a pose was folded by, or undefined for any other pose. */
 function tagged(pose: ArrayLike<number>): Mode | undefined {
   return pose.length === 4 ? BY_TAG[-(pose[3] ?? 0)] : undefined;
