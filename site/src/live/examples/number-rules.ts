@@ -145,22 +145,24 @@ function shade(v: number | undefined): number {
   }
   return out;
 }
-const rgbWgsl = (c: number) => `vec3f(${c >> 16}.0, ${(c >> 8) & 0xff}.0, ${c & 0xff}.0)`;
+const rgbWgsl = (c: number, fraction = '0') =>
+  `vec3f(${c >> 16}.${fraction}, ${(c >> 8) & 0xff}.${fraction}, ${c & 0xff}.${fraction})`;
 /**
  * `shade` in WGSL, for a grid's body: cell `i`'s value in channel `name` as `shown`. A value below
  * zero is one the CPU found no voice writing, which only `last` leaves.
  */
 function shadeWgsl(name: Rule): string {
+  // Offset the stops once so floor rounds halfway bytes up, as Math.round does.
   return `{
     let v = c_${name}(i, 0u);
     if (v < 0.0) {
       shown = blits_decode(${rgbWgsl(NONE)} / 255.0);
     } else {
-      var stops = array<vec3f, ${STOPS.length}>(${STOPS.map(rgbWgsl).join(', ')});
+      var stops = array<vec3f, ${STOPS.length}>(${STOPS.map((c) => rgbWgsl(c, '5')).join(', ')});
       let t = clamp(v, 0.0, 2.0) / 2.0 * ${lit(STOPS.length - 1)};
       let k = min(${STOPS.length - 2}u, u32(floor(t)));
       let u = t - f32(k);
-      shown = blits_decode(round(mix(stops[k], stops[k + 1u], u)) / 255.0);
+      shown = blits_decode(floor(mix(stops[k], stops[k + 1u], u)) / 255.0);
     }
   }`;
 }
