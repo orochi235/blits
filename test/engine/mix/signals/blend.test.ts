@@ -227,9 +227,12 @@ it('takes both retired members back when playing through the blend cue', () => {
   m.blend([finite(0), finite(10)], level<Part>(0.5));
   const of = blendIn(m);
   m.sync(30);
-  expect(m.probe({ id: 'a' }).crawl).toBe(5);
+  const a = { id: 'a' };
+  expect(m.probe(a).crawl).toBe(5);
   m.sync(90);
   expect(of.members).toHaveLength(0);
+  expect(of.subject).toBeUndefined();
+  expect(of.reads.has(a)).toBe(false);
   m.seek(0);
   m.sync(120);
   expect(of.members).toHaveLength(2);

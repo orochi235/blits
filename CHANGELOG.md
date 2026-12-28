@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A retired blend releases its selector cache even when the host retains a voice handle.
+
 - Current-time projections reuse the blend selector and finder results already sampled live.
 
 - Blend selector reads share one cache revision across lanes, probes, and read-ahead weights.

@@ -119,11 +119,23 @@ export function ownBlend<I, O>(
   return of;
 }
 
+function clearReads<I, O>(of: Blend<I, O>): void {
+  of.frame = Number.NaN;
+  of.subject = undefined;
+  of.reads = new Store();
+  of.frames = new Float64Array(0);
+  of.inputs = new Float64Array(0);
+  of.values = new Float64Array(0);
+}
+
 /** Takes a retired voice out of its blend, which holds only the members still on the mix. */
 export function unjoin<I, O>(voice: Voice<I, O>): void {
-  const members = (voice.blend as { of: Blend<I, O> }).of.members;
+  const { of } = voice.blend as { of: Blend<I, O> };
+  const { members } = of;
   const i = members.indexOf(voice);
-  if (i >= 0) members.splice(i, 1);
+  if (i < 0) return;
+  members.splice(i, 1);
+  if (members.length === 0) clearReads(of);
 }
 
 /**
@@ -136,13 +148,8 @@ export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
     const of = voice.blend?.of;
     if (of === undefined || seen.has(of)) continue;
     seen.add(of);
-    of.frame = 0;
+    clearReads(of);
     of.restoring = true;
-    of.subject = undefined;
-    of.reads = new Store();
-    of.frames = new Float64Array(0);
-    of.inputs = new Float64Array(0);
-    of.values = new Float64Array(0);
     of.members = [];
   }
   for (const voice of kept) voice.blend?.of.members.push(voice);
