@@ -240,7 +240,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         };
         cues.set(h.id, v);
       } else if (v.within === undefined) {
-        // An `around` voice cued before `plot` is bounded once the mix has indices.
+        // Older copies report the ball of an `around` voice only after they have indices.
         v.within = e.voice(h)?.within;
       }
       let weight = Number.NaN;

@@ -75,6 +75,27 @@ describe('the reads of one frame', () => {
     expect(plotted([read])).toEqual([[102, 110, false]]);
   });
 
+  it('plots a newer pull without channels from a probe at an older grid time', () => {
+    const { m, e } = made({ grid: 100 });
+    m.cue({
+      patch: patch<string, Pose>(1000, (p) => ({ x: p * 1000, y: 1 }), {
+        writes: ['x', 'y'],
+      }),
+      start: 0,
+    });
+    const samples: ReturnType<typeof sampleOf>[] = [];
+    e.watch((frame) => samples.push(sampleOf(e, frame, s)));
+    m.sync(0);
+    m.sync(130);
+    m.probe(s);
+    m.grid = 25;
+    pullX(m);
+    m.sync(160);
+    expect(samples[0]?.now).toBe(130);
+    expect(samples[0]?.values.x).toBeCloseTo(130);
+    expect(samples[0]?.values.y).toBeUndefined();
+  });
+
   it('plots a probe made after a pull whole', () => {
     const read = (m: Mix<string, Pose>, set: (v: number) => void) => {
       pullX(m);
@@ -219,7 +240,7 @@ describe('the history a pick is plotted from', () => {
       expect(p.values.x).toBeCloseTo(p.now, 6);
     }
     expect(times.slice(0, 2)).toEqual([0, 250]);
-    expect(times.at(-1)).toBeLessThanOrEqual(e.sampled);
+    expect(times.at(-1)).toBeLessThanOrEqual(e.sampled!);
     expect(times.length).toBeGreaterThan(3);
   });
 
