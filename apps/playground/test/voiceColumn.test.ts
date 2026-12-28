@@ -330,8 +330,21 @@ it.each(['voice', 'group'])('lets a loaded %s clear its start under a span', (ki
   const parent = group({ id: 's', kind: 'span', span: {} });
   const c =
     kind === 'voice'
-      ? comp([v('a', { owner: 's', start: 100 })], [parent])
-      : comp([], [parent, group({ id: 'a', owner: 's', start: 100, kind: 'span', span: {} })]);
+      ? comp([v('a', { owner: 's', start: 100, anchor: { start: 100 } })], [parent])
+      : comp(
+          [],
+          [
+            parent,
+            group({
+              id: 'a',
+              owner: 's',
+              start: 100,
+              anchor: { start: 100 },
+              kind: 'span',
+              span: {},
+            }),
+          ],
+        );
   const { host } = column(c, 'a');
   expect(host.textContent).toContain('the span places it; set start to 0');
 });

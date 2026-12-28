@@ -88,7 +88,10 @@ function schemaOf(kind: Group['kind']) {
     kind: f.enum(kind, ['owner', 'span']).render(kindRow),
     errors: f.label('group errors').render(looseErrorsRow(claimed)),
     // Under a span, which places it, a group has no start of its own.
-    start: shared.start.section('timing').showIf(showStart),
+    start: shared.start
+      .section('timing')
+      .showIf(showStart)
+      .enableIf(when<{ spanned: boolean; anchored: boolean }>((c) => c.spanned || !c.anchored)),
     // An owner runs back below 0, and its members with it; a span lays them out forward only.
     rate: f
       .number(1)
