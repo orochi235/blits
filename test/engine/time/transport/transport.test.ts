@@ -1118,7 +1118,7 @@ it('keeps mixes whose drops can still replay during an expired pause', () => {
   t.sync(60);
   t.drop(m);
   for (let at = 70; at < 500; at += 10) t.sync(at);
-  expect(t.dropped.some(({ mix }) => mix === m)).toBe(true);
+  expect(t.dropped.map(({ mix }) => mix)).toContain(m);
   t.seek({ frame });
   t.sync(t.timestamp + 100);
   expect(t.has(m)).toBe(false);
