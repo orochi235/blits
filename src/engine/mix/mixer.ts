@@ -439,6 +439,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   onWake(fn: () => void): () => void {
     refuseInRead(this, 'listen for a wake');
+    this.attached();
     this.stirFns ??= [];
     return listen(this.stirFns, fn);
   }

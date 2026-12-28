@@ -665,6 +665,7 @@ export interface Mix<I, O, H = unknown> {
    * once the call is done, a seek's before its `onSeek` listeners. A listener that throws stops
    * neither the call nor the other listeners: its error is thrown again on a microtask. Returns a
    * function that unsubscribes `fn`. A frame loop sleeping on `inert` subscribes here to wake.
+   * Subscribing throws while the mix is dropped from its transport.
    */
   onWake(fn: () => void): () => void;
   /**
@@ -673,7 +674,7 @@ export interface Mix<I, O, H = unknown> {
    * reads it. A driver holding state of its own learns here what to take back. A listener that
    * seeks again ends the telling of this seek, so the last seek heard is the one the mix stands
    * at; one that throws stops no other, its error thrown again on a microtask. Returns a function that
-   * unsubscribes `fn`.
+   * unsubscribes `fn`. Subscribing throws while the mix is dropped from its transport.
    */
   onSeek(fn: (sought: Sought) => void): () => void;
   /**
