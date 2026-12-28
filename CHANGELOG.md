@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Expired event voices release their off-lane reach when queued retirements are compacted.
+
 - Packed keys crowds return the authored value at an exact interior stop.
 
 - Bounded voices release collected subject records while an unbounded general voice remains active.

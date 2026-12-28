@@ -143,3 +143,20 @@ it('prunes dropped bound records while a wide off-lane voice is active', () => {
   m.pull(parts, { y });
   expect(bound?.reads?.size).toBe(2);
 });
+
+it.each([false, true])('clears compacted event reach, named %s', (named) => {
+  const { m, parts } = scene();
+  const subject = parts[0] as object;
+  m.sync(0);
+  const event = patch<object, Pose>(20, () => ({}), { writes: [] });
+  for (let i = 0; i < 300; i++)
+    m.cue({ patch: event, loop: false, ...(named ? { subjects: [subject] } : {}) });
+  m.probe(subject);
+  expect(m.lanes?.whole).toBe(false);
+  m.sync(100);
+  m.cue({ patch: keys(1000, [{ at: 0, delta: { x: 1 } }]) });
+  m.probe(subject);
+  expect(m.lanes?.offAll).toBe(false);
+  expect(m.lanes?.offNamed).toHaveLength(0);
+  expect(m.lanes?.whole).toBe(true);
+});

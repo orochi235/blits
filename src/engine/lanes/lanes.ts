@@ -317,8 +317,8 @@ export class Lanes<I, O> implements Watcher<I> {
       seen.add(voice);
       if (voice.state === 'done' && !this.byId.has(voice.id) && seatOf(this, voice) === null) {
         this.known = Math.max(this.known, voice.id);
-        // The retired voice may have closed a channel or owned an off-lane bound.
-        if (voice.bound?.reads != null || (voice.offLane !== undefined && voice.offLane !== 'none'))
+        // A qualified off-lane voice may have closed a channel or marked its reach.
+        if (voice.bound?.reads != null || voice.offLane !== undefined)
           this.qualifiedVersion = Number.NaN;
       } else this.touched[kept++] = voice;
     }
