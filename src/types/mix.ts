@@ -487,8 +487,8 @@ export interface Mix<I, O, H = unknown> {
    * would have rested and left: {@link Projection.assess | `assess`} calls a channel such a voice
    * still writes `held`. Behind it, with {@link MixOptions.history | `history`}, it takes recorded
    * state and calls through the last frame at or before `time` and samples at `time`. It throws
-   * for a time older than the history reaches. Reduced motion is
-   * not recorded, so it reads as `reduce` answers now. On a transport it
+   * for a time older than the history reaches. Projection uses the current `reduce` answer, with recorded
+   * reduced-motion transitions governing arc handoffs at boundaries already sampled. On a transport it
    * reads every mix on it together, so anchors across them answer. A `time` that is not a finite
    * number throws.
    *

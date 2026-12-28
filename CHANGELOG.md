@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify which reduced-motion settings apply to historical arc handoffs in projections.
+
 - Clarify that a patch can keep animating beyond its part boundary during an arc blend.
 
 - Clarify when an open arc reports its out and end marks after a fade.
