@@ -12,14 +12,15 @@ import type {
   Voice,
 } from './composition';
 import type { Ease } from './easing';
+import { lettersIn } from './stage';
 
 /** One parameter as a node shows it: its name, then its value. */
 export type Param = readonly [label: string, value: string];
 
 const MAX_VALUE = 24;
 export function clipLabel(text: string, width = MAX_VALUE): string {
-  const chars = Array.from(text);
-  return chars.length <= width ? text : `${chars.slice(0, width - 1).join('')}…`;
+  const letters = lettersIn(text, width + 1);
+  return letters.length <= width ? text : `${letters.slice(0, width - 1).join('')}…`;
 }
 const ms = (n: number) => `${n} ms`;
 const easeName = (e: Ease) => (typeof e === 'string' ? e : 'custom');

@@ -1,5 +1,5 @@
 import type { FitStep, PatchSource, Voice } from '@pg/blits/composition';
-import { groupParams, levelParams, paramLine, voiceParams } from '@pg/blits/params';
+import { clipLabel, groupParams, levelParams, paramLine, voiceParams } from '@pg/blits/params';
 import { describe, expect, it } from 'vitest';
 import { group } from './helpers';
 
@@ -214,4 +214,10 @@ it('preserves spaces inside a string in the motion preview', () => {
     opts: { from: { code: 's => level("a  b")(s)' } },
   };
   expect(voiceParams(voice({ patch }), false)).toContainEqual(['from', 's => level("a  b")(s)']);
+});
+
+it('clips a label between letters as a reader sees them, never inside one', () => {
+  for (const letter of ['e\u0301', '👩‍👩‍👧'])
+    expect(clipLabel(`${'a'.repeat(22)}${letter} and more`)).toBe(`${'a'.repeat(22)}${letter}…`);
+  expect(clipLabel('e\u0301'.repeat(24))).toBe('e\u0301'.repeat(24));
 });
