@@ -123,9 +123,12 @@ document.addEventListener('visibilitychange', shown);
 // leave. The voices play on the part `frame` probes, so the mesh is looked up.
 export function hover(mesh: Mesh): () => void {
   const part = parts.find((p) => p.mesh === mesh);
-  if (part === undefined) return () => {};
+  if (part === undefined || stopped) return () => {};
   const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 } });
-  return () => h.fade();
+  return () => {
+    // A stopped scene's mix is off its transport and takes no more calls.
+    if (!stopped) h.fade();
+  };
 }
 
 // For the host to call before it disposes the scene: no frame draws the parts or the field again.

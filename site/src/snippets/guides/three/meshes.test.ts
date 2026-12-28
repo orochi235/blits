@@ -111,3 +111,17 @@ it('glows the part whose mesh a raycast hit, until the pointer leaves', async ()
     finish();
   }
 });
+
+it('lets a hover end, or begin, after the scene has stopped', async () => {
+  const { hover, stop, frame, meshes, finish } = await scene();
+  const [first] = meshes as [(typeof meshes)[0]];
+  try {
+    frame(1016);
+    const leave = hover(first);
+    stop();
+    expect(leave).not.toThrow();
+    expect(hover(first)).not.toThrow();
+  } finally {
+    finish();
+  }
+});
