@@ -95,6 +95,66 @@
    "at": "2026-12-08T23:41:04.990Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3691979,
+   "minutes": 2.082333333333333,
+   "at": "2026-12-27T14:07:22.085Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4840102,
+   "minutes": 3.2477,
+   "at": "2026-12-27T14:10:42.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5140287,
+   "minutes": 3.82685,
+   "at": "2026-12-27T14:14:38.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5873672999999999,
+   "minutes": 3.4774833333333333,
+   "at": "2026-12-27T14:18:17.535Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4875956,
+   "minutes": 3.579066666666667,
+   "at": "2026-12-27T14:22:04.933Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -530,10 +590,181 @@
      7
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A failed fold can leave a detached mirror watching a shared patch",
+   "where": "src/gpu/mirror.ts:185 (Mirror.prepare)",
+   "severity": "medium",
+   "scenario": "Cue the same tween patch in two GPU voices and queue a retarget whose duration callback throws when the first voice releases it. Mirrors.of detaches the first mirror as it creates the second, but prepare.ts still runs both preparation closures in voice order. The first mirror takes the watch back and then throws before the second can reclaim it. Closing the GPU side now visits only the second mirror in Mirrors.clear, leaving the first mirror, its subject list and its row buffer retained by the patch's listener. Closing should release the watch even after a failed fold.",
+   "fix": [
+    "src/gpu/mirrors.ts"
+   ],
+   "size": "design",
+   "cause": "detached mirrors can reacquire an untracked watch",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A length-settled spring can snap to its goal on the release frame",
+   "where": "src/gpu/run-row.ts:78 (putRun)",
+   "severity": "low",
+   "scenario": "Cue a two-axis spring with from [1.00000003, 0], to [0, 0], zero initial velocity, settle 1 and settleBy 'length'. At release the CPU keeps the initial position because the distance exceeds 1. The negative law threshold bypasses clearOf, so the GPU gets a displacement of exactly [1, 0], computes a length of 1 and outputs the goal [0, 0] immediately.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "the length settle test loses the f64 boundary decision",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Rounding a hard-edge crossing can snap the other axis a frame early",
+   "where": "src/gpu/run-row.ts:61 (putRun)",
+   "severity": "low",
+   "scenario": "Take the two-axis hard-stop glide used by the GPU motion tests and set its release to `[0, 50]`, velocity to `[100, 0.05]`, upper bounds to `[9.516258467855266, 100]`, friction time to 1000 ms, and settle to 0.1. At 100 ms the CPU is still coasting on the first axis because the crossing is at 100.000003 ms. The packed crossing and the shader's elapsed seconds round to the same f32, so the shader applies the hard stop and snaps both axes. The second axis returns about 50.05 instead of 50.00476.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "hard-stop comparison loses the crossing-time residual",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Unregistering the last GPU subjects leaves the last fold's voice owners retained",
+   "where": "src/gpu/region.ts:25 (Regions)",
+   "severity": "medium",
+   "scenario": "Fold a GPU voice naming a list of object subjects, end and drop the voice, and unregister the subjects with `side.subjects([], fieldsOf)` before another fold. Keep the mix open. Regions still strongly references the departed voice and its packed values, so it can retain the named subject list. Empty registration bypasses frame placement, which would discard the old owners, and only closing the GPU side clears the cache.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "subject teardown bypasses packed-region eviction",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A staggered GPU motion takes a subject's starting position while the subject is still hidden",
+   "where": "src/gpu/numbering.ts:38 (Numbering.constructor)",
+   "severity": "medium",
+   "scenario": "Register A and B for a spring with `from: subject => subject.x`, with A starting at 0 ms and B staggered by 300 ms. Fold A at 0 ms, then update B's input position from 10 to 40 before its delay expires. The first fold initialized and cached B's run at 10 even though it could only show A. When B first shows at 300 ms, the GPU starts it at 10. The CPU path skips sampling B before its start and starts it at 40. The eager cache can also make a subsequent CPU probe on the GPU-backed mix reuse the stale start.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "first-stretch initialization checks reach without checking the subject's clock",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A GPU-only motion can keep obsolete versions of its current stretch indefinitely",
+   "where": "src/gpu/mirror.ts:236 (Mirror.prepare)",
+   "severity": "low",
+   "scenario": "With in-memory history enabled, commit several timed tween retargets, then insert a recently issued retarget before the current stretch while those older stretches are still in range. The insertion rebuilds the current stretch and keeps its previous version. Advance until the older stretches are pruned: they expire according to the original current stretch's release and issue times, while its previous version expires according to the later insertion's issue time. Once the OLDER flag clears, the mirror stops visiting this subject on ordinary folds. Even after history passes the insertion, it retains the previous version until another edit or drop. A normal CPU sample still runs version pruning on the current stretch.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "mirror work tracks only pending changes and older stretches, omitting current-stretch versions",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rounding the clock and release separately delays a step in a tween",
+   "where": "src/gpu/mirror.ts:253 (Mirror.prepare)",
+   "severity": "medium",
+   "scenario": "Anchor a tween at voice time 0, start it at value 0, and retarget it to 100 at 16000 ms with a duration of 100.5 ms and `ease: { steps: 5 }`. At 16020.1001 ms the CPU has passed the first 20.1 ms step and returns 20. No anchor move has happened yet. The packed clock rounds to 16020.099609375, and the shader subtracts the packed release of 16000, placing the tween before the step and returning 0.",
+   "fix": [
+    "src/gpu/anchors.ts",
+    "src/gpu/run-row.ts",
+    "src/gpu/runners/motion.ts",
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "step boundary tested after rounding absolute offsets to single floats",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 607,
- "reviewAt": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+ "reviewAt": "53a571c83ac75555904042493b62d19f4f12563c",
  "fixMoves": [
   {
    "run": 162,
@@ -541,6 +772,32 @@
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
    "changed": true
+  },
+  {
+   "run": 242,
+   "after": 8,
+   "from": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+   "to": "22aa61bfedb7a00460f042cec431a47da614374f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "22aa61bfedb7a00460f042cec431a47da614374f",
+   "to": "6acdae03005b6e19d767f6c0f9e0397068a67881",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "6acdae03005b6e19d767f6c0f9e0397068a67881",
+   "to": "53a571c83ac75555904042493b62d19f4f12563c",
+   "kept": 0.932
   }
  ]
 }

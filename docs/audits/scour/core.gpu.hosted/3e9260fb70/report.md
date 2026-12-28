@@ -1,6 +1,6 @@
 # core.gpu.hosted: saturation
 
-Repeated blind reviews of the area `core.gpu.hosted` (4 files, 556 lines) at the frozen commit
+Repeated blind reviews of the area `core.gpu.hosted` (6 files, 556 lines) at the frozen commit
 `3e9260fb70`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
@@ -31,7 +31,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       15 |       29.4 |   14.4 |    26.6% |       – |
 | all sources | Chao2     |        11 |       41 |        8.0 |   24.4 |    26.8% |       – |
 
 ## Defects

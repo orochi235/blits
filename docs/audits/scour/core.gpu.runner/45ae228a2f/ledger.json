@@ -74,6 +74,54 @@
    "at": "2026-12-11T18:48:26.506Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41550679999999995,
+   "minutes": 2.4997166666666666,
+   "at": "2026-12-27T05:26:59.868Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.44726640000000006,
+   "minutes": 2.823383333333333,
+   "at": "2026-12-27T05:29:53.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.37261029999999995,
+   "minutes": 2.057516666666667,
+   "at": "2026-12-27T05:32:02.311Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.31431990000000004,
+   "minutes": 1.4385000000000001,
+   "at": "2026-12-27T05:33:33.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -467,17 +515,11 @@
     "test/gpu-patch.test.ts"
    ],
    "sightings": [
-    2,
-    3,
-    4,
-    6
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     3,
-     4,
-     6
+     2
     ]
    },
    "carried": {
@@ -496,7 +538,12 @@
      ]
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "late": [
+    3,
+    4,
+    6
+   ]
   },
   {
    "id": "D14",
@@ -697,19 +744,11 @@
     "test/gpu-patch.test.ts"
    ],
    "sightings": [
-    2,
-    3,
-    4,
-    5,
-    6
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     3,
-     4,
-     5,
-     6
+     2
     ]
    },
    "carried": {
@@ -729,7 +768,13 @@
      ]
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "late": [
+    3,
+    4,
+    5,
+    6
+   ]
   },
   {
    "id": "D21",
@@ -839,12 +884,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    8
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     8
     ]
    }
   },
@@ -1152,6 +1199,172 @@
      6
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "Retired shaders keep increasing the subject buffer's required width",
+   "where": "src/gpu/bounds.ts:21 (overBinding)",
+   "severity": "medium",
+   "scenario": "Run a shader that reads many fields with a short subject list, retire it, then register enough subjects that current numeric patches fit but the retired shader's fields do not. The binding check uses every runner ever seen and rejects the entire GPU fold, even though none of the active runners reads those fields.",
+   "fix": [
+    "src/gpu/kernels.ts",
+    "src/gpu/side.ts",
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "historical runners determine the active subject layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.runner",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The binding limit check can accept a stand-in kernel whose buffers do not fit",
+   "where": "src/gpu/bounds.ts:12 (overBinding)",
+   "severity": "medium",
+   "scenario": "Compile a shader that reads eight f32 subject fields for a small subject list, drop it, and grow the list while the replacement one-channel kernel with no subject fields compiles. The preflight measures the replacement's four-byte subject stride. The previous kernel can still be selected as a stand-in, and uploading its 32-byte subject rows can throw where the replacement fits. An older kernel with more outputs can exceed the output binding limit the same way. The fold should skip an oversized candidate and use another fitting candidate or the CPU.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "binding preflight measures the requested layout instead of the selected layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "CPU and GPU table reads can select different texels at integer boundaries",
+   "where": "src/gpu/shader-patch.ts:183 (shaderPatch)",
+   "severity": "medium",
+   "scenario": "Bind a scalar `column` to 0.7 and an eight-column table with different values at indices 6 and 7. Compute the coordinate as `params.column * 10` in both halves of the patch. The bound scalar is f32 on both sides, but JS computes 6.9999998807907104 and the CPU lookup floors it to 6. The generated WGSL call takes the coordinate as f32, so it rounds to 7 and reads column 7. The table helpers should apply the same coordinate conversion before flooring.",
+   "size": "design",
+   "cause": "CPU lookup floors an unrounded f64 coordinate",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "src/gpu/kernel.ts",
+    "src/gpu/table.ts",
+    "src/gpu/wgsl/timing.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Two voices of one shader share mutable WGSL scratch state",
+   "where": "src/gpu/kernel.ts:135 (kernel)",
+   "severity": "medium",
+   "scenario": "Cue one shader twice, for example through two calls to `with`. Its WGSL helper declares `var<private> scratch: f32 = 0.0;` and increments it by one before returning it, corresponding to a JS helper that starts its scratch value at zero for each call. At full weight on a sum channel the CPU gets 1 + 1. The GPU invokes the same runner twice within the same subject invocation, so its private variable survives the first call and the fold gets 1 + 2. Each evaluation should start with the same scratch state.",
+   "fix": [
+    "src/gpu/wgsl/authored.ts",
+    "src/gpu/kernel.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "design",
+   "cause": "module-private lifetime spans every voice using the runner within one invocation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Shader callbacks can read a binding the types promise even though its declaration is missing",
+   "where": "src/gpu/shader-patch.ts:41 (ShaderSpec)",
+   "severity": "medium",
+   "scenario": "Declare shaderPatch<Cell, Pose, { gain: number }> and use p.gain in the CPU at() with params omitted, or declare the table generic as 'grid' and call p.grid(0, 0) with tables omitted. Both specs typecheck, and the initial patch can be cued directly as documented. At the first CPU sample, the Proxy throws because make only installs declared bindings. The types should require the corresponding declarations when those bindings are promised.",
+   "size": "design",
+   "cause": "optional declarations for required bindings",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/gpu/shader-patch.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A short loop loses its pass index after a long seek",
+   "where": "src/gpu/columns.ts:60 (passBits)",
+   "severity": "low",
+   "scenario": "Use the 0.1 ms looping shader duration exercised by test/gpu/stagger.gpu.ts and use the pass index to alternate a binary output, with s.pass % 2 on the CPU and pass_index % 2 on the GPU. Seek a little over 59 hours into the loop to the middle of pass 2,147,483,648. The CPU returns 0, but the GPU encodes 2,147,483,647 and returns 1, then sticks at 1 on later even passes. The fold should preserve the pass or keep the affected shader on the CPU.",
+   "fix": [
+    "src/gpu/table.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/eligible.ts"
+   ],
+   "size": "design",
+   "cause": "pass indices silently saturate at the signed 32-bit limit",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -1192,9 +1405,83 @@
     "findings": 5
    }
   ],
-  "after": 0
+  "after": 0,
+  "earlier": [
+   {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.19214,
+      "minutes": 1.7307833333333333,
+      "at": "2026-12-07T02:54:41.190Z",
+      "findings": 15
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2253564,
+      "minutes": 2.1428833333333333,
+      "at": "2026-12-07T02:56:50.630Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 13
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.18691439999999998,
+      "minutes": 1.5923166666666666,
+      "at": "2026-12-07T02:58:26.929Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 14
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.42454859999999994,
+      "minutes": 2.0877666666666665,
+      "at": "2026-12-09T01:40:46.198Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 9
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.5289982,
+      "minutes": 3.1448,
+      "at": "2026-12-09T01:43:55.769Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 12
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.48028459999999995,
+      "minutes": 2.57145,
+      "at": "2026-12-09T01:46:31.373Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 9
+     }
+    ],
+    "after": 6
+   }
+  ]
  },
- "reviewAt": "86e6688a40b73b3af43d9fe0dd9d37d2b50631a1",
+ "reviewAt": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
  "fixMoves": [
   {
    "run": 304,
@@ -1216,6 +1503,13 @@
    "from": "8cb827404459236f2aab751685883e41bb6d6d19",
    "to": "a469ad54ddd56ec9bf76ae69d8e11eae9de856ff",
    "changed": true
+  },
+  {
+   "run": 376,
+   "after": 6,
+   "from": "86e6688a40b73b3af43d9fe0dd9d37d2b50631a1",
+   "to": "abc2785f0d452a2f3d4e1fc40db83e295a3554b6",
+   "changed": true
   }
  ],
  "lines": 694,
@@ -1228,6 +1522,14 @@
    "from": "a469ad54ddd56ec9bf76ae69d8e11eae9de856ff",
    "to": "86e6688a40b73b3af43d9fe0dd9d37d2b50631a1",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "abc2785f0d452a2f3d4e1fc40db83e295a3554b6",
+   "to": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "kept": 0.918
   }
  ]
 }
