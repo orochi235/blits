@@ -1,5 +1,4 @@
 import { Store } from '../engine/history/seek/store.js';
-import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Mixer } from '../engine/mix/mixer.js';
 import { askIn } from '../engine/mix/refuse.js';
 import type { Named } from '../engine/subject/named.js';
@@ -7,6 +6,7 @@ import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
 import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js';
 import { delayAhead, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
+import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Voice } from '../engine/voice/voice.js';
 
 /** A voice's `stagger` and `target` answers for the registered subjects, in registration order. */

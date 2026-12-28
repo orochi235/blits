@@ -4,7 +4,6 @@ import { latestOf } from '../../time/transport/joined.js';
 import { above, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { trackStaggers, writesStaggers } from '../../voice/stagger/ledger.js';
-import { cuedById } from '../../voice/stagger/strays.js';
 import {
   Future,
   madeBy,
@@ -12,6 +11,7 @@ import {
   placedBefore,
   Staggers,
 } from '../../voice/stagger/staggers.js';
+import { cuedById } from '../../voice/stagger/strays.js';
 import { calling, madeTo, nextStamp, stampEntry } from './tape.js';
 
 type Member = Mixer<unknown, unknown>;

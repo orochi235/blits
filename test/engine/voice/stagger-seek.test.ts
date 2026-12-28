@@ -415,15 +415,18 @@ describe('two branches that each asked `stagger` after a drop', () => {
     expect(v.subjects.get(b)?.delay).toBe(60);
   });
 
-  it.each(['first', 'second'] as const)('retains the %s branch for a projection first read after a switch', (from) => {
-    const { m, pick } = forked();
-    pick(from);
-    const wanted = m.project(190).probe(b).x;
-    const kept = m.project(190);
-    pick(from === 'first' ? 'second' : 'first');
-    m.probe({ id: 'settle' });
-    expect(kept.probe(b).x).toBe(wanted);
-  });
+  it.each(['first', 'second'] as const)(
+    'retains the %s branch for a projection first read after a switch',
+    (from) => {
+      const { m, pick } = forked();
+      pick(from);
+      const wanted = m.project(190).probe(b).x;
+      const kept = m.project(190);
+      pick(from === 'first' ? 'second' : 'first');
+      m.probe({ id: 'settle' });
+      expect(kept.probe(b).x).toBe(wanted);
+    },
+  );
 
   it('retains the selected branch for a projection first read after a fork', () => {
     const { m, pick } = forked();
@@ -927,62 +930,70 @@ describe('a host call that ends unrecorded after a seek back', () => {
   });
 });
 
-it.each(['seek', 'sync'] as const)('leaves a sibling branch’s stagger answers intact when a fade ends by %s', (by) => {
-  const m = mix<Part, Pose>(K, kept());
-  let delay = 0;
-  m.sync(0);
-  const h = m.cue({ patch: drift(), stagger: () => delay });
-  const v = voiceOf(h);
-  m.probe(a);
-  m.sync(40);
-  h.fade({ subject: a, over: 100 });
-  m.sync(80);
-  m.sync(140);
-  m.sync(150);
-  m.announce('first branch');
-  m.seek(80);
-  m.sync(m.timestamp + 50);
-  m.drop(a);
-  delay = 20;
-  m.probe(a);
-  expect(v.subjects.get(a)?.delay).toBe(20);
-  m.seek(80);
-  const first = m.tape?.branches().find(({ label }) => label === 'announce');
-  const second = m.tape?.branches().find(({ label }) => label === 'drop');
-  expect(first).toBeDefined();
-  expect(second).toBeDefined();
-  m.tape?.switchBranch(first?.id as number);
-  if (by === 'seek') m.seek(140);
-  else m.sync(m.timestamp + 60);
-  expect(v.staggers?.queued(a).some((entry) => entry.delay === 20)).toBe(false);
-  m.seek(80);
-  m.tape?.switchBranch(second?.id as number);
-  m.probe(b);
-  expect(v.staggers?.queued(a).map((entry) => entry.leaves ? 'left' : entry.delay)).toEqual(['left', 20]);
-});
+it.each(['seek', 'sync'] as const)(
+  'leaves a sibling branch’s stagger answers intact when a fade ends by %s',
+  (by) => {
+    const m = mix<Part, Pose>(K, kept());
+    let delay = 0;
+    m.sync(0);
+    const h = m.cue({ patch: drift(), stagger: () => delay });
+    const v = voiceOf(h);
+    m.probe(a);
+    m.sync(40);
+    h.fade({ subject: a, over: 100 });
+    m.sync(80);
+    m.sync(140);
+    m.sync(150);
+    m.announce('first branch');
+    m.seek(80);
+    m.sync(m.timestamp + 50);
+    m.drop(a);
+    delay = 20;
+    m.probe(a);
+    expect(v.subjects.get(a)?.delay).toBe(20);
+    m.seek(80);
+    const first = m.tape?.branches().find(({ label }) => label === 'announce');
+    const second = m.tape?.branches().find(({ label }) => label === 'drop');
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    m.tape?.switchBranch(first?.id as number);
+    if (by === 'seek') m.seek(140);
+    else m.sync(m.timestamp + 60);
+    expect(v.staggers?.queued(a).some((entry) => entry.delay === 20)).toBe(false);
+    m.seek(80);
+    m.tape?.switchBranch(second?.id as number);
+    m.probe(b);
+    expect(v.staggers?.queued(a).map((entry) => (entry.leaves ? 'left' : entry.delay))).toEqual([
+      'left',
+      20,
+    ]);
+  },
+);
 
-it.each(['seek', 'sync'] as const)('reuses a grouped cue’s recorded stagger answers by %s', (by) => {
-  const m = mix<Part, Pose>(K, kept());
-  const { asks, stagger } = asking();
-  const p = drift();
-  let h: Handle<Part> | undefined;
-  m.sync(0);
-  m.sync(100);
-  m.call('cue', () => {
-    h = m.cue({ patch: p, stagger });
-  });
-  m.sync(200);
-  m.probe(a);
-  const original = h === undefined ? undefined : voiceOf(h).subjects.get(a)?.delay;
-  expect(original).toBe(40);
-  m.seek(0);
-  if (by === 'seek') m.seek(200);
-  else m.sync(m.timestamp + 200);
-  m.probe(a);
-  expect(h === undefined ? undefined : voiceOf(h).subjects.get(a)?.delay).toBe(original);
-  expect(asks).toEqual([a]);
-});
-
+it.each(['seek', 'sync'] as const)(
+  'reuses a grouped cue’s recorded stagger answers by %s',
+  (by) => {
+    const m = mix<Part, Pose>(K, kept());
+    const { asks, stagger } = asking();
+    const p = drift();
+    let h: Handle<Part> | undefined;
+    m.sync(0);
+    m.sync(100);
+    m.call('cue', () => {
+      h = m.cue({ patch: p, stagger });
+    });
+    m.sync(200);
+    m.probe(a);
+    const original = h === undefined ? undefined : voiceOf(h).subjects.get(a)?.delay;
+    expect(original).toBe(40);
+    m.seek(0);
+    if (by === 'seek') m.seek(200);
+    else m.sync(m.timestamp + 200);
+    m.probe(a);
+    expect(h === undefined ? undefined : voiceOf(h).subjects.get(a)?.delay).toBe(original);
+    expect(asks).toEqual([a]);
+  },
+);
 
 it('restores a saved branch’s stagger answers after its voice is paged out and back', async () => {
   const store = memoryStore();

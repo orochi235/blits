@@ -114,8 +114,12 @@ function historySource(
   );
   source.lastPoses = live.lastPoses;
   source.reducedNow = live.reducedNow;
-  source.cued = live.cued.map((v) => historyVoice(live, v, v.motion === undefined ? undefined : motions.get(v.motion)));
-  source.gone = live.gone.map((v) => historyVoice(live, v, v.motion === undefined ? undefined : motions.get(v.motion)));
+  source.cued = live.cued.map((v) =>
+    historyVoice(live, v, v.motion === undefined ? undefined : motions.get(v.motion)),
+  );
+  source.gone = live.gone.map((v) =>
+    historyVoice(live, v, v.motion === undefined ? undefined : motions.get(v.motion)),
+  );
   if (live.owners !== null) {
     const all = [...source.cued, ...source.gone];
     source.owners = all.filter((v) => v.holding !== null);
@@ -143,6 +147,7 @@ function historyVoice(
   noteCue(copy, cuedEarly(voice));
   noteDone(copy, doneEarly(voice));
   noteBegun(copy, begunEarly(voice));
-  if (motion !== undefined) Object.assign(copy, { motion, patch: historyPatch(voice.patch, motion) });
+  if (motion !== undefined)
+    Object.assign(copy, { motion, patch: historyPatch(voice.patch, motion) });
   return copy;
 }

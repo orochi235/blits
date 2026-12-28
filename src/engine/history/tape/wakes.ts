@@ -31,12 +31,18 @@ export class WakeHistory<T> {
         const wake = this.wakes[i]?.deref();
         const entry = wake?.after;
         if (entry === undefined || entry.evicted) this.wakes.splice(i, 1);
-        else if (entry === after && wake !== undefined &&
-          placedBefore(wake.place, place, true) && placedBefore(place, wake.place, true)) return;
+        else if (
+          entry === after &&
+          wake !== undefined &&
+          placedBefore(wake.place, place, true) &&
+          placedBefore(place, wake.place, true)
+        )
+          return;
       }
       if (after.evicted) return;
       const wake = { after, place, value };
-      (after.wakes ??= new Set()).add(wake);
+      after.wakes ??= new Set();
+      after.wakes.add(wake);
       this.wakes.push(new WeakRef(wake));
     };
     if (t.seekEffects === null) file();
@@ -58,7 +64,8 @@ export class WakeHistory<T> {
       if (
         next !== undefined &&
         !placedBefore(wake.place, { k: parent.k, t: next.at, u: next.u, seq: next.seq }, true)
-      ) continue;
+      )
+        continue;
       if (picked === undefined || placedBefore(picked.place, wake.place, true)) picked = wake;
     }
     return picked?.value;

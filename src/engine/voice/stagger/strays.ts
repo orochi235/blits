@@ -322,7 +322,10 @@ function changeAhead<I, O>(
     awaitProjectedWake(to, (mix, now) => {
       const voice = cuedById(mix, id);
       const pending = { ...change, sleep: undefined, slept: undefined, at: sleep.at };
-      const at = voice === undefined ? pending.at : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
+      const at =
+        voice === undefined
+          ? pending.at
+          : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
       changeAhead(mix, id, motion, subject, { ...pending, at });
     });
     return;

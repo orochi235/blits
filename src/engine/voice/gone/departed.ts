@@ -222,7 +222,10 @@ export class DepartedIndex {
   }
 
   /** Copies departures and rebuilds their scopes on the copied owners' clocks. */
-  copyFrom(source: DepartedIndex, clockOf: (id: number) => Voice<unknown, unknown> | undefined): void {
+  copyFrom(
+    source: DepartedIndex,
+    clockOf: (id: number) => Voice<unknown, unknown> | undefined,
+  ): void {
     this.nextFrom = source.nextFrom;
     for (const d of source.all) {
       const clock = d.clock === null ? null : clockOf(d.clock.id);

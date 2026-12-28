@@ -32,7 +32,6 @@ import type {
   VelocityQuery,
   VoiceSpec,
 } from '../../types.js';
-import { replayWake } from '../history/seek/cut.js';
 import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
@@ -93,6 +92,7 @@ import {
 } from '../fold/weigh.js';
 import type { HostLogged, HostTouchFrame } from '../history/host-touches.js';
 import { Keys } from '../history/paging.js';
+import { replayWake } from '../history/seek/cut.js';
 import { seek } from '../history/seek/entry.js';
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
@@ -117,7 +117,7 @@ import { joinGrid, nextFrameAt } from '../time/grid-set.js';
 import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
-import { wakeAt, type Dozed, Woke } from '../time/transport/doze.js';
+import { type Dozed, type Woke, wakeAt } from '../time/transport/doze.js';
 import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';

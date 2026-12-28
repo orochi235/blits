@@ -47,8 +47,7 @@ export function seekListeners(transport: Transport, s: Sought): () => void {
   const n = transport.seeks;
   const fns: { mix: Mixer<unknown, unknown> | null; fn: (s: Sought) => void }[] =
     transport.seekFns.map((fn) => ({ mix: null, fn }));
-  for (const mix of transport.members)
-    for (const fn of mix.seekFns ?? []) fns.push({ mix, fn });
+  for (const mix of transport.members) for (const fn of mix.seekFns ?? []) fns.push({ mix, fn });
   return () => {
     for (const { mix, fn } of fns) {
       if (transport.seeks !== n) return;

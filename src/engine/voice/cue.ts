@@ -19,7 +19,7 @@ import { checkedCatchUp } from '../fold/catch-up.js';
 import { compatibleKind } from '../fold/channels.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
-import { beforeRead, replayWake, noteBegun, noteCue } from '../history/seek/cut.js';
+import { beforeRead, noteBegun, noteCue, replayWake } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { copyParked } from '../history/tape/copy.js';
 import { standingCopies } from '../history/tape/placed.js';

@@ -43,7 +43,8 @@ function waitingOf<I, O>(voice: Voice<I, O>): Waking[] {
 }
 
 export function sleepOf<I, O>(mix: Mixer<I, O>): Woke {
-  return (mix.woke ??= { at: Number.NaN, from: mix.sampled, seq: mix.transport.seq });
+  mix.woke ??= { at: Number.NaN, from: mix.sampled, seq: mix.transport.seq };
+  return mix.woke;
 }
 
 export function wakeAt<I, O>(mix: Mixer<I, O>, woke: Woke): number {
@@ -140,8 +141,10 @@ export function wakeVoice<I, O>(
     const wake = r.woke;
     const recorded = wake === undefined ? Number.NaN : wakeAt(mix, wake);
     const { seq } = mix.transport;
-    if (!Number.isNaN(recorded) &&
-      (stands < recorded || (stands === recorded && wake !== undefined && seq <= wake.seq))) {
+    if (
+      !Number.isNaN(recorded) &&
+      (stands < recorded || (stands === recorded && wake !== undefined && seq <= wake.seq))
+    ) {
       voice.dozed = true;
       mix.waking = true;
       return r;

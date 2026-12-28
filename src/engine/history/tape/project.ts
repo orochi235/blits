@@ -176,8 +176,7 @@ export function projectAll(
       // A grid can keep sampling this frame even while the transport moves to another time.
       const current = t === transport.now || copy.grids !== null || c.grids !== null;
       copyAhead(mix, copy, stopped === undefined, current);
-    }
-    else if (kept) copyBack(mix, copy, sampled, cut);
+    } else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
   };
   // Copying a record runs its patch's `clone`, a read of the live mixes like any other of its callbacks.

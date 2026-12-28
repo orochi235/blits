@@ -1,5 +1,4 @@
 import { recount } from '../../fold/roles/roster.js';
-import { carryProjectedWakes } from '../../time/transport/doze.js';
 import { readTime } from '../../fold/weigh.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
@@ -10,6 +9,7 @@ import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
 import { copyStart } from '../../time/started.js';
+import { carryProjectedWakes } from '../../time/transport/doze.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
@@ -104,7 +104,12 @@ export function copyAhead<I, O>(
 
 /** Gives a copy the voices that have left its mix, which an anchor can still name, held by its copies of their owners. */
 function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
-  if (mix.gone.length === 0 && mix.departed.all.size === 0 && !mix.cued.some((v) => v.state === 'done')) return;
+  if (
+    mix.gone.length === 0 &&
+    mix.departed.all.size === 0 &&
+    !mix.cued.some((v) => v.state === 'done')
+  )
+    return;
   const byId = new Map(c.cued.map((v) => [v.id, v]));
   for (const list of [mix.gone, mix.cued])
     for (const v of list) {
@@ -265,7 +270,9 @@ class Link implements Asked<unknown> {
             subject,
             h?.reaches === true,
             this.copy.sampled,
-            branch === undefined ? undefined : queuedOn(live.staggers, subject, branch, this.mix.slot, live.id),
+            branch === undefined
+              ? undefined
+              : queuedOn(live.staggers, subject, branch, this.mix.slot, live.id),
           );
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;

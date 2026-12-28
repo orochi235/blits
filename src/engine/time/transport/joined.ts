@@ -1,9 +1,9 @@
 import type { PlacedIn } from '../../history/seek/places.js';
-import { writesStaggers } from '../../voice/stagger/ledger.js';
 import { calling, madeTo, stampEntry } from '../../history/tape/tape.js';
 import { scoredDrop } from '../../marks/scored.js';
 import { retireTap } from '../../mix/debug/tap.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { writesStaggers } from '../../voice/stagger/ledger.js';
 import type { Made } from './stamps.js';
 import type { Transport } from './transport.js';
 

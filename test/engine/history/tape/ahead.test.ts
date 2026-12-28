@@ -77,18 +77,15 @@ describe('the copies a read ahead or a timing read is made on', () => {
   });
 });
 
-
 it('uses the pinned start under the current rate when choosing stops', () => {
   const m = mix<Part, Pose>(K);
   const owner = {};
   m.sync(0);
   m.rate = 0.5;
   m.cue({
-    patch: patch<Part, Pose>(
-      0,
-      (_p, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }),
-      { writes: ['x'] },
-    ),
+    patch: patch<Part, Pose>(0, (_p, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }), {
+      writes: ['x'],
+    }),
   });
   expect(m.probe(a).x).toBe(1);
   m.cue({ patch: flat(100), start: 100 });
@@ -119,7 +116,9 @@ it('reports an anchor placement before a stirred sync on a held drive', () => {
 });
 
 it('takes the base of an unread retarget at its start', () => {
-  const m = mix<Part, { x?: number }>(kit<{ x?: number }>({ x: last({ lerp: (a, b, u) => (a ?? 0) * (1 - u) + (b ?? 0) * u }) }));
+  const m = mix<Part, { x?: number }>(
+    kit<{ x?: number }>({ x: last({ lerp: (a, b, u) => (a ?? 0) * (1 - u) + (b ?? 0) * u }) }),
+  );
   m.sync(0);
   m.cue({ patch: patch(1000, (p) => ({ x: p * 10 }), { writes: ['x'] }) });
   m.cue({ patch: keys(100, [{ at: 1, delta: { x: 10 } }]), from: 'current', start: 200 });
@@ -154,11 +153,9 @@ it('preserves the sample of each mix until that mix advances', () => {
   );
   for (const m of mixes)
     m.cue({
-      patch: patch<Part, Pose>(
-        0,
-        (_p, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }),
-        { writes: ['x'] },
-      ),
+      patch: patch<Part, Pose>(0, (_p, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }), {
+        writes: ['x'],
+      }),
     });
   t.sync(100);
   expect(mixes.map((m) => m.probe(a).x)).toEqual([1, 1, 1]);
@@ -177,31 +174,34 @@ it('preserves the sample of each mix until that mix advances', () => {
   }
 });
 
-it.each([50, 110])('resolves an anchor to a lead that leaves before the next stop (from %i)', (from) => {
-  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
-  m.cue({
-    patch: patch<Part, Pose, { n: number }>(0, () => ({ x: 0 }), {
-      writes: ['x'],
-      state: () => ({ n: 0 }),
-      step: (s) => {
-        s.n++;
-      },
-    }),
-  });
-  m.cue({ patch: flat(100, 0), loop: false, score: 's', name: 'lead' });
-  m.announce('intermediate', { at: 110 });
-  for (const at of [0, 50, 100, 110, 120]) m.sync(at);
-  m.cue({
-    patch: flat(300),
-    anchor: { start: { after: { name: 'lead', score: 's' }, by: 30 } },
-  });
-  m.sync(150);
-  const shown = m.probe(a).x;
-  expect(shown).toBe(10);
-  m.seek(from);
-  expect(m.project(150).probe(a).x).toBe(shown);
-  const projected = standingAt(m as Mixer<Part, Pose>, 150);
-  const departed = [...(projected?.departed.all ?? [])].map(({ name }) => name);
-  const gone = (projected?.gone ?? []).map((v) => v.spec.name);
-  expect([...departed, ...gone]).toContain('lead');
-});
+it.each([50, 110])(
+  'resolves an anchor to a lead that leaves before the next stop (from %i)',
+  (from) => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+    m.cue({
+      patch: patch<Part, Pose, { n: number }>(0, () => ({ x: 0 }), {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (s) => {
+          s.n++;
+        },
+      }),
+    });
+    m.cue({ patch: flat(100, 0), loop: false, score: 's', name: 'lead' });
+    m.announce('intermediate', { at: 110 });
+    for (const at of [0, 50, 100, 110, 120]) m.sync(at);
+    m.cue({
+      patch: flat(300),
+      anchor: { start: { after: { name: 'lead', score: 's' }, by: 30 } },
+    });
+    m.sync(150);
+    const shown = m.probe(a).x;
+    expect(shown).toBe(10);
+    m.seek(from);
+    expect(m.project(150).probe(a).x).toBe(shown);
+    const projected = standingAt(m as Mixer<Part, Pose>, 150);
+    const departed = [...(projected?.departed.all ?? [])].map(({ name }) => name);
+    const gone = (projected?.gone ?? []).map((v) => v.spec.name);
+    expect([...departed, ...gone]).toContain('lead');
+  },
+);

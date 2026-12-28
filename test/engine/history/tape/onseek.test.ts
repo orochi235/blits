@@ -23,13 +23,19 @@ function played(to: number) {
   return { m, dot, x: () => m.probe(dot).x };
 }
 
-function seekFrom100(t: Pick<Transport, 'rate' | 'seek' | 'sync'>, m: Mix<object, { x: number }>, via: 'seek' | 'drive' | 'hold') {
+function seekFrom100(
+  t: Pick<Transport, 'rate' | 'seek' | 'sync'>,
+  m: Mix<object, { x: number }>,
+  via: 'seek' | 'drive' | 'hold',
+) {
   if (via === 'drive') {
     t.rate = -1;
     return () => t.sync(200);
   }
   if (via === 'hold') {
-    const entry = watched().entries().find(({ mix }) => mix === m);
+    const entry = watched()
+      .entries()
+      .find(({ mix }) => mix === m);
     const hold = entry?.hold();
     if (hold === undefined) throw new Error('missing watched mix');
     return () => {
@@ -69,40 +75,46 @@ describe('onSeek', () => {
     expect(heard).toEqual(['t 200', 'a 200', 'b 200', 't 300', 'b 300']);
   });
 
-  it.each(['seek', 'drive', 'hold'] as const)('skips a mix dropped before its turn to hear a seek via %s', (via) => {
-    const t = transport({ history });
-    const m = mix<object, { x: number }>(K, { transport: t });
-    t.sync(0);
-    t.sync(100);
-    const seek = seekFrom100(t, m, via);
-    const heard: Sought[] = [];
-    m.onSeek((s) => heard.push(s));
-    t.onSeek(() => t.drop(m));
-    seek();
-    expect(heard).toEqual([]);
-  });
+  it.each(['seek', 'drive', 'hold'] as const)(
+    'skips a mix dropped before its turn to hear a seek via %s',
+    (via) => {
+      const t = transport({ history });
+      const m = mix<object, { x: number }>(K, { transport: t });
+      t.sync(0);
+      t.sync(100);
+      const seek = seekFrom100(t, m, via);
+      const heard: Sought[] = [];
+      m.onSeek((s) => heard.push(s));
+      t.onSeek(() => t.drop(m));
+      seek();
+      expect(heard).toEqual([]);
+    },
+  );
 
-  it.each(['seek', 'drive', 'hold'] as const)('takes seek listeners before delivering wakes via %s', (via) => {
-    const t = transport({ history });
-    const m = mix<object, { x: number }>(K, { transport: t });
-    const heard: string[] = [];
-    t.sync(0);
-    t.sync(100);
-    let armed = false;
-    const off = m.onWake(() => {
-      if (!armed) return;
-      off();
-      heard.push('wake');
-      m.onSeek(() => heard.push('existing mix'));
-      mix(K, { transport: t }).onSeek(() => heard.push('new mix'));
-    });
-    const seek = seekFrom100(t, m, via);
-    m.onSeek(() => heard.push('seek'));
-    armed = true;
-    seek();
-    // A drive's sync suppresses wakes, but it still tells the landed seek.
-    expect(heard).toEqual(via === 'drive' ? ['seek'] : ['wake', 'seek']);
-  });
+  it.each(['seek', 'drive', 'hold'] as const)(
+    'takes seek listeners before delivering wakes via %s',
+    (via) => {
+      const t = transport({ history });
+      const m = mix<object, { x: number }>(K, { transport: t });
+      const heard: string[] = [];
+      t.sync(0);
+      t.sync(100);
+      let armed = false;
+      const off = m.onWake(() => {
+        if (!armed) return;
+        off();
+        heard.push('wake');
+        m.onSeek(() => heard.push('existing mix'));
+        mix(K, { transport: t }).onSeek(() => heard.push('new mix'));
+      });
+      const seek = seekFrom100(t, m, via);
+      m.onSeek(() => heard.push('seek'));
+      armed = true;
+      seek();
+      // A drive's sync suppresses wakes, but it still tells the landed seek.
+      expect(heard).toEqual(via === 'drive' ? ['seek'] : ['wake', 'seek']);
+    },
+  );
 
   it('takes off only its own registration, however often it is called', () => {
     const { m } = played(400);
@@ -373,34 +385,37 @@ describe('call', () => {
     expect(view.probe(late).x).toBe(0);
   });
 
-  it.each(['seek', 'sync'] as const)('replays the initial phase on a remade or dropped mix by %s', (by) => {
-    for (const drop of [false, true]) {
-      const t = transport({ history });
-      const a = mix(K, { transport: t });
-      const dot = {};
-      const constant = patch<object, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
-      t.sync(0);
-      t.sync(50);
-      let b = mix(K, { transport: t });
-      a.call('join', () => {
-        if (!drop) b = mix(K, { transport: t });
-      });
-      t.sync(100);
-      b.probe(dot);
-      const early: boolean[] = [];
-      a.call('cue', () => {
-        b.cue({ patch: constant, subjects: [dot] });
-        const voice = (b as Mixer<object, { x: number }>).cued[0];
-        if (voice !== undefined) early.push(cuedEarly(voice));
-        if (drop) t.drop(b);
-      });
-      t.sync(200);
-      t.seek(drop ? 50 : 0);
-      if (by === 'seek') t.seek(200);
-      else t.sync(t.timestamp + (drop ? 150 : 200));
-      expect(early, drop ? 'dropped mix' : 'remade mix').toEqual([false, false]);
-    }
-  });
+  it.each(['seek', 'sync'] as const)(
+    'replays the initial phase on a remade or dropped mix by %s',
+    (by) => {
+      for (const drop of [false, true]) {
+        const t = transport({ history });
+        const a = mix(K, { transport: t });
+        const dot = {};
+        const constant = patch<object, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
+        t.sync(0);
+        t.sync(50);
+        let b = mix(K, { transport: t });
+        a.call('join', () => {
+          if (!drop) b = mix(K, { transport: t });
+        });
+        t.sync(100);
+        b.probe(dot);
+        const early: boolean[] = [];
+        a.call('cue', () => {
+          b.cue({ patch: constant, subjects: [dot] });
+          const voice = (b as Mixer<object, { x: number }>).cued[0];
+          if (voice !== undefined) early.push(cuedEarly(voice));
+          if (drop) t.drop(b);
+        });
+        t.sync(200);
+        t.seek(drop ? 50 : 0);
+        if (by === 'seek') t.seek(200);
+        else t.sync(t.timestamp + (drop ? 150 : 200));
+        expect(early, drop ? 'dropped mix' : 'remade mix').toEqual([false, false]);
+      }
+    },
+  );
 
   it.each(['seek', 'sync'] as const)('keeps a remade mix’s wake when replayed by %s', (by) => {
     for (const createWithCue of [false, true]) {
@@ -410,7 +425,10 @@ describe('call', () => {
       t.sync(0);
       t.sync(50);
       let b: Mix<object, { x: number }> | undefined;
-      if (!createWithCue) a.call('join', () => { b = mix(K, { transport: t }); });
+      if (!createWithCue)
+        a.call('join', () => {
+          b = mix(K, { transport: t });
+        });
       t.sync(100);
       if (b !== undefined) expect(b.inert).toBe(true);
       a.call('cue', () => {
@@ -427,27 +445,32 @@ describe('call', () => {
       t.seek(0);
       if (by === 'seek') t.seek(300);
       else t.sync(t.timestamp + 300);
-      expect(b?.probe(dot).x, createWithCue ? 'joined inside cue' : 'joined earlier').toBeCloseTo(shown as number);
+      expect(b?.probe(dot).x, createWithCue ? 'joined inside cue' : 'joined earlier').toBeCloseTo(
+        shown as number,
+      );
     }
   });
 
-  it.each(['seek', 'sync'] as const)('keeps a late standalone control out of a replayed frame read by %s', (by) => {
-    const m = mix<object, { x: number }>(K, { history });
-    const dot = {};
-    const constant = patch<object, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
-    m.sync(0);
-    const voice = m.cue({ patch: constant });
-    m.sync(100);
-    expect(m.probe(dot).x).toBe(1);
-    voice.weight = 0;
-    m.sync(200);
-    expect(m.project(100).probe(dot).x).toBe(1);
-    m.seek(0);
-    if (by === 'seek') m.seek(200);
-    else m.sync(m.timestamp + 200);
-    expect(m.project(100).probe(dot).x).toBe(1);
-    expect(m.probe(dot).x).toBe(0);
-  });
+  it.each(['seek', 'sync'] as const)(
+    'keeps a late standalone control out of a replayed frame read by %s',
+    (by) => {
+      const m = mix<object, { x: number }>(K, { history });
+      const dot = {};
+      const constant = patch<object, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
+      m.sync(0);
+      const voice = m.cue({ patch: constant });
+      m.sync(100);
+      expect(m.probe(dot).x).toBe(1);
+      voice.weight = 0;
+      m.sync(200);
+      expect(m.project(100).probe(dot).x).toBe(1);
+      m.seek(0);
+      if (by === 'seek') m.seek(200);
+      else m.sync(m.timestamp + 200);
+      expect(m.project(100).probe(dot).x).toBe(1);
+      expect(m.probe(dot).x).toBe(0);
+    },
+  );
 
   it('replays two frames at the same host time without adding another frame', () => {
     const d = driven();
@@ -929,7 +952,6 @@ it.each([false, true])('keeps a saved branch’s sleeping fade wake (sibling cal
   }
 });
 
-
 it.each([false, true])('keeps a saved branch’s sleeping cue wake (sibling call %s)', (sibling) => {
   const t = transport({ history });
   const m = mix<object, { x: number }>(K, { transport: t });
@@ -964,34 +986,36 @@ it.each([false, true])('keeps a saved branch’s sleeping cue wake (sibling call
   }
 });
 
-
-it.each([false, true])('wakes a sleeping retarget on the new branch (sibling call %s)', (sibling) => {
-  const t = transport({ history });
-  const m = mix<object, { x: number }>(K, { transport: t });
-  const other = mix<object, { x: number }>(K, { transport: t });
-  const dot = {};
-  const motion = tween<object, { x: number }>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
-  t.sync(0);
-  m.cue({ patch: motion });
-  t.sync(1000);
-  expect(m.probe(dot).x).toBe(0);
-  expect(m.inert).toBe(true);
-  motion.to(dot, 10);
-  t.sync(2000);
-  t.sync(2300);
-  m.announce('saved');
-  expect(m.probe(dot).x).toBe(10);
-  t.seek(1500);
-  (sibling ? other : m).cue({ patch: ramp, subjects: [{}] });
-  t.seek(1800);
-  expect(m.probe(dot).x).toBe(0);
-  t.seek(1850);
-  expect(m.probe(dot).x).toBeCloseTo(5);
-  t.seek(1200);
-  const saved = t.tape?.branches().find((entry) => entry.label === 'announce');
-  expect(saved).toBeDefined();
-  t.tape?.switchBranch(saved?.id as number);
-  expect(t.project(2050).of(m).probe(dot).x).toBeCloseTo(5);
-  t.seek(1850);
-  expect(m.probe(dot).x).toBe(0);
-});
+it.each([false, true])(
+  'wakes a sleeping retarget on the new branch (sibling call %s)',
+  (sibling) => {
+    const t = transport({ history });
+    const m = mix<object, { x: number }>(K, { transport: t });
+    const other = mix<object, { x: number }>(K, { transport: t });
+    const dot = {};
+    const motion = tween<object, { x: number }>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    t.sync(0);
+    m.cue({ patch: motion });
+    t.sync(1000);
+    expect(m.probe(dot).x).toBe(0);
+    expect(m.inert).toBe(true);
+    motion.to(dot, 10);
+    t.sync(2000);
+    t.sync(2300);
+    m.announce('saved');
+    expect(m.probe(dot).x).toBe(10);
+    t.seek(1500);
+    (sibling ? other : m).cue({ patch: ramp, subjects: [{}] });
+    t.seek(1800);
+    expect(m.probe(dot).x).toBe(0);
+    t.seek(1850);
+    expect(m.probe(dot).x).toBeCloseTo(5);
+    t.seek(1200);
+    const saved = t.tape?.branches().find((entry) => entry.label === 'announce');
+    expect(saved).toBeDefined();
+    t.tape?.switchBranch(saved?.id as number);
+    expect(t.project(2050).of(m).probe(dot).x).toBeCloseTo(5);
+    t.seek(1850);
+    expect(m.probe(dot).x).toBe(0);
+  },
+);

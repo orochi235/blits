@@ -304,8 +304,7 @@ function readStops(transport: Transport, tape: Tape, seq: number): readonly Read
   // The last call made before each mix's read; -1 for one read as the frame opened.
   const lastEarly = new Map<number, number>();
   for (const slot of calls.at(-1)?.readSlots ?? []) lastEarly.set(slot, -1);
-  for (const s of calls)
-    for (const slot of s.lateSlots ?? []) lastEarly.set(slot, -1);
+  for (const s of calls) for (const slot of s.lateSlots ?? []) lastEarly.set(slot, -1);
   calls.forEach((s, i) => {
     for (const slot of s.earlySlots ?? []) if (lastEarly.has(slot)) lastEarly.set(slot, i);
   });

@@ -1070,7 +1070,6 @@ it.each(['mix', 'transport'])('reports the sampled grid through taped %s writes'
   expect(m.now).toBe(60);
 });
 
-
 it('restores a paged stretch for every inspected voice sharing its motion', async () => {
   const store = memoryStore();
   const m = mix<string, Pose>(K, { history: { ms: 100, every: 50, tape, store } });

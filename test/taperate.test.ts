@@ -341,28 +341,29 @@ describe.each([
   },
 );
 
-it.each([[10, 1], [20, 2], [100, 4]])(
-  'keeps the new tape head’s stamp when a tape silently prunes before %i',
-  (floor, removed) => {
-    const maker: TapeMaker = (adapter, { onEvict: _ignored, ...opts }) => {
-      const taped = tape(adapter, opts);
-      return {
-        ...taped,
-        recordEntry(ops, label) {
-          taped.recordEntry(ops, label);
-          if (label === 'last') taped.prune(floor);
-        },
-      };
+it.each([
+  [10, 1],
+  [20, 2],
+  [100, 4],
+])('keeps the new tape head’s stamp when a tape silently prunes before %i', (floor, removed) => {
+  const maker: TapeMaker = (adapter, { onEvict: _ignored, ...opts }) => {
+    const taped = tape(adapter, opts);
+    return {
+      ...taped,
+      recordEntry(ops, label) {
+        taped.recordEntry(ops, label);
+        if (label === 'last') taped.prune(floor);
+      },
     };
-    const m = mix<object, Pose>(K, { history: { ms: 1000, tape: maker } }) as Mixer<object, Pose>;
-    const frames = [0, 10, 20, 30, 100].map((at) => {
-      m.sync(at);
-      m.call(at === 100 ? 'last' : `at ${at}`, () => {});
-      return { at: m.now, u: m.transport.u, seq: m.seq };
-    });
-    const taped = m.transport.tape;
-    expect(taped?.undoDepth()).toBe(5 - removed);
-    taped?.goto(0);
-    expect(nextStamp(m.transport)).toMatchObject(frames[removed] as object);
-  },
-);
+  };
+  const m = mix<object, Pose>(K, { history: { ms: 1000, tape: maker } }) as Mixer<object, Pose>;
+  const frames = [0, 10, 20, 30, 100].map((at) => {
+    m.sync(at);
+    m.call(at === 100 ? 'last' : `at ${at}`, () => {});
+    return { at: m.now, u: m.transport.u, seq: m.seq };
+  });
+  const taped = m.transport.tape;
+  expect(taped?.undoDepth()).toBe(5 - removed);
+  taped?.goto(0);
+  expect(nextStamp(m.transport)).toMatchObject(frames[removed] as object);
+});

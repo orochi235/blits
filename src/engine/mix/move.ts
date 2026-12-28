@@ -25,7 +25,13 @@ import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
-import { noteWake, wakeAt, wakeMotions, wakeProjectedMotions, wakeVoice } from '../time/transport/doze.js';
+import {
+  noteWake,
+  wakeAt,
+  wakeMotions,
+  wakeProjectedMotions,
+  wakeVoice,
+} from '../time/transport/doze.js';
 import { popDue, risenAt, schedule } from '../voice/due.js';
 import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
