@@ -60,10 +60,10 @@ describe('gpu stand-in kernel', () => {
   it('leaves a due motion change pending when the only stand-in cannot host its shader', async () => {
     const d = fakeDevice({ compile: 'held' });
     Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
-    const subjects = Array.from({ length: 17 }, (_, x) => ({ x }));
+    const subjects = Array.from({ length: 14 }, (_, x) => ({ x }));
     const first = subjects[0] as C;
     const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
-    const newcomer = { x: 17 };
+    const newcomer = { x: 14 };
     const from = vi.fn(() => 0);
     const p = spring<C, P>('y', { from, to: 10 });
     const side = gpuOf(m);

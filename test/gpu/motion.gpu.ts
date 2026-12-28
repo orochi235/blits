@@ -736,3 +736,43 @@ test('motion: the release retains a length just beyond settle', (device) =>
       }),
     [0],
   ));
+
+test('motion: a fractional release clock preserves a tween step', (device) =>
+  agree(
+    device,
+    'x',
+    () => tween<C, P>('x', { from: 0, to: 0, ms: 100.5, ease: { steps: 5 } }),
+    [0, 16000, 16020.0999, 16020.1, 16020.1001, 16020.1005],
+    {
+      acts: [
+        {
+          at: 16000,
+          act: (patch, cells) =>
+            each(
+              cells,
+              () => true,
+              (c) => patch.to?.(c, 100, 16000),
+            ),
+        },
+      ],
+    },
+  ));
+
+test('motion: a hard stop after the frame keeps the other axis coasting', (device) =>
+  agree(
+    device,
+    'p',
+    () =>
+      glide<C, P, number[]>('p', {
+        from: [0, 50],
+        velocity: [100, 0.05],
+        bounds: [
+          [0, 0],
+          [9.516258467855266, 100],
+        ],
+        ms: 1000,
+        edge: 'stop',
+        settle: 0.1,
+      }),
+    [0, 100, 100.00001],
+  ));

@@ -3,10 +3,11 @@ import type { Form } from '../values/motion/laws/forms.js';
 import { RunFlag, type Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { warnOnce } from '../warn.js';
-import { Anchors, SECOND_TIME } from './anchors.js';
+import { Anchors, putTime, SECOND_LOW, SECOND_TIME, TIME_LOW } from './anchors.js';
 import { Numbering } from './numbering.js';
 import { putRun, rangesOf, runWidth, spliced } from './run-row.js';
 import { reaches } from './unread.js';
+import { releaseLowAt } from './wgsl/closed.js';
 
 /** The warning where two voices fold one motion patch, each taking its one watch from the other. */
 export const SHARED =
@@ -130,10 +131,11 @@ export class Mirror<I> {
    * frame is written in full after.
    */
   private shift(from: number, to: number): void {
-    const { rows, stride, anchors, numbering } = this;
+    const { rows, stride, anchors, numbering, motions } = this;
+    const low = releaseLowAt(motions.shape.law[0] as Form, motions.n);
     for (let row = from, o = from * stride; row < to; row++, o += stride) {
       const at = numbering.releaseAt(row);
-      if (at !== undefined) rows[o] = at - this.anchorAt(row);
+      if (at !== undefined) putTime(rows, o, o + low, at - this.anchorAt(row));
       rows[o + 1] = anchors.mark(rows[o + 1] as number);
     }
   }
@@ -280,8 +282,8 @@ export class Mirror<I> {
       if (!Object.is(times[0], this.times[0]) || !Object.is(times[1], this.times[1])) {
         this.times = times;
         this.vals = this.packed.slice();
-        this.vals[0] = times[0];
-        this.vals[SECOND_TIME] = times[1];
+        putTime(this.vals, 0, TIME_LOW, times[0]);
+        putTime(this.vals, SECOND_TIME, SECOND_LOW, times[1]);
       }
     } finally {
       if (this.detached && m.listener === this.listen) m.watch(null);

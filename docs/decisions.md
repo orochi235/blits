@@ -1010,6 +1010,11 @@ actually reaches the seam. The start, span and duration carry their own residual
 5 × 1000/60 ms is no f32, and a clock exactly on it would otherwise read as just short of it.
 Two f32s hold about 48 bits, so a clock closer to an edge than that counts as on it.
 
+Motion rows also carry a release residual, plus a duration residual for tweens or one
+crossing residual per axis for bounded glides. Both anchor clocks and held-clock offsets
+retain their residuals. The shader subtracts the release as a pair and uses both parts
+at a tween jump or glide crossing before rounding the time used to evaluate its shape.
+
 ## Capped fixed steps on seek
 
 A seek reconstructs each subject from the capped step batches taken when that subject was read.

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
-import { SECOND, setLeast } from '../../../src/gpu/anchors.js';
+import { SECOND, SECOND_TIME, setLeast } from '../../../src/gpu/anchors.js';
 import { Answers } from '../../../src/gpu/answers.js';
 import { codesOf } from '../../../src/gpu/eligible.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
@@ -291,8 +291,7 @@ describe('motion mirror', () => {
         [0, 20 * bytes],
         [30 * bytes, 31 * bytes],
       ]);
-      const last = mirror.values().length - 1;
-      expect([mirror.values()[0], mirror.values()[last]]).toEqual([t, 0]);
+      expect([mirror.values()[0], mirror.values()[SECOND_TIME]]).toEqual([t, 0]);
       const second = (row: number) => ((mirror.rows[row * st + 1] as number) & SECOND) !== 0;
       // Moved, and retargeted now: from the new anchor. The rest: from the old one, still.
       for (const row of [0, 19, 30]) expect(second(row)).toBe(true);
