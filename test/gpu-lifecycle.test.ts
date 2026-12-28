@@ -447,7 +447,7 @@ it.each(['unregisters', 'has no eligible channels'])('clears packed voice owners
     const blocker = m.cue({
       patch: patchOnCpu,
     });
-    m.sync(1000);
+    m.sync(16);
     expect(side.channel('x')).toBeNull();
     blocker.fade({ over: 0 });
   }
@@ -456,5 +456,60 @@ it.each(['unregisters', 'has no eligible channels'])('clears packed voice owners
   m.cue({ patch: shader });
   expect(side.channel('x')).not.toBeNull();
   expect(regions.length).toBeGreaterThan(0);
+  m.close();
+});
+
+it('keeps a shared first stretch until its last GPU registration leaves', async () => {
+  const a = mix<object, { x: number }>(K, { engine: gpu(fakeDevice()) });
+  const b = mix<object, { x: number }>(K, { engine: gpu(fakeDevice()) });
+  const cell = {};
+  const fields = () => ({});
+  let calls = 0;
+  const patch = spring<object, { x: number }>('x', { from: () => ++calls, to: 10 });
+  for (const m of [a, b]) {
+    const side = gpuOf(m);
+    side.subjects([cell], fields);
+    m.sync(0);
+    m.cue({ patch });
+    side.channel('x');
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+  }
+  expect(calls).toBe(1);
+  gpuOf(a).subjects([], fields);
+  expect(motionOf(patch)?.firsts?.has(cell)).toBe(true);
+  b.sync(16);
+  expect(gpuOf(b).channel('x')).not.toBeNull();
+  expect(calls).toBe(1);
+  b.close();
+  expect(motionOf(patch)?.firsts?.has(cell)).not.toBe(true);
+  a.close();
+});
+
+it('forgets first stretches cached before mirror construction threw', async () => {
+  const m = mix<object, { x: number }>(K, { engine: gpu(fakeDevice()) });
+  const side = gpuOf(m);
+  const a = {};
+  const b = {};
+  const fields = () => ({});
+  let calls = 0;
+  const patch = spring<object, { x: number }>('x', {
+    from: (subject) => {
+      if (subject === b) throw new Error('initialization failed');
+      return ++calls;
+    },
+    to: 10,
+  });
+  side.subjects([a, b], fields);
+  m.sync(0);
+  m.cue({ patch });
+  side.channel('x');
+  await side.ready;
+  expect(() => side.channel('x')).toThrow('initialization failed');
+  expect(calls).toBe(1);
+  side.subjects([], fields);
+  side.subjects([a], fields);
+  expect(side.channel('x')).not.toBeNull();
+  expect(calls).toBe(2);
   m.close();
 });

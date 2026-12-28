@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU sides keep shared motion starts until the last registration leaves, including starts cached before a failed fold. Long-lived sides also sweep dead motion registry entries as new motions arrive.
+
 - GPU folds release packed voice owners when subject registration changes or no channel folds.
 
 - A failed GPU fold releases the watch borrowed by a detached mirror of a shared motion.
