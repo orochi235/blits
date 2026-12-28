@@ -555,7 +555,11 @@ describe('a callback that throws', () => {
       ),
     });
     t.sync(16);
-    for (const read of [() => m.probe(p), () => m.project(16).probe(p), () => m.project(50).probe(p)])
+    for (const read of [
+      () => m.probe(p),
+      () => m.project(16).probe(p),
+      () => m.project(50).probe(p),
+    ])
       expect(read).toThrow(/cannot make a mix on its transport inside a patch/);
     expect(apart).toBeDefined();
     expect((t as unknown as Mixer<Part, Pose>['transport']).members).toHaveLength(1);

@@ -26,9 +26,11 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
   if (copied) {
     const projection = this.dropped
       ? projectStopped(this, opts)
-      : projectAll(this.transport, this.now, undefined, undefined, opts, 'engine').of<I, O, unknown>(
-          this,
-        );
+      : projectAll(this.transport, this.now, undefined, undefined, opts, 'engine').of<
+          I,
+          O,
+          unknown
+        >(this);
     const alone = projection.probe(subject, out);
     if (watched) this.watching?.probed(subject, alone, opts.role);
     return alone;
