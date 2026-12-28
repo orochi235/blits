@@ -1,7 +1,7 @@
 import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT, landsAfter, velocityFor } from '../motion/laws/closed.js';
-import type { Placed, SettleMeasure } from '../motion/laws/spaces.js';
+import type { Placed, ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
 
 const BASE = new Float64Array(4);
 const R = new Float64Array(4);
@@ -211,6 +211,22 @@ function place(
   fold();
 }
 
+/** A drift starts at its own rotation, so its solve rates are twice its relative tangent. */
+export function releaseRatesSphere(value: number[], velocity: number[]): Float64Array {
+  place(value, 0, velocity, 0, value, 0, true);
+  return W0;
+}
+
+export const releaseSphere: ReleaseVelocity = (law, value, velocity) => {
+  const rates = releaseRatesSphere(value, velocity);
+  const kept = velocityFor(law, Array.from(rates));
+  if (kept.every((rate, i) => rate === rates[i])) return velocity;
+  for (let i = 0; i < 3; i++) DQ[i] = (kept[i] as number) / 2;
+  DQ[3] = 0;
+  times(DR, BASE, 0, DQ);
+  return Array.from(DR);
+};
+
 /** A placed stretch: its base, then its start, rate and goal as a rotation vector from the base. */
 const SIZE = 13;
 const placements = new Loans(() => new Float64Array(SIZE));
@@ -231,10 +247,9 @@ function placeSphere(
   const form = law[0];
   place(x0, x, v0, v, to, g, form === COAST || form === DRIFT);
   for (let i = 0; i < 4; i++) out[o + i] = BASE[i] as number;
-  const rate = form === DRIFT ? velocityFor(law, Array.from(W0)) : W0;
   for (let i = 0; i < 3; i++) {
     const y = Y0[i] as number;
-    const w = rate[i] as number;
+    const w = W0[i] as number;
     out[o + 4 + i] = y;
     out[o + 7 + i] = w;
     out[o + 10 + i] = form === COAST ? y + w * (law[2] as number) : form === DRIFT ? y : 0;

@@ -3,7 +3,14 @@ import { spaceOfMembers } from '../../../engine/fold/vec/memberspace.js';
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { roundsHue } from '../../color/color.js';
-import { closedInk, closedLch, releaseInk, releaseLch } from '../../color/lch.js';
+import {
+  closedInk,
+  closedLch,
+  releaseInk,
+  releaseLch,
+  releaseRatesInk,
+  releaseRatesLch,
+} from '../../color/lch.js';
 import type { Curve } from '../easing/easing.js';
 
 /** Residual lengths in a space's solve coordinates, accumulated without snapping. */
@@ -76,6 +83,8 @@ export interface Space {
   readonly axes: number;
   readonly closed: ClosedIn;
   readonly releaseVelocity?: ReleaseVelocity;
+  /** Drift launch velocity in solve coordinates, for a composite length decision. */
+  readonly releaseRates?: (value: number[], velocity: number[]) => ArrayLike<number>;
   /** Optional. For a space where one value has two forms, which its numbers alone cannot tell apart. */
   readonly form?: FormIn;
   /** Optional. `closed` split where a crowd can keep its first half: each stretch's start placed once,
@@ -134,6 +143,7 @@ export const HUE: Space = {
   axes: 4,
   closed: closedLch,
   releaseVelocity: releaseLch,
+  releaseRates: releaseRatesLch,
 };
 
 /** Ink's five-number form inside a packed vector. Standalone motion still takes compact stops. */
@@ -143,6 +153,7 @@ const PACKED_INK: Space = {
   axes: 5,
   closed: closedInk,
   releaseVelocity: releaseInk,
+  releaseRates: releaseRatesInk,
 };
 
 const spaces = shared<object, Space>('motion-space@1');

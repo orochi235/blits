@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Vector drifts with length settling use one speed across straight, hue, and rotation coordinates.
+
 - Retargeting uses pull speed only when the subject and channel appear in both recent pull frames.
 
 - Isolated weight reads and spatial cutoff diagnostics count elapsed time from the same origin as probes.

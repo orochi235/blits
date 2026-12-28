@@ -772,3 +772,28 @@ it.each([false, true])('lets packed members define their own rest (lanes=%s)', (
   m.probe(subject);
   expect(m.atRest(subject)).toBe(true);
 });
+
+it('settles a drift by the joint speed of its straight and rotation axes', () => {
+  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+  const launch = (speed: number, settleBy?: 'length') => {
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const identity = [0, ...about(0, 0)];
+    const s = spring<Part, Wide, number[]>('v', {
+      from: identity,
+      to: identity,
+      velocity: [speed, speed / 2, 0, 0, 0],
+      stiffness: 0,
+      damping: 0,
+      settle: 0.1,
+      settleBy,
+    });
+    const p = { id: 0 };
+    m.cue({ patch: s, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    return s.read(p, 1000)?.value;
+  };
+  close(launch(0.08, 'length') as number[], [0.08, ...about(0, 0.08)]);
+  close(launch(0.05, 'length') as number[], [0, ...about(0, 0)]);
+  close(launch(0.08) as number[], [0, ...about(0, 0)]);
+});

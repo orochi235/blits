@@ -247,6 +247,21 @@ export function spaceOfMembers(
     return joint ? Math.max(most, landsAfter(law, width, distances, speeds)) : most;
   };
   const release: ReleaseVelocity = (law, values, velocities) => {
+    const settle = law[1] as number;
+    if (settle < 0) {
+      let speed = 0;
+      for (const part of parts) {
+        const rates = part.space?.releaseRates;
+        const end = part.at + part.axes;
+        if (rates === undefined) {
+          for (let i = part.at; i < end; i++) speed = Math.hypot(speed, velocities[i] as number);
+        } else {
+          const own = rates(values.slice(part.at, end), velocities.slice(part.at, end));
+          for (let i = 0; i < own.length; i++) speed = Math.hypot(speed, own[i] as number);
+        }
+      }
+      return speed <= -settle ? velocities.map(() => 0) : velocities;
+    }
     const out = velocities.slice();
     const straightAxes: number[] = [];
     for (const part of parts) {

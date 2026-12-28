@@ -194,6 +194,23 @@ export const releaseLch: ReleaseVelocity = (law, value, velocity) =>
 export const releaseInk: ReleaseVelocity = (law, value, velocity) =>
   releaseHue(5, law, value, velocity);
 
+export const releaseRatesLch = (value: number[], velocity: number[]): Float64Array =>
+  launchRates(4, value, velocity, new Float64Array(8));
+export const releaseRatesInk = (value: number[], velocity: number[]): Float64Array =>
+  launchRates(5, value, velocity, new Float64Array(10));
+
+function launchRates(
+  width: number,
+  value: number[],
+  velocity: number[],
+  pair: Float64Array,
+): Float64Array {
+  const rates = new Float64Array(width);
+  motionPair(width, value, 0, value, 0, pair);
+  startRates(pair, rates, value, 0, velocity, 0, width);
+  return rates;
+}
+
 function releaseHue(
   width: number,
   law: readonly number[],
@@ -201,9 +218,7 @@ function releaseHue(
   velocity: number[],
 ): number[] {
   const pair = new Float64Array(2 * width);
-  const rates = new Float64Array(width);
-  motionPair(width, value, 0, value, 0, pair);
-  startRates(pair, rates, value, 0, velocity, 0, width);
+  const rates = launchRates(width, value, velocity, pair);
   const kept = velocityFor(law, Array.from(rates));
   if (kept.every((rate, i) => rate === rates[i])) return velocity;
   const [dL, dC, dh, dw, dHeld = 0] = kept as [number, number, number, number, number?];
