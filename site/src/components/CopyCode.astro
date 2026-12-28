@@ -47,7 +47,7 @@
     });
   }
 
-  for (const pre of document.querySelectorAll<HTMLPreElement>('pre.astro-code, pre.api-sig')) {
+  for (const pre of document.querySelectorAll<HTMLPreElement>('pre:has(> code)')) {
     const wrap = document.createElement('div');
     wrap.className = 'code';
     pre.replaceWith(wrap);

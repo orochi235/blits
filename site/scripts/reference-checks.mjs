@@ -134,6 +134,16 @@ export async function referenceChecks(browser, root, viewport) {
       contrast.length > 0 && Math.min(...contrast) >= 4.5,
       'reference text meets 4.5:1 contrast',
     );
+    const fenced = page.locator('.api-doc > .code:has(> pre > code)').first();
+    await fenced.scrollIntoViewIfNeeded();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        value: async (text) => { window.copiedExample = text; },
+      });
+    });
+    await fenced.getByRole('button', { name: 'Copy', exact: true }).click();
+    await fenced.getByRole('status').filter({ hasText: 'Copied' }).waitFor();
+    assert.equal(await page.evaluate(() => window.copiedExample), await fenced.locator('pre').innerText());
     await page.setViewportSize(viewport);
     const filter = page.locator('.api-filter');
     await filter.fill('offlane');

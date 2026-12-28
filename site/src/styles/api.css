@@ -114,7 +114,8 @@ pre.api-sig {
 }
 
 .api-doc > p,
-.api-doc > pre {
+.api-doc > pre,
+.api-doc > .code {
   margin: 0.45rem 0 0;
 }
 
