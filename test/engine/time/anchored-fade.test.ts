@@ -89,9 +89,12 @@ it.each([
   const m: M = mix(K);
   m.sync(0);
   const outer = m.owns({});
-  const inner = m.owns({ owner: outer });
+  const inner = m.owns({ owner: outer, name: 'turning' });
   m.sync(100);
   inner.ramp(-1, 200);
+  const turning = mixerOf(m).cued.find((v) => v.spec.name === 'turning');
+  if (turning === undefined) throw new Error('missing turning owner');
+  const { anchorNow, anchorElapsed, rate, ramp } = turning;
   m.sync(reverse);
   outer.rate = -1;
   m.cue({ patch: steady(), owner: inner, start: 137.5, name: 'pending' });
@@ -99,6 +102,8 @@ it.each([
     object,
     Pose
   >;
+  // Project with the original ramp still in force. Sync can split it at its turn.
+  Object.assign(turning, { anchorNow, anchorElapsed, rate, ramp });
   expect(nextReach(voice, 0)).toBeCloseTo(at);
 });
 
