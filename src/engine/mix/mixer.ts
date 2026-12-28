@@ -724,15 +724,24 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Stops its clock where its transport stands, the host time there being `timestamp`. */
   detach(timestamp: number): void {
     this.clock = this.transport.stopped(this as unknown as Mixer<unknown, unknown>, timestamp);
+    this.returnGrids = this.grids;
+    this.grids = this.grids?.copy() ?? null;
     this.sampledFor = Number.NaN;
   }
   /** Puts it back on its transport's clock. */
   attach(): void {
     this.clock = this.transport;
+    this.grids = this.returnGrids;
+    this.returnGrids = null;
     this.sampledFor = Number.NaN;
   }
-  /** This mix's own grid settings, read where its transport has none on; null until it has one. */
+  /**
+   * This mix's own grid settings, read where its transport has none on; null until it has one. Off
+   * its transport, a copy as they stood, which nothing done there reaches.
+   */
   grids: GridLine | null = null;
+  /** Off its transport, the settings a seek back puts it back with, or reads it by; null while on. */
+  returnGrids: GridLine | null = null;
   private sampledFor = Number.NaN;
   // Begun as null so V8 keeps the field tagged: a double field hands out a fresh box on every
   // read the getter isn't inlined into, 16 B a probe (`bench/runs/2026-12-11-grid-alloc.txt`).

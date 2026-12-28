@@ -148,7 +148,7 @@ export function projectAll(
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
-    const copy = copyMix(mix, c);
+    const copy = copyMix(mix, c, undefined, stopped !== undefined);
     if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
     copies.set(mix, copy);
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.

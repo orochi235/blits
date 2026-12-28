@@ -231,6 +231,22 @@ describe('grid writes', () => {
       expect(m.grid).toBe(25);
       return { t, m };
     };
+    it('a seek that leaves it off changes neither its grid nor what it reads', () => {
+      const { t, m } = dropped(660);
+      const was = [m.now, m.grid, x(m), m.project(m.now).probe(dot).x];
+      t.sync(700);
+      const kept = t.now;
+      t.sync(740);
+      t.seek(kept);
+      expect(t.has(m)).toBe(false);
+      expect([m.now, m.grid, x(m), m.project(m.now).probe(dot).x]).toEqual(was);
+      // Read back or put back from before the drop, it is on the grids the tape recorded.
+      expect(t.project(210).of(m).probe(dot).x).toBe(210);
+      t.seek(210);
+      expect(t.has(m)).toBe(true);
+      expect([m.grid, x(m)]).toEqual([0, 210]);
+    });
+
     it.each([660, 1100])('a seek back that restores it ends the held grid, from host %s', (to) => {
       const { t, m } = dropped(to);
       t.seek(225);

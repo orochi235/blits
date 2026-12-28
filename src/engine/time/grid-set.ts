@@ -228,7 +228,7 @@ export function commitGrids(t: Transport): void {
     else if (m.grids?.held) t.gridsHeld = true;
   }
   // A dropped mix keeps the grid it was dropped with, which a drive back brings it back on.
-  for (const d of t.dropped) if (d.mix.grids?.held) t.gridsHeld = true;
+  for (const d of t.dropped) if (d.mix.returnGrids?.held) t.gridsHeld = true;
   if (shared === null && mine.length === 0) return;
   const was = gridForWrite(t.grids, t.now, true);
   t.hushed++;
@@ -272,6 +272,6 @@ export function dropGrids(t: Transport): void {
   t.gridsHeld = false;
   if (t.grids?.release()) for (const m of t.members) m.stir();
   for (const m of t.members) if (m.grids?.release()) m.stir();
-  // The seek may bring one of these back.
-  for (const d of t.dropped) d.mix.grids?.release();
+  // The seek may bring one of these back. One it leaves off still reads by the grid it stopped on.
+  for (const d of t.dropped) d.mix.returnGrids?.release();
 }
