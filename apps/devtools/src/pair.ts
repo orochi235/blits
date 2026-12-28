@@ -79,9 +79,14 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
   let closed = false;
   let attaching = 0;
   let change: Change | null = null;
-  const tell = (c: Control) => {
-    if (!closed) panel.postMessage(encode(c));
+  /** Posts to the panel. Its port can be closed before this hears of it, and nobody is left to read then. */
+  const send = (text: string) => {
+    if (closed) return;
+    try {
+      panel.postMessage(text);
+    } catch {}
   };
+  const tell = (c: Control) => send(encode(c));
   /** Ends the agent `token` started in `doc`, and no other. */
   const end = (doc: string, token: string) =>
     chrome
@@ -99,9 +104,9 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
     const old = page;
     page = null;
     change = null;
-    tell({ ctl: 'detached' });
     old.port.disconnect();
     void end(old.doc, old.token);
+    tell({ ctl: 'detached' });
   };
 
   const attach = async () => {
@@ -174,7 +179,7 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
     try {
       port.onMessage.addListener((text) => {
         if (page === attached) {
-          panel.postMessage(text);
+          send(text);
           return;
         }
         if (pending !== cancel || !live()) return;
@@ -194,8 +199,8 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
         if (page !== attached) return;
         page = null;
         change = null;
-        tell({ ctl: 'detached' });
         stop();
+        tell({ ctl: 'detached' });
       });
       port.postMessage(encode({ token }));
     } catch (error) {

@@ -491,6 +491,24 @@ it('detaches before starting a handshake on the replacement document', async () 
   expect(f.agent).toBeNull();
 });
 
+it('ends the old attachment when the panel is gone before its port says so', async () => {
+  const f = fake();
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  panel.postMessage = () => {
+    throw new Error('Attempting to use a disconnected port object');
+  };
+  f.doc = 'next';
+  f.load();
+  await settle();
+  expect(f.pages[0]?.closed).toBe(true);
+  panel.drop();
+  await settle();
+  expect(f.pages.every((p) => p.closed)).toBe(true);
+  expect(f.agent).toBeNull();
+});
+
 it('bounds a silent handshake and ends its agent', async () => {
   vi.useFakeTimers();
   try {
