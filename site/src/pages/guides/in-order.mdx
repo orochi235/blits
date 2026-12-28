@@ -43,4 +43,6 @@ Some moments only the host knows: a click, a reply from a server. `m.announce(na
 
 A handle's [`done`](Handle.done) resolves when the voice has left the mix, however it left. [`played`](Handle.played) resolves `true` when its last pass ends, and `false` if it leaves before that, faded or cut short. Neither rejects.
 
+Each promise settles once, and a seek back does not unsettle it. For anything the page shows, read the handle's [`state`](Handle.state) as you draw, as the listing does for the heading's `data-shown`: a voice that freezes reads `frozen` once every pass has played, and `live` again after a seek back into it.
+
 To see what is coming instead of waiting on it, `m.marks(from, to)` lists every mark the plan has fixed between two times on the host's clock, earliest first.

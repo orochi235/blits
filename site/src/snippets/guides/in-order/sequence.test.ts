@@ -68,3 +68,21 @@ it.each([
     finish();
   }
 });
+
+it('takes the heading’s marker off on a rewind and puts it back as the title is typed again', async () => {
+  const { mix, heading, finish } = await play(async () => new Response('{}'));
+  const shown = () => heading.hasAttribute('data-shown');
+  try {
+    await vi.advanceTimersByTimeAsync(300);
+    const early = mix.now;
+    expect(shown()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(shown()).toBe(true);
+    mix.seek(early);
+    expect(shown()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(shown()).toBe(true);
+  } finally {
+    finish();
+  }
+});
