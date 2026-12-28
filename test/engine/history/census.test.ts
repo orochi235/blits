@@ -11,6 +11,7 @@ import {
   voiceFields,
 } from '../../../src/engine/history/census.js';
 import { Store } from '../../../src/engine/history/seek/store.js';
+import { projectStopped } from '../../../src/engine/history/tape/project.js';
 import { Lanes } from '../../../src/engine/lanes/lanes.js';
 import { Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { gridRevision, sampleOf } from '../../../src/engine/time/grid.js';
@@ -19,6 +20,7 @@ import { Voice } from '../../../src/engine/voice/voice.js';
 import type { Mix, MixOptions } from '../../../src/types.js';
 import { Motions } from '../../../src/values/motion/motions.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 import {
   type AnyMixer,
   type AnyVoice,
@@ -751,4 +753,22 @@ describe('a projection’s copy takes of each field what the census says', () =>
           ),
         ]).toEqual([]);
       });
+});
+
+it('shares a stopped clock’s announcement filters with its projection', () => {
+  const t = transport({ history: { ...past, store: memoryStore() } });
+  const m = made({ transport: t });
+  m.cue({ patch: lasting, role: 'lead' });
+  t.sync(0);
+  t.drop(m);
+  expect(m.clock.heard).not.toBeNull();
+  expect(m.clock.stored).not.toBeNull();
+  const join = vi.spyOn(Transport.prototype, 'join');
+  projectStopped(m, { role: 'lead' });
+  const copied = join.mock.calls.find(([on]) => on.name === m.name)?.[0];
+  expect(copied).toBeDefined();
+  for (const field of ['heard', 'stored'] as const) {
+    const want = transportFields[field]?.copy === 'share' ? m.clock[field] : null;
+    expect(copied?.transport[field]).toBe(want);
+  }
 });

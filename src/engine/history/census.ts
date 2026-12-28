@@ -459,10 +459,10 @@ export const transportFields: Readonly<Record<string, Field>> = {
   dropped: { back: 'logged', copy: 'blank' },
   // A seek puts on it each voice it parks, and the cue that brings one back takes it off.
   parked: { back: 'clock', copy: 'blank' },
-  // Set on a dropped mix's stopped clock alone.
-  heard: { back: 'fixed', copy: 'blank' },
-  // As `heard`.
-  stored: { back: 'fixed', copy: 'blank' },
+  // Set on a dropped mix's stopped clock and shared by projections of it.
+  heard: { back: 'fixed', copy: 'share' },
+  // The stopped clock's archived announcement filter, when it has a store.
+  stored: { back: 'fixed', copy: 'share' },
   slots: { back: 'count', copy: 'own' },
   holders: { back: 'derived', copy: 'blank' },
   wakeFns: { back: 'host', copy: 'blank' },
