@@ -84,6 +84,9 @@ export class Player {
      */
     init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean; length?: number },
   ) {
+    this.columns = columnsFor(subjects.length);
+    this.scratch = columnsFor(subjects.length);
+    this.soloScratch = columnsFor(subjects.length);
     this.isListed = init?.listed ?? true;
     const from = init?.from;
     if (from) {
@@ -95,10 +98,7 @@ export class Player {
     }
     if (init) this.author(init.levels);
     this.built = this.fresh();
-    const colorAxes = Math.max(COLOR_AXES, this.built.colorAxes);
-    this.columns = Player.columnsFor(subjects.length, colorAxes);
-    this.scratch = Player.columnsFor(subjects.length, colorAxes);
-    this.soloScratch = Player.columnsFor(subjects.length, colorAxes);
+
     if (from) this.replay(from.ops, Math.min(from.t, init?.length ?? Infinity), from.lastHost);
     else this.apply({ kind: 'sync', at: 0 });
     this.emit();
@@ -563,6 +563,12 @@ export class Player {
     this.offSeek?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
+    const colors = this.subjects.length * Math.max(COLOR_AXES, built.colorAxes);
+    if (this.columns.color.length < colors) {
+      this.columns.color = new Float64Array(colors);
+      this.scratch.color = new Float64Array(colors);
+      this.soloScratch.color = new Float64Array(colors);
+    }
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
     this.staging.reset();
     if (this.at !== null) built.pointer.move(this.at.x, this.at.y);
