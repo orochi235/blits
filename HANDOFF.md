@@ -17,7 +17,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-27, latest — building the to-dos triage filed
+## 2026-12-27, latest — building the to-dos triage filed, ready to merge
 
 **Mike asked** (2026-12-27, about 20:10): "actually let's do some of the todos you filed". The number it moves is the entries dated
 2026-12-27 in `docs/TODO.md`: `grep -c '2026-12-27' docs/TODO.md`.
@@ -39,7 +39,8 @@ scale of 0 now holds its rotation in `lerp`, `tween` and `spring`, where it used
 and a change in how often callbacks run had moved the peeks, so each is pinned to a peek that finds it. Scene 3524 is off `KNOWN`, fixed
 by scour fix run 696.
 
-**Gate:** running as this was written; not yet read.
+**Gate:** passed. Lint, typecheck and the suite on `4bd7b9723`; bundles, the suite without lanes, and hardening just before a rebase that brought
+in site changes only. That commit also fixes a type error fix run 749 left in `main`, whose site typecheck fails until this merges.
 
 **Next:**
 1. Ask Mike before merging to `main`. Fix runs land there on their own: `git log --oneline HEAD..main` says what is new; rebase and gate again
