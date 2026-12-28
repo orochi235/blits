@@ -119,4 +119,102 @@ describe('a motion patch several voices play', () => {
     expect(state.others).toBeNull();
     expect(state.owner.playing(state)).toBe(1);
   });
+
+  describe.each([
+    ['the mix with history cued first', true, 0],
+    ['the mix with history cued last', false, 0],
+    // Its frames are fewer, and its times later, than the other's.
+    ['a mix without history that began later', true, 700],
+  ])('with %s', (_, first, late) => {
+    /** Retargets `a` at 300 and has the mix without history read past it first. */
+    const play = () => {
+      const p = slide();
+      const kept = made({ history: { ms: 400, tape } });
+      const bare = made();
+      const cues = [() => kept.cue({ patch: p }), () => bare.cue({ patch: p })];
+      kept.sync(0);
+      bare.sync(late);
+      for (const cue of first ? cues : cues.reverse()) cue();
+      const show = (t: number) => {
+        bare.sync(late + t);
+        const x = bare.probe(a).x;
+        kept.sync(t);
+        expect(kept.probe(a).x).toBeCloseTo(x);
+        return x;
+      };
+      for (let t = 0; t <= 300; t += 50) show(t);
+      p.to(a, 0);
+      expect(show(350)).toBeCloseTo(30 - 1.5);
+      show(400);
+      return { p, kept, bare, show };
+    };
+
+    it('keeps the stretches a projection reaches', () => {
+      const { kept } = play();
+      expect(kept.project(200).probe(a).x).toBeCloseTo(20);
+      expect(kept.project(100).probe(a).x).toBeCloseTo(10);
+      expect(kept.project(350).probe(a).x).toBeCloseTo(28.5);
+    });
+
+    it('keeps the stretches a seek reaches', () => {
+      const { kept } = play();
+      kept.seek(200);
+      expect(kept.probe(a).x).toBeCloseTo(20);
+    });
+
+    it('lets go of them once nothing reaches them', () => {
+      const { p, show } = play();
+      // biome-ignore lint/suspicious/noExplicitAny: what it keeps is private
+      const state = motionOf(p) as any;
+      expect(state.older?.[0]?.length ?? 0).toBeGreaterThan(0);
+      for (let t = 450; t <= 900; t += 50) show(t);
+      expect(state.older?.[0] ?? []).toEqual([]);
+    });
+  });
+
+  it('keeps a stretch a voice that left can still be read back at', () => {
+    const p = slide();
+    const kept = made(HISTORY);
+    const bare = made();
+    kept.sync(0);
+    bare.sync(0);
+    const h = kept.cue({ patch: p });
+    bare.cue({ patch: p });
+    for (const t of [0, 100, 200]) {
+      kept.sync(t);
+      kept.probe(a);
+      bare.sync(t);
+      bare.probe(a);
+    }
+    h.fade({ over: 0 });
+    kept.sync(300);
+    p.to(a, 0);
+    for (const t of [300, 400, 500]) {
+      bare.sync(t);
+      bare.probe(a);
+    }
+    expect(kept.project(100).probe(a).x).toBeCloseTo(10);
+    kept.seek(100);
+    expect(kept.probe(a).x).toBeCloseTo(10);
+  });
+
+  it.each([
+    ['with history', HISTORY],
+    ['without', {}],
+  ])('keeps what the voice behind has yet to play, %s', (_, opts) => {
+    const p = slide();
+    const m = made(opts);
+    m.sync(0);
+    m.cue({ patch: p, role: 'ahead', start: -500 });
+    m.cue({ patch: p, role: 'behind' });
+    m.sync(0);
+    m.probe(a);
+    p.to(a, 0, 600);
+    for (const t of [100, 200, 300]) {
+      m.sync(t);
+      const x = (at: number) => (at < 600 ? at / 10 : 60 - (60 * (at - 600)) / 1000);
+      expect(m.probe(a).x).toBeCloseTo(x(500 + t) + x(t));
+    }
+    if (opts === HISTORY) expect(m.project(0).probe(a).x).toBeCloseTo(50);
+  });
 });

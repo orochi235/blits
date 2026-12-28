@@ -47,6 +47,7 @@ import {
   type Bounds,
   type Change,
   type MotionOwner,
+  madeOnClock,
   numbers,
   type Paging,
   type Run,
@@ -194,6 +195,13 @@ export class Motions<I> {
    * retires or is parked. One whose mix was let go of leaves as a later cue finds it.
    */
   private others: Player[] | null = null;
+  /** The clock of the first mix to play it, by `MotionOwner.clock`: a change made on any other is marked. */
+  home: object | undefined = undefined;
+  /**
+   * Voices that left whose mix still has them in history, which a read or seek back can ask for
+   * stretches on: null while there is none.
+   */
+  private past: Player[] | null = null;
   /** How many `others` there may be before a cue looks for those whose mix is gone. */
   private crowded = 8;
   /**
@@ -269,6 +277,87 @@ export class Motions<I> {
       }
       if (!compatible) throw differs(channel);
     }
+  }
+
+  /** Whether one voice at most plays the patch and none that left can still be read back. */
+  get alone(): boolean {
+    return this.others === null && this.past === null;
+  }
+
+  /** Notes a voice that left and that its mix's history still holds. */
+  leftBehind(owner: MotionOwner, id: number): void {
+    this.past ??= [];
+    this.past.push({ owner, id });
+  }
+
+  /** Notes that history let go of a voice that left, or a seek took it back. */
+  passOut(owner: MotionOwner, id: number): void {
+    const past = this.past;
+    const at = past?.findIndex((p) => p.owner === owner && p.id === id) ?? -1;
+    if (at >= 0) past?.splice(at, 1);
+    if (past?.length === 0) this.past = null;
+  }
+
+  /** The clock `change` was made on, as `MotionOwner.clock` gives it; one not marked was made on `home`. */
+  clockFor(change: Change): object | undefined {
+    return madeOnClock.get(change) ?? this.home;
+  }
+
+  /** Whether `change` is known to be made on another clock than `clock`, whose frames do not place it. */
+  madeApart(change: Change, clock: object | undefined): boolean {
+    const on = this.clockFor(change);
+    return on !== undefined && clock !== undefined && on !== clock;
+  }
+
+  /** The mix whose clock `change` was made on, of those that play the patch or can be read back to it. */
+  madeOn(change: Change): MotionOwner | null {
+    const latest = this.owner;
+    if (this.alone) return latest;
+    const on = this.clockFor(change);
+    if (latest?.clock() === on) return latest;
+    for (const list of [this.others, this.past])
+      for (const { owner } of list ?? []) if (owner.clock() === on) return owner;
+    return null;
+  }
+
+  /**
+   * Whether every voice that may ask for subject `s` is past voice time `at`, where `change` took over
+   * from the stretch before. Where the clocks stand at it, only one on the change's own clock is.
+   */
+  passed(s: number, at: number, change: Change | undefined): boolean {
+    const subject = this.numbers.subject(s);
+    const timed = change?.made !== undefined && !Number.isNaN(change.made);
+    const by = ({ owner, id }: Player) => {
+      const least = owner.least(id, subject);
+      return (
+        at < least ||
+        (at === least &&
+          (change === undefined || !timed || owner.clock() === this.clockFor(change)))
+      );
+    };
+    const latest = this.owner;
+    if (latest !== null && !by({ owner: latest, id: this.ownerId })) return false;
+    // The latest first, whose clocks are the furthest behind where a patch is cued over and over.
+    for (const list of [this.others, this.past])
+      for (let i = (list?.length ?? 0) - 1; i >= 0; i--) if (!by(list?.[i] as Player)) return false;
+    return true;
+  }
+
+  /** Whether no read can still ask for how a stretch was before `change` rebuilt it. */
+  outdated(change: Change): boolean {
+    const { made } = change;
+    if (made === undefined || Number.isNaN(made)) return true;
+    const owner = this.alone ? (this.owner ?? this.pagedBy) : this.madeOn(change);
+    // Made on a clock that cannot answer for the others, it goes with its stretch.
+    const from = owner?.versionsFrom() ?? (this.alone ? Number.POSITIVE_INFINITY : Number.NaN);
+    if (from === Number.POSITIVE_INFINITY && !this.alone) return !this.recalled();
+    return made < from;
+  }
+
+  /** Whether a mix that plays the patch, or played it, keeps history. */
+  private recalled(): boolean {
+    if (this.past !== null || (this.owner?.versionsFrom() ?? Infinity) < Infinity) return true;
+    return this.others?.some((p) => p.owner.versionsFrom() < Infinity) === true;
   }
 
   /** How many voices play the patch, on every mix. */
@@ -670,6 +759,7 @@ export class Motions<I> {
       if (this.owner.playing(this) > 0) this.others.push({ owner: this.owner, id: this.ownerId });
       if (this.others.length === 0) this.others = null;
     }
+    this.home ??= owner.clock();
     this.owner = owner;
     this.pagedBy = owner;
     this.ownerId = id;
@@ -677,6 +767,7 @@ export class Motions<I> {
 
   /** Notes a voice a seek has playing, in its place among its mix's where it had left. */
   playAgain(owner: MotionOwner, id: number): void {
+    this.passOut(owner, id);
     if (this.owner === null || (this.owner === owner && this.ownerId < id)) {
       this.playOn(owner, id);
       return;
@@ -810,11 +901,8 @@ export class Motions<I> {
     if ((this.runs[i] as number) & PENDING) this.commit(s, t);
     if ((this.runs[i] as number) & OLDER) this.prune(s);
     const versions = this.prior?.[s];
-    if (versions !== undefined) {
-      const reach = (this.owner ?? this.pagedBy)?.versionsFrom() ?? Number.POSITIVE_INFINITY;
-      if (reach > Number.NEGATIVE_INFINITY)
-        (this.prior as NonNullable<typeof this.prior>)[s] = pruneVersions(versions, reach);
-    }
+    if (versions !== undefined)
+      (this.prior as NonNullable<typeof this.prior>)[s] = pruneVersions(this, versions);
   }
 
   /**
@@ -864,8 +952,8 @@ export class Motions<I> {
       const next = list.length > 1 ? (list[1] as Segment) : undefined;
       if (
         next === undefined
-          ? outlived(this, runs[b + RunField.AT] as number, this.causes?.[s])
-          : outlived(this, next.at, next.change)
+          ? outlived(this, s, runs[b + RunField.AT] as number, this.causes?.[s])
+          : outlived(this, s, next.at, next.change)
       )
         return false;
       const owner = this.owner ?? this.pagedBy;
@@ -876,11 +964,13 @@ export class Motions<I> {
         list.some((seg, i) => {
           const after = list[i + 1];
           return pausedStretch(
+            this,
             seg,
             after?.at ?? (runs[b + RunField.AT] as number),
             after === undefined ? this.causes?.[s] : after.change,
             now,
             first,
+            owner?.clock(),
           );
         })
       )
@@ -896,7 +986,8 @@ export class Motions<I> {
    */
   settles(s: number): boolean {
     const flags = this.runs[this.base(s) + RunField.FLAGS] as number;
-    if ((flags & OLDER) !== 0 && reading.horizon !== Number.POSITIVE_INFINITY) return false;
+    if ((flags & OLDER) !== 0 && (!this.alone || reading.horizon !== Number.POSITIVE_INFINITY))
+      return false;
     if ((flags & PENDING) === 0) return true;
     if (this.shape.calls) return false;
     const list = (this.pending as Change[][])[s] as Change[];
@@ -1261,9 +1352,7 @@ const methods = {
   runThen,
   restretch,
   made,
-  outlived,
   prune,
-  pruneVersions,
   change,
   queue,
   peek,

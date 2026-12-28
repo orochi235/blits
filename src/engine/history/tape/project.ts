@@ -26,7 +26,15 @@ import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
 import { touchedFields } from '../host-touches.js';
-import { begunEarly, type Cut, cuedEarly, doneEarly, noteBegun, within } from '../seek/cut.js';
+import {
+  begunEarly,
+  type Cut,
+  clockOf,
+  cuedEarly,
+  doneEarly,
+  noteBegun,
+  within,
+} from '../seek/cut.js';
 import { Store } from '../seek/store.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
@@ -107,14 +115,14 @@ export function projectAll(
   const ahead = numbered === undefined && (Number.isNaN(transport.now) || t >= transport.now);
   const pace = transport.pace;
   // Behind, the last frame at or before `t`, read as it showed when `t` is that frame's own time.
-  let cut: Cut = { seq: transport.seq, strict: false };
+  let cut: Cut = { seq: transport.seq, strict: false, clock: clockOf(transport) };
   let u = ahead ? transport.u : hostAt(transport, t);
   if (!ahead && kept) {
     if (numbered === undefined) cover(transport, t);
     const frame = numbered ?? transport.frames.at(t);
     if (frame === undefined)
       throw new Error(`blits: ${t} is older than this mix's history reaches`);
-    cut = { seq: frame.seq, strict: frame.at === t };
+    cut = { seq: frame.seq, strict: frame.at === t, clock: clockOf(transport) };
     if (frame.at === t) u = frame.u;
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);

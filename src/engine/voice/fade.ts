@@ -565,7 +565,10 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   const motion = voice.motion;
   if (voice.state !== 'done') mix.due.retired(voice);
   end(voice);
-  if (motion !== undefined && mix.owner !== null) motion.playOff(mix.owner, voice.id);
+  if (motion !== undefined && mix.owner !== null) {
+    motion.playOff(mix.owner, voice.id);
+    if (mix.opts.history !== undefined) motion.leftBehind(mix.owner, voice.id);
+  }
   scoreTouched(mix, voice);
   // The record its setting last wrote to, which a retired voice no longer calls for.
   voice.keepOn = null;

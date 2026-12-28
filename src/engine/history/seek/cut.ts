@@ -3,6 +3,20 @@ export interface Cut {
   seq: number;
   /** For a read of what a frame showed: of that frame's own changes, only those made before it was read. */
   strict: boolean;
+  /** The clock `seq` is a frame of, by `clockOf`, for a motion change, which another mix may have made. */
+  clock?: object | undefined;
+}
+
+const clocks = new WeakMap<object, object>();
+
+/** What stands for a transport's clock, which its frames and mix times are on, and holds nothing of it. */
+export function clockOf(transport: object): object {
+  let clock = clocks.get(transport);
+  if (clock === undefined) {
+    clock = {};
+    clocks.set(transport, clock);
+  }
+  return clock;
 }
 
 /** Whether a change made in frame `seq` falls inside `cut`; `early` for one made before the frame was read. */

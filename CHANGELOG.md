@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A motion patch two voices play keeps the stretches either may still read.** One in a mix without history, or on a clock further on,
+  let go of what the other still had to play, seek back to, or project.
+
 - **A motion patch several voices play reads and retargets each subject on the clock of a voice that plays it.** It asked only the voice
   cued last. So `read(subject)` gave undefined, and `to`, `set` and `push` landed a frame late, where that voice played other subjects
   or had ended while another mix played on. `handle.landed` could wait on a subject its voice does not play. A patch also no longer

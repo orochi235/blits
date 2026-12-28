@@ -636,7 +636,11 @@ describe('a projection read inside another', () => {
     m.probe(a);
     m.project(0).probe(a);
     expect(after.length).toBeGreaterThan(0);
-    for (const e of after) expect(e).toEqual([false, { seq: expect.any(Number), strict: true }]);
+    for (const e of after)
+      expect(e).toEqual([
+        false,
+        { clock: expect.any(Object), seq: expect.any(Number), strict: true },
+      ]);
   });
 });
 
