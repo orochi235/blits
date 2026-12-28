@@ -82,16 +82,20 @@ function resolve(from: string, spec: string, read: Read): string {
     throw missing();
   const prefix = bare ? `${bare}/` : '';
   const directory = request.endsWith('/') || request === '.' || request === '..';
-  const extensions = ['.ts', '.tsx', '.js', '.jsx'];
+  // Prefer Vite's runtime choice where it differs from TypeScript. These are the extensions
+  // available in the source inventory, in Vite's default order.
+  const extensions = ['.js', '.ts', '.jsx', '.tsx', '.json'];
   const indexes = extensions.map((ext) => `${prefix}index${ext}`);
-  const direct = bare.endsWith('.jsx')
-    ? [`${bare.slice(0, -4)}.tsx`, bare]
+  const stem = bare.replace(/\.jsx?$/, '');
+  const alternatives = bare.endsWith('.jsx')
+    ? [`${stem}.tsx`]
     : bare.endsWith('.js')
-      ? [`${bare.slice(0, -3)}.ts`, `${bare.slice(0, -3)}.tsx`, bare]
-      : [bare, ...extensions.map((ext) => bare + ext)];
-  const hit = (directory ? indexes : [...direct, ...indexes]).find(
-    (path) => read(path) !== undefined,
-  );
+      ? [`${stem}.ts`, `${stem}.tsx`]
+      : extensions.map((ext) => bare + ext);
+  const candidates = directory
+    ? [...indexes, `${prefix}index.d.ts`]
+    : [bare, ...alternatives, ...indexes, `${stem}.d.ts`, `${prefix}index.d.ts`];
+  const hit = candidates.find((path) => read(path) !== undefined);
   if (hit === undefined) throw missing();
   return hit;
 }

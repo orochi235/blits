@@ -148,3 +148,19 @@ it.each([
     follow ? ['Main.tsx', 'sample.ts', 'helper.ts'] : ['Main.tsx', 'sample.ts'],
   );
 });
+
+it.each([
+  ['./palette.js', ['palette.js', 'palette.ts'], 'palette.js'],
+  ['./palette.jsx', ['palette.jsx', 'palette.tsx'], 'palette.jsx'],
+  ['./palette', ['palette.js', 'palette.ts'], 'palette.js'],
+  ['./palette.js', ['palette.ts', 'palette.d.ts'], 'palette.ts'],
+  ['./palette', ['palette.d.ts'], 'palette.d.ts'],
+  ['./palette.js', ['palette.d.ts'], 'palette.d.ts'],
+  ['./palette.jsx', ['palette.d.ts'], 'palette.d.ts'],
+  ['./palette', ['palette.d.ts', 'palette/index.js'], 'palette/index.js'],
+  ['./palette/', ['palette/index.d.ts'], 'palette/index.d.ts'],
+])('resolves %s with %j to %s', (spec, paths, expected) => {
+  const files = new Map(paths.map((path) => [path, '']));
+  files.set('Main.tsx', `import '${spec}';`);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual(['Main.tsx', expected]);
+});
