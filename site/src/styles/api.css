@@ -103,7 +103,6 @@ pre.api-sig {
 }
 .tk-ref {
   color: var(--api-interface);
-  text-decoration-color: color-mix(in srgb, var(--api-interface) 45%, transparent);
 }
 .tk-lit {
   color: var(--api-const);
@@ -344,10 +343,6 @@ pre.api-sig {
   .api-row-type code {
     display: inline;
   }
-}
-
-a.api-link {
-  text-decoration-color: color-mix(in srgb, var(--focus) 45%, transparent);
 }
 
 .api-rows tr {
