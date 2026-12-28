@@ -116,6 +116,25 @@ for (const lanes of [true, false])
       }
     });
 
+    it('leave out reads a seek back discarded from a page memory never let go of', async () => {
+      const { m, play } = playing(lanes);
+      m.sync(0);
+      m.cue({ patch: times() });
+      // Not read at 0, so a copy is made at 50, right where the seek lands.
+      play(10, 1500, (t) => t % 50 === 0);
+      await m.prepare(50);
+      m.seek(50);
+      m.probe('a');
+      // Read once, so every step from 50 up to here was capped in one read.
+      for (let t = 10; t <= 550; t += 10) m.sync(1500 + t);
+      expect(m.now).toBe(600);
+      m.probe('a');
+      await m.prepare(240);
+      m.seek(240);
+      // The two steps up to 50 as play took them, then the two up to 240.
+      expect(m.probe('a').x).toBe(40 + 50 + 230 + 240);
+    });
+
     it('plays on from there as it did', async () => {
       const { m, shown, play } = playing(lanes);
       m.sync(0);

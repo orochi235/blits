@@ -142,12 +142,11 @@ function unpageVoice(
         seq: r.seq,
         held: packed.get(r) as Subject<unknown>,
       }));
-      held.snaps = before(copies, held.snaps ?? []);
-      rejoinBatches(
-        mix,
-        held,
-        copies.map((c) => c.held),
-      );
+      const all = before(copies, held.snaps ?? []);
+      held.snaps = all;
+      // The page of a copy memory still holds may have reads made after it that a seek back discarded.
+      const back = copies.filter((c) => all.includes(c)).map((c) => c.held);
+      rejoinBatches(mix, held, back);
     }
   }
   for (const [key, list] of bySubject(of('input'))) {
