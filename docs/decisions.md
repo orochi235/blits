@@ -782,6 +782,10 @@ runs out. Each circle reads the pointer itself, so a signal let go of still foll
 - **The right edge of a clip with no passes to edit links its end, and is otherwise part of its body** (2026-12-27, the
   agent's call, scour `apps.playground.widgets.ScoreLanes.ClipLane` D71): an Alt-drag there links the end as on any clip,
   and a plain one moves the clip. It is no control of its own, so it takes no focus and has no name.
+- **A fade in that is cut short is shortened from where it is drawn, and not lengthened there** (2026-12-27, the agent's
+  call, scour `apps.playground.widgets.ScoreLanes.index` D74). An out or a group's end can stop it before it is over, and
+  its handle sits at that stop. Dragging right, over lengthening the part nobody can see, does nothing: an edit never
+  goes against the drag, as with passes.
 - **The closed score draws no tracks of an earlier composition** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D46): tracks are sampled only while the lanes are open, so an edit made
   while they are closed leaves the strips their clips' outlines until the lanes open. While open, the last tracks stay until

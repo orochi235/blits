@@ -3,7 +3,7 @@ import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
 import { linksOf } from '@pg/blits/scoreLinks';
 import { type Clip, hatchOf, markAt } from '@pg/widgets/ScoreLanes';
-import { dragEdit } from '@pg/widgets/ScoreLanes/drag';
+import { dragEdit, limitEdit } from '@pg/widgets/ScoreLanes/drag';
 import {
   bodyStart,
   clipPolygon,
@@ -761,3 +761,25 @@ it('draws the placed turn when an outward fade interrupts the voice’s fade in'
   const a = drawn(c).clip('a');
   expect(a).toMatchObject({ fadeIn: 400, fadePeak: { at: 400, weight: 0.4 } });
 });
+
+it.each([
+  [
+    'its own out',
+    comp([once('a', { loop: true, fade: { in: 1000, out: 400 }, anchor: { out: 400 } })]),
+  ],
+  [
+    'its group’s end',
+    comp(
+      [once('a', { owner: 'o', loop: true, fade: { in: 1000 } })],
+      [group({ id: 'o', anchor: { end: 400 } })],
+    ),
+  ],
+])(
+  'never shortens a fade in that %s interrupts, but by a drag left from where it is drawn',
+  (_, c) => {
+    const a = drawn(c).clip('a') as Clip;
+    expect(dragEdit(a, 'fadeIn', 100)).toBeNull();
+    expect(limitEdit(a, 'fadeIn', true)).toBeNull();
+    expect(dragEdit(a, 'fadeIn', -100)).toEqual({ clip: 'a', kind: 'fadeIn', ms: 300 });
+  },
+);

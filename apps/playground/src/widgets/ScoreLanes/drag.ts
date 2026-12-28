@@ -17,10 +17,18 @@ export function dragEdit(
     return { clip: c.id, kind: 'move', start: Math.max(0, start) };
   }
   if (handle === 'end') return endEdit(c, dt, viewEnd);
-  const was = handle === 'fadeIn' ? c.fadeIn : c.fadeOut;
-  const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + dt));
+  if (dt >= 0 && handle === 'fadeIn' && risesOut(c)) return null;
+  const room = fadeRoom(c, handle);
+  const ms = Math.min(room, Math.max(0, Math.min(c[handle], room) + dt));
   return { clip: c.id, kind: handle, ms };
 }
+
+/**
+ * Whether the clip's fade in is drawn as far as it can be: to its out or its cut, which may come
+ * before the fade is over. What is left of the fade is not shown, so no drag can lengthen it.
+ */
+const risesOut = (c: Clip): boolean =>
+  c.fadePeak !== undefined || c.fadeIn >= fadeRoom(c, 'fadeIn');
 
 /** The latest a clip can start and still show 1 ms of its first pass before a cut that stays put. */
 const moveRoom = (c: Clip): number =>
@@ -145,6 +153,7 @@ export function limitEdit(c: Clip, handle: Handle, last: boolean): ClipEdit | nu
     const passes = last ? max : min;
     return passes === value ? null : { clip: c.id, kind: 'passes', passes };
   }
+  if (last && handle === 'fadeIn' && risesOut(c)) return null;
   const ms = last ? fadeRoom(c, handle) : 0;
   return Number.isFinite(ms) ? { clip: c.id, kind: handle, ms } : null;
 }

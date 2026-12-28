@@ -1231,3 +1231,26 @@ it('marks the score for link drags only while Alt is held, so that touches scrol
     expect(held()).toBe(false);
   }
 });
+
+it.each([
+  ['a placed out', { fadeIn: 400, fadePeak: { at: 400, weight: 0.4 }, marks: { out: 400 } }],
+  ['a group’s cut', { fadeIn: 1000 }],
+])('lengthens no fade in past %s, by pointer or key, and shortens it from there', (_, c) => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  const onEdit = vi.fn();
+  const cut = { at: 400, fade: 0 };
+  const svg = mount({ clips: [clip({ passes: Infinity, cut, ...c })], onEdit, labelWidth: 0 });
+  const fade = () => control(svg, 'a fade in') as Element;
+  expect(numberAttr(fade(), 'cx')).toBe(100);
+  pointer(fade(), 'pointerdown', 100);
+  pointer(svg, 'pointerup', 150);
+  for (const k of ['ArrowRight', 'ArrowUp', 'End']) key(fade(), k);
+  expect(onEdit).not.toHaveBeenCalled();
+  key(fade(), 'ArrowLeft');
+  pointer(fade(), 'pointerdown', 100);
+  pointer(svg, 'pointerup', 50);
+  expect(onEdit.mock.calls.flat()).toEqual([
+    { clip: 'a', kind: 'fadeIn', ms: 300 },
+    { clip: 'a', kind: 'fadeIn', ms: 200 },
+  ]);
+});
