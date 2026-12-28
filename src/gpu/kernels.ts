@@ -25,7 +25,9 @@ interface Selection<I> {
 }
 
 const NONE: ReadonlySet<never> = new Set();
+const NO_KERNEL = Promise.resolve();
 const CACHE_SIZE = 8;
+const COMPILE_LIMIT = 2;
 
 interface Pending extends Ready {
   readonly compiled: Promise<void>;
@@ -45,10 +47,17 @@ export function runnersOf<I>(voices: readonly Voice<I, unknown>[], codes: Channe
 /** Kernels for recent frames, keyed by the active runners and channels; any subject count folds on one. */
 export class Kernels {
   /** Resolves once the kernel last asked for has compiled; rejects if it failed. */
-  ready: Promise<void> = Promise.resolve();
+  ready: Promise<void> = NO_KERNEL;
   private readonly built = new Map<string, Pending>();
   private readonly pending = new Map<string, Pending>();
   private readonly failed = new Map<string, Pending>();
+
+  private waiting: {
+    key: string;
+    start: () => Pending;
+    readonly promise: Promise<void>;
+    readonly settle: (next?: Promise<void>) => void;
+  } | null = null;
 
   constructor(
     private readonly device: GpuDevice,
@@ -74,21 +83,35 @@ export class Kernels {
       else entry = this.pending.get(key);
     }
     if (entry === undefined) {
-      const made = compile(this.device, key, layout, channels, codes);
-      const requested = { ...made, index, channels: new Set(names) };
-      entry = requested;
-      this.pending.set(key, requested);
-      const finish = () => {
-        if (this.pending.get(key) !== requested) return;
-        this.pending.delete(key);
-        recent(requested.built.failed ? this.failed : this.built, key, requested);
-        this.compiled();
-      };
-      made.compiled.then(finish, finish);
+      if (this.pending.size < COMPILE_LIMIT) {
+        entry = this.start(key, layout, channels, codes, index);
+      } else {
+        if (this.waiting === null) {
+          let settle!: (next?: Promise<void>) => void;
+          const promise = new Promise<void>((resolve) => {
+            settle = resolve;
+          });
+          void promise.catch(() => {});
+          this.waiting = {
+            key,
+            start: () => this.start(key, layout, channels, codes, index),
+            promise,
+            settle,
+          };
+        } else if (this.waiting.key !== key) {
+          this.waiting.key = key;
+          this.waiting.start = () => this.start(key, layout, channels, codes, index);
+        }
+        this.ready = this.waiting.promise;
+      }
     }
-    this.ready = entry.compiled;
-    const b = entry.built;
-    if (b.pipeline !== null)
+    if (entry !== undefined) {
+      this.ready = entry.compiled;
+      this.waiting?.settle(this.ready);
+      this.waiting = null;
+    }
+    const b = entry?.built;
+    if (entry !== undefined && b !== undefined && b.pipeline !== null)
       return {
         status: 'ready',
         choices: [
@@ -109,7 +132,7 @@ export class Kernels {
       if (candidate !== null) candidates.push(candidate);
     }
     return {
-      status: b.failed ? 'failed' : 'pending',
+      status: b?.failed ? 'failed' : 'pending',
       choices: candidates.sort(rank).map((s) => ({
         kernel: s.built.kernel,
         pipeline: s.built.pipeline as GpuComputePipeline,
@@ -122,9 +145,39 @@ export class Kernels {
     };
   }
 
+  private start(
+    key: string,
+    layout: readonly Runner[],
+    channels: ReadonlyMap<string, ChannelCode>,
+    codes: ChannelLookup,
+    index: ReadonlyMap<string, number>,
+  ): Pending {
+    const made = compile(this.device, key, layout, channels, codes);
+    const requested = { ...made, index, channels: new Set(channels.keys()) };
+    this.pending.set(key, requested);
+    const finish = () => {
+      if (this.pending.get(key) !== requested) return;
+      this.pending.delete(key);
+      recent(requested.built.failed ? this.failed : this.built, key, requested);
+      this.compiled();
+      const queued = this.waiting;
+      if (queued === null) return;
+      this.waiting = null;
+      try {
+        queued.settle(queued.start().compiled);
+      } catch (error) {
+        queued.settle(Promise.reject(error));
+      }
+    };
+    made.compiled.then(finish, finish);
+    return requested;
+  }
+
   /** No kernel is needed for the current fold. */
   unselect(): void {
-    this.ready = Promise.resolve();
+    this.waiting?.settle();
+    this.waiting = null;
+    this.ready = NO_KERNEL;
   }
 
   /** Forgets every kernel. */

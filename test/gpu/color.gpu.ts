@@ -654,3 +654,26 @@ test('vivid light does not amplify a blue layer’s rounded green axis', async (
   if (green !== 0) throw new Error(`vivid light returned green ${green}`);
   m.close();
 });
+
+test('ordered ink keys borrow the hue of the colored stop near the gray cutoff', async (device) => {
+  const gray = [0.6, 0.000099999999, 0, 1];
+  const colored = [0.6, 0, 0.1, 1];
+  for (const [first, last] of [
+    [gray, colored],
+    [colored, gray],
+  ] as const)
+    await agreeArrays(
+      device,
+      () => ink(overlay()),
+      keyed([
+        {
+          stops: [
+            { at: 0, delta: { c: first } },
+            { at: 1, delta: { c: last } },
+          ],
+        },
+      ]),
+      [250, 500, 750],
+      18,
+    );
+});

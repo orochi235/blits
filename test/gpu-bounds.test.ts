@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { kit, mix, sum } from '../src/index.js';
+import { color, kit, mix, overlay, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -71,4 +71,33 @@ describe('gpu binding limits', () => {
     expect(side.channel('y')).not.toBeNull();
     expect(dispatched()).toBe(1);
   });
+});
+
+it('bounds the overflow flags of a cached kernel after switching to production', async () => {
+  vi.stubEnv('NODE_ENV', 'development');
+  const d = fakeDevice();
+  const limit = 256;
+  Object.assign(d.device, { limits: { maxStorageBufferBindingSize: limit } });
+  const m = mix<object, { c: number[] }>(kit({ c: color(overlay()) }), { engine: gpu(d) });
+  try {
+    const side = gpuOf(m);
+    m.sync(0);
+    side.subjects([{}], () => ({}));
+    side.channel('c');
+    await side.ready;
+    const small = side.channel('c');
+    expect(small).not.toBeNull();
+    if (small === null) return;
+    vi.stubEnv('NODE_ENV', 'production');
+    Object.assign(d.device, { limits: { maxStorageBufferBindingSize: small.stride * 8 } });
+    side.subjects(
+      Array.from({ length: 8 }, () => ({})),
+      () => ({}),
+    );
+    expect(side.channel('c')).toBeNull();
+    expect(side.reasons()[0]?.why).toContain('output buffer');
+  } finally {
+    m.close();
+    vi.unstubAllEnvs();
+  }
 });

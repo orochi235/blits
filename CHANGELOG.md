@@ -87,6 +87,28 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU keys use the voice clock for stops and easing jumps, and leave continuous segments on the CPU when f32 would change their values beyond tolerance.
+
+- GPU angle keys use CPU folding when a held easing level rounds across the half-turn cut.
+
+- GPU ink keys preserve which stop supplies the hue when chroma is near the gray cutoff.
+
+- GPU motion rows preserve the side of a half-turn cut for an angle held at its release or goal.
+
+- Cached GPU kernels respect device buffer limits, including development overflow flags when reused in production.
+
+- GPU folds restart when a host callback registers replacement subjects, keeping fields and rows aligned.
+
+- GPU shader editing runs at most two compilations per side and keeps only the newest waiting shape.
+
+- GPU reads return null from the moment mix close begins notifying registry listeners.
+
+- GPU frames that need no kernel clear readiness for the previous kernel.
+
+- GPU folds allocate and retain the output buffer usage required to reset overflow diagnostics.
+
+- GPU pipeline failures report the pipeline error when shader diagnostics are empty.
+
 - A rate ramp that reaches a completion edge before reversing publishes the resulting out and end marks immediately.
 
 - A projected rise clears the previous rest fade’s subject flags, so a later rest fade reads those subjects afresh.

@@ -311,6 +311,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   reorigined: { back: 'host', copy: 'blank' },
   unheld: { back: 'host', copy: 'blank' },
   gpuSample: { back: 'host', copy: 'blank' },
+  closing: { back: 'host', copy: 'blank' },
   delayed: { back: 'host', copy: 'blank' },
   unseen: { back: 'host', copy: 'blank' },
   folds: { back: 'host', copy: 'blank' },

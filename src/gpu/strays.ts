@@ -68,6 +68,42 @@ function mergedStrays(points: readonly number[], i: number, from: number, to: nu
   );
 }
 
+/** Two lines are furthest apart at their ends. A packed input can also stand for a bin of f64 inputs. */
+export function lineStrays(
+  a: number,
+  ya: number,
+  b: number,
+  yb: number,
+  from: number,
+  to: number,
+  roundedInput = false,
+): boolean {
+  const pa = Math.fround(a);
+  const pb = Math.fround(b);
+  const pya = Math.fround(ya);
+  const pyb = Math.fround(yb);
+  if (pa === pb) return false;
+  const exact = (u: number) => ya + (yb - ya) * ((u - a) / (b - a));
+  const packed = (u: number) => pya + (pyb - pya) * ((u - pa) / (pb - pa));
+  for (const u of [from, to]) {
+    if (!roundedInput) {
+      if (differs(packed(u), exact(u))) return true;
+      continue;
+    }
+    const q = Math.fround(u);
+    // The first whole bin inside the line also sees the full error caused by input rounding.
+    const inner = q + (u === from ? 2 * halfStep(Math.abs(q), 1) : -2 * halfStep(Math.abs(q), -1));
+    for (const sample of [q, Math.fround(inner)]) {
+      const at = Math.min(pb, Math.max(pa, sample));
+      const low = Math.max(from, sample - halfStep(Math.abs(sample), sample < 0 ? 1 : -1));
+      const high = Math.min(to, sample + halfStep(Math.abs(sample), sample < 0 ? -1 : 1));
+      if (low <= high && (differs(packed(at), exact(low)) || differs(packed(at), exact(high))))
+        return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Whether a `linear` easing's `points`, input then output, give a segment another line in f32. Two
  * lines are furthest apart at an end, and the first and last segments run on to 0 and 1. A doubled
@@ -79,17 +115,15 @@ function pointsStray(points: readonly number[]): boolean {
   for (let i = 0; i <= last; i += 2) {
     const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
     if (a === b) continue;
-    const [pa, pya, pb, pyb] = [a, ya, b, yb].map(Math.fround) as [number, number, number, number];
+    const pa = Math.fround(a);
+    const pb = Math.fround(b);
     const from = i === 0 ? Math.min(a, 0) : a;
     const to = i === last ? Math.max(b, 1) : b;
     if (pa === pb) {
       if (mergedStrays(points, i, from, to)) return true;
       continue;
     }
-    for (const u of [from, to]) {
-      const exact = ya + (yb - ya) * ((u - a) / (b - a));
-      if (differs(pya + (pyb - pya) * ((u - pa) / (pb - pa)), exact)) return true;
-    }
+    if (lineStrays(a, ya, b, yb, from, to)) return true;
   }
   return false;
 }

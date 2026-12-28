@@ -7,7 +7,7 @@ import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { type Extreme, extremeOf } from '../../values/color/extremes.js';
 import { RGB_WHITE, RGB_ZERO } from '../../values/color/oklab.js';
 import { LAB_WGSL } from './lab.js';
-import { LERP_LCH_WGSL } from './lch.js';
+import { LERP_LCH_WGSL, LIVE_HUE } from './lch.js';
 import { literal } from './literal.js';
 
 /**
@@ -402,7 +402,7 @@ function travel(
         ...(rule.op === 'sum' ? [ADD_TRAVEL_WGSL] : []),
         ...(rule.round ? [LERP_LCH_WGSL] : []),
       ],
-      lerpAll: freeTravel('x', 'y', 'u', rule.round ? '0.0' : undefined, rule.op === 'sum'),
+      lerpAll: freeTravel('x', 'y', 'u', rule.round ? LIVE_HUE : undefined, rule.op === 'sum'),
       ...(rule.round ? { keyHue: 'free' } : {}),
     };
   if (rule.round === false)
@@ -413,7 +413,7 @@ function travel(
   if (rule.round === true)
     return {
       helpers: [LINEAR_WGSL, LERP_LCH_WGSL],
-      lerpAll: 'blits_lerp_lch(x, y, u, 0.0)',
+      lerpAll: `blits_lerp_lch(x, y, u, ${LIVE_HUE})`,
       keyHue: 'held',
     };
   return { helpers: LINEAR_WGSL };

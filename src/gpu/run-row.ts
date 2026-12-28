@@ -1,4 +1,5 @@
 import { Loans } from '../nest.js';
+import { shortWay } from '../values/geometry/turns.js';
 import {
   BOUND,
   backsAtRest,
@@ -12,6 +13,7 @@ import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { putTime, SECOND } from './anchors.js';
 import { join } from './region.js';
+import { angleStop } from './turns.js';
 import { BRANCH_SHIFT, Branch, LENGTH_SETTLED, releaseLowAt } from './wgsl/closed.js';
 import { MAX_F32 } from './wgsl/literal.js';
 
@@ -90,8 +92,18 @@ export function putRun<I>(
   if (law[0] === EASED) putTime(rows, o + 2, releaseLow + 1, seg.ms);
   else rows[o + 2] = seg.ms;
   for (let i = 0; i < n; i++) {
-    rows[o + 3 + i] = seg.x0[i] as number;
-    rows[o + 3 + 2 * n + i] = seg.to[i] as number;
+    const release = seg.x0[i] as number;
+    const goal = seg.to[i] as number;
+    const turn = motions.turns?.[i] ?? 0;
+    if (turn > 0) {
+      const shifted = shortWay(goal, turn) + (release - goal);
+      const turns = Math.round((shifted - shortWay(release, turn)) / turn);
+      rows[o + 3 + i] = angleStop(release, turn) + turns * Math.fround(turn);
+      rows[o + 3 + 2 * n + i] = angleStop(goal, turn);
+    } else {
+      rows[o + 3 + i] = release;
+      rows[o + 3 + 2 * n + i] = goal;
+    }
     const v = seg.v0[i] as number;
     if (law[0] === EASED) {
       rows[o + 3 + n + i] = v;
@@ -99,7 +111,7 @@ export function putRun<I>(
     }
     // Above 0 where each axis settles on its own.
     const settle = law[1] as number;
-    const y0 = (seg.x0[i] as number) - (seg.to[i] as number);
+    const y0 = release - goal;
     rows[o + 3 + n + i] = settle > 0 ? clearOf(v, settle) : v;
     rows[apart + i] = settle > 0 ? clearOf(y0, settle) : y0;
   }

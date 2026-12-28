@@ -54,19 +54,37 @@ it('ignores a compile that completes after the kernel cache is cleared', async (
   expect(changed).not.toHaveBeenCalled();
 });
 
-it('does not recompile a pending kernel after more than eight distinct shapes', async () => {
+it('compiles at most two kernels and follows the newest waiting request', async () => {
   const d = fakeDevice({ compile: 'held' });
   const builds = vi.spyOn(d.device, 'createComputePipelineAsync');
   const kernels = new Kernels(d.device, () => {});
-  const voices = shaped(1);
-  choose(kernels, voices);
-  const first = kernels.ready;
-  for (let k = 2; k <= 9; k++) choose(kernels, shaped(k));
-  choose(kernels, voices);
-  expect(kernels.ready).toBe(first);
-  expect(builds).toHaveBeenCalledTimes(9);
+  const shapes = Array.from({ length: 9 }, (_, k) => shaped(k + 1));
+  const promises = [];
+  for (const voices of shapes) {
+    choose(kernels, voices);
+    promises.push(kernels.ready);
+  }
+  expect(builds).toHaveBeenCalledTimes(2);
   d.compiled();
-  await first;
+  await Promise.all(promises.slice(0, 2));
+  expect(builds).toHaveBeenCalledTimes(3);
+  d.compiled();
+  await Promise.all(promises);
+  expect(choose(kernels, shapes[8] ?? [])?.gives).toBeNull();
+  choose(kernels, shapes[7] ?? []);
+  expect(builds).toHaveBeenCalledTimes(4);
+  d.compiled();
+  await kernels.ready;
+});
+
+it('settles a queued request when the cache is cleared', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  const kernels = new Kernels(d.device, () => {});
+  for (let k = 1; k <= 3; k++) choose(kernels, shaped(k));
+  const waiting = kernels.ready;
+  kernels.clear();
+  await expect(waiting).resolves.toBeUndefined();
+  d.compiled();
 });
 
 it('retains only recently used runner generations', async () => {

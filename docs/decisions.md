@@ -378,6 +378,9 @@ runs at the precision of its runtime.
     input is still a jump the GPU takes.
     Two inputs that round together go by it as well (2026-12-28, scour `core.gpu.timings` D47): a plateau between them stays
     on the GPU, and a steep ramp, which packing makes a jump, does not.
+    Keys apply this rule to their segments in the voice clock, scaled by the values they interpolate.
+    Track delays, stops and easing edges are mapped to that clock before rounding. A GPU phase that
+    rounds onto an easing jump counts as reaching it.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):
     the set grew for the mix's whole life, and from the first sample the debugger's `knows` reads the chains.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
@@ -394,6 +397,8 @@ runs at the precision of its runtime.
   `keys` patches' stops, once. Values moving through the opposite point, those a shader or a motion makes for each subject,
   and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
   without folding the channel itself.
+  A stepped or flat linear angle key also stays on the CPU where f32 moves a held level across the half-turn cut.
+  A smooth angle can still move through the cut on the GPU.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
@@ -1135,3 +1140,11 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 - **A pending voice with freeze before shows the frame it will open on.** A reverse cue's default
   end position holds as it would with an explicit seek, while a child skipped by its fit retains
   the fit's held-frame behavior.
+
+### GPU shader compilation during live edits
+
+Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps only the newest waiting shape. Readiness already handed out for a superseded waiting shape follows its replacement. Closing a side or losing its device settles readiness for work still waiting to start.
+
+### Subject registration during a GPU fold
+
+A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.

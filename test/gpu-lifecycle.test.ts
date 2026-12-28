@@ -1,11 +1,22 @@
 import { createHistory } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { watched } from '../src/engine/mix/debug/watch.js';
 import { Buffers } from '../src/gpu/buffers.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Usage } from '../src/gpu/webgpu.js';
-import { keys, kit, mix, patch, spring, sum, tween } from '../src/index.js';
+import {
+  color,
+  keys,
+  kit,
+  mix,
+  overlay,
+  patch,
+  spring,
+  sum,
+  transport,
+  tween,
+} from '../src/index.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -556,3 +567,220 @@ it.each(['stagger', 'silence'])(
     m.close();
   },
 );
+
+it('retains buffer usage flags when an equal-sized fold needs another flag', () => {
+  const fake = fakeDevice();
+  const buffers = new Buffers(fake.device);
+  const create = vi.spyOn(fake.device, 'createBuffer');
+  const plain = Usage.STORAGE | Usage.COPY_SRC;
+  const first = buffers.sized('out', 16, plain);
+  const second = buffers.sized('out', 16, Usage.COPY_DST);
+  expect(second).not.toBe(first);
+  expect(create).toHaveBeenLastCalledWith(
+    expect.objectContaining({ usage: plain | Usage.COPY_DST }),
+  );
+  expect(buffers.sized('out', 16, plain)).toBe(second);
+});
+
+it.each([false, true])(
+  'retires readiness when no channel can fold (rejected %s)',
+  async (rejects) => {
+    const fake = fakeDevice({ compile: 'held' });
+    const rejection = new Error('invalid shader');
+    if (rejects)
+      fake.device.createComputePipelineAsync = async () => {
+        throw rejection;
+      };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+    try {
+      const side = gpuOf(m);
+      m.sync(0);
+      side.subjects([{}], () => ({}));
+      expect(side.channel('x')).toBeNull();
+      const previous = side.ready;
+      if (rejects) await expect(previous).rejects.toBe(rejection);
+      m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+      expect(side.channel('x')).toBeNull();
+      expect(side.ready).not.toBe(previous);
+      await expect(side.ready).resolves.toBeUndefined();
+    } finally {
+      fake.compiled();
+      m.close();
+      error.mockRestore();
+    }
+  },
+);
+
+it('closes GPU reads before notifying registry listeners', async () => {
+  const fake = fakeDevice();
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  side.subjects([{}], () => ({}));
+  side.channel('x');
+  await side.ready;
+  const channel = vi.fn(() => side.channel('x'));
+  const read = vi.fn(() => side.read('x'));
+  const stop = watched().on((event) => {
+    if (event.kind !== 'gone') return;
+    channel();
+    read();
+  });
+  try {
+    m.close();
+    m.close();
+    expect(channel).toHaveReturnedWith(null);
+    expect(channel).toHaveBeenCalledTimes(1);
+    await expect(read.mock.results[0]?.value).resolves.toBeNull();
+    expect(fake.log).not.toContain('dispatch');
+  } finally {
+    stop();
+  }
+});
+
+it.each([1, 2])(
+  'rebuilds for a subject registration of length %s made inside a field callback',
+  async (length) => {
+    const fake = fakeDevice();
+    const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    m.sync(0);
+    m.cue({
+      patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+        fields: { x: 'f32' },
+        wgsl: 'out.x = subject.x;',
+        at: (_, subject) => subject,
+        writes: ['x'],
+      }),
+    });
+    const next = Array.from({ length }, (_, i) => ({ x: 10 + i }));
+    side.subjects([{ x: 1 }], (subject) => {
+      side.subjects(next, (s) => s);
+      return subject;
+    });
+    try {
+      side.channel('x');
+      await side.ready;
+      expect(side.channel('x')).not.toBeNull();
+      expect(fake.written('subjects')).toEqual(Float32Array.from(next, (s) => s.x));
+      expect(fake.log.filter((line) => line === 'dispatch')).toHaveLength(1);
+    } finally {
+      m.close();
+    }
+  },
+);
+
+it('bounds registration rebuilds when a field callback asks for a channel again', async () => {
+  const fake = fakeDevice();
+  const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const list = [{ x: 1 }];
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+      fields: { x: 'f32' },
+      wgsl: 'out.x = subject.x;',
+      at: (_, subject) => subject,
+      writes: ['x'],
+    }),
+  });
+  try {
+    function replace(subject: { x: number }) {
+      side.subjects(list, replace);
+      expect(side.channel('x')).toBeNull();
+      return subject;
+    }
+    side.subjects(list, replace);
+    side.channel('x');
+    await side.ready;
+    expect(() => side.channel('x')).toThrow(/GPU subjects kept changing/);
+    expect(fake.log).not.toContain('dispatch');
+    side.subjects(list, (subject) => subject);
+    expect(side.channel('x')).not.toBeNull();
+  } finally {
+    m.close();
+  }
+});
+
+it.each([false, true])(
+  'resets overflow on a writable output across an environment change (starts in production %s)',
+  async (prod) => {
+    vi.stubEnv('NODE_ENV', prod ? 'production' : 'development');
+    const fake = fakeDevice();
+    const create = vi.spyOn(fake.device, 'createBuffer');
+    const m = mix<object, { c: number[] }>(kit({ c: color(overlay()) }), { engine: gpu(fake) });
+    const checkOutputUsage = (writable: boolean) => {
+      const out = create.mock.calls.filter(([desc]) => desc.label === 'blits gpu out').at(-1);
+      expect(out).toBeDefined();
+      expect(Boolean((out?.[0].usage ?? 0) & Usage.COPY_DST)).toBe(writable);
+    };
+    try {
+      const side = gpuOf(m);
+      m.sync(0);
+      side.subjects([{}], () => ({}));
+      side.channel('c');
+      await side.ready;
+      expect(side.channel('c')).not.toBeNull();
+      checkOutputUsage(!prod);
+      vi.stubEnv('NODE_ENV', prod ? 'development' : 'production');
+      if (prod) {
+        m.cue({
+          patch: shaderPatch<object, { c: number[] }>(1000, {
+            wgsl: 'out.c = array<f32, 4>(0.5, 0.0, 0.0, 1.0);',
+            at: () => ({ c: [0.5, 0, 0, 1] }),
+            writes: ['c'],
+          }),
+        });
+        side.channel('c');
+        await side.ready;
+      } else
+        side.subjects(
+          Array.from({ length: 4 }, () => ({})),
+          () => ({}),
+        );
+      expect(side.channel('c')).not.toBeNull();
+      expect(fake.made('out')).toBe(2);
+      checkOutputUsage(true);
+    } finally {
+      m.close();
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
+it('keeps the GPU side open when a sibling read prevents releasing a hold', async () => {
+  const fake = fakeDevice();
+  const t = transport();
+  const m = mix<object, { x: number }>(K, { transport: t, engine: gpu(fake) });
+  const sibling = mix<object, { x: number }>(K, { transport: t });
+  sibling.close();
+  t.sync(0);
+  const entry = watched()
+    .entries()
+    .find((e) => e.mix === m);
+  if (entry === undefined) throw new Error('missing mix in the registry');
+  const hold = entry.hold();
+  const cell = {};
+  try {
+    sibling.cue({
+      patch: patch(
+        1000,
+        () => {
+          expect(() => m.close()).toThrow(/free the hold/);
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(sibling.probe(cell).x).toBe(1);
+    const side = gpuOf(m);
+    side.subjects([cell], () => ({}));
+    side.channel('x');
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+  } finally {
+    hold.free();
+    m.close();
+  }
+});
