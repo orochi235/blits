@@ -439,6 +439,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **An undamped spring still at one moment of its swing lands there.** Where its distance and speed come within `settle` together at a single phase, or several axes do, `solveSpring`'s `landsIn` could round past it and answer Infinity.
 
+- A voice eased by a Bézier that stands still partway, such as `bezier: [1, 0, 0, 1]`, stays on the CPU, with a reason
+  saying so. Rounding its progress to f32 moved it as far as 0.002 near its middle on the GPU.
+
 ## 3.1.1
 
 ### Fixed

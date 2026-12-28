@@ -326,6 +326,9 @@ DevTools extension's are in their READMEs.
   - **A Bézier whose f32-packed curve strays from its f64 one runs on the CPU** (`core.gpu.wgsl.authored` D42):
     eligibility samples the packed curve against the exact one at the twin check's tolerances (`src/gpu/twins.ts`,
     1e-4 relative, 1e-3 absolute) and refuses it past them, rather than run a curve that is not the one asked for.
+    The kernel reads its progress in f32 too, so each sample is compared over every input that rounds to it (2026-12-28,
+    scour `core.gpu.timings` D38): `[1, 0, 0, 1]` packs exactly and stands still at its middle, where half an f32 step of
+    progress moves it 2e-3. A jump in a `linear` or `steps` easing is not held to this, as it moves by a step at most.
     A `linear` easing goes by the same rule, a segment at a time (2026-12-22, `core.gpu.wgsl.authored` D54), so a doubled
     input is still a jump the GPU takes.
   - **A mix forgets the primitive subjects read before its first sync once it first samples** (`core.mix.probe` D36):

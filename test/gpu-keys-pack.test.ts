@@ -160,8 +160,9 @@ describe('packing a keys patch', () => {
     const bent: Easing = { bezier: [0.99999999, 0, 0, 1] };
     expect(pack(eased(bent))).toEqual({ why });
     expect(pack(tweened(bent))).toEqual({ why });
-    // As flat, but f32 holds its control points exactly.
-    expect(pack(tweened({ bezier: [1, 0, 0, 1] }))).toHaveProperty('values');
+    // f32 holds its control points exactly, but not the progress it is read at, and it is as flat.
+    expect(pack(tweened({ bezier: [1, 0, 0, 1] }))).toEqual({ why });
+    expect(pack(tweened({ bezier: [0.87, 0, 0.13, 1] }))).toHaveProperty('values');
     for (const ease of [...Object.keys(named), ...Object.keys(penner)] as Easing[])
       expect(pack(tweened(ease)), String(ease)).toHaveProperty('values');
   });

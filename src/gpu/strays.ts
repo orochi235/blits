@@ -14,15 +14,30 @@ function flattest(x1: number, x2: number): number {
   return x1 <= 1 - x2 ? 0 : 1;
 }
 
+/** Half the step from an f32 in 0..1 to the next one down (`way` -1) or up (1): what rounds to it. */
+function halfStep(x: number, way: -1 | 1): number {
+  if (x === 0) return 2 ** -150;
+  const e = Math.floor(Math.log2(x));
+  return 2 ** (Math.max(e, -126) - (way < 0 && x === 2 ** e ? 25 : 24));
+}
+
+/**
+ * The kernel is given its input in f32 too, so the packed curve at each one is held to the exact
+ * curve over all the inputs that round to it: where x stands still, those are far apart in y.
+ */
 function bezierStrays(exact: Curve, points: readonly [number, number, number, number]): boolean {
   const rounded = points.map(Math.fround) as [number, number, number, number];
-  if (rounded.every((p, i) => p === points[i])) return false;
   if (!rounded.every(Number.isFinite)) return true;
   const packed = curve({ bezier: rounded });
   const [x1, , x2] = points;
   const apart = (t: number) => {
     const u = ((1 + 3 * x1 - 3 * x2) * t + 3 * (x2 - 2 * x1)) * t * t + 3 * x1 * t;
-    return differs(packed(u), exact(u));
+    const given = Math.fround(u);
+    const y = packed(given);
+    return (
+      differs(y, exact(Math.max(0, given - halfStep(given, -1)))) ||
+      differs(y, exact(Math.min(1, given + halfStep(given, 1))))
+    );
   };
   for (let i = 1; i < EVEN; i++) if (apart(i / EVEN)) return true;
   const flat = flattest(x1, x2);
