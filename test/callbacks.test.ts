@@ -509,6 +509,33 @@ describe('a callback that throws', () => {
     });
   }
 
+  it('out of `reduce` in a mute fades no voice and tapes nothing, and a mute asks it once', () => {
+    let asked = 0;
+    let throws = false;
+    const m = mix<Part, Pose>(K(), {
+      ...past,
+      reduce: () => {
+        asked++;
+        if (throws) boom();
+        return false;
+      },
+    });
+    const voices = [m.cue({ patch: line(1000) }), m.cue({ patch: line(1000) })];
+    m.sync(0);
+    m.sync(100);
+    const { tape } = m as unknown as Mixer<Part, Pose>;
+    const depth = tape?.undoDepth();
+    throws = true;
+    expect(() => m.mute({ over: 100 })).toThrow('boom');
+    expect(voices.map((h) => h.state)).toEqual(['live', 'live']);
+    expect(tape?.undoDepth()).toBe(depth);
+    throws = false;
+    asked = 0;
+    m.mute({ over: 100 });
+    expect(asked).toBe(1);
+    expect(voices.map((h) => h.state)).toEqual(['fading', 'fading']);
+  });
+
   it('out of `reduce` in a cue leaves no voice behind', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), {

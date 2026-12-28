@@ -857,6 +857,23 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.reducedHeld = was;
   }
 
+  /**
+   * Begins a host call that asks `reduce`: asked once, before anything changes, so one that throws
+   * leaves nothing behind, and held for the whole call, its `onWake` listeners told after it. Give
+   * what this answers to `endCall`. One made inside another keeps the outer one's answer.
+   */
+  beginCall(): boolean | null {
+    const was = this.holdReduced();
+    this.transport.hushed++;
+    return was;
+  }
+
+  /** Ends what `beginCall` began. The answer goes first: a listener reads what the host says now. */
+  endCall(was: boolean | null): void {
+    this.freeReduced(was);
+    this.transport.unhush();
+  }
+
   /** Asks the host whether motion is reduced. */
   askReduced(): boolean {
     const r = this.opts.reduce;
@@ -970,11 +987,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   arc(spec: ArcSpec<I, O>): ArcHandle<I> {
     refuseInRead(this, 'cue an arc');
     this.attached();
-    const reduced = this.holdReduced();
+    const reduced = this.beginCall();
     try {
       return cueArc(this, spec);
     } finally {
-      this.freeReduced(reduced);
+      this.endCall(reduced);
     }
   }
 
@@ -1140,7 +1157,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   private muteAs(fade: ReturnType<typeof muteFade>): void {
     const owners: typeof fade = fade.kind === 'rest' ? { kind: 'voice', over: fade.over } : fade;
-    this.transport.hushed++;
+    const reduced = this.beginCall();
     try {
       for (const voice of this.cued) {
         voice.written = true;
@@ -1148,7 +1165,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       }
       record(this, 'mute', (stage) => stage.mix(this)?.muteAs(fade));
     } finally {
-      this.transport.unhush();
+      this.endCall(reduced);
     }
   }
 

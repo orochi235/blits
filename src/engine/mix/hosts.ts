@@ -457,6 +457,8 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       mix.transport.hushed++;
     },
     unhush: () => mix.transport.unhush(),
+    beginCall: () => mix.beginCall(),
+    endCall: (was) => mix.endCall(was),
     record: (h, label, again) =>
       record(mix, label, (stage) => {
         const to = stage.mix(mix);

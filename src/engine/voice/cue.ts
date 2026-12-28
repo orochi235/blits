@@ -219,10 +219,9 @@ function take<I, O>(
 ): VoiceHandle<I, O>[] {
   const transport = mix.transport;
   // Placing them reads marks, which ask `reduce`: asked once, before any joins the mix, so one that
-  // throws leaves nothing behind.
-  const reduced = mix.holdReduced();
-  // Hushed whole, so an onWake listener reads a blend or an arc made, not its first voices.
-  transport.hushed++;
+  // throws leaves nothing behind. Hushed whole, so an onWake listener reads a blend or an arc made,
+  // not its first voices.
+  const reduced = mix.beginCall();
   try {
     // A span is cued alone.
     const span = voices.length === 1 && voices[0]?.fitting ? voices[0] : null;
@@ -247,8 +246,7 @@ function take<I, O>(
     return handles;
   } finally {
     dropTrial();
-    mix.freeReduced(reduced);
-    transport.unhush();
+    mix.endCall(reduced);
   }
 }
 
