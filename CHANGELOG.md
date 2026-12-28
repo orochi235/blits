@@ -68,6 +68,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **`input(read)` returns a signal of its own, not `read` with a mark on it.** Cue the signal it returns: `read` itself is no longer an
+  input. Asked twice for one function, it returns the same signal.
+
 - **A `history.ms` below 0 or NaN throws.** It made a history that let go of everything, or of nothing.
 
 - **`KeyFace.channel` takes only a channel that can hold any number, and `along` only one that holds an array of numbers.** A
@@ -763,6 +766,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - **`remapStretches` keeps a jump back at no length whatever the curve does next.** One that went on the same way, or held,
   stretched the jump over that time, so a host crossing marks met those the jump passed late.
+- **A read back of a weight built on an input and `around` reads the ball where it is now.** With `history.inputs`, a weight such as a
+  `level` times an `around` was recorded whole, so `project` gave the ball where it had been, though `around` alone read it where it
+  stands. Each input under the weight is now recorded apart, and the weight worked out again. A weight is still
+  recorded whole where a follower such as `slew` is over the ball, or an input is flagged by hand, not made by `input()`. Pass
+  `input(read, of)` everything `read` reads as a signal: a plain variable beside the signals in `of` is read as it is now.
 
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a

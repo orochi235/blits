@@ -9,6 +9,7 @@ import { watchBalls } from './around.js';
 import { reading } from './reading.js';
 import { reporters, shareOf } from './signals.js';
 import { changedSince } from './sleepers.js';
+import type { Reads } from './taps.js';
 
 /** A `mix.blend`'s one signal, read once for all its members. */
 export interface Blend<I, O> {
@@ -47,6 +48,8 @@ interface Read {
   gap: number;
   capping: boolean;
   keeps?: SelectorKeeps;
+  /** What history recorded of this read, for the other members to record too; undefined until it has. */
+  taken: Reads | 'whole' | undefined;
 }
 
 type SelectorKeeps = Map<object, { state: unknown; span: number }>;
@@ -274,7 +277,16 @@ export function blended<I, O>(
     of.values[slot] = k;
   }
   if (cell === undefined)
-    of.reads.set(subject, { frame, heard, value: k, timestamp, gap, capping, keeps });
+    of.reads.set(subject, {
+      frame,
+      heard,
+      value: k,
+      timestamp,
+      gap,
+      capping,
+      keeps,
+      taken: undefined,
+    });
   else {
     cell.frame = frame;
     cell.heard = heard;
@@ -283,6 +295,7 @@ export function blended<I, O>(
     cell.gap = gap;
     cell.capping = capping;
     cell.keeps = keeps;
+    cell.taken = undefined;
   }
   return shareOf(k, i, of.stops);
 }
@@ -296,19 +309,24 @@ export function blendedAhead<I, O>(
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   const cell = of.reads.get(subject);
-  const heard = revision(of);
-  if (cell !== undefined && fresh(cell.frame, cell.heard, mix.frame, heard))
+  if (cell !== undefined && fresh(cell.frame, cell.heard, mix.frame, revision(of)))
     return shareOf(cell.value, i, of.stops);
+  return shareOf(of.by(subject, selectorAside(mix, of, subject, setting)), i, of.stops);
+}
+
+/** The setting a blend's selector is called with aside, from a member's. */
+export function selectorAside<I, O>(
+  mix: Mixer<I, O>,
+  of: Blend<I, O>,
+  subject: I,
+  setting: Setting<unknown>,
+): SelectorSetting {
+  const cell = of.reads.get(subject);
   const { timestamp } = setting;
-  const dt =
-    cell === undefined
-      ? setting.dt
-      : cell.frame === mix.frame
-        ? cell.capping
-          ? mix.capped(cell.gap)
-          : cell.gap
-        : mix.capped(Math.max(0, timestamp - cell.timestamp));
-  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting)), i, of.stops);
+  let dt = setting.dt;
+  if (cell?.frame === mix.frame) dt = cell.capping ? mix.capped(cell.gap) : cell.gap;
+  else if (cell !== undefined) dt = mix.capped(Math.max(0, timestamp - cell.timestamp));
+  return new SelectorSetting(timestamp, dt, setting);
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */

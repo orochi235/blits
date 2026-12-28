@@ -3,6 +3,7 @@ import { packBatchesAfter } from '../fold/step-batches.js';
 import { scoreTouched } from '../marks/scored.js';
 import { clone, cloneApart, copySample } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
+import type { Reads } from '../mix/signals/taps.js';
 import type { BandMark, Snap, Subject } from '../subject/subject.js';
 import { elapsedWith } from '../time/clock.js';
 import { nowSoFar } from '../time/now.js';
@@ -425,13 +426,18 @@ function hostFields<I, O>(mix: Mixer<I, O>): Record<string, unknown> {
   return Object.assign(Object.create(null), cloneApart(fields));
 }
 
+const sameRead = (a: number | Reads, b: number | Reads): boolean =>
+  typeof a === 'number' || typeof b === 'number'
+    ? a === b
+    : a.length === b.length && a.every((v, i) => v === b[i]);
+
 /** Under `history` with `inputs`, keeps what an input signal read, each time it changes. */
 export function recordInput<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
   held: Subject<unknown>,
-  value: number,
+  value: number | Reads,
 ): void {
   const history = mix.opts.history;
   if (!history?.inputs || mix.projecting) return;
@@ -440,7 +446,8 @@ export function recordInput<I, O>(
   const prev = inputs[inputs.length - 1];
   const seq = mix.transport.seq;
   if (prev?.seq === seq) prev.value = value;
-  else if (prev?.value !== value) inputs.push({ at: mix.sampled, seq, value });
+  else if (prev === undefined || !sameRead(prev.value, value))
+    inputs.push({ at: mix.sampled, seq, value });
   const frames = mix.transport.frames;
   if (journalChanged(inputs, frames))
     trimJournal(inputs, frames, (from, to) =>

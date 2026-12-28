@@ -116,6 +116,14 @@ export function fixedSteps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean 
   return stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
 }
 
+/** What a recording says of the weight a record reads back: all of it, or each input under it. */
+function knownBy<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): 'whole' | 'inputs' | undefined {
+  const was = held.replay && last(held.replay, mix.sampled, true)?.value;
+  if (was === undefined) return undefined;
+  if (typeof was === 'number') return 'whole';
+  return was.includes(null) ? undefined : 'inputs';
+}
+
 function doubtOf<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -124,14 +132,19 @@ function doubtOf<I, O>(
 ): Doubt {
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
-  // A weight read back from a recording is what the mix used then, so its signal's state is moot.
-  const replayed = held.replay !== undefined && last(held.replay, mix.sampled, true) !== undefined;
-  if (typeof weight === 'function' && weight.input && !replayed) return 'held';
+  const known = knownBy(mix, held);
+  // A weight read back whole is what the mix used then, so its signal's state is moot.
+  const replayed = known === 'whole';
+  if (typeof weight === 'function' && weight.input && known === undefined) return 'held';
+  let ownedStepped = false;
   for (let owner = voice.owner; owner !== null; owner = owner.owner) {
     const signal = owner.spec.weight;
     if (typeof signal !== 'function' || !signal.input) continue;
-    const replay = owner.subjects.get(subject)?.replay;
-    if (replay === undefined || last(replay, mix.sampled, true) === undefined) return 'held';
+    const record = owner.subjects.get(subject);
+    const was = record && knownBy(mix, record);
+    if (was === undefined) return 'held';
+    // Worked out again from its inputs, it goes by state stepped on from a copy.
+    if (was === 'inputs' && record?.kept != null && record.kept.size > 0) ownedStepped = true;
   }
   const reads = voice.patch.reads;
   const host = hostReads.get(mix);
@@ -139,6 +152,7 @@ function doubtOf<I, O>(
     const then = host?.scoped(subject as never) ?? mix.hostThen?.fields;
     if (then === undefined || !reads.every((f) => f in then)) return 'held';
   }
+  if (ownedStepped) return 'stepped';
   if (mix.sampled > (held.from ?? mix.sampled)) {
     const fixed =
       fixedSteps(mix, voice) || (catchUpOf(mix, voice) === 'frames' && framesCover(mix, held));

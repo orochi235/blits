@@ -1,6 +1,7 @@
 import { type PackedBatches, packBatches, unpackBatches } from '../fold/step-batches.js';
 import { clone } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
+import type { Reads } from '../mix/signals/taps.js';
 import type { Subject } from '../subject/subject.js';
 import { isRested, wholeRecord } from '../voice/records/record.js';
 import type { Voice } from '../voice/voice.js';
@@ -71,7 +72,7 @@ export interface PackedRecord {
   base?: Record<string, unknown>;
   slope?: Record<string, unknown>;
   snaps?: [at: number, seq: number, held: PackedRecord][];
-  inputs?: { at: number; seq: number; value: number }[];
+  inputs?: { at: number; seq: number; value: number | Reads }[];
   /** Its band state as each frame since memory's reach left it; absent from an older store. */
   bandLog?: [at: number, seq: number, bands: number[] | null, role: number[] | null][];
   /**

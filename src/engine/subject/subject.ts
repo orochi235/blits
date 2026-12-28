@@ -2,6 +2,7 @@ import type { KeyLeaving } from '../../values/motion/key-bend.js';
 import { type Cut, within } from '../history/seek/cut.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
+import type { Reads } from '../mix/signals/taps.js';
 import type { Woke } from '../time/transport/doze.js';
 
 /**
@@ -193,10 +194,13 @@ export interface Subject<S> {
   unknown?: boolean;
   /** Under `history`, its band state each time it changed, which a seek or read back puts back. */
   bandLog?: BandMark[];
-  /** Under `history` with `inputs`, what an input weight signal read for this subject, when it changed. */
-  inputs?: { at: number; seq: number; value: number }[];
+  /**
+   * Under `history` with `inputs`, what an input weight signal read for this subject, when it changed:
+   * its own read, or where `inputsUnder` splits it, each input's under it.
+   */
+  inputs?: { at: number; seq: number; value: number | Reads }[];
   /** In a projection reading back: that record, to read in place of the signal. */
-  replay?: { at: number; value: number }[];
+  replay?: { at: number; value: number | Reads }[];
   /** The voice this is the record of; null on a subject's stub. */
   voice: object | null;
   /** The next voice's record for this subject, in voice order, among those that reach it. */

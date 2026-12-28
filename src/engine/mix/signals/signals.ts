@@ -4,6 +4,7 @@ import { curve as curveOf } from '../../../values/motion/easing/easing.js';
 import { clampWeight } from '../../time/clock.js';
 import { reading } from './reading.js';
 import { changedSince, report } from './sleepers.js';
+import { alike, isTapped, tap } from './taps.js';
 
 /** Input signals whose every change bumps `reading.inputs`: `input`'s, and those built only on them. */
 const told = new WeakSet<object>();
@@ -36,7 +37,7 @@ export interface Followed {
 }
 
 /** Each follower's notes, by the mix reading it: two mixes on their own clocks keep their own. */
-const follows = new WeakMap<object, WeakMap<object, Followed>>();
+const followers = new WeakMap<object, WeakMap<object, Followed>>();
 
 /** The mix a projection's copy stands in for, whose notes the copy's reads count from. */
 const stands = new WeakMap<object, object>();
@@ -47,7 +48,7 @@ export const standsFor = (copy: object, mix: object): void => {
 };
 
 function notesIn(signal: object, mix: object): Followed | undefined {
-  const byMix = follows.get(signal);
+  const byMix = followers.get(signal);
   if (byMix === undefined) return undefined;
   let f = byMix.get(mix);
   if (f === undefined) {
@@ -69,7 +70,7 @@ export function following<I, H>(
   of: Signal<I, H>,
 ): Signal<I, H> {
   const signal = marked<I, H>(read, [of]);
-  follows.set(signal, new WeakMap());
+  followers.set(signal, new WeakMap());
   return signal;
 }
 
@@ -82,8 +83,8 @@ export function steadyAt(signal: object, frame: number, mix: object, since: numb
   if (reports.has(signal)) return !changedSince(signal, since);
   const of = parts.get(signal);
   if (of === undefined) return false;
-  if (follows.has(signal)) {
-    const f = follows.get(signal)?.get(mix);
+  if (followers.has(signal)) {
+    const f = followers.get(signal)?.get(mix);
     if (f === undefined || f.readAt !== frame || f.movedAt === frame) return false;
   } else if (!pure.has(signal)) return false;
   return of.every((s) => steadyAt(s, frame, mix, since));
@@ -91,7 +92,27 @@ export function steadyAt(signal: object, frame: number, mix: object, since: numb
 
 /** Whether a follower lies anywhere under `signal`, itself included. */
 export function followed(signal: object): boolean {
-  return follows.has(signal) || (parts.get(signal) ?? []).some(followed);
+  return followers.has(signal) || (parts.get(signal) ?? []).some(followed);
+}
+
+/** Whether `signal` is a follower itself. */
+export const follows = (signal: object): boolean => followers.has(signal);
+
+const quiets = new WeakMap<object, boolean>();
+
+/**
+ * Whether asking `signal` runs none of the host's code: a `level`, or blits' own combinators over them. A
+ * host's own input may read or move a mix as it is asked.
+ */
+export function quiet(signal: object): boolean {
+  let is = quiets.get(signal);
+  if (is === undefined) {
+    is =
+      alike.has(signal) ||
+      ((pure.has(signal) || followers.has(signal)) && (parts.get(signal) ?? []).every(quiet));
+    quiets.set(signal, is);
+  }
+  return is;
 }
 
 /** Has every follower under `signal` count its next step in `mix` from mix time `now`, when it woke. */
@@ -115,9 +136,6 @@ const asPure = <S extends object>(signal: S): S => {
   return signal;
 };
 
-/** Signals that read the same for every subject: only `level`'s, since a function's `length` can't say. */
-const alike = new WeakSet<object>();
-
 /** Whether a signal reads the same for every subject, so one read serves them all. */
 export const subjectFree = (signal: object): boolean => alike.has(signal);
 
@@ -134,10 +152,11 @@ export const marked = <I, H>(
   read: (subject: I, setting: Setting<unknown, H>) => number,
   of: readonly Signal<I, H>[],
 ): Signal<I, H> => {
-  parts.set(read, of);
-  if (!inputOf(of)) return read as Signal<I, H>;
-  if (of.every((s) => !s.input || told.has(s))) told.add(read);
-  return Object.assign(read, { input: true }) as Signal<I, H>;
+  const signal = inputOf(of) ? tap(read) : (read as Signal<I, H>);
+  parts.set(signal, of);
+  if (signal === read) return signal;
+  if (of.every((s) => !s.input || told.has(s))) told.add(signal);
+  return Object.assign(signal, { input: true });
 };
 
 /**
@@ -189,7 +208,7 @@ export interface Input<I, H = unknown> extends Signal<I, H> {
 }
 
 /**
- * Marks `read` as a signal driven from outside the clock. A host's own signal has to be one for
+ * Makes `read` a signal driven from outside the clock. Cue the signal it returns, not `read`. A host's own signal has to be one for
  * `assess` and a history's {@link HistoryOptions.inputs | `inputs`} to treat it as one. Two uses:
  *
  * `input(read)` is an input of the host's own: a pointer, a volume, a value in a store. The host
@@ -200,7 +219,8 @@ export interface Input<I, H = unknown> extends Signal<I, H> {
  *
  * `input(read, of)` is a signal built on others, as a wrapper that clamps one is: `of` lists every
  * signal `read` calls, and the result is an input where any of them is, and reports its changes
- * where they all do.
+ * where they all do. Read what the host holds through an `input` of its own, listed there, not as a plain
+ * variable: beside an {@link Mix.around | `around`}, history records only the inputs listed.
  *
  * @category signal
  */
@@ -212,15 +232,33 @@ export function input<I, H = unknown>(
     const signal = marked(read, of);
     return Object.assign(signal, { touch: () => report(reporters(signal)) });
   }
-  told.add(read);
-  return Object.assign(read, {
-    input: true,
+  const signal = own(read);
+  told.add(signal);
+  return Object.assign(signal, {
+    input: true as const,
     touch() {
-      reports.add(read);
-      report([read]);
+      reports.add(signal);
+      report([signal]);
     },
   });
 }
+
+/** The signal `input` made of each function, one however often it is asked. */
+const owns = new WeakMap<object, object>();
+
+/** The signal that stands for `read`: itself where blits already knows it by its own identity. */
+function own<I, H>(read: (subject: I, setting: Setting<unknown, H>) => number): Signal<I, H> {
+  if (isTapped(read) || parts.has(read) || spatial.has(read)) return read as Signal<I, H>;
+  let signal = owns.get(read) as Signal<I, H> | undefined;
+  if (signal === undefined) {
+    signal = tap(read);
+    owns.set(read, signal);
+  }
+  return signal;
+}
+
+/** Signals `around` made, whose ball is known by the function itself. */
+export const spatial = new WeakSet<object>();
 
 /**
  * The signal `level` returns, with `set` to write it.

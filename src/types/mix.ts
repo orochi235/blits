@@ -98,7 +98,7 @@ export interface MixOptions<H = unknown, I = any> {
    * restores the nearest copy and steps forward from it. Off by default, and a mix without it keeps
    * nothing. With {@link HistoryOptions.inputs | `inputs`}, it also keeps what each input signal on a voice's weight read per
    * subject, and the host fields patches {@link Patch.reads | `reads`}, each time they changed, so a read back over a
-   * `level` or a pointer is known rather than held. With {@link HistoryOptions.tape | `tape`}, the mix also records every call
+   * `level` or a pointer is known rather than held. An {@link Mix.around | `around`} ball is read where it is now, also in a weight built on both. With {@link HistoryOptions.tape | `tape`}, the mix also records every call
    * the host makes on it, its handles and its motion patches, so {@link Mix.seek | `seek`} can move it and play those
    * calls again.
    */

@@ -108,7 +108,7 @@ export function slew<I, H = unknown>(
   { riseMs = 0, fallMs = 0, from }: SlewOptions = {},
 ): Signal<I, H> {
   checkFollow('slew', riseMs, fallMs, from);
-  const read = (subject: I, setting: Setting<unknown, H>): number => {
+  const read: Signal<I, H> = following((subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
     let first = false;
@@ -134,8 +134,8 @@ export function slew<I, H = unknown>(
     held.seen = setting.timestamp;
     note(f, next, target);
     return next;
-  };
-  return following(read, of);
+  }, of);
+  return read;
 }
 
 /**
@@ -171,7 +171,7 @@ export function lag<I, H = unknown>(
 ): Signal<I, H> {
   checkFollow('lag', riseMs, fallMs, from);
   if (!(floor >= 0)) refuse('lag', 'floor', '0 or more', floor);
-  const read = (subject: I, setting: Setting<unknown, H>): number => {
+  const read: Signal<I, H> = following((subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
     let first = false;
@@ -196,8 +196,8 @@ export function lag<I, H = unknown>(
     held.seen = setting.timestamp;
     note(f, next, target);
     return next;
-  };
-  return following(read, of);
+  }, of);
+  return read;
 }
 
 interface Gated {
@@ -216,7 +216,7 @@ export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Sig
   const off = typeof band === 'number' ? band : band.off;
   if (Number.isNaN(on)) refuse('gate', 'band.on', 'a number', on);
   if (!(off <= on)) refuse('gate', 'band.off', `a number no more than band.on (${on})`, off);
-  const read = (subject: I, setting: Setting<unknown, H>): number => {
+  const read: Signal<I, H> = following((subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const input = of(subject, setting);
     // Every read updates it, a second one at the same mix time too: a read with the same input
@@ -225,6 +225,6 @@ export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Sig
     held.on = input >= on ? true : input <= off ? false : held.on;
     note(f, 0, 0);
     return held.on ? 1 : 0;
-  };
-  return following(read, of);
+  }, of);
+  return read;
 }
