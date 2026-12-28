@@ -14,6 +14,7 @@ import {
   type StageSpec,
 } from './composition';
 import { movesOk, withoutMoves, withTake } from './moves';
+import { sameJson } from './same';
 import { lettersIn } from './stage';
 
 export const DEFAULT_DOTS = { cols: 12, rows: 6 } as const;
@@ -76,7 +77,7 @@ export function withLevels(c: Composition, levels: readonly Level[]): Compositio
         o.value === l.value &&
         o.min === l.min &&
         o.max === l.max &&
-        o.moves === l.moves
+        sameJson(o.moves, l.moves)
       );
     });
   return same ? c : { ...c, levels: [...levels] };
