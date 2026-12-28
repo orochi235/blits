@@ -11,6 +11,7 @@ import type { Transport } from './transport.js';
 import type {
   Ball,
   BlendMember,
+  CatchUp,
   Each,
   Handle,
   MuteOptions,
@@ -66,6 +67,12 @@ export interface MixOptions<H = unknown, I = any> {
    * {@link Setting.dt | `dt`} of Infinity. Off by default.
    */
   stepMs?: number;
+  /**
+   * How its voices' patches that step catch a subject up over mix time it was not read in, where a
+   * voice does not say: see {@link CatchUp}. Default: the transport's
+   * {@link TransportOptions.catchUp | `catchUp`}, else `'exact'`.
+   */
+  catchUp?: CatchUp;
   /**
    * Quantizes what the mix shows, in ms of mix time: every sampling read ({@link Mix.probe | `probe`},
    * `pull`, {@link Patch.at | `at`}, signals, {@link Patch.step | `step`}s and `setting.timestamp`)
@@ -398,6 +405,14 @@ export interface Mix<I, O, H = unknown> {
    * that is not 0 or a finite number above 0.
    */
   grid: number;
+  /**
+   * How much history stays in memory, ms of mix time: {@link HistoryOptions.ms | `ms`} as it stands
+   * now, NaN without history. Written, it changes from here on, so a mix whose run grew can keep all
+   * of it: a longer one keeps what is still held and lets go later, never bringing back what was let
+   * go, and a shorter one lets go at once. The tape does not record it, and a seek leaves it. On a
+   * shared transport, write the transport's. Throws without history, and for a length below 0 or NaN.
+   */
+  historyMs: number;
   /**
    * The host timestamp, from `timestamp` on, at which the mix next samples a new time: where its
    * clock, running either way, comes to the next boundary on its grid or to where the grid was set,

@@ -94,6 +94,8 @@ describe('a mix dropped from its transport', () => {
   /** Members that neither read nor change what it shows, and what they do instead. */
   const others: Record<string, string> = {
     tape: "the transport's, which a seek back to before the drop still plays",
+    historyMs:
+      'how much history its transport keeps, which the transport may change; NaN without history',
     horizon: "how far back the transport's history reaches, which moves on; NaN without history",
     trace: 'reads a window of mix time through the transport, as `project` at another time does',
     onSeek: 'hears a seek that puts the mix back on',
@@ -111,6 +113,9 @@ describe('a mix dropped from its transport', () => {
     },
     grid: (m) => {
       m.grid = 20;
+    },
+    historyMs: (m) => {
+      m.historyMs = 20;
     },
   };
 
@@ -545,6 +550,7 @@ describe('a transport whose mixes are all dropped', () => {
     horizon: [(t) => t.horizon <= 0, true],
     tape: [(t) => t.tape.undoDepth() > 0, true],
     history: [(t) => t.history.ms, 100_000],
+    historyMs: [(t) => t.historyMs, 100_000],
     marks: [(t) => t.marks(-1e6, 1e6), []],
     has: [(t, m) => t.has(m), false],
     live: [(t) => t.live, false],

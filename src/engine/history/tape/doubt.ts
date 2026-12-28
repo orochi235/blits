@@ -1,4 +1,5 @@
 import type { Doubt } from '../../../types.js';
+import { catchUpOf, framesCover } from '../../fold/catch-up.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
@@ -127,7 +128,8 @@ function doubtOf<I, O>(
     if (then === undefined || !reads.every((f) => f in then)) return 'held';
   }
   if (mix.sampled > (held.from ?? mix.sampled)) {
-    const fixed = fixedSteps(mix, voice);
+    const fixed =
+      fixedSteps(mix, voice) || (catchUpOf(mix, voice) === 'frames' && framesCover(mix, held));
     const changed = reads && hostChanges.get(mix)?.(subject as never, held.from as number, reads);
     // A read ahead reads a signal's state at every known event, and one step across a stretch
     // with none in it is as good as any number; a read back steps it from a copy in one go.

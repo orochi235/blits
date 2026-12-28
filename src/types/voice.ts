@@ -155,9 +155,12 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * both kinds of catch-up, so a late first probe can skip earlier steps. `fresh` starts it from the probe that first meets it,
    * with fresh state and no catch-up, on the `stepMs` grid counted from the origin: cheaper for a
    * subject met long after its voice started, and probe-dependent by design. A subject met on time,
-   * and a handle `seek`'s rebuild, step the same either way. Default: `exact`.
+   * and a handle `seek`'s rebuild, step the same either way. `frames` steps it once in each frame
+   * its {@link MixOptions.history | `history`} still holds that it went unread in, by that frame's gap and at that frame's time, so it reads what
+   * it would have read had it been asked for every frame: see {@link CatchUp}. Default: the mix's
+   * {@link MixOptions.catchUp | `catchUp`}.
    */
-  catchUp?: 'exact' | 'fresh';
+  catchUp?: CatchUp;
   /**
    * How many passes the voice plays. true loops for good, false plays one pass, n plays n passes.
    * A finite loop leaves when its
@@ -371,6 +374,19 @@ export interface BlendMember<I, O, H = unknown> {
   /** Runs the patch and its timing while omitting its output from the blend. */
   muted?: boolean;
 }
+
+/**
+ * How a patch that steps catches a subject up over mix time it was not read in. `exact` takes the gap
+ * in one step, or on the `stepMs` grid. `fresh` starts a subject first met late from that read, and is
+ * `exact` for one read before. `frames` steps once in each frame between, by that frame's gap, with
+ * `setting.timestamp`, `elapsed` and `pass` as they were in it: for a patch whose state turns on the
+ * gaps it was stepped by, read only now and then. It needs `history`, whose frames it takes; mix time
+ * older than those is one step. Signals and host fields are read at the frame that reads, as
+ * `stepMs` steps read them, so a weight that follows its input is not carried through the frames.
+ *
+ * @category voice
+ */
+export type CatchUp = 'exact' | 'fresh' | 'frames';
 
 /**
  * A clock run through a curve. On a voice it says which stretch of its patch's time each pass plays,

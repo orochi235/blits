@@ -1,3 +1,4 @@
+import { catchUpOf } from '../../fold/catch-up.js';
 import { isObjectSubject, type Key } from '../../history/page-records.js';
 import { pageOut } from '../../history/paging.js';
 import { noteBegun } from '../../history/seek/cut.js';
@@ -332,7 +333,7 @@ export function meet<I, O>(
     held.stepped = since > now && !voice.freezesBefore ? since : now;
     return false;
   }
-  if (voice.spec.catchUp !== 'fresh' || voice.patch.step === undefined) {
+  if (catchUpOf(mix, voice) !== 'fresh' || voice.patch.step === undefined) {
     held.stepped = since;
     return false;
   }

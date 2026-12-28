@@ -21,6 +21,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Changed
 
+- **A `history.ms` below 0 or NaN throws.** It made a history that let go of everything, or of nothing.
+
 - **`KeyFace.channel` takes only a channel that can hold any number, and `along` only one that holds an array of numbers.** A
   face pointed at a string channel compiled, and put a number in it.
 
@@ -47,6 +49,20 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   short of `give` barely moved, while one just past it followed the pointer.
 
 ### Added
+
+- **`historyMs` on a mix or transport reads and sets how much history stays in memory.** The length was fixed when the mix was made, so
+  a host whose run grew longer lost its start. A longer length keeps what is still held; what was already let go does not come
+  back. `transport.history.ms` reads the length in force.
+
+- **`catchUp: 'frames'` steps a subject once for each frame it went unread in.** A patch stepped by the frame's gap took a subject read
+  late in one leap, and showed another state than one read all along. With `'frames'` it takes each frame's own gap, `timestamp`,
+  `elapsed`, and `pass`, from the frames `history` keeps. `seek`, `project`, and `assess` follow: a read back at a frame is
+  `'exact'`. Set it on a voice, or as the new `catchUp` option of a mix or a transport, for every voice that does not say. It
+  needs `history`.
+
+- **`remapStretches(remap, duration)` splits a pass where its curve turns back.** Each `RemapStretch` gives a stretch of the pass over
+  which the source time runs one way, and the source times it runs between, so a host that fires a source's marks can take each as
+  a run of its own.
 
 - `Hold.canStep(ms)` answers whether `step(ms)` has somewhere to go, by the check `step` makes itself. A step the mix's clock
   stops short of, as on a ramp to 0 without a tape, now says so rather than that the rate is 0.

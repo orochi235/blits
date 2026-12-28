@@ -6,6 +6,8 @@ const SLACK = 512;
 /** Frames held at one mix time are let go this many at a time, so most pushes move nothing. */
 const HELD_SLACK = 32;
 
+const NONE: readonly number[] = Object.freeze([]) as readonly number[];
+
 /**
  * The frames a transport's history can still reach, oldest first. A frame leaves the front on
  * most syncs, so the front is an index that moves and the array closes up only now and then.
@@ -87,6 +89,20 @@ export class Frames {
    */
   at(t: number): Frame | undefined {
     return this.list[lastIndex(this.list, t, true, this.head)];
+  }
+
+  /** The mix times of the frames held past `after` and before `before`, in order, each once. */
+  between(after: number, before: number): readonly number[] {
+    const list = this.list;
+    const last = lastIndex(list, before, false, this.head);
+    if (last < this.head || (list[last] as Frame).at <= after) return NONE;
+    const out: number[] = [];
+    const from = Math.max(this.head, lastIndex(list, after, true, this.head) + 1);
+    for (let i = from; i <= last; i++) {
+      const { at } = list[i] as Frame;
+      if (at !== out[out.length - 1]) out.push(at);
+    }
+    return out;
   }
 
   /** The earliest retained frame at an exact mix time. */

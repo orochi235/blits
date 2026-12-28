@@ -1,3 +1,5 @@
+import { refuse } from '../../../refuse.js';
+import { checkedCatchUp } from '../../fold/catch-up.js';
 import { Frames } from '../../history/frames.js';
 import { hasLeavings } from '../../history/leave-expiry.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
@@ -224,15 +226,24 @@ export class Transport implements TransportApi {
    */
   /** Whether a seek ahead jumps there, the transport's `seek: 'jump'`, rather than plays there. */
   jumps = false;
+  /** How a voice on it catches a subject up where neither the voice nor its mix says. */
+  catchUp: TransportOptions['catchUp'];
 
-  /** What it was made with, which its tape and pager are built from and every mix on it reads. */
+  /**
+   * What it was made with, which its tape and pager are built from and every mix on it reads. Its
+   * `ms` answers `lengthMs`, which `historyMs` sets.
+   */
   readonly history: TransportApi['history'];
+  private lengthMs = Number.NaN;
+  /** On a read's own transport, the live one's frames, which a voice that catches up by them steps through. */
+  past: Frames | null = null;
 
   constructor(
     history: MixOptions['history'],
     readonly shared: boolean,
   ) {
-    this.history = asMade(history);
+    if (history !== undefined) this.lengthMs = checkedLength(history.ms);
+    this.history = asMade(history, () => this.lengthMs);
     this.tape = tapeOf(this);
     const store = this.history?.store;
     this.pager = store === undefined ? null : new Pager(store);
@@ -353,6 +364,7 @@ export class Transport implements TransportApi {
     c.pace = this.pace?.until(Number.POSITIVE_INFINITY) ?? null;
     c.pacedSeq = this.pacedSeq;
     c.grids = this.grids?.copy() ?? null;
+    c.past = this.past ?? this.frames;
     c.announced = this.announced.map((a) => ({ ...a }));
     c.nextId = this.nextId;
     c.drive = this.drive === null ? null : { ...this.drive, clock: { ...this.drive.clock } };
@@ -991,6 +1003,26 @@ export class Transport implements TransportApi {
       this.floor = this.now - history.ms;
   }
 
+  get historyMs(): number {
+    return this.lengthMs;
+  }
+
+  /**
+   * What the old length has let go of by now is settled first, so a longer one never claims it
+   * back; a shorter one lets go of the rest at once.
+   */
+  set historyMs(ms: number) {
+    refuseInAnyRead(this.members, 'set the history length');
+    if (this.history === undefined)
+      throw new Error(
+        'blits: a history length is set only where history is kept: make it with `history`',
+      );
+    checkedLength(ms);
+    this.kept();
+    this.lengthMs = ms;
+    this.kept();
+  }
+
   /** Whether history reaches back to mix time `t`, from memory. */
   reaches(t: number): boolean {
     if (this.pager !== null) return t >= this.floor;
@@ -1196,12 +1228,27 @@ export class Transport implements TransportApi {
 
 /**
  * The host's history options as they stand, frozen, so nothing done to its object later changes what
- * the tape and pager were built from. Read by name, since the host's may inherit them.
+ * the tape and pager were built from; `ms` reads the length in force. Read by name, since the host's
+ * may inherit them.
  */
-function asMade(history: MixOptions['history']): TransportApi['history'] {
+function asMade(history: MixOptions['history'], ms: () => number): TransportApi['history'] {
   if (history === undefined) return undefined;
-  const { ms, every, inputs, tape, store, revive } = history;
-  return Object.freeze({ ms, every, inputs, tape, store, revive });
+  const { every, inputs, tape, store, revive } = history;
+  return Object.freeze({
+    get ms() {
+      return ms();
+    },
+    every,
+    inputs,
+    tape,
+    store,
+    revive,
+  });
+}
+
+function checkedLength(ms: number): number {
+  if (!(ms >= 0)) refuse('history', 'ms', '0 or more', ms);
+  return ms;
 }
 
 function countPlayed(mix: Member, dt: number): void {
@@ -1218,6 +1265,7 @@ export function transport(opts: TransportOptions = {}): TransportApi {
   const { history, added } = historyFor(opts);
   const t = new Transport(history, true);
   t.jumps = opts.seek === 'jump';
+  t.catchUp = checkedCatchUp(opts.catchUp, t.history !== undefined);
   if (opts.grid !== undefined) {
     checkGrid(opts.grid);
     if (opts.grid > 0) t.grids = new GridLine(opts.grid);

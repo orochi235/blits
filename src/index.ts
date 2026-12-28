@@ -62,6 +62,7 @@ export type {
   BookedHit,
   Booker,
   BookOptions,
+  CatchUp,
   Channel,
   Circle,
   Cloned,

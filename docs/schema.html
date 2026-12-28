@@ -451,8 +451,9 @@ interface VoiceSpec&lt;I, O, H = unknown&gt; extends SpanHints {
      once a frame by the frame's gap. Default: the mix's. */</span>
   stepMs?: number;
   <span class="cm">/** How a stateful subject first probed after its delay ran out starts stepping: `exact` from that origin, `fresh`
-     from the probe that meets it, with no catch-up. Default: `exact`. */</span>
-  catchUp?: 'exact' | 'fresh';
+     from the probe that meets it, with no catch-up. `frames` steps it once in each frame history still holds
+     that it went unread in, by that frame's gap. Default: the mix's `catchUp`, then its transport's, then `exact`. */</span>
+  catchUp?: 'exact' | 'fresh' | 'frames';
   <span class="cm">/** true loops for good, false plays one pass, n plays n passes. A finite loop leaves when its passes are done — over <code>fade.out</code> where one is set, at once where none is — unless it freezes after. Default: false. */</span>
   loop?: boolean | number;
   <span class="cm">/** Per-subject delay in voice ms. klieg's stagger grammar stays klieg's and passes in the one

@@ -590,6 +590,19 @@ DevTools extension's are in their READMEs.
   climbed to by then, which counts the stretches before it. They were let go of once the climb was over, and such a fade read too high.
   A weight is read by a search of the list, not a walk, and a voice with no fade in keeps none.
 
+- **The length of history is a host setting, off the tape** (2026-12-27, the agent's call), unlike `rate` and `grid`: it changes
+  what can be read back, never what is shown, so a seek back has nothing to restore. Setting it settles `floor` under the old
+  length first, so a longer one never claims a time already pruned, and a shorter one lets go in the same frame.
+- **A late read steps through the frames kept, rather than a transport reporting or following its subjects** (2026-12-27, the
+  agent's call; weasel asked for the second). A follower needs the subject named before the run, and a wrapper around a mix can make its subjects
+  as it goes. The frames are on the transport whoever reads, so `catchUp: 'frames'` needs nothing named and no second run. It is not
+  the default: it costs a step a frame missed, and needs history.
+- **Signals are read at the frame that reads, under `catchUp: 'frames'` too** (2026-12-27, the agent's call), as steps on a `stepMs`
+  grid read them: what an input or a host field held in a frame nobody read in is not known. So a weight that keeps state is
+  not carried through the frames, and a read back over one still says `'stepped'`.
+- **`remapStretches` gives a hold to the stretch before it** (2026-12-27, the agent's call), so a curve that never turns back has one
+  stretch, and gives a jump against its way a stretch of no length, so every source time between is passed by one of them.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

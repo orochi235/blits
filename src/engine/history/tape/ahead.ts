@@ -190,6 +190,7 @@ export function restage(c: Transport): Transport {
   next.now = c.now;
   // Shared until a call played on a stage sets the grid, which gives that stage its own: see `setGrid`.
   next.grids = c.grids;
+  next.past = c.past;
   next.pace = c.pace === null ? null : c.pace.until(Number.POSITIVE_INFINITY);
   next.announced = c.announced.map((a) => ({ ...a }));
   // The retargets and pushes the tape made carry their times, so every stop shares one list.

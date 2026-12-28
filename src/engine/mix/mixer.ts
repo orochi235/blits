@@ -36,6 +36,7 @@ import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { blanks, createExclusive, type Exclusive } from '../fold/blank.js';
+import { checkedCatchUp } from '../fold/catch-up.js';
 import {
   cacheScalar,
   type LerpInto,
@@ -675,7 +676,16 @@ export class Mixer<I, O> implements Mix<I, O> {
         );
       this.transport = shared;
     } else this.transport = new Transport(opts.history, false);
-    this.opts = { ...opts, history: this.transport.history };
+    this.opts = {
+      ...opts,
+      history: this.transport.history,
+      // A projection's copy reads the live transport's frames, and was checked as the live mix was made.
+      catchUp:
+        checkedCatchUp(
+          opts.catchUp,
+          this.transport.past !== null || this.transport.history !== undefined,
+        ) ?? this.transport.catchUp,
+    };
     this.clock = this.transport;
     this.lanes =
       lanesOf !== null && (opts.lanes ?? defaults.lanes) ? new lanesOf<I, O>(laneHost(this)) : null;
@@ -758,6 +768,13 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.attached();
     const t = this.transport;
     t.setGrid(g, t.shared ? (this as unknown as Mixer<unknown, unknown>) : null);
+  }
+  get historyMs(): number {
+    return this.transport.historyMs;
+  }
+  set historyMs(ms: number) {
+    refuseInRead(this, 'set the history length');
+    this.own('historyMs').historyMs = ms;
   }
   next(timestamp: number): number {
     return nextFrameAt(this as unknown as Mixer<unknown, unknown>, timestamp);

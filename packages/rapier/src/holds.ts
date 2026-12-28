@@ -14,7 +14,7 @@ interface Held {
 /** What `Authored` reads of the world it holds bodies in. */
 export interface AuthoredOptions<B> {
   /** How far back a seek reaches from memory, in mix ms: 0 for no history. */
-  keep: number;
+  keep(): number;
   /** Whether history keeps a store, from which a seek can bring back a voice memory let go of. */
   paged: boolean;
   /** Every voice waiting or playing in the mix. */
@@ -106,7 +106,7 @@ export class Authored<B extends Held> {
 
   /** The holds the frame at `at` leaves for the steps after it, which become `holding`. */
   hold(at: number): void {
-    const { keep } = this.opts;
+    const keep = this.opts.keep();
     if (this.moved) this.find(at);
     const holds: Holds = {};
     for (const [body, voices] of this.playing) {

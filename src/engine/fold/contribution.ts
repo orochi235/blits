@@ -19,7 +19,7 @@ import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
 import { isRested } from '../voice/records/record.js';
 import { checkWrites, type Voice } from '../voice/voice.js';
-
+import { catchUpOf, framesBetween } from './catch-up.js';
 import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import { batchEnds, noteBatch } from './step-batches.js';
@@ -76,6 +76,7 @@ function sentBack<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unkn
 }
 
 const NOTHING: Record<string, unknown> = Object.freeze({});
+const none: readonly number[] = [];
 
 /**
  * One live voice's delta for one subject this frame, through its record for the subject, or null
@@ -224,10 +225,24 @@ export function contribution<I, O>(
         setting.dt = this.capped(now - held.since);
       }
       const tick = stepOf(this, voice);
+      const missed =
+        catchUpOf(this, voice) === 'frames' ? framesBetween(this, held.stepped, to) : none;
       if (tick !== undefined && sought) ahead(this, voice, subject, held, snaps, tick, to);
       if (sought) own(voice, held);
-      if (tick !== undefined) this.tick(voice, subject, held, tick, to);
-      else if (still === 0 ? now !== held.stepped : to > held.stepped) {
+      if (tick === undefined && missed.length > 0) {
+        stepMissed(this, voice, subject, held, missed);
+        setting.dt = this.capped(to - held.stepped);
+        held.steppedFrom = held.stepped;
+      }
+      if (tick !== undefined) {
+        this.tick(voice, subject, held, tick, to, false, missed);
+        const last = missed[missed.length - 1];
+        if (last !== undefined) {
+          // What the read before this one would have left it stepped to.
+          held.steppedFrom = Math.max(held.steppedFrom ?? held.since, gridMark(held, tick, last));
+          setting.dt = this.capped(now - held.steppedFrom);
+        }
+      } else if (still === 0 ? now !== held.stepped : to > held.stepped) {
         if (still !== 0) setting.dt = this.capped(to - held.stepped);
         const outerHeldTo = this.heldTo;
         this.heldTo = heldToFor(this, held);
@@ -398,6 +413,46 @@ export function keyed<I, O>(
   return delta;
 }
 
+/**
+ * Steps a subject once at each time in `missed`, frames it went unread in, by the gap since the one
+ * before, as reads in those frames would have. The setting's times are each frame's own; its weight
+ * is the frame's that reads.
+ */
+function stepMissed<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  missed: readonly number[],
+): void {
+  const setting = voice.setting;
+  const { timestamp, elapsed, pass } = setting;
+  const outerHeldTo = mix.heldTo;
+  const outer = mix.resends;
+  mix.heldTo = heldToFor(mix, held);
+  mix.resends = mix.transport.seq;
+  try {
+    for (const at of missed) {
+      const dt = mix.capped(at - held.stepped);
+      setting.timestamp = at;
+      setting.dt = dt;
+      setting.defer(at, held.delay);
+      mix.runStep(voice, subject, held, dt);
+      held.stepped = at;
+    }
+  } finally {
+    setting.timestamp = timestamp;
+    setting.setTimes(elapsed, pass);
+    mix.heldTo = outerHeldTo;
+    mix.resends = outer;
+  }
+}
+
+/** The last time on a subject's step grid by mix time `at`. */
+function gridMark(held: Subject<unknown>, tick: number, at: number): number {
+  return held.since + dueBy(held, tick, at) * tick;
+}
+
 /** How many whole intervals of `tick` a subject's step grid holds by mix time `to`. */
 function dueBy(held: Subject<unknown>, tick: number, to: number): number {
   // The epsilon keeps an interval like 1000 / 120 from landing a hair short of a whole count.
@@ -496,6 +551,7 @@ export function tick<I, O>(
   tick: number,
   to: number,
   reconstructing = false,
+  missed: readonly number[] = none,
 ): number {
   const now = this.sampled;
   const setting = voice.setting;
@@ -514,7 +570,14 @@ export function tick<I, O>(
   const started = held.ticks;
   let uncappedTo = started;
   let ends: number[] | undefined;
-  if (restore) {
+  if (missed.length > 0 && due - held.ticks > most) {
+    // Each frame it went unread in takes the steps its own cap allows.
+    ends = [];
+    for (const at of missed) {
+      const end = dueBy(held, tick, at);
+      if (end > (ends[ends.length - 1] ?? started)) ends.push(end);
+    }
+  } else if (restore) {
     ends = [];
     if (!batchEnds(this, held, reconstructing ? to : now, due, ends)) {
       const frames = this.transport.frames;

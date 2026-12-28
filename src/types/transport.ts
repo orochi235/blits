@@ -1,6 +1,7 @@
 import type { HistoryOptions, Tape } from './history.js';
 import type { AnnounceOptions, Mix, MixOptions, Projection, Sought } from './mix.js';
 import type { Marked } from './place.js';
+import type { CatchUp } from './voice.js';
 
 /**
  * How a transport is made. It says what history the transport keeps for every mix on it.
@@ -25,6 +26,12 @@ export interface TransportOptions {
    * its own.
    */
   grid?: number;
+  /**
+   * How a patch that steps catches a subject up over mix time it was not read in, for every mix on it
+   * that does not say: see {@link CatchUp}. A host that reads a mix it did not make sets `'frames'`
+   * here. Default `'exact'`.
+   */
+  catchUp?: CatchUp;
 }
 
 /**
@@ -72,6 +79,8 @@ export interface Transport {
    * itself throws; 0 turns it off, and each mix's own grid applies again.
    */
   grid: number;
+  /** As `Mix.historyMs`, for every mix on it. */
+  historyMs: number;
   /**
    * As `Mix.next`: the soonest any mix on it needs, not counting one at rest while another is not. With
    * no mix on it, its own clock on its own grid.
@@ -122,7 +131,8 @@ export interface Transport {
   readonly tape: Tape | undefined;
   /**
    * The history every mix on it keeps, as it was made with; undefined for none. It is a frozen copy
-   * of the options given, so changing either one later changes nothing.
+   * of the options given, so changing either one later changes nothing. Its `ms` reads
+   * {@link Transport.historyMs | `historyMs`}, the one part that can change.
    */
   readonly history: Readonly<HistoryOptions> | undefined;
   /** Puts a named mark on a score every mix on it sees. Throws without a {@link AnnounceOptions.score | `score`}. */

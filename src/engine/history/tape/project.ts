@@ -129,6 +129,7 @@ export function projectAll(
   c.now = ahead ? transport.now : t;
   if (ahead) c.branch = branchAhead(transport, nextStamp(transport), undefined);
   c.grids = transport.grids?.copy() ?? null;
+  c.past = transport.past ?? transport.frames;
   c.pace =
     pace === null || !within(cut, transport.pacedSeq)
       ? null

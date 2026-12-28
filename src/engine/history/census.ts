@@ -496,6 +496,12 @@ export const transportFields: Readonly<Record<string, Field>> = {
   tape: { back: 'fixed', copy: 'blank' },
   pager: { back: 'fixed', copy: 'blank' },
   jumps: { back: 'fixed', copy: 'blank' },
+  // Taken by each mix as it is made, whose options a copy shares.
+  catchUp: { back: 'fixed', copy: 'blank' },
+  // How long history is kept from now on is the host's to say, wherever its clock stands.
+  lengthMs: { back: 'host', copy: 'blank' },
+  // Set on a read's own transport alone, to the live one's `frames`.
+  past: { back: 'fixed', copy: 'own' },
   seekFns: { back: 'host', copy: 'blank' },
   seeks: { back: 'count', copy: 'blank' },
   hushed: { back: 'scratch', copy: 'blank' },

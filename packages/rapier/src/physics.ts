@@ -165,9 +165,11 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     name,
     (at) => stepAt(at),
     () => m,
-    history?.ms ?? 0,
+    () => (history === undefined ? 0 : m.historyMs),
   );
-  const keep = history === undefined ? 0 : history.ms + (history.every ?? 200) + 2 * stepMs;
+  /** How far back a world is kept, ms: to the copy a replay to the end of history starts from. */
+  const keep = () =>
+    history === undefined ? 0 : m.historyMs + (history.every ?? 200) + 2 * stepMs;
   // Every subject is the driver's own: the world, each body and each body's controls.
   const keys = new WeakMap<object, string>();
   const m = mix<object, O, H>(kit, {
@@ -289,7 +291,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       for (let i = cued.length - 1; i >= 0; i--) {
         const w = cued[i] as Cued;
         w.over = w.voice.state === 'done' ? (w.over ?? at) : undefined;
-        if (store === undefined && w.over !== undefined && w.over < at - keep) cued.splice(i, 1);
+        if (store === undefined && w.over !== undefined && w.over < at - keep()) cued.splice(i, 1);
       }
     if (after === undefined) {
       origin = at;
@@ -559,7 +561,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     read();
     // Without a store, calls older than any copy a replay starts from are in every copy already,
     // once history no longer reaches the world's first step, which a fresh world replays from.
-    const reach = Math.min(at, live?.t ?? at) - keep - stepMs;
+    const reach = Math.min(at, live?.t ?? at) - keep() - stepMs;
     if (store === undefined && reach > startAt) {
       let n = 0;
       while (n < log.length && (log[n] as Entry).at < reach) n++;
@@ -571,9 +573,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (after !== undefined) authored.adopt(after.holds, at);
     if (history !== undefined) frames.hold(seq, at, authored.holding, m.timestamp);
     // Last, since a store's write can throw, which leaves only the paging for the next frame.
-    frames.forgetBefore(at - keep, store?.page);
-    frames.forget(at - keep, store?.page);
-    frames.forgetHolds(at - keep, store?.page);
+    frames.forgetBefore(at - keep(), store?.page);
+    frames.forget(at - keep(), store?.page);
+    frames.forgetHolds(at - keep(), store?.page);
     if (history !== undefined) frames.forgetPaused(at, m.timestamp, seq, store?.page);
   };
 

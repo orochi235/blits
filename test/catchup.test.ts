@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import { transport } from '../src/engine/time/transport/transport.js';
 import type { MixOptions } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 
@@ -135,7 +136,7 @@ describe("catchUp: 'fresh'", () => {
     }
   });
 
-  it('refuses a catchUp that is neither exact nor fresh', () => {
+  it('refuses a catchUp that names no way to', () => {
     const m = mix<Part, Pose>(K);
     expect(() => m.cue({ patch: drift('x'), catchUp: 'soon' as 'fresh' })).toThrow(/catchUp/);
   });
@@ -299,4 +300,195 @@ it('keeps only reachable rebuild markers while scrubbing a paused fixed-step voi
   const log = m.sends?.get(held) ?? [];
   expect(log.length).toBeGreaterThan(0);
   expect(log.length / 3).toBeLessThan(40);
+});
+
+describe("catchUp: 'frames'", () => {
+  // Uneven, so a leap, and steps of one size, both read another state than play's.
+  const FRAMES = [0, 16, 33, 48, 70, 81, 100, 116, 140, 160];
+  const keeps = (more: Partial<MixOptions> = {}): MixOptions => ({
+    history: { ms: 10_000, every: 30, tape },
+    catchUp: 'frames',
+    ...more,
+  });
+  /** `drift` and a step's own times, which a leap gets wrong. */
+  const traced = (log: number[][]) =>
+    patch<Part, Pose, { v: number }>(1000, (_p, _s, st) => ({ x: st.state.v }), {
+      writes: ['x'],
+      state: () => ({ v: 0 }),
+      step: (s, dt, _subject, setting) => {
+        s.v += (50 - s.v) * Math.min(1, dt / 200);
+        log.push([setting.timestamp, setting.elapsed, dt]);
+      },
+    });
+  const played = (opts: MixOptions, read: (t: number) => boolean, start = 0) => {
+    const log: number[][] = [];
+    const m = mix<Part, Pose>(K, opts);
+    m.cue({ patch: traced(log), start });
+    const poses = new Map<number, number>();
+    for (const t of FRAMES) {
+      m.sync(t);
+      if (read(t)) poses.set(t, m.probe(late).x);
+    }
+    return { m, log, poses };
+  };
+  const last = FRAMES[FRAMES.length - 1] as number;
+
+  it.each([
+    ['by the frame', {}, 0],
+    ['by the frame, capped', { maxDt: 12 }, 0],
+    ['by the frame, from a start between frames', {}, 40],
+    ['on a grid', { grid: 25 }, 0],
+    ['on a fixed step', { stepMs: 7 }, 0],
+    ['on a fixed step, capped', { stepMs: 3, maxDt: 12 }, 0],
+  ] as [string, Partial<MixOptions>, number][])(
+    'reads a subject met late as one read in every frame, %s',
+    (_, more, start) => {
+      const every = played(keeps(more), () => true, start);
+      const once = played(keeps(more), (t) => t === last, start);
+      expect(once.poses.get(last)).toBe(every.poses.get(last));
+      expect(once.log).toEqual(every.log);
+    },
+  );
+
+  it('reads one read now and then as one read in every frame', () => {
+    const every = played(keeps(), () => true);
+    const some = played(keeps(), (t) => t % 20 === 0);
+    for (const [t, x] of some.poses) expect(x).toBe(every.poses.get(t));
+    expect(some.log).toEqual(every.log);
+  });
+
+  it('leaps for a mix that does not ask for it', () => {
+    const every = played(keeps({ catchUp: 'exact' }), () => true);
+    const once = played(keeps({ catchUp: 'exact' }), (t) => t === last);
+    expect(once.poses.get(last)).not.toBe(every.poses.get(last));
+  });
+
+  it('gives `at` the gap since the frame before, met late or not', () => {
+    const dts = (read: (t: number) => boolean) => {
+      const seen: number[] = [];
+      const m = mix<Part, Pose>(K, keeps());
+      m.cue({
+        patch: patch<Part, Pose, object>(0, (_p, _s, st) => ({ x: seen.push(st.dt) }), {
+          writes: ['x'],
+          state: () => ({}),
+          step: () => {},
+        }),
+      });
+      for (const t of FRAMES) {
+        m.sync(t);
+        if (read(t)) m.probe(late);
+      }
+      return seen.at(-1);
+    };
+    expect(dts((t) => t === last)).toBe(dts(() => true));
+    expect(dts((t) => t === last)).toBe(20);
+  });
+
+  it('is said by the voice over its mix, and the mix over its transport', () => {
+    const read = (on: 'transport' | 'mix' | 'voice', off?: 'mix' | 'voice') => {
+      const t = transport({
+        history: { ms: 10_000, tape },
+        ...(on === 'transport' ? { catchUp: 'frames' } : {}),
+      });
+      const by = (at: string) =>
+        on === at
+          ? { catchUp: 'frames' as const }
+          : off === at
+            ? { catchUp: 'exact' as const }
+            : {};
+      const m = mix<Part, Pose>(K, { transport: t, ...by('mix') });
+      m.cue({ patch: drift('x'), ...by('voice') });
+      for (const at of FRAMES) t.sync(at);
+      return m.probe(late).x;
+    };
+    const stepped = played(keeps(), () => true).poses.get(last);
+    expect(read('transport')).toBe(stepped);
+    expect(read('mix')).toBe(stepped);
+    expect(read('voice')).toBe(stepped);
+    expect(read('transport', 'mix')).not.toBe(stepped);
+    expect(read('transport', 'voice')).not.toBe(stepped);
+    expect(read('mix', 'voice')).not.toBe(stepped);
+  });
+
+  it.each([['met before'], ['never met']])(
+    'reads back, and is sought back to, what play showed, for a subject %s',
+    (which) => {
+      const every = played(keeps(), () => true);
+      const { m } = played(keeps(), (t) => which === 'met before' && t === last);
+      for (const t of FRAMES) {
+        const then = m.project(t);
+        expect(then.probe(late).x).toBe(every.poses.get(t));
+        expect(then.assess(late).x).toBe('exact');
+      }
+      m.seek(81);
+      expect(m.probe(late).x).toBe(every.poses.get(81));
+      // Between two frames play read at neither, so how far it steps is a guess.
+      expect(m.project(75).assess(late).x).toBe('stepped');
+    },
+  );
+
+  it('steps on through the frames of the branch a seek back began', () => {
+    const { m } = played(keeps(), (t) => t === last);
+    m.seek(48);
+    const ref = mix<Part, Pose>(K, keeps());
+    ref.cue({ patch: drift('x') });
+    for (const t of [0, 16, 33, 48]) {
+      ref.sync(t);
+      ref.probe(late);
+    }
+    for (const step of [9, 21, 40]) {
+      m.sync(last + step);
+      ref.sync(48 + step);
+      ref.probe(late);
+    }
+    expect(m.probe(late).x).toBe(ref.probe(late).x);
+  });
+
+  it('sends in each frame it steps, stamped by it, and again after a seek back only what was sent since', () => {
+    const run = (read: (t: number) => boolean) => {
+      const m = mix<Part, Pose>(K, keeps());
+      m.cue({
+        patch: patch<Part, Pose, object>(0, () => ({}), {
+          writes: [],
+          state: () => ({}),
+          step: (_s, _dt, _subject, setting) => setting.send('step'),
+        }),
+      });
+      for (const t of FRAMES) {
+        m.sync(t);
+        if (read(t)) m.probe(late);
+      }
+      const at = () => {
+        m.probe(late);
+        return m.drain().map((e) => e.timestamp);
+      };
+      const first = m.drain().map((e) => e.timestamp);
+      m.seek(81);
+      const sought = at();
+      m.sync(last + 10);
+      return { first, sought, on: at() };
+    };
+    const sent = FRAMES.slice(1);
+    expect(run(() => true)).toEqual({ first: sent, sought: [], on: [91] });
+    // First read after the moment sought, so by then it had sent none of them.
+    expect(run((t) => t === last)).toEqual({ first: sent, sought: [16, 33, 48, 70, 81], on: [91] });
+  });
+
+  it('takes mix time older than its history as one step, and says so', () => {
+    const m = mix<Part, Pose>(K, keeps({ history: { ms: 50, tape } }));
+    const log: number[][] = [];
+    m.cue({ patch: traced(log), start: 0 });
+    for (const t of FRAMES) m.sync(t);
+    m.probe(late);
+    // The last frame at or before 110 is the oldest history holds.
+    expect(log.map(([at]) => at)).toEqual([100, 116, 140, 160]);
+    expect(m.project(140).assess(late).x).toBe('stepped');
+  });
+
+  it('needs history, whose frames it takes', () => {
+    expect(() => mix<Part, Pose>(K, { catchUp: 'frames' })).toThrow(/history/);
+    expect(() => transport({ catchUp: 'frames' })).toThrow(/history/);
+    const m = mix<Part, Pose>(K);
+    expect(() => m.cue({ patch: drift('x'), catchUp: 'frames' })).toThrow(/history/);
+  });
 });

@@ -55,8 +55,8 @@ export class FrameLog implements Pages {
     private readonly stepAt: (at: number) => number,
     /** The mix's own clocks, read as a load lands and as it ages. */
     private readonly clock: () => { readonly now: number; readonly timestamp: number },
-    /** How long memory keeps what it holds, `history.ms`. */
-    private readonly ms: number,
+    /** How long memory keeps what it holds, the mix's `historyMs`. */
+    private readonly length: () => number,
   ) {}
 
   hold(seq: number, at: number, holds: Holds, host: number): void {
@@ -67,7 +67,7 @@ export class FrameLog implements Pages {
   private fresh(): boolean {
     if (this.loaded === undefined) return false;
     const { now, timestamp } = this.clock();
-    if (Math.max(now - this.loaded.now, timestamp - this.loaded.host) <= this.ms) return true;
+    if (Math.max(now - this.loaded.now, timestamp - this.loaded.host) <= this.length()) return true;
     this.loaded = undefined;
     return false;
   }
@@ -89,7 +89,7 @@ export class FrameLog implements Pages {
     const gone: number[] = [];
     for (const [seq, h] of this.bySeq) {
       if (h.at !== at) continue;
-      if (h.host >= host - this.ms && (h.restored || h.host !== host || seq + 32 > newest))
+      if (h.host >= host - this.length() && (h.restored || h.host !== host || seq + 32 > newest))
         continue;
       gone.push(seq);
     }

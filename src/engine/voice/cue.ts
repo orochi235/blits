@@ -14,6 +14,7 @@ import { spaceOf } from '../../values/motion/laws/spaces.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { checkFold } from '../fold/blank.js';
+import { checkedCatchUp } from '../fold/catch-up.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
@@ -495,8 +496,7 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
     refuse('cue', 'seek', 'a finite number of ms', spec.seek);
   if (spec.stepMs !== undefined && !(spec.stepMs >= 0 && spec.stepMs < Number.POSITIVE_INFINITY))
     refuse('cue', 'stepMs', 'a finite number of ms, 0 or more', spec.stepMs);
-  if (spec.catchUp !== undefined && spec.catchUp !== 'exact' && spec.catchUp !== 'fresh')
-    throw new RangeError(`blits: catchUp takes 'exact' or 'fresh', not ${String(spec.catchUp)}`);
+  checkedCatchUp(spec.catchUp, mix.projecting || mix.opts.history !== undefined);
   if (typeof spec.weight === 'number') plainWeight(spec.weight);
   fitsKit(patch, mix.kit);
   motionChannel(mix.kit, patch, false);
