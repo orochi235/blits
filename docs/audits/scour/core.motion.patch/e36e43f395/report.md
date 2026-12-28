@@ -1,11 +1,11 @@
 # core.motion.patch: saturation
 
-Repeated blind reviews of the area `core.motion.patch` (4 files, 993 lines) at the frozen commit
+Repeated blind reviews of the area `core.motion.patch` (3 files, 993 lines) at the frozen commit
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Stopped: D26 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr ledger report core.motion.patch` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D48 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr ledger report core.motion.patch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,10 +23,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        4 |   2 |       23 |  13 |   3 |       46.5 |   23.5 |    27.7% | $0.49 |    $0.09 |     2.9 |
 |   7 | codex  |        4 |   1 |       24 |  13 |   4 |       42.1 |   18.1 |    26.2% | $0.52 |    $0.10 |     2.7 |
 |   8 | codex  |       11 |  11 |       35 |  24 |   4 |       98.0 |   63.0 |    40.9% | $0.36 |    $0.08 |     2.3 |
-|   9 | codex  |       12 |   6 |       41 |  24 |  10 |       66.6 |   25.6 |    32.0% | $0.34 |    $0.08 |     2.5 |
-|  10 | codex  |        7 |   0 |       41 |  21 |   9 |       63.0 |   22.1 |    25.6% | $0.33 |    $0.09 |     2.3 |
-|  11 | codex  |        7 |   2 |       43 |  22 |   9 |       67.4 |   24.4 |    24.8% | $0.27 |    $0.09 |     1.8 |
-|  12 | codex  |        8 |   3 |       46 |  25 |   7 |       86.9 |   40.9 |    26.4% | $0.34 |    $0.09 |     2.3 |
+|   9 | codex  |       12 |   6 |       40 |  23 |  10 |       63.5 |   23.5 |    31.0% | $0.34 |    $0.08 |     2.5 |
+|  10 | codex  |        7 |   0 |       40 |  21 |   8 |       64.8 |   24.8 |    26.5% | $0.33 |    $0.09 |     2.3 |
+|  11 | codex  |        7 |   2 |       42 |  22 |   8 |       69.5 |   27.5 |    25.6% | $0.27 |    $0.09 |     1.8 |
+|  12 | codex  |        8 |   3 |       45 |  25 |   6 |       92.7 |   47.7 |    27.2% | $0.34 |    $0.09 |     2.3 |
+|  13 | codex  |        5 |   5 |       50 |  30 |   6 |      119.2 |   69.2 |    31.2% | $0.30 |    $0.09 |     2.8 |
+|  14 | codex  |        7 |   6 |       56 |  35 |   7 |      137.3 |   81.3 |    34.0% | $0.40 |    $0.09 |     3.4 |
+|  15 | codex  |        6 |   4 |       60 |  37 |   9 |      131.0 |   71.0 |    33.7% | $0.36 |    $0.09 |     2.7 |
+|  16 | codex  |        8 |   5 |       65 |  40 |  10 |      140.0 |   75.0 |    34.0% | $0.42 |    $0.09 |     3.8 |
+|  17 | codex  |        7 |   1 |       66 |  37 |  14 |      112.0 |   46.0 |    29.4% | $0.32 |    $0.09 |     2.6 |
+|  18 | codex  |        7 |   3 |       69 |  40 |  11 |      137.7 |   68.7 |    30.5% | $0.41 |    $0.09 |     3.1 |
 
 ## Estimates
 
@@ -35,8 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       22 |       41.2 |   19.2 |    23.7% |       – |
-| all sources | Chao2     |        12 |       46 |       12.0 |   40.9 |    26.4% |       – |
+| codex       | Chao2     |         6 |       25 |       55.1 |   30.1 |    39.8% |       – |
+| all sources | Chao2     |        18 |       69 |       18.0 |   68.7 |    30.5% |       – |
 
 ## Defects
 
@@ -80,14 +86,38 @@ Each source's column counts the occasions that found the defect.
 | D34 | A typed edit to a published keyframe matrix makes patch copies play differently from the original              | src/values/motion/patch.ts:526 (keys)                                                                       |     8 |     2 | medium   |
 | D35 | Keyframe deltas drop non-enumerable own channels before building tracks                                        | src/values/motion/patch.ts:519 (keys)                                                                       |     8 |     1 | low      |
 | D36 | An explicit delay for a face channel is silently discarded                                                     | src/values/motion/key-face.ts:86 (faceTrack)                                                                |     8 |     3 | medium   |
-| D37 | A retarget can depart along an axis that was stationary                                                        | src/values/motion/key-bend.ts:80 (bendKey)                                                                  |     9 |     2 | medium   |
+| D37 | A retarget can depart along an axis that was stationary                                                        | src/values/motion/key-bend.ts:80 (bendKey)                                                                  |     9 |     3 | medium   |
 | D38 | A retarget drops the incoming handle on its first positive stop                                                | src/values/motion/patch.ts:351 (read)                                                                       |     9 |     2 | medium   |
 | D39 | A copied patch silently drops a face option added to it                                                        | src/values/motion/patch.ts:205 (build)                                                                      |     9 |     1 | medium   |
 | D40 | Standalone samples expose plain-object stop values, so mutating a sample can change the patch                  | src/values/motion/patch.ts:482 (keyCopy)                                                                    |     9 |     3 | medium   |
-| D41 | A remapped retarget can jump away from the current value on its first frame                                    | src/values/motion/key-segment.ts:101 (segment)                                                              |     9 |     1 | medium   |
+| D41 | A remapped retarget can jump away from the current value on its first frame                                    | src/values/motion/key-segment.ts:101 (segment)                                                              |     9 |     2 | medium   |
 | D42 | Prototype-defined channel option methods disappear from the original keys patch                                | src/values/motion/patch.ts:532 (keys)                                                                       |     9 |     1 | low      |
 | D43 | Retarget bending can return a non-unit quaternion                                                              | src/values/motion/key-bend.ts:75 (bendKey)                                                                  |    11 |     1 | medium   |
 | D44 | Incompatible vector stops silently discard authored handles                                                    | src/values/motion/patch.ts:251 (build)                                                                      |    11 |     1 | low      |
 | D45 | Path-paced facing turns before the corresponding position segment on a current start                           | src/values/motion/key-face.ts:117 (directionAt)                                                             |    12 |     1 | medium   |
 | D46 | Facing switches to the outgoing direction at an interior standstill                                            | src/values/motion/key-face.ts:141 (spanWay)                                                                 |    12 |     1 | low      |
 | D47 | Keyframe interpolation callbacks can return values of the wrong channel type                                   | src/values/motion/patch.ts:133 (KeysOptions)                                                                |    12 |     1 | medium   |
+| D48 | A paced Bézier retarget subtracts a starting velocity the sampler never produces                               | src/values/motion/key-bend.ts:84 (derivativeAt)                                                             |    13 |     5 | medium   |
+| D49 | Handles on a partial keyframe silently disappear when it omits their channel                                   | src/values/motion/patch.ts:226 (build)                                                                      |    13 |     3 | low      |
+| D50 | A paced retarget can face away from its motion after the first stop                                            | src/values/motion/patch.ts:469 (readKeys)                                                                   |    13 |     2 | medium   |
+| D51 | A nullable keyframe channel passes null to a lerp typed to receive a value                                     | src/values/motion/patch.ts:390 (read)                                                                       |    13 |     2 | medium   |
+| D52 | Function patches call options methods with the wrong receiver                                                  | src/values/motion/patch.ts:76 (patch)                                                                       |    13 |     2 | medium   |
+| D53 | A copied keyframe patch can reevaluate channel options and play a different curve from the original            | src/values/motion/patch.ts:617 (given)                                                                      |    14 |     1 | medium   |
+| D54 | Keyframe paths turn quaternion channels into component-wise vectors                                            | src/values/motion/patch.ts:380 (read)                                                                       |    14 |     1 | medium   |
+| D55 | Velocity matching on a retarget emits values a numeric replacement channel never produces                      | src/values/motion/key-bend.ts:110 (bendKey)                                                                 |    14 |     2 | medium   |
+| D56 | Velocity matching bends a clamped path using a departure speed the path never has                              | src/values/motion/key-bend.ts:88 (derivativeAt)                                                             |    14 |     1 | medium   |
+| D57 | A class-backed face configuration loses its channel names                                                      | src/values/motion/patch.ts:621 (given)                                                                      |    14 |     3 | low      |
+| D58 | Sampling a retarget's derivative can overwrite the current interpolated value                                  | src/values/motion/patch.ts:397 (read)                                                                       |    14 |     1 | medium   |
+| D59 | Standalone array keyframes can miss their eased endpoint                                                       | src/values/motion/patch.ts:156 (interpolate)                                                                |    15 |     1 | medium   |
+| D60 | Editing a typed-array stop through patch.keys changes playback only for copies of the patch, not the original  | src/values/motion/patch.ts:580 (keys)                                                                       |    15 |     1 | medium   |
+| D61 | A custom lerp that jumps at its start can send a retarget far outside its authored values                      | src/values/motion/key-bend.ts:39 (startDerivative)                                                          |    15 |     1 | medium   |
+| D62 | Symbol-keyed metadata inside a plain-object keyframe value is lost when the value is copied                    | src/values/motion/patch.ts:554 (deepCopy)                                                                   |    15 |     3 | medium   |
+| D63 | A paced path can stop honoring a valid overshooting easing when a handle is added                              | src/values/motion/key-segment.ts:168 (place)                                                                |    16 |     1 | medium   |
+| D64 | Mutating a patch's input writes array can make an active voice settle while it is still contributing           | src/values/motion/patch.ts:66 (patch)                                                                       |    16 |     1 | medium   |
+| D65 | Retargeting uses an old starting slope after a custom easing changes                                           | src/values/motion/patch.ts:395 (read)                                                                       |    16 |     1 | medium   |
+| D66 | A terminal jump loses its final value when the channel has no earlier stop                                     | src/values/motion/key-segment.ts:54 (locate)                                                                |    16 |     1 | medium   |
+| D67 | An omitted keyframe value can require an unrelated kit channel                                                 | src/values/motion/patch.ts:586 (keys)                                                                       |    16 |     1 | low      |
+| D68 | The last interpolated array stays reachable after its mix is discarded                                         | src/values/motion/patch.ts:405 (lastRead)                                                                   |    17 |     1 | low      |
+| D69 | A delayed retarget leaves at the wrong speed if its clock changes during the wait                              | src/values/motion/patch.ts:476 (readKeys)                                                                   |    18 |     1 | medium   |
+| D70 | Snapshotting a class-provided handle drops its control offset                                                  | src/values/motion/patch.ts:582 (keys)                                                                       |    18 |     1 | low      |
+| D71 | A nested probe from a vector lerp can corrupt a face heading                                                   | src/values/motion/patch.ts:469 (readKeys)                                                                   |    18 |     1 | medium   |

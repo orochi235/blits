@@ -3,7 +3,6 @@
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
   "src/values/motion/key-bend.ts",
-  "src/values/motion/key-face.ts",
   "src/values/motion/key-segment.ts",
   "src/values/motion/patch.ts"
  ],
@@ -143,6 +142,78 @@
    "at": "2026-12-27T08:59:07.303Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2973378,
+   "minutes": 2.7800000000000002,
+   "at": "2026-12-28T01:06:27.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4038864,
+   "minutes": 3.4455666666666667,
+   "at": "2026-12-28T01:10:27.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3581307,
+   "minutes": 2.7122833333333336,
+   "at": "2026-12-28T01:13:34.753Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4189537,
+   "minutes": 3.79715,
+   "at": "2026-12-28T01:17:44.570Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3166379,
+   "minutes": 2.5916333333333337,
+   "at": "2026-12-28T01:20:49.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.411908,
+   "minutes": 3.11305,
+   "at": "2026-12-28T01:24:19.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1061,7 +1132,8 @@
    "scenario": "Probe a 2D subject at [0, 0] and then [10, 0], and retarget from current to [20, 20] through a linear vector channel. The velocity record has an undefined y entry, so y keeps its ordinary nonzero starting derivative while x is corrected. The subject should leave horizontally at the previous velocity. The corresponding whole-channel case also skips the correction when the sampled scalar pose was stationary.",
    "fix": [
     "src/engine/fold/contribution.ts",
-    "src/values/motion/patch.ts"
+    "src/values/motion/patch.ts",
+    "src/values/motion/key-bend.ts"
    ],
    "size": "function",
    "cause": "measured zero velocity is represented as missing velocity",
@@ -1069,12 +1141,14 @@
    "firstOccasion": 9,
    "sightings": [
     9,
-    10
+    10,
+    17
    ],
    "sources": {
     "codex": [
      9,
-     10
+     10,
+     17
     ]
    }
   },
@@ -1167,11 +1241,13 @@
    "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    14
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     14
     ]
    }
   },
@@ -1305,10 +1381,559 @@
      12
     ]
    }
+  },
+  {
+   "id": "D48",
+   "claim": "A paced Bézier retarget subtracts a starting velocity the sampler never produces",
+   "where": "src/values/motion/key-bend.ts:84 (derivativeAt)",
+   "severity": "medium",
+   "scenario": "Retarget a moving `vec(2)` from its current position to a later key with an incoming Bézier handle and `pace: 'stop'`. For example, start at [0, 0], end at [10, 0], and give the end an in handle of [-5, 0]. The replacement base has no out handle, so the first control point equals the base. The sampled length table maps the first small interval linearly to the Bézier parameter, so position initially changes quadratically and its starting derivative is zero. The bend subtracts the nonzero ideal arc-length derivative returned by `pathStart`. With a linear ease and an incoming velocity of 10 units per second over a one-second segment, the result starts at zero instead of continuing at 10 units per second.",
+   "fix": [
+    "src/values/motion/key-path.ts"
+   ],
+   "size": "function",
+   "cause": "analytic arc-length derivative paired with sampled length inversion",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Handles on a partial keyframe silently disappear when it omits their channel",
+   "where": "src/values/motion/patch.ts:226 (build)",
+   "severity": "low",
+   "scenario": "In a pose with position `p` and opacity `alpha`, key `p` at 0 and 1 and give the middle frame `delta: { alpha: 0.5 }` and `handles: { p: { out: [0, 5] } }`. This typechecks and the patch keeps the handle in its public keys, but `build` skips the middle frame before looking at the handle. The caller sees straight motion with no indication that the handle has no point to attach to. A handle with no keyed value should be refused, as other handles that cannot act are.",
+   "size": "design",
+   "cause": "handle validation runs only after finding a stop value",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     18
+    ]
+   },
+   "fix": [
+    "src/values/motion/patch.ts",
+    "src/types/patch.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "A paced retarget can face away from its motion after the first stop",
+   "where": "src/values/motion/patch.ts:469 (readKeys)",
+   "severity": "medium",
+   "scenario": "Cue a `from: 'current'` patch with `pace: 'path'` and `face` over a horizontal track after the subject was moving vertically. For a base [0, 0] and later points [10, 0] and [20, 0], the vertical bend spans the full patch. At phase 0.75, beyond the first later stop, its vertical component is still changing as the subject returns to the track. The face read gets the unbent path and reports due east, though this part should face along the retarget's trajectory.",
+   "fix": [
+    "src/values/motion/key-face.ts",
+    "src/values/motion/key-bend.ts"
+   ],
+   "size": "design",
+   "cause": "heading calculation omits the velocity bend",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A nullable keyframe channel passes null to a lerp typed to receive a value",
+   "where": "src/values/motion/patch.ts:390 (read)",
+   "severity": "medium",
+   "scenario": "Key a channel typed `string | null` from `null` to `\"ready\"` and give it `lerpBy: () => (a, b, u) => u < 0.5 ? a.toUpperCase() : b`. The callback type promises strings because `KeyLerps` removes null, but `build` retains null as a stop and `read` passes it to the callback. A sample at 0.25 throws. The lerp type should require the callback to handle null if it can receive a null stop.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "lerp input typing strips an admitted stop value",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Function patches call options methods with the wrong receiver",
+   "where": "src/values/motion/patch.ts:76 (patch)",
+   "severity": "medium",
+   "scenario": "Give `patch()` an options instance with `writes = ['x'] as const`, a private `#initial = 4`, and `state() { return { x: this.#initial }; }`. This satisfies the state initializer type. The factory stores the unbound method on the patch and the engine invokes it as `voice.patch.state(subject)`. The first subject read throws a private-field brand error instead of initializing its state from the supplied options.",
+   "size": "function",
+   "cause": "options methods copied without binding",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A copied keyframe patch can reevaluate channel options and play a different curve from the original",
+   "where": "src/values/motion/patch.ts:617 (given)",
+   "severity": "medium",
+   "scenario": "Construct the class-options patch from test/values/motion/keys.test.ts with wait = 50, then set the options instance's wait to 0 and sample the original and its first spread copy at phase 0.4. The original still holds x at 0, while the copy uses the new delay and produces x = 50. A copy that carries the same fields should preserve the built patch's channel choices.",
+   "size": "function",
+   "cause": "bound option callbacks keep live state and are reevaluated when a copy builds",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Keyframe paths turn quaternion channels into component-wise vectors",
+   "where": "src/values/motion/patch.ts:380 (read)",
+   "severity": "medium",
+   "scenario": "A pose keys both a position and a quaternion from identity [0,0,0,1] to a half turn [0,0,1,0], with pace: 'path' for the position and quat() in its kit. The rotation track takes the same path branch, bypasses quat's lerp, and at phase 0.5 emits [0,0,0.5,0.5] before folding. The channel's quaternion interpolation should still govern rotation, including when a caller enables positional pacing on the same patch.",
+   "size": "design",
+   "cause": "path eligibility checks array shape alone and overrides channel interpolation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Velocity matching on a retarget emits values a numeric replacement channel never produces",
+   "where": "src/values/motion/key-bend.ts:110 (bendKey)",
+   "severity": "medium",
+   "scenario": "Use last<0 | 1>() on a mode channel and probe across a change from 0 to 1 in consecutive frames. Replace it with a 100 ms keys voice that starts from current and keys mode 0 at the end. The stock replacement lerp returns 1 in the first half. Its sampled derivative is zero, so the bend adds a positive fraction to 1 from the previous change. The mix exposes a value outside the declared 0 | 1 modes. The same arithmetic can corrupt packed color values on the last<number>({ lerp: mixHex }) channel used in test/values/motion/keys.test.ts.",
+   "fix": [
+    "src/values/motion/patch.ts",
+    "src/engine/fold/contribution.ts",
+    "src/values/motion/key-bend.ts"
+   ],
+   "size": "design",
+   "cause": "number representation is treated as a continuous velocity domain",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Velocity matching bends a clamped path using a departure speed the path never has",
+   "where": "src/values/motion/key-bend.ts:88 (derivativeAt)",
+   "severity": "medium",
+   "scenario": "Retarget a moving 2D position with pace: 'stop', a curved arrival such as [10, 0] with an in handle [0, 10], and the supported piecewise-linear easing { linear: [0, -0.25, 1] }. The negative initial easing holds the curved span at its base because distance lookup clamps to zero. Velocity matching still subtracts the nonzero path tangent times the negative easing slope. The actual outgoing velocity is the inherited velocity plus this extra correction, instead of matching the inherited velocity.",
+   "fix": [
+    "src/values/motion/patch.ts",
+    "src/values/motion/key-path.ts"
+   ],
+   "size": "function",
+   "cause": "chain rule uses the positive-side path derivative while the easing leaves into the clamp",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A class-backed face configuration loses its channel names",
+   "where": "src/values/motion/patch.ts:621 (given)",
+   "severity": "low",
+   "scenario": "Pass a face object from a class with prototype getters returning the constant names 'r' and 'p' for channel and along, following a normal two-stop p track. The object satisfies KeyFace structurally and its getters are stable. Spreading it into the snapshot drops both names, and keys throws because the face appears to follow itself at undefined. It should follow p and write r just as the equivalent object literal does.",
+   "size": "line",
+   "cause": "object spread snapshots own fields instead of the documented options",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "src/values/motion/patch.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Sampling a retarget's derivative can overwrite the current interpolated value",
+   "where": "src/values/motion/patch.ts:397 (read)",
+   "severity": "medium",
+   "scenario": "Give a moving vector channel a custom lerp that writes its linear interpolation into one reusable array and returns it. On the first interior read of a from: 'current' segment, read obtains the right value at the requested phase, then derivativeAt calls the same lerp at 0, 0.0001 and 0.0002. Those calls overwrite the requested value with the last near-start sample. The derivative also comes out zero because its three array references point to the final sample. The channel contract does not require a lerp to allocate a fresh result.",
+   "fix": [
+    "src/values/motion/key-bend.ts"
+   ],
+   "size": "function",
+   "cause": "interpolation and derivative samples are kept across calls without owning the returned arrays",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Standalone array keyframes can miss their eased endpoint",
+   "where": "src/values/motion/patch.ts:156 (interpolate)",
+   "severity": "medium",
+   "scenario": "Sample a standalone keys patch with a number[] channel that goes from [0] to [10, 20], with ease: { steps: 1, jump: 'start' } on the destination. At phase 0.5 the easing has already reached 1, but the result is [10] until the authored stop at phase 1. With the arrays reversed, the result can include an extra undefined. Interpolation at eased progress 1 should return the entire destination, as the prior evaluator in test/values/motion/keys.test.ts does.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "line",
+   "cause": "array interpolation uses the starting length even at eased progress 1",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Editing a typed-array stop through patch.keys changes playback only for copies of the patch, not the original",
+   "where": "src/values/motion/patch.ts:580 (keys)",
+   "severity": "medium",
+   "scenario": "Build a keys patch with a Uint8Array channel, then assign p.keys?.[0]?.delta.bytes to a local variable, check it is defined, and set bytes[0] = 9. KeyValue explicitly leaves typed arrays writable. Reading the original patch at the stop still gives the old byte, while reading a fresh { ...p } at the same stop gives 9. An engine that reads the public stop data also sees 9. Read-only stop data is meant to prevent this split.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "mutable buffer views are exposed in the public snapshot while playback keeps a second copy",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A custom lerp that jumps at its start can send a retarget far outside its authored values",
+   "where": "src/values/motion/key-bend.ts:39 (startDerivative)",
+   "severity": "medium",
+   "scenario": "Retarget a moving numeric opacity channel from 0.25 to 1 using lerpBy with (a, b, u) => u === 0 ? a : b, a discrete jump on the first positive phase. The three samples are 0.25, 1, 1, so the bend treats the jump as a slope of 11250 per unit of progress. Halfway through a one-second segment it subtracts roughly 1406 from the intended value 1. A finite bend cannot match speed across a jump, and the equivalent jump-start easing already skips bending.",
+   "fix": [
+    "src/values/motion/key-bend.ts"
+   ],
+   "size": "function",
+   "cause": "finite differences mistake a custom lerp's jump for a continuous slope",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Symbol-keyed metadata inside a plain-object keyframe value is lost when the value is copied",
+   "where": "src/values/motion/patch.ts:554 (deepCopy)",
+   "severity": "medium",
+   "scenario": "Key a string-named appearance channel with a plain object such as { fill: 'red', [themeToken]: 'accent' }, where themeToken is a symbol used by the renderer to identify a theme color. A standalone sample, even exactly at the authored stop, silently drops the token. The symbol belongs to the value of a valid channel, and the engine's plain-object copy used when folding preserves enumerable symbol fields.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "function",
+   "cause": "the stop copier only enumerates string fields in plain-object values",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A paced path can stop honoring a valid overshooting easing when a handle is added",
+   "where": "src/values/motion/key-segment.ts:168 (place)",
+   "severity": "medium",
+   "scenario": "Animate a 2D point from [0, 0] to [10, 0] with `pace: 'path'` and `ease: 'easeOutBack'`. The point overshoots 10 on the straight span. Give the destination an incoming handle [-2, 0], which keeps the same straight geometric route. The point now stops at 10 throughout the overshoot. `place` supplies the same out-of-range distance to both spans, but the straight reader extrapolates while the curved reader clamps its table lookup. At a constant distance pace, changing the parameterization of this route should preserve how the common easing traverses it.",
+   "fix": [
+    "src/values/motion/key-path.ts"
+   ],
+   "size": "function",
+   "cause": "straight and curved spans disagree on out-of-range path distance",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Mutating a patch's input writes array can make an active voice settle while it is still contributing",
+   "where": "src/values/motion/patch.ts:66 (patch)",
+   "severity": "medium",
+   "scenario": "Build a function patch that writes x from a mutable `(keyof Pose)[]` initially containing x, then cue it. Reuse that array with y in it to build a second effect. The first voice's already-resolved fold slots still target x, but its settle-to-rest check now only looks for y. When that check runs, the voice can settle with x still nonzero. Each patch needs to keep the channel list it was given so its advertised writes, rest check and fold slots agree.",
+   "size": "line",
+   "cause": "patch aliases the caller's mutable writes array",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Retargeting uses an old starting slope after a custom easing changes",
+   "where": "src/values/motion/patch.ts:395 (read)",
+   "severity": "medium",
+   "scenario": "An animation control selects the blend between linear and quadratic easing through a shared function `u => linearShare * u + (1 - linearShare) * u * u`. Retarget a moving subject with `linearShare = 1`, then set it to 0 and start a new retarget with the same function. The second retarget evaluates its position with the quadratic easing but subtracts the linear easing's starting slope from the bend. Its starting velocity is off by the entire unbent linear segment velocity. The two retargets should use the easing that actually plays at their respective starts.",
+   "fix": [
+    "src/values/motion/easing/easing.ts",
+    "src/values/motion/key-bend.ts"
+   ],
+   "size": "function",
+   "cause": "custom easing slope is cached globally by function identity",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A terminal jump loses its final value when the channel has no earlier stop",
+   "where": "src/values/motion/key-segment.ts:54 (locate)",
+   "severity": "medium",
+   "scenario": "Author a sparse track that holds x = 10 until the end and jumps to x = 20 there, with two x stops at phase 1. The exact end and the phase-1 hold of a finite frozen voice both return 10 because the before-first branch wins over the terminal branch. Add a redundant x = 10 stop at phase 0 and the same end now returns 20. The terminal jump should reach the same final value with or without the redundant stop.",
+   "fix": [
+    "src/values/motion/patch.ts",
+    "src/engine/lanes/keys/keyrows.ts",
+    "src/gpu/runners/keys.ts"
+   ],
+   "size": "function",
+   "cause": "the start bound takes precedence when it ties the final bound",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "An omitted keyframe value can require an unrelated kit channel",
+   "where": "src/values/motion/patch.ts:586 (keys)",
+   "severity": "low",
+   "scenario": "Build stops with x from an animation form and `angle: form.angle`, where the optional field is unset at every stop. The build skips every undefined angle and standalone samples contain only x, but cue still checks the angle channel. A patch authored with an angle kit cannot play on a mix with an ordinary numeric angle channel even though the patch never sets that channel. Leaving the field out of the same form-derived object makes the cue succeed.",
+   "size": "line",
+   "cause": "writes discovery includes undefined values that track construction ignores",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "The last interpolated array stays reachable after its mix is discarded",
+   "where": "src/values/motion/patch.ts:405 (lastRead)",
+   "severity": "low",
+   "scenario": "Read a stock vector interpolation and discard the mix. If no later key track is read, the module-level lastRead slot still holds the interpolated array, even though its voice and scratch are gone. The value is only needed while evaluating the current track.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "function",
+   "cause": "process-wide scratch marker holds a strong reference",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A delayed retarget leaves at the wrong speed if its clock changes during the wait",
+   "where": "src/values/motion/patch.ts:476 (readKeys)",
+   "severity": "medium",
+   "scenario": "Take over a moving x channel with a one-second keys voice using from: 'current' and delayBy returning 200 ms. Probe during the wait at rate 1 so the voice captures the base and incoming slope. Change the voice rate to 2 before the channel leaves the base. The bend still uses the slope converted to voice time at rate 1, so the channel starts at twice the incoming speed in mix time. CueOptions promises it stands still for the wait and then leaves at the subject's speed in mix time.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "velocity is converted to the departure clock before the wait",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Snapshotting a class-provided handle drops its control offset",
+   "where": "src/values/motion/patch.ts:582 (keys)",
+   "severity": "low",
+   "scenario": "Implement KeyHandles with a stable out getter on a class that returns [0, 10], and attach it to the first stop of a horizontal 2D move. The handle map has the position as an own key, but copySample clones the handle object as plain data and omits the prototype getter. The motion travels straight instead of following the authored cubic.",
+   "size": "line",
+   "cause": "data cloning omits inherited control fields",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A nested probe from a vector lerp can corrupt a face heading",
+   "where": "src/values/motion/patch.ts:469 (readKeys)",
+   "severity": "medium",
+   "scenario": "Use face on a two-axis vec with a custom numeric member lerp that probes another subject, guarded against recursion. Give the other subject a stagger so it is at a different phase. If the probe runs on the second of the outer heading's three samples, the nested face read overwrites the first sample's array in key-face.ts. The outer heading then differences positions at unrelated phases and can point backward on a straight forward move. The heading's sample storage needs to be isolated across nested reads.",
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ],
+   "size": "function",
+   "cause": "shared mutable heading samples survive across callbacks",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "lines": 993,
- "reviewAt": "aa99ac21032b08d305f745c4382a9ac1b3fed384",
+ "reviewAt": "b48d185d58d527b9f6b606f6ed4b70af133c4c8c",
  "fixMoves": [
   {
    "run": 144,
@@ -1330,6 +1955,13 @@
    "from": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
    "to": "9b2b35dc1c106ee603010fca39fafe54afa13ca8",
    "changed": true
+  },
+  {
+   "run": 681,
+   "after": 12,
+   "from": "aa99ac21032b08d305f745c4382a9ac1b3fed384",
+   "to": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1350,6 +1982,24 @@
    "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "to": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
    "changed": true
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "to": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "changed": false
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "to": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1360,6 +2010,12 @@
    "kept": 0.949,
    "gained": 3,
    "lost": 1
+  },
+  {
+   "after": 12,
+   "from": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+   "to": "b48d185d58d527b9f6b606f6ed4b70af133c4c8c",
+   "kept": 1
   }
  ]
 }
