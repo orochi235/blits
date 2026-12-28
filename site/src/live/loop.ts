@@ -36,7 +36,10 @@ export function hasFuture(clock: Pick<Transport, 'tape'>): boolean {
 export const frameTime = (): number => Number(document.timeline.currentTime ?? performance.now());
 
 /** What the loop asks of a mix or a transport: when to paint, when to sleep, and where time stands. */
-export type Clock = Pick<Transport, 'rebase' | 'timestamp' | 'inert' | 'onWake' | 'onSeek'>;
+export type Clock = Pick<
+  Transport,
+  'sync' | 'rebase' | 'timestamp' | 'inert' | 'onWake' | 'onSeek'
+>;
 
 export interface LoopOptions {
   /** False keeps going out of focus, for something that should never stop. Default true. */
@@ -138,8 +141,17 @@ export function loop(
   /** A frame at the time the clock already stands at, so a paused demo shows what a call changed. */
   const playing = () => mode === 'live' || (mode === 'away' && ramping);
   const stand = () => {
-    const at = clocks[0]?.timestamp;
-    if (!playing() && at !== undefined && Number.isFinite(at)) frame(at);
+    if (playing()) return;
+    busy++;
+    try {
+      for (const c of clocks) {
+        const at = c.timestamp;
+        if (Number.isFinite(at)) c.sync(at);
+      }
+    } finally {
+      busy--;
+    }
+    repaint();
   };
   const schedule = () => {
     if (stopped) return;

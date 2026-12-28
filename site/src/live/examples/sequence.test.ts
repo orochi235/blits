@@ -263,3 +263,23 @@ it('keeps its end on a whole step of the slider where history starts at a fracti
   expect(min).toBeGreaterThan(0);
   expect(Number.isInteger(min)).toBe(true);
 });
+
+it('keeps the panel’s final position when it frees a paused stage', () => {
+  const { root, slider } = start();
+  vi.advanceTimersByTime(32);
+  setHeld(root, true);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'sequence');
+  if (!entry) throw new Error('missing sequence mix');
+  const hold = entry.hold();
+  hold.step(3500);
+  const end = entry.mix.now;
+  hold.free();
+  vi.advanceTimersByTime(32);
+  expect(entry.mix.now).toBe(end);
+  expect(slider.value).toBe('3200');
+  setHeld(root, false);
+  vi.advanceTimersByTime(48);
+  expect(Number(slider.value)).toBeLessThan(3200);
+});
