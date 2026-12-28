@@ -1,7 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
 import { foldNumber, lerpInto, lerpNumber, numericOf } from '../channels.js';
-import { memberValue } from '../vec/member-value.js';
+import { foldMemberValue, memberValue } from '../vec/member-value.js';
 import { type Member, membersOf, memberTurns } from '../vec/members.js';
 import { roleTravelOf } from './first.js';
 
@@ -204,11 +204,7 @@ function byMember(channel: Channel<number[]>): RoleFold {
       if (taken !== undefined) totals.fill(total, m.at, m.at + m.axes);
       const rest = !m.array ? of.rest : (of.rest as number[]).slice();
       const held = total > 1 ? 1 : total;
-      const r: unknown = !(total > 0)
-        ? rest
-        : of.fold
-          ? of.fold(rest, acc, held)
-          : of.merge(rest, (of.scale as (v: unknown, w: number) => unknown).call(of, acc, held));
+      const r = total > 0 ? foldMemberValue(of, rest, acc, held) : rest;
       if (!m.array) results[m.at] = r as number;
       else for (let a = 0; a < m.axes; a++) results[m.at + a] = (r as number[])[a] as number;
     }

@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Packed vector folds initialize custom member accumulators with the member’s copier.
+
 - Vectors honor changes to a member’s scale or interpolation after construction.
 
 - A one-second step cap keeps all sixty ticks on a 60 Hz grid.

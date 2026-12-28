@@ -13,7 +13,7 @@ import {
   vouch,
   widen,
 } from '../channels.js';
-import { checkWidth, memberValue } from './member-value.js';
+import { checkWidth, foldMemberValue, memberValue } from './member-value.js';
 import { arrayMember, boundsOf, remember } from './members.js';
 
 /** A member's part of a value: read past its end as the member's rest. */
@@ -174,7 +174,7 @@ export function vecWide(
               const of = p.of as Arr;
               const held = memberValue(p, into, scratch(p.a, p.axes));
               const part = memberValue(p, v, scratch(p.b, p.axes));
-              paste(p, of.fold ? of.fold(held, part, w) : of.merge(held, of.scale(part, w)), into);
+              paste(p, foldMemberValue(of, held, part, w), into);
             }
             return into;
           } finally {
@@ -216,7 +216,7 @@ export function vecWide(
           const held = scratch(p.a, p.axes);
           for (let i = 0; i < p.axes; i++) held[i] = values[at + i] as number;
           const part = memberValue(p, v, scratch(p.b, p.axes));
-          const r = of.fold ? of.fold(held, part, w) : of.merge(held, of.scale(part, w));
+          const r = foldMemberValue(of, held, part, w);
           for (let i = 0; i < p.axes; i++) values[at + i] = r[i] as number;
         }
       } finally {

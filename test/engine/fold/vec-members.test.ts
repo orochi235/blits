@@ -723,3 +723,36 @@ it('uses the current lerp of a nested vector member', () => {
   inner.lerp = (a, b, u) => (u < 1 ? a : b);
   expect(outer.lerp([0, 0, 0], [10, 20, 30], 0.5)).toEqual([0, 0, 15]);
 });
+
+it.each(['plain', 'lanes', 'axes', 'role'] as const)(
+  'initializes a packed custom accumulator with its copier (%s)',
+  (path) => {
+    const member = vec(2, sum());
+    const copied = new WeakSet<number[]>();
+    member.copy = (v) => {
+      const out: [number, number] = [...v];
+      copied.add(out);
+      return out;
+    };
+    member.fold = (out, v) => {
+      expect(copied.has(out)).toBe(true);
+      out[0] += v[0];
+      out[1] += v[1];
+      return out;
+    };
+    const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+    if (path === 'role') {
+      const out = new Float64Array(3);
+      role(channel)([3, 4, 5], [1, 1, 1], 1, out, 0);
+      expect(Array.from(out)).toEqual([3, 4, 5]);
+      return;
+    }
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: path === 'lanes' });
+    m.cue({
+      patch: patch(100, () => ({ v: [3, 4, 5] }), { writes: ['v'] }),
+      axes: path === 'axes' ? { v: [1, 1, 1] } : undefined,
+    });
+    m.sync(0);
+    expect(m.probe({ id: 0 }).v).toEqual([3, 4, 5]);
+  },
+);
