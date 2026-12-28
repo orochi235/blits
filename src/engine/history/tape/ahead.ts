@@ -1,5 +1,5 @@
 import { markOf, voiceMarks } from '../../marks/marks.js';
-import { moveEach } from '../../mix/each.js';
+import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { place, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
@@ -13,7 +13,7 @@ import { hostAhead, nextStamp, type ReplayReads, replay, replayingTape } from '.
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
-  at: Mixer<unknown, unknown>[];
+  at: { mix: Mixer<unknown, unknown>; read: boolean }[];
   /** How many of `at` each subject has been read at. */
   met: Store<unknown, number>;
 }
@@ -40,6 +40,7 @@ export function playAhead(
   repinStarts(c);
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
+  const stood = new Map([...copies.values()].map((mix) => [mix, mix.frame]));
   try {
     for (;;) {
       const carrying = carries(c);
@@ -65,11 +66,16 @@ export function playAhead(
         // A copy the tape dropped on the way stands where it was dropped; a stage would join it.
         if (copy.dropped) continue;
         const on = copyMix(copy, next);
-        copyAhead(copy, on);
+        const moved = stood.get(copy) !== copy.frame;
+        const read = moved || frame.has(mix);
+        copyAhead(copy, on, true, !read);
         copy.stop = !frame.has(mix);
         const stages = earlier.get(mix);
-        if (stages === undefined) earlier.set(mix, { at: [copy], met: new Store() });
-        else stages.at.push(copy);
+        const stop = { mix: copy, read };
+        if (stages === undefined) earlier.set(mix, { at: [stop], met: new Store() });
+        else stages.at.push(stop);
+        stood.delete(copy);
+        stood.set(on, on.frame);
         copies.set(mix, on);
       }
       c = next;
@@ -175,7 +181,12 @@ function playTo(
     c.u = at;
   }
   // A call played at `to` itself moved the copies there before it, as a sync does.
-  if (!(c.now >= to)) moveEach(c.members, to);
+  if (!(c.now >= to)) {
+    const was = c.now;
+    const lands = landsWaiting(true, c.pace !== null, false);
+    moveEach(c.members, to, (m) => advances(m, was, to, lands));
+    c.now = to;
+  }
   const rest = walk ? nextStamp(transport) : undefined;
   return rest !== undefined && due(rest);
 }

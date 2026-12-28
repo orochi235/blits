@@ -170,7 +170,11 @@ export function projectAll(
     copies.set(mix, copy);
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
     const sampled = sampleOf(copy, t);
-    if (ahead) copyAhead(mix, copy, stopped === undefined, t === transport.now);
+    if (ahead) {
+      // A grid can keep sampling this frame even while the transport moves to another time.
+      const current = t === transport.now || copy.grids !== null || c.grids !== null;
+      copyAhead(mix, copy, stopped === undefined, current);
+    }
     else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
   };
@@ -213,7 +217,7 @@ export function projectAll(
   const byStage = new Map<Transport, Map<object, Mixer<unknown, unknown>>>();
   if (earlier !== null)
     for (const [live, stages] of earlier)
-      for (const copy of stages.at) {
+      for (const { mix: copy } of stages.at) {
         let stage = byStage.get(copy.transport);
         if (stage === undefined) {
           stage = new Map();
@@ -311,7 +315,9 @@ export function projectAll(
               // Counted as each stop is read, so a read that throws leaves the rest for a retry.
               const at = stages.at;
               for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
-                const stage = at[i] as Mixer<unknown, unknown>;
+                const stop = at[i];
+                if (stop === undefined || !stop.read) continue;
+                const stage = stop.mix;
                 const pose = fold(stage, subject);
                 // A replayed cue can still take its base from probes on the recorded run.
                 if (playedThrough === undefined || stage.now > playedThrough)

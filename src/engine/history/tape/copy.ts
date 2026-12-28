@@ -345,7 +345,7 @@ function carry<I, O>(
   )
     return undefined;
   const probed = readTime(mix, live, subject);
-  const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
+  const h = !current && handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
   if (isRested(h)) {
     if (copy.restEpoch !== link.restEpoch) {
       h.restedAt = Number.NaN;

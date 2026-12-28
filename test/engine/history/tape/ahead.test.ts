@@ -128,3 +128,50 @@ it('takes the base of an unread retarget at its start', () => {
   m.sync(250);
   expect([projected, m.probe(a).x]).toEqual([6, 6]);
 });
+
+it('leaves a sleeping cue pending until the next grid boundary', () => {
+  const m = mix<Part, Pose>(K, { grid: 100 });
+  m.sync(0);
+  m.sync(130);
+  expect(m.inert).toBe(true);
+  m.cue({ patch: flat(1000) });
+  const within = m.project(160).probe(a).x;
+  const boundary = m.project(200).probe(a).x;
+  m.sync(160);
+  expect(m.probe(a).x).toBe(0);
+  expect(within).toBe(0);
+  m.sync(200);
+  expect(m.probe(a).x).toBe(10);
+  expect(boundary).toBe(10);
+});
+
+it('preserves the sample of each mix until that mix advances', () => {
+  const t = transport();
+  const owner = {};
+  const mixes = [100, 50, undefined].map((grid) =>
+    mix<Part, Pose>(K, { transport: t, ...(grid === undefined ? {} : { grid }) }),
+  );
+  for (const m of mixes)
+    m.cue({
+      patch: patch<Part, Pose>(
+        0,
+        (_p, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }),
+        { writes: ['x'] },
+      ),
+    });
+  t.sync(100);
+  expect(mixes.map((m) => m.probe(a).x)).toEqual([1, 1, 1]);
+  for (const at of [110, 120, 150]) t.announce(`at ${at}`, { at, score: 'stops' });
+  const readAt = (at: number) => {
+    const projection = t.project(at);
+    return mixes.map((m) => projection.of(m).probe(a).x);
+  };
+  const within = readAt(120);
+  const next = readAt(200);
+  for (const at of [110, 120, 150, 200]) {
+    t.sync(at);
+    const shown = mixes.map((m) => m.probe(a).x);
+    if (at === 120) expect(within).toEqual(shown);
+    if (at === 200) expect(next).toEqual(shown);
+  }
+});

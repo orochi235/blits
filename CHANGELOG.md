@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A projection keeps each mix’s sample and sleeping cues until that mix advances on its grid.
+
 - Replay waits out a grouped rebase’s recorded pause before making the resume frame’s calls.
 
 - Debugger reads from prepared pages restore motion stretches for every voice sharing the motion.
