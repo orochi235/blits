@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` finds a `SharedArrayBuffer` a `clone` shares while a worker toggles its first byte. A write put back at the wrong moment
+  passed the two for separate memory.
+
 - `checkPatch` refuses a `clone` that copies a callback without what the callback's `prototype` inherits. Instances made with the copy
   lost the inherited methods.
 

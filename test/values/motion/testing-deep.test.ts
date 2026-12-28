@@ -804,3 +804,34 @@ it('refuses a clone that copies an array into an ordinary object', () => {
     'clone() gives a state unequal to the one it was given',
   ]);
 });
+
+it('finds shared storage where another thread writes one probe away and puts it back', () => {
+  const source = new SharedArrayBuffer(1);
+  const alias = structuredClone(source);
+  const bytes = new Uint8Array(source);
+  const xor = Atomics.xor;
+  const load = Atomics.load;
+  let probed: number | undefined;
+  const probe = vi.spyOn(Atomics, 'xor').mockImplementationOnce(((
+    array: Uint8Array,
+    i: number,
+    mask: number,
+  ) => {
+    const was = xor(array, i, mask);
+    probed = was ^ mask;
+    Atomics.store(bytes, 0, 42);
+    return was;
+  }) as typeof Atomics.xor);
+  const read = vi.spyOn(Atomics, 'load').mockImplementation(((array: Uint8Array, i: number) => {
+    const value = load(array, i);
+    if (probed !== undefined) Atomics.store(bytes, 0, probed);
+    probed = undefined;
+    return value;
+  }) as typeof Atomics.load);
+  try {
+    expect(sharedIn(alias, source, 'state')).toBe('state');
+  } finally {
+    probe.mockRestore();
+    read.mockRestore();
+  }
+});

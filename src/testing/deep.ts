@@ -578,24 +578,28 @@ const inert = (x: object): boolean =>
 
 /**
  * Different SharedArrayBuffer wrappers can address the same bytes, so a byte changed through one is
- * looked for through the other, then restored. Another thread can write that byte meanwhile, so only
- * an undisturbed probe the source does not show tells them apart. A source that follows every probe, or
- * has each one disturbed, is taken as shared. Each probe flips other bits, so a source that
- * happens to hold, or be given, one probe's value does not hold the next.
+ * looked for through the other, then restored. Another thread can write that byte meanwhile, and put
+ * the probe back before it is looked at again, so no single probe decides. Each flips other bits, so a
+ * source that happens to hold, or be given, one probe's value does not hold the next. The two are
+ * apart where more undisturbed probes went unseen in the source than it followed; a tie, as when
+ * every probe is disturbed, is taken as shared.
  */
 function sameStorage(a: object, b: object): boolean {
   const source = new Uint8Array(a as SharedArrayBuffer);
   const copy = new Uint8Array(b as SharedArrayBuffer);
   if (source.length === 0 || source.length !== copy.length) return false;
+  let followed = 0;
+  let unseen = 0;
   for (const mask of [255, 1, 2, 4]) {
     const original = Atomics.xor(copy, 0, mask);
     const probe = original ^ mask;
     const seen = Atomics.load(source, 0);
     const undisturbed = Atomics.load(copy, 0) === probe;
     Atomics.compareExchange(copy, 0, probe, original);
-    if (seen !== probe && undisturbed) return false;
+    if (seen === probe) followed++;
+    else if (undisturbed) unseen++;
   }
-  return true;
+  return unseen <= followed;
 }
 
 /**
