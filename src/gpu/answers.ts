@@ -254,10 +254,13 @@ export class Answers<I> {
   of(voice: Voice<I, unknown>): Answer {
     const made = this.made.get(voice);
     if (made !== undefined) return made;
-    const candidate = this.candidate.get(voice);
-    if (candidate !== undefined && candidate.checked === this.checking) return candidate.answer;
+    // A stagger callback can replace the registration while making this answer.
+    const candidates = this.candidate;
+    const checked = this.checking;
+    const candidate = candidates.get(voice);
+    if (candidate !== undefined && candidate.checked === checked) return candidate.answer;
     const answer = this.answer(voice, candidate?.answer);
-    this.candidate.set(voice, { answer, checked: this.checking });
+    candidates.set(voice, { answer, checked });
     return answer;
   }
 

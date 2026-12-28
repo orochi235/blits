@@ -648,3 +648,35 @@ it.each([1, 2])(
     }
   },
 );
+
+it('bounds registration rebuilds when a field callback asks for a channel again', async () => {
+  const fake = fakeDevice();
+  const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const list = [{ x: 1 }];
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+      fields: { x: 'f32' },
+      wgsl: 'out.x = subject.x;',
+      at: (_, subject) => subject,
+      writes: ['x'],
+    }),
+  });
+  try {
+    function replace(subject: { x: number }) {
+      side.subjects(list, replace);
+      expect(side.channel('x')).toBeNull();
+      return subject;
+    }
+    side.subjects(list, replace);
+    side.channel('x');
+    await side.ready;
+    expect(() => side.channel('x')).toThrow(/GPU subjects kept changing/);
+    expect(fake.log).not.toContain('dispatch');
+    side.subjects(list, (subject) => subject);
+    expect(side.channel('x')).not.toBeNull();
+  } finally {
+    m.close();
+  }
+});

@@ -51,6 +51,8 @@ export class GpuSide<I> {
   private off = false;
   /** How many `refresh` calls are under way, one inside another where a callback asks for a channel. */
   private folding = 0;
+  /** Registration the active refresh can finish for, before it has to rebuild. */
+  private foldingList: readonly I[] | null = null;
   /** Set where a callback closed the side inside a fold, to whether its buffers are destroyed. */
   private closing: boolean | null = null;
   /** The mix's frame, change count and input count the last fold was for: good until one moves. */
@@ -281,10 +283,11 @@ export class GpuSide<I> {
   /** Folds again if anything the last fold read has moved. */
   private refresh(): void {
     if (
-      this.mix.frame === this.frame &&
-      this.mix.stirs === this.stirs &&
-      reading.inputs === this.inputs &&
-      (this.waiting || !this.mirrors.stirred)
+      (this.foldingList !== null && this.foldingList !== this.list) ||
+      (this.mix.frame === this.frame &&
+        this.mix.stirs === this.stirs &&
+        reading.inputs === this.inputs &&
+        (this.waiting || !this.mirrors.stirred))
     )
       return;
     this.frame = this.mix.frame;
@@ -293,6 +296,8 @@ export class GpuSide<I> {
     this.outputs = new Map();
     this.mix.readDepth++;
     this.folding++;
+    const outerList = this.foldingList;
+    this.foldingList = this.list;
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
@@ -300,13 +305,16 @@ export class GpuSide<I> {
       for (let rebuilds = 0; this.dispatch() === 'relist'; rebuilds++) {
         if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
         this.frame = this.mix.frame;
+        this.foldingList = this.list;
         this.clearFold();
+        this.why.clear();
       }
     } catch (error) {
       this.frame = Number.NaN;
       this.stale = true;
       throw error;
     } finally {
+      this.foldingList = outerList;
       this.folding--;
       if (this.folding === 0 && this.closing !== null) {
         this.release(this.closing);
