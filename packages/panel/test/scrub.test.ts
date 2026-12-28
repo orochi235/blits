@@ -395,3 +395,41 @@ it('shows the page’s own time once the connection a seek was lost on is renewe
     await act(async () => root.unmount());
   }
 });
+
+it('shows nothing asked for where the source throws as it is sent', async () => {
+  const { source, emit } = slow();
+  const host = document.body.appendChild(document.createElement('div'));
+  const errors: unknown[] = [];
+  const root = createRoot(host);
+  const caught = (e: ErrorEvent) => {
+    e.preventDefault();
+    errors.push(e.error);
+  };
+  window.addEventListener('error', caught);
+  await act(async () => root.render(createElement(Panel, { source, docked: true })));
+  try {
+    await act(async () => {
+      emit({
+        kind: 'mixes',
+        mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+      });
+      emit({ kind: 'picked', mix: 1, subject: null });
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 900, reach: 0 } });
+      await frame();
+    });
+    const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+    const pick = host.querySelector('.bp-side button') as HTMLButtonElement;
+    source.send = () => {
+      throw new Error('the socket is connecting');
+    };
+    await act(async () => slide(scrub, '300', ['input']));
+    await act(async () => pick.click());
+    expect(errors).toHaveLength(2);
+    expect(scrub.value).toBe('900');
+    expect(pick.className).not.toContain('bp-on');
+  } finally {
+    source.send = () => {};
+    await act(async () => root.unmount());
+    window.removeEventListener('error', caught);
+  }
+});

@@ -54,9 +54,19 @@ export function useScrub(hold: HoldInfo, frontier: number, source: Source, viewe
       const next = Math.max(seq.current, hold.seek ?? 0) + 1;
       seq.current = next;
       const request = { to, seq: next, on: hold, source };
+      const was = pending.current;
       pending.current = request;
       setSought(request);
-      source.send({ kind: 'seek', to, seq: next, viewer });
+      try {
+        source.send({ kind: 'seek', to, seq: next, viewer });
+      } catch (error) {
+        // Never sent, so nothing will answer it. A source in the page can have answered before it threw.
+        if (pending.current === request) {
+          pending.current = was;
+          setSought(was);
+        }
+        throw error;
+      }
     },
   };
 }

@@ -51,15 +51,21 @@ export function follow(source: Source, fn: (arm: Arm) => void): () => void {
 
 /** The pick button: arms picking for `viewer`, or turns it off whoever armed it. */
 export function ask(source: Source, viewer: string, on: boolean): void {
+  const was = of(source).arm;
+  const seq = was.seq + 1;
   // The record first: a source in the page answers from inside `send`.
-  if (!on) {
-    set(source, { owned: false, asked: false });
-    source.send({ kind: 'arm', on });
-    return;
+  set(
+    source,
+    on ? { viewer, seq, owned: true, unheard: true, asked: true } : { owned: false, asked: false },
+  );
+  const asked = of(source).arm;
+  try {
+    source.send(on ? { kind: 'arm', on, seq, viewer } : { kind: 'arm', on });
+  } catch (error) {
+    // Never sent, so nothing will answer it, unless the page had before it threw.
+    if (of(source).arm === asked) set(source, was);
+    throw error;
   }
-  const seq = of(source).arm.seq + 1;
-  set(source, { viewer, seq, owned: true, unheard: true, asked: true });
-  source.send({ kind: 'arm', on, seq, viewer });
 }
 
 /**
