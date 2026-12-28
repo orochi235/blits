@@ -443,6 +443,7 @@ export function beginRise<I, O>(
   voice.outOver = Number.NaN;
   voice.outSet = false;
   if (out.rest) {
+    if (mix.projecting) voice.restEpoch++;
     if (voice.restedRecords !== null)
       for (const record of voice.restedRecords) {
         if (mix.opts.history !== undefined && !mix.projecting) {

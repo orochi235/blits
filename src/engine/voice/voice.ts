@@ -423,6 +423,8 @@ export class Voice<I, O> {
   /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
   fitStaggers: Bounds | null = null;
   restedCount = 0;
+  /** Counts resets of rest flags within a read ahead, including when no record has been filled yet. */
+  restEpoch = 0;
   restedRecords: Set<Subject<unknown>> | null = null;
   /** Whether a seek back to before its cue has it out of the mix, until the mix plays the cue again. */
   parked = false;

@@ -456,3 +456,34 @@ it('completes voice and subject fades at their recorded fractional deadline', ()
   expect(m.probe(b).x).toBe(0);
   m.close();
 });
+
+it('reads a subject afresh after a projected rise and second rest fade', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 2000, tape } });
+  const a = part();
+  const b = part();
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, (_u, s) => ({ x: s.value }), { writes: ['x'] }),
+    loop: true,
+  });
+  m.sync(10);
+  m.probe(a);
+  m.probe(b);
+  h.fade({ at: 'rest' });
+  a.value = 0;
+  m.sync(20);
+  m.probe(a);
+  m.probe(b);
+  m.sync(30);
+  h.rise({ over: 0 });
+  a.value = 1;
+  m.sync(40);
+  h.fade({ at: 'rest' });
+  m.sync(50);
+  expect(m.probe(a).x).toBe(1);
+  m.seek(20);
+  expect(m.probe(a).x).toBe(0);
+  expect(m.probe(b).x).toBe(1);
+  expect(m.project(50).probe(a).x).toBe(1);
+  m.close();
+});
