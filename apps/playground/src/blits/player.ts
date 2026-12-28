@@ -410,6 +410,7 @@ export class Player {
       const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
       held = this.lastNow === transport.now && before === transport.now;
+      if (transport.now < before) this.cutOps(transport.now);
       this.lastNow = transport.now;
       if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
@@ -455,6 +456,7 @@ export class Player {
   private takeOutsideMove(): void {
     const { now } = this.built.transport;
     if (this.lastNow === null || now === this.lastNow) return;
+    if (now < this.lastNow) this.cutOps(now);
     this.remember({ kind: 'land', at: this.lastHost, to: now });
     this.lastNow = now;
     this.follows = true;
@@ -555,9 +557,17 @@ export class Player {
     return true;
   }
 
-  /** Drops the trailing ops after `t`, keeping any earlier branch the host played through. */
+  /** Keeps the current branch through the landing, including host time spent there. */
   private cutOps(t: number): void {
     this.ops.length = prefixThrough(this.ops, t);
+    let start = this.ops.length;
+    while (this.ops[start - 1]?.now === t) start--;
+    let end = start;
+    for (let i = start; i < this.ops.length; i++) {
+      const op = this.ops[i] as Op;
+      if (op.kind === 'sync') this.ops[end++] = op;
+    }
+    this.ops.length = end;
   }
 
   /**
@@ -566,8 +576,15 @@ export class Player {
    * last synced at, which the replay leaves the clock standing at, so the next frame plays on.
    */
   private replay(ops: readonly Op[], t: number, host = this.lastHost): void {
-    const kept = ops.slice(0, prefixThrough(ops, t));
-    const cut = kept.length < ops.length;
+    const end = prefixThrough(ops, t);
+    const cut = end < ops.length;
+    const kept = ops.slice(0, end);
+    if (cut) {
+      let start = kept.length;
+      while (kept[start - 1]?.now === t) start--;
+      for (let i = kept.length - 1; i >= start; i--)
+        if (kept[i]?.kind !== 'sync') kept.splice(i, 1);
+    }
     this.built = this.fresh();
     for (const { now: _, host: __, rateAfter: ___, rampAfter: ____, held: _____, ...op } of kept)
       this.apply(op, true);
