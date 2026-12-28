@@ -20,18 +20,21 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
   </p>
   <Search />
   <ul class="group">
-    {start.map((p) => (
+    {start.map((p) => {
+      const children = under[p.slug];
+      return (
       <li>
         <a href={link(p.slug)} aria-current={current(p.slug)}>{p.title}</a>
-        {under[p.slug] && here.startsWith(link(p.slug)) && (
+        {children && here.startsWith(link(p.slug)) && (
           <ul class="sub">
-            {under[p.slug].map((g) => (
+            {children.map((g) => (
               <li><a href={link(`${p.slug}/${g.slug}`)} aria-current={current(`${p.slug}/${g.slug}`)}>{g.title}</a></li>
             ))}
           </ul>
         )}
       </li>
-    ))}
+      );
+    })}
   </ul>
   <ol class="group">
     {words.map((w) => (
