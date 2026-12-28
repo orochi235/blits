@@ -327,12 +327,12 @@ function DeleteButton({ label }: { label: string }) {
 
 /** Errors on fields that have no row of their own, in a list. */
 export const looseErrorsRow =
-  (fields: ReadonlySet<string>): LeafRenderer =>
-  (row) => <LooseErrors fields={fields} label={row.pref.name} />;
+  (claimed: (field: string, spec: Spec) => boolean): LeafRenderer =>
+  (row) => <LooseErrors claimed={claimed} label={row.pref.name} />;
 
-function LooseErrors({ fields, label }: { fields: ReadonlySet<string>; label: string }) {
+function LooseErrors({ claimed, label }: { claimed: (field: string, spec: Spec) => boolean; label: string }) {
   const spec = useSpec();
-  const loose = spec.errors.filter((e) => e.voice === spec.x.id && fields.has(e.field));
+  const loose = spec.errors.filter((e) => e.voice === spec.x.id && !claimed(e.field, spec));
   if (loose.length === 0) return null;
   return (
     <div className={g.wide} role="alert">

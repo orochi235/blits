@@ -54,8 +54,10 @@ const d = (member: string) => doc(member) ?? '';
 const shared = sharedNodes(doc);
 /** Errors on fields that have no row of their own, shown in a list at the top. */
 /** Errors on fields with a plain row, by the row's path; the rest are listed loose. */
-const ROWED = { name: 'name', start: 'start', loop: 'repeat', role: 'role' };
-const LOOSE = new Set(['cue', 'anchor']);
+const ROWED = { name: 'name', start: 'start', loop: 'repeat', role: 'role', from: 'fromCurrent' };
+const ELSEWHERE = new Set(['target', 'stagger', 'weight', 'owner', 'blend', 'patch', 'stops', 'writes', 'opts', 'at', 'state', 'step']);
+const claimed = (field: string) =>
+  Object.hasOwn(ROWED, field) || ELSEWHERE.has(field) || field.startsWith('wave.') || field.startsWith('opts.');
 
 function passNote(off: string): import('@weasel-js/labkit').LeafRenderer {
   return (row) => <PassNote row={row} off={off} />;
@@ -67,7 +69,7 @@ function PassNote({ row, off }: { row: import('@weasel-js/ui').LeafContext; off:
 
 const schemaOf = (spanned: boolean) => specSchema({
   name: shared.name,
-  errors: f.label('voice errors').render(looseErrorsRow(LOOSE)),
+  errors: f.label('voice errors').render(looseErrorsRow(claimed)),
   start: shared.start
     .section('timing')
     .enableIf(when<{ is: Is; anchored: boolean; start: number }>(
