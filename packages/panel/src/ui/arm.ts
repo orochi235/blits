@@ -103,9 +103,15 @@ export function ask(source: Source, viewer: string, kind: Pending['kind'], on: b
 }
 
 /** A teardown off always names the viewer, so it ends only that viewer's arm. */
-export function disarm(source: Source, viewer: string): void {
+export function disarm(source: Source, viewer: string, leaving = false): void {
   const k = of(source);
-  if (!k.arm.owners.has(viewer)) return;
+  // Collapse already sent its off, but unmount is the last chance if that off was lost.
+  const retry =
+    leaving &&
+    k.closing.has(viewer) &&
+    (k.confirmed === viewer ||
+      k.pending.some((p) => p.kind === 'arm' && p.on && p.viewer === viewer));
+  if (!k.arm.owners.has(viewer) && !retry) return;
   const seq = ++k.seq;
   k.closing.set(viewer, seq);
   publish(k);
@@ -123,7 +129,7 @@ export function disarm(source: Source, viewer: string): void {
 export function leave(source: Source, viewer: string): void {
   const k = of(source);
   try {
-    disarm(source, viewer);
+    disarm(source, viewer, true);
   } finally {
     k.pending = k.pending.filter((p) => p.viewer !== viewer);
     k.sentOn.delete(viewer);

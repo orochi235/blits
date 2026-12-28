@@ -379,11 +379,16 @@ it('tells a screen reader what is picked, and whether picking and circles are on
 });
 
 /** A panel on a connection of its own. */
-async function connected(a: ReturnType<typeof agent>) {
+async function connected(
+  a: ReturnType<typeof agent>,
+  route: (from: 'page' | 'panel', deliver: () => void) => void = (_, deliver) => deliver(),
+) {
   const ends = [new Set<(t: string) => void>(), new Set<(t: string) => void>()] as const;
   const end = (own: 0 | 1): Wire => ({
     send: (text) => {
-      for (const fn of [...ends[own === 0 ? 1 : 0]]) fn(text);
+      route(own === 0 ? 'page' : 'panel', () => {
+        for (const fn of [...ends[own === 0 ? 1 : 0]]) fn(text);
+      });
     },
     listen: (fn) => {
       ends[own].add(fn);
@@ -590,4 +595,61 @@ it('toggles circles back off before the first reply', async () => {
   for (let i = 0; i < 2; i++) await act(async () => circles?.click());
   expect(sent.filter((c) => c.kind === 'circles').map((c) => c.on)).toEqual([true, false]);
   await act(async () => root.unmount());
+});
+
+it('waits for its own cancel reply across two delayed connections', async () => {
+  const m = mix(kit({ x: sum() }), { name: 'delayed pick' });
+  const page = agent();
+  const replies: (() => void)[] = [];
+  let delayed = false;
+  const first = await connected(page, (from, deliver) => {
+    if (delayed && from === 'page') replies.push(deliver);
+    else deliver();
+  });
+  const second = await connected(page);
+  const pick = first.host.querySelector('button[title="pick a subject on the page"]');
+  try {
+    await first.pick();
+    delayed = true;
+    second.source.send({ kind: 'arm', on: true, viewer: 'another viewer', seq: 1 });
+    await first.pick();
+    expect(pick?.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => replies.shift()?.());
+    expect(pick?.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => {
+      for (const reply of replies.splice(0)) reply();
+    });
+    expect(pick?.getAttribute('aria-pressed')).toBe('false');
+  } finally {
+    await first.close();
+    await second.close();
+    page.dispose();
+    m.close();
+  }
+});
+
+it('takes back its arm on unmount after the wire drops its cancel', async () => {
+  const m = mix(kit({ x: sum() }), { name: 'delayed pick' });
+  const page = agent();
+  let drop = false;
+  const panel = await connected(page, (from, deliver) => {
+    if (drop && from === 'panel') drop = false;
+    else deliver();
+  });
+  let armed = false;
+  const off = page.subscribe((event) => {
+    if (event.kind === 'arming') armed = event.on;
+  });
+  try {
+    await panel.pick();
+    drop = true;
+    await panel.pick();
+    expect(armed).toBe(true);
+    await panel.close();
+    expect(armed).toBe(false);
+  } finally {
+    off();
+    page.dispose();
+    m.close();
+  }
 });
