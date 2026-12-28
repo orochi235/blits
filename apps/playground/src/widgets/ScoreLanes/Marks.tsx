@@ -1,16 +1,18 @@
-import { useMemo } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
 import {
   bodyStart,
   type MarkLabel,
   markLabels,
   marksIn,
   passEnd,
+  rulerMarkLabels,
   type Scale,
   shownEnd,
   WIDTH,
 } from './geometry';
 import type { Clip, ScoreMark } from './index';
 import s from './ScoreLanes.module.css';
+import { useWidths } from './widths';
 
 function visibleMarks(marks: readonly ScoreMark[], duration: number): Map<string, ScoreMark> {
   return new Map(marksIn(marks, duration).map((m) => [JSON.stringify([m.label, m.at]), m]));
@@ -24,8 +26,21 @@ function MarkLabels(p: { labels: readonly MarkLabel[]; y: number }) {
   ));
 }
 
+/** The labels of the score's own marks on its ruler, sized by the `probe` that `MarkLines` holds. */
+export function useRulerMarks(marks: readonly ScoreMark[], scale: Scale, duration: number) {
+  const probe = useRef<SVGTextElement>(null);
+  const names = useMemo(() => marks.map((m) => m.label), [marks]);
+  const widthOf = useWidths(probe, names);
+  const labels = useMemo(
+    () => rulerMarkLabels(marks, scale, duration, widthOf),
+    [marks, scale, duration, widthOf],
+  );
+  return { labels, probe };
+}
+
 /** Named times down the whole score, with their labels on the ruler. */
 export function MarkLines(p: {
+  probe: RefObject<SVGTextElement | null>;
   marks: readonly ScoreMark[];
   labels: readonly MarkLabel[];
   scale: Scale;
@@ -38,6 +53,7 @@ export function MarkLines(p: {
         <line key={key} x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
       ))}
       <MarkLabels labels={p.labels} y={15} />
+      <text ref={p.probe} />
     </g>
   );
 }
@@ -104,16 +120,20 @@ export function InnerMarks(p: {
 }) {
   const { marks, scale, duration } = p;
   const visible = useMemo(() => visibleMarks(marks, duration), [marks, duration]);
-  const labels = useMemo(
-    () => markLabels([...visible.values()], scale, 'after', 2, { from: scale.x(0), to: WIDTH }),
-    [visible, scale],
-  );
+  const probe = useRef<SVGTextElement>(null);
+  const names = useMemo(() => marks.map((m) => m.label), [marks]);
+  const widthOf = useWidths(probe, names);
+  const labels = useMemo(() => {
+    const room = { from: scale.x(0), to: WIDTH };
+    return markLabels([...visible.values()], scale, 'after', 2, room, widthOf);
+  }, [visible, scale, widthOf]);
   return (
     <g className={s.inner} aria-hidden>
       {[...visible].map(([key, m]) => (
         <line key={key} x1={scale.x(m.at)} x2={scale.x(m.at)} y1={p.top} y2={p.top + p.h} />
       ))}
       <MarkLabels labels={labels} y={p.top + p.h - 2} />
+      <text ref={probe} />
     </g>
   );
 }

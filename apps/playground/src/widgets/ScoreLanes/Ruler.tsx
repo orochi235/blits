@@ -1,5 +1,5 @@
 import numeric from '@weasel-js/theme/numeric.module.css';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { type KeyboardEvent, type PointerEvent, useMemo, useRef } from 'react';
 import {
   clearTicks,
   type MarkLabel,
@@ -11,6 +11,7 @@ import {
 } from './geometry';
 import { nudge, seconds } from './keys';
 import s from './ScoreLanes.module.css';
+import { useWidths } from './widths';
 
 export interface RulerProps {
   duration: number;
@@ -38,7 +39,13 @@ export function Ruler(p: RulerProps) {
     e.preventDefault();
     onScrub(Math.min(duration, Math.max(0, playhead + dt)));
   };
-  const ticks = clearTicks(rulerTicks(duration, WIDTH - p.labelW), p.marks, p.scale);
+  const all = useMemo(() => rulerTicks(duration, WIDTH - p.labelW), [duration, p.labelW]);
+  const probe = useRef<SVGTextElement>(null);
+  const widthOf = useWidths(
+    probe,
+    useMemo(() => all.map(tickText), [all]),
+  );
+  const ticks = clearTicks(all, p.marks, p.scale, widthOf);
   return (
     <g
       className={s.ruler}
@@ -54,13 +61,14 @@ export function Ruler(p: RulerProps) {
     >
       <rect x={p.labelW} y={0} width={WIDTH - p.labelW} height={p.height - 2} />
       {ticks.map((t) => {
-        const label = rulerLabel(t, p.scale);
+        const label = rulerLabel(t, p.scale, widthOf);
         return (
           <text key={t} className={numeric.numeric} x={label.x} y={15} textAnchor={label.anchor}>
             {tickText(t)}
           </text>
         );
       })}
+      <text ref={probe} className={numeric.numeric} />
     </g>
   );
 }

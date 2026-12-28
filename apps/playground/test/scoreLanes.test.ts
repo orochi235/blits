@@ -1265,3 +1265,23 @@ it.each([true, false])('shows both names of two marks at one time, open=%s', (op
   expect(texts.filter((t) => t === 'mark 1 · mark 2')).toHaveLength(open ? 2 : 1);
   expect(svg.querySelectorAll('[aria-hidden] > line')).toHaveLength(open ? 4 : 2);
 });
+
+it.each([true, false])('makes room on the ruler for a mark’s name as rendered, open=%s', (open) => {
+  const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  let wide = 11;
+  for (let at = text; at; at = Object.getPrototypeOf(at))
+    if (Object.hasOwn(at, 'getComputedTextLength'))
+      vi.spyOn(at, 'getComputedTextLength').mockImplementation(function (this: SVGTextElement) {
+        const n = this.textContent?.length ?? 0;
+        return n * (this.closest('[role="slider"]') ? 6 : wide);
+      });
+  const fonts = new EventTarget();
+  Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+  const svg = mount({ open, duration: 6000, marks: [{ at: 1330, label: '開始時刻' }] });
+  const ticks = () => [...svg.querySelectorAll('[role="slider"] text')].map((t) => t.textContent);
+  expect(ticks()).not.toContain('1s');
+  wide = 6;
+  act(() => fonts.dispatchEvent(new Event('loadingdone')));
+  expect(ticks()).toContain('1s');
+  Reflect.deleteProperty(document, 'fonts');
+});

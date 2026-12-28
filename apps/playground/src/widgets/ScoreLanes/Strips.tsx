@@ -6,7 +6,6 @@ import {
   labelWidthOf,
   laneCount,
   RULER,
-  rulerMarkLabels,
   scaleOf,
   slopePolygon,
   timeAt,
@@ -14,7 +13,7 @@ import {
 } from './geometry';
 import { holding, primary } from './gesture';
 import type { ScoreLanesProps, ScoreMark } from './index';
-import { MarkLines } from './Marks';
+import { MarkLines, useRulerMarks } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
 import { TrackLayers } from './TrackLayers';
@@ -32,10 +31,7 @@ export function Strips(props: ScoreLanesProps) {
   const height = RULER + laneCount(clips, headers) * PITCH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
   const marks = props.marks ?? NO_MARKS;
-  const markLabels = useMemo(
-    () => rulerMarkLabels(marks, scale, duration),
-    [marks, scale, duration],
-  );
+  const { labels: markLabels, probe } = useRulerMarks(marks, scale, duration);
   const svg = useRef<SVGSVGElement>(null);
   /** The pointer scrubbing, if one is. */
   const held = useRef<number | null>(null);
@@ -136,6 +132,7 @@ export function Strips(props: ScoreLanesProps) {
         );
       })}
       <MarkLines
+        probe={probe}
         marks={marks}
         labels={markLabels}
         scale={scale}

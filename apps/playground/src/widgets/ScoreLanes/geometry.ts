@@ -54,9 +54,12 @@ export function rulerTicks(duration: number, span: number): number[] {
 /** Score units a label's character takes, estimated, as the mixer desk estimates its own. */
 const CHAR_W = 6.2;
 
-export function rulerLabel(t: number, s: Scale) {
+/** The width of a label nothing has measured. */
+export const estimatedWidth = (text: string): number => text.length * CHAR_W;
+
+export function rulerLabel(t: number, s: Scale, widthOf = estimatedWidth) {
   const x = s.x(t);
-  const w = tickText(t).length * CHAR_W;
+  const w = widthOf(tickText(t));
   if (x + 3 + w > WIDTH) return { x: x - 3, anchor: 'end' as const, from: x - 3 - w, to: x - 3 };
   return { x: x + 3, anchor: 'start' as const, from: x + 3, to: x + 3 + w };
 }
@@ -87,10 +90,11 @@ export function markLabels(
   side: 'before' | 'after',
   gap: number,
   room: { from: number; to: number },
+  widthOf = estimatedWidth,
 ): MarkLabel[] {
   const place = (of: readonly ScoreMark[]): MarkLabel => {
     let text = of.map((m) => m.label).join(JOIN);
-    let w = text.length * CHAR_W;
+    let w = of.reduce((sum, m) => sum + widthOf(m.label), (of.length - 1) * estimatedWidth(JOIN));
     const most = room.to - room.from;
     if (w > most) {
       text = `${text.slice(0, Math.max(0, Math.floor((text.length * most) / w) - 1))}…`;
@@ -130,16 +134,19 @@ export const rulerMarkLabels = (
   marks: readonly ScoreMark[],
   s: Scale,
   duration: number,
-): MarkLabel[] => markLabels(marksIn(marks, duration), s, 'before', 3, { from: 0, to: WIDTH });
+  widthOf = estimatedWidth,
+): MarkLabel[] =>
+  markLabels(marksIn(marks, duration), s, 'before', 3, { from: 0, to: WIDTH }, widthOf);
 
 /** The ruler's labels yield to the labels of its marks and make room for a right-aligned endpoint. */
 export function clearTicks(
   ticks: readonly number[],
   marks: readonly Pick<MarkLabel, 'from' | 'to'>[],
   s: Scale,
+  widthOf = estimatedWidth,
 ): number[] {
   const labels = ticks
-    .map((time) => ({ time, ...rulerLabel(time, s) }))
+    .map((time) => ({ time, ...rulerLabel(time, s, widthOf) }))
     .filter(({ from, to }) => marks.every((m) => to <= m.from || from >= m.to));
   const last = labels.at(-1);
   return labels

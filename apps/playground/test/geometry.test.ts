@@ -312,6 +312,15 @@ describe('clearTicks', () => {
   });
 });
 
+it('drops a second under a mark’s label as wide as it is measured to be', () => {
+  const s = scaleOf(6000, 1000, 140);
+  const marks = [{ at: 1330, label: '開始時刻' }];
+  const clear = (widthOf?: (text: string) => number) =>
+    clearTicks(rulerTicks(6000, 860), rulerMarkLabels(marks, s, 6000, widthOf), s, widthOf);
+  expect(clear()).toContain(1000);
+  expect(clear((text) => text.length * (text === '開始時刻' ? 11 : 6))).not.toContain(1000);
+});
+
 describe('rulerTicks', () => {
   it('labels every second where they fit', () => {
     expect(rulerTicks(3000, 860)).toEqual([0, 1000, 2000, 3000]);

@@ -11,7 +11,6 @@ import {
   labelWidthOf,
   laneCount,
   RULER,
-  rulerMarkLabels,
   scaleOf,
   WIDTH,
 } from './geometry';
@@ -20,7 +19,7 @@ import { HeaderLane } from './HeaderLane';
 import type { Clip, Edge, ScoreLanesProps, ScoreMark } from './index';
 import { activates, nudge } from './keys';
 import { linkKey, linkTime } from './link';
-import { MarkLines } from './Marks';
+import { MarkLines, useRulerMarks } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
 import { Strips } from './Strips';
@@ -54,10 +53,7 @@ function Lanes(props: ScoreLanesProps) {
   const height = RULER + lanes * laneH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
   const marks = props.marks ?? NO_MARKS;
-  const markLabels = useMemo(
-    () => rulerMarkLabels(marks, scale, duration),
-    [marks, scale, duration],
-  );
+  const { labels: markLabels, probe } = useRulerMarks(marks, scale, duration);
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/[^\w-]/g, '');
   const g = useGesture({
@@ -274,6 +270,7 @@ function Lanes(props: ScoreLanesProps) {
         </text>
       )}
       <MarkLines
+        probe={probe}
         marks={marks}
         labels={markLabels}
         scale={scale}
