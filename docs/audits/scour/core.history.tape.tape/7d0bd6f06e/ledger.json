@@ -199,6 +199,90 @@
    "at": "2026-12-27T07:34:38.260Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4495943,
+   "minutes": 3.4968833333333333,
+   "at": "2026-12-28T03:39:54.970Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5090436,
+   "minutes": 3.60535,
+   "at": "2026-12-28T03:43:55.119Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4246814,
+   "minutes": 3.15725,
+   "at": "2026-12-28T03:47:14.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4333674,
+   "minutes": 3.5243666666666664,
+   "at": "2026-12-28T03:51:01.141Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4736956,
+   "minutes": 3.2879,
+   "at": "2026-12-28T03:54:34.522Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5295524,
+   "minutes": 3.816933333333333,
+   "at": "2026-12-28T03:58:42.461Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.44252959999999997,
+   "minutes": 3.5182333333333338,
+   "at": "2026-12-28T04:02:27.339Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1575,6 +1659,467 @@
      16
     ]
    }
+  },
+  {
+   "id": "D55",
+   "claim": "A grouped replay sets the read phase on a detached predecessor mix",
+   "where": "src/engine/history/tape/tape.ts:164 (record)",
+   "severity": "medium",
+   "scenario": "On a taped transport, use one Mix.call to create B and save its latest instance, then in a later frame probe B before a second Mix.call on A cues a voice on B. Seek back before both calls and replay them through sync. B is remade in the first call, but the second call applies its saved late phase to the old B object, so the cue on the new B is marked early and a read of the replayed frame can show a voice that was absent in the original frame.",
+   "size": "function",
+   "cause": "replay uses captured mix identities for read phase",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "A grouped replay loses the recorded wake time of a mix remade by an earlier call",
+   "where": "src/engine/history/tape/tape.ts:256 (inSleep)",
+   "severity": "medium",
+   "scenario": "Make B on a shared taped transport in a Mix.call. In a later rested frame read B.inert, then use A.call to cue a timed voice on the latest B. Sync later to wake it. Seek back before B was made and replay both calls. The sleep wrapper looks up the original B, which the live stage skips, so the cue on the new B starts counting from the recorded call instead of the sync that woke it.",
+   "size": "function",
+   "cause": "wake wrapper cannot resolve remade mix identities",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A grouped cue asks for an already recorded stagger answer again on replay",
+   "where": "src/engine/history/tape/onseek.ts:115 (recordCall)",
+   "severity": "medium",
+   "scenario": "Cue a general voice with a stagger callback inside Mix.call, then probe a subject while the voice is playing. Change the value the stagger closure would return, seek back before the call, and replay past it. The callback creates a fresh voice with the same number and an empty journal, so the next probe asks for the new delay instead of using the original voice's recorded delay.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "design",
+   "cause": "grouped replay restores voice numbers without restoring their stagger journals",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Replacing futures on a bounded tape without eviction notices leaks stamps",
+   "where": "src/engine/history/tape/tape.ts:203 (record)",
+   "severity": "medium",
+   "scenario": "Use the bounded tape setup from test/taperate.test.ts's \"releases evicted future stamps\" test with a TapeMaker that does not support or forward onEvict. Repeatedly seek to the frame after the root call and replace the future. Each abandoned entry leaves a stamp in Stamps even though the tape holds only the root and latest entry. The oldest timestamp never moves and time stays within the history window, so the fallback pruning never runs.",
+   "fix": [
+    "src/engine/time/transport/stamps.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "fallback checks only for front eviction",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A dropped mix still accepts new seek subscriptions",
+   "where": "src/engine/history/tape/onseek.ts:32 (onSeek)",
+   "severity": "low",
+   "scenario": "Drop a mix from a shared transport and then call its onSeek with a new listener. Registration succeeds despite Transport.drop promising that the dropped mix takes no more calls. A seek that puts the mix back can deliver notifications to the registration made while it was detached.",
+   "size": "line",
+   "cause": "missing attachment check on subscription",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A retained unsubscribe function keeps the removed callback alive",
+   "where": "src/engine/history/tape/onseek.ts:15 (listen)",
+   "severity": "low",
+   "scenario": "A long-lived controller retains a seek or wake unsubscribe function after invoking it, for example as a field it may dispose again. The function still holds the registration and its callback, including any objects captured by the callback. It also holds the listener array and indirectly retains its other callbacks if the mix or transport is otherwise unreachable.",
+   "size": "function",
+   "cause": "unsubscribe leaves its captured references intact",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Replaying a standalone late change can move it into the frame's historical read",
+   "where": "src/engine/history/tape/tape.ts:165 (record)",
+   "severity": "medium",
+   "scenario": "Read a frame with probe, then change a voice's weight or fade it in the same frame. Seek back before that frame and sync to replay the call. A project of the replayed frame can include the new controls even though a project of the original frame shows the controls in effect when it was read. The live replay sets the phase in replayedBeforeRead, while noteControls still uses looked, which tick reset when replay began the frame.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "function",
+   "cause": "two sources for the frame's read phase",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A new branch can overwrite a saved branch's sleeping fade time",
+   "where": "src/engine/history/tape/tape.ts:148 (record)",
+   "severity": "medium",
+   "scenario": "Start a fade while the mix sleeps at 1000, let it wake at 2000, and record a call on that run. Seek to 1500 and record a replacement call. cutWakes writes 1500 into the same Woke object that the saved fade's inSleep wrapper uses. Seek back before the fade, pick the saved branch, and replay it. The fade can count from 1500 instead of its recorded wake at 2000.",
+   "fix": [
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "mutable wake time shared by different tape futures",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A fade can consume a sibling branch's stagger entries before its own next call is due",
+   "where": "src/engine/history/tape/tape.ts:447 (replay)",
+   "severity": "medium",
+   "scenario": "On a staggered voice, start a subject fade before the fork that completes at 140. Make a branch whose first call is at 150 and let the fade complete there. From the same fork, make a second branch that drops and probes the subject at 130, recording the new delay in its journal. Seek back, pick the 150 branch, and sync to 140 without probing. The due check returns before selectBranch, so the completing fade consumes the 130 branch's queued leaving via Staggers.leave. Picking and replaying the 130 branch again can then spend the saved delay at its drop and ask stagger again.",
+   "fix": [
+    "src/engine/history/tape/stagger-branches.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "journal writes can precede branch selection",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A sync consumes a taped cue when its span fit throws",
+   "where": "src/engine/history/tape/tape.ts:233 (makeAgain)",
+   "severity": "medium",
+   "scenario": "Cue a child of a span, seek back before the cue, and sync past it with the span's fit callback set to throw once. The replay catches the error inside the tape operation, lets redo advance the cursor, then rethrows to the sync. The next sync passes the consumed cue, so the child stays absent even though fit would now succeed. test/callbacks.test.ts has this sequence as an expected failure.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "failed replay operation committed without retry or rollback",
+   "confidence": "sure",
+   "recurs": "D54",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A mix dropped by an earlier seek listener still receives the seek notification",
+   "where": "src/engine/history/tape/onseek.ts:46 (told)",
+   "severity": "medium",
+   "scenario": "On a shared transport register an onSeek listener on a mix, then register a transport onSeek listener that drops that mix. A seek that lands with the mix attached snapshots its listener, then calls the transport listener first. The mix listener still runs with the mix detached and cannot use it as a live mix at the sought position. Dispatch should skip a mix that left the transport before its turn.",
+   "fix": [
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "size": "function",
+   "cause": "dispatch snapshot loses listener ownership",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A call on one mix leaves a sibling motion waiting for the old branch's wake",
+   "where": "src/engine/history/tape/tape.ts:194 (record)",
+   "severity": "medium",
+   "scenario": "On a shared transport, let mix B sleep and retarget its motion, then sync to wake it. Seek back between the retarget and its wake so B has the change in its dozed list again. Start a new branch with a cue on mix A, then seek forward short of the old wake. The cue clears recorded motion wake times only on A, even though it replaces the future of the whole transport. B's wakeMotions can still defer the retarget until the old branch's wake. A forward seek on the new branch should land the pending retarget as it does when the branch-starting cue is on B.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "line",
+   "cause": "branch-wide wake cleanup limited to the call's mix",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A paged voice loses the stagger answers detached for its saved branch",
+   "where": "src/engine/history/tape/stagger-branches.ts:91 (rejoin)",
+   "severity": "medium",
+   "scenario": "Configure a history store and give a storeable voice cued with as an unnamed stagger whose delay comes from a driver setting. Meet a subject on one future, seek back, then record a different future so the first one's answer is detached. Let the voice finish and page out. Prepare and seek back to the fork, select the original branch, and meet the subject after changing the driver's setting. The restore adds the old journal back to the mix's journal set, but the restored voice has a newly unpacked journal and cannot read the detached answer. The branch asks again and uses the new delay.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "detached answers identify a journal by its in-memory object across paging",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Automatic tape eviction loses the surviving head's stamp when it removes several entries",
+   "where": "src/engine/history/tape/tape.ts:211 (record)",
+   "severity": "medium",
+   "scenario": "A custom TapeMaker without idAt keeps calls at 0, 10, 20 and 30, then enforces its own retention window inside recordEntry at 100, dropping the calls at 0 and 10. The surviving head at 20 was keyed by predecessor 10. record passes the old second call at 10 to Stamps.prune, so it repairs the key for predecessor 0 instead. When the tape is next at depth zero, the head at 20 looks unsynced and can play before its recorded frame. The surviving head should keep its original mix time, host time and frame.",
+   "size": "function",
+   "cause": "assumes eviction advances the head by at most one old entry",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/stamps.ts"
+   ]
+  },
+  {
+   "id": "D69",
+   "claim": "Replay runs calls from a grouped rebase's resume frame before the pause has elapsed",
+   "where": "src/engine/history/tape/tape.ts:498 (replay)",
+   "severity": "medium",
+   "scenario": "Sync at 0 and 100, call `m.call('pause', () => m.rebase())`, resume with a sync at 200, and use another `Mix.call` in that resume frame to add an entry to a driver log. Seek to 0 and clear the log through onSeek. Sync just 150 ms past the replay's starting timestamp. Replay encounters the resume frame at its held-step stamp near 100, records the remaining pause in replayRebaseGap, and immediately redoes both the rebase marker and the log call. The mix clock should be held at 100 and the log call should still be pending until the recorded resume at 200.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "the recorded rebase gap delays clock advance but leaves the resume frame eligible for replay",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A grouped call loses the initial read phase of a mix it drops",
+   "where": "src/engine/history/tape/tape.ts:149 (record)",
+   "severity": "medium",
+   "scenario": "On a shared transport, probe B in a frame, then run a Mix.call on A whose callback cues a voice on B and drops B from the transport. The original cue is late because B was already read. Seek back before that frame and replay the call without a separate host probe of B. The replay restores the original read phase only for mixes that were still members after the callback returned. B was removed by the callback, so the replay marks its cue early and changes whether that cue belongs to the recorded frame's first read.",
+   "fix": [
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "size": "function",
+   "cause": "replay phase restoration uses post-call transport membership",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A mix added by a seek's wake listener hears a seek it never took",
+   "where": "src/engine/history/tape/onseek.ts:46 (told)",
+   "severity": "low",
+   "scenario": "Put A on a taped transport, sync several frames, and give A an onWake listener that joins B and subscribes to B.onSeek. Seek the transport back. The seek restores A and delivers its queued wake before calling told. The listener joins B after the seek landed, but told enumerates the new membership and delivers the old seek to B. A mix should receive the notification only if it participated in that seek.",
+   "fix": [
+    "src/engine/history/seek/entry.ts"
+   ],
+   "size": "function",
+   "cause": "seek recipients captured after wake callbacks",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "An unread projection can take stagger answers from a branch picked after it was made",
+   "where": "src/engine/history/tape/stagger-branches.ts:258 (branchAhead)",
+   "severity": "medium",
+   "scenario": "Use the two saved stagger branches from test/engine/voice/stagger-seek.test.ts, with different answers for the subject b, and return to their fork. While the selected branch owns the live journals, create a projection beyond both drops without probing b. Switch to the other branch and probe a fresh subject other than b to settle that branch's journals, without syncing or cueing. Now probe b on the original projection. Its branch descriptor was left undefined because the original branch owned the live journals at creation. Its deferred read asks the journal that now belongs to the other branch, so it can take that branch's delay for b. It should read the branch whose calls it projected.",
+   "fix": [
+    "src/engine/history/tape/copy.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "projections implicitly bind to a mutable journal owner",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A late call on one mix can make another mix retire a resting voice in an unread frame",
+   "where": "src/engine/history/tape/tape.ts:328 (readStops)",
+   "severity": "medium",
+   "scenario": "Adapt the two paused mixes in test/engine/history/tape/project.test.ts. Cue both resting fades after the read of the preceding frame. In the next held frame make the early zero-output cue on B, then probe A and seek A's handle. Leave B unread. In a later held frame seek B's handle to its nonzero position before reading B, then resume and compare a projection from before the paused frames to live playback. The stop before A's late seek includes B because its early cue is already past. The projection treats the stop as a frame B read, so B can retire the resting subject before its handle is sought. Live B never read that resting pose and the subject can still contribute after its seek.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "function",
+   "cause": "early-only slots treated as evidence of a recorded read",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A cue on a mix created asleep inside Mix.call starts too early on replay",
+   "where": "src/engine/history/tape/onseek.ts:85 (call)",
+   "severity": "medium",
+   "scenario": "At mix time 100, use Mix.call on an existing mix to create an empty mix on the same transport, read the new mix's inert property, and cue a voice with no explicit start on it. The original cue waits for the next sync, say at 200. After seeking behind the call, replay creates a fresh mix. The recorded sleep wrapper targets the original mix, and replay disables normal dozing, so the cue starts at 100 on the fresh mix. A probe after the wake sees an extra 100 ms of voice progress.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/joined.ts"
+   ],
+   "size": "design",
+   "cause": "recorded wake is bound to the original mix before the replayed callback creates its replacement",
+   "confidence": "sure",
+   "recurs": "D49",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
  ],
  "carried": {
@@ -1621,7 +2166,7 @@
   "after": 3
  },
  "lines": 403,
- "reviewAt": "9f4b72eebbfa5898a67a5d548dbe0c397c8e06dd",
+ "reviewAt": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
  "fixMoves": [
   {
    "run": 111,
@@ -1650,6 +2195,13 @@
    "from": "959aa8c2363ab846550de4299557c535cc7710d3",
    "to": "20d1678c8971c5a7c970025a405d578097e4c92d",
    "changed": true
+  },
+  {
+   "run": 701,
+   "after": 17,
+   "from": "9f4b72eebbfa5898a67a5d548dbe0c397c8e06dd",
+   "to": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1664,6 +2216,23 @@
    "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
    "to": "9f4b72eebbfa5898a67a5d548dbe0c397c8e06dd",
    "kept": 1
+  },
+  {
+   "after": 17,
+   "from": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
+   "to": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
+   "to": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
+   "changed": false
   }
  ]
 }

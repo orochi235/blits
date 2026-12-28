@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.history.tape.tape` (3 files, 403 lines)
 `7d0bd6f06e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Stopped: D42 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.42. `skulkr ledger report core.history.tape.tape` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
+Stopped: D62 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr ledger report core.history.tape.tape` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,6 +32,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  15 | codex  |        3 |   0 |       38 |  18 |  11 |       51.7 |   13.7 |    24.3% | $0.34 |    $0.13 |     2.4 |
 |  16 | codex  |        5 |   2 |       40 |  18 |  13 |       51.7 |   11.7 |    22.5% | $0.53 |    $0.13 |     3.9 |
 |  17 | codex  |        4 |   0 |       40 |  16 |  14 |       48.6 |    8.6 |    18.7% | $0.34 |    $0.14 |     2.4 |
+|  18 | codex  |        4 |   4 |       44 |  20 |  14 |       57.5 |   13.5 |    22.8% | $0.45 |    $0.14 |     3.5 |
+|  19 | codex  |        5 |   5 |       49 |  25 |  14 |       70.1 |   21.1 |    27.4% | $0.51 |    $0.14 |     3.6 |
+|  20 | codex  |        5 |   3 |       52 |  26 |  16 |       72.1 |   20.1 |    26.8% | $0.42 |    $0.14 |     3.2 |
+|  21 | codex  |        4 |   1 |       53 |  26 |  15 |       74.5 |   21.5 |    25.9% | $0.43 |    $0.14 |     3.5 |
+|  22 | codex  |        3 |   3 |       56 |  29 |  15 |       82.8 |   26.8 |    28.2% | $0.47 |    $0.14 |     3.3 |
+|  23 | codex  |        5 |   3 |       59 |  31 |  16 |       87.7 |   28.7 |    28.7% | $0.53 |    $0.14 |     3.8 |
+|  24 | codex  |        3 |   1 |       60 |  32 |  15 |       92.7 |   32.7 |    29.0% | $0.44 |    $0.15 |     3.5 |
 
 ## Estimates
 
@@ -40,8 +47,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       13 |       15.1 |    2.1 |    13.7% |       – |
-| all sources | Chao2     |        20 |       46 |       17.0 |    8.1 |    16.9% |       – |
+| codex       | Chao2     |         7 |       20 |       71.4 |   51.4 |    54.0% |       – |
+| all sources | Chao2     |        27 |       66 |       24.0 |   29.1 |    26.4% |       – |
 
 ## Defects
 
@@ -103,3 +110,23 @@ Each source's column counts the occasions that found the defect.
 | D52 | A failed retarget leaves the selected branch's stagger answers unavailable to live reads                                                 | src/engine/history/tape/stagger-branches.ts:119 (settleBranch)  |    14 |     1 | medium   |
 | D53 | A patch can register seek listeners during a read                                                                                        | src/engine/history/tape/onseek.ts:32 (onSeek)                   |    16 |     1 | low      |
 | D54 | A live replay error can remove the failed cue from the tape                                                                              | src/engine/history/tape/tape.ts:169 (record)                    |    16 |     1 | medium   |
+| D55 | A grouped replay sets the read phase on a detached predecessor mix                                                                       | src/engine/history/tape/tape.ts:164 (record)                    |    18 |     3 | medium   |
+| D56 | A grouped replay loses the recorded wake time of a mix remade by an earlier call                                                         | src/engine/history/tape/tape.ts:256 (inSleep)                   |    18 |     2 | medium   |
+| D57 | A grouped cue asks for an already recorded stagger answer again on replay                                                                | src/engine/history/tape/onseek.ts:115 (recordCall)              |    18 |     1 | medium   |
+| D58 | Replacing futures on a bounded tape without eviction notices leaks stamps                                                                | src/engine/history/tape/tape.ts:203 (record)                    |    18 |     1 | medium   |
+| D59 | A dropped mix still accepts new seek subscriptions                                                                                       | src/engine/history/tape/onseek.ts:32 (onSeek)                   |    19 |     1 | low      |
+| D60 | A retained unsubscribe function keeps the removed callback alive                                                                         | src/engine/history/tape/onseek.ts:15 (listen)                   |    19 |     1 | low      |
+| D61 | Replaying a standalone late change can move it into the frame's historical read                                                          | src/engine/history/tape/tape.ts:165 (record)                    |    19 |     1 | medium   |
+| D62 | A new branch can overwrite a saved branch's sleeping fade time                                                                           | src/engine/history/tape/tape.ts:148 (record)                    |    19 |     5 | medium   |
+| D63 | A fade can consume a sibling branch's stagger entries before its own next call is due                                                    | src/engine/history/tape/tape.ts:447 (replay)                    |    19 |     1 | medium   |
+| D64 | A sync consumes a taped cue when its span fit throws                                                                                     | src/engine/history/tape/tape.ts:233 (makeAgain)                 |    20 |     1 | medium   |
+| D65 | A mix dropped by an earlier seek listener still receives the seek notification                                                           | src/engine/history/tape/onseek.ts:46 (told)                     |    20 |     1 | medium   |
+| D66 | A call on one mix leaves a sibling motion waiting for the old branch's wake                                                              | src/engine/history/tape/tape.ts:194 (record)                    |    20 |     1 | medium   |
+| D67 | A paged voice loses the stagger answers detached for its saved branch                                                                    | src/engine/history/tape/stagger-branches.ts:91 (rejoin)         |    21 |     1 | medium   |
+| D68 | Automatic tape eviction loses the surviving head's stamp when it removes several entries                                                 | src/engine/history/tape/tape.ts:211 (record)                    |    22 |     3 | medium   |
+| D69 | Replay runs calls from a grouped rebase's resume frame before the pause has elapsed                                                      | src/engine/history/tape/tape.ts:498 (replay)                    |    22 |     1 | medium   |
+| D70 | A grouped call loses the initial read phase of a mix it drops                                                                            | src/engine/history/tape/tape.ts:149 (record)                    |    22 |     1 | medium   |
+| D71 | A mix added by a seek's wake listener hears a seek it never took                                                                         | src/engine/history/tape/onseek.ts:46 (told)                     |    23 |     1 | low      |
+| D72 | An unread projection can take stagger answers from a branch picked after it was made                                                     | src/engine/history/tape/stagger-branches.ts:258 (branchAhead)   |    23 |     1 | medium   |
+| D73 | A late call on one mix can make another mix retire a resting voice in an unread frame                                                    | src/engine/history/tape/tape.ts:328 (readStops)                 |    23 |     1 | medium   |
+| D74 | A cue on a mix created asleep inside Mix.call starts too early on replay                                                                 | src/engine/history/tape/onseek.ts:85 (call)                     |    24 |     1 | medium   |
