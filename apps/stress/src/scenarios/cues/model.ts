@@ -87,10 +87,13 @@ export function model(s: Show) {
     return v + (slope * ms - (z - a)) * u * (1 - u) * (1 - u);
   };
 
-  /** Plays frame `f`: the operator's actions, made at the last sync's time, then the frame. */
+  /**
+   * Plays frame `f`: the operator's actions, made at the last sync's time, then the frame. Frame 0
+   * has no sync before it, and a voice cued before the first sync starts at mix time 0.
+   */
   function step(f: number): void {
     const t = f * FRAME_MS;
-    const was = (f - 1) * FRAME_MS;
+    const was = Math.max(0, f - 1) * FRAME_MS;
     for (const op of s.at(f)) {
       if (op.kind === 'fader') fader[op.group] = op.to;
       else if (op.kind === 'back') back(was);

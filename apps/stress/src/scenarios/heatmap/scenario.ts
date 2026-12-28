@@ -80,6 +80,13 @@ function engine({ seed, size, lanes }: MakeOptions) {
     target,
     advance,
     read,
+    /** A copy of the numbers `read` last wrote. */
+    snapshot: () => {
+      const copy = new Float64Array(n * (1 + HEAT));
+      copy.set(value, 0);
+      copy.set(hue, n);
+      return copy;
+    },
     /** Each cell's heat now, pulled only if this frame has not been read. */
     heat: () => {
       if (!fresh) pulled();
@@ -101,9 +108,9 @@ export const heatmap: Make = (opts) => {
   let stride = 30;
   let frame = -1;
 
-  const snap = (f: number, out: Float64Array) => {
+  const snap = (f: number) => {
     if (f % stride !== 0) return;
-    snaps.set(f, Float64Array.from(out));
+    snaps.set(f, live.snapshot());
     if (snaps.size <= KEEP_SNAPS) return;
     stride *= 2;
     for (const k of [...snaps.keys()]) if (k % stride !== 0) snaps.delete(k);
@@ -163,9 +170,10 @@ export const heatmap: Make = (opts) => {
       frame = f;
       live.advance(f, true);
     },
-    read: (out) => {
-      live.read(out);
-      if (!opts.browser) snap(frame, out);
+    read: live.read,
+    // Outside the read timer. The page plays without end, so it keeps no snapshots.
+    verify: (f) => {
+      if (!opts.browser) snap(f);
     },
     stats: () => ({ voices: live.voices(), retargets: live.retargets() }),
     check: () => {

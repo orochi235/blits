@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, buildEnd, FRAME_MS, readInto, where } from './build';
+import { build, buildEnd, FRAME_MS, readInto, slideEnd, where } from './build';
 import { doneWatch } from './done';
 import { presenter, type Target } from './script';
 import { draw } from './view';
@@ -28,15 +28,21 @@ interface Checkpoint {
   recent: string[];
 }
 
-const same = (a: number, b: number) =>
-  Object.is(a, b) || Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
+/** Whether two numbers match. One that is not finite is reported by itself, and has nothing to compare. */
+const agree = (a: number, b: number) =>
+  !Number.isFinite(a) ||
+  !Number.isFinite(b) ||
+  Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
 
 export const deck: Make = ({ seed, size, lanes }) => {
   if (!(size > 0 && size <= MAX_DECK_SIZE))
     throw new RangeError(`deck size must be greater than 0 and at most ${MAX_DECK_SIZE}`);
   const d = build(seed, size, lanes);
   const pres = presenter(seed, d);
-  const watch = doneWatch(d.handles);
+  const watch = doneWatch(d.handles, d.builds.map(slideEnd));
+  d.m.onSeek(({ at, back }) => {
+    if (back) watch.soughtBack(at);
+  });
   const width = d.elems.length * 2;
   const pick = rng(seed + 0x2545f491);
   const kept: Checkpoint[] = [];
@@ -88,15 +94,17 @@ export const deck: Make = ({ seed, size, lanes }) => {
 
   /** Runs outside the step measurement, so the promise checker's pass over the deck is not timed. */
   function verify(f: number): void {
-    watch.scan(f);
+    watch.scan(f, d.m.now);
     record(f);
   }
 
-  /** Plays on with no presses until every build already done has resolved or used up its grace. */
+  /** Plays on with no presses until every build due to end, or ended, has done so and resolved, or used up its grace. */
   async function settleDone(): Promise<void> {
+    // Handlers the last frame queued run first, so a done that has resolved costs no further frame.
+    await null;
     while (watch.outstanding()) {
       advance(frame + 1);
-      watch.scan(frame);
+      watch.scan(frame, d.m.now);
       await null;
     }
   }
@@ -116,6 +124,8 @@ export const deck: Make = ({ seed, size, lanes }) => {
       ...watch.findings(),
     ];
     if (d.markIssue) found.push(d.markIssue);
+    /** Mark issues already reported: the deck is built alike each time, so one could repeat in every replay. */
+    const markIssues = new Set([d.markIssue?.what]);
     let framed: Finding | undefined;
     const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
     for (const cp of [...midBuild, ...afterBuild]) sampled.set(cp.frame, cp);
@@ -135,10 +145,19 @@ export const deck: Make = ({ seed, size, lanes }) => {
           const delta = cp.now - cp.start;
           const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
           try {
+            if (fresh.markIssue) {
+              const { what } = fresh.markIssue;
+              if (markIssues.has(what)) return [];
+              markIssues.add(what);
+              return failed(`was built with its marks wrong: ${what}`);
+            }
             fresh.m.seek(cp.start);
             if (fresh.m.now !== cp.start)
               return failed(`landed at mix ${fresh.m.now}, not ${cp.start}`);
             for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
+            // The last sync's rounding can differ from the live clock's; a frame's worth cannot.
+            if (!(Math.abs(fresh.m.now - cp.now) <= TOLERANCE))
+              return failed(`ended at mix ${fresh.m.now}, not ${cp.now}`);
             readInto(fresh, got);
           } finally {
             fresh.m.close();
@@ -166,16 +185,14 @@ export const deck: Make = ({ seed, size, lanes }) => {
           what: `nonfinite pose at ${cp.label} at mix ${cp.now.toFixed(3)}: ${invalid.join(', ')}`,
         });
       }
-      // A pose is finite or not by itself; comparing it needs every replay.
+      // A pose is finite or not by itself; comparing it needs every replay. A nonfinite number is
+      // reported above, and only the comparisons it is part of are skipped.
       const [base] = runs;
       if (!base || runs.length !== STEPS.length) continue;
-      checked++;
-      if (cp.mid) checkedMid++;
-      if (invalid.length > 0) continue;
       const unstable = new Set<number>();
       for (const run of runs.slice(1)) {
         for (let k = 0; k < width; k++) {
-          if (same(base.got[k] as number, run.got[k] as number)) continue;
+          if (agree(base.got[k] as number, run.got[k] as number)) continue;
           framed ??= {
             kind: 'fail',
             at: cp.frame,
@@ -190,9 +207,13 @@ export const deck: Make = ({ seed, size, lanes }) => {
       let first = -1;
       let differ = 0;
       for (let k = 0; k < width; k++) {
-        if (unstable.has(k) || same(cp.values[k] as number, base.got[k] as number)) continue;
+        if (unstable.has(k) || agree(cp.values[k] as number, base.got[k] as number)) continue;
         differ++;
         if (first < 0) first = k;
+      }
+      if (invalid.length === 0) {
+        checked++;
+        if (cp.mid) checkedMid++;
       }
       if (first < 0) continue;
       found.push({

@@ -5,7 +5,7 @@ interface Columns {
   share: Float64Array;
 }
 
-/** One bar per item at its `y`, faded by `alpha`, the capacity squeezed to fit; the first `listed` are on the list, the rest leaving. */
+/** One bar per item at its `y`, faded by `alpha`, a full list of `rows` squeezed to fit; the first `listed` are on the list, the rest leaving. */
 export function draw(
   ctx: CanvasRenderingContext2D,
   w: number,

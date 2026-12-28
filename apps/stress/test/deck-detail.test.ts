@@ -1,4 +1,5 @@
 import type { Handle, Marked } from '@msb235/blits';
+import { watched as registry } from '@msb235/blits';
 import { build, FRAME_MS, SLIDE_MS } from '@stress/scenarios/deck/build';
 import { doneWatch } from '@stress/scenarios/deck/done';
 import { presenter } from '@stress/scenarios/deck/script';
@@ -25,9 +26,11 @@ vi.mock(import('@msb235/blits'), async (original) => {
         close();
       });
       vi.spyOn(m, 'marks').mockImplementation((...range) =>
-        marks(...range).flatMap((mark) =>
-          mark.name === 's0b1' && mark.mark === 'start' ? change(mark) : [mark],
-        ),
+        marks(...range)
+          .flatMap((mark) =>
+            mark.name === 's0b1' && mark.mark === 'start' ? change(mark) : [mark],
+          )
+          .filter(({ timestamp }) => timestamp >= range[0] && timestamp <= range[1]),
       );
       return m;
     },
@@ -39,6 +42,11 @@ test.each<[string, string, (mark: Marked) => Marked[]]>([
   ['a late start mark', 'start mark for slide 0 build 1', (k) => [moved(k)]],
   ['a duplicate before the right one', '2 start marks for slide 0 build 1', (k) => [moved(k), k]],
   ['a duplicate after the right one', '2 start marks for slide 0 build 1', (k) => [k, moved(k)]],
+  [
+    'a duplicate past the last slide',
+    '2 start marks for slide 0 build 1',
+    (k) => [k, { ...k, timestamp: 9000 }],
+  ],
   ['an omitted start mark', 'missing start mark for slide 0 build 1', () => []],
 ])('%s fails without replacing the scheduled start', (_name, what, change) => {
   injected.marks = change;
@@ -96,6 +104,49 @@ test('a press settles once after the mix reaches the build end', () => {
   } finally {
     d.m.close();
   }
+});
+
+/** Plays a presenter, holding the mix for 90 frames from each frame in `holds`; lists where it pressed. */
+function pressed(holds: number[], frames: number) {
+  const d = build(1, 0.25, undefined);
+  try {
+    const p = presenter(1, d);
+    const entry = registry()
+      .entries()
+      .find((e) => Object.is(e.mix, d.m));
+    if (!entry) throw new Error('expected a watched deck');
+    const seek = vi.spyOn(d.m, 'seek');
+    const presses: { f: number; to: unknown; mids: number }[] = [];
+    let hold: ReturnType<typeof entry.hold> | undefined;
+    for (let f = 0; f < frames; f++) {
+      if (holds.includes(f)) hold = entry.hold();
+      if (holds.includes(f - 90)) {
+        const at = d.m.now;
+        hold?.free();
+        expect(d.m.now).toBe(at);
+      }
+      const before = seek.mock.calls.length;
+      p.act(f);
+      d.m.sync(f * FRAME_MS);
+      if (seek.mock.calls.length > before)
+        presses.push({ f, to: seek.mock.lastCall?.[0], mids: p.stats().mids });
+    }
+    expect(p.errors()).toEqual([]);
+    return presses;
+  } finally {
+    d.m.close();
+  }
+}
+
+test('a hold over a due press, and over a due second press, only puts them off', () => {
+  const free = pressed([], 3000);
+  const k = free.findIndex((x) => x.mids === 1);
+  const first = free[0]?.f as number;
+  const second = free[k]?.f as number;
+  expect(k).toBeGreaterThan(1);
+  // Each hold starts a frame before its press is due; the second is 90 frames later for the first.
+  const held = pressed([first - 1, second - 1 + 90], 3180);
+  expect(held).toEqual(free.map((x, i) => ({ ...x, f: x.f + (i < k ? 90 : 180) })));
 });
 
 test('large decks can seek to the start after the last slide has ended', () => {
@@ -167,7 +218,12 @@ test('the deck draws only active builds and centers labels in short cards', () =
     draw(d, ctx, 500, 120);
     expect(fillRect).toHaveBeenCalledTimes(1);
     const [, y, , height] = fillRect.mock.calls[0] ?? [];
-    expect(fillText).toHaveBeenLastCalledWith('build 0', expect.any(Number), y + height / 2);
+    expect(fillText).toHaveBeenLastCalledWith(
+      'build 0',
+      expect.any(Number),
+      y + height / 2,
+      expect.any(Number),
+    );
     expect(ctx.textBaseline).toBe('alphabetic');
     fillText.mockClear();
     fillRect.mockClear();
@@ -180,25 +236,41 @@ test('the deck draws only active builds and centers labels in short cards', () =
   }
 });
 
-test.each([80, 166, 500])('cards stay inside a canvas %i px wide all through the slide', (w) => {
-  const d = build(0, 0.05, undefined);
-  const fillRect = vi.fn();
-  const ctx = { fillText: vi.fn(), fillRect } as unknown as CanvasRenderingContext2D;
-  try {
-    for (let now = 0; now < SLIDE_MS; now += 50) {
-      d.m.sync(now);
-      draw(d, ctx, w, 300);
+test.each([80, 166, 500])(
+  'cards and text stay inside a canvas %i px wide all through the slide',
+  (w) => {
+    const d = build(0, 0.05, undefined);
+    const fillRect = vi.fn();
+    const fillText = vi.fn();
+    const ctx = { fillText, fillRect } as unknown as CanvasRenderingContext2D;
+    try {
+      for (let now = 0; now < SLIDE_MS; now += 50) {
+        d.m.sync(now);
+        draw(d, ctx, w, 300);
+      }
+      expect(fillRect).toHaveBeenCalled();
+      for (const [x, , width] of fillRect.mock.calls) {
+        expect(width).toBeGreaterThan(0);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + width).toBeLessThanOrEqual(w);
+      }
+      const labels = fillText.mock.calls.filter(([text]) => text.startsWith('build'));
+      expect(labels).toHaveLength(fillRect.mock.calls.length);
+      for (const [i, [, x, , room]] of labels.entries()) {
+        const [left, , width] = fillRect.mock.calls[i] as [number, number, number, number];
+        expect(room).toBeGreaterThan(0);
+        expect(x).toBeGreaterThan(left);
+        expect(x + room).toBeLessThan(left + width);
+      }
+      for (const [, x, , room] of fillText.mock.calls) {
+        expect(room).toBeGreaterThan(0);
+        expect(x + room).toBeLessThanOrEqual(w);
+      }
+    } finally {
+      d.m.close();
     }
-    expect(fillRect).toHaveBeenCalled();
-    for (const [x, , width] of fillRect.mock.calls) {
-      expect(width).toBeGreaterThan(0);
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(x + width).toBeLessThanOrEqual(w);
-    }
-  } finally {
-    d.m.close();
-  }
-});
+  },
+);
 
 function completion() {
   let resolve = () => {};
@@ -208,10 +280,11 @@ function completion() {
   return { promise, resolve };
 }
 
-/** A handle whose state and promise the test sets, and the watcher over it. */
+/** A handle whose state and promise the test sets, due to end at mix time 1000, and its watcher. */
 function watched(state: Handle<never>['state'], done: Promise<void>) {
   const handle = { id: 42, state, done };
-  return { handle, watch: doneWatch([handle as Handle<never>]) };
+  const watch = doneWatch([handle as Handle<never>], [1000]);
+  return { handle, watch: { ...watch, scan: (f: number, now = 0) => watch.scan(f, now) } };
 }
 
 test('duplicate done findings identify the frame the duplicate resolved', async () => {
@@ -272,4 +345,128 @@ test('a done whose voice a seek back revived before its handler ran is not early
   await null;
   watch.scan(2);
   expect(watch.findings()).toEqual([]);
+});
+
+test('a voice whose done promise keeps changing fails within one grace window', async () => {
+  const { handle, watch } = watched('done', completion().promise);
+  let f = 0;
+  watch.scan(f);
+  while (watch.outstanding() && f < 500) {
+    handle.done = completion().promise;
+    watch.scan(++f);
+    await null;
+  }
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 61, what: expect.stringContaining('its done never resolved') },
+  ]);
+});
+
+test('replacements after a resolved ending share one further window', async () => {
+  const original = completion();
+  const { handle, watch } = watched('done', original.promise);
+  watch.scan(0);
+  original.resolve();
+  await null;
+  expect(watch.outstanding()).toBe(false);
+  let f = 0;
+  do {
+    handle.done = completion().promise;
+    watch.scan(++f);
+    await null;
+  } while (watch.outstanding() && f < 500);
+  expect(f).toBe(62);
+});
+
+test('a handler that runs after its voice was revived leaves the next ending alone', async () => {
+  const old = completion();
+  const next = completion();
+  const { handle, watch } = watched('done', old.promise);
+  watch.scan(1);
+  old.resolve();
+  handle.state = 'live';
+  handle.done = next.promise;
+  watch.scan(2);
+  await null;
+  handle.state = 'done';
+  watch.scan(3);
+  next.resolve();
+  await null;
+  watch.scan(4);
+  expect(watch.findings()).toEqual([]);
+  expect(watch.outstanding()).toBe(false);
+  expect(watch.stats().resolutions).toBe(2);
+});
+
+test('an ending a seek back revives before it resolved is still judged', async () => {
+  const { handle, watch } = watched('done', completion().promise);
+  watch.scan(1);
+  handle.state = 'live';
+  handle.done = completion().promise;
+  watch.scan(30);
+  expect(watch.outstanding()).toBe(true);
+  expect(watch.findings()).toEqual([]);
+  watch.scan(62);
+  expect(watch.outstanding()).toBe(false);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 62, what: expect.stringContaining('its done never resolved') },
+  ]);
+});
+
+test('a promise that resolved at one ending fails when a later ending shows it again', async () => {
+  const first = completion();
+  const { handle, watch } = watched('done', first.promise);
+  watch.scan(1);
+  first.resolve();
+  await null;
+  handle.state = 'live';
+  const second = completion();
+  handle.done = second.promise;
+  watch.scan(2);
+  handle.state = 'done';
+  handle.done = first.promise;
+  second.resolve();
+  watch.scan(3);
+  await null;
+  watch.scan(4);
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 3, what: expect.stringContaining('resolved at an earlier ending') },
+  ]);
+  expect(watch.stats().resolutions).toBe(2);
+});
+
+test('a voice still live past its scheduled end fails, unless the mix goes back in time', () => {
+  const { watch } = watched('live', completion().promise);
+  watch.scan(0, 1000);
+  expect(watch.outstanding()).toBe(false);
+  for (let f = 1; f <= 50; f++) watch.scan(f, 1000 + f);
+  watch.scan(51, 500);
+  expect(watch.outstanding()).toBe(false);
+  let f = 51;
+  do watch.scan(++f, 2000);
+  while (watch.outstanding());
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 113, what: expect.stringContaining('still live 61 frames after') },
+  ]);
+});
+
+test('a seek back onto the end of a voice, which the next sync ends again, is a new ending', async () => {
+  const first = completion();
+  const { handle, watch } = watched('done', first.promise);
+  watch.scan(1, 1500);
+  first.resolve();
+  await null;
+  const again = completion();
+  watch.soughtBack(1000);
+  handle.done = again.promise;
+  watch.scan(2, 1016);
+  again.resolve();
+  await null;
+  expect(watch.findings()).toEqual([]);
+  expect(watch.outstanding()).toBe(false);
+  const extra = completion();
+  handle.done = extra.promise;
+  watch.scan(3, 1033);
+  extra.resolve();
+  await null;
+  expect(watch.findings()).toHaveLength(1);
 });

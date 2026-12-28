@@ -119,6 +119,17 @@ test('a second BACK fades out the first BACK at the rise weight it reached', asy
   }
 });
 
+test('a GO on frame 0, and the follow chained from it, count from mix time 0', async () => {
+  const s = cueDesk(fixture([cue(100, 320), cue(210, 500, 100.37)], [[0, { kind: 'go' }]]));
+  try {
+    checked(s, 90);
+    expect(s.stats()).toMatchObject({ gos: 1, follows: 1 });
+    expect(await s.check()).toEqual([]);
+  } finally {
+    s.close();
+  }
+});
+
 test('counts a started follow before another button press and keeps it after BACK', async () => {
   const s = cueDesk(
     fixture(
@@ -220,4 +231,25 @@ test.each([
     expect(w).toBeGreaterThan(0);
     expect(x + w).toBeLessThan(width);
   }
+});
+
+test.each([1, 25, 300])('level bars grow up from the baseline %i px tall', (height) => {
+  const rects: number[][] = [];
+  const ctx = { fillRect: (...rect: number[]) => rects.push(rect) };
+  draw(
+    ctx as unknown as CanvasRenderingContext2D,
+    100,
+    height,
+    Float64Array.of(0.25, 1),
+    new Float64Array(2),
+  );
+  const [back, low, strip, , high] = rects as [number, number, number, number][];
+  if (!back || !low || !strip || !high) throw new Error('expected two drawn fixtures');
+  expect(back[3]).toBeGreaterThan(0);
+  expect(low[3]).toBeCloseTo(back[3] / 4);
+  expect(low[1] + low[3]).toBeCloseTo(back[1] + back[3]);
+  expect(high[1]).toBeCloseTo(back[1]);
+  expect(back[1]).toBeGreaterThanOrEqual(0);
+  expect(strip[1]).toBeGreaterThanOrEqual(back[1] + back[3]);
+  expect(strip[1] + strip[3]).toBeLessThanOrEqual(height);
 });

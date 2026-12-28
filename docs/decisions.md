@@ -905,3 +905,18 @@ frames and retains the existing warning for missing frame times.
   none, and neither does a rate a seek restores.
 - **One shuttle ramp has one duration, in host time** (2026-12-23, the agent's call): the mix's ramp takes
   host ms and the reel's takes mix ms, so the reel is given the mix time its mix covers meanwhile.
+- **A feed item leaves only once its entrance has finished** (2026-12-27, the agent's call): picked from every item, most
+  departures at high churn were ones cued that same frame, so the demo timed interrupted entrances
+  rather than a feed retiring its rows. The list now settles near one entrance's arrivals above
+  about size 13, so feed runs from before and after this are not comparable. An interrupted entrance
+  has a test of its own.
+- **The feed keeps every arrival** (2026-12-27, the agent's call): one that finds the list full waits for a later
+  frame. Dropping it would play a lighter load than the size asks for.
+- **A debugger's seek does not rewind the feed's list; playing on brings the mix back to it** (2026-12-27, the agent's
+  call): the first frame churned with calls still ahead on the tape cuts them, and with them the
+  fades and drops of items long gone. That frame fades those entrances again, cues again any the seek undid, and sends each
+  row where the list has it. Scrubbing back to the present makes no call, so it changes nothing. While
+  held, nothing arrives or leaves.
+- **The deck's presenter makes no press while a debugger holds the mix** (2026-12-27, the agent's call): a held
+  seek waits for `free`, so pressing on would land every press at once there. The script moves on by
+  the frames held, and draws nothing meanwhile, so a run with no hold plays as before.
