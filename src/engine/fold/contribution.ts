@@ -732,7 +732,7 @@ export function baseFor<I, O>(
  * Every frame of the subject on record, latest first, one a frame: those the mix kept, else those
  * its probes noted on its chain head, else those a `pull` wrote it in.
  */
-function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
+function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] {
   const host = mix.poseHost;
   const all: Sample[] = [];
   const rec = mix.lastPoses.get(subject);
@@ -754,6 +754,22 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
   host.probes?.samples(host.chains.get(subject), all);
   if (host.pullTrail !== null)
     for (const f of host.pullTrail.frames(subject, true)) all.push({ ...f, whole: false });
+  if (speed) {
+    // Filter pull channels before combining a frame, so a separate whole probe can still supply
+    // speed when that frame's pull is ineligible. Neither source changes the retarget's base.
+    for (const key of mix.names) {
+      const pulled = (sample: Sample): boolean =>
+        Object.hasOwn(sample.pose, key) && (!sample.whole || sample.orders?.has(key) === true);
+      const current = all.some((sample) => sample.at === host.pullAt && pulled(sample));
+      const previous = all.some((sample) => sample.at === host.prevPullAt && pulled(sample));
+      for (const sample of all)
+        if (
+          pulled(sample) &&
+          (!current || !previous || (sample.at !== host.pullAt && sample.at !== host.prevPullAt))
+        )
+          delete sample.pose[key];
+    }
+  }
   const frames = new Map<number, Sample[]>();
   for (const sample of all) {
     if (!Number.isFinite(sample.at)) continue;
@@ -772,7 +788,7 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
     for (const key of mix.names) {
       let order = -Infinity;
       for (const sample of samples) {
-        if (!sample.whole && !Object.hasOwn(sample.pose, key)) continue;
+        if ((speed || !sample.whole) && !Object.hasOwn(sample.pose, key)) continue;
         whole ||= sample.whole;
         const read = sample.orders?.get(key) ?? sample.order ?? 0;
         if (read <= order) continue;
@@ -817,7 +833,7 @@ export function slopeFor<I, O>(
   subject: I,
   at: number,
 ): Record<string, unknown> | undefined {
-  const samples = samplesOf(this, subject);
+  const samples = samplesOf(this, subject, true);
   if (samples.length < 2) return undefined;
   const remap = voice.remap;
   const duration = voice.duration;

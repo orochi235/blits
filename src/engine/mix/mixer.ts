@@ -293,6 +293,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   pullColumns: Map<string, ColumnLayout> | null = null;
   /** What `pull` wrote in its last two frames before a retarget was cued; see `Trail`. */
   pullTrail: Trail<I> | null = null;
+  /** The two latest frames in which a pull wrote poses, across all subjects. */
+  pullAt = Number.NaN;
+  prevPullAt = Number.NaN;
   /** The poses a host probing into its own object leaves, before a retarget asks for them; see `Probes`. */
   probes: Probes | null = null;
   /** The mix whose kept frames a retarget reads: this one, or the live mix a projection reads ahead of. */

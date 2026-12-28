@@ -261,6 +261,17 @@ function pullBatch<I, O>(
         }
         lanes.pulls.flush(lanes);
       }
+      if (
+        live &&
+        !inside &&
+        !mix.projecting &&
+        batch.read > 0 &&
+        columns.length > 0 &&
+        mix.pullAt !== now
+      ) {
+        mix.prevPullAt = mix.pullAt;
+        mix.pullAt = now;
+      }
       // Every row the host's arrays now hold: all of them, or those before the one that threw.
       if (trail !== null && !mix.wantsPose)
         trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged);
@@ -476,6 +487,7 @@ function stampLaneRest<I, O>(
 /** Forgets the array `pull` last read, whose heads a seek has made stale. */
 export function unpull<I, O>(mix: Mixer<I, O>): void {
   mix.pullTrail?.clear();
+  mix.pullAt = mix.prevPullAt = Number.NaN;
   mix.probes?.clear();
   mix.pulled = [];
   mix.pulling = [];
