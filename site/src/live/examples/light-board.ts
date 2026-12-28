@@ -19,7 +19,7 @@ import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
-import { playPause } from '../play';
+import { playPause, unrecorded } from '../play';
 import { type BoardLook, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
 interface Cell {
@@ -264,22 +264,26 @@ export default gpuDemo((d, ready) => {
       };
     }
 
+    const locked = unrecorded(m);
+    const picks = [...buttons, auto];
     d.stops(() => {
       looks = { select() {}, run() {} };
       free();
     });
     looks = {
       select(i) {
-        board.select(i);
+        if (!locked()) board.select(i);
       },
       run() {
-        board.run();
+        if (!locked()) board.run();
       },
     };
     if (asked.look !== undefined) board.select(asked.look);
     if (asked.run || asked.look === undefined) board.run();
     const paint = () => {
       relabel();
+      const off = locked();
+      for (const b of picks) b.disabled = off;
       const { selected, running } = board.read();
       buttons.forEach((b, i) => {
         b.ariaPressed = String(i === selected);

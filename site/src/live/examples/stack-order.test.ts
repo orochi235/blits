@@ -336,6 +336,35 @@ describe('the difference readout beside a GPU', () => {
   });
 });
 
+it('turns the look buttons off while a debugger holds the board behind a recorded look', async () => {
+  const { button } = await start(board);
+  vi.advanceTimersByTime(32);
+  button('Warm').click();
+  vi.advanceTimersByTime(64);
+  const held = entry('light-board');
+  if (!held) throw new Error('missing light board');
+  const warm = held.mix.now;
+  vi.advanceTimersByTime(32);
+  button('Cool').click();
+  vi.advanceTimersByTime(32);
+  const cool = held.mix.now;
+  const hold = held.hold();
+  try {
+    hold.seek(warm);
+    expect(button('Warm').ariaPressed).toBe('true');
+    for (const name of ['Chase', 'Run the show']) {
+      expect(button(name).disabled).toBe(true);
+      button(name).dispatchEvent(new Event('click'));
+    }
+    expect(button('Warm').ariaPressed).toBe('true');
+    hold.seek(cool);
+    expect(button('Cool').ariaPressed).toBe('true');
+    expect(button('Chase').disabled).toBe(false);
+  } finally {
+    hold.free();
+  }
+});
+
 it.each([
   [['Warm', 'Run the show', 'Cool', 'Chase'], 'Chase', 'false'],
   [['Cool', 'Warm', 'Run the show', 'Run the show'], 'Cool', 'true'],
