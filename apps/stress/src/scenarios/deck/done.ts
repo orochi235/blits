@@ -56,6 +56,8 @@ export function doneWatch<I>(handles: readonly Handle<I>[], ends: readonly numbe
   let resolutions = 0;
   let renewed = 0;
   let frame = 0;
+  /** The earliest mix time a seek back has landed on since the last scan. */
+  let low = Number.POSITIVE_INFINITY;
 
   function flag(key: string, f: number, what: string): void {
     if (flagged.has(key)) return;
@@ -191,6 +193,8 @@ export function doneWatch<I>(handles: readonly Handle<I>[], ends: readonly numbe
           renewed++;
           v.promise = promise;
           v.hooked = hook(h, promise);
+          // A seek back onto its end revives it, and the sync after ends it again before this scan.
+          if (v.ending && low <= v.end) revive(v, v.ending);
           if (v.ending) replaced(v, v.ending, f);
           else v.ending = end(v, f);
         }
@@ -230,6 +234,12 @@ export function doneWatch<I>(handles: readonly Handle<I>[], ends: readonly numbe
       for (const e of v.owed) expire(h, e, f);
       v.owed = v.owed.filter((e) => e.open);
     }
+    low = Number.POSITIVE_INFINITY;
+  }
+
+  /** Hears each seek back, and the mix time it landed on. */
+  function soughtBack(at: number): void {
+    low = Math.min(low, at);
   }
 
   /** Whether an ending is still inside the grace it has to come, or to resolve. */
@@ -242,5 +252,11 @@ export function doneWatch<I>(handles: readonly Handle<I>[], ends: readonly numbe
     );
   }
 
-  return { scan, outstanding, findings: () => found, stats: () => ({ resolutions, renewed }) };
+  return {
+    scan,
+    soughtBack,
+    outstanding,
+    findings: () => found,
+    stats: () => ({ resolutions, renewed }),
+  };
 }

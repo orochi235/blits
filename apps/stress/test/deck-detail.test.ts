@@ -448,3 +448,25 @@ test('a voice still live past its scheduled end fails, unless the mix goes back 
     { kind: 'fail', at: 113, what: expect.stringContaining('still live 61 frames after') },
   ]);
 });
+
+test('a seek back onto the end of a voice, which the next sync ends again, is a new ending', async () => {
+  const first = completion();
+  const { handle, watch } = watched('done', first.promise);
+  watch.scan(1, 1500);
+  first.resolve();
+  await null;
+  const again = completion();
+  watch.soughtBack(1000);
+  handle.done = again.promise;
+  watch.scan(2, 1016);
+  again.resolve();
+  await null;
+  expect(watch.findings()).toEqual([]);
+  expect(watch.outstanding()).toBe(false);
+  const extra = completion();
+  handle.done = extra.promise;
+  watch.scan(3, 1033);
+  extra.resolve();
+  await null;
+  expect(watch.findings()).toHaveLength(1);
+});

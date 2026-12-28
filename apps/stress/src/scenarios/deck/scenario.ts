@@ -40,6 +40,9 @@ export const deck: Make = ({ seed, size, lanes }) => {
   const d = build(seed, size, lanes);
   const pres = presenter(seed, d);
   const watch = doneWatch(d.handles, d.builds.map(slideEnd));
+  d.m.onSeek(({ at, back }) => {
+    if (back) watch.soughtBack(at);
+  });
   const width = d.elems.length * 2;
   const pick = rng(seed + 0x2545f491);
   const kept: Checkpoint[] = [];
