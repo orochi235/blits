@@ -36,7 +36,8 @@
   flex-wrap: wrap;
   border-radius: 999px;
   cursor: grab;
-  touch-action: none;
+  /* One finger drags the panel; two still zoom the page, from a control in it too. */
+  touch-action: pinch-zoom;
 }
 
 .bp-window {
@@ -62,7 +63,7 @@
   border-bottom: 1px solid var(--wzl-border);
   background: var(--wzl-surface-sunken);
   cursor: grab;
-  touch-action: none;
+  touch-action: pinch-zoom;
   flex-wrap: wrap;
 }
 

@@ -15,6 +15,7 @@ section here.
 
 ### Fixed
 
+- A pinch that starts on the pill or the window's top bar, or on a control in either, zooms the page.
 - Collapsing the window, or docking it, after its corner was dragged to resize it gives the pill, or the docked panel, its own size. It
   kept the window's. Opened again, the window has the size it was left at.
 - The mix list names a grid under 10 ms, and a rate under 0.1 a second, to two digits: `grid 8.3 ms · 120/s`. A grid under
