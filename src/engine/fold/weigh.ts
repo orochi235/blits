@@ -351,7 +351,7 @@ export function weightAhead<I, O>(
   const base = baseAhead(mix, voice, subject, held, setting, since) * voice.weight;
   const shown = held?.shown ?? mix.shownOf(voice, since);
   const fade = mix.envelope(voice, now, shown) * owned;
-  return weighed(base, fade, mix.parting(voice, subject, now)) * mix.gained;
+  return weighed(base, fade, mix.parting(voice, subject, now, shown)) * mix.gained;
 }
 
 function settingAhead<I, O>(

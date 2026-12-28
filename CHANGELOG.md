@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Early reads hold a subject’s fade-in at the start of its fade-out, even before its first probe.
+
 - Flat vector roles preserve overlapping input buffers and use circular means for nested heading axes.
 
 - Roles include later voices that become subject-specific during a nested probe.
