@@ -12,7 +12,8 @@ export function insertStretch<I>(
   chain: Segment[],
   segment: Segment,
   remember = false,
-): void {
+  committing = false,
+): boolean {
   // The initial pose stands outside the editable timeline and supplies its first predecessor.
   const first = chain[0]?.change === undefined ? 1 : 0;
   let i = chain.length;
@@ -22,9 +23,15 @@ export function insertStretch<I>(
   for (let j = i + 1; j < chain.length; j++) {
     const was = chain[j] as Segment;
     if (was.change === undefined) continue;
+    if (releasing.has(was.change)) {
+      if (committing) return false;
+      chain.length = j;
+      break;
+    }
     const next = motions.applied(subject, chain[j - 1] as Segment, was.change, was.at);
     chain[j] = by === undefined ? next : { ...next, prior: { by, segment: was } };
   }
+  return true;
 }
 
 /** Selects the version of a stretch that a frame could have seen. */

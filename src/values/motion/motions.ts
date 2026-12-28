@@ -28,6 +28,7 @@ import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
 import type { Curve } from './easing/easing.js';
 import { backward, slope } from './easing/tweened.js';
+import { releasing } from './laws/chain.js';
 import {
   applied,
   change,
@@ -183,6 +184,8 @@ export class Motions<I> {
   older: (Segment[] | undefined)[] | null = null;
   /** By subject number, the change that released the stretch it is playing; null until one has. */
   causes: (Change | undefined)[] | null = null;
+  /** Changes to a committed run, so a release can detect a write by a nested sample. */
+  revisions: number[] = [];
   prior: (Segment['prior'] | undefined)[] | null = null;
   /**
    * The latest cued of the voices playing the patch, by its mix and id; null where none plays it. The id
@@ -1205,6 +1208,7 @@ export class Motions<I> {
   }
 
   write(s: number, seg: Segment): void {
+    this.revisions[s] = (this.revisions[s] ?? 0) + 1;
     const n = this.n;
     const b = this.base(s);
     this.notifyLanes(s);
@@ -1275,6 +1279,7 @@ export class Motions<I> {
       if (a === undefined || Number.isNaN(a)) continue;
       // One landing before the stretch it plays reshapes the run, which takes `peekStretch` to read.
       if (!(a <= t) || a < seg.at) return undefined;
+      if (releasing.has(change)) break;
       seg = this.applied(subject, seg, change, a);
     }
     return seg;
