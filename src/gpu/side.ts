@@ -99,7 +99,7 @@ export class GpuSide<I> {
     const answering = mix.onSeek((s) => {
       if (s.back) {
         this.answers.detach();
-        this.answers.back();
+        this.answers.back(s.frame);
         this.hosted.back(mix, s.at);
       }
     });

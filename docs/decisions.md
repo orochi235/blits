@@ -104,6 +104,10 @@ DevTools extension's are in their READMEs.
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
   keep an entry for every subject ever dropped.
+- **A GPU voice keeps its `target` answers over a drop for as long as history reaches** (2026-12-28, scour
+  `core.gpu.answers` D44). A seek back gives each registered subject the answer that stood at the frame sought, and lets go
+  of any made after it. One dropped before that frame and not met again by then is asked afresh. A record the CPU holds
+  still decides, and delays still come from the voice's kept `stagger` answers.
 - **What a seek back keeps of a subject that left after its moment goes by what the subject had then** (2026-12-22, the
   agent's call, scour `core.history.seek.restored` D24 and D26). A record it had stays until it is read or dropped, however long
   that is: the seek undid the drop, so it is the subject's record now, and letting it expire would start the subject afresh.

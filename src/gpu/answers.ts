@@ -61,6 +61,25 @@ export function varies(voice: Voice<unknown, unknown>): boolean {
   return stagger !== undefined || target !== undefined || voice.named !== null;
 }
 
+/** The oldest frame a seek can go back to: any, where a store keeps those memory lets go of. */
+export function oldestFrame<I>(mix: Mixer<I, unknown>): number {
+  const t = mix.transport;
+  if (t.history === undefined) return mix.seq;
+  return t.pager === null ? (t.frames.first?.seq ?? mix.seq) : 0;
+}
+
+/** When a subject's answer was first folded by, and whether a drop had let go of one before it. */
+interface Since {
+  readonly from: number;
+  readonly again: boolean;
+}
+
+/** An answer a drop or a bringing back let go of, which stood from frame `from` until `to`. */
+interface Past extends Since {
+  readonly delay: number | null;
+  readonly to: number;
+}
+
 /** One voice's answers, for the subjects it was asked about since its cue. */
 interface Known<I> {
   /** Its delay where reached, else null. */
@@ -71,7 +90,14 @@ interface Known<I> {
   backs: number;
   /** Set by a seek back until the voice's next fold. */
   sought: boolean;
+  /** Under history, the frame its first answers were folded in, and each later one's. */
+  readonly first: number;
+  readonly later: Store<I, Since>;
+  /** Under history, the answers each registered subject had before its last, oldest first. */
+  readonly past: Map<I, Past[]>;
 }
+
+const nextSweep = new WeakMap<Past[], number>();
 
 /** What a hook reads through, let go of when the side's hooks lapse, wherever their voices are. */
 interface Life<I> {
@@ -130,21 +156,36 @@ export class Answers<I> {
       if (!this.installed.has(voice)) continue;
       const known = this.known.get(voice);
       if (!list.some((subject) => known?.by.has(subject))) this.unhook(voice);
+      if (known !== undefined)
+        for (const subject of known.past.keys()) if (!at.has(subject)) known.past.delete(subject);
     }
   }
 
   /**
    * A seek back: each voice's arrays are made again at its next `of`, its delays taken as the
    * voice's kept answers give them where it stood, so a replay asks nothing the live mix did not.
-   * One parked is in neither list, and its answers lapse with its cue.
+   * One parked is in neither list, and its answers lapse with its cue. A subject dropped since
+   * `frame` has the answer again that stood then.
    */
-  back(): void {
+  back(frame: number): void {
     this.backs++;
     for (const voice of [...this.mix.cued, ...this.mix.gone]) {
       const known = this.knownOf(voice, this.backs - 1);
       if (known === undefined) continue;
       known.backs = this.backs;
       known.sought = true;
+      for (const [subject, past] of known.past) {
+        const at = past.findIndex((e) => e.to > frame);
+        if (at >= 0) {
+          const e = past[at] as Past;
+          past.length = at;
+          known.by.set(subject, e.delay);
+          known.later.set(subject, e);
+        }
+        // One made after `frame` is given again, unless a drop before it had the subject asked afresh.
+        const since = known.later.get(subject);
+        if (since?.again && since.from > frame) known.by.delete(subject);
+      }
     }
     this.made = new WeakMap();
     this.candidate = new WeakMap();
@@ -158,9 +199,37 @@ export class Answers<I> {
 
   /** Forgets `voice`'s answer for `subject`, so its next `of` asks for it afresh. */
   forget(voice: Voice<I, unknown>, subject: I): void {
-    this.known.get(voice)?.by.delete(subject);
+    const known = this.knownOf(voice);
+    if (known !== undefined) {
+      this.keepPast(known, subject);
+      known.by.delete(subject);
+    }
     this.made.delete(voice);
     this.candidate.delete(voice);
+  }
+
+  /** Keeps, under history, the answer a subject is about to lose, for a seek back to before it does. */
+  private keepPast(known: Known<I>, subject: I): void {
+    const { transport, seq } = this.mix;
+    const delay = known.by.get(subject);
+    if (delay === undefined || transport.history === undefined || !this.at.has(subject)) return;
+    const { from, again } = known.later.get(subject) ?? { from: known.first, again: false };
+    let past = known.past.get(subject);
+    if (past === undefined) {
+      past = [];
+      known.past.set(subject, past);
+    }
+    past.push({ delay, from, again, to: seq });
+    known.later.set(subject, { from: Number.POSITIVE_INFINITY, again: true });
+    const first = oldestFrame(this.mix);
+    let gone = 0;
+    while (gone < past.length && (past[gone] as Past).to <= first) gone++;
+    if (gone > 0) past.splice(0, gone);
+    // Dropped over and over while the clock holds, it leaves answers no seek can land on.
+    if (past.length < (nextSweep.get(past) ?? 64)) return;
+    const kept = past.filter((e) => transport.frames.landsBetween(e.from, e.to));
+    past.splice(0, past.length, ...kept);
+    nextSweep.set(past, Math.max(64, past.length * 2));
   }
 
   private unhook(voice: Voice<I, unknown>): void {
@@ -209,11 +278,19 @@ export class Answers<I> {
     this.made.set(voice, answer);
     this.candidate.delete(voice);
     if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) return;
-    let known = this.knownOf(voice);
-    if (known === undefined) {
-      known = { by: new Store(), cuedSeq: voice.cuedSeq, backs: this.backs, sought: false };
-      this.known.set(voice, known);
-    }
+    const { seq } = this.mix;
+    const before = this.knownOf(voice);
+    const known: Known<I> = before ?? {
+      by: new Store(),
+      cuedSeq: voice.cuedSeq,
+      backs: this.backs,
+      sought: false,
+      first: seq,
+      later: new Store(),
+      past: new Map(),
+    };
+    if (before === undefined) this.known.set(voice, known);
+    const dated = before !== undefined && this.mix.transport.history !== undefined;
     const { by, sought } = known;
     known.sought = false;
     let stood = true;
@@ -231,6 +308,8 @@ export class Answers<I> {
         (sought || by.get(s) === undefined)
       )
         staggerMet(this.mix, voice, s, staggerKept(this.mix, voice, s) ?? delay);
+      if (dated && by.get(s) === undefined)
+        known.later.set(s, { from: seq, again: known.later.get(s)?.again === true });
       by.set(s, delay);
     }
     // Answered again for the next fold, by the meetings that stand.

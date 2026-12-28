@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import type { Answers } from '../src/gpu/answers.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { kit, mix, sum } from '../src/index.js';
+import { kit, mix, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -138,4 +138,54 @@ it('keeps a meeting the CPU made of a subject while it was off the list', async 
     expect(answered(m)).toEqual([which === 'target' ? 0 : 20]);
     m.close();
   }
+});
+
+for (const first of [true, false])
+  it(`gives back the ${first ? 'acceptance' : 'rejection'} that stood before a drop when a seek undoes it`, async () => {
+    const [cell, other] = [{ id: 0 }, { id: 1 }];
+    const { m, fold } = made([cell, other]);
+    let reaches = first;
+    m.cue({ patch: rising, loop: true, target: (c) => c === other || reaches });
+    const as = (r: boolean) => [r ? 0 : null, 0];
+    await fold();
+    const stood = m.seq;
+    await fold();
+    m.drop(cell);
+    reaches = !first;
+    await fold();
+    const second = m.seq;
+    expect(answered(m)).toEqual(as(!first));
+    await fold();
+    m.drop(cell);
+    reaches = first;
+    await fold();
+    expect(answered(m)).toEqual(as(first));
+    // Between the drops, then before both.
+    m.seek({ frame: second });
+    await fold(0);
+    expect(answered(m)).toEqual(as(!first));
+    m.seek({ frame: stood });
+    await fold(0);
+    expect(answered(m)).toEqual(as(first));
+    m.close();
+  });
+
+it('gives back the answer that stood before a subject faded out and was brought back', async () => {
+  const cell = { id: 0 };
+  const { m, fold } = made([cell]);
+  let reaches = true;
+  const s = spring<C, P>('y', { to: 1 });
+  const h = m.cue({ patch: s, target: () => reaches });
+  await fold();
+  const stood = m.seq;
+  await fold();
+  h.fade({ subject: cell, over: 0 });
+  reaches = false;
+  s.to(cell, 5);
+  await fold();
+  expect(answered(m)).toEqual([null]);
+  m.seek({ frame: stood });
+  await fold(0);
+  expect(answered(m)).toEqual([0]);
+  m.close();
 });

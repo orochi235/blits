@@ -475,6 +475,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A subject the CPU met decides the GPU engine’s answers for it, wherever it was met. A probe made inside `target` or
   `stagger`, or while the subject was off the list, gave the CPU one answer and the GPU folded by another.
 
+- A seek back over a drop restores what a voice’s `target` said of the subject before it, where only the GPU folded
+  the voice. The answer given after the drop was kept, so a subject the voice had reached could be missing.
+
 ## 3.1.1
 
 ### Fixed
