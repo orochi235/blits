@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { cuedEarly } from '../../../../src/engine/history/seek/cut.js';
+import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Handle, Mix, Sought } from '../../../../src/types.js';
@@ -19,6 +20,23 @@ function played(to: number) {
   m.cue({ patch: ramp, subjects: [dot] });
   for (let t = 0; t <= to; t += 100) m.sync(t);
   return { m, dot, x: () => m.probe(dot).x };
+}
+
+function seekFrom100(t: Pick<Transport, 'rate' | 'seek' | 'sync'>, m: Mix<object, { x: number }>, via: 'seek' | 'drive' | 'hold') {
+  if (via === 'drive') {
+    t.rate = -1;
+    return () => t.sync(200);
+  }
+  if (via === 'hold') {
+    const entry = watched().entries().find(({ mix }) => mix === m);
+    const hold = entry?.hold();
+    if (hold === undefined) throw new Error('missing watched mix');
+    return () => {
+      hold.seek(0);
+      hold.free();
+    };
+  }
+  return () => t.seek(0);
 }
 
 describe('onSeek', () => {
@@ -50,31 +68,39 @@ describe('onSeek', () => {
     expect(heard).toEqual(['t 200', 'a 200', 'b 200', 't 300', 'b 300']);
   });
 
-  it('skips a mix dropped before its turn to hear a seek', () => {
+  it.each(['seek', 'drive', 'hold'] as const)('skips a mix dropped before its turn to hear a seek via %s', (via) => {
     const t = transport({ history });
-    const m = mix(K, { transport: t });
+    const m = mix<object, { x: number }>(K, { transport: t });
+    t.sync(0);
+    t.sync(100);
+    const seek = seekFrom100(t, m, via);
     const heard: Sought[] = [];
     m.onSeek((s) => heard.push(s));
     t.onSeek(() => t.drop(m));
-    t.sync(0);
-    t.sync(100);
-    t.seek(0);
+    seek();
     expect(heard).toEqual([]);
   });
 
-  it('takes seek listeners before delivering wakes from the seek', () => {
+  it.each(['seek', 'drive', 'hold'] as const)('takes seek listeners before delivering wakes via %s', (via) => {
     const t = transport({ history });
-    const m = mix(K, { transport: t });
+    const m = mix<object, { x: number }>(K, { transport: t });
     const heard: string[] = [];
     t.sync(0);
     t.sync(100);
-    m.onWake(() => {
+    let armed = false;
+    const off = m.onWake(() => {
+      if (!armed) return;
+      off();
       heard.push('wake');
       m.onSeek(() => heard.push('existing mix'));
       mix(K, { transport: t }).onSeek(() => heard.push('new mix'));
     });
-    t.seek(0);
-    expect(heard).toEqual(['wake']);
+    const seek = seekFrom100(t, m, via);
+    m.onSeek(() => heard.push('seek'));
+    armed = true;
+    seek();
+    // A drive's sync suppresses wakes, but it still tells the landed seek.
+    expect(heard).toEqual(via === 'drive' ? ['seek'] : ['wake', 'seek']);
   });
 
   it('takes off only its own registration, however often it is called', () => {
