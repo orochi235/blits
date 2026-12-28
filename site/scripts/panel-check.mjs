@@ -91,7 +91,7 @@ let failed = 0;
 console.log(`onto: plan ${demos.length}`);
 for (const [
   k,
-  { page: path, of, mixes, press, slide, watch, drifts, locks, rests },
+  { page: path, of, mixes: listedMixes, explainer, press, slide, watch, drifts, locks, rests },
 ] of demos.entries()) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
@@ -102,14 +102,23 @@ for (const [
   const problems = [];
   let listed = [];
   try {
-    await page.goto(`${origin}/${path}/?panel`);
+    const route = path === 'index' ? '/' : `/${path}/`;
+    await page.goto(`${origin}${route}?panel`);
     await page.locator('.bp-pill').waitFor({ timeout: 15_000 });
     await page.click('.bp-pill button[title="open"]');
     await page.locator('.bp-window').waitFor();
-    const nth = all.filter((d) => d.page === path).findIndex((d) => d.of === of);
-    const demo = page.locator('figure.live').nth(nth);
+    const nth = all
+      .filter((d) => d.page === path && !!d.explainer === !!explainer)
+      .findIndex((d) => d.of === of);
+    const demo = page.locator(explainer ? 'figure.explainer' : 'figure.live').nth(nth);
     // A demo starts once it is on screen.
     await demo.scrollIntoViewIfNeeded();
+    const mixes = explainer
+      ? [await demo.getAttribute('data-mix'), await demo.getAttribute('data-twin-mix')].filter(
+          Boolean,
+        )
+      : listedMixes;
+    if (!mixes.length) throw new Error('the explainer has no named mix');
     for (const name of mixes)
       await page.waitForFunction(
         (name) =>
@@ -119,15 +128,19 @@ for (const [
         name,
         { timeout: 15_000 },
       );
-    const output = demo.locator('.live-output');
+    const output = explainer ? demo : demo.locator('.live-output');
     // The panel's own window can lie over the demo, and its readings change with every seek.
-    const drawn = watch === undefined ? output : output.locator(watch).first();
+    const drawn = explainer
+      ? demo.locator('.explainer-stage canvas')
+      : watch === undefined
+        ? output
+        : output.locator(watch).first();
     const picture = () =>
       drawn.screenshot({ style: '.bp-window, .bp-pill { visibility: hidden }' });
     const controls = () =>
       output.evaluate(
         (el, { slid, locks }) => {
-          const told = [...el.querySelectorAll('button')].map(
+          const told = [...el.querySelectorAll('button:not(.stage-control)')].map(
             (b) => `${b.textContent} ${b.getAttribute('aria-pressed')} ${locks || b.disabled}`,
           );
           if (slid) told.push(el.querySelector('input[type=range]').value);

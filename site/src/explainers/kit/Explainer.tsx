@@ -388,7 +388,12 @@ function ExplainerBody<I, O, C>({
   const toggled = new Set<string>(toggles?.map((g) => g.key));
   const panel = resolved && Object.keys(s.defaults() as object).some((k) => !toggled.has(k));
   return (
-    <figure className="explainer" ref={figure}>
+    <figure
+      className="explainer"
+      ref={figure}
+      data-mix={name}
+      data-twin-mix={twin ? `${page}: ${names?.twin ?? 'twin'}` : undefined}
+    >
       <div className="explainer-stage">
         <button
           type="button"

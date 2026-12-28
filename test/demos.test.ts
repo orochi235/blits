@@ -205,7 +205,18 @@ test('the browser check covers every demo on a page, in the order the page has t
   const shown = pages.flatMap((path) => {
     const page = path.replace(/(?:\/index)?\.mdx$/, '');
     const text = readFileSync(new URL(`pages/${path}`, site), 'utf8');
-    return [...text.matchAll(/<Live [^>]*of="([^"]+)"/g)].map((m) => `${page}: ${m[1]}`);
+    const explainers = new Set(
+      [...text.matchAll(/^import (.+?) from ['"][^'"]*\/explainers\/[^'"]+['"]/gm)].flatMap(
+        (m) => m[1].match(/[A-Z]\w*/g) ?? [],
+      ),
+    );
+    return [...text.matchAll(/<([A-Z]\w*)\b([^>]*)>/g)].flatMap(([, component, attrs]) => {
+      if (component === 'Live') {
+        const of = attrs.match(/\bof="([^"]+)"/)?.[1];
+        return of ? [`${page}: ${of}`] : [];
+      }
+      return explainers.has(component) ? [`${page}: ${component}`] : [];
+    });
   });
   const list = readFileSync(new URL('../scripts/panel-demos.json', site), 'utf8');
   const checked = (JSON.parse(list) as { page: string; of: string }[]).map(
