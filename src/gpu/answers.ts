@@ -61,6 +61,23 @@ export function varies(voice: Voice<unknown, unknown>): boolean {
   return stagger !== undefined || target !== undefined || voice.named !== null;
 }
 
+/** One voice's answers, for the subjects it was asked about since its cue. */
+interface Known<I> {
+  /** Its delay where reached, else null. */
+  readonly by: Store<I, number | null>;
+  /** The cue they are for: one a replay makes again meets its subjects afresh. */
+  readonly cuedSeq: number;
+  /** Seeks back the mix had made when these were last known to stand. */
+  backs: number;
+  /** Set by a seek back until the voice's next fold. */
+  sought: boolean;
+}
+
+/** What a hook reads through, let go of when the side's hooks lapse, wherever their voices are. */
+interface Life<I> {
+  answers: Answers<I> | null;
+}
+
 /**
  * The gpu side's table of `stagger` and `target` answers: each asked once per voice per subject,
  * and handed to the voice's `asked` so the CPU takes them rather than asking again.
@@ -75,11 +92,12 @@ export class Answers<I> {
   private readonly installed = new WeakMap<Voice<I, unknown>, Asked<I>>();
   /** Per named list, or the list of the group filing it, whether it is `list` in order. */
   private inOrders = new WeakMap<readonly unknown[], boolean>();
-  /** Per voice over no named list, each subject answered: its delay where reached, else null. */
-  private readonly known = new WeakMap<Voice<I, unknown>, Store<I, number | null>>();
-  /** Seeks back the mix has made, and per voice, how many when its answers were last made. */
+  /** The answers of each voice over no named list. */
+  private readonly known = new WeakMap<Voice<I, unknown>, Known<I>>();
+  /** Seeks back the mix has made. */
   private backs = 0;
-  private readonly madeAt = new WeakMap<Voice<I, unknown>, number>();
+  /** Ended by `detach`, which can reach only the voices in the mix, and not one a seek parked. */
+  private life: Life<I> = { answers: this };
 
   constructor(private readonly mix: Mixer<I, unknown>) {}
 
@@ -109,23 +127,36 @@ export class Answers<I> {
     for (const voice of [...this.mix.cued, ...this.mix.gone]) {
       if (!this.installed.has(voice)) continue;
       const known = this.known.get(voice);
-      if (!list.some((subject) => known?.has(subject))) this.unhook(voice);
+      if (!list.some((subject) => known?.by.has(subject))) this.unhook(voice);
     }
   }
 
   /**
    * A seek back: each voice's arrays are made again at its next `of`, its delays taken as the
    * voice's kept answers give them where it stood, so a replay asks nothing the live mix did not.
+   * One parked is in neither list, and its answers lapse with its cue.
    */
   back(): void {
     this.backs++;
+    for (const voice of [...this.mix.cued, ...this.mix.gone]) {
+      const known = this.knownOf(voice, this.backs - 1);
+      if (known === undefined) continue;
+      known.backs = this.backs;
+      known.sought = true;
+    }
     this.made = new WeakMap();
     this.candidate = new WeakMap();
   }
 
+  /** The answers `voice` was given since its cue, which stood through every seek by `backs`. */
+  private knownOf(voice: Voice<I, unknown>, backs = this.backs): Known<I> | undefined {
+    const known = this.known.get(voice);
+    return known?.backs === backs && known.cuedSeq === voice.cuedSeq ? known : undefined;
+  }
+
   /** Forgets `voice`'s answer for `subject`, so its next `of` asks for it afresh. */
   forget(voice: Voice<I, unknown>, subject: I): void {
-    this.known.get(voice)?.delete(subject);
+    this.known.get(voice)?.by.delete(subject);
     this.made.delete(voice);
     this.candidate.delete(voice);
   }
@@ -135,8 +166,10 @@ export class Answers<I> {
     this.installed.delete(voice);
   }
 
-  /** Removes the CPU hooks this side owns when its device can no longer fold. */
+  /** Ends every CPU hook this side owns, when a seek goes back or its device can no longer fold. */
   detach(): void {
+    this.life.answers = null;
+    this.life = { answers: this };
     for (const v of this.mix.cued) this.unhook(v);
     for (const v of this.mix.gone) this.unhook(v);
   }
@@ -174,27 +207,30 @@ export class Answers<I> {
     this.made.set(voice, answer);
     this.candidate.delete(voice);
     if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) return;
-    let known = this.known.get(voice);
+    let known = this.knownOf(voice);
     if (known === undefined) {
-      known = new Store();
+      known = { by: new Store(), cuedSeq: voice.cuedSeq, backs: this.backs, sought: false };
       this.known.set(voice, known);
     }
-    const sought = (this.madeAt.get(voice) ?? this.backs) < this.backs;
-    this.madeAt.set(voice, this.backs);
+    const { by, sought } = known;
+    known.sought = false;
     for (let i = 0; i < this.list.length; i++) {
       const s = this.list[i] as I;
       const delay = reached(answer.reach, i) ? (answer.delays?.[i] ?? 0) : null;
       if (
         delay !== null &&
         answer.delays !== null &&
-        (sought || known.get(s) === undefined) &&
+        (sought || by.get(s) === undefined) &&
         !voice.subjects.get(s)?.reaches
       )
         staggerMet(this.mix, voice, s, staggerKept(this.mix, voice, s) ?? delay);
-      known.set(s, delay);
+      by.set(s, delay);
     }
-    const saved = known;
-    const read = (subject: I) => (this.at.has(subject) ? saved.get(subject) : undefined);
+    const life = this.life;
+    const read = (subject: I) => {
+      const { answers } = life;
+      return answers?.at.has(subject) ? answers.known.get(voice)?.by.get(subject) : undefined;
+    };
     const hook: Asked<I> = {
       delay: (subject) =>
         voice.spec.stagger === undefined ? undefined : (read(subject) ?? undefined),
@@ -240,8 +276,8 @@ export class Answers<I> {
     const bits = new Uint32Array((n + 31) >>> 5);
     let all = true;
     let finite = true;
-    const known = this.known.get(voice);
-    const sought = (this.madeAt.get(voice) ?? this.backs) < this.backs;
+    const known = this.knownOf(voice);
+    const sought = known?.sought === true;
     if (named === null && voice.staggers?.wentBack) settleBranch(this.mix.transport);
     for (let i = 0; i < n; i++) {
       const s = list[i] as I;
@@ -254,7 +290,7 @@ export class Answers<I> {
             : reached(candidate.reach, i)
               ? (candidate.delays?.[i] ?? 0)
               : null;
-        delay = this.unnamed(voice, s, known?.get(s), sought, before);
+        delay = this.unnamed(voice, s, known?.by.get(s), sought, before);
       }
       if (delay === null) {
         all = false;

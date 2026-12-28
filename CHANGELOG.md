@@ -469,6 +469,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   subjects without moving its end by their delays, so raising the weight late could find it gone. Its channels now
   stay on the CPU, with a reason saying so.
 
+- A voice sought back before its cue and played again asks its `target` afresh, on the GPU and the CPU. It could take
+  the answer the GPU engine kept from before the seek, even after the engine closed or its device was lost.
+
 ## 3.1.1
 
 ### Fixed
