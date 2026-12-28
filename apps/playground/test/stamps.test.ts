@@ -246,3 +246,10 @@ it.each(['angle', 'mean', 'last'] as const)(
     expect(stampCurves({ rule, bounds: [0, 720] }, 4)).toEqual(stampCurves({ rule }, 4));
   },
 );
+
+it('draws the stagger of a stage with no letters as an empty strip', () => {
+  const c = { ...staggerWave, stage: { kind: 'letters' as const, text: '' } };
+  const grid = delaysOf(c, '(s) => s.col * 90');
+  if (grid === null) throw new Error('no grid');
+  expect(gridSvg(grid)).toContain('viewBox="0 0 128 38" width="128" height="38"');
+});
