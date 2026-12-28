@@ -35,7 +35,7 @@ function clearOf(x: number, settle: number): number {
 
 // The release test uses the CPU solver; only its settle decision is kept.
 let releaseScratch = new Float64Array(0);
-function releaseSettled(law: Float64Array, n: number, seg: Segment): boolean {
+function releaseSettled(law: ArrayLike<number>, n: number, seg: Segment): boolean {
   if (releaseScratch.length < n) releaseScratch = new Float64Array(n);
   return closed(
     law,
