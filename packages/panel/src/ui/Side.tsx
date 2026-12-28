@@ -15,35 +15,38 @@ export function useOutline(
 ): (pointer: number, id: number | null) => void {
   /** By pointer, the latest to enter a row last. */
   const hovers = useRef(new Map<number, number>());
-  /** Lets go of some pointers' rows, and outlines the latest left where that was one of them. */
-  const drop = useCallback(
-    (gone: (pointer: number, id: number) => boolean) => {
-      const active = hovers.current;
-      if (active.size === 0) return;
-      const shown = [...active.keys()].at(-1);
-      const left = [...active].filter(([pointer, id]) => !gone(pointer, id));
-      // First, so that one that could not be sent is tried again.
-      if (left.at(-1)?.[0] !== shown)
-        source.send({ kind: 'outline', subject: left.at(-1)?.[1] ?? null, viewer });
-      hovers.current = new Map(left);
-    },
+  const outline = useCallback(
+    (pointer: number, subject: number | null) =>
+      source.send({ kind: 'outline', subject, viewer: `${viewer}:${pointer}` }),
     [source, viewer],
   );
-  // A row removed from under a pointer sends no leave. Thrown from an effect, an error would take the
-  // panel down, and a renewal that could not reach the page empties the list with the wire still down.
+  const drop = useCallback(
+    (gone: (id: number) => boolean) => {
+      for (const [pointer, id] of hovers.current) {
+        if (!gone(id)) continue;
+        outline(pointer, null);
+        hovers.current.delete(pointer);
+      }
+    },
+    [outline],
+  );
+  // A row removed from under a pointer sends no leave.
   useEffect(() => {
     try {
-      drop((_, id) => !listed.some((x) => x.id === id));
+      drop((id) => !listed.some((x) => x.id === id));
     } catch (error) {
       throwLater(error);
     }
   });
   useEffect(() => () => drop(() => true), [drop]);
   return (pointer, id) => {
-    if (id === null) return drop((p) => p === pointer);
-    hovers.current.delete(pointer);
-    hovers.current.set(pointer, id);
-    source.send({ kind: 'outline', subject: id, viewer });
+    if (id === null) {
+      if (hovers.current.has(pointer)) outline(pointer, null);
+      hovers.current.delete(pointer);
+    } else {
+      hovers.current.set(pointer, id);
+      outline(pointer, id);
+    }
   };
 }
 

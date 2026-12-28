@@ -15,6 +15,8 @@ section here.
 
 ### Fixed
 
+- Ending a pointer hover restores the newest remaining outline across all panels and pointers.
+
 - The plot lookahead uses raw mix time, so a grid cannot clip marks the page sent within that window.
 
 - The plan shades and labels the time ahead on the left when a mix runs backward, including under a debugger hold.

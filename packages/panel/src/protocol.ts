@@ -159,8 +159,8 @@ export type Command =
   | { kind: 'arm'; on: boolean; seq?: number; viewer?: string }
   | { kind: 'circles'; on: boolean }
   /**
-   * Outlines a subject on the page, or none. The latest viewer's to hover one shows. A null that names
-   * a viewer ends that one's alone; one that names none clears them all.
+   * Outlines a subject on the page. Each panel uses a distinct viewer key per pointer; the newest
+   * remaining hover shows. A null ends the named key's hover, or all hovers if unnamed.
    */
   | { kind: 'outline'; subject: number | null; viewer?: string };
 

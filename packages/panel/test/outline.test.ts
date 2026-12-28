@@ -99,7 +99,7 @@ describe("a hovered subject's outline", () => {
     await act(async () => root.unmount());
   });
 
-  it('goes back to the row the mouse is still over when a pen leaves another', async () => {
+  it('ends only the outline of the pointer that leaves', async () => {
     const { host, root, sent } = await open(true);
     const row = (label: string) =>
       [...host.querySelectorAll('.bp-item')].find((b) => b.textContent === label);
@@ -112,11 +112,16 @@ describe("a hovered subject's outline", () => {
     await pointer('pointerout', 'ball', 0, 'mouse');
     await pointer('pointerover', 'ball', 1, 'mouse');
     await pointer('pointerover', 'box', 2, 'pen');
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 8, viewer });
+    const pen = lastOutline(sent);
+    expect(pen).toEqual({ kind: 'outline', subject: 8, viewer: expect.stringMatching(/:2$/) });
     await pointer('pointerout', 'box', 2, 'pen');
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 7, viewer });
+    expect(lastOutline(sent)).toEqual({ ...pen, subject: null });
     await pointer('pointerout', 'ball', 1, 'mouse');
-    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null, viewer });
+    expect(lastOutline(sent)).toEqual({
+      kind: 'outline',
+      subject: null,
+      viewer: expect.stringMatching(/:1$/),
+    });
     await act(async () => root.unmount());
   });
 
@@ -452,6 +457,41 @@ it('leaves the outline another panel shows as the panel hovered before it closes
     await first.close();
     expect(left()).toBe('20px');
     await second.close();
+    expect(left()).toBeUndefined();
+  } finally {
+    a.dispose();
+    m.close();
+  }
+});
+
+it('keeps the newest hover across panels when a different pointer leaves', async () => {
+  const name = 'panel-outline-viewers';
+  const m = mix<unknown, { x: number }>(kit({ x: sum() }), { name });
+  const subjects = [{ name: 'left' }, { name: 'right' }];
+  m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }), subjects });
+  m.sync(0);
+  const a = agent({
+    outline: (s) => new DOMRect(s === subjects[0] ? 10 : 20, 0, 5, 5),
+  });
+  const left = () =>
+    document.querySelector<HTMLElement>('[data-blits-panel="outline"]')?.style.left;
+  const first = await connected(a);
+  const second = await connected(a);
+  const pointer = (panel: typeof first, label: string, pointerId: number, kind = 'pointerover') =>
+    act(async () => {
+      [...panel.host.querySelectorAll('.bp-item')]
+        .find((b) => b.textContent === label)
+        ?.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerId }));
+    });
+  try {
+    await pointer(first, 'left', 1);
+    await pointer(first, 'right', 2);
+    await pointer(second, 'right', 1);
+    await pointer(first, 'right', 2, 'pointerout');
+    expect(left()).toBe('20px');
+    await second.close();
+    expect(left()).toBe('10px');
+    await first.close();
     expect(left()).toBeUndefined();
   } finally {
     a.dispose();
