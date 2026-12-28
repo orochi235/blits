@@ -1,4 +1,4 @@
-import { sameOutputPrefix } from '../../history/host-equal.js';
+import { pairOutputPrefix } from '../../history/host-equal.js';
 
 /** A snapshot keeps the shared prefix and its own length. A divergence starts a new prefix. */
 class ArrayFrame {
@@ -16,21 +16,25 @@ class RecordFrame {
 
 /** The previous array and its shared storage at one path in the output. */
 class Path {
-  private prefix: { value: unknown[]; entries: unknown[] } | undefined;
+  private prefix: Prefix | undefined;
   private readonly children = new Map<string, Path>();
 
+  constructor(private readonly saved: WeakMap<object, unknown>) {}
+
   save(value: unknown, seen: Map<object, unknown>): unknown {
-    if (
-      typeof value !== 'object' ||
-      value === null ||
-      (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype)
-    ) {
+    if (typeof value !== 'object' || value === null) {
       this.prefix = undefined;
       this.children.clear();
       return value;
     }
     const had = seen.get(value);
     if (had !== undefined) return had;
+    if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype) {
+      this.prefix = undefined;
+      this.children.clear();
+      seen.set(value, value);
+      return value;
+    }
     if (Array.isArray(value) && indexed(value)) return this.saveArray(value, seen);
 
     this.prefix = undefined;
@@ -51,14 +55,18 @@ class Path {
 
   private saveArray(value: unknown[], seen: Map<object, unknown>): ArrayFrame {
     const prev = this.prefix;
-    const extend = prev !== undefined && sameOutputPrefix(prev.value, value);
-    const entries = extend ? prev.entries : new Array(value.length);
+    const shared = prev === undefined ? undefined : reusePrefix(prev, value, seen, this.saved);
+    const entries = shared ?? new Array(value.length);
     const frame = new ArrayFrame(entries, value.length);
     seen.set(value, frame);
     entries.length = value.length;
-    for (let i = extend ? prev.value.length : 0; i < value.length; i++)
+    for (
+      let i = shared !== undefined && prev !== undefined ? prev.value.length : 0;
+      i < value.length;
+      i++
+    )
       if (Object.hasOwn(value, i)) entries[i] = this.saveChild(String(i), value[i], seen);
-    if (!extend) this.forgetAbsent(value);
+    if (shared === undefined) this.forgetAbsent(value);
     this.prefix = { value, entries };
     return frame;
   }
@@ -70,7 +78,7 @@ class Path {
     }
     let child = this.children.get(key);
     if (child === undefined) {
-      child = new Path();
+      child = new Path(this.saved);
       this.children.set(key, child);
     }
     return child.save(value, seen);
@@ -80,6 +88,29 @@ class Path {
     for (const key of this.children.keys())
       if (!Object.hasOwn(value, key)) this.children.delete(key);
   }
+}
+
+interface Prefix {
+  value: unknown[];
+  entries: unknown[];
+}
+
+/** Reuses the stored nodes wherever the new frame refers to an object already in its prefix. */
+function reusePrefix(
+  prev: Prefix,
+  value: unknown[],
+  seen: Map<object, unknown>,
+  saved: WeakMap<object, unknown>,
+): unknown[] | undefined {
+  const pairs = pairOutputPrefix(prev.value, value);
+  if (pairs === undefined) return undefined;
+  for (const [fresh, old] of pairs) {
+    const node = saved.get(old);
+    const existing = seen.get(fresh);
+    if (node === undefined || (existing !== undefined && existing !== node)) return undefined;
+  }
+  for (const [fresh, old] of pairs) seen.set(fresh, saved.get(old));
+  return prev.entries;
 }
 
 function rebuild(f: unknown, seen: Map<object, unknown>): unknown {
@@ -107,11 +138,14 @@ function rebuild(f: unknown, seen: Map<object, unknown>): unknown {
 
 /** A run’s outputs with append-only prefixes shared at every path. */
 export class Baseline {
-  private readonly path = new Path();
+  private readonly saved = new WeakMap<object, unknown>();
+  private readonly path = new Path(this.saved);
   private readonly frames: unknown[] = [];
 
   push(value: unknown): void {
-    this.frames.push(this.path.save(value, new Map()));
+    const seen = new Map<object, unknown>();
+    this.frames.push(this.path.save(value, seen));
+    for (const [source, node] of seen) this.saved.set(source, node);
   }
 
   at(f: number): unknown {

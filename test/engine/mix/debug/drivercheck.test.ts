@@ -1071,3 +1071,18 @@ it('compares sharing in checker outputs and throughout a growing baseline prefix
   expect(first[0]).toBe(first[1]);
   expect(second[0]).not.toBe(second[1]);
 });
+
+it('preserves references from an appended entry and a sibling back into a reused prefix', () => {
+  const baseline = new Baseline();
+  const a = { nested: { value: 1 } };
+  const b = { nested: { value: 1 } };
+  baseline.push({ items: [a], selected: a.nested });
+  baseline.push({ items: [b, b.nested], selected: b.nested });
+  const second = baseline.at(1) as {
+    items: (typeof b | typeof b.nested)[];
+    selected: typeof b.nested;
+  };
+  const [first, appended] = second.items;
+  expect((first as typeof b).nested).toBe(appended);
+  expect(second.selected).toBe(appended);
+});

@@ -16,16 +16,17 @@ export function sameOutput(a: unknown, b: unknown): boolean {
 }
 
 /** Whether the indexed prefix compares as one graph, including sharing between entries. */
-export function sameOutputPrefix(from: unknown[], to: unknown[]): boolean {
-  if (to.length < from.length) return false;
+export function pairOutputPrefix(from: unknown[], to: unknown[]): Map<object, object> | undefined {
+  if (to.length < from.length) return undefined;
   const left = new Map<object, object>([[from, to]]);
   const right = new Map<object, object>([[to, from]]);
   for (let i = 0; i < from.length; i++) {
     const has = Object.hasOwn(from, i);
     if (has !== Object.hasOwn(to, i) || (has && !equal(from[i], to[i], left, right, true)))
-      return false;
+      return undefined;
   }
-  return true;
+  right.delete(to);
+  return right;
 }
 
 function equal(
@@ -41,7 +42,7 @@ function equal(
   if (left.has(a) || right.has(b)) return left.get(a) === b && right.get(b) === a;
   left.set(a, b);
   right.set(b, a);
-  if (Object.is(a, b)) return true;
+  if (!output && Object.is(a, b)) return true;
 
   if (a instanceof Date && b instanceof Date) return Object.is(a.getTime(), b.getTime());
   if (a instanceof RegExp && b instanceof RegExp)
