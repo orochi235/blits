@@ -35,6 +35,8 @@
 }
 
 .live .scrub-ghost {
+  inset: -3px;
+  pointer-events: none;
   border: 2px dashed var(--ink-soft);
 }
 
