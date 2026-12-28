@@ -18,25 +18,25 @@ export function cloneApart<T>(v: T): T {
 }
 
 /**
- * A debugger's snapshot of a pose: what `structuredClone` would give, symbol keys left out and shared
- * memory shared, but for retaining what it refuses and omitting fields a throwing getter refused.
+ * A debugger's snapshot of a pose: what `structuredClone` would give, shared memory shared, but for
+ * keeping the symbol keys of plain records and arrays, retaining what it refuses and omitting fields a
+ * throwing getter refused.
  */
 export function clonePose<T>(v: T): T {
   return withScratch(v, true);
 }
 
-/** The engine's own copy: `clonePose`, with symbol keys copied too and shared memory copied apart. */
+/** The engine's own copy: `clonePose`, with shared memory copied apart. */
 function engineCopy<T>(v: T): T {
-  return withScratch(v, true, true, true);
+  return withScratch(v, true, true);
 }
 
-function withScratch<T>(v: T, loose: boolean, isolate = false, symbols = false): T {
+function withScratch<T>(v: T, loose: boolean, isolate = false): T {
   // A getter that clones while this one runs gets lists of its own.
   const s = scratch.busy ? fresh() : scratch;
   s.busy = true;
   s.loose = loose;
   s.isolate = isolate;
-  s.symbols = symbols;
   try {
     const quick = copied(v, 2, s);
     if (quick !== slow) return quick as T;
@@ -71,10 +71,9 @@ interface Scratch {
   /** The same pairs by object, once there are too many to scan: a long log would take n² looks. */
   index: Map<object, unknown> | null;
   busy: boolean;
+  /** Whether it retains what `structuredClone` refuses, and takes symbol keys, which that leaves out. */
   loose: boolean;
   isolate: boolean;
-  /** Whether a loose copy takes symbol keys, which `structuredClone` leaves out. */
-  symbols: boolean;
   readGetter: boolean;
 }
 
@@ -86,7 +85,6 @@ const fresh = (): Scratch => ({
   busy: false,
   loose: false,
   isolate: false,
-  symbols: false,
   readGetter: false,
 });
 
@@ -188,7 +186,7 @@ function properties(v: object, out: object, depth: number, s: Scratch): unknown 
     if (x === slow) return slow;
     put(out, k, x);
   }
-  if (s.symbols)
+  if (s.loose)
     for (const key of Object.getOwnPropertySymbols(v)) {
       if (!enumerable.call(v, key)) continue;
       let value: unknown;

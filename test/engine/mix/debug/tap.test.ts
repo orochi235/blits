@@ -395,9 +395,9 @@ describe('a last watcher that stops and subscribes another as it is handed a fra
   });
 });
 
-it('drops symbol-keyed fields from a watched pose for one watcher and for two', () => {
-  const tag = Symbol('tag');
-  type Info = { info?: { x: number; nested: object } };
+it('keeps symbol-keyed fields in a watched pose for one watcher and for two, as typed', () => {
+  const tag: unique symbol = Symbol('tag');
+  type Info = { info?: { x: number; nested: { y: number; [tag]: number }; [tag]: number } };
   const value = { x: 1, nested: { y: 2, [tag]: 3 }, [tag]: 4 };
   const m = mix<Part, Info>(kit<Info>({ info: last() }));
   m.cue({ patch: patch<Part, Info>(1000, () => ({ info: value }), { writes: ['info'] }) });
@@ -405,7 +405,7 @@ it('drops symbol-keyed fields from a watched pose for one watcher and for two', 
   const seen: unknown[] = [];
   const keys = (f: WatchedFrame<Part, Info>) => {
     const info = f.probed[0]?.pose.info as NonNullable<Info['info']>;
-    seen.push([Reflect.ownKeys(info), Reflect.ownKeys(info.nested)]);
+    seen.push([info[tag].toFixed(), info.nested[tag].toFixed()]);
   };
   e.watch(keys);
   m.sync(0);
@@ -415,8 +415,8 @@ it('drops symbol-keyed fields from a watched pose for one watcher and for two', 
   m.sync(16);
   m.probe(a);
   m.sync(32);
-  const plain = [['x', 'nested'], ['y']];
-  expect(seen).toEqual([plain, plain, plain, plain]);
+  const read = ['4', '3'];
+  expect(seen).toEqual([read, read, read, read]);
   m.close();
 });
 

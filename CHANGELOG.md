@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A watched pose keeps the symbol-keyed fields of its plain objects and arrays, as `Cloned` types them.** The snapshot left them
+  out, so a watcher reading one the types gave it threw.
+
 - **`inert` stays false on a mix made alone while a rate below 0 runs its clock back.** Paused, turned back and rebased, it read as
   at rest, so a `ticker` stopped with the mix still to move. A mix on a transport read so too, though the transport did not, and a
   GPU mix could show the last frame's values again.

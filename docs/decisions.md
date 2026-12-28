@@ -508,7 +508,9 @@ DevTools extension's are in their READMEs.
   D25). The copy keeps functions, other values it cannot copy, and the symbol keys of plain records, so a debugger sees what
   the host was given. The type cannot tell a function a record holds from a class's method, so either may be absent. It
   cannot tell a class's getter from a field either: such a getter stays typed though the copy lacks it, since making every
-  field optional would misstate plain data, and running getters in the copy would run host code.
+  field optional would misstate plain data, and running getters in the copy would run host code. The symbol keys stand over a
+  later ruling to leave them out (2026-12-28, scour `core.mix.debug.clone` D94, over its D91): a snapshot that lacks what the
+  probe returned is the less correct one.
 - **A debugger's `knows` leaves out what only a role probe read** (2026-12-23, scour `core.mix.debug.watch` D132). A probe
   with a `role` is a side read that keeps nothing for later frames. Knowing its subject would mean linking a chain or
   keeping a set for it, so `knows` says it does not count. `subjects()` lists it while watched, since the watch records the read.

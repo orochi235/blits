@@ -306,16 +306,13 @@ describe('a copy a fold may write into', () => {
     }
   });
 
-  it('keeps symbol-keyed fields, which a debugger snapshot leaves out unread', () => {
-    let reads = 0;
+  it('keeps symbol-keyed fields, as a debugger snapshot does', () => {
     const nested = { x: 1, [tag]: 2 };
-    const source = Object.defineProperty({ nested, list: [nested] }, tag, {
-      enumerable: true,
-      get: () => ++reads,
-    });
-    expect(copyPose({ source })).toEqual({ source: structuredClone({ nested, list: [nested] }) });
-    expect(Reflect.ownKeys(copyPose(nested))).toEqual(['x']);
-    expect(reads).toBe(0);
+    const list = Object.assign([nested], { [tag]: 3 });
+    const seen = copyPose({ nested, list });
+    expect(seen).toEqual({ nested, list });
+    expect(seen.nested).not.toBe(nested);
+    expect([seen.nested[tag], seen.list[tag], seen.list[0]?.[tag]]).toEqual([2, 3, 2]);
     expect(copy(nested)).toEqual(nested);
     expect(copySample([nested])).toEqual([nested]);
   });
