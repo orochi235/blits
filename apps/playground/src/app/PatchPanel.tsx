@@ -415,7 +415,7 @@ export function PatchPanel({
             row={row}
             placeholder={
               k === 'to' || k === 'from' || k === 'velocity'
-                ? `${JSON.stringify(kit[p.channel].rest ?? 0)} or (s) => …`
+                ? `${JSON.stringify(kit[p.channel].rest ?? (p.channel === 'color' ? [0, 0, 0, 1] : 0))} or (s) => …`
                 : k === 'bounds'
                   ? '[min, max]'
                   : 'default'
