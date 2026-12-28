@@ -1,5 +1,6 @@
 import type { Channel } from '../../types.js';
 import type { Coverage } from '../../values/color/coverage.js';
+import { isHostCurve } from '../../values/motion/easing/easing.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Motions } from '../../values/motion/motions.js';
 import type { Scratch } from '../../values/motion/patch.js';
@@ -310,6 +311,8 @@ export class Lane<I, O> implements Positions<I, O> {
   pass = 0;
   read = false;
   readAt = 0;
+  /** A weight callback can change what a host easing returns between subjects. */
+  readonly memoKeys: boolean;
   weighed = false;
   weighedSince = 0;
   fade = 1;
@@ -396,6 +399,12 @@ export class Lane<I, O> implements Positions<I, O> {
   constructor(readonly voice: Voice<I, O>) {
     this.motion = motionOf<I>(voice.patch);
     this.line = voice.built !== null ? SPARSE.keys : SPARSE.other;
+    this.memoKeys =
+      typeof voice.spec.weight !== 'function' ||
+      !voice.built?.tracks.some(
+        (track) =>
+          isHostCurve(track.path?.ease) || track.all.some((point) => isHostCurve(point.ease)),
+      );
   }
 
   positionOf(slot: number): number {

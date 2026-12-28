@@ -408,7 +408,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
     if (!(w > 0) && this.into === null) return false;
     if (!lane.read || !same(elapsed, lane.readAt)) {
       this.readKeyed(voice, lane.phase, lane.delta, lane.scratch);
-      lane.read = true;
+      lane.read = lane.memoKeys;
       lane.readAt = elapsed;
       this.gather(lane, lane.delta);
     }

@@ -1108,3 +1108,31 @@ it.each([
   expect(m.lanes?.motionSeats.has(run)).toBe(false);
   expect(m.lanes?.motionLanes.has(run)).toBe(false);
 });
+
+it.each(['crowd', 'wide', 'role'] as const)(
+  'reads host easing after each subject weight in a %s',
+  (kind) => {
+    const runs = [false, true].map((lanes) => {
+      const { m, parts, read } = scene(lanes);
+      let exponent = 0;
+      const authored = keys<Part, Pose>(100, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 100 }, ease: (u) => u ** exponent },
+      ]);
+      function weight(part: Part) {
+        exponent = part.id + 1;
+        return 1;
+      }
+      if (kind === 'crowd') {
+        for (const part of parts) m.cue({ patch: authored, subjects: [part], weight });
+      } else m.cue({ patch: authored, weight, ...(kind === 'role' ? { role: 'r' } : {}) });
+      read(0);
+      read(10);
+      return read(50);
+    });
+    expect(runs).toEqual([
+      [50, 25, 12.5],
+      [50, 25, 12.5],
+    ]);
+  },
+);

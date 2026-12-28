@@ -471,3 +471,8 @@ export function curve(easing: Easing): Curve {
   built.set(easing, made);
   return made;
 }
+
+/** Whether a curve calls host code, whose result can vary between reads. */
+export function isHostCurve(ease: Curve | undefined): boolean {
+  return ease !== undefined && curveData(ease) === undefined;
+}

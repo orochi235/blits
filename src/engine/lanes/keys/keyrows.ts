@@ -1,4 +1,4 @@
-import type { Curve } from '../../../values/motion/easing/easing.js';
+import { type Curve, isHostCurve } from '../../../values/motion/easing/easing.js';
 import { fraction, locate, shift } from '../../../values/motion/key-segment.js';
 import type { Built } from '../../../values/motion/patch.js';
 import { foldAxes, foldNumber, lerpNumber, type Numeric } from '../../fold/channels.js';
@@ -49,7 +49,11 @@ function timingOf(built: Built): number {
   for (const track of built.tracks) {
     if (track === undefined) return ++timed;
     key += `|${exact(track.delay)}`;
-    for (const pt of track.all) key += `,${exact(pt.at)}:${easeId(pt.ease)}`;
+    for (const pt of track.all) {
+      // A host easing must run even when a row is read again at the same phase.
+      if (isHostCurve(pt.ease)) return Number.NaN;
+      key += `,${exact(pt.at)}:${easeId(pt.ease)}`;
+    }
   }
   let id = timings.get(key);
   if (id === undefined) {

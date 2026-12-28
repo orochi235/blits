@@ -84,6 +84,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keys lanes evaluate host easing after each subject’s weight callback.
+
 - Qualification retries a failed motion sample and releases the retired lane or crowd seat once the sample succeeds.
 
 - Bounded voices let abandoned subjects be collected even when their patch state refers to them or a wide voice is active.
