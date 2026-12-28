@@ -27,10 +27,8 @@ export interface HeaderLaneProps {
   played: string;
   ahead: string;
   onSelect(id: string): void;
-  /** A pointer press that selects it, unlike a key, only while no gesture is held. */
+  /** A click that selects it, unlike a key, only while no gesture is held. */
   onPress(e: MouseEvent, id: string): void;
-  /** Runs `act` for a click no pointer made, while no gesture is held. */
-  onClick(e: MouseEvent, act: () => void): void;
   onFold?(id: string, folded: boolean): void;
   /** An Alt-press on its bar, which starts a link from the group's edge. */
   onLink?(e: PointerEvent, header: Header): void;
@@ -47,11 +45,10 @@ export function HeaderLane(p: HeaderLaneProps) {
     ? `${hd.label}, waiting`
     : `${hd.label}, starts ${seconds(bar.start)}${hd.fell ? ', fell' : ''}`;
   const selected = p.selected ? 'true' : undefined;
-  const select = (e: PointerEvent) => {
-    e.stopPropagation();
-    p.onPress(e, hd.id);
-  };
-  const click = (e: MouseEvent) => p.onClick(e, () => p.onSelect(hd.id));
+  // A click selects, whether a pointer or assistive technology made it: a press must only not reach
+  // the score, which would deselect.
+  const press = (e: PointerEvent) => e.stopPropagation();
+  const click = (e: MouseEvent) => p.onPress(e, hd.id);
   const key = (e: KeyboardEvent, act: () => void) => {
     if (!activates(e)) return;
     e.preventDefault();
@@ -88,7 +85,7 @@ export function HeaderLane(p: HeaderLaneProps) {
           tabIndex={0}
           aria-label={`${hd.folded ? 'unfold' : 'fold'} ${hd.label}`}
           aria-expanded={!hd.folded}
-          onPointerDown={(e) => e.stopPropagation()}
+          onPointerDown={press}
           onClick={fold}
           onKeyDown={(e) => key(e, fold)}
         >
@@ -105,8 +102,8 @@ export function HeaderLane(p: HeaderLaneProps) {
         tabIndex={visible ? undefined : 0}
         aria-current={visible ? undefined : selected}
         aria-label={visible ? undefined : label}
-        onPointerDown={select}
-        onClick={visible ? undefined : click}
+        onPointerDown={press}
+        onClick={click}
         onKeyDown={visible ? undefined : (e) => key(e, () => p.onSelect(hd.id))}
       >
         {hd.label}
@@ -136,7 +133,7 @@ export function HeaderLane(p: HeaderLaneProps) {
           tabIndex={0}
           aria-current={selected}
           aria-label={label}
-          onPointerDown={(e) => (e.altKey && p.onLink ? p.onLink(e, hd) : select(e))}
+          onPointerDown={(e) => (e.altKey && p.onLink ? p.onLink(e, hd) : press(e))}
           onClick={click}
           onKeyDown={(e) => key(e, () => p.onSelect(hd.id))}
         />

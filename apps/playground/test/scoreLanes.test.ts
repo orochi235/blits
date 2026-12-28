@@ -199,10 +199,12 @@ describe('ScoreLanes', () => {
     pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 200);
     const headerBar = svg.querySelector('polygon[aria-label^="h,"]') as Element;
     pointer(svg, 'pointerdown', 900, { pointerId: 2 });
-    pointer(headerBar, 'pointerdown', 200, { pointerId: 2 });
+    const press = () =>
+      act(() => headerBar.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    press();
     expect(onSelect.mock.calls).toEqual([['a']]);
     pointer(svg, 'pointerup', 200);
-    pointer(headerBar, 'pointerdown', 200);
+    press();
     pointer(svg, 'pointerdown', 900);
     expect(onSelect.mock.calls).toEqual([['a'], ['h'], [null]]);
   });
@@ -1108,11 +1110,30 @@ it('keeps the page still for every key that scrubs the ruler', () => {
   expect(onScrub.mock.calls.flat()).toEqual([900, 1100, 900, 1100, 0, 4000]);
 });
 
-it('keeps the selection from a secondary press on the background or a header', () => {
+it('selects a group by a click on its bar or label, whatever made it, and by no other button', () => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
   const onSelect = vi.fn();
-  const svg = mount({ headers: [{ ...group, start: 0 }], onSelect });
-  const label = [...svg.querySelectorAll('text')].find((t) => t.textContent === 'group');
-  for (const el of [svg, svg.querySelector('polygon[aria-label^="group,"]'), label])
-    pointer(el as Element, 'pointerdown', 300, { button: 2, buttons: 2 });
+  const late = { ...group, id: 'late', label: 'late', lane: 1, start: 9000, end: 9500 };
+  const svg = mount({ headers: [{ ...group, start: 0 }, late], onSelect });
+  const text = (of: string) => [...svg.querySelectorAll('text')].find((t) => t.textContent === of);
+  const bar = svg.querySelector('polygon[aria-label^="group,"]') as Element;
+  const targets = [bar, text('group') as Element, text('late') as Element];
+  for (const el of [svg, ...targets]) {
+    pointer(el, 'pointerdown', 300, { button: 2, buttons: 2 });
+    pointer(el, 'pointerup', 300, { button: 2 });
+  }
   expect(onSelect).not.toHaveBeenCalled();
+  for (const detail of [0, 1])
+    for (const el of targets) {
+      if (detail === 1) {
+        pointer(el, 'pointerdown', 300);
+        pointer(el, 'pointerup', 300);
+      }
+      act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail })));
+    }
+  expect(onSelect.mock.calls.flat()).toEqual(['g', 'g', 'late', 'g', 'g', 'late']);
+  onSelect.mockClear();
+  pointer(bar, 'pointerdown', 300, { altKey: true });
+  pointer(svg, 'pointerup', 600);
+  expect(onSelect.mock.calls).toEqual([['g']]);
 });

@@ -241,7 +241,6 @@ function Lanes(props: ScoreLanesProps) {
           ahead={ahead}
           onSelect={onSelect}
           onPress={g.select}
-          onClick={g.click}
           onFold={props.onFold}
           onLink={g.beginHeaderLink}
         />
