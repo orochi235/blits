@@ -10,7 +10,7 @@ import {
 import { withKey } from '@pg/blits/keyed';
 import { heldChannels, isDisplayKey, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
-import { type FieldError, OPTIONS } from '@pg/blits/spec';
+import { type FieldError, fallbackOf, OPTIONS } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
 import type { SampledTrack } from '@weasel-js/animator';
 import { ControlPanel, f, type LeafRenderer, resolveConfigSchema } from '@weasel-js/labkit';
@@ -421,7 +421,7 @@ export function PatchPanel({
             row={row}
             placeholder={
               k === 'to' || k === 'from' || k === 'velocity'
-                ? `${JSON.stringify(kit[p.channel].rest ?? (p.channel === 'color' ? [0, 0, 0, 1] : 0))} or (s) => …`
+                ? `${JSON.stringify(fallbackOf(p.channel, k, kit))} or (s) => …`
                 : k === 'bounds'
                   ? '[min, max]'
                   : 'default'
