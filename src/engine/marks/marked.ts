@@ -68,14 +68,20 @@ export class MarkIndex<I, O> {
     this.moves++;
     if (!this.on || this.all) return;
     // A dirty voice's owners are dirty too, so the walk up stops at the first.
-    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) this.soil(v);
+    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) {
+      // Every descendant, including those in gone, can depend on the arc's surviving parts.
+      // Leave the rebuild to the next reader, so touching an arc does no additional scan.
+      if (v.arc !== null) {
+        this.all = true;
+        return;
+      }
+      this.soil(v);
+    }
     if (this.boundaries.size !== 0) {
       const token = (voice.spec as CueLayer)[cueLayer];
       const boundary = token === undefined ? undefined : this.boundaries.get(token);
       if (boundary !== undefined) this.soil(boundary);
     }
-    // An arc's hold says where its parts leave, which ends the marks they reach.
-    if (voice.arc !== null) for (const child of voice.holding?.children ?? []) this.soil(child);
     // Unread touches pile up past the voices there are: start over at the next query.
     if (this.dirty.length > 64 + 2 * (mix.cued.length + mix.gone.length)) this.reset();
   }
@@ -268,6 +274,7 @@ export class MarkIndex<I, O> {
   }
 
   private rebuild(mix: Mixer<I, O>): void {
+    this.reset();
     this.all = false;
     this.epoch++;
     const all: Entry<I, O>[] = [];

@@ -370,3 +370,22 @@ it('visits complete marks on reads from a remap during index settlement', () => 
   m.marks(0, 1000);
   expect(nested).toContain(next.id);
 });
+
+it('updates sibling marks when a pending arc exit is canceled', () => {
+  const m = mix<Part, Pose>(K);
+  const arc = m.arc({
+    hold: 1000,
+    active: { patch: still, tags: ['active'] },
+    exit: { patch: still, duration: 400, tags: ['exit'] },
+  });
+  m.sync(0);
+  m.sync(100);
+  arc.fade({ at: 1100, over: 200 });
+  const [active] = m.voices('active');
+  const [exit] = m.voices('exit');
+  const end = () =>
+    listed(m, 0, 2000).find(([id, mark]) => id === active?.id && mark === 'end')?.[2];
+  expect(end()).toBe(1000);
+  exit?.fade({ over: 0 });
+  expect(end()).toBe(1300);
+});
