@@ -17,7 +17,7 @@ import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
 import { unfixAhead } from '../../time/transport/announce.js';
-import { motionWakeAt } from '../../time/transport/doze.js';
+import { motionWake, motionWakeAt } from '../../time/transport/doze.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesThen } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
@@ -45,6 +45,7 @@ import { outstand, type Settling } from './outstanding.js';
 import { projectionBranch } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
+import { copyWakeClock } from './wakes.js';
 
 /** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
 export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): Projection<I, O> {
@@ -136,6 +137,7 @@ export function projectAll(
     if (frame.at === t) u = frame.u;
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);
+  copyWakeClock(transport, c);
   c.offset = transport.offset;
   // A dropped mix's stopped clock hears the mixes that were on with it, which are not copied.
   c.heard = transport.heard;
@@ -206,7 +208,7 @@ export function projectAll(
     for (const mix of transport.members)
       for (const d of mix.dozed ?? []) {
         const v = cuedById(copies.get(mix) ?? mix, d.id) ?? cuedById(mix, d.id);
-        const { slept } = d.change;
+        const slept = motionWake(mix, d.change);
         // Still asleep at `t` where the mix, played on to there, had yet to wake.
         if (slept !== undefined && t < slept.woke) continue;
         const at = slept?.lands ?? (v === undefined ? undefined : motionWakeAt(d, v, t));

@@ -117,7 +117,7 @@ import { joinGrid, nextFrameAt } from '../time/grid-set.js';
 import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
-import type { Dozed, Woke } from '../time/transport/doze.js';
+import { wakeAt, type Dozed, Woke } from '../time/transport/doze.js';
 import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
@@ -381,7 +381,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   woke: Woke | null = null;
   /** While the tape plays a call made in a sleep again: the mix time that sleep ended at. */
   get wokeTo(): number {
-    return replayWake(this)?.at ?? Number.NaN;
+    const woke = replayWake(this);
+    return woke === undefined ? Number.NaN : wakeAt(this, woke);
   }
   /** That sleep, for a fade the call begins to wait on; null otherwise. */
   get wokeBy(): Woke | null {

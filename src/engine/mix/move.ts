@@ -25,7 +25,7 @@ import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
-import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
+import { noteWake, wakeAt, wakeMotions, wakeProjectedMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, risenAt, schedule } from '../voice/due.js';
 import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
@@ -527,10 +527,18 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
   for (const voice of mix.cued) {
     if (voice.dozed) wakeVoice(mix, voice, now);
     if (!voice.waking) continue;
+    const sleep = voice.sleep;
+    const recorded = sleep === undefined ? Number.NaN : wakeAt(mix, sleep);
+    if (recorded > now) {
+      mix.waking = true;
+      continue;
+    }
     voice.waking = false;
     const fading = voice.state === 'fading' && voice.start === Number.POSITIVE_INFINITY;
     if (voice.state !== 'pending' && !fading) continue;
-    startAt(mix, voice, now);
+    const at = Number.isNaN(recorded) ? now : recorded;
+    if (sleep !== undefined && Number.isNaN(recorded) && !mix.projecting) noteWake(mix, sleep, at);
+    startAt(mix, voice, at);
     if (fading) {
       begin(mix, voice, now);
       voice.state = 'fading';
@@ -538,12 +546,13 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
     // Where a seek back before the cue puts it, so the tape's cue again starts it here.
     const first = voice.first;
     if (first !== null) {
-      first.start = now;
-      first.anchorNow = now;
+      first.start = at;
+      first.anchorNow = at;
     }
     if (!mix.projecting) schedule(mix, voice);
   }
-  if (!mix.projecting) wakeMotions(mix);
+  if (mix.projecting) wakeProjectedMotions(mix, now);
+  else wakeMotions(mix);
 }
 
 /**

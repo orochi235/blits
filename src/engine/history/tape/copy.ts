@@ -1,4 +1,5 @@
 import { recount } from '../../fold/roles/roster.js';
+import { carryProjectedWakes } from '../../time/transport/doze.js';
 import { readTime } from '../../fold/weigh.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
@@ -95,6 +96,7 @@ export function copyAhead<I, O>(
   );
   c.lastPoses = new Masked(mix.lastPoses);
   c.waking = mix.waking;
+  if (mix.projecting) carryProjectedWakes(mix, c);
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
   takeLeft(mix, c);

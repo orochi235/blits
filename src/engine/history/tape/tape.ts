@@ -2,7 +2,7 @@ import { Ambient } from '../../../nest.js';
 import type { Tape, TapeOp } from '../../../types.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { cutWakes, dozing, type Woke } from '../../time/transport/doze.js';
+import { dozing, sleepOf, type Woke } from '../../time/transport/doze.js';
 import { dropReplaced, latestOf } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
@@ -148,15 +148,11 @@ export function record(
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   if (muteHeldTape.get(t)?.()) return undefined;
   forkStaggers(on);
-  for (const m of t.members) if (m.waking) cutWakes(m);
   const mixes =
     sleeping === undefined ? [...(on.members ?? [on as unknown as Member])] : [...t.members];
   const slept = sleeping ?? (on.members === undefined ? mixes.filter(dozing) : []);
   const sleeps = new Map<number, Woke>();
-  for (const m of slept) {
-    m.woke ??= { at: Number.NaN, from: m.sampled, seq: t.seq };
-    sleeps.set(m.slot, m.woke);
-  }
+  for (const m of slept) sleeps.set(m.slot, sleepOf(m));
   const grouped = groupPhase !== undefined;
   const phase = groupPhase ?? new Map(mixes.map((m) => [m.slot, beforeRead(m)]));
   const op: TapeOp = {
@@ -180,8 +176,6 @@ export function record(
     },
     invert: () => undone,
   };
-  // On a branch of its own now, a change a seek put back to sleep has no wake ahead of it.
-  for (const m of mixes) for (const d of m.dozed ?? []) delete d.change.slept;
   const prev = madeTo(tape);
   const depth = tape.undoDepth();
   const first = depth > 0 ? tape.timestampAt(0) : undefined;

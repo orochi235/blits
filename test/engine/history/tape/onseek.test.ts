@@ -6,6 +6,7 @@ import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Handle, Mix, Sought } from '../../../../src/types.js';
+import { tween } from '../../../../src/values/motion/motion.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 import { messages, thrownLater } from '../../../later.js';
 
@@ -311,6 +312,7 @@ describe('call', () => {
         if (step < 200) {
           expect(d.m.now).toBe(100);
           expect(d.ats()).toEqual([]);
+          expect((d.m as Mixer<object, { x: number }>).transport.replaysAt).toBeCloseTo(base + 200);
         } else {
           expect(d.m.now).toBe(step - 100);
           expect(d.ats()).toEqual([[100, 1]]);
@@ -888,4 +890,108 @@ describe.each([true, false])('an onWake listener, lanes %s', (lanes) => {
     expect(seen).toEqual([[300, 300, b.probe(db).x]]);
     expect(seen[0]?.[2]).toBeCloseTo(0.3);
   });
+});
+
+it.each([false, true])('keeps a saved branch’s sleeping fade wake (sibling call %s)', (sibling) => {
+  const t = transport({ history });
+  const m = mix<object, { x: number }>(K, { transport: t });
+  const other = mix<object, { x: number }>(K, { transport: t });
+  const dot = {};
+  const constant = patch<object, { x: number }>(100, () => ({ x: 10 }), { writes: ['x'] });
+  t.sync(0);
+  const h = m.cue({ patch: constant, freeze: 'after' });
+  t.sync(1000);
+  expect(m.probe(dot).x).toBe(10);
+  expect(m.inert).toBe(true);
+  h.fade({ over: 1000 });
+  t.sync(2000);
+  t.sync(2300);
+  m.announce('saved');
+  t.sync(2500);
+  const saved = m.probe(dot).x;
+  expect(saved).toBe(5);
+  t.seek(1500);
+  (sibling ? other : m).call('new branch', () => {});
+  t.sync(t.timestamp + 300);
+  t.sync(t.timestamp + 700);
+  const replacement = m.probe(dot).x;
+  expect(replacement).toBeCloseTo(3);
+  for (const label of ['announce', 'new branch', 'announce']) {
+    t.seek(900);
+    t.seek(1200);
+    const branch = t.tape?.branches().find((entry) => entry.label === label);
+    expect(branch).toBeDefined();
+    t.tape?.switchBranch(branch?.id as number);
+    const expected = label === 'announce' ? saved : replacement;
+    expect(t.project(2500).of(m).probe(dot).x).toBeCloseTo(expected);
+    t.seek(2500);
+    expect(m.probe(dot).x).toBeCloseTo(expected);
+  }
+});
+
+
+it.each([false, true])('keeps a saved branch’s sleeping cue wake (sibling call %s)', (sibling) => {
+  const t = transport({ history });
+  const m = mix<object, { x: number }>(K, { transport: t });
+  const other = mix<object, { x: number }>(K, { transport: t });
+  const dot = {};
+  t.sync(0);
+  t.sync(1000);
+  expect(m.inert).toBe(true);
+  m.cue({ patch: ramp, subjects: [dot] });
+  t.sync(2000);
+  t.sync(2300);
+  m.announce('saved');
+  t.sync(2500);
+  const saved = m.probe(dot).x;
+  expect(saved).toBeCloseTo(0.5);
+  t.seek(1500);
+  (sibling ? other : m).call('new branch', () => {});
+  t.sync(t.timestamp + 300);
+  t.sync(t.timestamp + 700);
+  const replacement = m.probe(dot).x;
+  expect(replacement).toBeCloseTo(0.7);
+  for (const label of ['announce', 'new branch', 'announce']) {
+    t.seek(900);
+    t.seek(1200);
+    const branch = t.tape?.branches().find((entry) => entry.label === label);
+    expect(branch).toBeDefined();
+    t.tape?.switchBranch(branch?.id as number);
+    const expected = label === 'announce' ? saved : replacement;
+    expect(t.project(2500).of(m).probe(dot).x).toBeCloseTo(expected);
+    t.seek(2500);
+    expect(m.probe(dot).x).toBeCloseTo(expected);
+  }
+});
+
+
+it.each([false, true])('wakes a sleeping retarget on the new branch (sibling call %s)', (sibling) => {
+  const t = transport({ history });
+  const m = mix<object, { x: number }>(K, { transport: t });
+  const other = mix<object, { x: number }>(K, { transport: t });
+  const dot = {};
+  const motion = tween<object, { x: number }>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  t.sync(0);
+  m.cue({ patch: motion });
+  t.sync(1000);
+  expect(m.probe(dot).x).toBe(0);
+  expect(m.inert).toBe(true);
+  motion.to(dot, 10);
+  t.sync(2000);
+  t.sync(2300);
+  m.announce('saved');
+  expect(m.probe(dot).x).toBe(10);
+  t.seek(1500);
+  (sibling ? other : m).cue({ patch: ramp, subjects: [{}] });
+  t.seek(1800);
+  expect(m.probe(dot).x).toBe(0);
+  t.seek(1850);
+  expect(m.probe(dot).x).toBeCloseTo(5);
+  t.seek(1200);
+  const saved = t.tape?.branches().find((entry) => entry.label === 'announce');
+  expect(saved).toBeDefined();
+  t.tape?.switchBranch(saved?.id as number);
+  expect(t.project(2050).of(m).probe(dot).x).toBeCloseTo(5);
+  t.seek(1850);
+  expect(m.probe(dot).x).toBe(0);
 });

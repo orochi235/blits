@@ -68,6 +68,8 @@ export interface Made {
   key?: string | number;
   /** The preceding applied entry, while the tape still holds it. */
   previous?: WeakRef<Made>;
+  /** Recorded wakes in the stretch immediately after this entry. */
+  wakes?: Set<object>;
   /** Set once the tape has let the call go for good, off every branch. */
   evicted?: true;
 }
@@ -188,6 +190,7 @@ export class Stamps {
       const m = this.byOperation.get(op);
       if (m === undefined) continue;
       m.evicted = true;
+      delete m.wakes;
       if (m.key !== undefined && this.get(m.key) === m) this.made.delete(m.key);
     }
     this.discard(id);
@@ -196,7 +199,10 @@ export class Stamps {
   /** Lets go of the call kept under `key`, which the tape no longer holds. */
   private discard(key: string | number): void {
     const m = this.get(key);
-    if (m !== undefined) m.evicted = true;
+    if (m !== undefined) {
+      m.evicted = true;
+      delete m.wakes;
+    }
     this.made.delete(key);
   }
 

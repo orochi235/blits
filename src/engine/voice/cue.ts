@@ -19,7 +19,7 @@ import { checkedCatchUp } from '../fold/catch-up.js';
 import { compatibleKind } from '../fold/channels.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
-import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
+import { beforeRead, replayWake, noteBegun, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { copyParked } from '../history/tape/copy.js';
 import { standingCopies } from '../history/tape/placed.js';
@@ -45,7 +45,7 @@ import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/sp
 import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
-import { dozing } from '../time/transport/doze.js';
+import { dozes, sleepOf } from '../time/transport/doze.js';
 import { schedule } from './due.js';
 import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
@@ -361,13 +361,11 @@ export function cueStart<I, O>(
       ? (spec.start ?? (local > 0 ? local : 0))
       : spec.start !== undefined
         ? mixAt(mix, spec.start - mix.offset)
-        : !Number.isNaN(mix.wokeTo)
-          ? mix.wokeTo
-          : Number.isNaN(mix.sampled)
-            ? 0
-            : dozing(mix)
-              ? Number.POSITIVE_INFINITY
-              : mix.sampled;
+        : Number.isNaN(mix.sampled)
+          ? 0
+          : dozes(mix)
+            ? Number.POSITIVE_INFINITY
+            : mix.sampled;
 }
 
 /**
@@ -610,6 +608,13 @@ function recue<I, O>(
   loans?: readonly (Map<I, number[]> | undefined)[],
 ): void {
   const owner = voices[0]?.owner ?? null;
+  const sleep = replayWake(mix);
+  if (sleep !== undefined && owner === null)
+    for (const voice of voices)
+      if (voice.spec.start === undefined && !anchorsStart(voice.spec.anchor)) {
+        voice.start = Number.POSITIVE_INFINITY;
+        voice.anchorNow = voice.start;
+      }
   const taking = replacing(mix, parts.length === 0 ? voices : [...voices, ...parts], loans);
   if (!owner?.fitting)
     for (const voice of voices)
@@ -728,6 +733,7 @@ function join<I, O>(
     Number.isNaN(voice.pinned)
   ) {
     voice.waking = true;
+    voice.sleep = replayWake(mix) ?? (mix.tape === undefined ? undefined : sleepOf(mix));
     mix.waking = true;
   }
   if (!Number.isNaN(mix.sampled)) {

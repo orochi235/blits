@@ -249,6 +249,12 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   const c = controlsAt(log, cut);
   log.length = log.indexOf(c) + 1;
   voice.take(c);
+  if (voice.sleep !== undefined && voice.begunSeq > seq) {
+    voice.start = Number.POSITIVE_INFINITY;
+    voice.anchorNow = voice.start;
+    voice.waking = true;
+    mix.waking = true;
+  }
   if (voice.reopen(seq) && voice.owner?.holding) voice.owner.holding.played--;
   voice.doneAt = Number.POSITIVE_INFINITY;
   voice.doneSeq = Number.POSITIVE_INFINITY;

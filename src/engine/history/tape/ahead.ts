@@ -10,6 +10,7 @@ import { Store } from '../seek/store.js';
 import { copyAhead, copyMix } from './copy.js';
 import { branchAhead } from './stagger-branches.js';
 import { hostAhead, nextStamp, type ReplayReads, replay, replayingTape } from './tape.js';
+import { copyWakeClock } from './wakes.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
@@ -198,6 +199,7 @@ function repinStarts(c: Transport): void {
 /** A transport for a read ahead's copies to go on from where those on `c` stand. */
 export function restage(c: Transport): Transport {
   const next = new Transport(undefined, true);
+  copyWakeClock(c, next);
   next.offset = c.offset;
   next.heard = c.heard;
   next.stored = c.stored;

@@ -87,6 +87,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sleeping cues, fades and motion retargets use the wake recorded on the selected tape branch. A new call on any mix can replace the future wake for the whole transport.
+
 - Stagger journals follow their voice across grouped replay and paging, so returning to a saved branch reuses its answers.
 
 - Projection stages keep anchors to departed voices, including voices that leave during the projection.

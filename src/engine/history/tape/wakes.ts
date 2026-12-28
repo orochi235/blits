@@ -1,0 +1,66 @@
+import type { Made } from '../../time/transport/stamps.js';
+import type { Transport } from '../../time/transport/transport.js';
+import { type Place, placedBefore } from '../../voice/stagger/staggers.js';
+import { stampEntry } from './tape.js';
+
+interface Wake<T> {
+  readonly after: Made;
+  readonly place: Place;
+  readonly value: T;
+}
+
+/** A copy reads wakes on the tape path it plays. It does not record wakes of its own. */
+const clocks = new WeakMap<Transport, Transport>();
+
+export function copyWakeClock(from: Transport, to: Transport): void {
+  clocks.set(to, clocks.get(from) ?? from);
+}
+
+/** Wakes of one sleep. Each belongs to the stretch between two calls that contained it. */
+export class WakeHistory<T> {
+  private readonly wakes: WeakRef<Wake<T>>[] = [];
+
+  keep(t: Transport, value: T): void {
+    const tape = t.tape;
+    if (tape === undefined || t.projecting) return;
+    const after = stampEntry(t, tape, tape.undoDepth() - 1);
+    if (after === undefined) return;
+    const place = { k: after.k, t: t.now, u: t.u, seq: t.seq };
+    const file = () => {
+      for (let i = this.wakes.length - 1; i >= 0; i--) {
+        const wake = this.wakes[i]?.deref();
+        const entry = wake?.after;
+        if (entry === undefined || entry.evicted) this.wakes.splice(i, 1);
+        else if (entry === after && wake !== undefined &&
+          placedBefore(wake.place, place, true) && placedBefore(place, wake.place, true)) return;
+      }
+      if (after.evicted) return;
+      const wake = { after, place, value };
+      (after.wakes ??= new Set()).add(wake);
+      this.wakes.push(new WeakRef(wake));
+    };
+    if (t.seekEffects === null) file();
+    else t.seekEffects.defer(file);
+  }
+
+  on(clock: Transport): T | undefined {
+    const t = clocks.get(clock) ?? clock;
+    const tape = t.tape;
+    if (tape === undefined) return undefined;
+    let picked: Wake<T> | undefined;
+    for (const ref of this.wakes) {
+      const wake = ref.deref();
+      if (wake === undefined || wake.after.evicted) continue;
+      const parent = wake.after;
+      const depth = tape.depthAt(parent.k);
+      if (stampEntry(t, tape, depth - 1) !== parent) continue;
+      const next = stampEntry(t, tape, depth)?.s;
+      if (
+        next !== undefined &&
+        !placedBefore(wake.place, { k: parent.k, t: next.at, u: next.u, seq: next.seq }, true)
+      ) continue;
+      if (picked === undefined || placedBefore(picked.place, wake.place, true)) picked = wake;
+    }
+    return picked?.value;
+  }
+}

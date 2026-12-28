@@ -182,6 +182,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   offset: { back: 'fixed', copy: 'share' },
   // A sleep ends once: the cue made in it starts where the sleep ended, as `first` says.
   waking: { back: 'host', copy: 'share' },
+  sleep: { back: 'host', copy: 'share' },
   dozed: { back: 'logged', copy: 'share' },
   releaseOnWake: { back: 'logged', copy: 'share' },
   dozedAt: { back: 'logged', copy: 'share' },
