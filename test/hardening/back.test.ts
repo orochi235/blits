@@ -4,7 +4,7 @@ import { check } from './fuzz/back.js';
 // The scenes that still fail, exactly: one that starts failing fails here, and so does one that
 // stops, so that a fix takes its seed off the list. docs/TODO.md says what is known of each.
 const KNOWN = {
-  back: [93, 166, 248, 985, 1790, 3148, 3524],
+  back: [93, 166, 248, 985, 1790, 3148],
   project: [166, 248, 3165, 3597],
 };
 

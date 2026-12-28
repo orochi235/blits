@@ -36,9 +36,18 @@ const SPARSE: typeof SWEEPS = [
 
 /**
  * Seeds found failing in a sweep of 1 to 3000 and left open, each left out of a sweep and checked to
- * fail still. One that starts to pass is fixed: take it off.
+ * fail still. A throw that starts to pass is fixed: take it off. A peek may only have moved, since a
+ * change to how often a callback is called changes which calls read the mix: try other `peeks`
+ * seeds first, and pin one that fails.
  */
-const OPEN: { seed: number; options: CallbackOptions; what: 'throws' | 'peeks'; why: string }[] = [
+const OPEN: {
+  seed: number;
+  options: CallbackOptions;
+  what: 'throws' | 'peeks';
+  /** Chooses the calls that read, where the program's own seed no longer finds the failure. */
+  peeks?: number;
+  why: string;
+}[] = [
   {
     seed: 2297,
     options: { owners: true },
@@ -55,12 +64,14 @@ const OPEN: { seed: number; options: CallbackOptions; what: 'throws' | 'peeks'; 
     seed: 2406,
     options: { owners: true, history: true },
     what: 'peeks',
+    peeks: 2,
     why: 'a fit asked before its cue joins the mix reads a subject a blend is about to start on',
   },
   {
     seed: 2988,
     options: { owners: true },
     what: 'peeks',
+    peeks: 2,
     why: 'a fade’s easing reads subjects an anchored voice in the same frame has yet to meet',
   },
 ];
@@ -95,6 +106,7 @@ async function tried(
   seed: number,
   options: CallbackOptions,
   what: 'throws' | 'peeks',
+  peeks = seed,
 ): Promise<string[]> {
   const failed: string[] = [];
   // A `WeakRef` holds its target until a macrotask turn, so a wide range fills memory without one.
@@ -103,7 +115,9 @@ async function tried(
   for (const lanes of [true, false]) {
     const plain = play(p, lanes);
     const tries: Meddle[] =
-      what === 'throws' ? throwsFor(p, plain).map((throws) => ({ throws })) : [{ peeks: { seed } }];
+      what === 'throws'
+        ? throwsFor(p, plain).map((throws) => ({ throws }))
+        : [{ peeks: { seed: peeks } }];
     for (const by of tries) {
       const d = differs(p, lanes, by, new Set(), plain);
       if (d !== undefined)
@@ -132,8 +146,8 @@ describe('a callback that reads the mix changes nothing', () => {
 });
 
 describe('open', () => {
-  for (const { seed, options, what, why } of OPEN)
+  for (const { seed, options, what, peeks, why } of OPEN)
     it.fails(`seed ${seed}, ${JSON.stringify(options)}, ${what}: ${why}`, async () => {
-      expect(await tried(seed, options, what)).toEqual([]);
+      expect(await tried(seed, options, what, peeks)).toEqual([]);
     }, 60_000);
 });
