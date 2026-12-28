@@ -478,7 +478,8 @@ owner or a span; deleting a group moves what it held up to its parent.
   score plays records its moves into the level's `moves` (`{ at, value }` at score ms, at most
   `MAX_MOVES`), each drag one undo step that replaces what it recorded across. A backward scrub starts a new
   pass, and later passes win where they overlap. A loop records the held value across the seam.
-  The Player sets each
+  At the move limit, the new take has priority, and samples are thinned across the recording
+  while keeping its endpoints. The Player sets each
   level from its moves before every sync and seek, holding a value until the next move and the
   level's own value before the first, except while a slider holds it; the drag that records lets
   go at its end. A level's "clear moves" button drops them (`src/blits/moves.ts`).

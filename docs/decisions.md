@@ -1044,3 +1044,6 @@ The center takes `ease(1)` as the radius shrinks to zero. Only a subject exactly
 A backward scrub starts a new pass. A loop carries the held value through the end of the old lap
 and the beginning of the new one. Later passes replace earlier moves where they overlap. The drag
 is one undo step.
+
+The recording limit gives the new take priority. Thinning keeps the endpoints when the budget
+permits and drops samples with the smallest changes first, starting with redundant samples.

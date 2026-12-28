@@ -38,7 +38,7 @@ export function createTake() {
       return;
     }
     if (last && last.at > at) next();
-    if (moves.length < MAX_MOVES) moves.push({ at, value });
+    moves.push({ at, value });
   };
   return {
     passes,
@@ -53,23 +53,40 @@ export function createTake() {
   };
 }
 
-/**
- * `level` with a take laid over its moves: the take replaces whatever it recorded over, from its
- * first move to its last, and the merge keeps the earliest `MAX_MOVES`.
- */
-export function withTake(level: Level, take: Take): Level {
-  return take.reduce((result, pass) => overlaid(result, pass), level);
+/** Fit a recording to its budget, keeping its endpoints whenever the budget permits. */
+function thin(moves: readonly Move[], count: number): readonly Move[] {
+  if (moves.length <= count) return moves;
+  if (count === 0) return [];
+  if (count === 1) return moves.slice(-1);
+  const first = moves[0] as Move;
+  const last = moves.at(-1) as Move;
+  const middle = moves.slice(1, -1).map((move, i) => ({
+    move,
+    change: Math.abs(move.value - (moves[i] as Move).value),
+  }));
+  middle.sort((a, b) => b.change - a.change);
+  return [first, ...middle.slice(0, count - 2).map(({ move }) => move), last]
+    .sort((a, b) => a.at - b.at);
 }
 
-function overlaid(level: Level, take: readonly Move[]): Level {
-  if (take.length === 0) return level;
-  const from = (take[0] as Move).at;
-  const to = (take.at(-1) as Move).at;
-  const kept = (level.moves ?? []).filter((m) => m.at < from || m.at > to);
+/** Lay each pass over its range, giving the recorded moves first claim on the move budget. */
+export function withTake(level: Level, take: Take): Level {
+  let older = level.moves ?? [];
+  let recorded: Move[] = [];
   const held = (v: number) => Math.min(level.max, Math.max(level.min, v));
-  const moves = [...kept, ...take.map((m) => ({ at: m.at, value: held(m.value) }))]
-    .sort((a, b) => a.at - b.at)
-    .slice(0, MAX_MOVES);
+  for (const pass of take) {
+    const first = pass[0];
+    const last = pass.at(-1);
+    if (!first || !last) continue;
+    const outside = (m: Move) => m.at < first.at || m.at > last.at;
+    older = older.filter(outside);
+    recorded = recorded.filter(outside);
+    for (const { at, value } of pass) recorded.push({ at, value: held(value) });
+  }
+  if (recorded.length === 0) return level;
+  recorded.sort((a, b) => a.at - b.at);
+  const recent = thin(recorded, MAX_MOVES);
+  const moves = [...thin(older, MAX_MOVES - recent.length), ...recent].sort((a, b) => a.at - b.at);
   return { ...level, moves };
 }
 

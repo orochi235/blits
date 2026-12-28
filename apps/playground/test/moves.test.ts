@@ -53,6 +53,24 @@ describe('recorded level moves', () => {
     ]);
   });
 
+  it.each([0, MAX_MOVES + 2])('keeps a take at %i on a full level', (at) => {
+    const full = { ...level, moves: Array.from({ length: MAX_MOVES }, (_, i) => ({
+      at: i + 1, value: i % 2,
+    })) };
+    const result = withTake(full, [[{ at, value: 0.25 }]]);
+    expect(result.moves).toHaveLength(MAX_MOVES);
+    expect(result.moves).toContainEqual({ at, value: 0.25 });
+  });
+
+  it('keeps the endpoints of a drag longer than the move limit', () => {
+    const take = createTake();
+    for (let at = 0; at <= MAX_MOVES; at++) take.add(at, at / MAX_MOVES);
+    const result = withTake(level, take.passes);
+    expect(result.moves).toHaveLength(MAX_MOVES);
+    expect(result.moves?.[0]).toEqual({ at: 0, value: 0 });
+    expect(result.moves?.at(-1)).toEqual({ at: MAX_MOVES, value: 1 });
+  });
+
   it('play back in the player, played and sought back, unless a slider holds the level', () => {
     const c: Composition = {
       ...comp([
