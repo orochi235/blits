@@ -341,3 +341,19 @@ describe('a channel whose delay lasts the whole patch', () => {
     expect(heldChannels(before, 0, { scale: 10 })).toEqual([]);
   });
 });
+
+it('draws the terminal jump after an early last key without saving display points', () => {
+  const stops: Stop[] = [
+    { at: 0, delta: { scale: 1 } },
+    { at: 0.8, delta: { scale: 2 } },
+  ];
+  const delayBy = { scale: 1000 };
+  const track = tracksOf(stops, 1000, { delayBy, graph: true })[0];
+  if (!track) throw new Error('missing scale track');
+  expect(track.keys.map((k) => k.value)).toEqual([1, 2, 1, 2]);
+  expect(track.keys[2]?.t).toBeGreaterThan(800);
+  expect(sampleTrack(track, 801)).toBe(1);
+  expect(sampleTrack(track, 999)).toBe(1);
+  expect(sampleTrack(track, 1000)).toBe(2);
+  expect(stopsOf([track], 1000, delayBy)).toEqual(stops);
+});

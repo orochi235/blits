@@ -338,7 +338,11 @@ export function PatchPanel({
                 : null
             }
             onSelectionChange={(next) => {
-              const track = next && tracks[next.trackPath[0] ?? -1];n              const channel = track && next && !isDisplayKey(track.keys[next.keyIndex]?.easing)n                ? track.labeln                : undefined;
+              const track = next && tracks[next.trackPath[0] ?? -1];
+              const channel =
+                track && next && !isDisplayKey(track.keys[next.keyIndex]?.easing)
+                  ? track.label
+                  : undefined;
               setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
             }}
             onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}

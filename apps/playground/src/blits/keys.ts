@@ -105,15 +105,16 @@ export function tracksOf(
       if (Array.isArray(value)) offset.set(value, stop);
       return [{ t: timeOf(stop.at, period, delay), value, easing }];
     });
+    const initial = keys[0];
     const final = keys.at(-1);
-    if (held && cx.graph && final && final.t < period && final.value !== first) {
+    if (held && cx.graph && initial && final && final.t < period && final.value !== initial.value) {
       const resetAt = final.t + Math.max(Number.MIN_VALUE, final.t * Number.EPSILON);
       const display = (t: number, value: typeof final.value) => {
         const easing = (u: number) => (u < 1 ? 0 : 1);
         displayKeys.add(easing);
         keys.push({ t, value, easing });
       };
-      if (resetAt < period) display(resetAt, first as typeof final.value);
+      if (resetAt < period) display(resetAt, initial.value);
       display(period, final.value);
     }
     if (ch === 'offset') {
