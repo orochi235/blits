@@ -350,7 +350,11 @@ export function clipOf(
     const lead = from - clip.start;
     if (lead > 0) clip.lead = lead;
     if (p.each) {
-      clip.spread = playing(p).reduce((most, s) => Math.max(most, s.from - from), 0);
+      const until = Math.min(t.shows?.to ?? t.plays.to, anchored ? (placed.end ?? Infinity) : Infinity);
+      clip.spread = playing(p).reduce(
+        (most, s) => s.from < until ? Math.max(most, s.from - from) : most,
+        0,
+      );
       if (lead > 0) clip.spreadAt = lead;
     }
     const into = pass > 0 ? intoOf(p, pass) : 0;
