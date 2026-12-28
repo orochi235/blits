@@ -189,7 +189,7 @@ export function fadesAt<I>(
   for (const e of left) {
     const parted = e.parted;
     if (parted !== null && within(cut, parted.seq, parted.early ?? e.sync)) {
-      fades.parted ??= new Map();
+      fades.parted ??= new PartedSubjects();
       fades.parted.set(e.subject, parted);
       continue;
     }
