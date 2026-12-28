@@ -301,7 +301,7 @@ export class Player<I, O, C> {
       const k = Math.max(this.k, frameOf(planned));
       const t = k * FRAME;
       const advances = k > this.k;
-      if (!anchored) this.attached?.moving?.(true);
+      if (!anchored) this.attached?.moving?.(m.rate > 0 && !this.held);
       const held = this.held;
       const reached = this.reached;
       this.k = k;

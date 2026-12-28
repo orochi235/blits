@@ -53,8 +53,9 @@ export interface Scene<I, O, C> {
   ): number[];
   /**
    * Called with the main mix once the player makes it, for a scene that acts on the mix's clock
-   * beside drawing, such as booking sounds. `moving` hears, before each move, whether the player is
-   * playing on in time or jumping (a seek, a scrub, a step back); `close` runs as the player closes.
+   * beside drawing, such as booking sounds. `moving` hears, before each move, whether the mix's clock
+   * runs forward in time: false for a jump (a seek, a scrub, a step back), and while the mix plays
+   * back, stands at rate 0, or may be held by a debugger. `close` runs as the player closes.
    */
   attach?(mix: Mix<I, O>, config: C, handles: readonly Handle[], clock?: Transport): Attached;
   /** The subject the ledger itemizes, and the channels it shows. */
