@@ -183,8 +183,19 @@ export function heard(
     } else {
       k.confirmed = undefined;
     }
-    if (ack !== undefined && k.closing.get(ack.viewer) === ack.seq) k.closing.delete(ack.viewer);
-    else if (ack === undefined && !e.on) k.closing.clear();
+    // A teardown answer settles that viewer's abandoned arm requests preceding the off.
+    // In particular, an arm that was lost cannot make collapse send an endless series of offs.
+    if (ack !== undefined && k.closing.get(ack.viewer) === ack.seq) {
+      k.pending = k.pending.filter(
+        (p) => p.kind !== 'arm' || p.viewer !== ack.viewer || p.seq > ack.seq,
+      );
+      k.closing.delete(ack.viewer);
+    } else if (ack === undefined && !e.on && k.closing.size > 0) {
+      k.pending = k.pending.filter(
+        (p) => p.kind !== 'arm' || p.seq > (k.closing.get(p.viewer) ?? 0),
+      );
+      k.closing.clear();
+    }
   }
   publish(k);
 }

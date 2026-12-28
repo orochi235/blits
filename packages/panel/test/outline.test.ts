@@ -653,3 +653,19 @@ it('takes back its arm on unmount after the wire drops its cancel', async () => 
     m.close();
   }
 });
+
+it('stops sending teardown offs once the page confirms a lost arm never took', async () => {
+  const { host, root, sent, emit } = await open(false);
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('button[title^="pick a subject"]')?.click(),
+  );
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="collapse"]')?.click());
+  const off = lastArm(sent);
+  expect(off).toMatchObject({ on: false, viewer });
+  expect(off?.request).toBeDefined();
+  if (off?.request === undefined) throw new Error('missing teardown request');
+  const answer = off.request;
+  await act(async () => emit({ kind: 'arming', on: false, answer }));
+  await act(async () => root.unmount());
+  expect(lastArm(sent)).toBe(off);
+});
