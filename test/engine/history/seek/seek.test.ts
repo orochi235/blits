@@ -1636,3 +1636,24 @@ it('restores capped steps only on frames that read the subject', () => {
   m.sync(140);
   expect(m.probe(a).x).toBe(4);
 });
+
+it('takes sixty fixed steps under a one-second cap on a 60 Hz grid', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, stepMs: 1000 / 60, maxDt: 1000 });
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose, { steps: number }>(
+      0,
+      (_phase, _subject, setting) => ({ x: setting.state.steps }),
+      {
+        writes: ['x'],
+        state: () => ({ steps: 0 }),
+        step: (state) => {
+          state.steps++;
+        },
+      },
+    ),
+  });
+  expect(m.probe(a).x).toBe(0);
+  m.sync(1000);
+  expect(m.probe(a).x).toBe(60);
+});

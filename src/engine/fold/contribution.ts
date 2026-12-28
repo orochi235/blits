@@ -477,8 +477,12 @@ function gridMark(held: Subject<unknown>, tick: number, at: number): number {
 
 /** How many whole intervals of `tick` a subject's step grid holds by mix time `to`. */
 function dueBy(held: Subject<unknown>, tick: number, to: number): number {
+  return wholeTicks(to - held.since, tick);
+}
+
+function wholeTicks(interval: number, tick: number): number {
   // The epsilon keeps an interval like 1000 / 120 from landing a hair short of a whole count.
-  return Math.floor((to - held.since) / tick + 1e-9);
+  return Math.floor(interval / tick + 1e-9);
 }
 
 /**
@@ -581,7 +585,7 @@ export function tick<I, O>(
   const frameElapsed = setting.elapsed;
   const framePass = setting.pass;
   const due = dueBy(held, tick, to);
-  const most = Math.floor((this.opts.maxDt ?? Number.POSITIVE_INFINITY) / tick);
+  const most = wholeTicks(this.opts.maxDt ?? Number.POSITIVE_INFINITY, tick);
   // A read of the sought frame reconstructs its recorded steps. Once play moves on, the next
   // probe is a new frame and takes only the steps its own cap allows.
   const restore =

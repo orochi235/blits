@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A one-second step cap keeps all sixty ticks on a 60 Hz grid.
+
 - Wide vectors reject short contributions when a cue supplies axis weights.
 
 - Pass completion and fades settle in the order their edges were crossed, even when a voice or its owner turns or pauses between syncs.
