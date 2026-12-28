@@ -115,9 +115,16 @@ export default function Home() {
           const cx = gap * (i + 1);
           const y = base - side - (pose.lift ?? 0) * size.h * 0.3;
           ctx.globalAlpha = 0.25 + 0.75 * Math.max(0, Math.min(1, pose.gain ?? 1));
-          ctx.fillStyle = tinted(pose.color) ? css(pose.color) : ink.soft;
+          ctx.fillStyle = ink.soft;
           ctx.fillRect(cx - side / 2, y, side, side);
           ctx.globalAlpha = 1;
+          if (tinted(pose.color)) {
+            // Over the swatch's own color and no more opaque than it, so a thin tint shows it through.
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = css(pose.color);
+            ctx.fillRect(cx - side / 2, y, side, side);
+            ctx.globalCompositeOperation = 'source-over';
+          }
         });
         ctx.strokeStyle = ink.rule;
         ctx.beginPath();
