@@ -7,7 +7,7 @@ import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
 import type { LeafContext } from '@weasel-js/ui';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
 import { blendRow } from './BlendField';
@@ -77,10 +77,8 @@ const claimed = (field: string) =>
 
 function FromCurrentNote({ row }: { row: LeafContext }) {
   const { refusal } = useSpec();
-  return noted(
-    undefined,
-    row.disabled ? (refusal('fromCurrent', true) ?? undefined) : undefined,
-  )(row);
+  const why = useMemo(() => refusal('fromCurrent', true) ?? undefined, [refusal]);
+  return noted(undefined, why)(row);
 }
 
 function passNote(off: string): LeafRenderer {
@@ -337,6 +335,7 @@ export function VoicePanel(p: VoicePanelProps) {
     [comp, v, kept],
   );
   const draft = useDraft(write);
+  const config = useMemo(() => configOf(v, comp, spanned, kept), [v, comp, spanned, kept]);
   return (
     <section className={s.panel} aria-label={`voice ${v.name}`}>
       <SpecProvider
@@ -356,7 +355,7 @@ export function VoicePanel(p: VoicePanelProps) {
         <ControlPanel
           title={`voice · ${v.name}`}
           schema={spanned ? SPANNED_SCHEMA : SCHEMA}
-          config={configOf(v, comp, spanned, kept)}
+          config={config}
           setConfig={write}
           draftConfig={draft}
           errors={rowErrors(p.errors, v.id, ROWED)}

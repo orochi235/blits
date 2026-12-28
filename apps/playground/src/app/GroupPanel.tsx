@@ -7,7 +7,7 @@ import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
 import { type LeafContext, PropertyControl } from '@weasel-js/ui';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
 import { docOf } from './docs';
@@ -52,8 +52,10 @@ const kindRow: LeafRenderer = (row) => <KindRow row={row} />;
 
 function KindRow({ row }: { row: LeafContext }) {
   const { refusal } = useSpec();
-  const owner = refusal('kind', 'owner');
-  const span = refusal('kind', 'span');
+  const { owner, span } = useMemo(
+    () => ({ owner: refusal('kind', 'owner'), span: refusal('kind', 'span') }),
+    [refusal],
+  );
   return (
     <Row row={row}>
       <PropertyControl
