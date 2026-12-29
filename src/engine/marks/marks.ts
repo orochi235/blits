@@ -7,7 +7,7 @@ import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
 import { clockAt, ownerReadingAt } from '../time/origin.js';
 import { turnedBack } from '../time/owner.js';
-import { startOf } from '../time/place.js';
+import { endLengthOf, startOf } from '../time/place.js';
 import { climbedBy } from '../time/stalls.js';
 import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
@@ -142,6 +142,15 @@ export function* markNeeds<I, O>(
   }
   if (mark === 'out') {
     if (outFixed) return;
+    const length = endLengthOf(anchor);
+    if (length !== undefined) {
+      yield {
+        from: 'same',
+        mark: 'start',
+        delta: owner === null ? Math.max(0, length - fadeOut) : undefined,
+      };
+      return;
+    }
     if (anchor?.out !== undefined) {
       // An out can be published with no start. Once known, the start can clamp its time.
       yield { from: 'same', mark: 'start', bound: 'lower', delta: 0 };
@@ -174,7 +183,11 @@ export function* markNeeds<I, O>(
     return;
   }
   if (mark === 'in') {
-    yield { from: 'same', mark: 'start', delta: voice?.arc != null ? undefined : fadeIn };
+    yield {
+      from: 'same',
+      mark: 'start',
+      delta: voice?.arc != null || voice?.stalls != null ? undefined : fadeIn,
+    };
     // A zero fade can still be reached at the start when the out is clamped to it.
     yield { from: 'same', mark: 'out', bound: 'upper', delta: fadeIn > 0 ? 0 : undefined };
     return;
@@ -190,6 +203,7 @@ export function* markNeeds<I, O>(
       spec.seek === undefined &&
       spec.stagger === undefined &&
       spec.remap === undefined &&
+      (voice === null || (voice.stints === null && voice.ramp === null)) &&
       (voice?.span ?? spec.patch.duration) > 0;
     yield { from: 'same', mark: 'out', bound: 'upper', delta: delayed ? 0 : undefined };
     return;
