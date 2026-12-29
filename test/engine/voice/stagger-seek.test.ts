@@ -1220,3 +1220,23 @@ it('restores a trace reservation after rolling back its adoption', () => {
   journal.prune(100);
   expect(journal.next('a')).toBeUndefined();
 });
+
+it('keeps the first answer reserved by a nested stagger read', () => {
+  for (const opts of [undefined, kept()]) {
+    const m = mix<Part, Pose>(K, opts) as unknown as Mixer<Part, Pose>;
+    let nested = false;
+    const v = voiceOf(
+      m.cue({
+        patch: saw,
+        stagger: () => {
+          if (nested) return 20;
+          nested = true;
+          expect(delayAhead(m, v, a, true)).toBe(20);
+          return 40;
+        },
+      }),
+    );
+    expect(delayAhead(m, v, a, true)).toBe(20);
+    expect(delayOf(m, v, a)).toBe(20);
+  }
+});

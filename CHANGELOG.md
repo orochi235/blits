@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Nested stagger reads and the first meeting agree on the first answer kept.
+
 - Replayed and projected wakes preserve the stagger still owed by an unstarted retarget.
 
 - A failed seek no longer turns a trace-only stagger reservation into a lasting answer.
