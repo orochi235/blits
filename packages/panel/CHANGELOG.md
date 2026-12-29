@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep the color playhead from jumping backward as it leaves the newest swatch.
+
 - Keep the circles control within narrow sidebars.
 
 - Reveal the full subject label when hovering over a clipped subject button.

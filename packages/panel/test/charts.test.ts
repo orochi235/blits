@@ -344,7 +344,9 @@ it('leaves the latest color visible underneath the playhead time', () => {
     )
       .querySelector('.bp-strip-playhead')
       ?.getAttribute('x1');
-  expect(line(321, 321)).toBe('161.5');
+  expect([321, 322, 322.5, 323, 324].map((time) => line(321, time))).toEqual([
+    '161.5', '161.5', '161.5', '161.5', '162',
+  ]);
   expect(line(640, 640)).toBe('320.5');
   expect(line(321, 100)).toBe('50');
 });

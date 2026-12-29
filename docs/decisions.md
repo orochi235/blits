@@ -1257,6 +1257,7 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 
 - **The color strip keeps its newest swatch visible.** A playhead over its final color cell moves to
   the pixel immediately after it, including past the right edge when the swatch ends there.
+  It waits there until the shared time axis catches up.
 
 - **The plan shades the time ahead in the mix clock's direction.** An agent reports a backward
   clock even while the debugger holds it. A clock stopped with no ramp uses the forward interval.
