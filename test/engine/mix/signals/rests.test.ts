@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { level } from '../../../../src/engine/mix/signals/signals.js';
+import { slew } from '../../../../src/engine/mix/signals/follow.js';
+import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -83,4 +84,23 @@ it.each([true, false])('answers for the latest delivered pose after pull, lanes 
   expect(crawl[0]).toBe(10);
   k.set(0);
   expect(m.atRest(a)).toBe(false);
+});
+
+it('leaves a settled follower still after an isolated handle read', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const target = input<Part>((subject) => (subject === a ? 1 : 0.5));
+  target.touch();
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ crawl: 10 }), { writes: ['crawl'] }),
+    weight: slew(target, { from: 1, fallMs: 100 }),
+    freeze: 'after',
+  });
+  m.sync(0);
+  m.probe(a);
+  m.sync(200);
+  m.probe(a);
+  h.read(b, 10);
+  expect(m.inert).toBe(true);
 });

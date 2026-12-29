@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Reading an unprobed subject through a handle leaves a settled mix at rest.
+
 - A blend selector and its member patches keep independent state when they reuse an owner, including in isolated reads.
 
 - Blend followers can settle after an interrupted selector read.

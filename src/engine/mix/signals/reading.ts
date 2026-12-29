@@ -16,7 +16,10 @@ export const reading = {
   roleCopies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   copies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   /** The mix whose probe or pull is reading, whose notes a follower keeps; null outside one. */
-  mix: null as { frame: number } | null,
+  mix: null as { frame: number; readDepth: number } | null,
+  /** The read depth of an isolated weight sample, which leaves no follower notes. */
+  quietMix: null as object | null,
+  quietDepth: 0,
   /**
    * The earliest voice time a read may still ask for; a patch keeping a history may drop what is
    * older. Infinity where the mix keeps none, so only what plays now is kept. It belongs to the read
