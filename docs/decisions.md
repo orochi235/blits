@@ -449,7 +449,10 @@ runs at the precision of its runtime.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
-  so such a pair stays on the CPU whatever it reads. Equal weights, and any plainly apart, fold on the GPU.
+  so such a pair stays on the CPU whatever it reads. A staggered fade still advancing for any subject counts
+  as a per-subject weight. A held arc near the half-turn cut is also checked at the fold's actual weights.
+  If several distinct held arcs need this check, the pair stays on the CPU so eligibility need not scan the stops
+  every frame.
 - **A voice at weight 0 keeps its channel on the CPU where the subjects it meets decide its end** (2026-12-28, scour
   `core.gpu.answers` D47): an unnamed stagger on a voice that ends, or one that gives a negative delay. The CPU meets a
   subject at any weight and moves the end by its delay, which a GPU fold does not. Moving it from the fold would have made

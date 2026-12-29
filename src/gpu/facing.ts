@@ -8,13 +8,6 @@ import { angleStop, shortWay32 } from './turns.js';
 import { differs, RELATIVE } from './twins.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
-/** Weights a pair may stand at: the kernel's rule turns only on which is the larger, or neither. */
-const WEIGHTS = [
-  [1, 1],
-  [1, 2],
-  [2, 1],
-] as const;
-
 const f32 = Math.fround;
 
 /** `blits_role_turn` in `channels.ts`, in f32 as the kernel runs it. */
@@ -22,7 +15,7 @@ function roleTurn32(x: number, y: number, wx: number, wy: number, turn: number):
   const x0 = shortWay32(x, turn);
   const y0 = shortWay32(y, turn);
   const delta = shortWay32(f32(y0 - x0), turn);
-  const total = wx + wy;
+  const total = f32(wx + wy);
   if (Math.abs(delta) === turn / 2) {
     if (wx === wy) return f32(f32(x0 + y0) * 0.5);
     if (wy > wx) return f32(y0 + f32(shortWay32(f32(x0 - y0), turn) * f32(wx / total)));
@@ -30,34 +23,11 @@ function roleTurn32(x: number, y: number, wx: number, wy: number, turn: number):
   return f32(x0 + f32(delta * f32(wy / total)));
 }
 
-/** Whether two angles meet elsewhere in the kernel than on the CPU, once packed. */
-function anglesPart(a: number, b: number, turn: number): boolean {
-  const packed = f32(turn);
-  return WEIGHTS.some((ws) => {
-    const cpu = shortWay(meanTurn([a, b], ws, 0, 2, turn), turn);
-    const gpu = roleTurn32(f32(angleStop(a, turn)), f32(angleStop(b, turn)), ws[0], ws[1], packed);
-    return differs(shortWay32(gpu, packed), cpu);
-  });
-}
-
-/** Whether two angles are exactly half a turn apart once packed, where the kernel goes by weight order. */
-function anglesTie(a: number, b: number, turn: number): boolean {
-  const packed = f32(turn);
-  const x = shortWay32(f32(angleStop(a, turn)), packed);
-  const y = shortWay32(f32(angleStop(b, turn)), packed);
-  return Math.abs(shortWay32(f32(y - x), packed)) === packed / 2;
-}
-
 /** Room for the kernel's own products of weights to round apart, relative to the weights. */
 const PRODUCTS = 2 ** -21;
 
-/**
- * Whether f32 orders two role members' weights otherwise than `meanTurn` does, which takes two within
- * 1e-9 of their sum as equal: what decides the way round between opposite angles. `multiplied` where
- * the kernel works either weight out, and not only packs it.
- */
-export function misordered(a: number, b: number, multiplied: boolean): boolean {
-  if (multiplied) return Math.abs(a - b) <= PRODUCTS * (a + b);
+/** The CPU treats opposite-angle weights within 1e-9 of their total as a tie. */
+function misordered(a: number, b: number): boolean {
   const exact = Math.abs(a - b) < 1e-9 * (a + b) ? 0 : Math.sign(a - b);
   return Math.sign(f32(a) - f32(b)) !== exact;
 }
@@ -114,10 +84,44 @@ function stopsOf(patch: object, name: string, code: ChannelCode): ArrayLike<numb
   return [...stops.values()];
 }
 
-/** How two patches' held values face each other: `apart` turns the other way in f32, `tied` by weight. */
-export type Facing = 'apart' | 'tied' | null;
+/** A pair is always unsafe, weight-sensitive, or safe at any weight. */
+export type Facing = 'apart' | ((wx: number, wy: number) => boolean) | null;
 
 const pairs = new WeakMap<object, WeakMap<object, Map<string, Facing>>>();
+
+function angleFacing(a: number, b: number, turn: number): Facing {
+  const packed = f32(turn);
+  const x = f32(angleStop(a, turn));
+  const y = f32(angleStop(b, turn));
+  const start = shortWay(a, turn);
+  const travel = shortWay(shortWay(b, turn) - start, turn);
+  const x0 = shortWay32(x, packed);
+  const delta = shortWay32(f32(shortWay32(y, packed) - x0), packed);
+  const tied = Math.abs(delta) === packed / 2 || Math.abs(travel) === turn / 2;
+  if (!tied && Math.abs(travel) > turn / 4 && Math.sign(travel) !== Math.sign(delta))
+    return 'apart';
+  // The arc is weight-sensitive if either representation can reach the half-turn cut.
+  const nearCut = (angle: number, size: number) => Math.abs(angle) >= size * (0.5 - PRODUCTS);
+  if (
+    !tied &&
+    !nearCut(start, turn) &&
+    !nearCut(start + travel, turn) &&
+    !nearCut(x0, packed) &&
+    !nearCut(x0 + delta, packed)
+  )
+    return null;
+  const values = [a, b];
+  const weights = [0, 0];
+  return (wx, wy) => {
+    if (!(wx > 0 && wy > 0)) return false;
+    if (tied && misordered(wx, wy, false)) return true;
+    weights[0] = wx;
+    weights[1] = wy;
+    const cpu = shortWay(meanTurn(values, weights, 0, 2, turn), turn);
+    const gpu = shortWay32(roleTurn32(x, y, f32(wx), f32(wy), packed), packed);
+    return differs(gpu, cpu);
+  };
+}
 
 function facingOf(
   xs: readonly ArrayLike<number>[],
@@ -127,9 +131,27 @@ function facingOf(
   const turn = code.keyTurn;
   if (turn === undefined)
     return xs.some((x) => ys.some((y) => huesPart(x, y, code))) ? 'apart' : null;
-  const any = (meets: (a: number, b: number, turn: number) => boolean) =>
-    xs.some((x) => ys.some((y) => Array.from(x).some((a, i) => meets(a, y[i] as number, turn))));
-  return any(anglesPart) ? 'apart' : any(anglesTie) ? 'tied' : null;
+  let result: Facing = null;
+  let left: number | undefined;
+  let right: number | undefined;
+  for (const x of xs) {
+    for (const y of ys) {
+      for (let i = 0; i < x.length; i++) {
+        const a = x[i] as number;
+        const b = y[i] as number;
+        if (left === a && right === b) continue;
+        const next = angleFacing(a, b, turn);
+        if (next === 'apart') return next;
+        if (next === null) continue;
+        // More than one risky arc has no single per-fold comparison.
+        if (result !== null) return 'apart';
+        result = next;
+        left = a;
+        right = b;
+      }
+    }
+  }
+  return result;
 }
 
 /**
