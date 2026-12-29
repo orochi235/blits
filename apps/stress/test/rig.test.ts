@@ -208,16 +208,14 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
   expect(Math.max(...high)).toBeLessThan(80);
 });
 
-test.each([
-  ['one gait', [1, 0, 0]],
-  ['two gaits', [0.5, 0.5, 0]],
-])('a gait fades in over the whole crossfade as %s leave', (_, start) => {
-  const weights = Float64Array.from(start);
-  for (let tick = 1; tick <= 24; tick++) {
-    crossfade(weights, 0, 3, 2, 1 / 24);
-    expect(weights[2]).toBeCloseTo(tick / 24, 12);
-    expect((weights[0] as number) + (weights[1] as number)).toBeCloseTo(1 - tick / 24, 12);
+test.each([1 / 24, (1000 / 60) / 400])('with gait rise %s', (rise) => {
+  for (const start of [[1, 0, 0], [0.5, 0.5, 0]]) {
+    const weights = Float64Array.from(start);
+    for (let tick = 1; tick <= 24; tick++) {
+      crossfade(weights, 0, 3, 2, rise);
+      expect(weights[2]).toBeCloseTo(tick / 24, 12);
+      expect((weights[0] as number) + (weights[1] as number)).toBeCloseTo(1 - tick / 24, 12);
+    }
+    expect(Array.from(weights)).toEqual([0, 0, 1]);
   }
-  crossfade(weights, 0, 3, 2, 1 / 24);
-  expect(Array.from(weights)).toEqual([0, 0, 1]);
 });
