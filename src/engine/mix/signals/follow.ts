@@ -78,7 +78,7 @@ export interface SlewOptions {
  * Where a value slewing toward `target` stands `ms` later, moving no faster than
  * {@link SlewOptions.riseMs | `riseMs`} per unit climbing or {@link SlewOptions.fallMs | `fallMs`}
  * draining, and never past `target`. The step {@link slew | `slew`} takes each read, for a host
- * limiting a value outside a mix.
+ * limiting a value outside a mix. An infinite `ms`, as under reduced motion, lands on the target.
  *
  * @category signal
  */
@@ -88,11 +88,14 @@ export function slewStep(
   ms: number,
   { riseMs = 0, fallMs = 0 }: Pick<SlewOptions, 'riseMs' | 'fallMs'> = {},
 ): number {
-  const gap = target - value;
-  const per = gap > 0 ? riseMs : fallMs;
-  if (!(per > 0)) return target;
+  const per = target > value ? riseMs : fallMs;
+  if (!(per > 0) || ms === Infinity || Number.isNaN(value)) return target;
+  return slewToward(value, target, ms, per);
+}
+
+function slewToward(value: number, target: number, ms: number, per: number): number {
   const step = ms / per;
-  return gap > 0 ? Math.min(target, value + step) : Math.max(target, value - step);
+  return target > value ? Math.min(target, value + step) : Math.max(target, value - step);
 }
 
 /**
@@ -129,7 +132,12 @@ export function slew<I, H = unknown>(
     const next =
       at || Number.isNaN(held.seen)
         ? target
-        : slewStep(held.value, target, gapOf(f, held.seen, setting), { riseMs, fallMs });
+        : slewToward(
+            held.value,
+            target,
+            gapOf(f, held.seen, setting),
+            target > held.value ? riseMs : fallMs,
+          );
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target);
