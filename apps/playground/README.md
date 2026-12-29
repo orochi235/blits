@@ -529,8 +529,7 @@ One `Composition` per file in `src/blits/presets/`.
 
 `src/widgets/` holds `ScoreLanes`, `ExprInput`, `CodePane`, `ChannelPlot`, `FlowDiagram`, which draws the flow, the timing and both at once, and `MixerDesk`, which draws the desk. They are written to
 move to weasel later: plain props, CSS modules on weasel's theme tokens, a forge story each, and
-**no imports from blits or from `@pg/blits`**. The adapters in `src/blits/` and `src/app/` map blits
-onto them.
+**no imports from blits or from `@pg/blits` in the widgets themselves**. Stories may use the adapters in `src/blits/` and `src/app/` to exercise the same behavior as the playground.
 
 ## Tests
 

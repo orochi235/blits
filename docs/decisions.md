@@ -983,6 +983,8 @@ Timing edges honor named inputs and parameter routing, with an automatic source 
 
 ## Playground score
 
+- Arrangement and Groups compile editable compositions through the playground’s score adapter, so the stories follow the engine’s placement and editing rules.
+
 - A link drop hits the target’s drawn bar, including its fade slopes. Blank space leaves the anchor alone.
 
 - Color gradients keep both sides of every recorded color change so short cues stay visible.

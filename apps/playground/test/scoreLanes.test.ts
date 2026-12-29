@@ -3,7 +3,6 @@ import { type Clip, type Header, ScoreLanes, type ScoreLanesProps } from '@pg/wi
 import { linkTime } from '@pg/widgets/ScoreLanes/link';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { Controls, Groups } from '@pg/widgets/ScoreLanes/ScoreLanes.stories';
-import { editClips, editLink } from '@pg/widgets/ScoreLanes/story-edits';
 
 import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -38,6 +37,18 @@ const clip = (c: Partial<Clip>): Clip => ({
   freezeAfter: false,
   ...c,
 });
+
+// Reflect the edits whose rendering these widget-only fixtures exercise.
+function editClips(clips: Clip[], edit: ClipEdit): Clip[] {
+  return clips.map((clip) => {
+    if (clip.id !== edit.clip) return clip;
+    if (edit.kind === 'passes') return { ...clip, passes: edit.passes };
+    if (edit.kind === 'fadeIn' || edit.kind === 'fadeOut') {
+      return edit.kind === 'fadeIn' ? { ...clip, fadeIn: edit.ms } : { ...clip, fadeOut: edit.ms };
+    }
+    return clip;
+  });
+}
 
 function mount(props: Partial<ScoreLanesProps>) {
   const host = document.body.appendChild(document.createElement('div'));
@@ -628,42 +639,7 @@ it.each([true, false])(
   },
 );
 
-it('dissolves singleton groups and does not reuse a former member’s active group name', () => {
-  const clips = ['wave', 'pulse', 'spin', 'rewind'].map((id) => clip({ id }));
-  const edit = (items: Clip[], id: string, target: string | null) =>
-    editClips(items, { kind: 'group', clip: id, with: target });
-  const paired = edit(clips, 'pulse', 'wave');
-  expect(edit(paired, 'wave', null).map((item) => item.group)).toEqual([
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-  ]);
-  const rest = edit(edit(paired, 'spin', 'pulse'), 'wave', null);
-  const regrouped = edit(rest, 'rewind', 'wave');
-  expect(regrouped[0]?.group).toBe(regrouped[3]?.group);
-  expect(regrouped[1]?.group).toBe(regrouped[2]?.group);
-  expect(regrouped[0]?.group).not.toBe(regrouped[1]?.group);
-});
 
-it('relinks only the edge being edited and limits the fade-in when a pass is removed', () => {
-  const start = {
-    from: { clip: 'a', edge: 'start' as const },
-    to: { clip: 'b', edge: 'end' as const },
-  };
-  const end = {
-    from: { clip: 'a', edge: 'end' as const },
-    to: { clip: 'b', edge: 'start' as const },
-  };
-  const next = { ...end, to: { ...end.to, clip: 'c' } };
-  expect(editLink([start, end], { clip: 'a', kind: 'link', link: next })).toEqual([start, next]);
-  const [short] = editClips([clip({ pass: 1000, fadeIn: 1400, fadeOut: 250 })], {
-    clip: 'a',
-    kind: 'passes',
-    passes: 1,
-  });
-  expect(short).toMatchObject({ passes: 1, fadeIn: 1000, fadeOut: 250 });
-});
 
 function mountStory(story: { render?: unknown }) {
   root = createRoot(document.body.appendChild(document.createElement('div')));
@@ -901,16 +877,6 @@ it('gives a clip with no bar no fade or pass control, but keeps its label and me
   expect(svg.querySelector('foreignObject')).not.toBeNull();
 });
 
-it('refuses circular waits without discarding the earlier arrangement link', () => {
-  const links = [
-    { from: { clip: 'spin', edge: 'start' as const }, to: { clip: 'wave', edge: 'end' as const } },
-  ];
-  const link = {
-    from: { clip: 'wave', edge: 'end' as const },
-    to: { clip: 'spin', edge: 'start' as const },
-  };
-  expect(editLink(links, { clip: 'wave', kind: 'link', link })).toBe(links);
-});
 
 it('previews the fade clamp while a pass is being removed', () => {
   vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
@@ -1014,21 +980,6 @@ it('keeps a collapsed scrub active across callback updates and ends it when the 
   expect(latest.mock.calls).toEqual([[false]]);
 });
 
-it('does not close the remaining branch of an any-join in the score story', () => {
-  const tight = (from: string, to: string) => ({
-    from: { clip: from, edge: 'end' as const },
-    to: { clip: to, edge: 'end' as const },
-  });
-  const initial = [
-    { ...tight('drift', 'wave'), join: 'any' as const },
-    { ...tight('drift', 'settle'), join: 'any' as const },
-  ];
-  const linked = editLink(initial, { clip: 'wave', kind: 'link', link: tight('wave', 'drift') });
-  expect(linked).toHaveLength(3);
-  expect(editLink(linked, { clip: 'settle', kind: 'link', link: tight('settle', 'wave') })).toBe(
-    linked,
-  );
-});
 
 it('takes no property its marks object inherits for a named mark', () => {
   expect(linkTime(clip({ marks: { in: 200 } }), 'start', 'constructor', 4000)).toBeUndefined();
