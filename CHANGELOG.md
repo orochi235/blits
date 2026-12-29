@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Projection assessment reports channels driven by unrecorded spatial weights as held.
+
 - Motion controls accept the widened values returned by read, even when the authored endpoints are literals.
 
 - Clarify when a released arc without an exit leaves during forward or reverse playback.
