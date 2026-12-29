@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Host history distinguishes fixed and length-tracking views over resizable buffers.
+
 - Driver checks compare plain output fields without running serializers and accept detached buffers and views.
 
 - Store-backed history releases old announcements once unlimited-late bookers have scanned them.

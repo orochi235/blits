@@ -109,6 +109,14 @@ describe('host fields kept for history', () => {
     expect(sameOutput(detached().view, new DataView(new ArrayBuffer(0)))).toBe(false);
   });
 
+  it('distinguishes fixed and length-tracking resizable views with equal current extents', () => {
+    const buffer = new Resizable(4, { maxByteLength: 8 });
+    const fixed = new Uint8Array(buffer, 0, 4);
+    const tracking = new Uint8Array(buffer);
+    expect(same(fixed, structuredClone(fixed))).toBe(true);
+    expect(same(fixed, structuredClone(tracking))).toBe(false);
+  });
+
   it('tells platform geometry apart by the fields it lists', () => {
     // As `structuredClone` copies a `DOMRect`, which this runtime lacks.
     class Rect {
