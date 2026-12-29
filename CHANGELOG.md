@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Mutating channels must copy nested mutable rest data so later probes start at the declared rest.
+
 - Pose makers and reused output arrays honor channel copy and fold callbacks installed after mix construction.
 
 - Paused handle scrubs release fixed-step generations once the corresponding frames expire.

@@ -778,3 +778,43 @@ it('refuses a stock min patch on a channel whose arithmetic changed', () => {
   expect(() => m.cue({ patch: authored })).toThrow(/custom channel.*written for min/);
   m.close();
 });
+
+it('refuses shared mutable data nested in a mutating channel rest', () => {
+  const gain = Object.assign(() => {}, { count: 0 });
+  const rest = { gain };
+  const channel: Channel<typeof rest> = {
+    rest,
+    merge: (_a, b) => b,
+    scale: (v) => v,
+    lerp: (_a, b) => b,
+    fold: (into) => {
+      into.gain.count++;
+      return into;
+    },
+  };
+  const channels = kit({ value: channel });
+  const p = patch<Part, { value: typeof rest }>(0, () => ({ value: rest }), { writes: ['value'] });
+  expect(() => mix<Part, { value: typeof rest }>(channels).cue({ patch: p })).toThrow(
+    /give the channel a copy/,
+  );
+  expect(() => fold(channels, [])).toThrow(/give the channel a copy/);
+  channel.copy = ({ gain: callback }) => ({
+    gain: Object.assign(() => callback(), { count: callback.count }),
+  });
+  expect(() => mix<Part, { value: typeof rest }>(channels).cue({ patch: p })).not.toThrow();
+  const code = { gain: () => {} };
+  expect(() =>
+    fold(
+      kit({
+        value: {
+          rest: code,
+          merge: (_a, b) => b,
+          scale: (v) => v,
+          lerp: (_a, b) => b,
+          fold: (v) => v,
+        },
+      }),
+      [],
+    ),
+  ).not.toThrow();
+});

@@ -1,3 +1,5 @@
+import { callableData, isClass } from '../callable-data.js';
+
 // Every runtime blits targets has it; the package's lib setting names no environment.
 declare function structuredClone<T>(value: T, options?: { transfer: ArrayBuffer[] }): T;
 
@@ -480,31 +482,6 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
-}
-
-const classSource = /^class\b/;
-const isClass = (fn: object): boolean =>
-  Object.hasOwn(fn, 'prototype') && classSource.test(Function.prototype.toString.call(fn));
-
-/**
- * The data a callable carries for its holder, apart from the usual properties given to every
- * function. Its `prototype` and accessors are code, as an instance's prototype is, and a class's
- * statics belong to the class: a state that names it no more holds them than an instance does.
- */
-function* callableData(fn: object): Generator<[PropertyKey, PropertyDescriptor]> {
-  if (isClass(fn)) return;
-  for (const key of Reflect.ownKeys(fn)) {
-    if (
-      key === 'length' ||
-      key === 'name' ||
-      key === 'arguments' ||
-      key === 'caller' ||
-      key === 'prototype'
-    )
-      continue;
-    const descriptor = Object.getOwnPropertyDescriptor(fn, key) as PropertyDescriptor;
-    if ('value' in descriptor) yield [key, descriptor];
-  }
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { Channel } from '../../types.js';
 import { written } from '../lanes/pull/written.js';
-import { copyable, copy as copyValue, hasArrayFields } from '../mix/debug/clone.js';
+import { copy as copyValue, hasArrayFields, sharesRestData } from '../mix/debug/clone.js';
 
 // A local const for the reason `fold.ts` gives: `owned` runs on every fold of an array channel.
 const copy = copyValue;
@@ -48,11 +48,7 @@ export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
     throw new TypeError(`blits: channel ${String(key)} needs a rest to fold into`);
   if (rest !== undefined && channel.scale === undefined)
     throw new TypeError(`blits: channel ${String(key)} has a rest but no scale`);
-  if (
-    channel.fold &&
-    !channel.copy &&
-    (typeof rest === 'function' || (typeof rest === 'object' && rest !== null && !copyable(rest)))
-  )
+  if (channel.fold && !channel.copy && sharesRestData(rest))
     throw new TypeError(
       `blits: channel ${String(key)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
     );
