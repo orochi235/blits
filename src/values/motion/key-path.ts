@@ -127,7 +127,9 @@ function spanOf(
 }
 
 /** The length of a path up to each of its stops. */
-function lengthsTo(spans: readonly (Span | null)[]): Pick<KeyPath, 'to' | 'firstSpan' | 'lastSpan'> {
+function lengthsTo(
+  spans: readonly (Span | null)[],
+): Pick<KeyPath, 'to' | 'firstSpan' | 'lastSpan'> {
   const to = new Float64Array(spans.length);
   let firstSpan = 1;
   let lastSpan = 1;

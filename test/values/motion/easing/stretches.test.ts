@@ -181,7 +181,7 @@ it('dates a reversal on the far side when its phase rounds down in clock time', 
   for (const length of [7, 96, 137, 1000]) {
     for (const phase of [0.17, 0.53, 0.7, 0.89]) {
       const packed: Easing = { linear: [0, [1, phase], [0, phase], 1] };
-      const fn: Easing = (u) => u < phase ? u / phase : (u - phase) / (1 - phase);
+      const fn: Easing = (u) => (u < phase ? u / phase : (u - phase) / (1 - phase));
       for (const curve of [packed, fn]) {
         const remap = { length, curve };
         const [before, jump, after] = remapStretches(remap, 1000);

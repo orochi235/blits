@@ -287,7 +287,10 @@ export function turnToward(
   if (taken !== 0 || out.length !== axes) {
     held = lift(values, base, axes, held);
     const travel = ch.role?.travel as Lerp | undefined;
-    out = travel === undefined ? ch.channel.lerp(raw ?? held, value, u) as ArrayLike<number> : travel(raw ?? held, value, u);
+    out =
+      travel === undefined
+        ? (ch.channel.lerp(raw ?? held, value, u) as ArrayLike<number>)
+        : travel(raw ?? held, value, u);
   }
   for (let a = 0; a < axes; a++) values[base + a] = out[a] as number;
 }

@@ -266,6 +266,13 @@ export function hasStockLerp(channel: Channel<unknown>): boolean {
   return stockLerps.get(channel) === channel.lerp;
 }
 
+const lastLerps = new WeakSet<object>();
+
+/** Whether interpolation can hand its value directly to the reader. */
+export function stableLerpResult(channel: Channel<unknown>): boolean {
+  return hasStockLerp(channel) || lastLerps.has(channel.lerp);
+}
+
 const widths = shared<object, number>('width@1');
 
 /** Validates a channel's declared array length where it is constructed. */
@@ -484,7 +491,7 @@ export function last<V>(opts?: LastOptions<V>): Channel<V> {
   keepsEnds(lerp);
   discreteLerp(lerp);
   const channel: Channel<V> = { kind: 'last', merge: (_a, b) => b, lerp };
-  stockLerps.set(channel, lerp as Channel<unknown>['lerp']);
+  lastLerps.add(lerp);
   rememberKind(channel as Channel<unknown>);
   return channel;
 }

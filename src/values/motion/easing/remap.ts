@@ -157,8 +157,7 @@ export function childSpeed(r: Remapped, t: number, back = false): number {
   const source = r.curve(u);
   if (source <= 0 || source >= 1) {
     const leaving = back ? valueBelow(r.curve, u) : source;
-    if (leaving < 0 || leaving > 1 || (leaving === 0 && back) || (leaving === 1 && !back))
-      return 0;
+    if (leaving < 0 || leaving > 1 || (leaving === 0 && back) || (leaving === 1 && !back)) return 0;
   }
   return slopeAt(r.curve, u, back) * slope(r);
 }

@@ -188,7 +188,10 @@ it('lands a linear tween on its final hold within the pass', () => {
   ];
   for (const [linear, end] of cases) {
     const m = mix<Part, Pose>(K);
-    const h = m.cue({ patch: tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: { linear } }), start: 0 });
+    const h = m.cue({
+      patch: tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: { linear } }),
+      start: 0,
+    });
     m.sync(end - 1);
     m.probe(a);
     expect(h.landsIn).toBeCloseTo(1);

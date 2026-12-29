@@ -1,6 +1,5 @@
 import {
   discreteLerp,
-  hasStockLerp,
   inheritedKey,
   type LerpInto,
   lerpInto,
@@ -8,6 +7,7 @@ import {
   lerpNumber,
   numericOf,
   ownChannel,
+  stableLerpResult,
 } from '../../engine/fold/channels.js';
 import { membersOf, memberTurns, rotationsOf } from '../../engine/fold/vec/members.js';
 import { stockPointwise } from '../../engine/fold/vec/vec.js';
@@ -476,14 +476,11 @@ function read(
   turns: readonly number[],
 ): unknown {
   const numbers = track.numbers;
+  if (numbers !== null && base === undefined && slope === undefined) {
+    const raw = track.lerp ?? lerp ?? track.standaloneLerp;
+    if (raw === undefined || raw === (lerpNumber as Lerp)) return readNumber(numbers, phase);
+  }
   const by = track.lerpCall ?? lerp ?? track.standaloneCall;
-  if (
-    numbers !== null &&
-    base === undefined &&
-    slope === undefined &&
-    (by === undefined || by === (lerpNumber as Lerp))
-  )
-    return readNumber(numbers, phase);
   const own = track.path;
   const path = own === null ? null : pathOn(track, base, leaving, index);
   const found = place(track, path, phase, base);
@@ -533,7 +530,7 @@ function read(
 /** Prepare a channel method for invocation, keeping the raw lerp for identity checks. */
 export function channelLerpCall(channel: Channel<unknown>): Channel<unknown>['lerp'] {
   const lerp = channel.lerp;
-  if (lerp === lerpNumber || hasStockLerp(channel)) return lerp;
+  if (lerp === lerpNumber || stableLerpResult(channel)) return lerp;
   return ownedLerp(lerp, channel);
 }
 

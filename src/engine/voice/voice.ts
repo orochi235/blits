@@ -3,7 +3,13 @@ import { type Curve, curve } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
-import { type Built, builtFor, channelLerpCall, intosOf, type Scratch } from '../../values/motion/patch.js';
+import {
+  type Built,
+  builtFor,
+  channelLerpCall,
+  intosOf,
+  type Scratch,
+} from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
 import { rotationsOf } from '../fold/vec/members.js';
@@ -169,7 +175,11 @@ function written(
 ): Writing {
   const slots = writes.map((k) => slotOf.get(String(k)) as number);
   const writtenChannels = slots.map((slot) => channels[slot] as Channel<unknown>);
-  return { slots, lerps: writtenChannels.map((channel) => channel.lerp), lerpCalls: writtenChannels.map(channelLerpCall) };
+  return {
+    slots,
+    lerps: writtenChannels.map((channel) => channel.lerp),
+    lerpCalls: writtenChannels.map(channelLerpCall),
+  };
 }
 
 /** A release of an arc's hold: when it took effect, mix time, and whether the clock then read where the hold ends. */

@@ -774,6 +774,6 @@ it('refuses an own hidden handle without a value in a replacement stop list', ()
   const handles = Object.defineProperty({}, 'y', { value: { out: [0, 1] } });
   const replaced = { ...p, keys: [{ at: 0, delta, handles }] };
   expect(() => replaced.at(0, null, {} as never)).toThrow(/without a value/);
-  const m = mix<null, Pose>(kit({ x: vec(sum(), sum()), y: vec(sum(), sum()) }));
+  const m = mix<null, Pose>(kit({ x: vec(2, sum()), y: vec(2, sum()) }));
   expect(() => m.cue({ patch: replaced })).toThrow(/without a value/);
 });

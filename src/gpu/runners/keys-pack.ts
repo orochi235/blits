@@ -1,8 +1,8 @@
+import { ownChannel } from '../../engine/fold/channels.js';
 import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
 import { GRAY, lchPair } from '../../values/color/lch.js';
 import { CURVE_WIDTH, CURVES } from '../../values/motion/easing/easing.js';
-import { ownChannel } from '../../engine/fold/channels.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { type ChannelLookup, gpuCurve, type Packed } from '../runner.js';
 import { angleStop, heldAngleStrays, keyArc } from '../turns.js';
