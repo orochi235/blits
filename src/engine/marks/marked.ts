@@ -68,11 +68,11 @@ export class MarkIndex<I, O> {
     this.moves++;
     if (!this.on || this.all) return;
     // A dirty voice's owners are dirty too, so the walk up stops at the first.
-    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) {
+    for (let v: Voice<I, O> | null = voice; v !== null && v.markDirty !== this.epoch; v = v.owner) {
       // Every descendant, including those in gone, can depend on the arc's surviving parts.
       // Leave the rebuild to the next reader, so touching an arc does no additional scan.
       if (v.arc !== null) {
-        this.all = true;
+        this.reset();
         return;
       }
       this.soil(v);
@@ -88,8 +88,8 @@ export class MarkIndex<I, O> {
 
   /** Has a voice worked out again at the next query; one let go of has nothing to work out. */
   private soil(v: Voice<I, O>): void {
-    if (v.markDirty || v.ref.voice === null) return;
-    v.markDirty = true;
+    if (v.markDirty === this.epoch || v.ref.voice === null) return;
+    v.markDirty = this.epoch;
     this.dirty.push(v.ref);
   }
 
@@ -128,7 +128,7 @@ export class MarkIndex<I, O> {
 
   /** Something every voice's times hang on changed: rebuild at the next query. */
   reset(): void {
-    for (const { voice } of this.dirty) if (voice !== null) voice.markDirty = false;
+    this.epoch++;
     this.dirty.length = 0;
     this.boundaries.clear();
     this.all = true;
@@ -233,7 +233,7 @@ export class MarkIndex<I, O> {
     const added: Entry<I, O>[] = [];
     for (const { voice } of this.dirty) {
       if (voice === null) continue;
-      voice.markDirty = false;
+      voice.markDirty = -1;
       this.outdate(voice);
       if (voice.marksIn === this.epoch) entriesOf(mix, voice, added);
     }
@@ -276,12 +276,11 @@ export class MarkIndex<I, O> {
   private rebuild(mix: Mixer<I, O>): void {
     this.reset();
     this.all = false;
-    this.epoch++;
     const all: Entry<I, O>[] = [];
     for (const list of [mix.cued, mix.gone])
       for (const voice of list) {
         voice.marksIn = this.epoch;
-        voice.markDirty = false;
+        voice.markDirty = -1;
         voice.markToken++;
         voice.markCount = 0;
         this.trackBoundary(voice, true);

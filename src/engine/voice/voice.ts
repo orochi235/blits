@@ -399,7 +399,7 @@ export class Voice<I, O> {
   /** How many entries it has at `markToken`. */
   markCount = 0;
   /** Whether it waits in the mark index's list of voices to work out again. */
-  markDirty = false;
+  markDirty = -1;
   /** The mark index's epoch while it is in the mix's lists, -1 once it has left them. */
   marksIn = -1;
   /** Its records whose origin was still ahead when last worked out; null while none are. */

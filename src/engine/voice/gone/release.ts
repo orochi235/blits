@@ -36,7 +36,7 @@ function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 export function regain<I, O>(voice: Voice<I, O>): void {
   if (voice.ref.voice !== null) return;
   voice.ref = new Ref(voice);
-  voice.markDirty = false;
+  voice.markDirty = -1;
   voice.dueEntries = 0;
 }
 
