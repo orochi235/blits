@@ -475,3 +475,18 @@ it('draws the circle of a ball over two axes, by the axes the mix has now', () =
   expect(plotted(3)).toEqual([]);
   expect(plotted(2)).toEqual(['M5 0', 'M15 0', 'M15 0']);
 });
+
+it('waits for two-dimensional positions before drawing an around voice', () => {
+  const m = mix<unknown, { x: number }>(K);
+  disposers.push(() => m.close());
+  const v = m.cue({ patch: still, weight: m.around({ x: 20, y: 20, r: 10 }) });
+  const { a, events } = watching();
+  a.send({ kind: 'circles', on: true });
+  const circled = () => lastOf(events, 'voices')?.voices.find((voice) => voice.id === v.id)?.circled;
+  expect(circled()).toBe(false);
+  expect(circles()).toBeNull();
+  m.plot([{}], new Float64Array([20, 20]));
+  a.send({ kind: 'circles', on: true });
+  expect(circled()).toBe(true);
+  expect(circles()).not.toBeNull();
+});

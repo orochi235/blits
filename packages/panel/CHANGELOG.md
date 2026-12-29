@@ -19,6 +19,8 @@ section here.
 
 ### Fixed
 
+- Draw bounded voices as circles only after the mix has two-dimensional positions.
+
 - Adjacent color-strip swatches meet without seams at fractional browser zoom.
 
 - The mounted debugger shows why its controls are unavailable while a native modal dialog blocks them.

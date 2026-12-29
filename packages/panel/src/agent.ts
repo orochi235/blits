@@ -61,6 +61,9 @@ type Wanted =
   | { state: 'acquiring'; chosen: (Watched['mix'] | null)[] }
   | { state: 'held'; handle: Hold };
 
+// Only older watchers lack the property. A current watcher without positions has zero axes.
+const axesOf = (e: Watched) => ('axes' in e ? (e.axes ?? 0) : undefined);
+
 const knows = (e: Watched, subject: unknown): boolean =>
   e.knows?.(subject) ?? e.subjects().includes(subject);
 /** Whether two things to send read alike. */
@@ -225,7 +228,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const at = picks;
     // Its own, as a pick of another mix starts a new one.
     const cues = named;
-    const { axes } = e;
+    const axes = axesOf(e);
     const handles = e.mix.voices();
     const live = new Set(handles.map((h) => h.id));
     for (const id of cues.keys()) if (!live.has(id)) cues.delete(id);
@@ -276,7 +279,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const rings: Ring[] = [];
     const e = current();
     if (!circling || e === null) return rings;
-    const { axes } = e;
+    const axes = axesOf(e);
     for (const h of e.mix.voices()) {
       const c = ringOf(named.get(h.id)?.within, axes);
       if (c !== undefined) rings.push({ voice: h.id, ...c });
