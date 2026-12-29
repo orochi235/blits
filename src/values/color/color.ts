@@ -13,7 +13,7 @@ import {
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { blendCss, blendHex, blending, modeOf, travelColor } from './blend-modes.js';
-import { HUES, heldChroma, lchPair, motionPair, shortWay } from './lch.js';
+import { CANCEL, HUES, heldChroma, lchPair, motionPair, shortWay } from './lch.js';
 import {
   clip,
   fromLab,
@@ -157,13 +157,16 @@ function lerpInk(x: number[], y: number[], u: number): number[] {
   motionPair(5, x, 0, y, 0, p, false, x.length > 4 ? 5 : 4, y.length > 4 ? 5 : 4);
   const w = Math.max(0, lerpNumber(p[3] as number, p[8] as number, u));
   const radius = lerpNumber(p[1] as number, p[6] as number, u) * w;
+  // Hues that canceled show gray, whatever chroma the pose holds, so the way starts or ends there.
+  const from = (p[1] as number) < CANCEL ? 0 : (p[4] as number);
+  const to = (p[6] as number) < CANCEL ? 0 : (p[9] as number);
   const h = (p[2] as number) + (HUES[1] as number) * u;
   return [
     lerpNumber(p[0] as number, p[5] as number, u) * w,
     Math.cos(h) * radius,
     Math.sin(h) * radius,
     // Past gray the way turns to the opposite hue, at a chroma still above 0.
-    Math.abs(lerpNumber(p[4] as number, p[9] as number, u) * w),
+    Math.abs(lerpNumber(from, to, u) * w),
     w,
   ];
 }
