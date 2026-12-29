@@ -22,8 +22,8 @@ export interface Blend<I, O> {
   readonly moved: ((remember?: boolean) => boolean) | undefined;
   reported: number;
   revision: number;
+  selectorKeys: WeakMap<object, object>;
   selectorKeeps: WeakSet<object>;
-  inheritedKeeps?: (owner: object) => boolean;
   hasKeeps: boolean;
   restoring: boolean;
   followersMoving: number;
@@ -77,6 +77,7 @@ export function blendOf<I, O>(
     moved: watchBalls(by),
     reported: reading.inputs,
     revision: 0,
+    selectorKeys: new WeakMap(),
     selectorKeeps: new WeakSet(),
     hasKeeps: false,
     restoring: false,
@@ -120,7 +121,8 @@ export function ownBlend<I, O>(
   if (of === undefined) {
     of = blendOf(live.id, live.by, live.stops, live.role);
     of.hasKeeps = live.hasKeeps;
-    if (live.hasKeeps) of.inheritedKeeps = (owner) => selectorOwner(live, owner);
+    of.selectorKeys = live.selectorKeys;
+    of.selectorKeeps = live.selectorKeeps;
     if (current !== undefined) {
       of.reported = live.reported;
       of.revision = live.revision + (live.moved?.(false) === true ? 1 : 0);
@@ -295,7 +297,7 @@ export function blended<I, O>(
   let moving = previousMoving;
   try {
     try {
-      k = of.by(subject, new SelectorSetting(timestamp, dt, from));
+      k = of.by(subject, new SelectorSetting(timestamp, dt, from, from.selectorKeep));
     } finally {
       moving = of.readMoving;
       of.readMoving = outerMoving;
@@ -390,7 +392,7 @@ export function blendedAhead<I, O>(
     const aside = keepAside(new Map([...keeps].map(([owner, { state }]) => [owner, state])));
     keep = (owner, init) => (keeps.has(owner) ? aside(owner, init) : setting.keep(owner, init));
   }
-  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting, keep)), i, of.stops);
+  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting, scopedKeep(of, keep))), i, of.stops);
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */
@@ -406,8 +408,17 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
     : UNREAD;
 }
 
-function selectorOwner<I, O>(of: Blend<I, O>, owner: object): boolean {
-  return of.selectorKeeps.has(owner) || of.inheritedKeeps?.(owner) === true;
+/** Give selector entries private keys while preserving their place in each member's record. */
+export function scopedKeep<I, O>(of: Blend<I, O>, keep: Setting['keep']): Setting['keep'] {
+  return (owner, init) => {
+    let key = of.selectorKeys.get(owner);
+    if (key === undefined) {
+      key = {};
+      of.selectorKeys.set(owner, key);
+      of.selectorKeeps.add(key);
+    }
+    return keep(key, init);
+  };
 }
 
 function copySelectorKeeps(keeps: SelectorKeeps): SelectorKeeps {
@@ -445,11 +456,8 @@ export function shareKept<I, O>(
 ): SelectorKeeps | undefined {
   const restored = keeps === undefined;
   if ((restored || added > 0) && held.kept !== null) {
-    const fresh = held.kept.size - added;
-    let i = 0;
     for (const [owner, state] of held.kept) {
-      if (i++ >= fresh) of.selectorKeeps.add(owner);
-      if (!selectorOwner(of, owner)) continue;
+      if (!of.selectorKeeps.has(owner)) continue;
       keeps ??= new Map();
       keeps.set(owner, { state, span: held.keepSpans?.get(owner) ?? 0 });
     }

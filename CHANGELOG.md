@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A blend selector and its member patches keep independent state when they reuse an owner, including in isolated reads.
+
 - Blend followers can settle after an interrupted selector read.
 
 - Reusing a dependency array leaves existing inputs subscribed to their original sources.

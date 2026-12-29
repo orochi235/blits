@@ -1416,3 +1416,10 @@ bounds both its distance from the target and its speed without changing samples.
 - **A store paging failure after successful seek moves is reported after the seek lands.** The store
   may already have accepted records. The seek settles its remaining effects, pins and rebases the
   clock, and delivers the landing before throwing the first paging error.
+
+### A blend selector owns separate kept state
+
+A blend selector keeps state per blend and subject. A patch keeps state per voice and subject.
+The same owner object can identify a helper in both callbacks, so the blend gives selector entries
+private keys. Projection copies share the key namespace so history can restore those entries with
+the member records that carry them.

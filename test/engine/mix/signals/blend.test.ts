@@ -538,3 +538,21 @@ it.each([true, false])('settles a follower after its selector throws, lanes %s',
     expect(blendIn(m).followersMoving).toBe(0);
   }
 });
+
+it.each([true, false])('keeps selector and patch state separate with the same owner, lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes });
+  const owner = {};
+  const a = { id: 'a' };
+  const count = (setting: import('../../../../src/types.js').Setting) =>
+    ++setting.keep(owner, () => ({ n: 0 })).n;
+  const member = () =>
+    patch<Part, Pose>(0, (_phase, _subject, setting) => ({ crawl: count(setting) }), {
+      writes: ['crawl'],
+    });
+  m.blend([member(), member()], (_, setting) => count(setting) / 10);
+  m.sync(0);
+  expect(m.probe(a).crawl).toBe(1);
+  expect(m.project(16).probe(a).crawl).toBe(2);
+  m.sync(16);
+  expect(m.probe(a).crawl).toBe(2);
+});
