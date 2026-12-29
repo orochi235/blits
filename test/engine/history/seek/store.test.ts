@@ -175,20 +175,14 @@ it('does not extend a held value into unvisited copies when a later copy deletes
   expect(copies[3]?.get('a')).toBeUndefined();
 });
 
-it('clears a masked view without clearing its backing store', () => {
+it('refuses to clear a masked view of a shared store', () => {
   const under = new Store<string, number>();
   under.set('under', 1);
   const view = new Masked(under);
   view.set('own', 2);
-  view.clear();
-  expect(view.get('under')).toBeUndefined();
-  expect(view.get('own')).toBeUndefined();
-  expect(under.get('under')).toBe(1);
-  view.set('under', 3);
-  expect(view.get('under')).toBe(3);
-  // A second clear hides what was set since the first.
-  view.clear();
-  expect(view.get('under')).toBeUndefined();
+  expect(() => view.clear()).toThrow(/shared store/);
+  expect(view.get('own')).toBe(2);
+  expect(view.get('under')).toBe(1);
 });
 
 it('refuses to clear a single view of a shared line', () => {
@@ -224,7 +218,5 @@ it('keeps a masked view made off an older view apart from its later copies', () 
   first.set('b', 3);
   expect(second.get('b')).toBe(3);
   expect(branch.get('b')).toBe(3);
-  second.clear();
-  expect(second.get('b')).toBeUndefined();
   expect(first.get('a')).toBe(1);
 });
