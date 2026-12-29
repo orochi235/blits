@@ -94,6 +94,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   const made: Change = {
     at: c.at,
     firstAt: c.firstAt,
+    firstUnclamped: c.firstUnclamped,
     to: c.to,
     x: c.x,
     v: c.v,
