@@ -102,3 +102,77 @@ describe('a staggered subject met and not read since', () => {
       expect(h.landed).toBe(true);
     });
 });
+
+describe.each([false, true])('mixed landing estimates, lanes %s', (lanes) => {
+  const b = { id: 'b' };
+
+  it('gives a pending change priority over an unread stagger', () => {
+    const m = mix<Part, Pose>(K, { lanes });
+    m.sync(0);
+    const h = m.cue({
+      patch: tween<Part, Pose>('x', { from: 100, to: 400, ms: 300 }),
+      stagger: (s) => (s === b ? 200 : 0),
+    });
+    m.probe(a);
+    m.probe(b);
+    m.sync(200);
+    m.probe(a);
+    expect(h.landsIn).toBe(300);
+    h.to(a, 500);
+    expect(h.landsIn).toBe(0);
+  });
+
+  it('counts a moving subject beside an unread stagger that has landed', () => {
+    const m = mix<Part, Pose>(K, { lanes });
+    m.sync(0);
+    const h = m.cue({
+      patch: tween<Part, Pose>('x', { from: 100, to: 400, ms: 300 }),
+      stagger: (s) => (s === b ? 200 : 100),
+    });
+    m.probe(a);
+    m.probe(b);
+    m.sync(450);
+    m.probe(b);
+    expect(h.landsIn).toBe(50);
+  });
+});
+
+it('keeps sampling a spring that only briefly lands', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({
+    patch: spring<Part, Pose>('x', { from: 0, to: 1, stiffness: 100, damping: 5, settle: 1 }),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  expect(h.landed).toBe(true);
+  expect(m.inert).toBe(false);
+  m.sync(50);
+  expect(m.probe(a).x).toBeLessThan(1);
+  expect(h.landed).toBe(false);
+  m.sync(5000);
+  expect(m.probe(a).x).toBe(1);
+  expect(m.inert).toBe(true);
+});
+
+it('keeps a low-frequency spring awake when it crosses its target within tolerance', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({
+    patch: spring<Part, Pose>('x', {
+      from: 0,
+      to: 0,
+      velocity: 0.8,
+      stiffness: 0.25,
+      damping: 0.1,
+      settle: 1,
+    }),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(0);
+  expect(h.landed).toBe(true);
+  expect(m.inert).toBe(false);
+  m.sync(2500);
+  expect(m.probe(a).x).toBeGreaterThan(1);
+  m.sync(100_000);
+  expect(m.probe(a).x).toBe(0);
+  expect(m.inert).toBe(true);
+});

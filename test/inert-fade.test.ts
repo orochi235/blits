@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { kit, mix, patch, sum, tween } from '../src/index.js';
 
 // Cases the review of the waiting fade and the run-back fixes found.
@@ -102,3 +103,82 @@ for (const lanes of [true, false])
         expect(was[i] as number).toBeGreaterThanOrEqual(was[i - 1] as number);
     });
   });
+
+it.each([0, 100])('keeps a frozen voice awake through a rise over %s ms', (over) => {
+  const m = mix<C, P>(K(), { lanes: false });
+  const c = { i: 0 };
+  m.sync(0);
+  const h = m.cue({ patch: hold(20), freeze: 'after', fade: { in: 100 } });
+  m.probe(c);
+  m.sync(50);
+  m.probe(c);
+  h.fade({ over: 100 });
+  m.sync(90);
+  m.probe(c);
+  h.rise({ over });
+  m.sync(110);
+  expect(m.probe(c).x).toBeLessThan(1);
+  expect(m.inert).toBe(false);
+  m.sync(250);
+  expect(m.probe(c).x).toBe(1);
+  expect(m.inert).toBe(true);
+});
+
+it('keeps a landed child awake at the zero crossing of its ramp', () => {
+  const m = mix<C, P>(K()) as Mixer<C, P>;
+  const c = { i: 0 };
+  m.sync(0);
+  const owner = m.owns({});
+  const h = m.cue({ patch: tween<C, P>('x', { from: 0, to: 1, ms: 100 }), owner });
+  m.probe(c);
+  m.sync(200);
+  m.probe(c);
+  owner.ramp(0, 400);
+  h.ramp(-1, 175);
+  m.sync(300);
+  m.probe(c);
+  expect(h.rate).toBe(0);
+  expect(h.landed).toBe(true);
+  expect(m.restful()).toBe(false);
+});
+
+it('keeps a landed child awake while its owner ramps off zero', () => {
+  const m = mix<C, P>(K()) as Mixer<C, P>;
+  const c = { i: 0 };
+  m.sync(0);
+  const owner = m.owns({});
+  const h = m.cue({ patch: tween<C, P>('x', { from: 0, to: 1, ms: 100 }), owner });
+  m.probe(c);
+  m.sync(200);
+  m.probe(c);
+  owner.rate = 0;
+  h.rate = -1;
+  h.ramp(0, 600);
+  owner.ramp(1, 100);
+  m.sync(200);
+  m.probe(c);
+  expect(h.landed).toBe(true);
+  expect(m.restful()).toBe(false);
+});
+
+it('keeps a frozen voice awake through a rise with carried gain', () => {
+  const m = mix<C, P>(K(), { lanes: false });
+  const c = { i: 0 };
+  m.sync(0);
+  const h = m.cue({ patch: hold(20), freeze: 'after' });
+  m.probe(c);
+  m.sync(50);
+  h.fade({ over: 100 });
+  m.sync(100);
+  h.rise({ over: 100 });
+  m.sync(110);
+  m.probe(c);
+  h.fade({ over: 100 });
+  h.rise({ over: 100 });
+  m.sync(185);
+  expect(m.probe(c).x).toBeLessThan(1);
+  expect(m.inert).toBe(false);
+  m.sync(220);
+  expect(m.probe(c).x).toBe(1);
+  expect(m.inert).toBe(true);
+});

@@ -176,6 +176,7 @@ export function projectAll(
       // A grid can keep sampling this frame even while the transport moves to another time.
       const current = t === transport.now || copy.grids !== null || c.grids !== null;
       copyAhead(mix, copy, stopped === undefined, current);
+      copy.asleep = t !== transport.now && mix.asleep;
     } else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
   };

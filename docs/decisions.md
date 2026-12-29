@@ -4,6 +4,13 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Input signals own their dependency and notification metadata
+
+Each call to `input` returns a fresh signal that forwards to the supplied reader.
+Reusing a reader can then declare different dependencies without overwriting an
+earlier input or creating a dependency on itself. Use the returned signal to
+read or report changes.
+
 ## GPU subject clocks start afresh after a drop
 
 Seeking between a subject drop and its first accepted GPU fold restores an
@@ -1350,3 +1357,17 @@ A paused clock can write several snapshots at the same time, and a late fade can
 record at an earlier time. A numbered preparation passes the frame to the store so its lower
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
+
+### GPU landing before the first dispatch
+
+A registered subject counts toward a motion voice's landing as soon as the GPU's
+reach and delay answers include it. The landing query uses the stretch a first
+read would start. Its result follows the voice clock even if the host never reads
+the GPU channel, and asking leaves the GPU's meeting record untouched.
+
+### Permanent motion landing for sleeping mixes
+
+A handle reports whether the latest sample landed. Mix stillness requires the
+remaining motion to stay inside tolerance, because a sample that snaps to its
+target can be followed by one that moves again. The spring's remaining energy
+bounds both its distance from the target and its speed without changing samples.

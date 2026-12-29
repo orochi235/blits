@@ -155,6 +155,10 @@ describe('gpu engine', () => {
       const h = m.cue({ patch: s, subjects: cells });
       const side = gpuOf(m);
       side.subjects(cells, () => ({}));
+      m.sync(16);
+      expect(h.landed).toBe(false);
+      expect(h.landsIn).toBe(84);
+      expect(m.inert).toBe(false);
       side.channel('y');
       await side.ready;
       const folds = (t: number) => {
@@ -163,7 +167,7 @@ describe('gpu engine', () => {
         expect(side.channel('y')).not.toBeNull();
         return d.dispatched() - was;
       };
-      for (const t of [16, 32, 48, 64, 80]) {
+      for (const t of [32, 48, 64, 80]) {
         expect(folds(t)).toBe(1);
         expect(h.landed).toBe(false);
         expect(h.landsIn).toBe(100 - t);

@@ -134,6 +134,7 @@ interface Batch<I, O> {
   nested: boolean;
   /** Whether a callback asked for this pull, and it is an aside for one of its subjects. */
   inside: boolean;
+  hostRead: boolean;
 }
 
 function pullBatch<I, O>(
@@ -199,7 +200,7 @@ function pullBatch<I, O>(
   heads.length = size;
   if (!nested) mix.scratch ??= mix.pose();
   const scratch = nested ? mix.pose() : (mix.scratch as O);
-  const batch = { was, heads, slots, scratch, size, read: 0, nested, inside };
+  const batch = { was, heads, slots, scratch, size, read: 0, nested, inside, hostRead };
   const version = mix.version;
   const relinks = mix.relinks;
   const live = !Number.isNaN(now);
@@ -330,7 +331,7 @@ function readAll<I, O>(
   trail?: Trail<I> | null,
   staged?: readonly Float64Array[],
 ): void {
-  const { was, heads, slots, scratch, size, nested, inside } = batch;
+  const { was, heads, slots, scratch, size, nested, inside, hostRead } = batch;
   const lanes = nested ? null : mix.lanes;
   const now = mix.sampled;
   const version = mix.version;
@@ -361,7 +362,7 @@ function readAll<I, O>(
       batch.read = n;
       // Queued, so the host has them even where a channel's `equals` throws below.
       trail?.readThrough(n);
-      if (n > from && stampsRest(mix, inside)) {
+      if (n > from && stampsRest(mix, hostRead)) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         for (let i = from; i < n; i++)
           stampLaneRest(mix, lanes as Lanes<I, O>, list[i] as I, slots[i] as number, lanePose);
@@ -420,7 +421,7 @@ function readAll<I, O>(
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
       batch.read = n + 1;
       trail?.readThrough(n + 1);
-      if (stampsRest(mix, inside)) {
+      if (stampsRest(mix, hostRead)) {
         if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
       }
@@ -449,17 +450,17 @@ function readAll<I, O>(
         mix.probes.notePulled(head as Subject<unknown>, columns, n, from, mix, order);
       }
     } else if (mix.moving) outdate(mix, head);
-    if (stampsRest(mix, inside)) stampRest(mix, subject, pose as O);
+    if (stampsRest(mix, hostRead)) stampRest(mix, subject, pose as O);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }
 }
 
 /**
  * Whether a pull keeps each row's rest state, asked at every row: a callback's `atRest` can begin
- * them, and an aside runs no channel's `equals` and keeps nothing, whichever path serves the row.
+ * them. Only a host read delivers poses to stamp, whichever path serves the row.
  */
-function stampsRest<I, O>(mix: Mixer<I, O>, inside: boolean): boolean {
-  return !inside && mix.restStamps !== null;
+function stampsRest<I, O>(mix: Mixer<I, O>, hostRead: boolean): boolean {
+  return hostRead && mix.restStamps !== null;
 }
 
 /** Records the same rest state as the complete pose, without folding a laned subject again. */

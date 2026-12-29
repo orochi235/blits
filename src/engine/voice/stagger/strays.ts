@@ -445,7 +445,12 @@ export function frameOf<I, O>(
 }
 
 /** The voice time at the latest frame of a subject staggered by `delay`; NaN before it has any. */
-function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number, before = false): number {
+export function timeIn<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  delay: number,
+  before = false,
+): number {
   if (Number.isNaN(mix.sampled) || voice.unstarted(mix.sampled)) return Number.NaN;
   const t = voice.elapsedAt(mix.sampled) - delay;
   return t < 0 && !voice.beginless && !before ? Number.NaN : t;

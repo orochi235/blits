@@ -94,10 +94,25 @@ export function fadeInAt(
 ): number {
   let end = heldBy(out, now);
   if (stop < end) end = stop;
-  let climbed = end - since;
-  if (stalls !== null) climbed -= stoodIn(stalls, since, end);
-  const u = clampWeight(climbed / fadeIn);
+  const u = clampWeight(climbedAt(since, end, stalls) / fadeIn);
   return u === 1 ? 1 : ease ? ease(u) : u;
+}
+
+function climbedAt(since: number, end: number, stalls: Stalls | null): number {
+  return end - since - (stalls === null ? 0 : stoodIn(stalls, since, end));
+}
+
+/** Whether an incoming envelope still has progress left after an outgoing fade has cleared. */
+export function envelopeClimbs(
+  fadeIn: number,
+  since: number,
+  now: number,
+  back: Parameters<typeof riseEnd>[0] | null,
+  stalls: Stalls | null,
+): boolean {
+  return (
+    (back !== null && now < riseEnd(back)) || (fadeIn > 0 && climbedAt(since, now, stalls) < fadeIn)
+  );
 }
 
 /** When a climb back from a fade out reaches full weight, mix time. */

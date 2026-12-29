@@ -76,6 +76,7 @@ export function playAhead(
         const recorded = frame?.has(mix) === true;
         const read = copy.frame > stood || recorded;
         copyAhead(copy, on, true, !read);
+        on.asleep = copy.asleep;
         copy.stop = !recorded;
         let stages = earlier.get(mix);
         if (stages === undefined) {

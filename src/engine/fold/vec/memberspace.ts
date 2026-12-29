@@ -7,6 +7,7 @@ import {
   landsAfter,
   SPEED,
   velocityFor,
+  withinEnergy,
 } from '../../../values/motion/laws/closed.js';
 import type {
   ClosedIn,
@@ -105,13 +106,13 @@ export function spaceOfMembers(
     t: number,
     xo: Float64Array,
     vo: Float64Array,
-    _measure?: SettleMeasure,
+    asked?: SettleMeasure,
     form = 0,
   ): boolean => {
     const settle = -(law[1] as number);
     const speedCoast = law[0] === COAST && law[3] === SPEED;
     const measure: SettleMeasure | undefined =
-      settle > 0 && !speedCoast ? { distance: 0, speed: 0 } : undefined;
+      asked ?? (settle > 0 && !speedCoast ? { distance: 0, speed: 0 } : undefined);
     let straightStill = true;
     let innerStill = true;
     for (const p of parts) {
@@ -163,6 +164,12 @@ export function spaceOfMembers(
         vo[o + i] = vs[i] as number;
       }
     }
+    if (asked?.permanent)
+      return (
+        straightStill &&
+        innerStill &&
+        (settle <= 0 || withinEnergy(law, asked.distance, asked.speed))
+      );
     if (measure !== undefined) {
       if (!straightStill || !innerStill || measure.distance > settle || measure.speed > settle)
         return false;
