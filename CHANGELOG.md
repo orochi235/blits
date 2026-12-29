@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A max channel with a finite negative lower bound now selects negative contributions correctly and idles at that lower bound.
+
 - Spread copies of array channels keep their declared width when pulling columns.
 
 - Cue compatibility catches altered stock rests and rest comparisons, including vector members.

@@ -419,3 +419,18 @@ it.each([false, true])('uses the current mean merge and interpolation (roles %s)
   expect(fold(k, values).x).toBe(8);
   expect(fold(vk, [{ x: [0] }, { x: [8] }]).x).toEqual([8]);
 });
+
+it('folds a bounded maximum toward its negative lower bound', () => {
+  const channels = kit<{ db: number; stereo: [number, number] }>({
+    db: max({ bounds: [-60, 0] }),
+    stereo: vec(2, max({ bounds: [-60, 0] })),
+  });
+  for (const lanes of [true, false]) {
+    const m = mix<null, { db: number; stereo: [number, number] }>(channels, { lanes });
+    expect(m.pose()).toEqual({ db: -60, stereo: [-60, -60] });
+    m.cue({ patch: keys(100, [{ at: 0, delta: { db: -24, stereo: [-24, -18] } }]) });
+    m.cue({ patch: keys(100, [{ at: 0, delta: { db: -12, stereo: [-12, -6] } }]), weight: 0.5 });
+    m.sync(0);
+    expect(m.probe(null)).toEqual({ db: -24, stereo: [-24, -18] });
+  }
+});

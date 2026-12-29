@@ -1426,3 +1426,9 @@ bounds both its distance from the target and its speed without changing samples.
 - **A store paging failure after successful seek moves is reported after the seek lands.** The store
   may already have accepted records. The seek settles its remaining effects, pins and rebases the
   clock, and delivers the landing before throwing the first paging error.
+
+## Negative ranges for maximum channels
+
+A bounded maximum rests at its finite negative lower bound and fades contributions
+toward that bound. A nonpositive range needs a finite lower bound to supply a fade
+target. The stock zero-based numeric fast path applies only to the original scale.

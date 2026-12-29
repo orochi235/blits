@@ -424,7 +424,8 @@ function numberChannel(
     scale,
     lerp: lerpNumber,
   };
-  vouch(channel, { op, axes: 1 });
+  if (op === 'max' && scale !== times) rememberKind(channel);
+  else vouch(channel, { op, axes: 1 });
   return channel;
 }
 
@@ -453,16 +454,29 @@ export function mul(opts?: NumberOptions): Channel<number> {
 }
 
 /**
- * A number where the largest contribution wins, resting at 0.
+ * A number where the largest contribution wins, resting at a finite negative lower bound or 0.
  *
- * A weight scales a contribution toward 0 before the comparison, so a fading voice gives way once
+ * A weight scales a contribution toward rest before the comparison, so a fading voice gives way once
  * another's value passes its scaled one. For a highlight or glow that several effects may ask for,
 where the strongest should show and two should not add.
  *
  * @category channel
  */
 export function max(opts?: NumberOptions): Channel<number> {
-  return numberChannel('max', 0, larger, times, opts);
+  const lo = opts?.bounds?.[0] ?? 0;
+  if (lo === Number.NEGATIVE_INFINITY && (opts?.bounds?.[1] as number) <= 0)
+    throw new RangeError(
+      'blits: max needs a finite lower bound when its upper bound is nonpositive',
+    );
+  return lo < 0 && Number.isFinite(lo)
+    ? numberChannel(
+        'max',
+        lo,
+        larger,
+        (v, w) => (w === 1 ? v : w === 0 ? lo : lerpNumber(lo, v, w)),
+        opts,
+      )
+    : numberChannel('max', 0, larger, times, opts);
 }
 
 /**
