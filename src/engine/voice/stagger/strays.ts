@@ -21,7 +21,8 @@ import { delayAhead } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
 
 export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
-  (mix.playedMotions ??= new StraySubjects()).add(motion);
+  mix.playedMotions ??= new StraySubjects();
+  mix.playedMotions.add(motion);
 }
 
 export function dropFromPlayed<I, O>(

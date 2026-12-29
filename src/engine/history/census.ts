@@ -551,7 +551,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   pausedReplay: { back: 'scratch', copy: 'blank' },
   // Set on a read ahead's own transport alone, where the mix has a tape.
   branch: { back: 'fixed', copy: { ahead: 'own', back: 'blank' } },
-  projectedCall: { back: 'fixed', copy: { ahead: 'own', back: 'blank' } },
+  projectedCall: { back: 'fixed', copy: 'own' },
   // Of every call on the tape, those ahead included.
   stamps: { back: 'host', copy: 'blank' },
 };

@@ -15,8 +15,8 @@ import {
 } from './chain.js';
 import {
   type Change,
-  madeOnClock,
   type MotionOwner,
+  madeOnClock,
   numbers,
   RunFlag,
   type Segment,
