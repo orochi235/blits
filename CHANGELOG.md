@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A solo share presents the mix clock and blend selector fields even when its voice runs on a different clock.
+
 - Shared peak graphs reuse node values within a read, avoiding exponential evaluation.
 
 - Long-lived inputs release collected sleeper subscriptions even when their subscriber count stays flat.

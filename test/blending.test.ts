@@ -1197,3 +1197,22 @@ it.each(['rate', 'ramp', 'owner', 'paused'] as const)(
     expect((m.probe(part).crawl - 20) / 0.01).toBeCloseTo(1, 2);
   },
 );
+
+it('gives a solo share the blend selector clock on a faster voice', () => {
+  const by: Signal<Part> = (_subject, setting) => Number(setting.elapsed >= 150);
+  const blended = mix<Part, Pose>(PART);
+  const solo = mix<Part, Pose>(PART);
+  const patchAt = (crawl: number) =>
+    patch<Part, Pose>(1000, () => ({ crawl }), { writes: ['crawl'] });
+  const members = blended.blend(
+    [{ patch: patchAt(0), rate: 2 }, { patch: patchAt(10), rate: 2 }],
+    by,
+  );
+  const h = solo.cue({ patch: patchAt(10), rate: 2, weight: share(by, 1, 2) });
+  for (const at of [0, 100, 160]) {
+    blended.sync(at);
+    solo.sync(at);
+    expect(solo.probe(part).crawl).toBe(blended.probe(part).crawl);
+    expect(h.weightOf(part)).toBe(members[1]?.weightOf(part));
+  }
+});

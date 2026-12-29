@@ -2,6 +2,7 @@ import { refuse } from '../../../refuse.js';
 import type { Easing, Setting, Signal } from '../../../types.js';
 import { curve as curveOf } from '../../../values/motion/easing/easing.js';
 import { clampWeight } from '../../time/clock.js';
+import { SelectorSetting } from '../../voice/sample-setting.js';
 import { reading } from './reading.js';
 import { changedSince, report } from './sleepers.js';
 
@@ -231,6 +232,8 @@ interface PeakRead {
   live: boolean;
   inputs: number;
   values: Map<object, number>;
+  adapted?: SelectorSetting;
+  adaptedValues?: Map<object, number>;
 }
 
 let peakRead: PeakRead | undefined;
@@ -265,12 +268,15 @@ function peakValue<I, H>(
   const stamp = reading.inputs;
   if (read.inputs !== stamp) {
     read.values.clear();
+    read.adaptedValues?.clear();
     read.inputs = stamp;
   }
-  const cached = read.values.get(key);
+  const values =
+    setting === read.setting ? read.values : (read.adaptedValues ??= new Map());
+  const cached = values.get(key);
   if (cached !== undefined) return cached;
   const value = evaluate(subject, setting, read);
-  if (stamp === reading.inputs) read.values.set(key, value);
+  if (stamp === reading.inputs) values.set(key, value);
   return value;
 }
 
@@ -293,7 +299,7 @@ export function peak<I, H = unknown>(...signals: readonly Signal<I, H>[]): Signa
   }
   function read(subject: I, setting: Setting<unknown, H>): number {
     const outer = peakRead;
-    if (outer !== undefined && outer.setting === setting && samePeakRead(outer, subject))
+    if (outer !== undefined && (outer.setting === setting || outer.adapted === setting) && samePeakRead(outer, subject))
       return peakValue(outer, read, largest, subject, setting);
     if (!shared) return largest(subject, setting);
     const memo: PeakRead = {
@@ -332,7 +338,45 @@ export function shareOf(k: number, i: number, stops: number): number {
 export function share<I, H = unknown>(by: Signal<I, H>, i: number, n: number): Signal<I, H> {
   if (!Number.isInteger(n) || n < 1 || !Number.isInteger(i) || i < 0 || i >= n)
     throw new Error(`blits: share wants a member 0 to ${n - 1}, not ${i}`);
-  return asPure(marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]));
+  const read = alike.has(by) ? by : (subject: I, setting: Setting<unknown, H>) =>
+    readSelector(by, subject, setting);
+  return asPure(marked<I, H>((subject, setting) => shareOf(read(subject, setting), i, n - 1), [by]));
+}
+
+interface Adapters {
+  settings: SelectorSetting[];
+  depth: number;
+}
+
+/** Reuse the blend-shaped setting across shares of one caller, including within a peak read. */
+const selectors = new WeakMap<object, Adapters>();
+
+function readSelector<I, H>(by: Signal<I, H>, subject: I, from: Setting<unknown, H>): number {
+  if (from instanceof SelectorSetting) return by(subject, from as Setting<unknown, H>);
+  let adapters = selectors.get(from);
+  if (adapters === undefined) {
+    adapters = { settings: [], depth: 0 };
+    selectors.set(from, adapters);
+  }
+  const depth = adapters.depth;
+  let setting = adapters.settings[depth];
+  if (setting === undefined) {
+    setting = new SelectorSetting(from.timestamp, from.dt, from);
+    adapters.settings[depth] = setting;
+  } else setting.refresh(from);
+  const memo = peakRead;
+  if (memo !== undefined && memo.setting === from && samePeakRead(memo, subject)) {
+    if (memo.adapted !== setting) {
+      memo.adapted = setting;
+      memo.adaptedValues?.clear();
+    }
+  }
+  adapters.depth++;
+  try {
+    return by(subject, setting as Setting<unknown, H>);
+  } finally {
+    adapters.depth--;
+  }
 }
 
 /**
