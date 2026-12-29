@@ -156,7 +156,7 @@ function resizedExtent(view: ArrayBufferView, size: number): number {
 
 function detached(buffer: Buffer): boolean {
   if (buffer.detached !== undefined) return buffer.detached;
-  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength !== 0) return false;
+  if (buffer.byteLength !== 0 || !(buffer instanceof ArrayBuffer)) return false;
   try {
     new Uint8Array(buffer);
     return false;
