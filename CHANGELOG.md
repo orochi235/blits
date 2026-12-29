@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Only completed GPU folds publish fallback warnings.
+
 - Dropping a subject twice in one frame restores the right clock when seeking.
 
 - Seeking through paged history preserves GPU meetings before a same-frame refold.
