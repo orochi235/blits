@@ -111,6 +111,7 @@ export interface Frame {
 
 /** What a debugger watching or holding a transport does with its syncs, and hears of its frames. */
 export interface Debugging {
+  readonly stoppingVisit: number;
   readonly held: {
     lineAt(timestamp: number): number;
     deadline(at: number, line: number, timestamp: number): number;
