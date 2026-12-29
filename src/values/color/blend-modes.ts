@@ -62,12 +62,19 @@ export function modeOf(of: Channel<unknown>): BlendMode | undefined {
   return Object.hasOwn(MODES, kind) || ordered(kind) ? (kind as BlendMode) : undefined;
 }
 
-/** Whether a pose's fourth number is the tag of a mode whose pose is one layer. */
-export const isFreeTag = (tag: number): boolean => BY_TAG[-tag] !== undefined;
+/** Fractional add tags carry coverage. The exact add tag is still opaque. */
+export const ADD_ALPHA_BASE = -3.5;
+const partialAdd = (tag: number): boolean => tag >= ADD_ALPHA_BASE && tag < MODES.add.tag;
+const freeMode = (tag: number): Mode | undefined =>
+  BY_TAG[-tag] ?? (partialAdd(tag) ? MODES.add : undefined);
 
-/** The mode a pose was folded by, or undefined for any other pose. */
+export const isFreeTag = (tag: number): boolean => freeMode(tag) !== undefined;
+
+const coverage = (tag: number): number => (partialAdd(tag) ? (tag - ADD_ALPHA_BASE) * 2 : 1);
+
+/** The mode a pose was folded by, or undefined for any other value. */
 function tagged(pose: ArrayLike<number>): Mode | undefined {
-  return pose.length === 4 ? BY_TAG[-(pose[3] ?? 0)] : undefined;
+  return pose.length === 4 ? freeMode(pose[3] ?? 0) : undefined;
 }
 
 /** A stock number channel under a blend mode's name, vouched for as the stock one is. */
@@ -151,9 +158,12 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
   const source = tagged(v);
   if (source !== undefined) {
     const flip = source.invert !== m.invert;
+    const cov = source === MODES.add ? coverage(v[3] as number) : 1;
+    if (!(cov > 0)) return into;
     const axis = (a: number): number => {
       const x = v[a] as number;
-      return w * (flip ? 1 - clip(x) : m.op === 'sum' ? x : clip(x));
+      const clamped = Math.min(cov, Math.max(0, x));
+      return w * (flip ? cov - clamped : m.op === 'sum' ? x : clamped);
     };
     x0 = axis(0);
     x1 = axis(1);
@@ -203,17 +213,18 @@ function inkColor(v: ArrayLike<number>): number[] | undefined {
 export function asColor(v: number[]): number[] {
   const m = tagged(v);
   if (m === undefined) return stackColor(v) ?? inkColor(v) ?? v;
-  const layer = (i: number) => (m.invert ? 1 - (v[i] as number) : (v[i] as number));
+  const cov = m === MODES.add ? coverage(v[3] as number) : 1;
+  if (!(cov > 0)) return [0, 0, 0, 0];
+  const layer = (i: number) => (m.invert ? 1 - (v[i] as number) : (v[i] as number) / cov);
   const lab = labOf(layer(0), layer(1), layer(2));
-  return [lab[0] as number, lab[1] as number, lab[2] as number, 1];
+  return [(lab[0] as number) * cov, (lab[1] as number) * cov, (lab[2] as number) * cov, cov];
 }
 
-/** Whether a folded additive layer has intensity outside the normal sRGB range. */
+/** Whether an additive layer's unweighted color exceeds the normal sRGB range. */
 function hasHeadroom(v: number[]): boolean {
-  return (
-    tagged(v) === MODES.add &&
-    ((v[0] as number) > 1 || (v[1] as number) > 1 || (v[2] as number) > 1)
-  );
+  if (tagged(v) !== MODES.add) return false;
+  const cov = coverage(v[3] as number);
+  return (v[0] as number) > cov || (v[1] as number) > cov || (v[2] as number) > cov;
 }
 
 /** Repacks a traveled color as an additive layer so a later weight can use its headroom. */
@@ -221,12 +232,13 @@ function additiveLayer(v: number[]): number[] {
   const cov = v[3] ?? 0;
   if (!(cov > 0)) return [0, 0, 0, 0];
   const rgb = linearOf((v[0] as number) / cov, (v[1] as number) / cov, (v[2] as number) / cov);
-  const alpha = Math.min(cov, 1);
+  const tag = cov >= 1 ? MODES.add.tag : ADD_ALPHA_BASE + cov / 2;
+  const alpha = coverage(tag);
   return [
     Math.max(0, rgb[0] as number) * alpha,
     Math.max(0, rgb[1] as number) * alpha,
     Math.max(0, rgb[2] as number) * alpha,
-    MODES.add.tag,
+    tag,
   ];
 }
 
@@ -342,14 +354,18 @@ export function blendHex(
 }
 
 /**
- * A blend pose's one layer as an opaque CSS `oklab()` color, a stack's as `stackCss` gives it, or
+ * A blend pose's one layer as a CSS `oklab()` color, a stack's as `stackCss` gives it, or
  * undefined for any other pose.
  */
 export function blendCss(pose: ArrayLike<number>): string | undefined {
   const m = tagged(pose);
   if (m === undefined) return stackCss(pose);
   const lab = asColor(Array.from(pose));
-  return `oklab(${lab[0]} ${lab[1]} ${lab[2]})`;
+  const cov = lab[3] ?? 0;
+  if (cov === 1) return `oklab(${lab[0]} ${lab[1]} ${lab[2]})`;
+  return cov > 0
+    ? `oklab(${(lab[0] as number) / cov} ${(lab[1] as number) / cov} ${(lab[2] as number) / cov} / ${cov})`
+    : 'oklab(0 0 0 / 0)';
 }
 
 /**

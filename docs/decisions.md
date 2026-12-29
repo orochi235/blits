@@ -1333,3 +1333,8 @@ A paused clock can write several snapshots at the same time, and a late fade can
 record at an earlier time. A numbered preparation passes the frame to the store so its lower
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
+
+- An additive layer traveling with headroom keeps premultiplied linear intensity and its
+  coverage in four axes. The fourth axis from -3.5 up to -3 carries fractional coverage,
+  while the exact add tag -3 still means opaque. Reusing the layer in another mode uses
+  its unweighted color and coverage, and laying it directly as add uses its stored intensity.

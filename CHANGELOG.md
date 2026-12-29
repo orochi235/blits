@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Preserve coverage when an additive layer with headroom fades or is reused in another blend mode.
+
 - Keep shared blend selector state in dry reads and current-time projections after a member rebuilds.
 
 - Count a follower wake once across live and projected reads.

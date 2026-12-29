@@ -1,6 +1,6 @@
 import { type FreeMode, MODES } from '../../values/color/blend-modes.js';
 import { type OrderedMode, STACKED } from '../../values/color/stack-blends.js';
-import { LINEAR_WGSL, SHOWN_WGSL } from './channels.js';
+import { ADD_ALPHA_WGSL, LINEAR_WGSL, SHOWN_WGSL } from './channels.js';
 import { LAB_WGSL } from './lab.js';
 
 /** Each commuting mode's layer `p` laid over `under`, before it is clipped. */
@@ -77,6 +77,7 @@ const WHOLE_TAGS = (Object.keys(WHOLES) as WholeMode[])
 export const OVER_WGSL = `${LINEAR_WGSL}
 ${LAB_WGSL}
 ${SHOWN_WGSL}
+${ADD_ALPHA_WGSL}
 fn blits_decode(c: vec3f) -> vec3f {
   return select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045));
 }
@@ -97,7 +98,8 @@ fn blits_over_color(pose: vec4f, under: vec3f) -> vec3f {
 
 fn blits_over_free(pose: vec4f, under: vec3f) -> vec3f {
   let p = pose.xyz;
-  switch i32(-pose.w) {
+  let mode = select(i32(-pose.w), 3, blits_partial_add(pose.w));
+  switch mode {
     ${cases(
       FREE,
       (mode) => MODES[mode].tag,

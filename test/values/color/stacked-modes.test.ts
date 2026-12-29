@@ -592,3 +592,20 @@ it('preserves exact white when a screen is followed by hard mix with black', () 
   const white = pose(color(screen()), [[0xffffff, 1]]);
   expect(layHex([white, off], 0x010101)).toBe(0xffffff);
 });
+
+it('keeps additive headroom and coverage when a traveled layer is reused', () => {
+  const white = oklab(0xffffff);
+  for (const make of [color, ink]) {
+    const additive = make(add());
+    const bright = additive.merge(white, white);
+    const fading = additive.lerp(bright, additive.rest as number[], 0.99);
+    expect(toHex(color(multiply()).scale?.(fading, 1) ?? [], 0xffffff)).toBe(0xffffff);
+    expect(toHex(color(screen()).scale?.(fading, 1) ?? [], 0)).toBe(0x191919);
+    const half = white.map((x) => x / 2);
+    const near = additive.lerp(bright, half, 1 - 1e-8);
+    expect(css(near)).toMatch(/\/ 0\.50000000\d+\)$/);
+    const other = color(difference());
+    const layer = (v: number[]) => toHex(other.scale?.(v, 1) ?? [], 0xbcbcbc);
+    expect(layer(near)).toBe(layer(half));
+  }
+});
