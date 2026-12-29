@@ -7,7 +7,7 @@ import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
-import { advances, moveEach, passDepartures } from '../../mix/each.js';
+import { advances, landsWaiting, moveEach, passDepartures } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { moveRestored, nextFrame } from '../../mix/move.js';
@@ -417,6 +417,8 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     try {
       if (transport.gridsHeld && !transport.driving) dropGrids(transport);
       last = replay(transport, (s) => s.at <= t);
+      const ticked = transport.ticked;
+      const paced = transport.pace !== null;
       transport.lag = 0;
       // Inverting the rate can land an ulp from where the host stood, which every later sync would carry.
       const at =
@@ -451,10 +453,10 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       const replayed = transport.seq;
       const was = transport.now;
       transport.tick(t);
+      const waiting = landsWaiting(u !== ticked, paced, false);
       if (Number.isNaN(last) || was !== t)
         moveEach(transport.members, t, (mix) => {
-          if (advances(mix, was, t, was === t || u <= (Number.isNaN(last) ? before.u : last)))
-            return true;
+          if (advances(mix, was, t, waiting)) return true;
           carryLeaps(mix, replayed);
           return false;
         });
@@ -505,7 +507,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       for (const mix of transport.members) carryLeaps(mix, frame.seq);
     } catch (e) {
       atEnd();
-      backTo(transport, frame.at, frame, reduced);
+      backTo(transport, frame.at, frame, reduced, 'frame');
       transport.tick(frame.at);
       for (const mix of transport.members) carryLeaps(mix, frame.seq);
       transport.pin(frame.at);
@@ -646,8 +648,9 @@ function backTo(
   t: number,
   frame: Frame,
   reduced: ReadonlyMap<Mixer<unknown, unknown>, boolean>,
-  rollback?: ReturnType<typeof checkpoint>,
+  recovering?: ReturnType<typeof checkpoint> | 'frame',
 ): Mixer<unknown, unknown>[] {
+  const rollback = typeof recovering === 'object' ? recovering : undefined;
   const remade = dropRemade(transport, frame.seq);
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
@@ -683,8 +686,17 @@ function backTo(
     transport.now = t;
   }
   const asking = earliestSample(transport.members, t);
+  const waiting = landsWaiting(u !== frame.u, transport.pace !== null, false);
   for (const m of transport.members)
-    back(m, sampleOf(m, t), seq, frame, asking, reduced.get(m) ?? m.reducedNow);
+    back(
+      m,
+      sampleOf(m, t),
+      frame,
+      asking,
+      reduced.get(m) ?? m.reducedNow,
+      waiting,
+      recovering !== undefined,
+    );
   passDepartures(transport.members, asking);
   if (rollback === undefined) cut(transport, seq, stays);
   return remade;
@@ -692,16 +704,18 @@ function backTo(
 
 /**
  * Puts one mix back as it stood at `t`, the time it samples at the end of frame `seq`, its
- * transport's clock already there; `on` past that frame's own time, where it moves on to `t`.
+ * transport's clock already there. Any further move follows the same sampling rule as sync.
  */
 function back<I, O>(
   mix: Mixer<I, O>,
   t: number,
-  seq: number,
   frame: Frame,
   asking: number,
   reduced: boolean,
+  waiting: boolean,
+  recovering: boolean,
 ): void {
+  const { seq } = frame;
   mix.places?.back(seq);
   mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
@@ -835,13 +849,13 @@ function back<I, O>(
   mix.gpuBack?.(t, seq);
   // On the frame's own time its move is behind it: a second would land what the next frame does.
   // The move takes the exact clock, and rounds it onto the grid itself.
-  if (frame.at < mix.now && advances(mix, frame.at, mix.now, false))
+  if (frame.at < mix.now && advances(mix, frame.at, mix.now, waiting))
     moveRestored(mix, mix.now, reduced);
   else {
     mix.frame = nextFrame();
     mix.reducedNow = reduced;
     // A voice history let go of may have placed an anchor then: placed again from what it holds.
     const ms = (mix.opts.history as { ms: number }).ms;
-    if (mix.anchored > 0 && mix.transport.forgotTo >= t - ms) place(mix);
+    if (!recovering && mix.anchored > 0 && mix.transport.forgotTo >= t - ms) place(mix);
   }
 }
