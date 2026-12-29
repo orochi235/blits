@@ -189,8 +189,10 @@ function checks(scene: DriverScene): string[] {
   ) => {
     for (const f of played) {
       const got = play(f);
-      if (expected !== undefined && !sameOutput(got, expected(f))) {
-        const [ours, theirs] = apart(got, expected(f));
+      if (expected === undefined) continue;
+      const wanted = expected(f);
+      if (!sameOutput(got, wanted)) {
+        const [ours, theirs] = apart(got, wanted);
         return `${ours} at frame ${f}, where ${theirs}`;
       }
     }

@@ -113,9 +113,7 @@ export function seeksAgain(
         for (const f of framesOf(referenceLine, landing + 1)) reference.frame(f);
         reference.seekBack(target);
         reference.r.mix.call('checkDriver', () => {});
-        const forked = new Map<number, unknown>();
-        for (const f of after) forked.set(f, reference.frame(f));
-        expected = (f) => forked.get(f);
+        expected = (f) => reference.frame(f);
       }
     }
     off = first((f) => sought.frame(f), after, expected);
