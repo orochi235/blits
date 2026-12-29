@@ -231,7 +231,9 @@ export class Reads<I> {
           drops.set(subject, history);
         }
         const seq = transport.seq;
-        if (history.at(-1)?.seq !== seq) {
+        const last = history.at(-1);
+        if (last?.seq === seq) last.resumed = Infinity;
+        else {
           history.push({ ...sample, seq, resumed: Infinity });
           if (history.length >= (nextDropSweep.get(history) ?? 64)) sweepDrops(history, transport);
         }
