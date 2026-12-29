@@ -216,10 +216,25 @@ it('checks a runner when it first contributes to a sampled subject', async () =>
   m.close();
 });
 
-it('tracks completed and pending twin checks weakly by runner object', () => {
-  const twins = new Twins() as unknown as { checks: unknown };
-  expect(twins.checks).toBeInstanceOf(WeakMap);
-});
+it.skipIf(globalThis.gc === undefined)(
+  'releases a shared check when its transient contributor is collected',
+  async () => {
+    const twins = new Twins() as unknown as {
+      checkOf(keys: readonly object[], name: string, alone: boolean): object;
+    };
+    const base = {};
+    const own = twins.checkOf([base], 'y', true);
+    const overlap = (transient: object) =>
+      new WeakRef(twins.checkOf([base, transient], 'y', false));
+    const gone = overlap({});
+    for (let i = 0; i < 10; i++) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      globalThis.gc?.();
+    }
+    expect(gone.deref()).toBeUndefined();
+    expect(twins.checkOf([base], 'y', true)).toBe(own);
+  },
+);
 
 it('accepts agreement after the first sample rounds across a discontinuity', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
