@@ -185,7 +185,7 @@ export function dropIn<I, O>(
 ): void {
   // Asked once: a copy's or a sought voice's store makes the record it is asked for.
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
-  leaveVoice(this, voice, subject, held);
+  leaveVoice(this, voice, subject, held, true, true);
   if (held === undefined) voice.subjects.delete(subject);
   else {
     const out = voice.out;

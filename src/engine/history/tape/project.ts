@@ -42,7 +42,7 @@ import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
 import { outstand, type Settling } from './outstanding.js';
-import { projectionBranch } from './stagger-branches.js';
+import { placeOn, projectionBranch } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
 import { copyWakeClock } from './wakes.js';
@@ -161,6 +161,7 @@ export function projectAll(
   // Numbered on from the live frames, so a frame the copies play is none a copied voice was cued in.
   c.seq = ahead ? transport.seq : cut.seq;
   c.now = ahead ? transport.now : t;
+  c.projectedCall = placeOn(transport).k;
   if (ahead) c.branch = projectionBranch(transport);
   c.grids = transport.grids?.copy() ?? null;
   c.past = transport.past ?? transport.frames;

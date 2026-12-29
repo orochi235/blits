@@ -1473,3 +1473,5 @@ A grid write can lower the sampled time while frame numbers continue to rise.
 A read from a sampled journal takes the newest entry in frame order that fits
 the frame cut and the sampled time. A coalesced entry keeps the time of its
 latest sample.
+
+Stagger replays and projections use the tape place to decide which subject departures have happened. The place orders calls and distinguishes frames that share a clock time while paused.

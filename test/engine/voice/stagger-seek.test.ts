@@ -672,9 +672,9 @@ it('uses the next answer after the last leaving reached by a projected stage', (
   journal.leave('a', 40, 4, -1);
   journal.give('a', 50, 5, 30, -1);
   journal.back(1);
-  expect(journal.next('a', true, 30)).toBe(20);
-  expect(journal.next('a', true, 50)).toBe(30);
-  expect(journal.next('a', true, 30)).toBe(20);
+  expect(journal.next('a', true, { k: -Infinity, t: 30, u: Infinity, seq: 3 })).toBe(20);
+  expect(journal.next('a', true, { k: -Infinity, t: 50, u: Infinity, seq: 5 })).toBe(30);
+  expect(journal.next('a', true, { k: -Infinity, t: 30, u: Infinity, seq: 3 })).toBe(20);
 });
 
 /** The bundled tape, giving each call the id its branch has. */

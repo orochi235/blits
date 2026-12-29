@@ -182,11 +182,19 @@ export function leaveVoice<I, O>(
   subject: I,
   held = voice.subjects.get(subject) as Subject<unknown> | undefined,
   departing = true,
+  drop = false,
 ): void {
   if (held !== undefined || voice.parted?.has(subject) !== true)
-    leave(mix, voice, subject, held, departing);
+    leave(mix, voice, subject, held, departing, drop);
   else
-    leave(mix, voice, subject, voice.unreached ?? mix.unreachedOf(voice, mix.sampled), departing);
+    leave(
+      mix,
+      voice,
+      subject,
+      voice.unreached ?? mix.unreachedOf(voice, mix.sampled),
+      departing,
+      drop,
+    );
 }
 
 /**

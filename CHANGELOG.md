@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Stagger replay and projection keep answers that belong to later departures, even at a held clock time.
+
 - Read-ahead keeps a revived motion’s sleeping write pending until its recorded wake.
 
 - Seeking restores dropped runs on retired motion patches, and projecting those drops refuses held runs.

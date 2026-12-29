@@ -232,6 +232,7 @@ export class Transport implements TransportApi {
    */
   ahead = new Map<object, Map<unknown, unknown[]>>();
   aheadRuns: AheadRuns | null = null;
+  projectedCall = Number.NEGATIVE_INFINITY;
   /**
    * While the host runs the mix by a rate below 0, or back toward the live edge from one: mix time
    * as a function of `wall`, the host ms counted since, less what `rebase` took out. Each sync

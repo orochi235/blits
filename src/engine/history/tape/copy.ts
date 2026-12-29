@@ -23,7 +23,7 @@ import { copyHeld, unread } from '../history.js';
 import type { Cut } from '../seek/cut.js';
 import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
-import { queuedOn } from './stagger-branches.js';
+import { placeOn, queuedOn } from './stagger-branches.js';
 
 /**
  * A projection's empty copy of `mix`, on the projection's own transport `on`. It joins in the mix's
@@ -281,7 +281,7 @@ class Link implements Asked<unknown> {
         : live.staggers.next(
             subject,
             h?.reaches === true,
-            this.copy.sampled,
+            placeOn(this.copy.transport),
             branch === undefined
               ? undefined
               : queuedOn(live.staggers, subject, branch, this.mix.slot, live.id),

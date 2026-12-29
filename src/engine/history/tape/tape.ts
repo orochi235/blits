@@ -510,6 +510,7 @@ export function replay(
       const beforeReplay = transport.replaying;
       const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), stamp: k, reads };
       transport.replaying = true;
+      if (onto.projecting) onto.projectedCall = above(onto.projectedCall);
       try {
         playing.within(call, () => tape.redo());
         if (call.failure !== undefined) throw call.failure.error;
@@ -517,6 +518,7 @@ export function replay(
           for (const m of transport.members)
             if (s.readSlots.includes(m.slot) && !reads.late.has(m)) reads.frame.add(m);
       } finally {
+        if (onto.projecting) onto.projectedCall = madeTo(tape);
         transport.replaying = beforeReplay;
       }
     }

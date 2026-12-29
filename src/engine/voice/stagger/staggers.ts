@@ -112,6 +112,9 @@ function placeOf([k, t, u, seq]: [number, number, number?, number?], leaves: boo
 
 const entryTime = (e: Entry<unknown>): number => (e.place === START ? e.at : e.place.t);
 
+const entryPlace = (e: Entry<unknown>): Place =>
+  e.place === START ? { ...START, t: e.at, seq: e.seq } : e.place;
+
 const isLeaving = (e: Entry<unknown>): boolean => e.leaves;
 
 /**
@@ -251,17 +254,17 @@ export class Staggers<I> {
   next(
     subject: I,
     left = false,
-    at?: number,
+    place?: Place,
     queue: readonly Entry<I>[] | undefined = this.ahead.get(subject),
   ): number | undefined {
     // Nothing is ahead of a mix that never went back, and nothing left standing.
     if (!left && this.sought === Number.NEGATIVE_INFINITY) return this.reserved.get(subject)?.delay;
     let from = 0;
     let past = !left;
-    if (at !== undefined && queue !== undefined) {
+    if (place !== undefined && queue !== undefined) {
       for (let i = 0; i < queue.length; i++) {
         const e = queue[i] as Entry<I>;
-        if (isLeaving(e) && e.at <= at) {
+        if (isLeaving(e) && placedBefore(entryPlace(e), place, true)) {
           from = i + 1;
           past = true;
         }
@@ -274,7 +277,7 @@ export class Staggers<I> {
     for (let i = from; i < (queue?.length ?? 0); i++) {
       const e = queue?.[i] as Entry<I>;
       if (isLeaving(e)) {
-        if (at !== undefined) break;
+        if (place !== undefined) break;
         past = true;
       } else if (past) return e.delay;
     }
@@ -321,21 +324,26 @@ export class Staggers<I> {
     first = -Infinity,
     met = false,
     place = START,
+    drop = false,
   ): void {
     this.takeReservation(subject);
     const queue = this.ahead.get(subject);
     let again = false;
-    if (queue?.some(isLeaving)) {
-      again = true;
+    if (queue !== undefined) {
+      const cutoff = place === START ? { ...START, t: at, seq } : place;
+      const paired = drop ? undefined : queue.find((e) => e.leaves && e.place.k === place.k);
       for (;;) {
-        const e = queue.shift() as Entry<I>;
+        const e = queue[0];
+        if (e === undefined || (paired === undefined && !placedBefore(entryPlace(e), cutoff, true)))
+          break;
+        queue.shift();
         this.spend(e);
-        if (isLeaving(e)) break;
+        if (e.leaves) {
+          again = true;
+          break;
+        }
       }
-    } else
-      while (queue !== undefined && (queue[0]?.at ?? Number.NaN) <= at) {
-        this.spend(queue.shift() as Entry<I>);
-      }
+    }
     if (queue?.length === 0) this.ahead.delete(subject);
     const had = this.last.get(subject);
     if (again || (had === undefined ? met : !isLeaving(had)))
