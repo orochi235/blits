@@ -1108,3 +1108,21 @@ it('completes a page pick when refreshing another subject’s label throws', () 
     button.remove();
   }
 });
+
+it('keeps the unreported clock position in the frontier when seeking back', () => {
+  const m = mix<unknown, Pose>(K, { name: 'unreported-frontier', history: { ms: 1000, tape } });
+  disposers.push(() => m.close());
+  m.sync(0);
+  const { a, last } = setup();
+  const entry = last('mixes')?.mixes.find((mix) => mix.name === 'unreported-frontier');
+  a.send({ kind: 'mix', id: entry?.id as number });
+  a.send({ kind: 'hold', on: true });
+  a.send({ kind: 'rate', rate: 1 });
+  m.sync(100);
+  a.send({ kind: 'rate', rate: 1 });
+  expect(last('hold')?.hold.frontier).toBe(100);
+  m.sync(200);
+  expect(last('hold')?.hold.frontier).toBe(100);
+  a.send({ kind: 'seek', to: 50 });
+  expect(last('hold')?.hold).toMatchObject({ now: 50, frontier: 200 });
+});

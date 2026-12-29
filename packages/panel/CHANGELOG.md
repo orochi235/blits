@@ -49,6 +49,8 @@ section here.
 
 ### Fixed
 
+- Keep the last reached clock position available when scrubbing back between panel updates.
+
 - Complete a page pick on the current mix even if refreshing another subject’s label fails.
 
 - Preserve the current selection and hold when the target mix closes during labeling.

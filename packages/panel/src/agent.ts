@@ -176,6 +176,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   const held = (): Hold | null => (wanted?.state === 'held' ? wanted.handle : null);
+  const noteFrontier = (now: number) => {
+    if (now > holdFrontier) holdFrontier = now;
+  };
   const holdInfo = (): HoldInfo => {
     const hold = held();
     const entry = current();
@@ -204,7 +207,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     } satisfies Partial<HoldInfo>;
     if (hold !== null) {
       const now = hold.now;
-      if (now > holdFrontier) holdFrontier = now;
+      noteFrontier(now);
       return {
         state: 'held',
         frontier: holdFrontier,
@@ -737,7 +740,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         return;
       case 'seek':
         try {
-          hold?.seek(c.to);
+          if (hold !== null) {
+            noteFrontier(hold.now);
+            hold.seek(c.to);
+          }
         } catch {}
         if (c.seq !== undefined && c.seq > sought) sought = c.seq;
         seekAck =
