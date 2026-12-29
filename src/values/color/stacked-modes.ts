@@ -189,17 +189,13 @@ const oneColor = (v: ArrayLike<number>): ArrayLike<number> =>
 export function orderedRole(channel: Channel<unknown>):
   | {
       readonly first: (value: ArrayLike<number>) => ArrayLike<number>;
-      readonly travel: Channel<number[]>['lerp'];
+      readonly travel?: Channel<number[]>['lerp'] | undefined;
     }
   | undefined {
   const rule = blends.get(channel);
-  if (
-    rule?.kind !== 'stack' ||
-    (rule.arithmetic !== undefined && channel.lerp !== rule.arithmetic.lerp)
-  )
-    return undefined;
-  const travel = roleTravel.get(channel);
-  return travel && { first: oneColor, travel };
+  if (rule?.kind !== 'stack') return undefined;
+  const travel = channel.lerp === rule.arithmetic?.lerp ? roleTravel.get(channel) : undefined;
+  return { first: oneColor, travel };
 }
 
 /**
