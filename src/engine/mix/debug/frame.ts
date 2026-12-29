@@ -1,3 +1,4 @@
+import { Ambient } from '../../../nest.js';
 import type { Sent, WatchedFrame } from '../../../types.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import { clonePose } from './clone.js';
@@ -43,7 +44,7 @@ type Watcher = (frame: Frame) => void;
 export type Begun = 'host' | 'watcher' | 'echo';
 
 /** Origin of the frame received by the current callback, even across transports. */
-let sending: Begun | null = null;
+const sending = new Ambient<Begun | null>(null);
 
 interface Queued {
   frame: Frame;
@@ -63,7 +64,7 @@ export class FrameDelivery {
 
   /** Who begins a frame read now. */
   get begins(): Begun {
-    return sending === null ? 'host' : sending === 'host' ? 'watcher' : 'echo';
+    return sending.now === null ? 'host' : sending.now === 'host' ? 'watcher' : 'echo';
   }
 
   /** Whether frames wait for the next `drain`. */
@@ -96,10 +97,10 @@ export class FrameDelivery {
   }
 
   deliver(now: readonly Queued[]): void {
-    const previous = sending;
+    const outer = sending.now;
     try {
       for (const { frame, begun, active, queued } of now) {
-        sending = begun;
+        sending.now = begun;
         for (const [i, [id, fn]] of queued.entries())
           try {
             if (active.has(id)) fn(i + 1 === queued.length ? frame : copyFrame(frame));
@@ -108,7 +109,7 @@ export class FrameDelivery {
           }
       }
     } finally {
-      sending = previous;
+      sending.now = outer;
     }
   }
 }
