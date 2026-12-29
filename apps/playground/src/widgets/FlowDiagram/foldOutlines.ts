@@ -51,6 +51,7 @@ interface Ends {
   left: [top: number, bottom: number];
   right: [top: number, bottom: number];
   out: (a: number) => number;
+  inputs: number[];
 }
 
 function endsOf(rule: Rule, bounded: boolean): Ends {
@@ -81,7 +82,28 @@ function endsOf(rule: Rule, bounded: boolean): Ends {
       outHi > outLo ? (fold(a) - outLo) / (outHi - outLo) : 0.5;
     return lerp(rb, rt, v);
   };
-  return { left: [lt, lb], right: [rt, rb], out };
+  const inputs = Array.from({ length: LINES }, (_, k) => (k + 1) / (LINES + 1));
+  if (bounded) {
+    const sample = (u: number) => f(lerp(lo, hi, u));
+    for (const from of [0, 1]) {
+      const cutoff = from === 0 ? (u: number) => sample(u) <= outLo : (u: number) => sample(u) >= outHi;
+      const missing = 2 - inputs.filter(cutoff).length;
+      if (missing <= 0) continue;
+      // The example folds are monotone. Locate the inner edge of this flat part.
+      let inside = from;
+      let outside = 1 - from;
+      for (let k = 0; k < 24; k++) {
+        const mid = (inside + outside) / 2;
+        if (cutoff(mid)) inside = mid;
+        else outside = mid;
+      }
+      for (let k = 1; k <= missing; k++) {
+        inputs.push(lerp(from, inside, k / (missing + 1)));
+      }
+    }
+    inputs.sort((a, b) => a - b);
+  }
+  return { left: [lt, lb], right: [rt, rb], out, inputs };
 }
 
 function outline(rule: Rule, bounded = false): OutlineDef {
@@ -110,8 +132,7 @@ function outline(rule: Rule, bounded = false): OutlineDef {
     detail(b: Bounds) {
       const { lo, hi } = RULES[rule];
       const p = new PathBuilder();
-      for (let k = 1; k <= LINES; k++) {
-        const u = k / (LINES + 1);
+      for (const u of ends.inputs) {
         const yl = lerp(lb, lt, u);
         const yr = ends.out(lo + (hi - lo) * u);
         for (let c = 0; c <= STEPS; c++) {
