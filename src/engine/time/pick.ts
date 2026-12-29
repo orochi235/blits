@@ -1,4 +1,7 @@
 import type { Query } from '../../types.js';
+import type { Announced } from './transport/announce.js';
+
+type AnnouncementSource = { readonly order: Announced['order']; readonly slot: Announced['slot'] };
 
 export type MarkClock = 'mix' | 'sibling' | 'floor';
 
@@ -20,11 +23,18 @@ export class Pick {
   /** Whether a time it met is still to be known. */
   open = false;
   pick: number | undefined;
+  announcement: AnnouncementSource | undefined;
   constructor(
     readonly resolver: NonNullable<Query['resolver']>,
     readonly now: number,
   ) {}
-  take(order: number, t: number | undefined, left = false, clock: MarkClock = 'mix'): void {
+  take(
+    order: number,
+    t: number | undefined,
+    left = false,
+    clock: MarkClock = 'mix',
+    announcement?: AnnouncementSource,
+  ): void {
     this.any = true;
     if (order < this.firstOrder) {
       this.firstOrder = order;
@@ -38,7 +48,7 @@ export class Pick {
       this.lastLeft = left;
       this.lastClock = clock;
     }
-    if (t !== undefined) this.consider(t, clock);
+    if (t !== undefined) this.consider(t, clock, announcement);
     else if (!left) this.open = true;
   }
   /** Takes what `o` picked as though its times had been met here. */
@@ -60,7 +70,7 @@ export class Pick {
     if (o.open) this.open = true;
     if (o.pick !== undefined) this.consider(o.pick, o.pickedClock);
   }
-  private consider(t: number, clock: MarkClock): void {
+  private consider(t: number, clock: MarkClock, announcement?: AnnouncementSource): void {
     const p = this.pick;
     if (
       this.resolver === 'earliest'
@@ -70,6 +80,7 @@ export class Pick {
           : this.resolver === 'next' && t >= this.now && (p === undefined || t < p)
     ) {
       this.pick = t;
+      this.announcement = announcement;
       this.pickedClock = clock;
     }
   }

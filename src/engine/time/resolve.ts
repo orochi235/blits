@@ -40,6 +40,13 @@ export interface ResolvedTime {
   readonly floor: number;
 }
 
+/** The last picked announcement, which can age out while its offset start still waits. */
+export interface NextAnnouncement {
+  readonly time: number;
+  readonly order: number;
+  readonly slot: number;
+}
+
 interface Answer {
   time: number | undefined | null;
   floor?: number;
@@ -98,18 +105,32 @@ export function resolve<I, O>(
   const uncut = path.startsWith('earliest') && o !== null ? o : false;
   const next = typeof query !== 'string' && query.resolver === 'next' ? `next:${path}` : undefined;
   const previous = next === undefined ? undefined : self.answers?.get(next);
-  const picked = pickMark(mix, query, mark, self, uncut, previous);
+  const remembered = typeof previous === 'object' && 'order' in previous ? previous : undefined;
+  const picked = pickMark(
+    mix,
+    query,
+    mark,
+    self,
+    uncut,
+    typeof previous === 'number' ? previous : remembered,
+  );
   const t = picked.answer();
+  const announced = picked.announcement;
   if (
     keep &&
     next !== undefined &&
     self.state === 'pending' &&
     t != null &&
     Number.isFinite(t) &&
-    previous !== t
+    ((typeof previous === 'number' ? previous : remembered?.time) !== t ||
+      remembered?.order !== announced?.order)
   ) {
     self.answers ??= new Map();
-    self.answers.set(next, t);
+    const mark = announced;
+    self.answers.set(
+      next,
+      mark === undefined ? t : { time: t, order: mark.order, slot: mark.slot },
+    );
     noteControls(mix, self);
   }
   if (t === undefined || t === null || t === Infinity) {
@@ -155,12 +176,15 @@ function member<I, O>(
       ? result
       : typeof previous === 'number'
         ? { time: previous }
-        : { ...previous };
+        : {
+            time: previous.time,
+            ...('floor' in previous ? { floor: previous.floor } : {}),
+          };
   }
   // A read that only asks keeps nothing.
   const previous = self.answers?.get(path);
   const time = typeof previous === 'object' ? previous.time : previous;
-  const floor = typeof previous === 'object' ? previous.floor : undefined;
+  const floor = typeof previous === 'object' && 'floor' in previous ? previous.floor : undefined;
   if (keep && (!Object.is(time, t) || floor !== result.floor)) {
     self.answers ??= new Map();
     self.answers.set(path, result.floor === undefined ? t : { time: t, floor: result.floor });
@@ -207,17 +231,16 @@ function pickMark<I, O>(
   mark: MarkName,
   self: Voice<I, O>,
   uncut: Voice<I, O> | false,
-  previous: number | ResolvedTime | undefined,
+  previous: number | NextAnnouncement | undefined,
 ): Pick {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
   const resolver = q.resolver ?? 'last';
   // A pending voice placed at a mark the frame just passed still starts from it, partway in.
+  const from = typeof previous === 'number' ? previous : previous?.time;
   const now =
-    self.state === 'pending' && typeof previous === 'number'
-      ? Math.min(nowSoFar(mix), previous)
-      : nowSoFar(mix);
+    self.state === 'pending' && from !== undefined ? Math.min(nowSoFar(mix), from) : nowSoFar(mix);
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
@@ -314,9 +337,22 @@ function pickMark<I, O>(
     for (const { voice: v } of fold.owned)
       if (v !== null) picked.take(v.id, markOf(m, v, mark, uncut), true, clock(v));
   }
-  for (const a of mix.announced)
+  const remembered =
+    typeof previous === 'object' && self.state === 'pending' ? previous : undefined;
+  let present = false;
+  for (const a of mix.announced) {
+    if (a.order === remembered?.order) present = true;
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot) && mix.clock.keeps(a))
-      picked.take(a.order, Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u));
+      picked.take(
+        a.order,
+        Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u),
+        false,
+        'mix',
+        a,
+      );
+  }
+  if (remembered !== undefined && !present && mix.clock.keeps(remembered))
+    picked.take(remembered.order, remembered.time, false, 'mix', remembered);
   return picked.any ? picked : forgotten;
 }
 
@@ -344,7 +380,7 @@ export function nextPicks<I, O>(
     const q = typeof side.query === 'string' ? { name: side.query } : side.query;
     if (q.resolver !== 'next') return;
     const pickTime = voice.answers?.get(`next:${path}`);
-    const from = typeof pickTime === 'number' ? pickTime : startOf(voice);
+    const from = typeof pickTime === 'number' ? pickTime : (pickTime?.time ?? startOf(voice));
     if (!(from < reach)) return;
     const score = q.score ?? voice.spec.score;
     // A later drop or rewind can change which announcing slots the voice hears.

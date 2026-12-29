@@ -45,7 +45,7 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
-import type { ResolvedTime } from '../time/resolve.js';
+import type { NextAnnouncement, ResolvedTime } from '../time/resolve.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
@@ -122,7 +122,7 @@ export interface Controls extends Clock {
   /** Its `left` is absent from a store written before a span kept it. */
   fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
-  answers?: ReadonlyMap<string, number | ResolvedTime> | null;
+  answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
 }
@@ -499,7 +499,7 @@ export class Voice<I, O> {
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
-  answers: Map<string, number | ResolvedTime> | null = null;
+  answers: Map<string, number | ResolvedTime | NextAnnouncement> | null = null;
   /** What each of its anchors' queries has read of each mix's gone voices (`place.ts`'s `Fold`). */
   folds: Map<unknown, WeakMap<object, unknown>> | null = null;
   /** The record `setting.keep` writes to: the one its patch or signal is being called for. */
