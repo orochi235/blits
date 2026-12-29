@@ -87,10 +87,11 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
    */
   exit?: ArcPart<I, O, H>;
   /**
-   * How long `active` plays, ms on the arc's clock, or `'open'`. A number loops `active` for it
-   * where its {@link VoiceSpec.loop | `loop`} is left out. A `loop` given stands: with `false` or a
-   * count, `active` plays that many passes and holds its last frame for the rest. `'open'` plays it until `release`. Default: `active`'s
-   * own length, held open where it loops for good, and 0 with no `active`.
+   * How long `active` plays, ms on the arc's clock, or `'open'` until `release`. Either
+   * explicit hold loops each active voice that leaves out {@link VoiceSpec.loop | `loop`}.
+   * With `loop: false` or a count, the voice plays the specified passes and holds its last
+   * frame until the hold ends. With no `hold`, nothing loops implicitly. The default is
+   * `active`'s own length, held open where it loops for good, and 0 with no `active`.
    */
   hold?: number | 'open';
   /** A crossfade across each boundary, ms, half before it and half after. Default 0. */
