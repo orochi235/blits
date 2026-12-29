@@ -18,19 +18,19 @@ export function blanks<O>(
   channels: readonly Channel<unknown>[],
 ): () => O {
   const keys: string[] = [];
-  const starts: unknown[] = [];
-  const copies: ((value: unknown) => unknown)[] = [];
+  const rested: Channel<unknown>[] = [];
   for (let i = 0; i < names.length; i++) {
     const channel = channels[i] as Channel<unknown>;
     const rest = channel.rest;
     if (rest === undefined) continue;
     keys.push(names[i] as string);
-    starts.push(rest);
-    copies.push(channel.copy?.bind(channel) ?? copy);
+    rested.push(channel);
   }
   function Pose(this: Record<string, unknown>): void {
-    for (let i = 0; i < keys.length; i++)
-      this[keys[i] as string] = (copies[i] as (value: unknown) => unknown)(starts[i]);
+    for (let i = 0; i < keys.length; i++) {
+      const channel = rested[i] as Channel<unknown>;
+      if (channel.rest !== undefined) this[keys[i] as string] = owned(channel, channel.rest);
+    }
   }
   Pose.prototype = Object.prototype;
   const P = Pose as unknown as new () => O;

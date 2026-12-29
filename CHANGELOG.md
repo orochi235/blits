@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Pose makers and reused output arrays honor channel copy and fold callbacks installed after mix construction.
+
 - Paused handle scrubs release fixed-step generations once the corresponding frames expire.
 
 - Rest comparisons recognize copied regular expressions, errors, and boxed primitives.

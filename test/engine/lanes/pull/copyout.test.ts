@@ -298,3 +298,22 @@ it.each([
     }
   },
 );
+
+it.each([true, false])('uses a channel copy installed after qualification, lanes %s', (lanes) => {
+  const p = vec(2, sum());
+  const m = mix<string, { p: [number, number] }>(kit({ p }), { lanes });
+  const out: { p: [number, number] } = { p: [0, 0] };
+  m.cue({ patch: keys(100, [{ at: 0, delta: { p: [2, 3] } }]), loop: true });
+  m.sync(0);
+  expect(m.probe('a', out).p).toEqual([2, 3]);
+  const copied = new WeakSet<object>();
+  p.copy = (v) => {
+    const next: [number, number] = [...v];
+    copied.add(next);
+    return next;
+  };
+  expect(copied.has(m.pose().p)).toBe(true);
+  m.sync(10);
+  expect(copied.has(m.probe('a', out).p)).toBe(true);
+  expect(out.p).toEqual([2, 3]);
+});

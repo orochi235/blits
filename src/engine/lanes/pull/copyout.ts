@@ -33,6 +33,7 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
   const base = slot * axes;
   if (
     Array.isArray(held) &&
+    reusesHeld(ch.channel) &&
     held !== start &&
     held.length === (start.length > axes ? start.length : axes)
   ) {
@@ -43,13 +44,14 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
       return held;
     } catch {}
   }
-  if (start.length === 0 && !ch.spreads) {
+  const spread = ch.spreads && ch.channel.copy === undefined;
+  if (start.length === 0 && !spread) {
     // With no rest to copy, the channel's `copy` is handed the values, and may freeze what it makes.
     const values = new Array<number>(axes);
     for (let a = 0; a < axes; a++) values[a] = ch.values[base + a] as number;
     return owned(ch.channel, values) as number[];
   }
-  const arr = ch.spreads ? [...start] : (owned(ch.channel, start) as number[]);
+  const arr = spread ? [...start] : (owned(ch.channel, start) as number[]);
   for (let a = 0; a < axes; a++) arr[a] = ch.values[base + a] as number;
   return arr;
 }
@@ -122,9 +124,7 @@ function loop(
       const arr = filled(
         ch,
         slot,
-        reusesHeld(ch.channel) && exclusiveArray(pose, arrayNames, arrayRests, ch.name, held)
-          ? held
-          : undefined,
+        exclusiveArray(pose, arrayNames, arrayRests, ch.name, held) ? held : undefined,
       );
       if (arr !== held) writeField(pose, ch.name, arr);
     }

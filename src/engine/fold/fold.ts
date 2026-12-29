@@ -9,7 +9,7 @@ import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { clearAbsent, overwrite, owned, writeField } from './blank.js';
-import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
+import { currentScalar, foldNumber, isVec, numericGeometry, reusesHeld } from './channels.js';
 import { foldMean, isMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
 import { closeLent, contributed, merged, openLent } from './take.js';
@@ -345,7 +345,7 @@ export function foldWith<I, O>(
       continue;
     }
     // A stock array channel never keeps the pose's array, so one a last fold left in `out` is ours.
-    const held = this.reuses[i] ? pose[key] : undefined;
+    const held = this.reuses[i] && reusesHeld(channel) ? pose[key] : undefined;
     if (
       !(
         this.exclusive(pose, key, held) &&
