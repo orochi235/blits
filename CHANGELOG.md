@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep a probe checkpoint even when the store cannot archive an older one.
+
 - Historical projections preserve state initialized by patches without a step callback.
 
 - Historical reads follow frame order when a grid change moves sampling backward.

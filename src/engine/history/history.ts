@@ -575,12 +575,35 @@ export function remember<I, O>(
     return;
   const frames = mix.transport.frames;
   let gone: Snap<unknown> | undefined;
-  if (journalChanged(snaps, frames))
-    trimJournal(snaps, frames, (from, to) => {
-      if (mix.transport.pager !== null)
-        pageSnaps(mix, voice, subject, held, from, to, mix.transport.memoryFrom());
-      gone ??= reusable(snaps, to, from);
-    });
+  if (journalChanged(snaps, frames)) {
+    try {
+      trimJournal(snaps, frames, (from, to) => {
+        if (mix.transport.pager !== null)
+          pageSnaps(mix, voice, subject, held, from, to, mix.transport.memoryFrom());
+        gone ??= reusable(snaps, to, from);
+      });
+    } catch (error) {
+      // The probe has already committed its sample. Keep its checkpoint even if an older
+      // checkpoint could not be archived, so reading the cached sample leaves the same history.
+      try {
+        keepSnap(mix, voice, held, snaps, prev, gone);
+      } catch {
+        // The archive error is the one that interrupted this probe.
+      }
+      throw error;
+    }
+  }
+  keepSnap(mix, voice, held, snaps, prev, gone);
+}
+
+function keepSnap<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  snaps: Snap<unknown>[],
+  prev: Snap<unknown> | undefined,
+  gone: Snap<unknown> | undefined,
+): void {
   if (prev?.seq === mix.transport.seq) {
     const index = snaps.length - 1;
     const spare = prev.shared ? gone : reusable(snaps, snaps.length, index);

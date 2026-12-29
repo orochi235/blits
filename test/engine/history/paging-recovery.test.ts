@@ -756,7 +756,10 @@ describe.each([
   );
 
   /** Plays to 50, `at30` in place of the frame at 30, and reads that frame and the one after back. */
-  async function played(at30: (m: Mix<string, { x: number }, Host>, host: Host) => void, onlyA = false) {
+  async function played(
+    at30: (m: Mix<string, { x: number }, Host>, host: Host) => void,
+    onlyA = false,
+  ) {
     const host = { x: 0 };
     const history = { ms: paged ? 20 : 1000, every: 1000, tape, inputs: true };
     const m = mix<string, { x: number }, Host>(K, {
@@ -1054,4 +1057,47 @@ it('keeps the current frame when the store rejects a rewind cut', () => {
   expect([m.seq, m.now]).toEqual([frame, 100]);
   m.seek(200);
   expect(m.now).toBe(200);
+});
+
+it('keeps the checkpoint for a cached probe when archiving an older checkpoint throws', () => {
+  const disk = memoryStore();
+  const fault = new Error('checkpoint page failed');
+  let fail = true;
+  const store = {
+    ...disk,
+    page(rows: readonly Paged[]) {
+      if (fail && rows.some((row) => row.stream === 'snap')) {
+        fail = false;
+        throw fault;
+      }
+      disk.page(rows);
+    },
+  };
+  const m = mix<string, { x: number }>(K, {
+    lanes: false,
+    history: { ms: 50, tape, every: 0, store },
+  }) as Mixer<string, { x: number }>;
+  m.cue({
+    patch: patch<string, { x: number }, { count: number }>(
+      0,
+      (_p, _s, st) => ({ x: st.state.count }),
+      {
+        writes: ['x'],
+        state: () => ({ count: 0 }),
+        step: (state) => {
+          state.count++;
+        },
+        pack: (state) => state.count,
+        unpack: (data) => ({ count: data as number }),
+      },
+    ),
+  });
+  m.sync(0);
+  m.probe('a');
+  m.sync(25);
+  m.probe('a');
+  m.sync(100);
+  expect(() => m.probe('a')).toThrow(fault);
+  expect(m.probe('a').x).toBe(2);
+  expect(m.cued[0]?.subjects.get('a')?.snaps?.at(-1)?.seq).toBe(m.seq);
 });
