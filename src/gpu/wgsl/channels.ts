@@ -256,7 +256,7 @@ const NORM_WGSL = `fn blits_norm(acc: vec3f, v: f32, power: f32, flags: u32) -> 
   }
   let term = sign(v) * pow(size / scale, power);
   let next = blits_diff(sum, vec2f(-term, 0.0), flags);
-  return vec3f(next, scale);
+  return vec3f(next, select(scale, 0.0, all(next == vec2f(0.0))));
 }
 fn blits_norm_finish(acc: vec3f, inverse: f32) -> f32 {
   let sum = acc.x + acc.y;

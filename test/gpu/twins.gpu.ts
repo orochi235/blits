@@ -518,7 +518,9 @@ for (const [name, ch] of RULES) {
   const n = code.input ?? code.axes;
   const whole = Array.isArray(ch.rest);
   const tolerance = code.blend !== undefined || code.lerpAll !== undefined ? 1e-3 : 1e-5;
-  const lib = [...new Set(helpersOf(code.helpers))].join('\n');
+  const lib = [
+    ...new Set([...(code.finish === undefined ? [] : [CLOCK_WGSL]), ...helpersOf(code.helpers)]),
+  ].join('\n');
   const values = (): number[][] => {
     if (code.blend !== undefined) return LAYERED;
     if (code.lerpAll !== undefined)
@@ -572,7 +574,7 @@ for (const [name, ch] of RULES) {
     const foldWGSL =
       code.finish === undefined
         ? `${lib}\nfn fold(into: ${type}, v: array<f32, ${n}>, w: f32, flags: u32) -> ${type} { var acc = into; ${code.fold} return acc; }`
-        : `${CLOCK_WGSL}\n${lib}
+        : `${lib}
         fn step(into: array<vec3f, ${code.axes}>, v: array<f32, ${n}>, w: f32, flags: u32) -> array<vec3f, ${code.axes}> {
           var acc = into; ${code.fold} return acc;
         }

@@ -246,6 +246,7 @@ test('norm preserves weak scalar and vector contributions across cancellation', 
       [weak, loud, -loud],
       [loud, weak, -loud],
       [loud, -loud, weak],
+      ...(power === 2 ? [[1e25, -1e25, weak]] : []),
     ]) {
       const rule = norm({ power });
       const channels = kit<Pose>({ v: rule, axes: vec([rule, norm({ power: 1 }), rule]) });
