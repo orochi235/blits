@@ -378,7 +378,7 @@ it('books a hit as its voice comes up to it, not as it runs back through it befo
   expect(hits()[0]?.when).toBeCloseTo(1050 + Math.sqrt(1500), 6);
 });
 
-it('finishes the outer hit batch when a take syncs again', () => {
+it('finishes the outer hit batch when a take catches a refused sync', () => {
   const m = mix<Part, Pose>(K);
   const takes: unknown[] = [];
   m.book({
@@ -388,7 +388,7 @@ it('finishes the outer hit batch when a take syncs again', () => {
     take(item) {
       if ('hit' in item) {
         takes.push(item.event);
-        if (takes.length === 1) m.sync(0);
+        if (takes.length === 1) expect(() => m.sync(0)).toThrow(/booking/);
       }
       return undefined;
     },
