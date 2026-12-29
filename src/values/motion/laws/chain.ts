@@ -67,8 +67,9 @@ export function afterRelease(a: number, change: Change, cutoff: Due): boolean {
   return change === cutoff.change || releaseOrder(a, change, cutoff.a, cutoff.change) >= 0;
 }
 
-export function limitChain(chain: Segment[], cutoff: Due): void {
-  while (chain.length > 1) {
+function limitChain(chain: Segment[], cutoff: Due, hasSubject: boolean): void {
+  const minimum = hasSubject ? 0 : 1;
+  while (chain.length > minimum) {
     const { at, change } = chain[chain.length - 1] as Segment;
     if (change === undefined || !afterRelease(at, change, cutoff)) break;
     chain.pop();
@@ -119,6 +120,7 @@ export function chainThen<I>(
   keeps: (change: Change) => boolean,
 ): Segment[] {
   const chain: Segment[] = [];
+  const cutoff = releaseCutoff(motions, subject);
   let changed = false;
   for (const segment of stretches) {
     const kept = stretchThen(segment, keeps);
@@ -127,6 +129,7 @@ export function chainThen<I>(
       chain.push(kept);
       continue;
     }
+    if (cutoff !== undefined && afterRelease(kept.at, change, cutoff)) continue;
     if (!keeps(change)) {
       changed = true;
       continue;
@@ -237,7 +240,11 @@ export function land<I>(
   t: number,
 ): Segment {
   const cutoff = releaseCutoff(motions, subject);
-  if (cutoff !== undefined) limitChain(chain, cutoff);
+  if (cutoff !== undefined) {
+    limitChain(chain, cutoff, subject !== absent);
+    if (chain.length === 0 && subject !== absent)
+      chain.push(motions.freshRun(subject, false).stretches[0] as Segment);
+  }
   for (let k = from; k < due.length; k++) {
     const { a, change } = due[k] as Due;
     if (cutoff !== undefined && afterRelease(a, change, cutoff)) break;

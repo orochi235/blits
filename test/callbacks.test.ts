@@ -1484,33 +1484,37 @@ it.each(['read', 'sample'] as const)('limits a nested %s to the release predeces
   }
 });
 
-it('keeps a later queued change out of a read from a rebuilding easing', () => {
-  const subject = {};
-  const sample = (elapsed: number) => p.at(0, subject, setting({ elapsed })).x;
-  let armed = false;
-  const p = tween<object, { x: number }>('x', {
-    from: 0,
-    to: 0,
-    ms: 1000,
-    ease: (u) => {
-      if (armed && u > 0.105) {
-        armed = false;
-        expect(p.read(subject, 300)?.value).toBeCloseTo(40);
-      }
-      return u;
-    },
-  });
-  const horizon = reading.horizon;
-  reading.horizon = Number.NEGATIVE_INFINITY;
-  try {
-    sample(0);
-    p.to(subject, 100, 210);
-    sample(210);
-    p.set(subject, 50, 100);
-    p.set(subject, 900, 300);
-    armed = true;
-    expect(p.read(subject, 300)?.value).toBe(900);
-  } finally {
-    reading.horizon = horizon;
-  }
-});
+it.each(['read', 'sample'] as const)(
+  'keeps a later queued change out of a %s from a rebuilding easing',
+  (how) => {
+    const subject = {};
+    const sample = (elapsed: number) => p.at(0, subject, setting({ elapsed })).x;
+    let armed = false;
+    const p = tween<object, { x: number }>('x', {
+      from: 0,
+      to: 0,
+      ms: 1000,
+      ease: (u) => {
+        if (armed && u > 0.105) {
+          armed = false;
+          const nested = how === 'read' ? p.read(subject, 300)?.value : sample(300);
+          expect(nested).toBeCloseTo(40);
+        }
+        return u;
+      },
+    });
+    const horizon = reading.horizon;
+    reading.horizon = Number.NEGATIVE_INFINITY;
+    try {
+      sample(0);
+      p.to(subject, 100, 210);
+      sample(210);
+      p.set(subject, 50, 100);
+      p.set(subject, 900, 300);
+      armed = true;
+      expect(p.read(subject, 300)?.value).toBe(900);
+    } finally {
+      reading.horizon = horizon;
+    }
+  },
+);
