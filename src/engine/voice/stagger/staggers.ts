@@ -1,3 +1,4 @@
+import type { Frames } from '../../history/frames.js';
 import { Store } from '../../history/seek/store.js';
 
 /** Past this many entries let go of at the front, the list is closed up, once they are half of it. */
@@ -20,6 +21,7 @@ export interface Place {
   readonly t: number;
   readonly u: number;
   readonly seq: number;
+  readonly call?: true;
 }
 
 /** A place in the same stretch between calls as `k`, before any frame of it or after them all. */
@@ -98,6 +100,7 @@ export interface PackedStaggers<K> {
     ahead: boolean;
     reserved?: true;
     trace?: true;
+    call?: true;
     /** A store written before a place told paused frames apart holds the first two alone. */
     place?: [k: number, t: number, u?: number, seq?: number];
   }[];
@@ -128,6 +131,7 @@ export class Staggers<I> {
   /** Every entry kept, in the order made; let go of from the front as history lets go of its moment. */
   private list: (Entry<I> | undefined)[] = [];
   private ordered = true;
+  private sweptCuts = 0;
   private reserved = new Map<I, Entry<I>>();
   private head = 0;
   /** By subject, the entries a replay has still to make, next first. */
@@ -156,6 +160,7 @@ export class Staggers<I> {
         delay: e.leaves ? null : Number.isFinite(e.delay) ? e.delay : String(e.delay),
         ahead: e.state === AHEAD,
         ...(reserved ? { reserved } : {}),
+        ...(e.place.call === true ? { call: true } : {}),
         ...(e.trace === true ? { trace: true } : {}),
         ...(Number.isFinite(e.place.k) && Number.isFinite(e.place.t)
           ? { place: [e.place.k, e.place.t, e.place.u, e.place.seq] }
@@ -175,8 +180,9 @@ export class Staggers<I> {
       const delay = e.delay === null ? Number.NaN : Number(e.delay);
       const at = e.at ?? Number.NaN;
       const reach = Number.NEGATIVE_INFINITY;
-      const place =
+      const savedPlace =
         e.place === undefined ? { ...START, t: e.clock ?? at } : placeOf(e.place, e.delay === null);
+      const place = e.call === true ? { ...savedPlace, call: true as const } : savedPlace;
       if (e.reserved)
         journal.hold(subject, at, e.seq, delay, reach, -Infinity, e.trace, false, place);
       else {
@@ -466,7 +472,7 @@ export class Staggers<I> {
 
   /** Returns how to put the journal back as it stands now. */
   save(): () => void {
-    const { ordered, sought, size } = this;
+    const { ordered, sought, size, sweptCuts } = this;
     const list = this.list.slice(this.head);
     const states = list.map((e) => e?.state ?? SPENT);
     const reserved = new Map(this.reserved);
@@ -476,7 +482,7 @@ export class Staggers<I> {
         subjects.set(e.subject, [this.ahead.get(e.subject)?.slice(), this.last.get(e.subject)]);
     return () => {
       this.clear();
-      Object.assign(this, { ordered, sought, size, list, reserved });
+      Object.assign(this, { ordered, sought, size, sweptCuts, list, reserved });
       list.forEach((e, i) => {
         if (e !== undefined) e.state = states[i] as Entry<I>['state'];
       });
@@ -587,6 +593,39 @@ export class Staggers<I> {
     if (compact || (this.head >= SLACK && this.head * 2 >= list.length)) {
       this.list = list.filter((e) => e !== undefined);
       this.head = 0;
+    }
+  }
+
+  /** A held clock can evict a stay from the middle of the frame window. */
+  sweepGaps(frames: Frames): void {
+    if (this.sweptCuts === frames.cuts) return;
+    this.sweptCuts = frames.cuts;
+    const prior = new Map<I, number>();
+    const visible = new Set<I>();
+    for (let i = this.head; i < this.list.length; i++) {
+      const e = this.list[i];
+      if (e === undefined || e.state === SPENT) continue;
+      if (!e.leaves) {
+        if (prior.has(e.subject)) visible.add(e.subject);
+        prior.set(e.subject, i);
+        continue;
+      }
+      const start = prior.get(e.subject);
+      const answer = start === undefined ? undefined : this.list[start];
+      if (
+        start !== undefined &&
+        answer !== undefined &&
+        answer.state === GIVEN &&
+        e.state === GIVEN &&
+        answer.place.call !== true &&
+        e.place.call !== true &&
+        !frames.landsBetween(answer.seq, e.seq + 1)
+      ) {
+        this.remove(start, answer);
+        if (!visible.has(e.subject)) this.remove(i, e);
+      }
+      prior.delete(e.subject);
+      visible.delete(e.subject);
     }
   }
 

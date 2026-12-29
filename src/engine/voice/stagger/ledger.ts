@@ -71,6 +71,7 @@ export function pruneStaggers<I, O>(mix: Mixer<I, O>, reach: number): void {
   const first = transport.frames.first?.seq;
   for (const [id, journal] of mix.staggerJournals) {
     journal.prune(reach, first);
+    if (transport.pager === null) journal.sweepGaps(transport.frames);
     if (journal.size === 0) mix.staggerJournals.delete(id);
   }
 }
