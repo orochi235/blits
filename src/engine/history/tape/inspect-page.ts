@@ -5,7 +5,15 @@ import type { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
-import { begunEarly, cuedEarly, doneEarly, noteBegun, noteCue, noteDone, shareClock } from '../seek/cut.js';
+import {
+  begunEarly,
+  cuedEarly,
+  doneEarly,
+  noteBegun,
+  noteCue,
+  noteDone,
+  shareClock,
+} from '../seek/cut.js';
 import { Leavings } from '../seek/leavings.js';
 import { Filled } from '../seek/store.js';
 import { pageForRead, restore } from '../unpage.js';
