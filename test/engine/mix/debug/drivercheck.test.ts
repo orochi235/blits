@@ -1186,3 +1186,33 @@ it.each([false, true])(
     }
   },
 );
+
+it.each([1, 2])('resumes recorded playback after standing a reverse drive at rate %s', (rate) => {
+  const played = run(
+    {
+      tape,
+      restores: true,
+      make(opts) {
+        const m = mixFor(opts);
+        m.rate = rate;
+        return { mix: m, frame() {}, output: () => m.now };
+      },
+    },
+    false,
+    60_000,
+  );
+  const m = played.r.mix;
+  try {
+    for (let f = 0; f < 6; f++) played.frame(f);
+    m.call('later', () => {});
+    m.rate = -1;
+    for (let f = 6; f < 8; f++) played.frame(f);
+    const [first, second] = played.line;
+    if (!first || !second) throw new Error('missing playback line');
+    played.stand();
+    played.seekBack(first);
+    expect(played.frame(second.f)).toBe(second.time);
+  } finally {
+    m.close();
+  }
+});

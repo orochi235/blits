@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Restore recorded forward playback when driver checks end their initial run in reverse.
+
 - Keep the driver checker’s replay line in step with explicit backward seeks as well as reversals.
 
 - Defer watcher-created sibling frames until after the outer transport move, even when a watcher syncs repeatedly.

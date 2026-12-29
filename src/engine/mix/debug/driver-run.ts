@@ -95,6 +95,8 @@ export function run(scene: DriverScene, shared: boolean, ms: number) {
     stand() {
       if (!driven()) return;
       (t ?? r.mix).rate = 0;
+      // A paused drive with calls ahead survives the sync and would also survive the next seek.
+      if (engine?.callsAhead) r.mix.call('checkDriver', () => {});
       sync();
       r.frame();
     },
