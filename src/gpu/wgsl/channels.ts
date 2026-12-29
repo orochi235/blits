@@ -426,6 +426,7 @@ const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
 }
 fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32) -> array<f32, 4> {
   if (u == 0.0 || u == 1.0 || (!blits_headroom(x) && !blits_headroom(y))) { return v; }
+  if (x[3] == y[3] && x[0] == y[0] && x[1] == y[1] && x[2] == y[2]) { return x; }
   let cov = v[3];
   if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   let tag = select(${literal(ADD_ALPHA_BASE)} + cov * 0.5, ${literal(MODES.add.tag)}, cov >= 1.0);
@@ -461,6 +462,7 @@ const LAYER = 'let c = blits_shown(blits_linear(v[0] / cov, v[1] / cov, v[2] / c
 
 /** A role's next member sees a stack lerp's single layer converted back to OKLab. */
 const STORE_LAYER_WGSL = `fn blits_store_layer(v: array<f32, 4>) -> array<f32, 4> {
+  if (x[3] == y[3] && x[0] == y[0] && x[1] == y[1] && x[2] == y[2]) { return x; }
   let cov = v[3];
   if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   ${LAYER}

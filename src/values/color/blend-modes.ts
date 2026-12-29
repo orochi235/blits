@@ -313,10 +313,12 @@ export function blending(
       return foldInto(m, into, v, w);
     },
     lerp: (a, b, u) => {
-      const v = travelColor(lerp, a, b, u);
-      return u !== 0 && u !== 1 && m === MODES.add && (hasHeadroom(a) || hasHeadroom(b))
-        ? additiveLayer(v)
-        : v;
+      if (u === 0 || u === 1) return endOf(u === 0 ? a : b);
+      const headroom = m === MODES.add && (hasHeadroom(a) || hasHeadroom(b));
+      if (headroom && a[3] === b[3] && a[0] === b[0] && a[1] === b[1] && a[2] === b[2])
+        return endOf(a);
+      const v = lerp(asColor(a), asColor(b), u);
+      return headroom ? additiveLayer(v) : v;
     },
   };
   vouch(channel, { op: 'own', axes: 4 });

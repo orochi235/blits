@@ -11,7 +11,7 @@ import {
   screen,
 } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
-import { difference, divide, hue, overlay } from '../../../src/values/color/stack-rules.js';
+import { difference, divide, hardMix, hue, overlay } from '../../../src/values/color/stack-rules.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -331,4 +331,11 @@ it('draws traveled additive white at full intensity despite partial coverage', (
   const sample = channel.lerp(key, channel.rest as number[], 0.5);
   expect(toHex(sample)).toBe(0xffffff);
   expect(css(sample)).toMatch(/^oklab\(1 0 0\)$/);
+});
+
+it('holds identical additive stops exactly through a later hard mix layer', () => {
+  const channel = color(add());
+  const key = channel.merge(oklab(0xffffff), oklab(0xff0000));
+  const above = color(hardMix()).scale?.(oklab(0), 1) as number[];
+  expect(layHex([channel.lerp(key, key.slice(), 0.5), above])).toBe(0xffffff);
 });

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Identical additive keys preserve exact linear channels through interpolation.
+
 - Document when CSS colors for additive layers carry partial alpha.
 
 - CSS raises the effective alpha of bright additive layers to fit their weighted intensity into sRGB.
