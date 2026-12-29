@@ -151,3 +151,16 @@ for (const lanes of [true, false])
       expect(m.seq).toBeGreaterThan(first);
     });
   });
+
+it('pages a rebuild read after a snapshot in the same frame', async () => {
+  const { m, shown, play } = playing(false);
+  m.sync(0);
+  const h = m.cue({ patch: times() });
+  play(0, 200);
+  h.seek(0);
+  m.probe('a');
+  play(210, 2100);
+  await m.prepare(350);
+  m.seek(350);
+  expect(m.probe('a').x).toBe(shown.get(350));
+});

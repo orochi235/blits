@@ -133,13 +133,13 @@ export function packBatchesAfter<I, O>(
   const own = generation(logs, copy);
   const other: PackedGeneration[] = [];
   for (const log of logs)
-    if (log !== own && log.seq > seq && log.seq <= to)
+    if (log !== own && log.seq >= seq && log.seq <= to)
       other.push({
         since: log.since,
         rebuilt: log.rebuilt,
         seq: log.seq,
         covered: log.covered,
-        rows: between(log, seq, to),
+        rows: between(log, seq - 1, to),
       });
   const known = own !== undefined && (live === copy || own.covered <= copy.ticks);
   if (!known && other.length === 0) return undefined;

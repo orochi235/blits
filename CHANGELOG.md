@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Paged fixed-step history keeps rebuilds recorded after a snapshot in the same frame.
+
 - A failed step preserves the history checkpoint due after any ticks already completed.
 
 - A max channel with a finite negative lower bound now selects negative contributions correctly and idles at that lower bound.
