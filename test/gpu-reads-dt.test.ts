@@ -522,3 +522,34 @@ it('keeps the first post-drop CPU probe fresh when sought before it', () => {
   m.probe(FOUR[1] as C);
   expect(dt).toBe(50);
 });
+
+it('restores clocks on seek before asking a newly registered subject for stagger', async () => {
+  const d = fakeDevice();
+  const a = FOUR[0] as C;
+  const b = FOUR[1] as C;
+  const m = mix<C, P>(K, { history: { ms: 500, tape }, engine: gpu(d) });
+  const side = gpuOf(m);
+  let asked = 0;
+  m.sync(0);
+  m.cue({
+    patch: wave,
+    loop: true,
+    stagger: (c) => {
+      if (c === b) asked++;
+      return c.x;
+    },
+  });
+  side.subjects([a], () => ({}));
+  side.channel('y');
+  await side.ready;
+  for (const t of [20, 40]) {
+    m.sync(t);
+    expect(side.channel('y')).not.toBeNull();
+  }
+  side.subjects([a, b], () => ({}));
+  m.seek(25);
+  expect(asked).toBe(0);
+  expect(side.channel('y')).not.toBeNull();
+  expect(asked).toBe(1);
+  m.close();
+});

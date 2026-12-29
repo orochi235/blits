@@ -259,6 +259,17 @@ export class Answers<I> {
     this.checking++;
   }
 
+  /** Restores a previously folded row without asking the host to meet any subject. */
+  keptDelay(voice: Voice<I, unknown>, row: number): number | undefined {
+    const subject = this.list[row] as I;
+    const { named, spec } = voice;
+    if (named !== null) return named.has(subject) ? (named.delayOf(subject) ?? 0) : undefined;
+    const met = this.metAs(voice, subject);
+    if (met !== undefined) return met ?? undefined;
+    if (spec.target === undefined && spec.stagger === undefined) return 0;
+    return voice.staggers?.next(subject) ?? this.knownOf(voice)?.by.get(subject) ?? undefined;
+  }
+
   /** Looks up answers without making the voice meet the subjects. */
   of(voice: Voice<I, unknown>): Answer {
     const made = this.made.get(voice);
