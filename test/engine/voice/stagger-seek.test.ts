@@ -1191,3 +1191,22 @@ it('expires history-free trace reservations on sync and keeps adopted ones', () 
   expect(delayOf(engine, v, a)).toBe(40);
   expect(delayOf(engine, v, b)).toBe(20);
 });
+
+it('does not ask a named stagger about an excluded subject on a motion write', () => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+  m.sync(0);
+  m.cue({
+    patch: motion,
+    subjects: [a],
+    stagger: (subject) => {
+      expect(subject).toBe(a);
+      return 0;
+    },
+  });
+  m.sync(10);
+  motion.set(b, 50);
+  m.cue({ patch: motion, subjects: [b] });
+  m.sync(20);
+  expect(m.probe(b).x).toBe(50);
+});

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Untimed motion writes for unlisted subjects no longer call the named cue’s stagger.
+
 - Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
   host type is unknown. Unrestricted patches also reject callbacks that need narrower subjects.
 

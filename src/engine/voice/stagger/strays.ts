@@ -458,7 +458,10 @@ export function timeIn<I, O>(
 
 function firstTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
   if (!Number.isFinite(mix.sampled)) return undefined;
-  const delay = delayAhead(mix, voice, subject, false);
+  const delay =
+    voice.named === null
+      ? delayAhead(mix, voice, subject, false)
+      : (voice.named.delayOf(subject) ?? 0);
   const t = voice.elapsedAt(mix.sampled) - delay;
   return voice.beginless ? { at: t } : { at: Math.max(0, t), unclamped: t };
 }
