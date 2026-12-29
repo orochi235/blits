@@ -56,13 +56,19 @@ export function linkTime(
     case 'start':
       return lane.start;
     case 'in':
-      return Math.min(end, (clip ? fadeStart(lane) : (lane.fadeFrom ?? lane.start)) + (lane.fadeIn ?? 0));
+      return Math.min(
+        end,
+        (clip ? fadeStart(lane) : (lane.fadeFrom ?? lane.start)) + (lane.fadeIn ?? 0),
+      );
     case 'coast': {
       const coast = clip ? passEnd(lane) : Number.POSITIVE_INFINITY;
       return Number.isFinite(coast) ? Math.min(end, coast) : undefined;
     }
     case 'out':
-      return Math.min(end, clip ? fallStart(lane) : (lane.fadeEnd ?? lane.end) - (lane.fadeOut ?? 0));
+      return Math.min(
+        end,
+        clip ? fallStart(lane) : (lane.fadeEnd ?? lane.end) - (lane.fadeOut ?? 0),
+      );
     default:
       return end;
   }

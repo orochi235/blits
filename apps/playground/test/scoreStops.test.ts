@@ -1,6 +1,6 @@
 import type { Composition, Group } from '@pg/blits/composition';
-import { dragEdit } from "@pg/widgets/ScoreLanes/drag";
-import { shownEnd } from "@pg/widgets/ScoreLanes/geometry";
+import { dragEdit } from '@pg/widgets/ScoreLanes/drag';
+import { shownEnd } from '@pg/widgets/ScoreLanes/geometry';
 import { describe, expect, it } from 'vitest';
 import { comp, group, scoreOf, subjects, voice } from './helpers';
 
@@ -78,14 +78,16 @@ it('retains the shorter stop when an added loop brings in an earlier subject', (
 });
 
 it('snaps to the released edge when a longer loop introduces an earlier subject', () => {
-  const c = comp([voice({
-    id: 'a',
-    patch: { kind: 'keys', period: 100, stops: [] },
-    seek: 250,
-    freeze: 'after',
-    loop: 1,
-    stagger: { code: '(s) => s.index ? 400 : 0' },
-  })]);
+  const c = comp([
+    voice({
+      id: 'a',
+      patch: { kind: 'keys', period: 100, stops: [] },
+      seek: 250,
+      freeze: 'after',
+      loop: 1,
+      stagger: { code: '(s) => s.index ? 400 : 0' },
+    }),
+  ]);
   const clip = scoreOf(c, subjects).clips[0];
   if (!clip) throw new Error('missing clip');
   const edit = dragEdit(clip, 'end', 200);

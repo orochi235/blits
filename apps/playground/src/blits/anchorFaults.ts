@@ -35,7 +35,11 @@ function settle(c: Composition): Settled {
     const refused = built.errors.flatMap((e) =>
       e.voice !== null && e.field === 'cue' && e.error.endsWith('waits on itself') ? [e.voice] : [],
     );
-    const made = { items, marks: marksIn(built, items, played.announced ?? []), refused: new Set(refused) };
+    const made = {
+      items,
+      marks: marksIn(built, items, played.announced ?? []),
+      refused: new Set(refused),
+    };
     settledBy.set(c, made);
     return made;
   } finally {
@@ -50,20 +54,26 @@ export const cuedIn = (c: Composition): readonly Item[] => settle(c).items;
 export const settledMarks = (c: Composition): Settled['marks'] => settle(c).marks;
 
 /** Play through known answers while either edge can still be placed. */
-function marksIn(built: Built, items: readonly Item[], announcements: readonly Announced[]): Settled['marks'] {
+function marksIn(
+  built: Built,
+  items: readonly Item[],
+  announcements: readonly Announced[],
+): Settled['marks'] {
   const marks = new Map<string, Placed>();
   const times = announcements.map((a) => a.at);
   let minShift = 0;
   let maxShift = 0;
-  const waits = items.flatMap((x) => EDGES.flatMap((edge) => {
-    const anchor = x.anchor?.[edge];
-    if (typeof anchor !== 'object') return [];
-    for (const leaf of leavesOf(anchor)) {
-      minShift = Math.min(minShift, leaf.by ?? 0);
-      maxShift = Math.max(maxShift, leaf.by ?? 0);
-    }
-    return [{ id: x.id, mark: edge === 'in' ? 'start' : edge === 'end' ? 'out' : edge }] as const;
-  }));
+  const waits = items.flatMap((x) =>
+    EDGES.flatMap((edge) => {
+      const anchor = x.anchor?.[edge];
+      if (typeof anchor !== 'object') return [];
+      for (const leaf of leavesOf(anchor)) {
+        minShift = Math.min(minShift, leaf.by ?? 0);
+        maxShift = Math.max(maxShift, leaf.by ?? 0);
+      }
+      return [{ id: x.id, mark: edge === 'in' ? 'start' : edge === 'end' ? 'out' : edge }] as const;
+    }),
+  );
   let at = 0;
   for (;;) {
     for (const [id, placed] of placedOf(built)) {
@@ -80,7 +90,8 @@ function marksIn(built: Built, items: readonly Item[], announcements: readonly A
       last = Math.max(last, t);
     };
     for (const t of times) consider(t);
-    for (const known of marks.values()) for (const t of Object.values(known)) if (t !== undefined) consider(t);
+    for (const known of marks.values())
+      for (const t of Object.values(known)) if (t !== undefined) consider(t);
     const past = last + maxShift - minShift + Math.max(1, Math.abs(last) * Number.EPSILON);
     if (next === Infinity && !(past > at)) break;
     at = next === Infinity ? past : next;
@@ -109,14 +120,24 @@ function withStandIns(c: Composition, items: readonly Item[]): Composition {
     const { query, mark } = queried(anchor);
     if (!hears(x, query) || announced(c, x, query) || ownName(x, query)) return anchor;
     if (items.some((y) => matches(x, y, query))) return anchor;
-    const key = JSON.stringify([late, query.score ?? x.score, query.name, query.tag, query.resolver]);
+    const key = JSON.stringify([
+      late,
+      query.score ?? x.score,
+      query.name,
+      query.tag,
+      query.resolver,
+    ]);
     let standIn = standIns.get(key);
     if (standIn === undefined) {
       standIn = { name: String(standIns.size), score, at: late ? LATE : 0 };
       standIns.set(key, standIn);
     }
     return {
-      of: { score, name: standIn.name, ...(query.resolver !== undefined ? { resolver: query.resolver } : {}) },
+      of: {
+        score,
+        name: standIn.name,
+        ...(query.resolver !== undefined ? { resolver: query.resolver } : {}),
+      },
       mark,
       ...(anchor.by !== undefined ? { by: anchor.by } : {}),
     };

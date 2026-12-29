@@ -431,7 +431,9 @@ it('offers motion freeze only to clear it or share it with a non-motion blend me
 it('writes a preset query that survives a later announcement of the voice’s name', () => {
   const { host, now } = column(comp([v('intro'), v('reply')]), 'reply');
   inserts(host)('start after it ends').pick();
-  expect(now().voices[1]?.anchor).toEqual({ start: { after: { name: 'intro', resolver: 'first' } } });
+  expect(now().voices[1]?.anchor).toEqual({
+    start: { after: { name: 'intro', resolver: 'first' } },
+  });
 });
 
 it('uses a later sibling when only it can place the preset’s custom mark', () => {
@@ -439,5 +441,7 @@ it('uses a later sibling when only it can place the preset’s custom mark', () 
   const peak = inserts(host)('start at the mark "peak"');
   expect(peak.offered).toBe(true);
   peak.pick();
-  expect(now().voices[0]?.anchor).toEqual({ start: { of: { name: 'c', resolver: 'first' }, mark: 'peak' } });
+  expect(now().voices[0]?.anchor).toEqual({
+    start: { of: { name: 'c', resolver: 'first' }, mark: 'peak' },
+  });
 });

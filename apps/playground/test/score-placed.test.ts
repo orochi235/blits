@@ -906,26 +906,34 @@ it('keeps overlapping fades from owners with different anchored ends', () => {
 it.each([0, 100])('books hits with %s ms of delay on every subject', (delay) => {
   const hits = [{ at: 50, event: 'hit' }];
   const stagger = { code: `() => ${delay}` };
-  const stopped = drawn(comp([once('a', { start: 500, rate: 0, seek: 100, hits, stagger })])).clip('a');
+  const stopped = drawn(comp([once('a', { start: 500, rate: 0, seek: 100, hits, stagger })])).clip(
+    'a',
+  );
   expect(stopped && tickTimes(stopped, 2000)).toEqual([500]);
   const forward = drawn(comp([once('a', { start: 500, hits, stagger })])).clip('a');
   expect(forward && tickTimes(forward, 2000)).toEqual([550]);
-  const reversed = drawn(comp(
-    [once('a', { owner: 'o', start: 100, rate: -1, hits, stagger })],
-    [group({ id: 'o', rate: -1, seek: 1000 })],
-  )).clip('a');
+  const reversed = drawn(
+    comp(
+      [once('a', { owner: 'o', start: 100, rate: -1, hits, stagger })],
+      [group({ id: 'o', rate: -1, seek: 1000 })],
+    ),
+  ).clip('a');
   expect(reversed && tickTimes(reversed, 2000)).toEqual([550]);
 });
 
 it('starts a fade in at the first staggered subject’s visible entry', () => {
-  const a = drawn(comp([once('a', { stagger: { code: '() => 300' }, fade: { in: 200 } })])).clip('a');
+  const a = drawn(comp([once('a', { stagger: { code: '() => 300' }, fade: { in: 200 } })])).clip(
+    'a',
+  );
   expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('300,10 500,0');
 });
 
 it('retains the slope of a voice fade cut halfway through by its owner', () => {
-  const a = drawn(comp(
-    [once('a', { owner: 'o', fade: { out: 400 } })],
-    [group({ id: 'o', anchor: { end: 600 } })],
-  )).clip('a');
+  const a = drawn(
+    comp(
+      [once('a', { owner: 'o', fade: { out: 400 } })],
+      [group({ id: 'o', anchor: { end: 600 } })],
+    ),
+  ).clip('a');
   expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('400,0 600,5');
 });

@@ -22,12 +22,13 @@ function picked(
   if (q.resolver === undefined || q.resolver === 'last') return all.at(-1);
   // Time queries select an announcement only if it beats every other candidate.
   const sign = q.resolver === 'earliest' ? 1 : -1;
-  return heard.find((a) =>
-    heard.every((b) => b === a || sign * (b.at - a.at) > 0) &&
-    items.every((item) => {
-      const at = itemStart(item);
-      return at !== undefined && sign * (at - a.at) > 0;
-    }),
+  return heard.find(
+    (a) =>
+      heard.every((b) => b === a || sign * (b.at - a.at) > 0) &&
+      items.every((item) => {
+        const at = itemStart(item);
+        return at !== undefined && sign * (at - a.at) > 0;
+      }),
   );
 }
 
@@ -80,7 +81,8 @@ export function queryPicking(
       const heard = announcementsFor(c.announced ?? [], x, q);
       const items = cued.filter((y) => y.id !== x.id && matches(x, y, q));
       stays &&=
-        announcementsFor([live], x, q).length === 0 || picked(q, heard, items, true, itemStart) === source;
+        announcementsFor([live], x, q).length === 0 ||
+        picked(q, heard, items, true, itemStart) === source;
       return picked(q, heard, items, false, itemStart) === source;
     });
     if (!picks) continue;

@@ -190,7 +190,9 @@ it('keeps an end that another loop can follow after playback resolves it', () =>
     v('stop', { start: 500 }),
     v('open', { loop: true }),
   ]);
-  expect(tryVoice(c, { ...a, anchor: undefined }).refused).toBe('“b” would lose what its anchor waits on');
+  expect(tryVoice(c, { ...a, anchor: undefined }).refused).toBe(
+    '“b” would lose what its anchor waits on',
+  );
 });
 
 it('lets a known answer move beyond the score while another branch waits forever', () => {

@@ -68,7 +68,12 @@ function weighted(c: Composition, node: string, code: string): Composition {
 }
 
 /** How `item` names the announced mark `node` draws; one nobody has announced yet, by name where no voice takes that name. */
-function queryForMark(c: Composition, item: Item, node: string, slot: 'start' | 'end'): string | Query | undefined {
+function queryForMark(
+  c: Composition,
+  item: Item,
+  node: string,
+  slot: 'start' | 'end',
+): string | Query | undefined {
   const mark = markOf(node);
   if (mark === undefined) return;
   const { name, score } = mark;
@@ -89,7 +94,8 @@ function placed(
   const item = itemOf(c, node);
   if (!item || !cuedIn(c).some((x) => x.id === id) || (slot === 'start' && underSpan(c, id)))
     return c;
-  const q = typeof from === 'string' ? queryForMark(c, item, from, slot) : queryPicking(c, item, from);
+  const q =
+    typeof from === 'string' ? queryForMark(c, item, from, slot) : queryPicking(c, item, from);
   if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;

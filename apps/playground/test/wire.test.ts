@@ -498,7 +498,8 @@ it('references a blank custom mark but still requires a mark field', () => {
   ]);
   const built = compile(c, subjects);
   built.transport.sync(0);
-  expect(built.mix.timing(built.handles.get('follower')!).plays?.from).toBe(250);
+  const follower = built.handles.get('follower');
+  expect(follower && built.mix.timing(follower).plays?.from).toBe(250);
   close(built);
 });
 
@@ -514,8 +515,16 @@ it.each([undefined, 'song'])('wires tagged time extremes on score %s', (score) =
       ...([300, 100, 500, 400].includes(at) ? { tags: ['accent'] } : {}),
     })),
   };
-  for (const [rank, resolver] of [[2, 'earliest'], [3, 'latest']] as const) {
-    const next = wired(c, new Map(), end(markId(score, 'beat', rank), 's'), end('voice:reply', 'w'));
+  for (const [rank, resolver] of [
+    [2, 'earliest'],
+    [3, 'latest'],
+  ] as const) {
+    const next = wired(
+      c,
+      new Map(),
+      end(markId(score, 'beat', rank), 's'),
+      end('voice:reply', 'w'),
+    );
     expect(next?.voices[0]?.anchor).toEqual({
       start: { with: { name: 'beat', tag: 'accent', resolver } },
     });
@@ -524,12 +533,14 @@ it.each([undefined, 'song'])('wires tagged time extremes on score %s', (score) =
 
 it('wires the latest authored beat when a same-named voice starts earlier', () => {
   const c = {
-    ...comp([
-      voice({ id: 'beat', patch: keys, start: 100 }),
-      voice({ id: 'reply', patch: keys }),
-    ]),
-    announced: [{ name: 'beat', at: 200 }, { name: 'beat', at: 300 }],
+    ...comp([voice({ id: 'beat', patch: keys, start: 100 }), voice({ id: 'reply', patch: keys })]),
+    announced: [
+      { name: 'beat', at: 200 },
+      { name: 'beat', at: 300 },
+    ],
   };
   const next = wired(c, new Map(), end(markId(undefined, 'beat', 1), 's'), end('voice:reply', 'w'));
-  expect(next?.voices[1]?.anchor).toEqual({ start: { with: { name: 'beat', resolver: 'latest' } } });
+  expect(next?.voices[1]?.anchor).toEqual({
+    start: { with: { name: 'beat', resolver: 'latest' } },
+  });
 });

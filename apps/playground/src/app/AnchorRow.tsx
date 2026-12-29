@@ -45,9 +45,10 @@ function AnchorRow({ row }: { row: LeafContext }) {
     /** The placement each preset offered writes. */
     const made = new Map<string, Placement>();
     const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-      const candidates = preset.withoutVoice || queries.length === 0
-        ? [{ target: undefined, query: undefined }]
-        : queries;
+      const candidates =
+        preset.withoutVoice || queries.length === 0
+          ? [{ target: undefined, query: undefined }]
+          : queries;
       let why: string | undefined;
       for (const { target, query } of candidates) {
         const change = preset.make(query ?? '', beat);
@@ -56,7 +57,9 @@ function AnchorRow({ row }: { row: LeafContext }) {
           placementFault(placement) ??
           (preset.beat && beat === undefined ? 'No reachable announcement named “beat”' : null) ??
           presetFault(x, preset, target, false, beat) ??
-          (!preset.withoutVoice && query === undefined ? 'No query picks the suggested voice' : null);
+          (!preset.withoutVoice && query === undefined
+            ? 'No query picks the suggested voice'
+            : null);
         if (fault !== null || placementAnswer(comp, x, placement, change) === 'never') {
           why ??= fault ?? 'The requested mark never comes';
           continue;

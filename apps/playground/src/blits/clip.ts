@@ -364,8 +364,7 @@ export function clipOf(
   if (stops !== undefined) {
     clip.stops = stops.map((s) => s.passes);
     // A backward resize can extend only the left edge. Keep the pass-based control there.
-    if (!back && ownerClock >= 0 && p.each)
-      clip.stopEnds = stops.map((s) => s.end);
+    if (!back && ownerClock >= 0 && p.each) clip.stopEnds = stops.map((s) => s.end);
   }
   if (from === undefined) {
     // One over as it starts still fades out from there.
@@ -394,8 +393,7 @@ export function clipOf(
     // of a voice that ends by its passes need not cover every staggered subject's.
     const ends = anchored || (!(clockOf(h.owner) < 0) && (!p.each || fitted));
     const end = ends ? (ownFall?.at ?? placed.end) : undefined;
-    if (end !== undefined && end < clipEnd(clip) - 1e-6)
-      endAt(clip, end, ownFall?.fade ?? 0);
+    if (end !== undefined && end < clipEnd(clip) - 1e-6) endAt(clip, end, ownFall?.fade ?? 0);
     else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
   }
   const peak = fadePeakOf(placed, fadeFrom, clip.fadeIn, clip.fadeOut, v.fade.ease);

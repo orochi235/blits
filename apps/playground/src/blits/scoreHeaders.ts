@@ -35,7 +35,7 @@ export function headerOf(
     hue: g.hue,
     start,
     // A coast is no end: a member that freezes there still plays after it.
-    end: (t?.plays === undefined ? Infinity : (own?.at ?? p?.end ?? t.plays.to)),
+    end: t?.plays === undefined ? Infinity : (own?.at ?? p?.end ?? t.plays.to),
     folded,
   };
   const { out, end } = g.anchor ?? {};
@@ -54,9 +54,7 @@ export function headerOf(
     h.fadeEnd = own?.at ?? h.end;
   }
   if (owner?.memberFades !== undefined) h.ownerFades = owner.memberFades;
-  h.memberFades = own && own.fade > 0
-    ? [...(h.ownerFades ?? []), own]
-    : h.ownerFades;
+  h.memberFades = own && own.fade > 0 ? [...(h.ownerFades ?? []), own] : h.ownerFades;
   if (!o.reduce && p?.start !== undefined) {
     const opening = h.fadeFrom ?? start;
     const peak = fadePeakOf(p, opening, fadeIn ?? 0, fadeOut ?? 0, g.fade.ease);
@@ -115,9 +113,7 @@ export function cutUnder(above: readonly Header[]): Clip['cut'] {
   for (const h of above)
     if (
       Number.isFinite(h.end) &&
-      (!first ||
-        h.end < first.end ||
-        (h.end === first.end && cutFade(h) > cutFade(first)))
+      (!first || h.end < first.end || (h.end === first.end && cutFade(h) > cutFade(first)))
     )
       first = h;
   if (!first) return undefined;

@@ -5,7 +5,14 @@ import type { Voice } from './composition';
  * Notches `clip` at each of the voice's hits, its clock reading `elapsed` at score ms `at` and
  * running at `clock`. The booker reads the voice clock, whatever any one subject's delay.
  */
-export function hitsOn(clip: Clip, v: Voice, clock: number, at: number, elapsed: number, opens: number): void {
+export function hitsOn(
+  clip: Clip,
+  v: Voice,
+  clock: number,
+  at: number,
+  elapsed: number,
+  opens: number,
+): void {
   if (!v.hits?.length || clock < 0) return;
   if (clock === 0) {
     clip.ticks = v.hits.filter((hit) => hit.at <= elapsed).map(() => 0);
