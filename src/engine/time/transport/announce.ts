@@ -83,25 +83,25 @@ export function stampAnnounced(transport: Transport): void {
   for (const a of transport.announced) if (Number.isNaN(a.at)) a.at = transport.u;
 }
 
-/** The earliest host time a booker with a finite `late` still takes an item from: now, with none. */
-export function bookedFrom(transport: Transport): number {
+/** The finite booking window and the host time and order seen by every unlimited booker. */
+export function bookingWindow(transport: Transport): {
+  from: number;
+  through: number;
+  before: number;
+} {
   let late = 0;
-  for (const m of transport.members)
-    if (m.bookers !== null)
-      for (const b of m.bookers) if (Number.isFinite(b.late) && b.late > late) late = b.late;
-  return transport.u - late;
-}
-
-/**
- * Whether a booker with an unlimited `late` has yet to scan a mark: such a window has no earliest time,
- * so the mark waits for each to see it once.
- */
-export function unscanned(transport: Transport, a: Announced): boolean {
-  for (const m of transport.members)
-    if (m.bookers !== null)
-      for (const b of m.bookers)
-        if (b.late === Number.POSITIVE_INFINITY && !b.scanned(a)) return true;
-  return false;
+  let through = Infinity;
+  let before = Infinity;
+  for (const mix of transport.members) {
+    if (mix.bookers === null) continue;
+    for (const booker of mix.bookers) {
+      if (booker.late === Infinity) {
+        through = Math.min(through, booker.scannedThroughTime);
+        before = Math.min(before, booker.scannedBeforeOrder);
+      } else if (booker.late > late) late = booker.late;
+    }
+  }
+  return { from: transport.u - late, through, before };
 }
 
 /**
@@ -111,11 +111,11 @@ export function unscanned(transport: Transport, a: Announced): boolean {
 export function landAnnounced(transport: Transport, now: number, asking: number): void {
   if (transport.announced.length === 0) return;
   stampAnnounced(transport);
-  const from = bookedFrom(transport);
+  const { from, through, before } = bookingWindow(transport);
   const { pace, u, history } = transport;
   if (history === undefined) {
     transport.announced = transport.announced.filter((a) => {
-      if (a.at >= from || unscanned(transport, a)) return true;
+      if (a.at >= from || a.at > through || a.order >= before) return true;
       if (!(asking < now)) return false;
       const at = markAt(pace, a, u);
       // Marks on the held clock itself age by host time, even when a grid samples behind it.
@@ -126,7 +126,7 @@ export function landAnnounced(transport: Transport, now: number, asking: number)
   const reach = transport.pager === null ? asking - history.ms : Number.NEGATIVE_INFINITY;
   const limit = from === u ? reach : Math.min(reach, pace === null ? from : pace.reading(from));
   transport.announced = transport.announced.filter(
-    (a) => markAt(pace, a, u) >= limit || unscanned(transport, a),
+    (a) => markAt(pace, a, u) >= limit || a.at > through || a.order >= before,
   );
 }
 
@@ -145,7 +145,7 @@ export interface Marked {
  * those of a voice still in a mix on `transport`, and those announced on it.
  */
 export function keptMarks(transport: Transport): Marked {
-  const from = bookedFrom(transport);
+  const { from } = bookingWindow(transport);
   const pace = transport.pace;
   // A clock that ran back can have read a time later than this before it.
   const until =
