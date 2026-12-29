@@ -1169,6 +1169,7 @@ it('bends a retarget whose lerp reuses its result', () => {
 it.each([
   ['a delayed ramp', (u: number) => Math.max(0, Math.min(1, (u - 0.3) / 0.1)), undefined, true],
   ['a midpoint step', (u: number) => Number(u >= 0.5), undefined, false],
+  ['a diving clamped lerp', (u: number) => Math.max(0, Math.min(1, u)), (u: number) => 2 * u * u - u, true],
 ] as const)('retargets through %s with its effective departure speed', (_kind, f, ease, bends) => {
   const p = keys<null, { x: number }>(100, [{ at: 1, delta: { x: 10 } }], {
     ...(ease === undefined ? {} : { ease }),

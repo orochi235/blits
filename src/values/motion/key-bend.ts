@@ -33,6 +33,7 @@ function startDerivative(
   into: LerpInto | undefined,
   a: unknown,
   b: unknown,
+  easeSlope: number,
 ): Derivative {
   if (by === (lerpNumber as Lerp)) return (b as number) - (a as number);
   if (by === undefined && into === undefined) {
@@ -46,6 +47,10 @@ function startDerivative(
   const near = at(STEP / 1000);
   const first = at(STEP);
   const second = at(2 * STEP);
+  const diving = easeSlope < 0;
+  const belowNear = diving ? at(-STEP / 1000) : undefined;
+  const belowFirst = diving ? at(-STEP) : undefined;
+  const belowSecond = diving ? at(-2 * STEP) : undefined;
   const phases = [0, STEP / 1000, STEP, 2 * STEP, 0.25, 0.5, 0.75, 1];
   const values = [start, near, first, second, at(0.25), at(0.5), at(0.75), at(1)];
   const axis = (v: unknown, i: number): unknown => (Array.isArray(v) ? v[i] : v);
@@ -85,7 +90,15 @@ function startDerivative(
       if (hit === 0 || (hit > 0 && steps(i, from, to, phases[hit - 1] as number, phases[hit] as number)))
         return Number.NaN;
     }
-    return derivative(x, y, z);
+    if (!diving) return derivative(x, y, z);
+    const bn = axis(belowNear, i);
+    const by = axis(belowFirst, i);
+    const bz = axis(belowSecond, i);
+    if (typeof bn !== 'number' || typeof by !== 'number' || typeof bz !== 'number')
+      return Number.NaN;
+    const belowNoise = Number.EPSILON * 8 * Math.max(Math.abs(x), Math.abs(bn), Math.abs(by));
+    if (Math.abs(bn - x) > 0.0012 * Math.abs(by - x) + belowNoise) return Number.NaN;
+    return -derivative(x, by, bz);
   };
   if (typeof start === 'number') return slope(0);
   if (Array.isArray(start)) return start.map((_, i) => slope(i));
@@ -120,12 +133,13 @@ export function derivativeAt(
   into: LerpInto | undefined,
   a: unknown,
   b: unknown,
+  easeSlope: number,
 ): Derivative {
   const had = leaving?.starts[index];
   if (had !== undefined) return had;
   const made =
     path === null
-      ? startDerivative(by, into, a, b)
+      ? startDerivative(by, into, a, b, easeSlope)
       : pathStart(path, (k) => stopAt(track, base, k) as readonly number[]);
   if (leaving !== undefined) leaving.starts[index] = made;
   return made;

@@ -487,7 +487,7 @@ function read(
   const e0 = speed !== undefined && ease ? startSlope(ease) : 1;
   const start =
     speed !== undefined && Number.isFinite(e0)
-      ? derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue)
+      ? derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue, e0)
       : undefined;
   let value: unknown;
   let fresh = false;
