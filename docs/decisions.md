@@ -1503,3 +1503,10 @@ An announcement uses one host coordinate for its timestamp on either side
 of a reversal. Once a drive passes that timestamp, the debugger keeps the
 mix reading from the drive, including after the pace resumes. Marks already
 behind the clock on the pre-drive pace still follow its moved dates.
+
+### A cue canceled before it opens never answers for its start
+
+An anchor to the start of a voice let go of before it started waits, whether
+the voice is still pending, kept in history, or forgotten. Answering with the
+time it would have started places a cue by something that never plays, and
+`marks` lists no such start.

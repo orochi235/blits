@@ -126,7 +126,7 @@ describe('an anchor to voices that have left without history', () => {
     expect(follows(scene, { after: { name: 'a', tag: 'red' }, by: 1000 })).toEqual([1050, 1050]);
   });
 
-  it('finds the nearest start still ahead among voices let go of before they started', () => {
+  it('waits rather than follow the start of a voice let go of before it started', () => {
     const scene = (m: M) => {
       const hs = [400, 200, 600].map((start) =>
         m.cue({ patch: hold(100), loop: false, name: 'a', start }),
@@ -139,7 +139,7 @@ describe('an anchor to voices that have left without history', () => {
       return 100;
     };
     expect(follows(scene, { of: { name: 'a', resolver: 'next' }, mark: 'start' })).toEqual([
-      200, 200,
+      5000, 5000,
     ]);
   });
 
@@ -231,17 +231,16 @@ it('keeps all departures under a live owner, including during a pause', () => {
   ).toHaveLength(0);
 });
 
-it('lets future-only departures go as the mix passes their marks', () => {
-  const m = mix<Row, Pose>(K);
+it('lets a departure only next could pick go once the slowest mix passes its marks', () => {
+  const t = transport();
+  const m = mix<Row, Pose>(K, { transport: t });
+  mix<Row, Pose>(K, { transport: t, grid: 100 });
   const index = (m as unknown as { departed: { all: Set<unknown> } }).departed;
-  m.sync(0);
-  for (const start of [100, 200, 300]) {
-    const h = m.cue({ patch: hold(10), loop: false, name: 'future', start });
-    h.fade({ over: 0 });
-    m.sync(m.now + 10);
-  }
+  t.sync(0);
+  for (const start of [0, 10, 20]) m.cue({ patch: hold(10), loop: false, name: 'source', start });
+  for (const at of [15, 25, 35, 99]) t.sync(at);
   expect(index.all.size).toBe(3);
-  run(m, 40, 400);
+  t.sync(100);
   expect(index.all.size).toBe(2);
 });
 
@@ -310,26 +309,26 @@ it('retains departed next marks within paged history for an anchor placed in the
   expect(m.cued.find((v) => v.id === follower.id)?.outAt).toBe(20);
 });
 
-it('places a later mix using the departed next mark crossed in the current frame', () => {
+it('places a mix on a coarser grid by a departed next mark it has yet to reach', () => {
   const t = transport();
   const a = mix<Row, Pose>(K, { transport: t });
-  const b = mix<Row, Pose>(K, { transport: t });
+  const b = mix<Row, Pose>(K, { transport: t, grid: 100 });
   t.sync(0);
-  for (const start of [100, 200, 300]) {
-    const h = a.cue({ patch: hold(10), start, name: 'source', score: 'shared' });
-    h.fade({ over: 0 });
-  }
+  for (const start of [80, 120, 130])
+    a.cue({ patch: hold(10), loop: false, start, name: 'source', score: 'shared' });
   t.sync(150);
   const h = b.cue({
     patch: hold(100),
     loop: true,
-    anchor: { start: { of: { score: 'shared', name: 'source', resolver: 'next' }, mark: 'start' } },
+    anchor: {
+      start: { of: { score: 'shared', name: 'source', resolver: 'next' }, mark: 'end', by: 50 },
+    },
   });
   const start = () =>
     b.marks(0, 400).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
-  expect(start()).toBe(200);
+  expect(start()).toBe(180);
   t.sync(225);
-  expect(start()).toBe(200);
+  expect(start()).toBe(180);
   expect(h.state).toBe('live');
 });
 
