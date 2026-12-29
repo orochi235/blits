@@ -32,7 +32,8 @@ import type {
 // biome-ignore lint/suspicious/noExplicitAny: options declared without a subject can be reused across mixes
 export interface MixOptions<H = unknown, I = any> {
   engine?: Engine;
-  /** False keeps the mix off the debug registry and skips the registry’s default history. */
+  /** False keeps the mix off the debug registry and skips the registry’s default history for a standalone mix.
+   * A mix on a transport still inherits the transport’s history. */
   listed?: boolean;
   /** Whether motion is reduced. Fades and warm-ups then snap, and {@link Setting.dt | `dt`} reads Infinity. */
   reduce?: boolean | (() => boolean);
