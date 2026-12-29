@@ -175,6 +175,35 @@ describe('a next anchor', () => {
     expect([v.state, startOf(m, v.id)]).toEqual(['live', 200]);
   });
 
+  it('restores the next pick inside a joined child start after seeking back', () => {
+    const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    const owner = m.owns({ rate: 2 });
+    m.announce('ready', { at: 80, score: 's' });
+    m.announce('beat', { at: 100, score: 's' });
+    m.announce('beat', { at: 400, score: 's' });
+    const v = m.cue({
+      owner,
+      patch: hold(1000),
+      anchor: {
+        start: {
+          all: [
+            { with: { name: 'ready', score: 's' } },
+            { with: { name: 'beat', score: 's', resolver: 'next' }, by: 100 },
+          ],
+        },
+      },
+    });
+    m.sync(120);
+    expect(v.state).toBe('pending');
+    m.sync(160);
+    expect([v.state, startOf(m, v.id)]).toEqual(['live', 300]);
+    m.seek(120);
+    expect(v.state).toBe('pending');
+    m.sync(200);
+    expect([v.state, startOf(m, v.id)]).toEqual(['live', 300]);
+  });
+
   it('starts from the mark it waited for when a frame passes it', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);
