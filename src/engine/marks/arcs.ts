@@ -362,8 +362,13 @@ function openOf<I, O>(voice: Voice<I, O>): number {
  * The mix time from which motion has been reduced at mix time `t`; undefined where it was not. Up to the last
  * frame it goes by what each frame the arc played in sampled, and past it by what the host answers now.
  */
-function reducedSince<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number | undefined {
-  const ahead = !(t <= mix.movedTo);
+function reducedSince<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  t: number,
+  departed = false,
+): number | undefined {
+  const ahead = !departed && !(t <= mix.movedTo);
   const switches = voice.stilled;
   const n = switches === null ? 0 : ahead ? switches.n : switchesBefore(switches, t);
   const recorded = n % 2 === 1;
@@ -414,18 +419,24 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   if (s == null) return Math.min(cut, end);
   if (!playsSegment(s[0], s[1])) return -Infinity;
   if (s[1] === arc.enter + hold + arc.exit) return end;
-  return Math.min(end, handoff(mix, owner, s[1], endsHold(arc, child)));
+  return Math.min(end, handoff(mix, owner, s[1], endsHold(arc, child), end));
 }
 
 /**
  * The mix time a part is gone at whose blend out is centered on `edge` of its arc's clock: as the blend is
  * over, or where motion was reduced by then, as that ended the blend, or at `edge` itself.
  */
-function handoff<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, edge: number, held: boolean): number {
+function handoff<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  edge: number,
+  held: boolean,
+  end: number,
+): number {
   const half = (voice.arc as Arc).blend / 2;
   const over = edgeTime(mix, voice, edge + half, held);
   if (half === 0) return over;
-  const since = reducedSince(mix, voice, over);
+  const since = reducedSince(mix, voice, Math.min(over, end), voice.state === 'done');
   if (since === undefined) return over;
   return Math.max(edgeTime(mix, voice, edge, held), since);
 }

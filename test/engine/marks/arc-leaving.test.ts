@@ -565,3 +565,19 @@ it('uses the reduced-motion sample made at the paused time for a backdated fade'
   const arc = m.cued.find((voice) => voice.arc !== null);
   expect(arc?.out?.arcPart).toBe(0);
 });
+
+it('keeps the enter’s handoff fixed once its arc is over', () => {
+  let reduced = true;
+  const m = make({ history, reduce: () => reduced });
+  m.arc({
+    enter: { name: 'enter', patch: part('a', 300), duration: 100, marks: { inside: 105 } },
+    active: { patch: part('b', 10) },
+    blend: 100,
+  });
+  at(m, 110);
+  expect(marksOf(m, 'enter').end).toBe(100);
+  reduced = false;
+  at(m, 130);
+  expect(marksOf(m, 'enter').end).toBe(100);
+  expect(marksOf(m, 'enter').inside).toBeUndefined();
+});

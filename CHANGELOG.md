@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A reduced-motion change after an arc departs leaves its earlier handoff marks in place.
+
 - A fade at a paused arc’s mix time uses the reduced-motion preference sampled there.
 
 - An immediate arc enter can replace before the first sync. Skipped parts leave donors playing, and an open arc refuses a delayed exit replacement.
