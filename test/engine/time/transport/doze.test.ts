@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { motionWakeAt } from '../../../../src/engine/time/transport/doze.js';
 import { originOf } from '../../../../src/engine/time/map.js';
 import { elapsedAt } from '../../../../src/engine/time/origin.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
@@ -354,7 +355,13 @@ it('starts a sleeping retarget at the unseen staggered subject’s wake time', (
   m.sync(100);
   expect(m.inert).toBe(true);
   h.to(part, 10);
-  expect(m.project(225).probe(part).x).toBeCloseTo(2.5);
+  const internal = m as unknown as Mixer<Part, Pose>;
+  const [waiting] = internal.dozed ?? [];
+  const voice = internal.cued[0] as Voice<Part, Pose>;
+  if (waiting?.change.taped === undefined) throw new Error('expected a sleeping taped change');
+  expect(motionWakeAt({ ...waiting, change: waiting.change.taped }, voice, 200)).toBe(
+    motionWakeAt(waiting, voice, 200),
+  );
   expect(m.project(200).probe(part).x).toBe(0);
   expect(at(200)).toBe(0);
   expect(at(225)).toBeCloseTo(2.5);
