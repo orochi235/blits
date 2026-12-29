@@ -57,7 +57,8 @@ export class Settle {
       this.mix.rebase();
     }
     this.mix.sync(now);
-    return (this.lastShown = this.shown);
+    this.lastShown = this.shown;
+    return this.lastShown;
   }
 
   /** How much of the held frame shows where the mix stands, without moving it. */
