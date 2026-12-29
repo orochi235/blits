@@ -23,7 +23,7 @@
 
 /* What a touch drags, so that the page cannot take the pointer to scroll. The rest of the score
    still scrolls it. A browser ignores `touch-action` on an inline box, which an SVG shape is. */
-.ruler rect,
+.score:not(.strips) .ruler rect,
 :where(.clip:not([data-skipped])) .label,
 .clip:not(.locked) .body:not(.skipped),
 .handle,

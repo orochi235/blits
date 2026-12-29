@@ -312,11 +312,11 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
 }
 
 /** The vertical band occupied by a row's drawn bar. */
-export function barBand(row: Clip | Header, laneTop: number, laneH: number) {
-  return 'pass' in row
-    ? { top: laneTop + 4, h: laneH - 12 }
-    : { top: laneTop + laneH / 2 - 4, h: 8 };
-}
+const HEADER_BAR_HEIGHT = 8;
+export const barTop = (row: Clip | Header, laneTop: number, laneH: number) =>
+  'pass' in row ? laneTop + 4 : laneTop + (laneH - HEADER_BAR_HEIGHT) / 2;
+export const barHeight = (row: Clip | Header, laneH: number) =>
+  'pass' in row ? laneH - 12 : HEADER_BAR_HEIGHT;
 
 export function rowPolygon(
   row: Clip | Header,
@@ -325,7 +325,8 @@ export function rowPolygon(
   laneH: number,
   duration: number,
 ) {
-  const { top, h } = barBand(row, laneTop, laneH);
+  const top = barTop(row, laneTop, laneH);
+  const h = barHeight(row, laneH);
   return 'pass' in row
     ? clipPolygon(row, scale, top, h, duration)
     : slopePolygon(headerExtent(row, scale), scale, top, h, duration);

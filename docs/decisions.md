@@ -979,10 +979,6 @@ Once a single touch passes the horizontal drag threshold, the slider cancels nat
 so a diagonal scrub can follow the finger through release. The open playground score uses
 `touch-action: none` on its drag targets (ScoreLanes D42) so they can take over immediately.
 
-### Flow diagram timing edge ports
-
-Timing edges honor named inputs and parameter routing, with an automatic source port.
-
 ## Playground score
 
 - Arrangement and Groups compile editable compositions through the playground’s score adapter, so the stories follow the engine’s placement and editing rules.
@@ -1025,6 +1021,8 @@ Timing edges honor named inputs and parameter routing, with an automatic source 
   new ones are done, which is soon.
 
 ## Playground
+
+- Timing edges honor named inputs and parameter routing, with an automatic source port.
 
 - Stagger previews and playback compile expressions at authored level values, then stage recorded
   opening values and slider overrides before sampling subjects.

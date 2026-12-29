@@ -5,7 +5,7 @@ import { timingOf } from '@pg/blits/timing';
 import { toneOf, wired } from '@pg/blits/wire';
 import type { LayoutDirection } from '@weasel-js/diagram';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { crowdedFlow } from './crowded';
 import { FlowDiagram } from './index';
 
@@ -42,7 +42,7 @@ interface ControlsArgs {
 
 function Controlled({ preset: name, view, ...rest }: ControlsArgs) {
   const [picked, setPicked] = useState<string | null>(null);
-  const flow = VIEWS[view](name);
+  const flow = useMemo(() => VIEWS[view](name), [view, name]);
   if (
     picked !== null &&
     !flow.nodes.some((node) => node.id === picked) &&

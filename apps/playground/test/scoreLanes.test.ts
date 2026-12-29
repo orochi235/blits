@@ -686,6 +686,13 @@ it.each(['arrangement', 'groups'])(
   },
 );
 
+it('keeps an in-range Forge playhead without sending an update', () => {
+  forge.update.mockClear();
+  forge.args = { score: 'arrangement', duration: 2000, playhead: 1300 };
+  mountStory(Controls);
+  expect(forge.update).not.toHaveBeenCalled();
+});
+
 it('commits an unlocked clip’s keyboard move in the Groups story', () => {
   const host = mountStory(Groups);
   const settle = host.querySelector('polygon[aria-label^="settle"]');
@@ -1345,4 +1352,35 @@ it('ends the open Arrangement loop where its end link lands', () => {
   pointer(loop, 'pointerdown', 995, { altKey: true });
   pointer(svg, 'pointerup', x + 2, { clientY: (Math.min(...ys) + Math.max(...ys)) / 2 });
   expect(barX(storyBar(host, 'pulse'), true)).toBeCloseTo(x, 1);
+});
+
+it('keeps the drawn Groups member within its span after adding a pass', () => {
+  const host = mountStory(Groups);
+  expect(storyBar(host, 'intro').getAttribute('aria-label')).toContain('fell');
+  expect(storyBar(host, 'flash').getAttribute('aria-label')).toContain('skipped');
+  key(storyBar(host, 'turn'), 'Enter');
+  const svg = storyPointerBox(host);
+  const passes = control(svg, 'turn · keys passes');
+  expect(passes).not.toBeNull();
+  key(passes, 'ArrowRight');
+  expect(barX(storyBar(host, 'turn'), true)).toBeLessThanOrEqual(
+    barX(storyBar(host, 'intro'), true),
+  );
+});
+
+it('leaves fitted starts under the span when a Groups member is linked', () => {
+  const host = mountStory(Groups);
+  const svg = storyPointerBox(host);
+  const rise = storyBar(host, 'rise');
+  const turn = storyBar(host, 'turn');
+  const ys = (turn.getAttribute('points') ?? '')
+    .split(' ')
+    .map((point) => Number(point.split(',')[1]));
+  const links = () =>
+    [...svg.querySelectorAll('path[d*=" C "]')].map((path) => path.getAttribute('d'));
+  const before = links();
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  pointer(rise, 'pointerdown', barX(rise) + 2, { altKey: true });
+  pointer(svg, 'pointerup', barX(turn) + 2, { clientY: (Math.min(...ys) + Math.max(...ys)) / 2 });
+  expect(links()).toEqual(before);
 });

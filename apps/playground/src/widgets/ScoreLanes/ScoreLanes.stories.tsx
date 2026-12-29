@@ -111,7 +111,8 @@ const groups: Composition = {
       span: {
         duration: 1800,
         order: 'queue',
-        fit: [{ kind: 'condense' }, { kind: 'shed' }, { kind: 'overrun', cap: 1.3 }],
+        spill: 'overrun',
+        fit: [{ kind: 'condense' }, { kind: 'shed' }, { kind: 'overrun', cap: 1.05 }],
       },
     },
   ],

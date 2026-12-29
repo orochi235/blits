@@ -1,7 +1,16 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
-import { barBand, barOf, headerExtent, INDENT, rowPolygon, type Scale, WIDTH } from './geometry';
+import {
+  barHeight,
+  barOf,
+  barTop,
+  headerExtent,
+  INDENT,
+  rowPolygon,
+  type Scale,
+  WIDTH,
+} from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
 import { InnerMarks, Notches } from './Marks';
@@ -39,7 +48,8 @@ export interface HeaderLaneProps {
 export function HeaderLane(p: HeaderLaneProps) {
   const { header: hd, scale, laneTop, laneH, duration } = p;
   const mid = laneTop + laneH / 2;
-  const { top, h } = barBand(hd, laneTop, laneH);
+  const top = barTop(hd, laneTop, laneH);
+  const h = barHeight(hd, laneH);
   const foldX = 6 + INDENT * hd.depth;
   const labelClip = `score-heading-${useId().replace(/[^\w-]/g, '')}`;
   const bar = headerExtent(hd, scale);

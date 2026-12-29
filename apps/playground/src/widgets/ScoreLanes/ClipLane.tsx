@@ -5,7 +5,8 @@ import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'r
 import { ClipHandles } from './ClipHandles';
 import { canGroup, type Handle, hatchOf } from './drag';
 import {
-  barBand,
+  barHeight,
+  barTop,
   bodyStart,
   cutOf,
   factorText,
@@ -95,7 +96,8 @@ const PASS_TICK = 5;
 /** One clip and its handles, on its lane. */
 export function ClipLane(p: ClipLaneProps) {
   const { raw, clip: c, scale, duration, labelW, hatchMask } = p;
-  const { top, h } = barBand(c, p.laneTop, p.laneH);
+  const top = barTop(c, p.laneTop, p.laneH);
+  const h = barHeight(c, p.laneH);
   const labelClip = `score-label-${useId().replace(/[^\w-]/g, '')}`;
   const cut = cutOf(c);
   const open = !Number.isFinite(shownEnd(c));

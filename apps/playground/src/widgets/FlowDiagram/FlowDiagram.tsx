@@ -44,10 +44,10 @@ export interface FlowDiagramProps {
   onConnect?: (from: FlowEnd, to: FlowEnd) => void;
   /** Which pairs of ports `onConnect` may hear. Default: any two distinct ports. */
   canConnect?: (from: FlowEnd, to: FlowEnd) => boolean;
-  /** The tone each port of a node is drawn in, by its compass name; null hides it. Default: all
+  /** The tone each port of a node is drawn in, by port ID; null hides it. Default: all
    *  four, in the flow's tone. */
   portTone?: (node: string, port: string) => FlowPortTone | null;
-  /** The name drawn beside each port of a node, by its compass name; null draws none. Default: none. */
+  /** The name drawn beside each port of a node, by port ID; null draws none. Default: none. */
   portLabel?: (node: string, port: string) => string | null;
   /** Keep every node where it last stood when `flow` changes, laying out only new ones. Folding or
    *  opening a card lays them all out again, less those in `positions`. */
@@ -132,7 +132,17 @@ function DrawnFlowDiagram({
     const refolded =
       last !== null &&
       flow.nodes.some((n) => last.at.has(n.id) && last.collapsed.has(n.id) !== collapsed.has(n.id));
-    const previous = last?.direction === direction && !released && !refolded ? last.at : undefined;
+    const previous =
+      hold && last?.direction === direction && !released && !refolded ? last.at : undefined;
+    let retained: Map<string, { x: number; y: number }> | undefined;
+    if (previous && last?.pins && last.pins !== positions) {
+      for (const id of last.pins.keys()) {
+        if (positions?.has(id)) continue;
+        retained ??= new Map(previous);
+        retained.delete(id);
+      }
+    }
+    const held = retained ?? previous;
     const edges = edgesOf(
       flow.edges,
       direction,
@@ -142,9 +152,7 @@ function DrawnFlowDiagram({
     const built = diagramScene(
       {
         nodes: flow.nodes.map((n) => {
-          const at =
-            positions?.get(n.id) ??
-            (hold && !last?.pins?.has(n.id) ? previous?.get(n.id) : undefined);
+          const at = positions?.get(n.id) ?? held?.get(n.id);
           const labels = portLabel && labelsOf(n.id, portLabel);
           const folded = collapsed.has(n.id);
           const ports = nodePorts(n, direction, folded);
