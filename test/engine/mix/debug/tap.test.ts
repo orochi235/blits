@@ -1327,3 +1327,26 @@ it('frees the hold when the last listed mix drops and is collected', async () =>
   t.sync(116);
   expect(t.now - now).toBe(16);
 });
+
+it('guards channel copies during inspection before the first sync', () => {
+  let change = () => {};
+  const k = kit<Pose>({
+    x: {
+      ...sum(),
+      copy(value) {
+        change();
+        return value;
+      },
+    },
+  });
+  const m = mix<Part, Pose>(k);
+  change = () => {
+    m.cue({ patch: clock });
+  };
+  expect(() => entryOf(m).read(a)).toThrow(/cannot cue/);
+  expect(m.voices()).toHaveLength(0);
+  change = () => {};
+  m.sync(0);
+  expect(m.probe(a).x).toBe(0);
+  m.close();
+});

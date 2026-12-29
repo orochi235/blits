@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Guard channel callbacks against changing a mix during initial watched inspection or trace sampling.
+
 - Preserve sharing through error causes in driver output snapshots that contain callables.
 
 - Check rolling driver logs for extra output on the first sync after a rebase.
