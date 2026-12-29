@@ -28,8 +28,23 @@ Rebased on `ea8ecdf6b`, where five engine files conflicted.
 
 **The slowdown is fixed:** a recorded level times a ball costs 1.06x `main`, from 1.6x, and a recorded level alone 0.88x (`bench/README.md`).
 
-**Gate:** rerun on the final code on 2026-12-28; its result is not in yet as this is written. `BLITS_HARDENING=1` runs only the hardening
-files, so the plain suite is a run of its own.
+**Gate, on the final code (2026-12-28):** lint, typecheck, bundles, and the suite pass, with lanes on and off. Two lane tests failed with
+`BLITS_LANES=off` on `main` too; the branch fixes them. **Hardening fails 20 tests, and plain `main` fails the same 20 on the same scenes**,
+so the branch is not the cause; see below. `BLITS_HARDENING=1` runs only the hardening files, so the plain suite is a run of its own.
+
+**`main` answers wrongly after some seeks back, since skulkr's landings of 2026-12-28.** Hardening passed at `a5ed87253`. `origin/main` is
+`866227c75`, from before them, so nothing broken is published: Mike was told not to push `main` until this is fixed. Bisected over
+first-parent landings that touch `src`, by hardening file:
+
+| File | First bad landing | Example |
+|---|---|---|
+| `back.test.ts`, `determinism.test.ts` (`seek-again`) | `8447ab566`, scour 794 | scene 176: played 1, back reads 2 |
+| `callbacks.test.ts` | `42b62eea8`, scour 791 | seed 2297; more fail by `446e0263d`, scour 821 |
+| `unmeddled.test.ts` | `eafab2a6a`, scour 822 | a read by the host changes what a patch reads |
+
+Each is the first landing to fail its file, not proof that no later one adds a failure. The commit inside each merge is not found yet.
+The bisect script is `/private/tmp/claude-501/s/619073821609/scratchpad/bis/bisect.sh` (a reboot clears it): file, good, bad, and
+`--first-parent` or nothing, sent through `onto do --ref <bad> -- bash -c "$(cat …)" bisect …`.
 
 **For Mike to know at the merge,** none ruled on by him:
 - `input(read)` returns a new signal and no longer marks `read` itself (`CHANGELOG.md`, Changed).
@@ -39,9 +54,12 @@ files, so the plain suite is a run of its own.
 **Scour fix 754 is landed by hand** in local `main` and recorded, on his word (2026-12-28).
 
 **Next:**
-1. Read the gate, rebase if skulkr has moved the engine in `main`, and merge once Mike says so: he has not yet. Then rule D53 fixed (skill `skulkr-rule`).
-   Merging is not pushing: ask for each.
-2. Still to build, roughly in order: an idle subject's chain (`chain` D23), `muted` on a voice (`kit` D102), the exact step for
+1. Find the commit in each of the three landings (bisect inside the merge), and fix it in `main`'s line with hardening green. Mike was asked
+   whether to pause skulkr's blits landings meanwhile and has not answered: do not pause them, or revert a landing, without his word.
+   The ordinary suite passes with these bugs in, so tell him skulkr's gate needs hardening for engine landings.
+2. Rebase `weight-inputs`, run the whole gate, hardening included, and merge once Mike says so: he has been asked and has not answered.
+   Then rule D53 fixed (skill `skulkr-rule`). Merging is not pushing: ask for each.
+3. Still to build, roughly in order: an idle subject's chain (`chain` D23), `muted` on a voice (`kit` D102), the exact step for
    quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
 
 A reviewer's scratch tests in the tree go along with any `onto` job: launch the suite before it starts, or after it ends.
