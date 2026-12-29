@@ -205,8 +205,8 @@ export function valueBelow(c: Curve, u: number): number {
   const value = c(u);
   if (data === undefined && u > 0) {
     const near = c(u - Math.min(u, 0.6 * Number.EPSILON * u || Number.MIN_VALUE));
-    const far = c(u - Math.min(u, NEAREST));
-    if (Math.abs(near - value) > NOISE && Math.abs(near - value) >= 0.5 * Math.abs(far - value))
+    const change = Math.abs(near - value);
+    if (change > NOISE && change >= 0.5 * Math.abs(c(u - Math.min(u, NEAREST)) - value))
       return near;
   }
   return value;
