@@ -626,3 +626,34 @@ it.each([
     expect(m.probe(a).x).toBeLessThan(20);
   },
 );
+
+it.each([
+  ['pulled in both frames', ['pull', 'pull']],
+  ['pulled, then pulled and probed after', ['pull', 'pull probe']],
+  ['probed and pulled after, then pulled and probed after', ['probe pull', 'pull probe']],
+  ['probed and pulled after, then only probed', ['probe pull', 'probe']],
+])('leaves at the speed the subject was read moving at: %s', (_name, reads) => {
+  type Pose = { x: number };
+  const [a] = parts as [Part, ...Part[]];
+  const m = mix<Part, Pose>(kit<Pose>({ x: sum() }));
+  const ramp = m.cue({
+    patch: keys<Part, Pose>(1000, [
+      { at: 0, delta: { x: 0 } },
+      { at: 1, delta: { x: 1000 } },
+    ]),
+  });
+  // One cued before, so the mix keeps what it reads.
+  m.cue({ from: 'current', patch: keys(1, [{ at: 1, delta: { x: 0 } }]), weight: 0 });
+  const x = new Float64Array(1);
+  for (const [i, t] of [10, 20].entries()) {
+    m.sync(t);
+    for (const read of (reads[i] as string).split(' '))
+      if (read === 'pull') m.pull([a], { x });
+      else m.probe(a);
+  }
+  ramp.weight = 0;
+  m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 0 } }]) });
+  expect(m.probe(a).x).toBeCloseTo(20, 9);
+  m.sync(21);
+  expect(m.probe(a).x).toBeGreaterThan(20);
+});

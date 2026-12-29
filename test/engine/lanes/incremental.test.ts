@@ -196,10 +196,9 @@ it.each(['closed', 'open'] as const)(
     const subject = {};
     const other = {};
     const decisions = [false, true].map((between) => {
-      const m = mix<object, Vectors>(kit({ x: vec(2, sum()), y: vec(2, sum()) })) as Mixer<
-        object,
-        Vectors
-      >;
+      const m = mix<object, Vectors>(kit({ x: vec(2, sum()), y: vec(2, sum()) }), {
+        lanes: true,
+      }) as Mixer<object, Vectors>;
       m.sync(0);
       if (kind === 'closed') {
         m.cue({ patch: keys(100, [{ at: 0, delta: { x: [1, 0] } }]) });

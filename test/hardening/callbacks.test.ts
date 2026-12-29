@@ -49,18 +49,6 @@ const OPEN: {
   why: string;
 }[] = [
   {
-    seed: 2297,
-    options: { owners: true },
-    what: 'throws',
-    why: 'a span’s fit throws in a sync, and an earlier child’s marks stay 96 ms early',
-  },
-  {
-    seed: 2297,
-    options: { owners: true, history: true },
-    what: 'throws',
-    why: 'a span’s fit throws in a sync, and an earlier child’s marks stay 96 ms early',
-  },
-  {
     seed: 2406,
     options: { owners: true, history: true },
     what: 'peeks',
@@ -71,7 +59,7 @@ const OPEN: {
     seed: 2988,
     options: { owners: true },
     what: 'peeks',
-    peeks: 2,
+    peeks: 1,
     why: 'a fade’s easing reads subjects an anchored voice in the same frame has yet to meet',
   },
 ];

@@ -341,7 +341,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Vector drifts with length settling use one speed across straight, hue, and rotation coordinates.
 
-- Retargeting uses pull speed only when the subject and channel appear in both recent pull frames.
+- Retargeting takes a speed from pulls only when the subject and channel were read in both recent pull frames, by a pull or a probe. A probe of a subject never costs a retarget its speed.
 
 - Isolated weight reads and spatial cutoff diagnostics count elapsed time from the same origin as probes.
 
@@ -523,7 +523,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - The due queue releases peak heap storage after a temporary burst and sizes timed and every-frame pruning independently.
 
-- A delayed reverse cue with freeze before shows its opening frame while it waits, including after a pending rate flip.
+- A delayed reverse cue with freeze before shows its opening frame while it waits, including after a pending rate flip, and from the first read after the flip.
 
 - Before play, changing the rate of an endless loop updates its opening direction, and pausing a reverse cue holds its first frame.
 
