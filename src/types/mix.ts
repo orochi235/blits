@@ -775,13 +775,14 @@ export interface Mix<I, O, H = unknown> {
    */
   put(subject: I, x: number, y?: number, z?: number): void;
   /**
-   * A weight signal over the positions `plot` or `put` gave, highest at a ball's center. It is 1
-   * at the center and 0 beyond {@link Ball.r | `r`}. The edge is inclusive and takes `ease(0)`,
-   * which is 0 with the default linear easing. Easing runs from the edge (0) to the center (1).
-   * At radius 0, the center takes `ease(1)`.
-   * The host moves or resizes the ball by writing to
-   * it. A voice it weighs is bounded to the ball as if cued {@link VoiceSpec.within | `within`} it, with no check, since the
-   * ball is the signal's own edge, from the first `place` or `plot` for one cued before it. A
+   * A weight signal over the positions `plot` or `put` gave. It reads 0 outside the ball and
+   * the clamped easing result inside it, from `ease(0)` at the inclusive edge to `ease(1)` at
+   * the center, including at radius 0. The default linear easing gives 0 and 1 respectively.
+   * The host moves or resizes the ball by writing to it. When a voice on this mix uses the
+   * signal directly as its weight, the ball acts as its {@link VoiceSpec.within | `within`}
+   * bound once positions exist. For a blend member this applies only if selector zero gives
+   * it zero share. In other uses, the signal weighs by its source mix’s positions without
+   * supplying a bound. A
    * subject with no position reads 0. The signal reads the ball at every read, but the bound
    * takes it once a frame: a ball moved between two probes of one frame changes the weight of
    * subjects inside the ball as the frame found it, and reaches others the next frame.

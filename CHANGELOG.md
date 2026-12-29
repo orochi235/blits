@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Clarify around easing at the center and when the signal supplies an implicit bound.
+
 - Document reserved placement indices and spare plot rows for history.
 
 - Document that closing a GPU mix permanently ends GPU output.
