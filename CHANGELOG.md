@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Paused handle scrubs release fixed-step generations once the corresponding frames expire.
+
 - Rest comparisons recognize copied regular expressions, errors, and boxed primitives.
 
 - A failed channel copy preserves its error and releases borrowed values from writable sealed outputs.

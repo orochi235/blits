@@ -38,6 +38,31 @@ function generation(logs: StepBatches[], held: Subject<unknown>): StepBatches | 
   return undefined;
 }
 
+const sweptCuts = new WeakMap<StepBatches[], number>();
+
+/** Drops generations that neither a reachable frame nor a retained snapshot can use. */
+function trimGenerations<I, O>(
+  mix: Mixer<I, O>,
+  held: Subject<unknown>,
+  logs: StepBatches[],
+): void {
+  const frames = mix.transport.frames;
+  if (frames.cuts === 0 || sweptCuts.get(logs) === frames.cuts) return;
+  sweptCuts.set(logs, frames.cuts);
+  let kept = 0;
+  for (let i = 0; i < logs.length - 1; i++) {
+    const log = logs[i] as StepBatches;
+    const next = logs[i + 1] as StepBatches;
+    if (
+      frames.landsBetween(log.seq, next.seq) ||
+      held.snaps?.some((snap) => matches(log, snap.held))
+    )
+      logs[kept++] = log;
+  }
+  logs[kept++] = logs[logs.length - 1] as StepBatches;
+  logs.length = kept;
+}
+
 export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): StepBatches {
   mix.stepBatches ??= new WeakMap();
   let logs = mix.stepBatches.get(held);
@@ -60,7 +85,8 @@ export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): St
 
   // A new generation makes earlier ones irrelevant once every retained copy is newer.
   const oldest = held.snaps?.[0]?.seq ?? Number.NEGATIVE_INFINITY;
-  while (logs.length > 1 && (logs[1] as StepBatches).seq <= oldest) logs.shift();
+  while (logs.length > 1 && (logs[1] as StepBatches).seq < oldest) logs.shift();
+  if (logs.length > 1) trimGenerations(mix, held, logs);
   const { rows } = log;
   while (log.head < rows.length && (rows[log.head] as number) <= oldest) {
     log.covered = rows[log.head + Batch.Last] as number;
