@@ -270,3 +270,18 @@ it('uses the departing source below a function remap jump', () => {
   const continuous = (u: number) => u * u;
   expect(valueBelow(continuous, 0.7)).toBe(continuous(0.7));
 });
+
+it('distinguishes a rounded resting start from a nearby slow release', () => {
+  const cosine = (u: number) => 1 - Math.cos(u * Math.PI / 2);
+  expect(slopeAt(cosine, 0)).toBeGreaterThan(0);
+  expect(slopeAt((u) => 1 - cosine(1 - u), 1, true)).toBeGreaterThan(0);
+  for (const speed of [0.02, 2]) {
+    const hold = (u: number) => speed * Math.max(0, u - 0.5);
+    const reverse = (u: number) => -hold(1 - u);
+    expect(slopeAt(hold, 0)).toBe(0);
+    for (const gap of [1e-5, 1e-6, 1e-8]) {
+      expect(slopeAt(hold, 0.5 - gap)).toBe(0);
+      expect(slopeAt(reverse, 0.5 + gap, true)).toBe(0);
+    }
+  }
+});

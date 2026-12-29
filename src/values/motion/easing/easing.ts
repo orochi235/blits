@@ -169,7 +169,7 @@ export function startSlope(c: Curve): number {
     // A start at rest shrinks faster than the distance, and as fast again further out, where one
     // settling to a slope shrinks more slowly the nearer it is. Too small to tell near 0, it is told
     // from further out alone.
-    const far = c(1e-6) * Math.sign(v);
+    const far = c(1e-6) * (Math.sign(v) || Math.sign(c(1e-6)));
     const rests =
       1e-3 * size > 2 * NOISE
         ? near < 0.99e-3 * size - NOISE && near * far <= 1.01 * size * size
@@ -233,7 +233,7 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
     if (u <= 0 && c(0) === 0) {
       const start = startSlope(c);
       if (start !== 0 && Number.isFinite(start)) return start;
-      if (start === 0) return resting(c(NEAREST));
+      if (start === 0) return flatSlope(c, 0, 1, 1, 0) ?? resting(c(NEAREST));
     }
     return sideSlope(c, u, back);
   }
@@ -266,6 +266,30 @@ function bezierSlope(c: Curve, data: readonly number[], u: number, back: boolean
 const resting = (change: number): number => Math.sign(change) * Number.EPSILON;
 
 /**
+ * A hold has equal readings immediately beside the point. A smooth release can also round there,
+ * but its displacement shrinks toward the point across successive wider probes.
+ */
+function flatSlope(c: Curve, u: number, way: number, room: number, start: number): number | undefined {
+  if (c(u + way * Math.min(NEAREST, room)) !== start) return undefined;
+  const far = Math.min(SPAN, room);
+  const outside = c(u + way * far) - start;
+  if (outside === 0) return 0;
+  const middle = c(u + way * (far / 10)) - start;
+  const inside = c(u + way * (far / 100)) - start;
+  const noise = NOISE * Math.max(1, Math.abs(start));
+  const ratio = middle / outside;
+  if (
+    ratio > 0 &&
+    ratio < 0.08 &&
+    Math.sign(middle) === Math.sign(outside) &&
+    Math.abs(inside - middle * ratio) <= 0.5 * Math.abs(middle * ratio) + noise &&
+    Math.abs(inside) * ratio <= noise
+  )
+    return resting(outside * way);
+  return 0;
+}
+
+/**
  * A plain function's slope at `u`, read on the side it runs on to alone. Two readings a span apart
  * agree where the curve is smooth between; where they don't, or would give a sign neither has, a corner
  * or a jump is there, and nearer ones miss it. One still there at the nearest is a jump at `u`, left
@@ -276,6 +300,8 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
   if ((way > 0 ? 1 - u : u) < NEAREST) way = -way;
   const room = way > 0 ? 1 - u : u;
   const start = c(u);
+  const flat = flatSlope(c, u, way, room, start);
+  if (flat !== undefined) return flat;
   let whole = Number.NaN;
   let last = Number.NaN;
   let change = 0;
@@ -300,7 +326,7 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
       first !== 0 &&
       second !== 0 &&
       (slope * first > 0 || slope * second > 0) &&
-      Math.abs(first - second) <= 0.01 * (1 + Math.abs(first))
+      Math.abs(first - second) <= 0.01 * Math.abs(first) + (NOISE * Math.max(1, Math.abs(start))) / Math.abs(mid - u)
     )
       return slope;
     const over = (end - start) / (far - u);

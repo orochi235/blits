@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Function remaps recognize resting cosine starts and report no motion along holds near slow releases.
+
 - Backward remap velocity uses the source on the leaving side of a function jump.
 
 - Remap stretches report reversal times at which the playhead has crossed the jump.
