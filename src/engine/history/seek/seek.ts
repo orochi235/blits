@@ -10,7 +10,7 @@ import { scoredJoin } from '../../marks/scored.js';
 import { advances, moveEach, passDepartures } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { move, nextFrame } from '../../mix/move.js';
+import { moveRestored, nextFrame } from '../../mix/move.js';
 import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
@@ -397,7 +397,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     frame = f;
   }
   // A grid the host set over the tape's gives way to the one recorded where it lands.
-  if (transport.gridsHeld && !transport.driving) dropGrids(transport);
+  if (frame === undefined && transport.gridsHeld && !transport.driving) dropGrids(transport);
   // The clock the host gave it, which a seek that leaves the recorded run drives on at.
   const rate = transport.rate;
   const ramping = transport.ramping;
@@ -416,6 +416,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const frames = transport.frames.all();
     const before = transport.frames.numbered(seq) as Frame;
     const end = before.end;
+    const reduced = new Map(transport.members.map((mix) => [mix, mix.reducedNow]));
     const effects = new SeekEffects();
     transport.seekEffects = effects;
     let u: number;
@@ -476,7 +477,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         transport.frames.set(frames);
         if (end === undefined) delete before.end;
         else before.end = end;
-        remade = backTo(transport, before.at, before);
+        remade = backTo(transport, before.at, before, reduced, false);
         transport.seq = seq;
         transport.left = left;
         for (const m of transport.members) m.stir();
@@ -489,6 +490,14 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     }
     failure = effects.finish();
   } else {
+    const exact = t === frame.at;
+    const reduced = new Map<Mixer<unknown, unknown>, boolean>();
+    for (const mix of transport.members) reduced.set(mix, mix.reduced);
+    for (const drop of transport.dropped)
+      if (drop.seq >= frame.seq) reduced.set(drop.mix, drop.mix.reduced);
+    const pager = transport.pager;
+    if (pager !== null) pager.store.cut(frame.seq);
+    if (transport.gridsHeld && !transport.driving) dropGrids(transport);
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
     const stamp = Number.isNaN(end) ? hostBack(transport, t, frame) : end;
@@ -499,15 +508,15 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         tape.depthAt(dropped === undefined ? endStamp : Math.min(endStamp, dropped.before)),
       );
     };
-    if (t === frame.at) atEnd();
+    if (exact) atEnd();
     else tape.goto(tape.depthAt(stamp));
     try {
-      remade = backTo(transport, t, frame);
+      remade = backTo(transport, t, frame, reduced);
       transport.tick(t);
       for (const mix of transport.members) carryLeaps(mix, frame.seq);
     } catch (e) {
       atEnd();
-      backTo(transport, frame.at, frame);
+      backTo(transport, frame.at, frame, reduced);
       transport.tick(frame.at);
       for (const mix of transport.members) carryLeaps(mix, frame.seq);
       transport.pin(frame.at);
@@ -573,7 +582,13 @@ function hostBack(transport: Transport, t: number, frame: Frame): number {
 }
 
 /** Puts every mix back; answers those it let go of, as `dropRemade` does. */
-function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, unknown>[] {
+function backTo(
+  transport: Transport,
+  t: number,
+  frame: Frame,
+  reduced: ReadonlyMap<Mixer<unknown, unknown>, boolean>,
+  cutHistory = true,
+): Mixer<unknown, unknown>[] {
   const remade = dropRemade(transport, frame.seq);
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
@@ -604,9 +619,10 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
   transport.u = u;
   transport.now = t;
   const asking = earliestSample(transport.members, t);
-  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame, asking);
+  for (const m of transport.members)
+    back(m, sampleOf(m, t), seq, frame, asking, reduced.get(m) ?? m.reducedNow);
   passDepartures(transport.members, asking);
-  cut(transport, seq, stays);
+  if (cutHistory) cut(transport, seq, stays);
   return remade;
 }
 
@@ -614,7 +630,14 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
  * Puts one mix back as it stood at `t`, the time it samples at the end of frame `seq`, its
  * transport's clock already there; `on` past that frame's own time, where it moves on to `t`.
  */
-function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, frame: Frame, asking: number): void {
+function back<I, O>(
+  mix: Mixer<I, O>,
+  t: number,
+  seq: number,
+  frame: Frame,
+  asking: number,
+  reduced: boolean,
+): void {
   mix.places?.back(seq);
   mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
@@ -748,10 +771,10 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, frame: Frame, aski
   mix.gpuBack?.(t, seq);
   // On the frame's own time its move is behind it: a second would land what the next frame does.
   // The move takes the exact clock, and rounds it onto the grid itself.
-  if (frame.at < mix.now && advances(mix, frame.at, mix.now, false)) move(mix, mix.now);
+  if (frame.at < mix.now && advances(mix, frame.at, mix.now, false)) moveRestored(mix, mix.now, reduced);
   else {
     mix.frame = nextFrame();
-    mix.reducedNow = mix.reduced;
+    mix.reducedNow = reduced;
     // A voice history let go of may have placed an anchor then: placed again from what it holds.
     const ms = (mix.opts.history as { ms: number }).ms;
     if (mix.anchored > 0 && mix.transport.forgotTo >= t - ms) place(mix);

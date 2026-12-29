@@ -989,3 +989,26 @@ it('finishes a forward seek when deferred voice paging fails', async () => {
   expect(t.now).toBe(260);
   expect([...disk.held.values()].some((r) => r.stream === 'voice' && r.mix === 'a')).toBe(true);
 });
+
+it('keeps the current frame when the store rejects a rewind cut', () => {
+  const disk = memoryStore();
+  let fail = false;
+  const fault = new Error('cut failed');
+  const store = {
+    ...disk,
+    cut(seq: number) {
+      if (fail) throw fault;
+      disk.cut(seq);
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  const frame = m.seq;
+  fail = true;
+  expect(() => m.seek(0)).toThrow(fault);
+  fail = false;
+  expect([m.seq, m.now]).toEqual([frame, 100]);
+  m.seek(200);
+  expect(m.now).toBe(200);
+});

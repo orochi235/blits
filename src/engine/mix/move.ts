@@ -67,9 +67,17 @@ export function waits<I, O>(mix: Mixer<I, O>): boolean {
   return mix.stirred || mix.owesFit || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);
 }
 
-/** Moves the mix clock to `now`: voices start, finite loops end, and fades finish. */
-export function move<I, O>(mix: Mixer<I, O>, now: number): void {
-  moveTogether([mix], now);
+/** Moves one restored mix using the reduction preference read before the rewind began. */
+export function moveRestored<I, O>(mix: Mixer<I, O>, clock: number, reduced: boolean): void {
+  mix.moving = true;
+  mix.readDepth++;
+  try {
+    mix.reducedNow = reduced;
+    visitTogether([mix], clock);
+  } finally {
+    mix.moving = false;
+    mix.endRead();
+  }
 }
 
 /** Prepare every mix and resolve shared placements before any of their voices are visited. */
@@ -86,25 +94,29 @@ export function moveTogether<I, O>(
     // A throwing reduce callback leaves every mix at its previous time.
     for (const mix of mixes) mix.reducedNow = mix.askReduced();
     frame?.tick(clock);
-    for (const mix of mixes) prepareMove(mix, clock);
-    for (const mix of mixes) retryFits(mix);
-    placeTogether(mixes);
-    const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
-    let changedMarks = false;
-    for (const mix of mixes) {
-      const before = mix.markIx.moves;
-      visitMove(mix, mix.sampled);
-      if (shared && mix.markIx.moves !== before) changedMarks = true;
-    }
-    // A retirement can change the score a still-pending anchor reads. Refresh its placement
-    // after all members have visited, so the frame's published marks have the same answer.
-    if (changedMarks) placeTogether(mixes);
+    visitTogether(mixes, clock);
   } finally {
     for (const mix of mixes) {
       mix.moving = false;
       mix.endRead();
     }
   }
+}
+
+function visitTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
+  for (const mix of mixes) prepareMove(mix, clock);
+  for (const mix of mixes) retryFits(mix);
+  placeTogether(mixes);
+  const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
+  let changedMarks = false;
+  for (const mix of mixes) {
+    const before = mix.markIx.moves;
+    visitMove(mix, mix.sampled);
+    if (shared && mix.markIx.moves !== before) changedMarks = true;
+  }
+  // A retirement can change the score a still-pending anchor reads. Refresh its placement
+  // after all members have visited, so the frame's published marks have the same answer.
+  if (changedMarks) placeTogether(mixes);
 }
 
 function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {

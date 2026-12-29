@@ -390,3 +390,23 @@ it('visits the next booker when a cancellation drops its mix', () => {
   t.seek(100);
   expect(heard).toBe(1);
 });
+
+it('leaves the current frame in place when reduce rejects a rewind', () => {
+  let fail = false;
+  const fault = new Error('reduce failed');
+  const m = mix<string, Pose>(K, {
+    history: H,
+    reduce: () => {
+      if (fail) throw fault;
+      return false;
+    },
+  });
+  for (const at of [0, 100, 200]) m.sync(at);
+  const frame = m.seq;
+  fail = true;
+  expect(() => m.seek(100)).toThrow(fault);
+  fail = false;
+  expect([m.seq, m.now]).toEqual([frame, 200]);
+  m.seek(300);
+  expect(m.now).toBe(300);
+});
