@@ -111,6 +111,7 @@ export interface Frame {
 
 /** What a debugger watching or holding a transport does with its syncs, and hears of its frames. */
 export interface Debugging {
+  readonly stoppingVisit: number;
   readonly held: {
     lineAt(timestamp: number): number;
     deadline(at: number, line: number, timestamp: number): number;
@@ -408,6 +409,7 @@ export class Transport implements TransportApi {
     c.last = timestamp;
     c.hostLast = this.hostLast;
     c.seq = this.seq;
+    c.visit = this.replaying ? (this.debug?.stoppingVisit ?? this.visit) : this.visit;
     c.offset = this.offset;
     c.pace = this.pace?.until(Number.POSITIVE_INFINITY) ?? null;
     c.pacedSeq = this.pacedSeq;
@@ -1021,7 +1023,7 @@ export class Transport implements TransportApi {
   }
 
   /** `replaysAt`, as it is once no hold keeps the clock still. */
-  private comesToCallAt(): number {
+  comesToCallAt(): number {
     if (!this.callsAhead) return Number.POSITIVE_INFINITY;
     const next = nextStamp(this);
     if (next === undefined) return this.last;

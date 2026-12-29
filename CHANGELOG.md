@@ -31,6 +31,41 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Customized min, norm, screen, and darken channels no longer match patches written for separate stock channels.
 
 - Replacement color and ink keys preserve folded layers at their stops and travel from the color they show.
+- Keep shared and cyclic references exact in driver baselines and reuse growing Map and Set log prefixes.
+
+- Show native output values, collection entries and shared-reference differences in driver check diagnostics.
+
+- Check driver size against each run’s own limit, including shared, paused and ordinary-history playback.
+
+- Compare driver branch output against an equivalent fork when the scene has other future calls.
+
+- Apply the watcher echo limit to frames a callback starts on other mixes and transports.
+
+- Keep a dropped mix’s watched visit closed while sibling mixes continue syncing.
+
+- Restore recorded forward playback when driver checks end their initial run in reverse.
+
+- Keep the driver checker’s replay line in step with explicit backward seeks as well as reversals.
+
+- Defer watcher-created sibling frames until after the outer transport move, even when a watcher syncs repeatedly.
+
+- Deliver sibling reads created by opening-flush watchers after the outer transport move.
+
+- Play held steps through forward drives and recorded rebase gaps, preserving normal playback accounting.
+
+- Guard channel callbacks against changing a mix during initial watched inspection or trace sampling.
+
+- Preserve sharing through error causes in driver output snapshots that contain callables.
+
+- Check rolling driver logs for extra output on the first sync after a rebase.
+
+- Wake transport schedulers and mix tickers when a debugger hold changes or releases their clock.
+
+- Use host deadlines for callbacks that run while a debugger hold is being released.
+
+- Stop the driver pause comparison when the scene resumes its clock.
+
+- Preserve history-free projections across a debugger step.
 
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
   read could see. A clock sought ahead, back, and run on split the step there in two.

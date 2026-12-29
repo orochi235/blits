@@ -1067,3 +1067,29 @@ it('reads the same input revision for cached and fresh subjects after touch', ()
   expect(trace.of(b, 'x').value).toEqual([4, 4]);
   expect(trace.of(a, 'x').value).toEqual([3, 3]);
 });
+
+it('guards a trace’s initial channel copy against changes to the live mix', () => {
+  let change = () => {};
+  const k = kit<{ x: number }>({
+    x: {
+      ...sum(),
+      copy(value) {
+        change();
+        return value;
+      },
+    },
+  });
+  const m = mix<Part, { x: number }>(k);
+  const dot = { id: 'a' };
+  const motion = patch<Part, { x: number }>(100, (p) => ({ x: p }), { writes: ['x'] });
+  m.cue({ patch: motion });
+  m.sync(0);
+  change = () => {
+    m.cue({ patch: motion });
+  };
+  expect(() => m.trace(0, 100).of(dot, 'x')).toThrow(/cannot cue/);
+  expect(m.voices()).toHaveLength(1);
+  change = () => {};
+  expect(m.trace(0, 100).of(dot, 'x').value.length).toBeGreaterThan(0);
+  m.close();
+});

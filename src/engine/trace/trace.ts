@@ -3,6 +3,7 @@ import { currentScalar } from '../fold/channels.js';
 import { Store } from '../history/seek/store.js';
 import { HeldPoses } from '../mix/held-poses.js';
 import type { Mixer } from '../mix/mixer.js';
+import { readingEach } from '../mix/refuse.js';
 import { reading } from '../mix/signals/reading.js';
 import { griddedIn } from '../time/grid.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
@@ -67,6 +68,8 @@ export function traceMix<I, O>(
   };
   refresh();
 
+  const readers = [mix];
+  const blank = () => mix.pose();
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
     if (mine === undefined) {
@@ -75,7 +78,7 @@ export function traceMix<I, O>(
     }
     let pose = mine.get(t);
     if (pose === undefined) {
-      pose = mix.project(t).probe(subject, mix.pose());
+      pose = mix.project(t).probe(subject, readingEach(readers, blank));
       mine.set(t, pose);
     }
     return pose;

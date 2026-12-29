@@ -1090,3 +1090,89 @@ it('queues just one rebase for each uninterrupted run under a hold', () => {
   expect(t.now).toBe(20);
   m.close();
 });
+
+it('keeps an untaped projection available after a held step', () => {
+  const m = mix<object, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
+  m.sync(0);
+  const h = entryOf(m).hold();
+  try {
+    h.step(100);
+    expect(m.project(50).probe(a).x).toBeCloseTo(50);
+  } finally {
+    h.free();
+    m.close();
+  }
+});
+
+it.each([0, 0.5])('uses host deadlines inside release callbacks at hold rate %s', (rate) => {
+  const t = transport({ grid: 100, history: { ms: 1000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(100);
+  const h = entryOf(m).hold();
+  h.rate = rate;
+  let deadlines: number[] = [];
+  t.onSeek(() => {
+    deadlines = [t.next(100), m.next(100)];
+  });
+  t.seek(0);
+  h.free();
+  expect(deadlines).toEqual([t.next(100), m.next(100)]);
+  m.close();
+});
+
+it.each([0, 0.5])('renotifies shared and mix wake listeners on release at rate %s', (rate) => {
+  const t = transport({ grid: 100 });
+  const m = mix<object, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  const host = vi.fn();
+  const member = vi.fn();
+  t.onWake(host);
+  m.onWake(member);
+  const h = entryOf(m).hold();
+  h.rate = rate;
+  host.mockClear();
+  member.mockClear();
+  h.free();
+  expect(host).toHaveBeenCalledOnce();
+  expect(member).toHaveBeenCalledOnce();
+  m.close();
+});
+
+it('plays the interval of a step under a forward drive', () => {
+  const { m, e } = setup();
+  m.rate = -1;
+  m.sync(120);
+  m.rate = 2;
+  const h = e.hold();
+  const now = m.now;
+  const played = m.played;
+  h.step(20);
+  expect(m.now).toBe(now + 20);
+  expect(m.played).toBe(played + 20);
+  h.free();
+  m.close();
+});
+
+it('plays through a partly spent recorded rebase gap in a held step', () => {
+  const { m, e } = setup();
+  m.call('resume', () => m.rebase());
+  m.sync(200);
+  m.call('landing', () => m.cue({ patch: clock, name: 'landed' }));
+  m.sync(250);
+  m.seek(0);
+  const base = m.timestamp;
+  m.sync(base + 150);
+  expect(m.now).toBe(100);
+  const h = e.hold();
+  const played = m.played;
+  h.step(50);
+  expect(m.now).toBe(150);
+  expect(m.played).toBeCloseTo(played + 50);
+  expect(m.voices()).toHaveLength(2);
+  h.free();
+  m.close();
+});

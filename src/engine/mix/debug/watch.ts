@@ -8,7 +8,7 @@ import { projectAll, projectedSample, projectStopped } from '../../history/tape/
 import { marksWithin } from '../../marks/within.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
-import { refuseInAnyRead } from '../refuse.js';
+import { readingEach, refuseInAnyRead } from '../refuse.js';
 import { cueArea } from '../signals/bound.js';
 import { wasReadEarly } from './early-reads.js';
 import { hold } from './hold.js';
@@ -229,10 +229,11 @@ export function register(mix: Any): void {
       mix.chains.has(subject) || wasReadEarly(mix, subject) || knowsCued(mix, subject),
     read: (subject, at) => {
       const time = at === undefined ? mix.now : at;
-      if (at === undefined && Number.isNaN(time)) {
-        const pose = mix.pose();
-        return mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>);
-      }
+      if (at === undefined && Number.isNaN(time))
+        return readingEach([mix], () => {
+          const pose = mix.pose();
+          return mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>);
+        });
       if (mix.dropped && time === mix.now) return projectStopped(mix).probe(subject);
       // Live, so a sibling's drop in this frame does not have it read the frame as history kept it.
       if (time === mix.now)

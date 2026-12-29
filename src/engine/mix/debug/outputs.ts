@@ -1,3 +1,4 @@
+import { outputKeys, outputParts } from '../../history/host-equal.js';
 import { clone, cloneOutput, isolateShared } from './clone.js';
 
 export { Baseline } from './baseline.js';
@@ -39,8 +40,6 @@ function show(v: unknown): string {
   return s.length > SHOWN ? `${s.slice(0, SHOWN - 3)}...` : s;
 }
 
-const isField = (v: object, k: string) => Object.prototype.propertyIsEnumerable.call(v, k);
-
 const isIndex = (k: string, length: number) => {
   const n = Number(k);
   return Number.isInteger(n) && n >= 0 && n < length && String(n) === k;
@@ -55,6 +54,24 @@ function rendered(v: unknown, room: number, within: Set<object>): string {
   if (typeof v !== 'object' || v === null) return text(v);
   if (within.has(v)) return '[circular]';
   within.add(v);
+  const native = outputParts(v);
+  if (native !== undefined) {
+    let out = `${native.name}{`;
+    for (const [key, item] of native.fields) {
+      if (out.length > room) break;
+      out += `${String(key)}:${rendered(item, Math.max(room - out.length, 0), within)},`;
+    }
+    if (native.bytes !== undefined && out.length <= room) {
+      out += 'bytes:[';
+      for (const byte of native.bytes) {
+        if (out.length > room) break;
+        out += `${byte},`;
+      }
+      out += ']';
+    }
+    within.delete(v);
+    return `${out}}`;
+  }
   const list = Array.isArray(v);
   let out = list ? '[' : '{';
   const add = (part: string) => {
@@ -66,11 +83,11 @@ function rendered(v: unknown, room: number, within: Set<object>): string {
   let next = 0;
   const length = list ? v.length : 0;
   let open = list;
-  for (const k of Object.keys(v)) {
+  for (const k of outputKeys(v)) {
     if (out.length > room) break;
     const value = () =>
-      rendered((v as Record<string, unknown>)[k], Math.max(room - out.length, 0), within);
-    if (open && isIndex(k, length)) {
+      rendered((v as Record<PropertyKey, unknown>)[k], Math.max(room - out.length, 0), within);
+    if (open && typeof k === 'string' && isIndex(k, length)) {
       gap(Number(k) - next);
       next = Number(k) + 1;
       add(value());
@@ -79,7 +96,7 @@ function rendered(v: unknown, room: number, within: Set<object>): string {
     // An array's own fields follow its elements.
     if (open) gap(length - next);
     open = false;
-    add(`${JSON.stringify(k)}:${value()}`);
+    add(`${JSON.stringify(String(k))}:${value()}`);
   }
   if (open && out.length <= room) gap(length - next);
   within.delete(v);
@@ -95,7 +112,7 @@ export function apart(got: unknown, want: unknown): [got: string, want: string] 
   const b = show(want);
   if (a !== b) return [a, b];
   try {
-    const at = difference(got, want, '', new Map());
+    const at = difference(got, want, '', new Map(), new Map());
     if (at !== undefined) {
       const where = at.path === '' ? '' : ` at ${at.path}`;
       return [`${at.got}${where}`, `${at.want}${where}`];
@@ -117,31 +134,54 @@ function difference(
   a: unknown,
   b: unknown,
   path: string,
-  pairs: Map<object, Set<object>>,
+  left: Map<object, { other: object; path: string }>,
+  right: Map<object, { other: object; path: string }>,
 ): Difference | undefined {
-  if (Object.is(a, b)) return undefined;
-  const objects = typeof a === 'object' && typeof b === 'object' && a !== null && b !== null;
-  if (!objects || Array.isArray(a) !== Array.isArray(b)) return { path, ...leaves(a, b) };
-  let seen = pairs.get(a);
-  if (seen?.has(b)) return undefined;
-  if (seen === undefined) {
-    seen = new Set();
-    pairs.set(a, seen);
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null)
+    return Object.is(a, b) ? undefined : { path, ...leaves(a, b) };
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return { path, ...leaves(a, b) };
+  const l = left.get(a);
+  const r = right.get(b);
+  if (l !== undefined || r !== undefined) {
+    if (l?.other === b && r?.other === a) return undefined;
+    const shared = (entry: typeof l) =>
+      entry === undefined
+        ? 'a separate reference'
+        : `the reference shared with ${entry.path || 'the root'}`;
+    return { path, got: shared(l), want: shared(r) };
   }
-  seen.add(b);
-  const at = (k: string) => {
-    if (Array.isArray(a) && isIndex(k, a.length)) return `${path}[${k}]`;
-    return /^[\w$]+$/.test(k) ? `${path}.${k}` : `${path}[${JSON.stringify(k)}]`;
+  left.set(a, { other: b, path });
+  right.set(b, { other: a, path });
+  const ap = outputParts(a);
+  const bp = outputParts(b);
+  if (ap?.name !== bp?.name) return { path, ...leaves(a, b) };
+  const at = (k: PropertyKey) => {
+    if (typeof k === 'string') {
+      if (ap !== undefined && k.startsWith('[')) return `${path}${k}`;
+      if (Array.isArray(a) && isIndex(k, a.length)) return `${path}[${k}]`;
+      if (/^[\w$]+$/.test(k)) return `${path}.${k}`;
+    }
+    return `${path}[${JSON.stringify(String(k))}]`;
   };
-  for (const k of Object.keys(a)) {
-    const value = (a as Record<string, unknown>)[k];
-    if (!isField(b, k)) return { path: at(k), got: show(value), want: 'nothing' };
-    const found = difference(value, (b as Record<string, unknown>)[k], at(k), pairs);
+  for (const k of ap?.fields.keys() ?? outputKeys(a)) {
+    const value = ap === undefined ? (a as Record<PropertyKey, unknown>)[k] : ap.fields.get(k);
+    if (!(bp?.fields.has(k) ?? Object.prototype.propertyIsEnumerable.call(b, k)))
+      return { path: at(k), got: show(value), want: 'nothing' };
+    const other = bp === undefined ? (b as Record<PropertyKey, unknown>)[k] : bp.fields.get(k);
+    const found = difference(value, other, at(k), left, right);
     if (found !== undefined) return found;
   }
-  for (const k of Object.keys(b))
-    if (!isField(a, k))
-      return { path: at(k), got: 'nothing', want: show((b as Record<string, unknown>)[k]) };
+  for (const k of bp?.fields.keys() ?? outputKeys(b))
+    if (!(ap?.fields.has(k) ?? Object.prototype.propertyIsEnumerable.call(a, k)))
+      return {
+        path: at(k),
+        got: 'nothing',
+        want: show(bp === undefined ? (b as Record<PropertyKey, unknown>)[k] : bp.fields.get(k)),
+      };
+  if (ap?.bytes !== undefined && bp?.bytes !== undefined)
+    for (let i = 0; i < ap.bytes.length; i++)
+      if (ap.bytes[i] !== bp.bytes[i])
+        return { path: `${path}.bytes[${i}]`, ...leaves(ap.bytes[i], bp.bytes[i]) };
   if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length)
     return { path: `${path}.length`, got: String(a.length), want: String(b.length) };
   return undefined;

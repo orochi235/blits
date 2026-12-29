@@ -654,8 +654,9 @@ runs at the precision of its runtime.
   A visit handed to a mix's watchers is closed: a later read in it is not recorded, even where the sync that handed it over then
   threw. What a watcher read in a frame of its own is handed over once after the outer move, and what is read during that waits for the
   next, or a watcher that syncs and reads each time would never let the sync end. That holds for every frame it completes, not only
-  the last (2026-12-28, scour `core.mix.debug.clone` D96). Of the frames begun while a watcher-begun one is handed over, only the newest
-  waits, or a watcher that begins two each time would double them at every move. One the host began or read in is never left out,
+  the last (2026-12-28, scour `core.mix.debug.clone` D96), across all mixes on the transport. Of the frames begun while a watcher-begun one is handed over, only the newest
+  waits, or a watcher that begins two each time would double them at every move. The running callback
+  determines the origin of a read across mixes and transports. One the host began or read in is never left out,
   nor one begun while the host's is handed over. The transport counts visits even when unwatched, and subscribers cannot reopen a visit already handed over.
 
 - **A host callback under a debugger's hold makes host calls** (2026-12-23, scour `core.mix.debug.watch` D131). The transport marks a
@@ -1216,7 +1217,9 @@ A sampler that throws after stepping still keeps the state copy due at that fram
   `core.mix.debug.drivercheck` D69, D71). It inferred a bound from three readings of `size`: a bounded log still filling grew in
   both windows and was reported, and a leak that wrote rarely missed one and passed. Moving or adding windows trades one error for the
   other. `limit` is on the run, not the scene, so `make` can work it out from `opts.history.ms`. A `size` with no `limit` is a
-  problem in itself, as falling back to the guess would keep both errors.
+  problem in itself, as falling back to the guess would keep both errors. Every run checks its own
+  limit after each frame. The short-history endurance runs fill history and then pause, alone and
+  on a shared transport when the corresponding driver exposes a size.
 
 ### The center of an around ball keeps its weight at radius zero
 
