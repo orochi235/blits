@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Preserve the clock that dates a child’s closing edge or the actual arrival before a keep-state seek when compacting old clocks.
+
 - Restore owner child counts and coast marks as they stood in a historical frame.
 
 - Start a pending child’s fade at its first eligible opening after the cue, even after an owner reverses.

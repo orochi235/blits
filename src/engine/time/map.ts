@@ -326,6 +326,11 @@ const LAST_ARRIVED: Sought = { first: false, jumps: true, shuts: false, arrives:
 /** Asked only of a voice running back, which is the way to -Infinity. */
 const LAST_OR_JUMPED: Sought = { first: false, jumps: true, shuts: true };
 
+/** An owner only reads for its children while the clock above it is at its start or beyond. */
+export function clockVisible<I, O>(voice: Voice<I, O>, at: number): boolean {
+  return voice.holding === null || !(at < voice.start);
+}
+
 /**
  * The first or last mix time from `lo` to `hi` a voice's clock runs through `elapsed` in `direction`
  * of mix time, through its owners' clocks, or `got` where none beats it. With `leaves`, where a remap
@@ -345,12 +350,13 @@ function search<I, O>(
   // What an owner holds reads -Infinity from where it runs back past its start, whichever way it ran.
   const shuts = by.shuts && voice.holding !== null;
   // And before it, so nothing it runs through there is read, but where a clock is dated. A voice itself plays on once begun.
-  const hides = voice.holding !== null && by.dates !== true;
+  const hides = by.dates !== true;
   let best = got;
   if (stints === null) {
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
       const at = readAt(voice, voice, elapsed, way);
-      if (!(hides && at < start)) best = met(voice, at, direction * way, lo, hi, by, best, leaves);
+      if (!hides || clockVisible(voice, at))
+        best = met(voice, at, direction * way, lo, hi, by, best, leaves);
     }
     if (shuts && (elapsedWith(voice, start) - elapsed) * direction < 0)
       best = met(voice, start, -1, lo, hi, by, best, true);
@@ -396,7 +402,7 @@ function search<I, O>(
       // Sought back to just here, it was already past it.
       if (by.arrives && stint.sought && at === from && backTo(stints, i, elapsed, direction))
         continue;
-      if (at >= from && !(hides && at < start))
+      if (at >= from && (!hides || clockVisible(voice, at)))
         best = metOn(voice, i, at, direction * way, lo, hi, by, best, alone, false, leaves);
     }
     if (shuts && start >= from && (elapsedWith(clock, start) - elapsed) * direction < 0)
@@ -511,6 +517,11 @@ function readAt<I, O>(
   const rate = clock.ramp === null ? clock.rate : clock.ramp.from;
   const before = clock.anchorNow + (elapsed - clock.anchorElapsed) / rate;
   return rate * direction > 0 && before < clock.anchorNow ? before : Infinity;
+}
+
+/** A seek crosses an edge strictly after departure and through landing in its direction. */
+export function jumpsThrough(left: number, landed: number, at: number, way: number): boolean {
+  return (left - at) * way < 0 && (landed - at) * way >= 0;
 }
 
 /**
@@ -638,9 +649,9 @@ function lastJump<I, O>(
       const order = orderOf(s);
       if (since === now && before !== false && (before === true || order > before)) continue;
       if (stays(v, stints, i, own, direction)) continue;
-      const left = (elapsedAt(voice, since, order - 1) - elapsed) * direction;
-      const landed = (elapsedAt(voice, since, order) - elapsed) * direction;
-      if (left < 0 && landed >= 0) best = since;
+      const left = elapsedAt(voice, since, order - 1);
+      const landed = elapsedAt(voice, since, order);
+      if (jumpsThrough(left, landed, elapsed, direction)) best = since;
     }
   }
   return best;
@@ -958,7 +969,9 @@ function firstJump<I, O>(voice: Voice<I, O>, elapsed: number, after: number, bes
       if (since >= first) break;
       if (!soughtThen(s)) continue;
       const order = orderOf(s);
-      if (elapsedAt(voice, since, order - 1) < elapsed && elapsedAt(voice, since, order) >= elapsed)
+      if (
+        jumpsThrough(elapsedAt(voice, since, order - 1), elapsedAt(voice, since, order), elapsed, 1)
+      )
         first = since;
     }
   }
