@@ -535,3 +535,16 @@ it.each([
   voice.seek(0);
   expect(elig(m).channels.has('y')).toBe(true);
 });
+
+it('allows a zero-duration staggered shader to read its pass index', () => {
+  const m = mix<C, P>(K);
+  const shader = shaderPatch<C, P>(0, {
+    wgsl: 'out.y = f32(pass_index);',
+    at: (_u, _cell, s) => ({ y: s.pass }),
+    writes: ['y'],
+  });
+  m.sync(0);
+  m.cue({ patch: shader, subjects: cells, stagger: () => 10, loop: true });
+  m.sync(32);
+  expect(elig(m).channels.has('y')).toBe(true);
+});

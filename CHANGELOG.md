@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Zero-duration staggered GPU shaders can read pass zero.
+
 - Square and saw waves preserve their initial side of a jump when the GPU snaps a phase.
 
 - GPU eligibility checks key segments where steep ramps cross zero.
