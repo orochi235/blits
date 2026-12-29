@@ -26,7 +26,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Keyframes snapshot mutable built-ins nested inside authored arrays and records.
 
-- Partial patch kits leave prototype-named channels available for the mix to supply.
+- Standalone keyframes and headings can use prototype-named tracks omitted from a partial patch kit.
 
 - Copied keyframe patches reject orphan handles even when the handle property is hidden.
 
