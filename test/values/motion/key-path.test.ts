@@ -337,9 +337,14 @@ it('faces along a turning vector’s lerp when pace skips that track', () => {
 });
 
 it('extrapolates a path past repeated boundary stops along the moving spans', () => {
-  const p = keys<null, Pose>(1000, [0, 0, 10, 10].map((x, i) => ({
-    at: i / 3, delta: { p: [x, 0] },
-  })), { pace: 'path', ease: { linear: [0, -0.2, 1.2, 1] } });
+  const p = keys<null, Pose>(
+    1000,
+    [0, 0, 10, 10].map((x, i) => ({
+      at: i / 3,
+      delta: { p: [x, 0] },
+    })),
+    { pace: 'path', ease: { linear: [0, -0.2, 1.2, 1] } },
+  );
   expect(p.at(1 / 3, null, {} as never).p?.[0]).toBeCloseTo(-2);
   expect(p.at(2 / 3, null, {} as never).p?.[0]).toBeCloseTo(12);
 });

@@ -580,7 +580,10 @@ it('reports the speed and holds of an owner clock clamped to its window', () => 
   expect(childSpeed(lower, 0)).toBe(0);
   expect(childSpeed(upper, day, true)).toBe(0);
   for (const back of [false, true]) {
-    for (const [r, t] of [[lower, 0.02], [upper, day - 0.02]] as const) {
+    for (const [r, t] of [
+      [lower, 0.02],
+      [upper, day - 0.02],
+    ] as const) {
       expect(childSpeed(r, t, back)).toBe(0);
       expect(childStands(r, t, back)).toBe(true);
     }
