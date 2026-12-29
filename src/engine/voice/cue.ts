@@ -170,12 +170,13 @@ function make<I, O>(
   const start = cueStart(mix, spec, owner, local, anchored);
   // Asks where the cue put it, not what its spec gives: any anchor, a span's fit, a start ahead and
   // a mix dozing until its next sync all leave it short of its cue.
-  if (spec.replaces !== undefined)
+  // Arc parts were checked together against their owner’s opening reading.
+  if (setup.part === undefined && spec.replaces !== undefined)
     checkReplaces(
       spec,
       anchor === undefined &&
         Number.isFinite(start) &&
-        startsNow(mix, owner, start, Number.isNaN(local) && owner === null ? 0 : local),
+        startsNow(mix, owner, start, firstCueTime(local, owner)),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),
@@ -582,6 +583,11 @@ export function motionChannel<I, O, S, H>(
 
 function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {
   return hasStarted(voice, local, mix.sampled) && startsNow(mix, voice.owner, voice.start, local);
+}
+
+/** Before the first sync, a top-level cue is made at mix time zero. */
+export function firstCueTime<I, O>(local: number, owner: Voice<I, O> | null): number {
+  return Number.isNaN(local) && owner === null ? 0 : local;
 }
 
 /** Whether a voice cued now under `owner`, whose clock reads `local`, starts at once from `start`. */

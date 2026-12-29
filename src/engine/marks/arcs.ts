@@ -58,6 +58,23 @@ export function playsPart(arc: Arc, hold: number, part: number): boolean {
   );
 }
 
+/** Whether an arc part can replace a donor at cue time. */
+export function replacementPart(
+  arc: Arc,
+  hold: number,
+  part: number,
+  elapsed: number,
+  half: number,
+  backward: boolean,
+): 'skipped' | 'later' | 'now' {
+  const coast = arc.enter + hold;
+  const start = segmentStart(arc, coast, part);
+  const end = segmentEnd(arc, coast, part);
+  if (part === 2 && start === Infinity) return arc.exit > 0 ? 'later' : 'skipped';
+  if (!playsSegment(start, end) || (!backward && elapsed >= end + half)) return 'skipped';
+  return start < elapsed || (start === elapsed && !backward) ? 'now' : 'later';
+}
+
 /** The parts an arc plays on a hold of `hold`; the enter alone, for good, through a fade that carries no more. */
 function playingSegments<I, O>(
   voice: Voice<I, O>,

@@ -766,3 +766,19 @@ it('refuses a stock min patch on a channel whose arithmetic changed', () => {
   expect(() => m.cue({ patch: authored })).toThrow(/custom channel.*written for min/);
   m.close();
 });
+
+it('refuses a replacement on an open arc exit that can play after release', () => {
+  const m = mix<string, Pose>(K);
+  m.sync(0);
+  expect(() =>
+    m.arc({
+      hold: 'open',
+      exit: {
+        patch: spring<string, Pose>('x', { to: 1 }),
+        subjects: ['subject'],
+        replaces: 'donor',
+        duration: 100,
+      },
+    }),
+  ).toThrow(/starts at its cue/);
+});
