@@ -513,3 +513,25 @@ test('a postponed second press is dropped when the first entrance has played out
     d.m.close();
   }
 });
+
+test('deck cards fit their own rows on a short canvas', () => {
+  const d = build(0, 0.25, undefined);
+  try {
+    const slide = d.builds.find((b) => b.build === 5)?.slide;
+    if (slide === undefined) throw new Error('expected six builds');
+    d.m.seek((slide + 1) * SLIDE_MS - 1);
+    const fillRect = vi.fn();
+    const ctx = { fillRect, fillText: vi.fn() } as unknown as CanvasRenderingContext2D;
+    draw(d, ctx, 500, 60);
+    expect(fillRect).toHaveBeenCalledTimes(6);
+    let bottom = 0;
+    for (const [, top, , height] of fillRect.mock.calls) {
+      expect(top).toBeGreaterThanOrEqual(bottom);
+      expect(height).toBeGreaterThan(0);
+      bottom = top + height;
+    }
+    expect(bottom).toBeLessThanOrEqual(60);
+  } finally {
+    d.m.close();
+  }
+});
