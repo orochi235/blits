@@ -431,6 +431,18 @@ export class Transport implements TransportApi {
     const back = this.dropped.filter((d) => d.seq >= first);
     if (back.length === 0) return;
     this.dropped = this.dropped.filter((d) => d.seq < first);
+    this.reattach(back);
+  }
+
+  /** Puts back only the drops a failed seek introduced, including drops in the starting frame. */
+  restoreDrops(before: Transport['dropped']): void {
+    const kept = new Set(before);
+    const back = this.dropped.filter((drop) => !kept.has(drop));
+    this.dropped = before;
+    this.reattach(back);
+  }
+
+  private reattach(back: Transport['dropped']): void {
     for (const d of back) {
       d.mix.attach();
       this.join(d.mix, d.mix.slot);

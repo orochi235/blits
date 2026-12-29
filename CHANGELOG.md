@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Restore held grids, jump stamps, and prior mix drops after an unsuccessful forward seek.
+
 - Keep the current history frame when reduced-motion lookup or a store cut rejects a rewind.
 
 - Finish the seek and settle voice promises before reporting a deferred paging error, and protect patch packing from mutations during the seek.

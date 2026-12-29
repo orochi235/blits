@@ -410,3 +410,56 @@ it('leaves the current frame in place when reduce rejects a rewind', () => {
   m.seek(300);
   expect(m.now).toBe(300);
 });
+
+it('keeps a mix already dropped in the frame of a failed seek', () => {
+  const t = transport({ history: H, seek: 'jump' });
+  const a = mix<string, Pose>(K, { transport: t });
+  const b = mix<string, Pose>(K, { transport: t });
+  let fail = false;
+  const fault = new Error('fit failed');
+  t.sync(0);
+  const span = b.span({
+    duration: 1000,
+    fit: (_span, _kids, plan) => {
+      if (fail) throw fault;
+      return plan;
+    },
+  });
+  b.cue({ patch: run(100), owner: span });
+  b.cue({ patch: run(100), owner: span, earliest: 300 });
+  t.sync(50);
+  t.drop(a);
+  fail = true;
+  expect(() => t.seek(150)).toThrow(fault);
+  fail = false;
+  expect(t.members).not.toContain(a);
+  t.sync(60);
+  b.cue({ patch: hold });
+  expect(t.stamps.frameCall?.held).toBeUndefined();
+});
+
+it('puts back a held grid over recorded calls after a forward seek fails', () => {
+  const t = transport({ history: H });
+  const m = mix<string, Pose>(K, { transport: t });
+  let fail = false;
+  const fault = new Error('fit failed');
+  t.sync(0);
+  const span = m.span({
+    duration: 1000,
+    fit: (_span, _kids, plan) => {
+      if (fail) throw fault;
+      return plan;
+    },
+  });
+  m.cue({ patch: run(100), owner: span });
+  m.cue({ patch: run(100), owner: span, earliest: 300 });
+  t.sync(50);
+  t.sync(150);
+  m.cue({ patch: hold });
+  t.seek(50);
+  t.grid = 25;
+  expect(t.gridsHeld).toBe(true);
+  fail = true;
+  expect(() => t.seek(175)).toThrow(fault);
+  expect([t.grid, t.gridsHeld, t.now]).toEqual([25, true, 50]);
+});
