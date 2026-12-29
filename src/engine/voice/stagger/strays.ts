@@ -249,7 +249,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
 function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
   const early = beforeRead(m);
   if (early) m.lanes?.restart();
-  else m.unshown ??= [];
+  else m.unshown ??= new Set();
   for (const voice of m.cued) {
     if (voice.motion !== motion || voice.state === 'done') continue;
     const held = voice.subjects.get(subject);
@@ -257,7 +257,7 @@ function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
     if (early) {
       if (held.delta !== null && held.probed === m.sampled) held.delta = null;
     } else if (m.lanes !== null || (held.delta !== null && held.probed === m.sampled))
-      m.unshown?.push(held);
+      m.unshown?.add(held);
   }
 }
 
@@ -266,7 +266,7 @@ function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
  * has the lanes fill again, since a fill since the change may have kept those reads in its rows.
  */
 export function letGo<I, O>(m: Mixer<I, O>, at: number): void {
-  const list = m.unshown as Subject<unknown>[];
+  const list = m.unshown as Set<Subject<unknown>>;
   m.unshown = null;
   m.lanes?.restart();
   m.lanes?.refill();

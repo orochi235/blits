@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Repeated retargets in one open frame queue one invalidation per subject record.
+
 - Retired voices release their unspent stagger reservations without history.
 
 - Nested stagger reads and the first meeting agree on the first answer kept.
