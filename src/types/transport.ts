@@ -149,7 +149,8 @@ export interface Transport {
   marks(from: number, to: number): Marked[];
   /**
    * Every mix on it read together at another time. The time is mix time `at`, or the frame
-   * `{ frame }` names, and reading them together lets anchors across them answer. With history, a
+   * `{ frame }` names, and reading them together lets anchors across them answer. A numbered
+   * projection requires history even for the current frame. With history, a
    * read back before or at the frame of a drop reads the dropped mix too, as a seek there puts it
    * back, whether the frame was read before the drop or after it.
    */

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Numbered transport projections document their history requirement.
+
 - Transport preparation documents when a later load replaces the pending page.
 
 - The transport seek options describe the jump when a ramp stops short of the target.
