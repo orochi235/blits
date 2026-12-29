@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Explain how to set the ceiling of a minimum channel for radii and speed limits.
+
 - Document that a live hold can step by zero before the first sync.
 
 - Document that a held step can advance several engine frames within one watched visit.

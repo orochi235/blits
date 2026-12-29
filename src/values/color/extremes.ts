@@ -45,8 +45,9 @@ export function extremeOf(channel: Channel<unknown>): Extreme | undefined {
  * any.
  *
  * A weight fades a contribution toward that rest before the comparison, so a fading voice gives way
- * once another's value falls below its faded one. For a clip or reveal radius, a speed limit, any
- * value where the most restrictive voice should decide. `darken` is this resting at 1.
+ * once another's value falls below its faded one. No result exceeds the rest. For a radius or speed
+ * limit, set a finite top bound at least as large as the greatest value in those units, such as
+ * `min({ bounds: [0, 400] })` for a radius in pixels. `darken` rests at 1.
  *
  * @category channel
  */
