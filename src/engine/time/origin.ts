@@ -3,6 +3,18 @@ import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
 import { type Before, inForce } from './stints.js';
 
+/** Read a selected mark on its owner clock, extending that clock for sibling starts. */
+export function selectedReading<I, O>(
+  owner: Voice<I, O>,
+  at: number,
+  now: number,
+  sibling: boolean,
+  start: boolean,
+): number {
+  const local = !sibling && at < now ? ownerReadingAt(owner, at) : ownerReading(owner, at);
+  return local === -Infinity && sibling && start ? ownerAnchor(owner, at) : local;
+}
+
 /**
  * Whether a voice has started, its owner's clock reading `t` at mix time `now`: that clock at its start,
  * and the mix time come that an anchor gave it where that clock stood still.

@@ -11,8 +11,7 @@ import type { Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
-import { localAt, ownerAnchor, ownerReadingAt } from './origin.js';
-import { ownerReading } from './owner.js';
+import { localAt, selectedReading } from './origin.js';
 import { type MarkClock, Pick } from './pick.js';
 import { readsAt, startOf } from './place.js';
 import type { Announced } from './transport/announce.js';
@@ -124,21 +123,21 @@ export function resolve<I, O>(
   const cutoff = next
     ? nextCutoff(now, previous, previous === undefined ? nextFrom(self, path) : undefined)
     : now;
-  const accepts =
-    next && o !== null
-      ? (at: number, clock: MarkClock) => {
-          const local = readMark(o, at, clock, mark, now);
-          return Number.isFinite(local) || (local === -Infinity && before !== undefined);
-        }
-      : undefined;
-  const picked = pickMark(mix, query, mark, self, uncut, cutoff, previous, accepts);
+  const picked = pickMark(mix, query, mark, self, uncut, cutoff, previous, now, before);
   const t = picked.answer();
   if (keep && next && nextOpen(self, path)) {
     const old = typeof previous === 'object' && 'from' in previous ? previous : undefined;
     const time = t != null && Number.isFinite(t) ? t : Infinity;
     const order = picked.order;
     const slot = picked.slot;
-    if (old?.from !== now || old.time !== time || old.order !== order || old.slot !== slot) {
+    if (
+      old?.from !== now ||
+      old.time !== time ||
+      old.order !== order ||
+      old.slot !== slot ||
+      old.announced !== picked.announced ||
+      old.clock !== picked.clock
+    ) {
       self.answers ??= new Map();
       const reading: NextReading = {
         from: now,
@@ -163,7 +162,7 @@ export function resolve<I, O>(
     return { time: t, at: t === Infinity ? t : undefined, lower };
   }
   if (o === null) return { time: t + by, at: t + by };
-  const local = readMark(o, t, picked.clock, mark, now);
+  const local = picked.local ?? selectedReading(o, t, now, picked.sibling, mark === 'start');
   if (local === -Infinity) return { time: before, at: before === undefined ? undefined : t };
   if (!Number.isFinite(local)) return { time: undefined };
   const time = local + by;
@@ -176,18 +175,6 @@ export function resolve<I, O>(
         : t;
   const floor = at > projected ? at : undefined;
   return { time, at, floor };
-}
-
-/** Read a mark on the owner’s clock, preserving the extension for sibling starts. */
-function readMark<I, O>(
-  owner: Voice<I, O>,
-  t: number,
-  clock: MarkClock,
-  mark: MarkName,
-  now: number,
-): number {
-  const local = clock === 'mix' && t < now ? ownerReadingAt(owner, t) : ownerReading(owner, t);
-  return local === -Infinity && mark === 'start' && clock !== 'mix' ? ownerAnchor(owner, t) : local;
 }
 
 /**
@@ -238,14 +225,14 @@ interface Fold<I, O> {
   /** Reduced motion as it read them: an `in` or `end` reads through it. */
   reduced: boolean;
   seen: number;
-  pick: Pick;
+  pick: Pick<I, O>;
   owned: Ref<Voice<I, O>>[];
   /**
    * What the cued voices on the score answered, kept while no voice on it has been cued, retimed,
    * retired or has left since, the cued list is the one it read, and reduced motion is as it was.
    * Not kept where one of them reads another voice's clock (an owner's, a fit's, its children's).
    */
-  live: Pick | null;
+  live: Pick<I, O> | null;
   liveOf: number;
   liveVersion: number;
   liveReduced: boolean;
@@ -305,6 +292,11 @@ export function nextAnnouncement(previous: PriorNext | undefined): NextAnnouncem
   return previous as NextAnnouncement;
 }
 
+function pickedClock<I, O>(v: Voice<I, O>, self: Voice<I, O>, mark: MarkName): MarkClock {
+  if (v.owner === null || v.owner !== self.owner) return 'mix';
+  return mark === 'start' && Number.isFinite(v.startFloor) ? 'floor' : 'sibling';
+}
+
 /**
  * A query's pick of `mark` from the voices it matches, among those cued and those that have
  * left, never the asker; or a mark the host announced on the score, which is the same time for
@@ -320,13 +312,15 @@ function pickMark<I, O>(
   uncut: Voice<I, O> | false,
   cutoff: number,
   previous: PriorNext | undefined,
-  accepts?: (t: number, clock: MarkClock) => boolean,
-): Pick {
+  now: number,
+  before: number | undefined,
+): Pick<I, O> {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
   const resolver = q.resolver ?? 'last';
-  const picked = new Pick(resolver, cutoff, accepts);
+  const clockOwner = resolver === 'next' ? self.owner : null;
+  const picked = new Pick(resolver, cutoff, clockOwner, mark, now, before);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
     matchesCueLayer(q, v.spec) &&
@@ -345,13 +339,7 @@ function pickMark<I, O>(
       : (mix.transport.members as unknown as Mixer<I, O>[]);
   // Voices forgotten on leaving answer only where no voice the mix still knows does.
   const owner = self.owner?.id ?? -1;
-  const clock = (v: Voice<I, O>): MarkClock =>
-    v.owner === null || v.owner !== self.owner
-      ? 'mix'
-      : mark === 'start' && Number.isFinite(v.startFloor)
-        ? 'floor'
-        : 'sibling';
-  const forgotten = new Pick(resolver, cutoff, accepts);
+  const forgotten = new Pick(resolver, cutoff, clockOwner, mark, now, before);
   let present = false;
   const take = (v: Voice<I, O>, m: Mixer<I, O>) => {
     if (!matches(v)) return;
@@ -361,7 +349,7 @@ function pickMark<I, O>(
       v.id,
       markOf(m, v, mark, uncut),
       v.state === 'done',
-      clock(v),
+      pickedClock(v, self, mark),
       m.slot,
       false,
       retained,
@@ -417,12 +405,12 @@ function pickMark<I, O>(
       fold.liveVersion !== version ||
       fold.liveReduced !== reduced
     ) {
-      const live = new Pick(resolver, Number.NEGATIVE_INFINITY);
+      const live = new Pick<I, O>(resolver, Number.NEGATIVE_INFINITY);
       let keeps = true;
       for (const v of cued) {
         if (!matches(v)) continue;
         if (v.owner !== null || v.holding !== null || v.fitting !== null) keeps = false;
-        live.take(v.id, markOf(m, v, mark, uncut), false, clock(v));
+        live.take(v.id, markOf(m, v, mark, uncut), false, pickedClock(v, self, mark));
       }
       fold.live = live;
       fold.liveOf = keeps ? m.scored.cuedRevision : -1;
@@ -438,7 +426,8 @@ function pickMark<I, O>(
     }
     picked.merge(fold.pick);
     for (const { voice: v } of fold.owned)
-      if (v !== null) picked.take(v.id, markOf(m, v, mark, uncut), true, clock(v));
+      if (v !== null)
+        picked.take(v.id, markOf(m, v, mark, uncut), true, pickedClock(v, self, mark));
   }
   for (const a of mix.announced) {
     const retained = nextSource(previous, a.order, a.slot, true);
@@ -575,7 +564,7 @@ function foldOf<I, O>(
       mark,
       reduced: m.reduced,
       seen: 0,
-      pick: new Pick(resolver, Number.NEGATIVE_INFINITY),
+      pick: new Pick<I, O>(resolver, Number.NEGATIVE_INFINITY),
       owned: [],
       live: null,
       liveOf: -1,

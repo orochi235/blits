@@ -1,4 +1,6 @@
-import type { Query } from '../../types.js';
+import type { MarkName, Query } from '../../types.js';
+import type { Voice } from '../voice/voice.js';
+import { selectedReading } from './origin.js';
 
 export type MarkClock = 'mix' | 'sibling' | 'floor';
 
@@ -11,7 +13,7 @@ export function meetsNext(mark: number, cutoff: number): boolean {
  * Picks among the times a query meets, as its resolver says, in the order they are met. A time not
  * yet known from a voice that has left will never be: `left` tells it apart from one still to come.
  */
-export class Pick {
+export class Pick<I = unknown, O = unknown> {
   any = false;
   firstOrder = Number.POSITIVE_INFINITY;
   lastOrder = Number.NEGATIVE_INFINITY;
@@ -28,10 +30,14 @@ export class Pick {
   order: number | undefined;
   slot: number | undefined;
   announced = false;
+  local?: number;
   constructor(
     readonly resolver: NonNullable<Query['resolver']>,
     readonly now: number,
-    private readonly accepts?: (t: number, clock: MarkClock) => boolean,
+    private readonly owner?: Voice<I, O> | null,
+    private readonly mark?: MarkName,
+    private readonly sampled = now,
+    private readonly before?: number,
   ) {}
   take(
     order: number,
@@ -59,7 +65,7 @@ export class Pick {
     else if (!left) this.open = true;
   }
   /** Takes what `o` picked as though its times had been met here. */
-  merge(o: Pick): void {
+  merge(o: Pick<I, O>): void {
     if (!o.any) return;
     this.any = true;
     if (o.firstOrder < this.firstOrder) {
@@ -95,9 +101,19 @@ export class Pick {
             (retained || meetsNext(t, this.now)) &&
             (p === undefined || t < p || (retained && t === p))
     ) {
-      if (this.accepts !== undefined && !this.accepts(t, clock)) {
-        this.open = true;
-        return;
+      if (this.owner != null) {
+        const local = selectedReading(
+          this.owner,
+          t,
+          this.sampled,
+          clock !== 'mix',
+          this.mark === 'start',
+        );
+        if (!Number.isFinite(local) && !(local === -Infinity && this.before !== undefined)) {
+          this.open = true;
+          return;
+        }
+        this.local = local;
       }
       this.pick = t;
       this.order = order;
