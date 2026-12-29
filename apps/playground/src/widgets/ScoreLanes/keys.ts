@@ -1,5 +1,7 @@
 import type { KeyboardEvent } from 'react';
 
+export const scoreKey = (e: KeyboardEvent) => !e.altKey && !e.ctrlKey && !e.metaKey;
+
 export const seconds = (ms: number) => `${(ms / 1000).toFixed(2)}s`;
 
 /** Arrow keys step 100 ms, 1 s with Shift; null for any other key. */

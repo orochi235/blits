@@ -17,6 +17,8 @@ export interface TrackLayersProps {
   box: { y: number; h: number };
   /** Drawn as the weight where there is no track: the clip's own outline. */
   fallback?: string;
+  /** Let fixed-width strokes extend vertically past a thin strip. */
+  thin?: boolean;
   /** A clip path showing only what the playhead has passed. */
   played: string;
   /** A clip path showing only what the playhead has not passed. */
@@ -34,6 +36,7 @@ export function TrackLayers(p: TrackLayersProps) {
     () =>
       track && {
         area: area(track.weights, track.at, track.length),
+        colors: track.colors && stops(track.colors, track.at, track.length),
         line: track.values ? curve(spread(track.values), track.at, track.length) : '',
       },
     [track],
@@ -59,7 +62,7 @@ export function TrackLayers(p: TrackLayersProps) {
       width={p.w}
       height={Math.max(0, p.box.h)}
       viewBox={`0 0 ${viewWidth} 1`}
-      overflow="hidden"
+      overflow={p.thin ? 'visible' : 'hidden'}
       preserveAspectRatio="none"
       aria-hidden="true"
     >
@@ -80,9 +83,9 @@ export function TrackLayers(p: TrackLayersProps) {
       {track?.colors && (
         <defs>
           <linearGradient id={grad}>
-            {stops(track.colors, track.at, track.length).map((x, i) => (
+            {paths?.colors?.map((x, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional, and two can share a time
-              <stop key={i} offset={x.at} stopColor={x.color} />
+              <stop key={i} offset={x.at} stopColor={x.color} stopOpacity={x.opacity} />
             ))}
           </linearGradient>
         </defs>

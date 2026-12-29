@@ -311,6 +311,49 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
   );
 }
 
+/** The vertical band occupied by a row's drawn bar. */
+const HEADER_BAR_HEIGHT = 8;
+export const barTop = (row: Clip | Header, laneTop: number, laneH: number) =>
+  'pass' in row ? laneTop + 4 : laneTop + (laneH - HEADER_BAR_HEIGHT) / 2;
+export const barHeight = (row: Clip | Header, laneH: number) =>
+  'pass' in row ? laneH - 12 : HEADER_BAR_HEIGHT;
+
+export function rowPolygon(
+  row: Clip | Header,
+  scale: Scale,
+  laneTop: number,
+  laneH: number,
+  duration: number,
+) {
+  const top = barTop(row, laneTop, laneH);
+  const h = barHeight(row, laneH);
+  return 'pass' in row
+    ? clipPolygon(row, scale, top, h, duration)
+    : slopePolygon(headerExtent(row, scale), scale, top, h, duration);
+}
+
+/** Hit the same polygon as SVG, including its edges. */
+export function hitsBar(points: string, x: number, y: number): boolean {
+  if (!points) return false;
+  const vertices = points.split(' ').map((pair) => pair.split(',').map(Number));
+  let inside = false;
+  for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+    const [ax = 0, ay = 0] = vertices[j] ?? [];
+    const [bx = 0, by = 0] = vertices[i] ?? [];
+    const cross = (x - ax) * (by - ay) - (y - ay) * (bx - ax);
+    if (
+      Math.abs(cross) < 1e-8 &&
+      x >= Math.min(ax, bx) &&
+      x <= Math.max(ax, bx) &&
+      y >= Math.min(ay, by) &&
+      y <= Math.max(ay, by)
+    )
+      return true;
+    if (ay > y !== by > y && x < ax + ((bx - ax) * (y - ay)) / (by - ay)) inside = !inside;
+  }
+  return inside;
+}
+
 /** Where one of the clip's passes ends and the next begins, inside the score up to `viewEnd`. */
 export function passLines(c: Clip, viewEnd: number): number[] {
   if (c.pass <= 0) return [];

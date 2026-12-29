@@ -51,6 +51,7 @@ interface Ends {
   left: [top: number, bottom: number];
   right: [top: number, bottom: number];
   out: (a: number) => number;
+  inputs: number[];
 }
 
 function endsOf(rule: Rule, bounded: boolean): Ends {
@@ -60,14 +61,15 @@ function endsOf(rule: Rule, bounded: boolean): Ends {
   const cut = bounded ? CUT * (Math.max(...ys) - Math.min(...ys)) : 0;
   const outLo = Math.min(...ys) + cut;
   const outHi = Math.max(...ys) - cut;
+  const fold = (a: number) => Math.min(outHi, Math.max(outLo, f(a)));
   const r = Math.max(outHi - outLo, 0) / span;
   const shift = ((outLo + outHi) / 2 - (lo + hi) / 2) / span;
   const leftH = r <= 1 ? 1 : FLOOR + (1 - FLOOR) / r;
   const rightH = r <= 1 ? FLOOR + (1 - FLOOR) * r : 1;
   let rc = 0.5 - SHIFT * Math.tanh(shift / 0.25);
   // The side that holds still is pinned, so `max` and `mul` read as different.
-  const topFixed = Math.abs(f(hi) - hi) < 1e-9;
-  const bottomFixed = Math.abs(f(lo) - lo) < 1e-9;
+  const topFixed = Math.abs(fold(hi) - hi) < 1e-9;
+  const bottomFixed = Math.abs(fold(lo) - lo) < 1e-9;
   if (r < 1 && topFixed && !bottomFixed) rc = 0.5 - leftH / 2 + rightH / 2;
   if (r < 1 && bottomFixed && !topFixed) rc = 0.5 + leftH / 2 - rightH / 2;
   const raw = [0.5 - leftH / 2, 0.5 + leftH / 2, rc - rightH / 2, rc + rightH / 2];
@@ -76,11 +78,32 @@ function endsOf(rule: Rule, bounded: boolean): Ends {
   const fit = (y: number) => (y - top) / (Math.max(raw[1] as number, raw[3] as number) - top);
   const [lt, lb, rt, rb] = raw.map(fit) as [number, number, number, number];
   const out = (a: number) => {
-    const v =
-      outHi > outLo ? (Math.min(outHi, Math.max(outLo, f(a))) - outLo) / (outHi - outLo) : 0.5;
+    const v = outHi > outLo ? (fold(a) - outLo) / (outHi - outLo) : 0.5;
     return lerp(rb, rt, v);
   };
-  return { left: [lt, lb], right: [rt, rb], out };
+  const inputs = Array.from({ length: LINES }, (_, k) => (k + 1) / (LINES + 1));
+  if (bounded) {
+    const sample = (u: number) => f(lerp(lo, hi, u));
+    for (const from of [0, 1]) {
+      const cutoff =
+        from === 0 ? (u: number) => sample(u) <= outLo : (u: number) => sample(u) >= outHi;
+      const missing = 2 - inputs.filter(cutoff).length;
+      if (missing <= 0) continue;
+      // The example folds are monotone. Locate the inner edge of this flat part.
+      let inside = from;
+      let outside = 1 - from;
+      for (let k = 0; k < 24; k++) {
+        const mid = (inside + outside) / 2;
+        if (cutoff(mid)) inside = mid;
+        else outside = mid;
+      }
+      for (let k = 1; k <= missing; k++) {
+        inputs.push(lerp(from, inside, k / (missing + 1)));
+      }
+    }
+    inputs.sort((a, b) => a - b);
+  }
+  return { left: [lt, lb], right: [rt, rb], out, inputs };
 }
 
 function outline(rule: Rule, bounded = false): OutlineDef {
@@ -109,8 +132,7 @@ function outline(rule: Rule, bounded = false): OutlineDef {
     detail(b: Bounds) {
       const { lo, hi } = RULES[rule];
       const p = new PathBuilder();
-      for (let k = 1; k <= LINES; k++) {
-        const u = k / (LINES + 1);
+      for (const u of ends.inputs) {
         const yl = lerp(lb, lt, u);
         const yr = ends.out(lo + (hi - lo) * u);
         for (let c = 0; c <= STEPS; c++) {

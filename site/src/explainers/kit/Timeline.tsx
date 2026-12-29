@@ -54,7 +54,7 @@ export function Timeline({
       tracks.map((tr) => ({
         area: area(tr.weights, tr.at, duration),
         line: tr.values ? curve(spread(tr.values), tr.at, duration) : '',
-        colors: tr.colors && stops(tr.colors, tr.at, duration, 1),
+        colors: tr.colors && stops(tr.colors, tr.at, duration),
       })),
     [tracks, duration],
   );
@@ -207,8 +207,9 @@ export function Timeline({
                 {band && tr.colors && (
                   <defs>
                     <linearGradient id={band}>
-                      {paths[i]?.colors?.map((s) => (
-                        <stop key={s.at} offset={s.at} stopColor={s.color} />
+                      {paths[i]?.colors?.map((s, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional and may share a time
+                        <stop key={i} offset={s.at} stopColor={s.color} stopOpacity={s.opacity} />
                       ))}
                     </linearGradient>
                   </defs>

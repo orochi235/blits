@@ -521,6 +521,22 @@ describe('applyEdit', () => {
       start: { after: first('x') },
     });
   });
+  it('keeps an any-join playable when an edit adds a wait through one branch', () => {
+    const initial = comp([
+      v({ id: 'wave' }),
+      v({ id: 'settle' }),
+      v({ id: 'drift', anchor: { end: { any: [{ after: 'wave' }, { after: 'settle' }] } } }),
+    ]);
+    const wait = (from: string, to: string): ClipEdit => ({
+      clip: from,
+      kind: 'link',
+      link: { from: { clip: from, edge: 'end' }, to: { clip: to, edge: 'end' } },
+    });
+    const linked = editOf(initial, wait('wave', 'drift'));
+    expect(linked).not.toBe(initial);
+    expect(editOf(linked, wait('settle', 'wave'))).toBe(linked);
+  });
+
   it('rejects a display link to a named mark as an edge edit', () => {
     const d = comp([v({ id: 'a' }), v({ id: 'b', anchor: { start: { of: 'a', mark: 'coast' } } })]);
     const link = scoreOf(d, subjects).links.find((link) => link.from.clip === 'b');

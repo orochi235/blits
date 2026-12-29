@@ -9,7 +9,7 @@ import {
   tickText,
   WIDTH,
 } from './geometry';
-import { nudge, seconds } from './keys';
+import { nudge, scoreKey, seconds } from './keys';
 import s from './ScoreLanes.module.css';
 import { useWidths } from './widths';
 
@@ -29,6 +29,7 @@ export interface RulerProps {
 export function Ruler(p: RulerProps) {
   const { duration, playhead, onScrub } = p;
   const key = (e: KeyboardEvent) => {
+    if (!scoreKey(e)) return;
     if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       onScrub(e.key === 'Home' ? 0 : duration);

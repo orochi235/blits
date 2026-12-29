@@ -287,7 +287,7 @@ header, and its members sit under it, indented one step per depth.
 | thin bar under it      | stagger spread, first to last | none; `stagger` is an expression                         |
 | hatched extension      | `freeze`                      | the clip's menu                                          |
 | shared color bracket   | `role`; "· blend" after the label where `mix.blend` cues it | drag a lane label onto another's, or the clip's menu |
-| dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end, whether or not it has passes to edit), or from a group header's bar (its nearer edge), onto another clip or header, which takes the nearer of its edges: its end for `after`, its start for `with`, and its start wherever one that never ends is hit; the voice panel for the rest |
+| dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end, whether or not it has passes to edit), or from a group header's bar (its nearer edge), onto the drawn bar of another clip or header, which takes the nearer of its edges: its end for `after`, its start for `with`, and its start wherever one that never ends is hit; the voice panel for the rest |
 | dotted link, close dots | an `all`: one link from each voice it waits on | the voice panel; an Alt-drag from the edge replaces the join |
 | dotted link, wide dots | an `any`, or a query by `tag`, `writes` or a `resolver`, less a name's `first` that only one voice or mark answers: one link from each voice it could wait on | the voice panel; an Alt-drag from the edge replaces it |
 | notch on the top edge  | a hit, every pass             | the voice panel                                          |
@@ -529,8 +529,7 @@ One `Composition` per file in `src/blits/presets/`.
 
 `src/widgets/` holds `ScoreLanes`, `ExprInput`, `CodePane`, `ChannelPlot`, `FlowDiagram`, which draws the flow, the timing and both at once, and `MixerDesk`, which draws the desk. They are written to
 move to weasel later: plain props, CSS modules on weasel's theme tokens, a forge story each, and
-**no imports from blits or from `@pg/blits`**. The adapters in `src/blits/` and `src/app/` map blits
-onto them.
+**no imports from blits or from `@pg/blits` in the widgets themselves**. Stories may use the adapters in `src/blits/` and `src/app/` to exercise the same behavior as the playground.
 
 ## Tests
 

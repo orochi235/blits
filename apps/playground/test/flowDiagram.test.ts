@@ -1,7 +1,14 @@
 // @vitest-environment happy-dom
 import { FlowDiagram, type FlowDiagramProps } from '@pg/widgets/FlowDiagram/FlowDiagram';
+import { Controls } from '@pg/widgets/FlowDiagram/FlowDiagram.stories';
+import { registerFoldOutlines } from '@pg/widgets/FlowDiagram/foldOutlines';
 import { portColorOf } from '@pg/widgets/FlowDiagram/style';
-import { type DiagramViewProps, diagramNodeOf, type Port } from '@weasel-js/diagram';
+import {
+  type DiagramViewProps,
+  diagramNodeOf,
+  type OutlineDef,
+  type Port,
+} from '@weasel-js/diagram';
 import { act, createElement, Suspense, startTransition, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,6 +87,27 @@ describe('the flow diagram', () => {
   describe('with hold on', () => {
     const fold = (id: string) => act(async () => props().onHeaderClick?.(id));
     const place = (id: string) => ({ x: node(id).pose.x, y: node(id).pose.y });
+
+    it('keeps held places when one of two explicit pins is removed', async () => {
+      const chain: FlowDiagramProps['flow'] = {
+        nodes: [...flow.nodes, { id: 'c', kind: 'voice', label: 'last' }],
+        edges: [...flow.edges, { id: 'on', from: 'b', to: 'c' }],
+      };
+      const pins = new Map([
+        ['a', { x: 400, y: 500 }],
+        ['c', { x: 400, y: 1500 }],
+      ]);
+      await show({ hold: true, flow: chain, positions: pins });
+      const held = place('b');
+      const extended: FlowDiagramProps['flow'] = {
+        nodes: [{ id: 'd', kind: 'voice', label: 'first' }, ...chain.nodes],
+        edges: [{ id: 'before', from: 'd', to: 'a' }, ...chain.edges],
+      };
+      await show({ hold: true, flow: extended, positions: new Map([['c', { x: 400, y: 1500 }]]) });
+      expect(place('b')).toEqual(held);
+      expect(place('c')).toEqual({ x: 400, y: 1500 });
+      expect(diagramNodeOf(node('a'))?.pinned).not.toBe(true);
+    });
 
     it('makes room for a card as it opens, and keeps the new places through a later flow', async () => {
       await show({ hold: true });
@@ -193,4 +221,57 @@ describe('the flow diagram', () => {
     await act(async () => render(false, { hold: true }));
     expect(node('a').pose).toMatchObject({ x: committed.x, y: committed.y });
   });
+});
+
+it.each(['sum', 'mul', 'min', 'max'])('shows both cutoffs of the bounded %s fold', (rule) => {
+  const outlines = new Map<string, OutlineDef>();
+  registerFoldOutlines((name, outline) => {
+    outlines.set(name, outline);
+    return () => outlines.delete(name);
+  });
+  const outline = outlines.get(`blits:${rule}:bounded`);
+  const bounds = { x: 0, y: 0, width: 100, height: 100 };
+  const shape = outline?.path(bounds);
+  const detail = outline?.detail?.(bounds);
+  if (shape?.kind !== 'polygon' || detail?.kind !== 'polygon')
+    throw new Error('Missing fold outline');
+  const atEdge = (coords: Float32Array, x: number) =>
+    [...coords].flatMap((value, i) => (i % 2 === 0 && value === x ? [coords[i + 1]] : []));
+  const output = atEdge(detail.coords, 100);
+  const limits = atEdge(shape.coords, 100);
+  expect(limits).toHaveLength(2);
+  for (const cutoff of limits) {
+    expect(output.filter((y) => y === cutoff).length).toBeGreaterThanOrEqual(2);
+    if (rule !== 'sum') expect(atEdge(shape.coords, 0)).not.toContain(cutoff);
+  }
+});
+
+it('clears a picked node that leaves the Controls graph without restoring it later', async () => {
+  const Story = Controls.render;
+  const args = Controls.args;
+  if (
+    !Story ||
+    !args?.preset ||
+    !args.view ||
+    !args.direction ||
+    !args.width ||
+    !args.height ||
+    args.minScale === undefined ||
+    args.hold === undefined
+  )
+    throw new Error('Missing Controls story');
+  const { preset, view, direction, width, height, minScale, hold } = args;
+  const showPreset = (name: string) =>
+    act(async () => {
+      root.render(
+        Story({ preset: name, view, direction, width, height, minScale, hold }, {} as never),
+      );
+    });
+  await showPreset(preset);
+  await act(async () => props().onSelectionChange?.('voice:warm', ['voice:warm']));
+  expect(props().selection).toBe('voice:warm');
+  await showPreset('stagger wave');
+  expect(props().selection).toBeNull();
+  await showPreset(preset);
+  expect(props().selection).toBeNull();
 });
