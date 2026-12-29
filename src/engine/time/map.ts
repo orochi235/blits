@@ -1,4 +1,9 @@
-import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
+import {
+  childSpeed,
+  childStands,
+  childTimeFor,
+  ownTimeFor,
+} from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import {
   backsWith,
@@ -902,9 +907,31 @@ export function openedAt<I, O>(voice: Voice<I, O>): number {
     return Math.max(startFloor, firstPast(owner, ownTimeFor(owner, start), under, 'before'));
   // It was cued playing, though a call in that frame may have moved its owner since.
   if (voice.begunSeq === voice.cuedSeq) return cuedAt;
-  const from = Math.max(startFloor, cuedAt);
-  if (ownerReadingAt(owner, from) >= start) return from;
-  return firstPast(owner, ownTimeFor(owner, start), from, 'after');
+  return openingFrom(owner, start, Math.max(startFloor, cuedAt));
+}
+
+/** The first eligible start on an owner clock, measured from when the child can start. */
+export function openingFrom<I, O>(owner: Voice<I, O>, start: number, from: number): number {
+  if (!Number.isFinite(from)) return from;
+  const reading = ownerReadingAt(owner, from);
+  if (reading > start || (reading === start && openingWay(owner, from) >= 0)) return from;
+  const elapsed = ownTimeFor(owner, start);
+  const run = search(owner, elapsed, 1, from, Infinity, FIRST, Infinity);
+  return firstReturn(owner, elapsed, from, firstJump(owner, elapsed, from, run));
+}
+
+/** Direction of the clock that children actually saw, including a remap holding it still. */
+function openingWay<I, O>(owner: Voice<I, O>, at: number): number {
+  const above = owner.owner;
+  const way = above === null ? 1 : openingWay(above, at);
+  if (way === 0) return 0;
+  const t = above === null ? at : ownerReadingAt(above, at);
+  const clock = clockAt(owner, t, at);
+  if (t > owner.stopsAt || (t === owner.stopsAt && way >= 0)) return 0;
+  const heading = Math.sign(rateWith(clock, t)) * way;
+  return owner.remap !== null && childStands(owner.remap, elapsedWith(clock, t), heading < 0)
+    ? 0
+    : heading;
 }
 
 /** A moment past `t`, where what began at `t` has begun whichever way `t` was rounded. */

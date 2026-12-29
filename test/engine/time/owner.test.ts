@@ -688,6 +688,28 @@ it('keeps a child cued below remapped zero until its owner actually closes', () 
   expect(voice?.doneAt).toBe(400);
 });
 
+it.each([300, 350])(
+  'dates a pending owner’s fade from its first eligible crossing (cue at %i)',
+  (cuedAt) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const outer = m.owns({});
+    m.cue({ owner: outer, patch: clock, freeze: 'before' });
+    m.sync(200);
+    outer.rate = -1;
+    m.sync(cuedAt);
+    const inner = m.owns({ owner: outer, start: 100, fade: { in: 100 } });
+    m.cue({ owner: inner, patch: ten });
+    m.sync(350);
+    outer.rate = 1;
+    m.sync(400);
+    expect(inner.state).toBe('live');
+    expect(m.probe(a).y).toBe(0);
+    m.sync(450);
+    expect(m.probe(a).y).toBeCloseTo(5);
+  },
+);
+
 it('replaces a later rate after writing at a restored owner anchor', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
