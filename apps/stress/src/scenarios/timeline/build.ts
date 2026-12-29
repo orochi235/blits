@@ -29,6 +29,10 @@ export const PER_SIZE = 10;
 export const SEQ_MS = 6000;
 export const END = SEQUENCES * SEQ_MS;
 export const HISTORY_MS = 60_000;
+const CLIP_X_START_RANGE = 1000;
+const CLIP_X_TRAVEL = 200;
+export const CLIP_X_MIN = -CLIP_X_TRAVEL;
+export const CLIP_X_MAX = CLIP_X_START_RANGE + CLIP_X_TRAVEL;
 const PALETTE = [0xd94f3d, 0x3d7dd9, 0x5bbf6a, 0xe8b33c, 0x9a5fd0].map(oklab);
 
 const LAYER = kit<Pose>({ x: sum(), opacity: mul(), tint: color() });
@@ -50,8 +54,8 @@ export interface Timeline {
 function clipPatch(seed: number, i: number) {
   const r = rng(seed * 7919 + i);
   const ms = 400 + r.int(1200);
-  const x0 = r.next() * 1000;
-  const x1 = x0 + (r.next() - 0.5) * 400;
+  const x0 = r.next() * CLIP_X_START_RANGE;
+  const x1 = x0 + (2 * r.next() - 1) * CLIP_X_TRAVEL;
   const c0 = PALETTE[r.int(PALETTE.length)] as number[];
   const c1 = PALETTE[r.int(PALETTE.length)] as number[];
   const mid = c0.map((v, k) => (v + (c1[k] as number)) / 2);

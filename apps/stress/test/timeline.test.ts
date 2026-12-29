@@ -473,3 +473,27 @@ test('a debugger seek into reverse playback counts no reversal on the next frame
     t.m.close();
   }
 });
+
+test('another clip moving below zero does not shift a fixed bar', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  try {
+    vi.spyOn(t.m, 'pull').mockImplementation((_subjects, out) => out);
+    t.x.set([500, 20]);
+    t.opacity.set([0.5, 1]);
+    t.tint[3] = t.tint[7] = 1;
+    const fixed: number[] = [];
+    const canvas = {
+      globalAlpha: 1,
+      fillRect(x: number) {
+        if (this.globalAlpha === 0.5) fixed.push(x);
+      },
+    } as unknown as CanvasRenderingContext2D;
+    draw(t, canvas, 1200, 400, 0);
+    t.x[1] = -100;
+    draw(t, canvas, 1200, 400, 0);
+    expect(fixed).toHaveLength(2);
+    expect(fixed[1]).toBe(fixed[0]);
+  } finally {
+    t.m.close();
+  }
+});

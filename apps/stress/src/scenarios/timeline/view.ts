@@ -1,5 +1,5 @@
 import { hex } from '@stress/paint';
-import { SEQ_MS, SEQUENCES, type Timeline } from './build';
+import { CLIP_X_MAX, CLIP_X_MIN, SEQ_MS, SEQUENCES, type Timeline } from './build';
 
 /** Clips as thin layers stacked down the canvas in reel order, sequences banded, the playhead a line across: a bar at the clip's `x`, in its tint, faded by its opacity. */
 export function draw(
@@ -13,15 +13,8 @@ export function draw(
   const n = t.clips.length;
   const row = h / n;
   const bar = Math.min(8, row);
-  let lo = 0;
-  let hi = 1200;
-  for (const x of t.x) {
-    if (!Number.isFinite(x)) continue;
-    lo = Math.min(lo, x);
-    hi = Math.max(hi, x);
-  }
   const width = Math.min(60, w);
-  const scale = (w - width) / ((hi - lo) * 1.05);
+  const scale = (w - width) / (CLIP_X_MAX - CLIP_X_MIN);
   ctx.fillStyle = '#1b1e25';
   for (let q = 1; q < SEQUENCES; q += 2) ctx.fillRect(0, (h * q) / SEQUENCES, w, h / SEQUENCES);
   ctx.fillStyle = '#242934';
@@ -32,7 +25,8 @@ export function draw(
     ctx.globalAlpha = Math.min(1, a);
     ctx.fillStyle = hex(t.tint.subarray(i * 4, i * 4 + 4));
     const x = t.x[i] as number;
-    if (Number.isFinite(x)) ctx.fillRect((x - lo) * scale, i * row + (row - bar) / 2, width, bar);
+    if (Number.isFinite(x))
+      ctx.fillRect((x - CLIP_X_MIN) * scale, i * row + (row - bar) / 2, width, bar);
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#fff';
