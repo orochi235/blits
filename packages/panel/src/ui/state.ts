@@ -1,3 +1,4 @@
+import { voicesAfterPick } from '../pick-voices.js';
 import type { Event, HoldInfo, MarkInfo, MixInfo, SubjectInfo, VoiceInfo } from '../protocol.js';
 import { type Arm, unarmed } from './arm.js';
 
@@ -53,17 +54,14 @@ export function reduce(s: State, a: Action): State {
         ? {
             ...s,
             subject: a.subject,
-            voices:
-              a.subject === s.subject
-                ? s.voices
-                : s.voices.map((voice) => ({ ...voice, weight: Number.NaN })),
+            voices: voicesAfterPick(s.voices, s, a),
           }
         : {
             ...s,
             mix: a.mix,
             subject: a.subject,
             subjects: [],
-            voices: [],
+            voices: voicesAfterPick(s.voices, s, a),
             marks: [],
             hold: initial.hold,
             frontier: initial.frontier,

@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Clear stale voice weights when another panel joins between a pick and its voice reading.
+
 - Keep pick and circles controls in sync with outstanding commands across collapse and unmount.
 
 - Show overlapping trace names when traces move beneath a stationary pointer.
