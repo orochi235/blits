@@ -151,12 +151,27 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         (hold.mixes.length === 1 || (hold.setGrid !== undefined && hold.grid === 0)))
     );
   };
-  /** The grid each listed mix was last sent with, so a change resends the list. */
-  let gridsSent = '';
-  const sendMixes = () => {
-    const mixes = entries().map(mixInfo);
-    gridsSent = JSON.stringify(mixes.map((m) => m.grid));
-    emit({ kind: 'mixes', mixes });
+  let mixesSent: MixInfo[] = [];
+  const sendMixes = (list = entries()) => {
+    mixesSent = list.map(mixInfo);
+    emit({ kind: 'mixes', mixes: mixesSent });
+  };
+  /** Compare live metadata against the last list without serializing a fingerprint each frame. */
+  const updateMixes = () => {
+    const list = entries();
+    if (
+      list.length !== mixesSent.length ||
+      list.some((entry, index) => {
+        const previous = mixesSent[index];
+        if (previous?.id !== entry.id || previous.grid !== gridOf(entry)) return true;
+        const history = entry.history;
+        return (
+          history?.ms !== previous.history?.ms ||
+          history?.tape !== previous.history?.tape ||
+          history?.added !== previous.history?.added
+        );
+      })
+    ) sendMixes(list);
   };
 
   const held = (): Hold | null => (wanted?.state === 'held' ? wanted.handle : null);
@@ -231,7 +246,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     hold = holdInfo(),
     answer: Extract<Event, { kind: 'hold' }>['answer'] = null,
   ) => {
-    if (JSON.stringify(entries().map(gridOf)) !== gridsSent) sendMixes();
+    updateMixes();
     lastHold = hold;
     emit({ kind: 'hold', hold, answer });
   };
@@ -415,8 +430,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         },
         () => {
           const hold = holdInfo();
-          if (!same(hold, lastHold) || JSON.stringify(entries().map(gridOf)) !== gridsSent)
-            sendHold(hold);
+          if (!same(hold, lastHold)) sendHold(hold);
+          else updateMixes();
         },
       ],
       (part) => {
