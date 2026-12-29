@@ -66,7 +66,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const [state, dispatch] = useReducer(reduce, initial);
   const s = state.connection?.source === source ? state : initial;
   const samples = useRef(new Samples());
-  const { place, style, move, drag, ref } = usePlace();
+  const { place, style, move, drag, ref } = usePlace(modal);
   const [query, setQuery] = useState('');
   const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const toggle = useRef<HTMLButtonElement>(null);
@@ -198,7 +198,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   if (modal !== 0)
     return (
-      <div key={modal} ref={ref} popover="manual" className="bp-pill" style={style} role="status">
+      <div ref={docked ? undefined : ref} popover={docked ? undefined : "manual"} className="bp-pill" style={style} role="status">
         blits unavailable while a modal dialog is open
       </div>
     );

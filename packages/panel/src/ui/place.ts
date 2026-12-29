@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { enterTopLayer, raiseOverlays } from '../overlay.js';
+import { enterTopLayer, raiseOverlays, restackPanel } from '../overlay.js';
 
 const PLACE = 'blits-panel:place';
 
@@ -117,7 +117,7 @@ function originOf(el: HTMLElement, r: DOMRect): Point {
  * it, whatever its host does. `place` is in viewport coordinates, and `style` in those of the block it
  * is fixed to, which without popovers can be an ancestor.
  */
-export function usePlace() {
+export function usePlace(modal: number) {
   const [kept, setKept] = useState(placed);
   const openNow = useRef(kept.open);
   const [el, ref] = useState<HTMLElement | null>(null);
@@ -152,6 +152,9 @@ export function usePlace() {
       if (entered) raiseOverlays();
       measure(el);
     };
+    const doc = el.ownerDocument;
+    const restack = () => restackPanel(el);
+    doc.addEventListener('fullscreenchange', restack);
     again();
     // The block it is fixed to can scroll, or move as the page is laid out again.
     addEventListener('resize', again);
@@ -161,12 +164,20 @@ export function usePlace() {
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
     watch?.observe(el);
     return () => {
+      doc.removeEventListener('fullscreenchange', restack);
       removeEventListener('resize', again);
       removeEventListener('scroll', again, { capture: true });
       el.removeEventListener('animationstart', again);
       watch?.disconnect();
     };
   }, [el, measure]);
+
+  const previousModal = useRef(modal);
+  useLayoutEffect(() => {
+    if (previousModal.current === modal) return;
+    previousModal.current = modal;
+    if (el !== null) restackPanel(el);
+  }, [el, modal]);
 
   useEffect(() => {
     const resized = () => {

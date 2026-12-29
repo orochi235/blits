@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep the floating window above fullscreen content and preserve its size across modal dialogs.
+
 - Let the clock button take back a hold request while its response is in flight.
 
 - Explain disabled clock controls and prevent grid edits while another debugger holds the clock.
