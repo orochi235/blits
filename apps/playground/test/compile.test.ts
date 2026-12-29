@@ -1059,17 +1059,22 @@ it.each([true, false])(
       if ('error' in weight) throw new Error(weight.error);
       expect(carried(weight.fn, built.mix)?.r).toBe(10);
       const dot = subjects[0] as Subject;
+      const glow = new Float64Array(subjects.length);
+      const read = () => {
+        built.mix.pull(subjects, { glow });
+        return glow[0];
+      };
       built.pointer.move(dot.col, dot.row);
       built.transport.sync(100);
-      expect(built.mix.probe(dot).glow).toBeCloseTo(0.5);
+      expect(read()).toBeCloseTo(0.5);
       built.transport.sync(200);
-      expect(built.mix.probe(dot).glow).toBeCloseTo(0.5);
+      expect(read()).toBeCloseTo(0.5);
       built.levels.get('gain')?.set(0.75);
-      expect(built.mix.probe(dot).glow).toBeCloseTo(0.75);
+      expect(read()).toBeCloseTo(0.75);
       built.transport.sync(300);
-      expect(built.mix.probe(dot).glow).toBeCloseTo(0.75);
+      expect(read()).toBeCloseTo(0.75);
       built.transport.seek(100);
-      expect(built.mix.probe(dot).glow).toBeCloseTo(0.5);
+      expect(read()).toBeCloseTo(0.5);
     } finally {
       close(built);
     }
