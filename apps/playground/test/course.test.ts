@@ -114,7 +114,9 @@ describe('track paths', () => {
   });
 
   it('fades through clear samples using the adjacent written colors', () => {
-    expect(stops(['transparent', 'red', 'transparent', 'blue', 'transparent'], [0, 1, 2, 3, 4], 4)).toEqual([
+    expect(
+      stops(['transparent', 'red', 'transparent', 'blue', 'transparent'], [0, 1, 2, 3, 4], 4),
+    ).toEqual([
       { at: 0, color: 'red', opacity: 0 },
       { at: 0.25, color: 'red', opacity: 1 },
       { at: 0.5, color: 'red', opacity: 0 },
@@ -127,7 +129,7 @@ describe('track paths', () => {
 
   it('keeps a brief flash between two flat runs', () => {
     const at = Array.from({ length: 241 }, (_, k) => k * 10);
-    const colors = at.map((t) => t === 310 ? 'red' : 'blue');
+    const colors = at.map((t) => (t === 310 ? 'red' : 'blue'));
     expect(stops(colors, at, 2400)).toEqual([
       { at: 0, color: 'blue', opacity: 1 },
       { at: 300 / 2400, color: 'blue', opacity: 1 },

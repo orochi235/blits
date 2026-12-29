@@ -979,6 +979,8 @@ Once a single touch passes the horizontal drag threshold, the slider cancels nat
 so a diagonal scrub can follow the finger through release. The open playground score uses
 `touch-action: none` on its drag targets (ScoreLanes D42) so they can take over immediately.
 
+### Flow diagram timing edge ports
+
 Timing edges honor named inputs and parameter routing, with an automatic source port.
 
 ## Playground score
@@ -994,8 +996,8 @@ Timing edges honor named inputs and parameter routing, with an automatic source 
   release, and the arrow keys share the limit. An end that moves with the clip does not hold it: its own, where that
   waits on its start, or a group's that ends with its last member.
 - **A touch on what the open score drags never scrolls the page** (2026-12-23, the agent's call, scour
-  `apps.playground.widgets.ScoreLanes.index` D42): `touch-action: none`, as on the collapsed score, not `pan-y`, under
-  which a diagonal scrub is still canceled. Blank lanes, group bars, and clips that cannot move still scroll it, but for
+  `apps.playground.widgets.ScoreLanes.index` D42): `touch-action: none` for open-score drag targets. Collapsed strips allow vertical panning and pinch zoom,
+  and seek on a tap or a horizontal drag. Blank lanes, group bars, and clips that cannot move still scroll it, but for
   bars and clips while Alt is held, when a press on one drags a link (2026-12-27, scour
   `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D48).
 - **A clip or group that never ends can start a link from its end, but not be dropped on there** (2026-12-27, the

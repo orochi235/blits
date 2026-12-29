@@ -127,8 +127,7 @@ function DrawnFlowDiagram({
     const byId = new Map(flow.nodes.map((n) => [n.id, n]));
     const boxes = new Map((flow.boxes ?? []).map((b) => [b.id, b]));
     const last = stood.current;
-    const released =
-      Boolean(last?.pins?.size) && !positions?.size;
+    const released = Boolean(last?.pins?.size) && !positions?.size;
     // A node that left and came back is new, so only one drawn both times can have been folded.
     const refolded =
       last !== null &&
@@ -143,7 +142,9 @@ function DrawnFlowDiagram({
     const built = diagramScene(
       {
         nodes: flow.nodes.map((n) => {
-          const at = positions?.get(n.id) ?? (hold && !last?.pins?.has(n.id) ? previous?.get(n.id) : undefined);
+          const at =
+            positions?.get(n.id) ??
+            (hold && !last?.pins?.has(n.id) ? previous?.get(n.id) : undefined);
           const labels = portLabel && labelsOf(n.id, portLabel);
           const folded = collapsed.has(n.id);
           const ports = nodePorts(n, direction, folded);

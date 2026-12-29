@@ -154,20 +154,10 @@ export function HeaderLane(p: HeaderLaneProps) {
         />
       )}
       {visible && hd.ticks && (
-        <Notches
-          times={hd.ticks.filter((t) => t >= 0 && t <= duration)}
-          scale={scale}
-          top={top}
-        />
+        <Notches times={hd.ticks.filter((t) => t >= 0 && t <= duration)} scale={scale} top={top} />
       )}
       {visible && hd.inner && (
-        <InnerMarks
-          marks={hd.inner}
-          scale={scale}
-          top={top}
-          h={h}
-          duration={duration}
-        />
+        <InnerMarks marks={hd.inner} scale={scale} top={top} h={h} duration={duration} />
       )}
       {budget !== null && (
         <line

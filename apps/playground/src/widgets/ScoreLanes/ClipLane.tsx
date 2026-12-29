@@ -5,13 +5,13 @@ import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'r
 import { ClipHandles } from './ClipHandles';
 import { canGroup, type Handle, hatchOf } from './drag';
 import {
-  bodyStart,
   barBand,
-  rowPolygon,
+  bodyStart,
   cutOf,
   factorText,
   INDENT,
   passLines,
+  rowPolygon,
   type Scale,
   shownEnd,
   WIDTH,

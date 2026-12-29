@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
-import { barOf, hitsBar, rowPolygon, RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
+import { barOf, hitsBar, RULER, rowPolygon, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge, Header } from './index';
 
 /** A gesture in progress, and the pointer that holds it. */
@@ -174,7 +174,10 @@ export function useGesture(o: GestureOptions) {
       for (const row of [...clips, ...(o.headers ?? [])]) {
         if (row.lane !== lane || row.id === drag.link.clip) continue;
         const bar = barOf(row, scale, duration);
-        if (!bar || !hitsBar(rowPolygon(row, scale, RULER + lane * laneH, laneH, duration), p.x, p.y))
+        if (
+          !bar ||
+          !hitsBar(rowPolygon(row, scale, RULER + lane * laneH, laneH, duration), p.x, p.y)
+        )
           continue;
         // An open bar is drawn to the view's edge, which is no end to wait on.
         const ends = Number.isFinite('pass' in row ? shownEnd(row) : row.end);

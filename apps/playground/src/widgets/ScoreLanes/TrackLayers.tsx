@@ -62,7 +62,7 @@ export function TrackLayers(p: TrackLayersProps) {
       width={p.w}
       height={Math.max(0, p.box.h)}
       viewBox={`0 0 ${viewWidth} 1`}
-      overflow={p.thin ? "visible" : "hidden"}
+      overflow={p.thin ? 'visible' : 'hidden'}
       preserveAspectRatio="none"
       aria-hidden="true"
     >

@@ -318,7 +318,13 @@ export function barBand(row: Clip | Header, laneTop: number, laneH: number) {
     : { top: laneTop + laneH / 2 - 4, h: 8 };
 }
 
-export function rowPolygon(row: Clip | Header, scale: Scale, laneTop: number, laneH: number, duration: number) {
+export function rowPolygon(
+  row: Clip | Header,
+  scale: Scale,
+  laneTop: number,
+  laneH: number,
+  duration: number,
+) {
   const { top, h } = barBand(row, laneTop, laneH);
   return 'pass' in row
     ? clipPolygon(row, scale, top, h, duration)
@@ -334,10 +340,15 @@ export function hitsBar(points: string, x: number, y: number): boolean {
     const [ax = 0, ay = 0] = vertices[j] ?? [];
     const [bx = 0, by = 0] = vertices[i] ?? [];
     const cross = (x - ax) * (by - ay) - (y - ay) * (bx - ax);
-    if (Math.abs(cross) < 1e-8 &&
-        x >= Math.min(ax, bx) && x <= Math.max(ax, bx) &&
-        y >= Math.min(ay, by) && y <= Math.max(ay, by)) return true;
-    if ((ay > y) !== (by > y) && x < ax + ((bx - ax) * (y - ay)) / (by - ay)) inside = !inside;
+    if (
+      Math.abs(cross) < 1e-8 &&
+      x >= Math.min(ax, bx) &&
+      x <= Math.max(ax, bx) &&
+      y >= Math.min(ay, by) &&
+      y <= Math.max(ay, by)
+    )
+      return true;
+    if (ay > y !== by > y && x < ax + ((bx - ax) * (y - ay)) / (by - ay)) inside = !inside;
   }
   return inside;
 }

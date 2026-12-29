@@ -81,6 +81,27 @@ describe('the flow diagram', () => {
     const fold = (id: string) => act(async () => props().onHeaderClick?.(id));
     const place = (id: string) => ({ x: node(id).pose.x, y: node(id).pose.y });
 
+    it('keeps held places when one of two explicit pins is removed', async () => {
+      const chain: FlowDiagramProps['flow'] = {
+        nodes: [...flow.nodes, { id: 'c', kind: 'voice', label: 'last' }],
+        edges: [...flow.edges, { id: 'on', from: 'b', to: 'c' }],
+      };
+      const pins = new Map([
+        ['a', { x: 400, y: 500 }],
+        ['c', { x: 400, y: 1500 }],
+      ]);
+      await show({ hold: true, flow: chain, positions: pins });
+      const held = place('b');
+      const extended: FlowDiagramProps['flow'] = {
+        nodes: [{ id: 'd', kind: 'voice', label: 'first' }, ...chain.nodes],
+        edges: [{ id: 'before', from: 'd', to: 'a' }, ...chain.edges],
+      };
+      await show({ hold: true, flow: extended, positions: new Map([['c', { x: 400, y: 1500 }]]) });
+      expect(place('b')).toEqual(held);
+      expect(place('c')).toEqual({ x: 400, y: 1500 });
+      expect(diagramNodeOf(node('a'))?.pinned).not.toBe(true);
+    });
+
     it('makes room for a card as it opens, and keeps the new places through a later flow', async () => {
       await show({ hold: true });
       const open = place('b');

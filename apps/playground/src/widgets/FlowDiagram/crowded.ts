@@ -11,7 +11,7 @@ export function crowdedFlow(): Flow {
   const outputs = new Set<string>();
   for (const { name, comp } of PRESETS) {
     const flow = flowOf(comp);
-    const idIn = (id: string) => shared(id) ? id : `${name}/${id}`;
+    const idIn = (id: string) => (shared(id) ? id : `${name}/${id}`);
     for (const node of flow.nodes) {
       const id = idIn(node.id);
       if (nodes.has(id)) continue;
@@ -24,7 +24,12 @@ export function crowdedFlow(): Flow {
         if (outputs.has(edge.from)) continue;
         outputs.add(edge.from);
       }
-      result.edges.push({ ...edge, id: `${name}/${edge.id}`, from: idIn(edge.from), to: idIn(edge.to) });
+      result.edges.push({
+        ...edge,
+        id: `${name}/${edge.id}`,
+        from: idIn(edge.from),
+        to: idIn(edge.to),
+      });
     }
   }
   return result;

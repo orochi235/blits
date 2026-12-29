@@ -78,15 +78,15 @@ function endsOf(rule: Rule, bounded: boolean): Ends {
   const fit = (y: number) => (y - top) / (Math.max(raw[1] as number, raw[3] as number) - top);
   const [lt, lb, rt, rb] = raw.map(fit) as [number, number, number, number];
   const out = (a: number) => {
-    const v =
-      outHi > outLo ? (fold(a) - outLo) / (outHi - outLo) : 0.5;
+    const v = outHi > outLo ? (fold(a) - outLo) / (outHi - outLo) : 0.5;
     return lerp(rb, rt, v);
   };
   const inputs = Array.from({ length: LINES }, (_, k) => (k + 1) / (LINES + 1));
   if (bounded) {
     const sample = (u: number) => f(lerp(lo, hi, u));
     for (const from of [0, 1]) {
-      const cutoff = from === 0 ? (u: number) => sample(u) <= outLo : (u: number) => sample(u) >= outHi;
+      const cutoff =
+        from === 0 ? (u: number) => sample(u) <= outLo : (u: number) => sample(u) >= outHi;
       const missing = 2 - inputs.filter(cutoff).length;
       if (missing <= 0) continue;
       // The example folds are monotone. Locate the inner edge of this flat part.

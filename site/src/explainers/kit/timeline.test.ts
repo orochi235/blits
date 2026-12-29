@@ -110,7 +110,11 @@ it('reduces long numeric traces without spreading arguments and keeps the final 
   expect(scaled[0]).toBe(0);
   expect(scaled.at(-1)).toBe(1);
   const colors = Array.from({ length: 122 }, (_, i) => (i === 121 ? 'red' : 'blue'));
-  expect(stops(colors, values.slice(0, 122), 121).at(-1)).toEqual({ at: 1, color: 'red', opacity: 1 });
+  expect(stops(colors, values.slice(0, 122), 121).at(-1)).toEqual({
+    at: 1,
+    color: 'red',
+    opacity: 1,
+  });
 });
 
 it('passes non-slot colors through even if they name an inherited property', () => {

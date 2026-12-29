@@ -12,13 +12,16 @@ const AXIS: Record<LayoutDirection, { out: string; in: string; param: string }> 
 };
 const portsOf = (direction: LayoutDirection, e: FlowEdge, boxes: ReadonlySet<string>) => {
   const a = AXIS[direction];
-  const toPort = e.param && boxes.has(e.to)
-    ? 'n'
-    : e.port !== undefined
-      ? inputPortId(e.port)
-      : e.param
-        ? a.param
-        : e.timing ? undefined : a.in;
+  const toPort =
+    e.param && boxes.has(e.to)
+      ? 'n'
+      : e.port !== undefined
+        ? inputPortId(e.port)
+        : e.param
+          ? a.param
+          : e.timing
+            ? undefined
+            : a.in;
   return {
     ...(e.timing ? {} : { fromPort: a.out }),
     ...(toPort === undefined ? {} : { toPort }),

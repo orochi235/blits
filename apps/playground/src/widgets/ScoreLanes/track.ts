@@ -18,8 +18,7 @@ export function stops(
   const out = [];
   for (let k = 0; k < n; k++) {
     const color = colors[k] as string;
-    if (k > 0 && k + 1 < n && colors[k - 1] === color && colors[k + 1] === color)
-      continue;
+    if (k > 0 && k + 1 < n && colors[k - 1] === color && colors[k + 1] === color) continue;
     const offset = xOf(at, length, k);
     if (color !== 'transparent') {
       out.push({ at: offset, color, opacity: 1 });
