@@ -411,7 +411,10 @@ export class GpuSide<I> {
       const bindingRefusal = overKernel(choice.kernel, n, limit);
       if (bindingRefusal !== null) {
         if (choice.gives === null) {
-          this.why.all([...channels.keys()], `${bindingRefusal}, so every channel stays on the CPU`);
+          this.why.all(
+            [...channels.keys()],
+            `${bindingRefusal}, so every channel stays on the CPU`,
+          );
           return;
         }
         continue;

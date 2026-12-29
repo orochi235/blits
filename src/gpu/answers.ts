@@ -5,7 +5,12 @@ import type { Named } from '../engine/subject/named.js';
 import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
 import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js';
-import { delayAheadUnmet, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
+import {
+  delayAhead,
+  delayAheadUnmet,
+  staggerKept,
+  staggerMet,
+} from '../engine/voice/stagger/delay.js';
 import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Voice } from '../engine/voice/voice.js';
 
@@ -122,7 +127,10 @@ export class Answers<I> {
   private at = new Map<I, number>();
   private repeats = new Map<I, number[]>();
   private made = new WeakMap<Voice<I, unknown>, Answer>();
-  private candidate = new WeakMap<Voice<I, unknown>, { answer: Answer; checked: number }>();
+  private candidate = new WeakMap<
+    Voice<I, unknown>,
+    { answer: Answer; checked: number; frame: number }
+  >();
   private checking = 0;
   /** Callbacks asked for answers so far, any of which can have met any subject. */
   private asks = 0;
@@ -266,10 +274,12 @@ export class Answers<I> {
     // A stagger callback can replace the registration while making this answer.
     const candidates = this.candidate;
     const checked = this.checking;
-    const candidate = candidates.get(voice);
+    const frame = this.mix.frame;
+    const previous = candidates.get(voice);
+    const candidate = previous?.frame === frame ? previous : undefined;
     if (candidate !== undefined && candidate.checked === checked) return candidate.answer;
     const answer = this.answer(voice, candidate?.answer);
-    candidates.set(voice, { answer, checked });
+    candidates.set(voice, { answer, checked, frame });
     return answer;
   }
 
@@ -468,7 +478,10 @@ export class Answers<I> {
     const kept = voice.staggers?.next(s) ?? had;
     if (kept !== undefined) return kept;
     this.asks++;
-    const delay = delayAheadUnmet(this.mix, voice, s);
+    const delay =
+      this.mix.transport.history === undefined
+        ? delayAheadUnmet(this.mix, voice, s)
+        : delayAhead(this.mix, voice, s, true);
     met = this.metAs(voice, s);
     return met === undefined ? delay : met;
   }

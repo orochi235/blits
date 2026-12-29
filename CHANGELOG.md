@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- The first compiled GPU fold rechecks target answers from older frames.
+
 - Fitting GPU stand-ins can fold channels even when the requested layout exceeds binding limits.
 
 - Seeking leaves the first stagger lookup for new GPU subjects to their first fold.
