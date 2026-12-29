@@ -562,6 +562,31 @@ it.each([true, false])('bounds scoped host touch frames with probing %s', (probe
   expect(m.hostTouches.size).toBeLessThan(90);
 });
 
+it('keeps scoped host reads for the frame that seeds the resident window', () => {
+  const host = { x: 0 };
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 100, inputs: true, tape, store: memoryStore() },
+  });
+  m.cue({
+    patch: patch<string, { x: number }, unknown, typeof host>(
+      0,
+      (_phase, _subject, st) => ({ x: st.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  m.probe('baseline');
+  m.sync(100);
+  host.x = 1;
+  m.touch('player');
+  expect(m.probe('player').x).toBe(1);
+  host.x = 0;
+  m.sync(200);
+  m.sync(250);
+  expect(m.project(160).probe('player').x).toBe(1);
+});
+
 it('archives distinct scoped snapshots and remembers the subject kind at the probe', () => {
   const host = { x: 0 };
   const store = memoryStore();

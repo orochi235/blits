@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep scoped host reads while their frame can still seed a projection in memory.
+
 - Clarify how history copies patch state and values held by `setting.keep`.
 
 - A mix-wide touch supersedes unread scoped host touches made earlier in its frame.
