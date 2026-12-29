@@ -292,3 +292,12 @@ it('dates a stretch across the reversing playhead by the run that played it', ()
   clock.drop(m);
   expect(m.timing(voice)).toMatchObject({ plays: stretch, shows: stretch });
 });
+
+it('uses the forward pace at an opening reached after a reversing ramp', () => {
+  const { clock, m } = made();
+  const voice = m.cue({ patch: line(100), start: 500 });
+  clock.rate = -1;
+  clock.sync(250);
+  clock.ramp(2, 100);
+  expect(m.timing(voice)).toMatchObject({ rate: 2, pass: 50 });
+});

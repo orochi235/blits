@@ -461,10 +461,11 @@ export function paceAt<I, O>(
   t: number,
   left: boolean,
 ): { rate: number; bent: boolean } {
+  const ahead = left ? undefined : mix.clock.paceAhead(t);
   let { rate, bent } = left
     ? pacedAt(course.voice.leftOn ?? paceUpTo(mix.pace, t), t)
-    : { rate: mix.clock.rate, bent: mix.clock.ramping !== null };
-  const back = !left && backs(mix);
+    : (ahead ?? { rate: mix.clock.rate, bent: mix.clock.ramping !== null });
+  const back = !left && (ahead?.back ?? backs(mix));
   // Each stage's leg is what its clock did over that stretch; the voice's live clock may since differ.
   // Where two meet, one that has left is on the one it came by, and one run back on the one it goes to.
   const at = left || back ? course.stages.find((s) => t <= s.to) : stageAt(course.stages, t);

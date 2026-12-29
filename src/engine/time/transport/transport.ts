@@ -1357,6 +1357,28 @@ export class Transport implements TransportApi {
     return u + this.offset + (u > this.u ? this.replayRebaseGap : 0);
   }
 
+  /** The rate and direction at the next reading of a future mix time, if reachable. */
+  paceAhead(time: number): { rate: number; bent: boolean; back: boolean } | undefined {
+    if (!(time > this.now) || this.dozedRamp !== null) return undefined;
+    const { drive, pace } = this;
+    if (drive !== null) {
+      const at = drivenWhen(this, drive, time);
+      if (!Number.isFinite(at)) return undefined;
+      const wall = at - (this.last - drive.wall);
+      const rate = rateWith(drive.clock, wall);
+      const ramp = rampOf(drive.clock, wall);
+      return {
+        rate,
+        bent: ramp !== null,
+        back: (rate || ramp?.to || drive.clock.lastWay || 1) < 0,
+      };
+    }
+    if (pace === null || Number.isNaN(this.last)) return undefined;
+    const at = pace.timeAhead(this.u, time);
+    if (!Number.isFinite(at)) return undefined;
+    return { rate: pace.rateAt(at), bent: pace.rampAt(at) !== null, back: false };
+  }
+
   when(time: number): number {
     const drive = this.drive;
     if (drive === null) {

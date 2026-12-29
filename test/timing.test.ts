@@ -1366,3 +1366,11 @@ it('clips a subject fade that would end after the last pass', () => {
   h.fade({ subject: 0, over: 100 });
   expect(m.timing(h, { subjects: [0] }).shows).toEqual({ from: 0, to: 400 });
 });
+
+it('uses the mix pace at a pending opening during or after a ramp', () => {
+  const m = made();
+  m.sync(0);
+  m.ramp(2, 100);
+  expect(alone({ start: 50 }, m)).toMatchObject({ rate: 1.5, pass: undefined });
+  expect(alone({ start: 300 }, m)).toMatchObject({ rate: 2, pass: 200 });
+});

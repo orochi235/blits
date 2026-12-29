@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Pending voice timing uses the mix rate and ramp at the opening it will reach.
+
 - Timing uses consistent host dates for stretches across a reversing mix clock.
 
 - Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
