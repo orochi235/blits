@@ -276,6 +276,8 @@ function layerMark<I, O>(
  */
 export function outrunsFade<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   if (voice.arc !== null) return arcLeavesBeforeFade(mix, voice);
+  if (voice.holding !== null)
+    return (ownerEnd(mix, voice, startOf(voice), true) ?? Infinity) < voice.outAt;
   return !freezesAtExit(voice) && voice.endsAt(mix.sampled) < voice.outAt;
 }
 

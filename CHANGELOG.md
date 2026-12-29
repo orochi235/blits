@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A plain owner’s marks keep its natural departure when a fade is scheduled after its last child ends.
+
 - Custom marks follow the first forward crossing when a cue starts paused and then runs backward.
 
 - A reduced-motion change after an arc departs leaves its earlier handoff marks in place.
