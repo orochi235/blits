@@ -957,6 +957,29 @@ it.each([true, false])(
   },
 );
 
+it('keeps a paged announcement selected by a pending span floor', () => {
+  const t = transport({ history: { ms: 20, tape, store: memoryStore() } });
+  const m = mix<string, P>(K, { name: 'listener', grid: 200, transport: t }) as Mixer<string, P>;
+  t.sync(0);
+  t.sync(200);
+  for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+  t.sync(220);
+  const span = m.span({ order: 'together' });
+  m.cue({
+    owner: span,
+    patch: ramp(1000),
+    earliest: {
+      all: [
+        { with: { name: 'beat', score: 's', resolver: 'next' } },
+        { with: { name: 'ready', score: 's' } },
+      ],
+    },
+  });
+  t.sync(380);
+  t.sync(400);
+  expect(m.announced.filter((a) => a.name === 'beat').map((a) => a.at)).toContain(250);
+});
+
 it('exposes only the latest row when a prepared frame is paged again', async () => {
   const m = mix<string, P>(K, { history: { ms: 100, tape, store: memoryStore() } }) as Mixer<
     string,

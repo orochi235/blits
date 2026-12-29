@@ -335,11 +335,11 @@ export function nextPicks<I, O>(
   out: Set<Announced>,
 ): void {
   const anchor = voice.spec.anchor;
-  if (anchor === undefined || (voice.state !== 'pending' && voice.begunSeq < firstSeq)) return;
+  if (voice.state !== 'pending' && voice.begunSeq < firstSeq) return;
   const visit = (side: number | Target | undefined, path: string): void => {
     if (side === undefined || typeof side === 'number') return;
     if (side.form === 'all' || side.form === 'any') {
-      side.members.forEach((member, i) => visit(member, `${path}.${i}`));
+      for (const [i, member] of side.members.entries()) visit(member, `${path}.${i}`);
       return;
     }
     const q = typeof side.query === 'string' ? { name: side.query } : side.query;
@@ -359,8 +359,9 @@ export function nextPicks<I, O>(
     }
     for (const { mark } of picks.values()) out.add(mark);
   };
-  visit(anchor.start ?? anchor.in, 'start');
-  visit(anchor.out ?? anchor.end, 'out');
+  visit(anchor?.start ?? anchor?.in, 'start');
+  visit(anchor?.out ?? anchor?.end, 'out');
+  if (voice.owner?.fitting != null) visit(voice.spec.earliest, 'earliest');
 }
 
 /**
