@@ -19,6 +19,7 @@ function measure(probe: SVGTextElement, cache: Map<string, number>, text: string
 }
 
 interface Fit {
+  text: string;
   room: number;
   label: string;
   segments: readonly string[];
@@ -43,9 +44,9 @@ export function usePlanWidths() {
     return width;
   };
 
-  const laneLabel = (text: string, segments: readonly string[], room: number) => {
-    const cached = fits.current.get(text);
-    if (cached?.room === room) return cached.label;
+  const laneLabel = (key: string, text: string, segments: readonly string[], room: number) => {
+    const cached = fits.current.get(key);
+    if (cached?.text === text && cached.room === room) return cached.label;
     const count = Math.floor(room / pixels.lane);
     const label =
       segments.length <= count
@@ -53,7 +54,7 @@ export function usePlanWidths() {
         : count > 0
           ? `${segments.slice(0, count - 1).join('')}…`
           : '';
-    lanes.set(text, { room, label, segments });
+    lanes.set(key, { text, room, label, segments });
     return label;
   };
 
@@ -70,7 +71,7 @@ export function usePlanWidths() {
     const laneProbe = lane.current;
     if (laneProbe?.getComputedTextLength && lanes.size > 0) {
       const widthOf = (text: string) => measure(laneProbe, widths.current.lane, text);
-      for (const [text, { room, label, segments }] of lanes) {
+      for (const [key, { text, room, label, segments }] of lanes) {
         const full = widthOf(text);
         if (full <= 0) continue;
         let fitted = text;
@@ -84,7 +85,7 @@ export function usePlanWidths() {
             }
           }
         }
-        fits.current.set(text, { room, label: fitted, segments });
+        fits.current.set(key, { text, room, label: fitted, segments });
         if (fitted !== label) changed = true;
       }
       laneProbe.textContent = '';

@@ -166,13 +166,13 @@ function LaneRow({
   xMin: number;
   xMax: number;
   tickWidth: (text: string) => number;
-  laneLabel: (text: string, segments: readonly string[], room: number) => string;
+  laneLabel: (key: string, text: string, segments: readonly string[], room: number) => string;
 }) {
   const x0 = x(lane.from);
   const right = x(xMax);
   const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
   const chars = useMemo(() => labelSegments(lane.label), [lane.label]);
-  const label = laneLabel(lane.label, chars, right - labelX);
+  const label = laneLabel(lane.key, lane.label, chars, right - labelX);
   const ticks = ticksFor(
     lane.spans.flatMap((s) => s.marks.filter((m) => m.at >= xMin && m.at <= xMax)),
     x,
