@@ -222,7 +222,8 @@ function unpageVoice(
   }
   const motion = voice.motion;
   if (motion === undefined) return;
-  for (const r of of('released'))
+  const released = of('released');
+  for (const r of released)
     motion.reclaim(
       keys.subject(r.subject),
       r.at,
@@ -231,6 +232,7 @@ function unpageVoice(
       mix.owner,
       voice.id,
     );
+  if (released.length !== 0 && motion.released.length !== 0) mix.releasedMotions.add(motion);
   for (const [key, list] of bySubject(of('stretch')))
     motion.restretch(keys.subject(key), list.map(lifeData));
 }

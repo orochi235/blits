@@ -11,7 +11,7 @@ import { refuseInRead } from '../../mix/refuse.js';
 import type { Subject } from '../../subject/subject.js';
 import { nowFor } from '../../time/now.js';
 import { awaitProjectedWake, dozing, motionWake, motionWakeAt } from '../../time/transport/doze.js';
-import { part, unpart } from '../fade.js';
+import { partAhead, unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
 import { slotOf } from '../records/chain.js';
 import { probedSlot } from '../records/everyone.js';
@@ -305,7 +305,8 @@ function changeAhead<I, O>(
   let at = slept?.lands ?? sleep?.at ?? change.at;
   if (v !== undefined) {
     const ramp = v.parts?.get(subject);
-    if (ramp !== undefined && to.sampled - ramp.at >= ramp.over) part(to, v, subject, to.sampled);
+    if (ramp !== undefined && to.sampled - ramp.at >= ramp.over)
+      partAhead(to, v, subject, to.sampled);
     const parted = v.parted?.has(subject) === true;
     if (parted) {
       unpart(to, v, subject);

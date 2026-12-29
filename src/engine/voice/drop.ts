@@ -20,6 +20,7 @@ import { unread } from '../mix/signals/blend.js';
 import type { Subject } from '../subject/subject.js';
 import { leaveVoice, unrecord } from './fade.js';
 import { goneIndex } from './gone/gone.js';
+import { sameSubject } from './gone/lives.js';
 import { headOf, unlink } from './records/chain.js';
 import { unkey, unmeet } from './records/held.js';
 import { dropFromPlayed } from './stagger/strays.js';
@@ -166,7 +167,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
       const wakes = this.dozed;
       let next = 0;
       for (const wake of wakes)
-        if (!Object.is(wake.subject, subject) || wake.motion.holds(subject)) wakes[next++] = wake;
+        if (!sameSubject(wake.subject, subject) || wake.motion.holds(subject)) wakes[next++] = wake;
       wakes.length = next;
       if (next === 0) this.dozed = null;
     }

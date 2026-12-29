@@ -40,8 +40,11 @@ export function trackStaggers<I, O>(mix: Mixer<I, O>, id: number, journal: Stagg
   const journals = mix.staggerJournals;
   if (journals.get(id) === journal) return;
   if (mix.keys !== null) {
-    const keys = mix.keys;
+    const member = new WeakRef(mix);
     journal.archive = (entries, reach) => {
+      const owner = member.deref();
+      const keys = owner?.keys;
+      if (owner === undefined || keys == null) return;
       const frames = new Map<number, { at: number; seq: number; entries: PagedStagger[] }>();
       for (const e of entries) {
         let frame = frames.get(e.seq);
@@ -52,7 +55,15 @@ export function trackStaggers<I, O>(mix: Mixer<I, O>, id: number, journal: Stagg
         const key = keys.key(e.subject);
         frame.entries.push(Staggers.packEntry(e, [key, isObjectSubject(e.subject)]));
       }
-      pageOut(mix, 'stagger', id, undefined, [...frames.values()], (frame) => frame.entries, reach);
+      pageOut(
+        owner,
+        'stagger',
+        id,
+        undefined,
+        [...frames.values()],
+        (frame) => frame.entries,
+        reach,
+      );
     };
   }
   const effects = mix.transport.seekEffects;
@@ -88,7 +99,7 @@ export function pruneStaggers<I, O>(mix: Mixer<I, O>, reach: number): void {
   const first = transport.frames.first?.seq;
   for (const [id, journal] of mix.staggerJournals) {
     journal.prune(reach, first);
-    if (transport.pager === null) journal.sweepGaps(transport.frames);
+    journal.sweepGaps(transport.frames, reach);
     if (journal.size === 0) mix.staggerJournals.delete(id);
   }
 }

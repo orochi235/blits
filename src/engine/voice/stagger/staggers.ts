@@ -627,9 +627,9 @@ export class Staggers<I> {
   }
 
   /** A held clock can evict a stay from the middle of the frame window. */
-  sweepGaps(frames: Frames): void {
+  sweepGaps(frames: Frames, reach: number): void {
     if (this.sweptCuts === frames.cuts) return;
-    this.sweptCuts = frames.cuts;
+    const outgoing = this.archive === null ? null : new Map<number, Entry<I>>();
     const prior = new Map<I, number>();
     const visible = new Set<I>();
     for (let i = this.head; i < this.list.length; i++) {
@@ -651,12 +651,22 @@ export class Staggers<I> {
         e.place.call !== true &&
         !frames.landsBetween(answer.seq, e.seq + 1)
       ) {
-        this.remove(start, answer);
-        if (!visible.has(e.subject)) this.remove(i, e);
+        if (outgoing === null) {
+          this.remove(start, answer);
+          if (!visible.has(e.subject)) this.remove(i, e);
+        } else {
+          outgoing.set(start, answer);
+          if (!visible.has(e.subject)) outgoing.set(i, e);
+        }
       }
       prior.delete(e.subject);
       visible.delete(e.subject);
     }
+    if (outgoing !== null && outgoing.size !== 0) {
+      this.archive?.([...outgoing.values()], reach);
+      for (const [i, e] of outgoing) this.remove(i, e);
+    }
+    this.sweptCuts = frames.cuts;
   }
 
   private remove(index: number, e: Entry<I>): void {

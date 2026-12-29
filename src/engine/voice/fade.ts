@@ -79,7 +79,9 @@ export function fadeSubject<I, O>(
   mix.stir();
   // An immediate fade belongs to the mix's current frame, even before the voice starts.
   if (immediate) {
-    part(mix, voice, subject, nowSoFar(mix));
+    const at = nowSoFar(mix);
+    if (mix.projecting) partAhead(mix, voice, subject, at);
+    else part(mix, voice, subject, at);
     return;
   }
   voice.parts ??= new Map();
@@ -157,25 +159,33 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   mix.parters.add(voice);
   letGo(mix, voice, subject);
   if (release) releaseMotion(mix, motion, subject, releasing(mix));
-  else if (
-    mix.projecting &&
-    motion !== undefined &&
-    !motion.playedAwayFrom(subject, mix.playedBy?.clock())
-  ) {
-    const retained = mix.transport.members.some((member) => {
-      const copy = member as unknown as Mixer<I, O>;
-      return copy.cued.some((other) => {
-        const ramp = other.parts?.get(subject);
-        return (
-          other.motion === motion &&
-          other.state !== 'done' &&
-          (ramp === undefined || copy.sampled - ramp.at < ramp.over) &&
-          copy.aims(other, subject)
-        );
-      });
+}
+
+/** A projection parts a voice on its copy and ends the run if no voice can still read it. */
+export function partAhead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  at: number,
+): void {
+  part(mix, voice, subject, at);
+  const motion = voice.motion;
+  const clock = mix.playedBy?.clock();
+  if (motion === undefined || (motion.owner !== null && motion.owner.clock() !== clock)) return;
+  if (motion.playedAwayFrom(subject, clock)) return;
+  const retained = mix.transport.members.some((member) => {
+    const copy = member as unknown as Mixer<I, O>;
+    return copy.cued.some((other) => {
+      const ramp = other.parts?.get(subject);
+      return (
+        other.motion === motion &&
+        other.state !== 'done' &&
+        (ramp === undefined || copy.sampled - ramp.at < ramp.over) &&
+        copy.aims(other, subject)
+      );
     });
-    if (!retained) freshAheadRun(mix, motion, subject);
-  }
+  });
+  if (!retained) freshAheadRun(mix, motion, subject);
 }
 
 /** Brings a subject faded out of a voice back, to be met afresh on its next probe. */

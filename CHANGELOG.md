@@ -8,7 +8,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Shared motions keep stretches needed by an unseen subject on another staggered voice.
 
-- Stagger journals release completed stays from evicted paused frames without a history store.
+- Stagger journals release completed stays from evicted paused frames.
 
 - Read-ahead revives a subject at the call, preserves shared runs and drops wakes from released runs.
 
