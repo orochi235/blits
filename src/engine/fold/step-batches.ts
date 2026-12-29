@@ -49,12 +49,16 @@ function trimGenerations<I, O>(
   const frames = mix.transport.frames;
   if (frames.cuts === 0 || sweptCuts.get(logs) === frames.cuts) return;
   sweptCuts.set(logs, frames.cuts);
+  const first = frames.first;
+  // When the oldest retained time is still the pause, front cuts came from Frames.push;
+  // those frames never went through the pager.
+  const firstLive = first?.at === mix.sampled ? first.seq : -Infinity;
   let kept = 0;
   for (let i = 0; i < logs.length - 1; i++) {
     const log = logs[i] as StepBatches;
     const next = logs[i + 1] as StepBatches;
     if (
-      frames.landsBetween(log.seq, next.seq) ||
+      frames.landsBetween(Math.max(firstLive, log.seq), next.seq) ||
       held.snaps?.some((snap) => matches(log, snap.held))
     )
       logs[kept++] = log;

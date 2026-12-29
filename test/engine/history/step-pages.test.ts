@@ -1,5 +1,6 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { kit, mix, patch, sum } from '../../../src/index.js';
 import { memoryStore } from '../../store.js';
 
@@ -163,4 +164,30 @@ it('pages a rebuild read after a snapshot in the same frame', async () => {
   await m.prepare(350);
   m.seek(350);
   expect(m.probe('a').x).toBe(shown.get(350));
+});
+
+it('expires pause frames and their generations before they can be paged', async () => {
+  const { m } = playing(false);
+  const live = m as Mixer<string, X>;
+  m.sync(0);
+  const h = m.cue({ patch: times() });
+  m.probe('a');
+  m.rate = 0;
+  let old = 0;
+  for (let t = 10; t <= 3000; t += 10) {
+    m.sync(t);
+    h.seek(t % 100);
+    m.probe('a');
+    if (t === 10) old = live.seq;
+  }
+  const held = live.chains.get('a');
+  const logs = held === undefined ? undefined : live.stepBatches?.get(held);
+  expect(logs?.length).toBeLessThan(70);
+  await expect(m.prepare({ frame: old })).rejects.toThrow(/frame/);
+  const at = m.probe('a').x;
+  m.rate = 1;
+  m.sync(3010);
+  m.probe('a');
+  m.seek(0);
+  expect(m.probe('a').x).toBe(at);
 });
