@@ -347,6 +347,8 @@ export class GpuSide<I> {
       if (this.off) return;
       if (list !== this.list) return 'relist';
       throw error;
+    } finally {
+      if (this.off || list !== this.list) this.mirrors.relist(list, this.off ? [] : this.list);
     }
   }
 

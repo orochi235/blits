@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Abandoned GPU folds release motion starts for subjects removed by their callbacks.
+
 - GPU callbacks that replace their registration can rebuild even if the abandoned fold throws.
 
 - GPU queries from callbacks inside the same side’s fold return null.
