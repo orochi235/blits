@@ -1172,3 +1172,19 @@ it('keeps a function patch’s reads when the caller reuses the array', () => {
   reads[0] = 'pan';
   expect(p.reads).toEqual(['gain']);
 });
+
+it('samples prototype-named channels omitted by a partial patch kit', () => {
+  type Rig = { __proto__: number[]; other: number; heading: number };
+  const other = sum();
+  const p = keys<object, Rig>(100, [
+    { at: 0, delta: { ['__proto__']: [0, 0] } },
+    { at: 1, delta: { ['__proto__']: [2, 4] } },
+  ], { kit: { other }, pace: 'path', face: { along: '__proto__', channel: 'heading' } });
+  const replaced = { ...p, kit: { other } };
+  expect(p.at(0.5, {}, {} as never).__proto__).toEqual([1, 2]);
+  expect(replaced.at(0.5, {}, {} as never).heading).toBeCloseTo(63.434949);
+  const m = mix<object, Rig>(kit({ ['__proto__']: vec(2, sum()), other, heading: sum() }));
+  m.cue({ patch: replaced, start: 0 });
+  m.sync(50);
+  expect(m.probe({}).__proto__).toEqual([1, 2]);
+});

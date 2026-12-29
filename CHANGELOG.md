@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Partial patch kits leave prototype-named channels available for the mix to supply.
+
 - Copied keyframe patches reject orphan handles even when the handle property is hidden.
 
 - Function patches keep their declared host reads when the options array is reused.

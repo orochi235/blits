@@ -1,4 +1,4 @@
-import { type LerpInto, numericOf } from '../../engine/fold/channels.js';
+import { type LerpInto, numericOf, ownChannel } from '../../engine/fold/channels.js';
 import { Loans } from '../../nest.js';
 import { refuse } from '../../refuse.js';
 import type { Channel } from '../../types.js';
@@ -108,7 +108,7 @@ export function faceTrack<O>(
   handles: readonly (KeyHandles | undefined)[],
   kit: Partial<Record<string, Channel<unknown>>> | undefined,
 ): Track {
-  const channel = kit?.[face.channel];
+  const channel = ownChannel(kit, face.channel);
   const path = pathOf(
     along.all.map((pt) => pt.value),
     handles,

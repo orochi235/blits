@@ -1,3 +1,4 @@
+import { ownChannel } from './engine/fold/channels.js';
 import { clone as cloneState } from './engine/mix/debug/clone.js';
 import { mix } from './engine/mix/mixer.js';
 import { fitsKit, hostLacks, motionChannel, waveWrites } from './engine/voice/cue.js';
@@ -403,7 +404,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
 function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
   const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
   return Object.fromEntries(
-    patch.writes.map((key) => [key, patch.kit?.[key as keyof O] ?? open]),
+    patch.writes.map((key) => [key, ownChannel(patch.kit, key as keyof O) ?? open]),
   ) as unknown as Kit<O>;
 }
 

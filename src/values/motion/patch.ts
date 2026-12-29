@@ -4,6 +4,7 @@ import {
   lerpInto,
   lerpNumber,
   numericOf,
+  ownChannel,
 } from '../../engine/fold/channels.js';
 import { membersOf, memberTurns, rotationsOf } from '../../engine/fold/vec/members.js';
 import { stockPointwise } from '../../engine/fold/vec/vec.js';
@@ -103,7 +104,7 @@ export function keptKit<O>(kit: PatchKit<O> | undefined): PatchKit<O> | undefine
   const inherited = inheritedKey(kit);
   if (inherited !== undefined)
     throw new TypeError(`blits: kit channel "${String(inherited)}" must be an own property`);
-  return Object.freeze(ownNamed(kit));
+  return Object.freeze(ownNamed(kit, undefined, Object.create(null)));
 }
 
 /** Read documented fields by name, retaining the receiver of any method. */
@@ -133,8 +134,11 @@ function handleSnapshot(handle: unknown): unknown {
 }
 
 /** A copy of a map keyed by channel, with every name it holds, one not enumerable too, and each value as `value` gives it. */
-export function ownNamed<T extends object>(map: T, value?: (v: unknown) => unknown): T {
-  const out: Record<string, unknown> = {};
+export function ownNamed<T extends object>(
+  map: T,
+  value?: (v: unknown) => unknown,
+  out: Record<string, unknown> = {},
+): T {
   for (const name of Object.getOwnPropertyNames(map)) {
     const v: unknown = map[name as keyof T];
     put(out, name, value === undefined ? v : value(v));
@@ -302,7 +306,7 @@ function build<O>(
       all.every((pt) => typeof pt.value === 'number');
     const ch =
       channelAt === undefined
-        ? (opts.kit?.[channel] as Channel<unknown> | undefined)
+        ? (ownChannel(opts.kit, channel) as Channel<unknown> | undefined)
         : channelAt(name);
     let path =
       lerp === undefined

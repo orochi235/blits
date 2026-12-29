@@ -13,6 +13,7 @@ import { remapFor, remapLength } from '../../values/motion/easing/remap.js';
 import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';
 import { motionOf } from '../../values/motion/motion.js';
+import { ownChannel } from '../fold/channels.js';
 import { builtFor } from '../../values/motion/patch.js';
 import { checkFold } from '../fold/blank.js';
 import { checkedCatchUp } from '../fold/catch-up.js';
@@ -440,7 +441,7 @@ export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void
   for (const channel of patch.writes) {
     if (!Object.hasOwn(kit, channel))
       throw new Error(`blits: kit has no channel ${String(channel)}, which this patch writes`);
-    const wanted = patch.kit?.[channel as keyof O] as Channel<unknown> | undefined;
+    const wanted = ownChannel(patch.kit, channel as keyof O) as Channel<unknown> | undefined;
     const here = kit[channel] as Channel<unknown>;
     checkFold(here, channel);
     sameKind(channel, wanted, here, 'patch');

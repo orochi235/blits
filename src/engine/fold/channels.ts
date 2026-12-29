@@ -5,6 +5,14 @@ import type { Channel, Kit, Replacement } from '../../types.js';
 /** The band a mix switches a rest-less channel's contribution across where its options name none. */
 export const STOCK_BAND = { on: Number.MIN_VALUE, off: 0 } as const;
 
+/** Reads an entry of a channel map, including names shared with Object.prototype. */
+export function ownChannel<T extends object, K extends keyof T>(
+  map: T | undefined,
+  name: K,
+): T[K] | undefined {
+  return map !== undefined && Object.hasOwn(map, name) ? map[name] : undefined;
+}
+
 /** The stock numeric channels' `lerp`, which `vec` applies per axis and lanes call directly. */
 export function lerpNumber(a: number, b: number, u: number): number {
   if (u === 0) return a;
