@@ -1,4 +1,5 @@
 import { CURVE_WIDTH, CURVES, type Curve, curve } from '../values/motion/easing/easing.js';
+import { pointPieces } from './point-pieces.js';
 import { differs } from './twins.js';
 
 /** Even steps along a curve to compare it at. */
@@ -63,7 +64,7 @@ function mergedStrays(points: readonly number[], i: number, from: number, to: nu
   while (last + 2 < points.length && Math.fround(points[last + 2] as number) === at) last += 2;
   const below = Math.fround(points[first + 1] as number);
   const above = Math.fround(points[last + 1] as number);
-  return [from, a, b, to].some((u) =>
+  return [from, to].some((u) =>
     differs(Math.fround(u) < at ? below : above, ya + (yb - ya) * ((u - a) / (b - a))),
   );
 }
@@ -121,14 +122,13 @@ export function lineStrays(
  * what the kernel gives there, so a plateau stays and a steep ramp made a jump does not.
  */
 function pointsStray(points: readonly number[]): boolean {
-  const last = points.length - 4;
-  for (let i = 0; i <= last; i += 2) {
-    const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
-    if (a === b) continue;
+  for (const { i, a, ya, b, yb, from, to } of pointPieces(points, 0, 1)) {
+    if (a === b) {
+      if (differs(Math.fround(ya), ya)) return true;
+      continue;
+    }
     const pa = Math.fround(a);
     const pb = Math.fround(b);
-    const from = i === 0 ? Math.min(a, 0) : a;
-    const to = i === last ? Math.max(b, 1) : b;
     if (pa === pb) {
       if (mergedStrays(points, i, from, to)) return true;
       continue;

@@ -548,3 +548,66 @@ it.each([0, 0.5, 1])('packs an exactly scheduled square wave at phase %s', (phas
     'values',
   );
 });
+
+it.each([
+  {
+    to: -170,
+    linear: [
+      [0, 0.25],
+      [0.49999999, 0.25],
+    ],
+  },
+  {
+    to: -160,
+    linear: [
+      [1 / 3 - 1e-9, 0.5],
+      [0.7, 0.5],
+      [1, 1],
+    ],
+  },
+] as const)('checks an angle held outside the authored easing points ($to)', ({ to, linear }) => {
+  const code = codeOf(angle() as Channel<unknown>);
+  const p = keys<unknown, { a: number }>(1000, [
+    { at: 0, delta: { a: 170 } },
+    { at: 1, delta: { a: to }, ease: { linear } },
+  ]);
+  expect(packOf(p, new Map([['a', code]]))).toHaveProperty('why');
+});
+
+it('ignores a held angle past the end of easing progress', () => {
+  const code = codeOf(angle() as Channel<unknown>);
+  const p = keys<unknown, { a: number }>(1000, [
+    { at: 0, delta: { a: 170 } },
+    {
+      at: 1,
+      delta: { a: 190 },
+      ease: {
+        linear: [
+          [0, 0],
+          [0, 1],
+          [0.49999999, 2, 3],
+        ],
+      },
+    },
+  ]);
+  expect(packOf(p, new Map([['a', code]]))).toHaveProperty('values');
+});
+
+it('ignores a rounded-away ramp before the start of easing progress', () => {
+  const p = keys<unknown, O>(1000, [
+    { at: 0, delta: { v: 0 } },
+    {
+      at: 1,
+      delta: { v: 1 },
+      ease: {
+        linear: [
+          [0, -0.500000001],
+          [1, -0.5],
+          [1, 0],
+          [1, 1],
+        ],
+      },
+    },
+  ]);
+  expect(pack(p)).toHaveProperty('values');
+});

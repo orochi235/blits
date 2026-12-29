@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- GPU easing eligibility checks reachable ramps and held angles, including extrapolation beside a jump.
+
 - GPU clocks preserve the fresh subject life after repeated drops in one frame.
 
 - Seeking restores GPU clocks without calling stagger or target for newly registered subjects.
