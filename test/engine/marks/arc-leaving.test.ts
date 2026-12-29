@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import type { ArcHandle, Handle } from '../../../src/types.js';
 import { keys } from '../../../src/values/motion/patch.js';
 import { at, type M, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
@@ -496,4 +497,16 @@ it('lists the end of an exit canceled while its arc is still open', () => {
   expect(marksOf(m, 'exit').end).toBe(100);
   h.release();
   expect(marksOf(m, 'exit')).not.toHaveProperty('start');
+});
+
+it('keeps no reduced-motion history for an arc with no blend', () => {
+  let reduced = true;
+  const m = make({ history, reduce: () => reduced }) as Mixer<Row, Pose>;
+  m.arc({ active: { patch: part('b', 100) }, hold: 'open' });
+  for (let t = 1; t <= 200; t++) {
+    reduced = !reduced;
+    m.sync(t);
+  }
+  const arc = m.cued.find((voice) => voice.arc !== null);
+  expect(arc?.stilled).toBeNull();
 });

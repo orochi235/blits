@@ -22,6 +22,7 @@ import { checkWithin, confine } from '../../mix/signals/bound.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
+import { packedSwitches, unpackedSwitches } from '../../time/reduced.js';
 import type { Bounds } from '../../time/span-staggers.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
 import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
@@ -325,7 +326,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     hold: voice.hold,
     ...(voice.stopsAt < Infinity ? { stopsAt: voice.stopsAt } : {}),
     ...(voice.released === null ? {} : { released: voice.released }),
-    ...(voice.stilled === null ? {} : { stilled: voice.stilled }),
+    ...(voice.stilled === null ? {} : { stilled: packedSwitches(voice.stilled) }),
     stints: voice.stints,
     given: stintCount(voice.stints),
     stint: voice.stint,
@@ -347,8 +348,8 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     ...(voice.cueStaggers !== null && { cueStaggers: { ...voice.cueStaggers } }),
     ...(voice.fitStaggers !== null && { fitStaggers: voice.fitStaggers }),
     keeping: voice.keeping,
-    first: voice.first && packControls(voice.first, voice.stalls),
-    log: voice.log?.map((c) => packControls(c, voice.stalls)) ?? null,
+    first: voice.first && packControls(voice.first, voice),
+    log: voice.log?.map((c) => packControls(c, voice)) ?? null,
     played: settled.played,
     playedAt: settled.at,
     playedSeq: settled.seq,
@@ -422,8 +423,9 @@ export function reviveVoice<I, O>(
   voice.stints = d.given === undefined ? stintsLeft(d) : (d.stints ?? null);
   restoredOrders(voice.stints);
   const stalls = stallsOf(d.stalls);
-  const log = d.log?.map((c) => unpackControls(c, stalls)) ?? null;
-  voice.take({ ...d, stalls }, log);
+  const own = { stalls, stilled: unpackedSwitches(d.stilled) };
+  const log = d.log?.map((c) => unpackControls(c, own)) ?? null;
+  voice.take({ ...d, ...own }, log);
   voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;
   voice.cueOwnerTime = d.cueOwnerTime;
@@ -445,7 +447,7 @@ export function reviveVoice<I, O>(
   voice.cueStaggers = d.cueStaggers === undefined ? null : { ...d.cueStaggers };
   voice.fitStaggers = d.fitStaggers ?? null;
   voice.keeping = d.keeping;
-  voice.first = d.first && unpackControls(d.first, stalls);
+  voice.first = d.first && unpackControls(d.first, own);
   voice.log = log;
   end(voice);
   if (d.played !== undefined) voice.play(d.played, d.playedAt, d.playedSeq);

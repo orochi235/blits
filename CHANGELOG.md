@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Open arcs without blends keep no reduced-motion switch history. Blended arcs append switches without copying their history.
+
 - An arc exit canceled before release lists its fade and end marks.
 
 - Arc fades list an active-only opening they carry and keep a surviving exit visible through a backdated fade.

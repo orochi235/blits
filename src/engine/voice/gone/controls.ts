@@ -1,26 +1,41 @@
-import { pairsOf, type Stalls, stallsOf } from '../../time/stalls.js';
+import { packedSwitches, unpackedSwitches } from '../../time/reduced.js';
+import { pairsOf, stallsOf } from '../../time/stalls.js';
 import type { Controls } from '../voice.js';
 
 /**
- * A voice's controls as a store keeps them. Their stalls are pairs of mix times, or for a voice paged
- * out whole, how many of its own it had by then where they are those: a list each would grow a long
- * log by the square.
+ * A voice’s controls as a store keeps them. The switch times and stalls are arrays, or, for
+ * controls sharing the paged voice’s own array, counts into that array.
  */
-export type PackedControls = Omit<Controls, 'stalls'> & {
-  /** Absent from a store written before a voice kept them. */
+export type PackedControls = Omit<Controls, 'stalls' | 'stilled'> & {
   stalls?: readonly number[] | number | null;
+  stilled?: readonly number[] | number | null;
 };
 
-/** Controls to page out, with `own` the stalls of the voice paged out with them. */
-export function packControls(c: Controls, own: Stalls | null = null): PackedControls {
-  if (c.stalls == null) return { ...c, stalls: null };
-  const shared = c.stalls.list === own?.list && c.stalls.n <= own.n;
-  return { ...c, stalls: shared ? c.stalls.n : pairsOf(c.stalls) };
+type Logs = Pick<Controls, 'stalls' | 'stilled'>;
+
+/** Controls to page out, with the logs of the voice paged out with them, if any. */
+export function packControls(c: Controls, own?: Logs): PackedControls {
+  const { stalls, stilled } = c;
+  const sharedStalls =
+    stalls != null && stalls.list === own?.stalls?.list && stalls.n <= own.stalls.n;
+  const sharedSwitches =
+    stilled != null && stilled.list === own?.stilled?.list && stilled.n <= own.stilled.n;
+  return {
+    ...c,
+    stalls: sharedStalls ? stalls.n : pairsOf(stalls ?? null),
+    stilled: sharedSwitches ? stilled.n : packedSwitches(stilled ?? null),
+  };
 }
 
-export function unpackControls(c: PackedControls, own: Stalls | null = null): Controls {
-  const { stalls } = c;
-  if (stalls == null) return { ...c, stalls: null };
-  if (typeof stalls === 'number') return { ...c, stalls: { list: own?.list ?? [], n: stalls } };
-  return { ...c, stalls: stallsOf(stalls) };
+export function unpackControls(c: PackedControls, own?: Logs): Controls {
+  const { stalls, stilled } = c;
+  return {
+    ...c,
+    stalls:
+      typeof stalls === 'number' ? { list: own?.stalls?.list ?? [], n: stalls } : stallsOf(stalls),
+    stilled:
+      typeof stilled === 'number'
+        ? { list: own?.stilled?.list ?? [], n: stilled }
+        : unpackedSwitches(stilled),
+  };
 }

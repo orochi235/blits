@@ -1490,3 +1490,9 @@ a different host date from the corresponding start in `marks`.
 A fade begun before an arc opens carries its enter, or its active part if it
 has no enter. The part lists its start when it opens during the fade.
 An exit joins a fade only once it has started showing.
+
+### Only blended arcs keep reduced-motion switches
+
+A blended arc keeps one time for each switch during its life. A backdated fade
+can land in any earlier blend, as it can land in any earlier fade-in stall.
+An arc without a blend has no boundary that such a switch can change.

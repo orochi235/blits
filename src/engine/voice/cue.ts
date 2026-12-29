@@ -202,7 +202,8 @@ function make<I, O>(
   if (setup.arc !== undefined) {
     voice.arc = setup.arc;
     voice.hold = setup.arc.hold;
-    if (mix.reduced) voice.stilled = [Number.NEGATIVE_INFINITY];
+    if (setup.arc.blend > 0 && mix.reduced)
+      voice.stilled = { list: [Number.NEGATIVE_INFINITY], n: 1 };
   }
   if (owner?.fitting) checkChild(spec, voice);
   if (

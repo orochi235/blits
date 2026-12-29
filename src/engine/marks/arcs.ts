@@ -5,6 +5,7 @@ import { mixTime, nextBackward, nextForward, openedAt, originOf } from '../time/
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
+import { switchedAt, switchesBefore } from '../time/reduced.js';
 import { unfit } from '../time/span-clock.js';
 import { refit } from '../time/spans.js';
 import { shifts } from '../time/stints.js';
@@ -255,8 +256,8 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
   for (const voice of mix.owners ?? []) {
     const arc = voice.arc;
     if (arc === null || voice.state === 'done') continue;
-    if (((voice.stilled?.length ?? 0) % 2 === 1) !== mix.reducedNow) {
-      voice.stilled = [...(voice.stilled ?? []), mix.movedTo];
+    if (arc.blend > 0 && ((voice.stilled?.n ?? 0) % 2 === 1) !== mix.reducedNow) {
+      voice.stilled = switchedAt(voice.stilled, mix.movedTo);
       noteControls(mix, voice);
     }
     if (voice.state === 'pending') continue;
@@ -342,12 +343,11 @@ function openOf<I, O>(voice: Voice<I, O>): number {
  */
 function reducedSince<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number | undefined {
   const ahead = !(t <= mix.movedTo);
-  const switched = voice.stilled ?? [];
-  let n = switched.length;
-  if (!ahead) while (n > 0 && !((switched[n - 1] as number) < t)) n--;
+  const switches = voice.stilled;
+  const n = switches === null ? 0 : ahead ? switches.n : switchesBefore(switches, t);
   const recorded = n % 2 === 1;
   if (!(ahead ? mix.reduced : recorded)) return undefined;
-  return recorded ? (switched[n - 1] as number) : mix.movedTo;
+  return recorded ? (switches?.list[n - 1] as number) : mix.movedTo;
 }
 
 /** Retires an arc at mix time `at`, played: its clock took it to one of its ends then. */
