@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Timing reports pass lengths for clocks held under eased remaps and for voices that departed on a remap’s straight extension.
+
 - Pending voice timing uses the mix rate and ramp at the opening it will reach.
 
 - Timing uses consistent host dates for stretches across a reversing mix clock.

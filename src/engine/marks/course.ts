@@ -1,4 +1,9 @@
-import { childSpeed, childStands, childTimeFor } from '../../values/motion/easing/remap.js';
+import {
+  childSpeed,
+  childStands,
+  childTimeFor,
+  insideRemap,
+} from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, rampTurn, rateWith, turnsAround } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
@@ -465,6 +470,7 @@ export function paceAt<I, O>(
   let { rate, bent } = left
     ? pacedAt(course.voice.leftOn ?? paceUpTo(mix.pace, t), t)
     : (ahead ?? { rate: mix.clock.rate, bent: mix.clock.ramping !== null });
+  let held = rate === 0 && !bent;
   const back = !left && (ahead?.back ?? backs(mix));
   // Each stage's leg is what its clock did over that stretch; the voice's live clock may since differ.
   // Where two meet, one that has left is on the one it came by, and one run back on the one it goes to.
@@ -472,6 +478,7 @@ export function paceAt<I, O>(
   for (let s: Stage<I, O> | null = at ?? null; s !== null; s = s.under) {
     const { leg } = s;
     if (leg.curve !== null) bent = true;
+    else if (leg.rate === 0) held = true;
     rate *= leg.curve === null ? leg.rate : rateWith(leg.curve, localAt(s, t));
     if (s.owner === null || s.under === null) break;
     const voice = s.owner;
@@ -484,11 +491,11 @@ export function paceAt<I, O>(
     // Past the window the remap runs straight, and a clock moving away from it meets the curve no more.
     if (
       curve !== null &&
-      (behind ? reads > 0 || (left && reads === 0) : reads < length || (left && reads === length))
+      (left ? insideRemap(voice.remap, reads, down) : behind ? reads > 0 : reads < length)
     )
       bent = true;
     rate *= childSpeed(voice.remap, reads, down);
   }
   // Never -0, which a clock held under one running back would read.
-  return { rate: rate === 0 ? 0 : rate, bent };
+  return { rate: held || rate === 0 ? 0 : rate, bent: !held && bent };
 }

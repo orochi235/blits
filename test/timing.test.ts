@@ -1186,10 +1186,12 @@ describe('the rate a child runs at under an owner with an eased remap', () => {
   });
 
   it.each([
+    [0, 1],
     [50, 1],
     [100, 1],
     [50, -1],
     [0, -1],
+    [100, -1],
   ] as const)('is the one it came by once it has left, its owner at %s at rate %s', (at, way) => {
     const m = made();
     const owner = m.owns({ rate: way, seek: at - way * 40, remap });
@@ -1202,7 +1204,7 @@ describe('the rate a child runs at under an owner with an eased remap', () => {
     expect(h.state).toBe('done');
     const t = m.timing(h);
     expect(t.rate).toBeCloseTo(way * slopes[at][way > 0 ? 0 : 1], 9);
-    expect(t.pass).toBeUndefined();
+    expect(t.pass).toBe(at === (way > 0 ? 0 : 100) ? 1e4 : undefined);
   });
 
   it('has a pass length past the window, moving away from it', () => {
@@ -1374,3 +1376,21 @@ it('uses the mix pace at a pending opening during or after a ramp', () => {
   expect(alone({ start: 50 }, m)).toMatchObject({ rate: 1.5, pass: undefined });
   expect(alone({ start: 300 }, m)).toMatchObject({ rate: 2, pass: 200 });
 });
+
+it.each(['mix', 'grandparent', 'owner', 'child'])(
+  'reports a held pass under an eased remap with a paused %s',
+  (paused) => {
+    const m = made();
+    m.sync(0);
+    if (paused === 'mix') m.rate = 0;
+    const grandparent = m.owns({ rate: paused === 'grandparent' ? 0 : 1 });
+    const owner = m.owns({
+      owner: grandparent,
+      rate: paused === 'owner' ? 0 : 1,
+      seek: 50,
+      remap: { window: [0, 100], length: 100, curve: 'ease-in' },
+    });
+    const h = m.cue({ owner, patch: on(), rate: paused === 'child' ? 0 : 1 });
+    expect(m.timing(h)).toMatchObject({ rate: 0, pass: Infinity });
+  },
+);
