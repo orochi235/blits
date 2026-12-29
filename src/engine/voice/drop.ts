@@ -162,6 +162,14 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
       if (voice.parts === null && voice.parted === null) this.parters.delete(voice);
     }
     dropFromPlayed(this, subject, kept);
+    if (this.opts.history === undefined && this.dozed !== null) {
+      const wakes = this.dozed;
+      let next = 0;
+      for (const wake of wakes)
+        if (!Object.is(wake.subject, subject) || wake.motion.holds(subject)) wakes[next++] = wake;
+      wakes.length = next;
+      if (next === 0) this.dozed = null;
+    }
     if (taping(this)) recordDrop(this, subject);
   } finally {
     transport.unhush();

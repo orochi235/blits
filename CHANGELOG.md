@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Dropping a motion subject releases its queued sleeping writes when there is no history.
+
 - Retiring a shared motion voice no longer keeps dropped subject IDs indexed.
 
 - Repeated retargets in one open frame queue one invalidation per subject record.
