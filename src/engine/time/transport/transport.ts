@@ -767,7 +767,7 @@ export class Transport implements TransportApi {
     try {
       // Never changed in place, so one a cancel makes or takes off leaves this list as it was.
       for (const b of bookers) {
-        if (mix.dropped !== dropped || this.seeks !== generation) break;
+        if (mix.dropped !== dropped || (!dropped && this.seeks !== generation)) break;
         b.sought();
       }
     } finally {
