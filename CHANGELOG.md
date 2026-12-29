@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Remap stretches report reversal times at which the playhead has crossed the jump.
+
 - Linear tweens land on the final hold within the pass, including holds that extend beyond its end.
 
 - Keyed channels remain independent when a custom lerp reuses an array, object, or view.

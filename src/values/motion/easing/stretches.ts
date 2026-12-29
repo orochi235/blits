@@ -62,8 +62,18 @@ export function remapStretches(remap: Remap, duration: number): readonly RemapSt
   return out;
 }
 
+const clockTime = new Float64Array(1);
+const clockBits = new BigUint64Array(clockTime.buffer);
+
 function place(r: Remapped, [u, y]: Point): { at: number; source: number } {
-  return { at: u * r.length, source: y === 1 ? r.to : r.from + y * (r.to - r.from) };
+  let at = u * r.length;
+  if (u > 0 && u < 1 && r.length > 0 && at / r.length < u) {
+    // The rounded product can fall below the requested phase when read back on the clock.
+    clockTime[0] = at;
+    clockBits[0] = (clockBits[0] as bigint) + 1n;
+    at = clockTime[0] as number;
+  }
+  return { at, source: y === 1 ? r.to : r.from + y * (r.to - r.from) };
 }
 
 const ends = (c: Curve | null): Point[] => [
