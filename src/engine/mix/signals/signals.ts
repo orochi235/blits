@@ -293,7 +293,7 @@ export function input<I, H = unknown>(
 ): Input<I, H> {
   const forward = (subject: I, setting: Setting<unknown, H>) => read(subject, setting);
   if (of !== undefined) {
-    const signal = marked(forward, of);
+    const signal = marked(forward, of.slice());
     derived.add(signal);
     return Object.assign(signal, {
       touch() {

@@ -122,6 +122,17 @@ describe('inert under a signal weight', () => {
     expect(m.inert).toBe(true);
   });
 
+  it('keeps the dependencies declared when a derived input is created', () => {
+    const first = level<Part>(0.5);
+    const dependencies = [first];
+    const wrapper = input<Part>((s, x) => first(s, x), dependencies);
+    dependencies[0] = level(1);
+    wrapper.touch();
+    const stamp = reading.inputs;
+    wrapper.touch();
+    expect(inputChangedSince(first, stamp)).toBe(true);
+  });
+
   it('rests on a derived input after it reports and wakes on its source', () => {
     const source = level<Part>(0.5);
     const clamp = input<Part>((s, x) => Math.min(0.8, source(s, x)), [source]);
