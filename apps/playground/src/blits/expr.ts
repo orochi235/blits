@@ -204,16 +204,17 @@ export const compileExpr = <F extends (...args: never[]) => unknown>(
     () => readsBy(expr.code, scope),
   );
 
-/** A weight or blend selector contributes zero if its result is not a finite number. */
+/** A faulted read gives zero weight or a position outside every blend member’s share. */
 export function compileNumberSignal(
   expr: Expr,
   scope: Scope,
   field: 'weight' | 'blend',
 ): Compiled<Signal<Subject>> {
+  const rest = field === 'blend' ? -1 : 0;
   const made = compileIn<Signal<Subject>>(
     expr.code,
     namesOf(scope),
-    () => 0,
+    () => rest,
     () => readsBy(expr.code, scope),
     scope.around?.capture,
     // The mix looks through a weight to the signals under it, which only `input` records.
@@ -221,14 +222,18 @@ export function compileNumberSignal(
     () => readsBy(expr.code, scope, false),
   );
   // A pointer signal answers a weight already, and a wrapper would hide the circle that bounds its voice.
-  if ('error' in made || bare.has(made.fn)) return made;
+  if ('error' in made) return made;
+  const direct = bare.has(made.fn);
+  if (direct && field === 'weight') return made;
   const fn = input<Subject>(
     (subject, setting) => {
+      const count = made.faults.count;
       const value = made.fn(subject, setting);
+      if (direct && made.faults.count !== count) return rest;
       if (Number.isFinite(value)) return value;
       made.faults.count++;
       made.faults.first ??= `${field} takes a number`;
-      return 0;
+      return rest;
     },
     [made.fn],
   );
