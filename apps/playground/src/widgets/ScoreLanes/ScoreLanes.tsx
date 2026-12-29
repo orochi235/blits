@@ -57,6 +57,7 @@ function Lanes(props: ScoreLanesProps) {
   const uid = useId().replace(/[^\w-]/g, '');
   const g = useGesture({
     svg,
+    revision: props.revision,
     clips,
     headers,
     scale,

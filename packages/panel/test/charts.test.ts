@@ -104,7 +104,7 @@ it('names every series whose line is under the pointer, in a shadow root too', a
     );
   try {
     await render(1);
-    const traces = [...host.querySelectorAll('g[clip-path] > path')];
+    const traces = [...host.querySelectorAll('g[clip-path] > g > path')];
     const titles = () => traces.map((p) => p.querySelector('title')?.textContent);
     // Topmost first, as a browser answers.
     const move = (...hit: number[]) =>
@@ -113,6 +113,20 @@ it('names every series whose line is under the pointer, in a shadow root too', a
         traces[hit[0] as number]?.dispatchEvent(new Event('pointermove', { bubbles: true }));
       });
     expect(titles()).toEqual(['fade', 'cross', 'mix']);
+    const surface = host.querySelector('rect[pointer-events="all"]');
+    shadow.elementsFromPoint = () => [];
+    await act(async () =>
+      surface?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })),
+    );
+    shadow.elementsFromPoint = () => traces.slice(1);
+    await render(1.5);
+    expect(titles()).toEqual(['fade', 'cross\nmix', 'cross\nmix']);
+    shadow.elementsFromPoint = () => [];
+    await render(1.6);
+    expect(titles()).toEqual(['fade', 'cross', 'mix']);
+    shadow.elementsFromPoint = () => traces.slice(1);
+    await render(1.7);
+    expect(titles()).toEqual(['fade', 'cross\nmix', 'cross\nmix']);
     await move(2, 0);
     expect(titles()).toEqual(['fade\nmix', 'cross', 'fade\nmix']);
     await move(2, 1, 0);
@@ -344,7 +358,13 @@ it('leaves the latest color visible underneath the playhead time', () => {
     )
       .querySelector('.bp-strip-playhead')
       ?.getAttribute('x1');
-  expect(line(321, 321)).toBe('161.5');
+  expect([321, 322, 322.5, 323, 324].map((time) => line(321, time))).toEqual([
+    '161.5',
+    '161.5',
+    '161.5',
+    '161.5',
+    '162',
+  ]);
   expect(line(640, 640)).toBe('320.5');
   expect(line(321, 100)).toBe('50');
 });
@@ -380,8 +400,8 @@ it('keeps visible cancellation ticks without consuming a bar row', () => {
 
 it('truncates lane names at whole graphemes', () => {
   for (const [name, prefix] of [
-    ['Caffé latte', 'Caffé'],
-    ['abcd👩‍💻 tail', 'abcd👩‍💻'],
+    ['Caffé latte', 'Caff'],
+    ['abc👩‍💻 tail', 'abc👩‍💻'],
   ] as const) {
     expect(
       plan([mark(300, 1, 'start', 'voice', name)]).querySelector('.bp-plan-name')?.textContent,
@@ -389,10 +409,23 @@ it('truncates lane names at whole graphemes', () => {
   }
 });
 
+it('fits joined emoji tick labels and truncates full-width lane text', () => {
+  const name = '日'.repeat(35);
+  const host = plan([
+    mark(0, 1, 'start', 'voice', name),
+    { at: 275, voice: null, mark: null, name: '🎬👩‍🎨', track: null, tags: [] },
+  ]);
+  expect(host.querySelector('.bp-plan-name')?.textContent).toBe(`${'日'.repeat(30)}…`);
+  expect(host.querySelector('g[aria-label] > title')?.textContent).toBe(name);
+  expect(
+    [...host.querySelectorAll('.bp-plan-text')].some((el) => el.textContent === '🎬👩‍🎨'),
+  ).toBe(true);
+});
+
 it('shades and labels the side the mix is running toward', () => {
   for (const [backward, left, width, label] of [
-    [undefined, '250', '70', '1.40s'],
-    [true, '0', '250', '5.00s'],
+    [false, '255', '65', '1.30s'],
+    [true, '0', '255', '5.10s'],
   ] as const) {
     const host = parse(
       renderToStaticMarkup(
@@ -401,13 +434,58 @@ it('shades and labels the side the mix is running toward', () => {
           voices: [],
           range: [0, 6400],
           playhead: 5000,
-          backward,
+          ahead: backward ? [0, 5100] : [5100, 6400],
         }),
       ),
     );
+    expect(host.querySelector('.bp-plan-playhead')?.getAttribute('x1')).toBe('250');
     const shade = host.querySelector('.bp-plan-ahead');
     expect(shade?.getAttribute('x')).toBe(left);
     expect(shade?.getAttribute('width')).toBe(width);
     expect(host.querySelector('figcaption')?.textContent).toContain(label);
+  }
+});
+
+it('fits lane and tick labels using the actual SVG text advances when available', async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const proto = Object.getPrototypeOf(
+    document.createElementNS('http://www.w3.org/2000/svg', 'text'),
+  );
+  const old = Object.getOwnPropertyDescriptor(proto, 'getComputedTextLength');
+  const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  let measurements = 0;
+  Object.defineProperty(proto, 'getComputedTextLength', {
+    configurable: true,
+    value(this: SVGElement) {
+      measurements++;
+      const unit = this.classList.contains('bp-plan-name') ? 12 : 15;
+      return Array.from(segments.segment(this.textContent ?? '')).length * unit;
+    },
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const name = '日'.repeat(35);
+  const marks = [
+    mark(0, 1, 'start', 'voice', name),
+    { at: 275, voice: null, mark: null, name: '🎬👩‍🎨', track: null, tags: [] },
+  ];
+  const render = (playhead: number) =>
+    act(async () =>
+      root.render(createElement(Plan, { marks, voices: [], range: [0, 320], playhead })),
+    );
+  try {
+    await render(0);
+    expect(host.querySelector('.bp-plan-name')?.textContent).toBe(`${'日'.repeat(25)}…`);
+    expect(
+      [...host.querySelectorAll('.bp-plan-text')].some((el) => el.textContent === '🎬👩‍🎨'),
+    ).toBe(true);
+    const first = measurements;
+    await render(1);
+    expect(measurements).toBe(first);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    if (old === undefined) Reflect.deleteProperty(proto, 'getComputedTextLength');
+    else Object.defineProperty(proto, 'getComputedTextLength', old);
   }
 });

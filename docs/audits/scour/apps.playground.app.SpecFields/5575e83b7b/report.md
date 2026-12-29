@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.app.SpecFields` (7 files, 98
 `5575e83b7b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.14. `skulkr ledger report apps.playground.app.SpecFields` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.94). The next defect should cost about $0.40. `skulkr ledger report apps.playground.app.SpecFields` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        7 |   3 |       32 |  14 |   5 |       49.1 |   17.1 |    16.9% | $0.27 |    $0.08 |     1.8 |
 |   9 | codex  |        7 |   1 |       33 |  12 |   7 |       42.1 |    9.1 |    12.8% | $0.34 |    $0.09 |     2.5 |
 |  10 | codex  |        7 |   3 |       36 |  14 |   7 |       48.6 |   12.6 |    14.2% | $0.31 |    $0.09 |     2.2 |
+|  11 | codex  |        4 |   4 |       40 |  18 |   7 |       61.0 |   21.0 |    18.0% | $0.34 |    $0.09 |     2.2 |
+|  12 | codex  |        5 |   3 |       43 |  19 |   9 |       61.4 |   18.4 |    17.9% | $0.38 |    $0.09 |     2.7 |
+|  13 | codex  |        4 |   1 |       44 |  18 |  10 |       59.0 |   15.0 |    16.2% | $0.42 |    $0.10 |     2.9 |
+|  14 | codex  |        4 |   1 |       45 |  18 |  10 |       60.0 |   15.0 |    15.6% | $0.35 |    $0.10 |     2.7 |
+|  15 | codex  |        4 |   0 |       45 |  16 |  10 |       56.9 |   11.9 |    13.4% | $0.35 |    $0.11 |     2.9 |
 
 ## Estimates
 
@@ -33,7 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        11 |       36 |       10.0 |   14.8 |    14.2% |       – |
+| codex       | Chao2     |         5 |        9 |        9.5 |    0.5 |     5.4% |       – |
+| all sources | Chao2     |        16 |       45 |       15.0 |   13.3 |    13.3% |       – |
 
 ## Defects
 
@@ -82,3 +88,14 @@ Each source's column counts the occasions that found the defect.
 | D39 | A newly opened score draws the previous score's curves for reused voice IDs                                                            | apps/playground/src/app/useCourses.ts:67 (useCourses)            |     – |     0 | medium   |
 | D40 | Score-track replay can stall throughout continuous playback                                                                            | apps/playground/src/app/useCourses.ts:10 (idle)                  |     – |     0 | low      |
 | D41 | Late replay results can publish tracks for a subject that is no longer picked                                                          | apps/playground/src/app/useCourses.ts:66 (useCourses)            |     – |     0 | low      |
+| D42 | Fold state retains IDs from every composition opened                                                                                   | apps/playground/src/app/useScore.ts:16 (useScore)                |     – |     0 | low      |
+| D43 | The score preview creates an unnamed mix                                                                                               | apps/playground/src/app/useScore.ts:17 (useScore)                |     – |     0 | low      |
+| D44 | The anchor menu offers to start after a voice that repeats forever                                                                     | apps/playground/src/app/AnchorRow.tsx:33 (AnchorRow)             |    11 |     3 | medium   |
+| D45 | The anchor clear button can silently do nothing                                                                                        | apps/playground/src/app/AnchorRow.tsx:90 (AnchorRow)             |    11 |     4 | medium   |
+| D46 | The "beat" anchor preset can wait for a voice instead of the announced mark                                                            | apps/playground/src/app/AnchorRow.tsx:32 (AnchorRow)             |    11 |     2 | medium   |
+| D47 | An end preset can preserve an invalid start anchor under a span                                                                        | apps/playground/src/app/AnchorRow.tsx:32 (AnchorRow)             |    11 |     2 | low      |
+| D48 | The freeze selector saves a setting that motion voices ignore                                                                          | apps/playground/src/app/SpecFields.tsx:188 (FreezeRow)           |    12 |     3 | low      |
+| D49 | Fit readings wrap as their values change at narrow panel widths                                                                        | apps/playground/src/app/Group.module.css:125 (.result)           |    12 |     3 | low      |
+| D50 | A drag preview switches compositions when an opening finishes mid-gesture                                                              | apps/playground/src/app/useScore.ts:53 (useScore)                |    12 |     1 | medium   |
+| D51 | The beat anchor preset is offered in a composition that has no beat, so the voice it is applied to can stay pending                    | apps/playground/src/app/AnchorRow.tsx:33 (AnchorRow)             |    13 |     1 | medium   |
+| D52 | A span's sole child gets an anchor example that cannot resolve                                                                         | apps/playground/src/app/AnchorRow.tsx:41 (AnchorRow)             |    14 |     2 | low      |

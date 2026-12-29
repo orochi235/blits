@@ -8,6 +8,36 @@ section here.
 
 ## Unreleased
 
+- Fit wide lane names and compact emoji tick labels to the available plot space.
+
+- Start plan shading at the raw mix clock and leave room ahead during reverse playback.
+
+- Refresh the history duration in the mix notes when the host changes it.
+
+- Restore the floating panel after its host moves and end drags when it detaches.
+
+- Keep the floating window above fullscreen content and preserve its size across modal dialogs.
+
+- Let the clock button take back a hold request while its response is in flight.
+
+- Explain disabled clock controls and prevent grid edits while another debugger holds the clock.
+
+- Keep picks, clock controls, and pointer outlines aligned with the current page connection.
+
+- Clear stale voice weights when another panel joins between a pick and its voice reading.
+
+- Keep pick and circles controls in sync with outstanding commands across collapse and unmount.
+
+- Show overlapping trace names when traces move beneath a stationary pointer.
+
+- Keep custom top-bar controls clickable in floating panels.
+
+- Keep the color playhead from jumping backward as it leaves the newest swatch.
+
+- Keep the circles control within narrow sidebars.
+
+- Reveal the full subject label when hovering over a clipped subject button.
+
 - Plot watched reads at their own sample time and keep channels sampled at different times out of the same point.
 
 - Only offer held grid writes when the loaded blits release supports them.

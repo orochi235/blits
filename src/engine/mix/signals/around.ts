@@ -5,7 +5,7 @@ import type { Lanes } from '../../lanes/lanes.js';
 import { clampWeight } from '../../time/clock.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
-import { partsOf } from './signals.js';
+import { inputRead, partsOf } from './signals.js';
 
 /** Geometry treats signed zeros as one position and repeated NaNs as unchanged. */
 const sameGeometry = (a: number, b: number): boolean =>
@@ -21,8 +21,13 @@ const balls = new WeakMap<object, SpatialInput>();
 
 /** The ball carried by an `around` weight over this mix's positions. */
 export const carried = (weight: unknown, mix: object): Ball | undefined => {
-  const own = typeof weight === 'function' ? balls.get(weight) : undefined;
-  return own?.mix === mix ? own.ball : undefined;
+  let read: object | undefined = typeof weight === 'function' ? weight : undefined;
+  while (read !== undefined) {
+    const own = balls.get(read);
+    if (own !== undefined) return own.mix === mix ? own.ball : undefined;
+    read = inputRead(read);
+  }
+  return undefined;
 };
 
 /** Calls `fn` for the balls the weight or its dependencies read. */
@@ -33,6 +38,8 @@ export function eachBall(weight: unknown, fn: (ball: Ball, input: SpatialInput) 
     const signal = pending.pop();
     if (typeof signal !== 'function' || seen.has(signal)) continue;
     seen.add(signal);
+    const read = inputRead(signal);
+    if (read !== undefined && read !== signal) pending.push(read);
     const own = balls.get(signal);
     if (own !== undefined) fn(own.ball, own);
     const parts = partsOf(signal);

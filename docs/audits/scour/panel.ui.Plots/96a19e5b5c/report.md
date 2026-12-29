@@ -4,8 +4,8 @@ Repeated blind reviews of the area `panel.ui.Plots` (7 files, 943 lines) at the 
 `96a19e5b5c`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: D52 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report panel.ui.Plots` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: D60 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.72. `skulkr ledger report panel.ui.Plots` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,6 +33,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  16 | codex  |        5 |   1 |       46 |  25 |  10 |       75.3 |   29.3 |    28.9% | $0.28 |    $0.10 |     2.3 |
 |  17 | codex  |        5 |   2 |       48 |  26 |  11 |       76.9 |   28.9 |    28.4% | $0.36 |    $0.10 |     2.6 |
 |  18 | codex  |        4 |   1 |       49 |  27 |  11 |       80.3 |   31.3 |    28.3% | $0.24 |    $0.10 |     1.6 |
+|  19 | codex  |        4 |   3 |       52 |  30 |  10 |       94.6 |   42.6 |    30.5% | $0.33 |    $0.10 |     1.8 |
+|  20 | codex  |        5 |   4 |       56 |  33 |  11 |      103.0 |   47.0 |    31.9% | $0.33 |    $0.10 |     2.3 |
+|  21 | codex  |        4 |   0 |       56 |  30 |  13 |       89.0 |   33.0 |    27.6% | $0.31 |    $0.11 |     1.9 |
+|  22 | codex  |        4 |   0 |       56 |  29 |  12 |       89.4 |   33.4 |    25.8% | $0.33 |    $0.11 |     2.2 |
+|  23 | codex  |        5 |   0 |       56 |  29 |  10 |       96.2 |   40.2 |    24.9% | $0.31 |    $0.12 |     2.1 |
 
 ## Estimates
 
@@ -41,8 +46,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       11 |       18.2 |    7.2 |    21.4% |       – |
-| all sources | Chao2     |        21 |       59 |       18.0 |   28.9 |    21.0% |       – |
+| codex       | Chao2     |         5 |        8 |       10.4 |    2.4 |    10.9% |       – |
+| all sources | Chao2     |        26 |       66 |       23.0 |   36.8 |    19.4% |       – |
 
 ## Defects
 
@@ -84,7 +89,7 @@ Each source's column counts the occasions that found the defect.
 | D32 | The plan caption changes style when the last numeric plot goes away                              | packages/panel/src/ui/Plan.tsx:51 (Plan)                      |     5 |     2 | low      |
 | D33 | Clipping the lane history leaves displayed lanes sorted by starts that are no longer visible     | packages/panel/src/ui/lanes.ts:90 (lanesIn)                   |     5 |     2 | low      |
 | D34 | A plot playhead intercepts the series hover target at the current sample                         | packages/panel/src/ui/ChannelPlot.tsx:27 (ChannelPlot)        |     5 |     2 | low      |
-| D35 | Right-to-left hosts reverse plan label anchors without reversing their positions                 | packages/panel/src/ui/panel.css:1 (:host)                     |     5 |     2 | low      |
+| D35 | Right-to-left hosts reverse plan label anchors without reversing their positions                 | packages/panel/src/ui/panel.css:1 (:host)                     |     5 |     3 | low      |
 | D36 | A continuation arrow can start before its voice starts                                           | packages/panel/src/ui/Plan.tsx:196 (SpanBar)                  |     7 |     5 | low      |
 | D37 | A cue canceled before it begins is drawn as if it played                                         | packages/panel/src/ui/lanes.ts:66 (lanesOf)                   |     7 |     4 | medium   |
 | D38 | A clipped short voice loses its name on hover in the plan                                        | packages/panel/src/ui/Plan.tsx:210 (SpanBar)                  |     8 |     1 | low      |
@@ -109,3 +114,10 @@ Each source's column counts the occasions that found the defect.
 | D57 | A gridded plot can drop a mark the agent sent within its lookahead                               | packages/panel/src/ui/Plots.tsx:51 (Plots)                    |    17 |     1 | low      |
 | D58 | Cropped plots draw an off-screen playhead at an in-range time                                    | packages/panel/src/ui/ChannelPlot.tsx:51 (ChannelPlot)        |    17 |     1 | low      |
 | D59 | Opaque color runs can show checkerboard seams between them at ordinary browser zoom levels       | packages/panel/src/ui/ColorStrip.tsx:125 (ColorStrip)         |    18 |     1 | low      |
+| D60 | A stationary pointer over empty plot space misses traces that move underneath it                 | packages/panel/src/ui/ChannelPlot.tsx:103 (ChannelPlot)       |    19 |     5 | medium   |
+| D61 | Plan ticks hide short announcement names that fit beside their marks                             | packages/panel/src/ui/Plan.tsx:262 (ticksFor)                 |    19 |     4 | low      |
+| D62 | The plan's full mark labels are available only on hover                                          | packages/panel/src/ui/Plan.tsx:80 (Plan)                      |    19 |     1 | medium   |
+| D63 | The plan shades marks that already passed on a gridded mix as still ahead                        | packages/panel/src/ui/Plots.tsx:57 (Plots)                    |    20 |     1 | medium   |
+| D64 | Reverse playback can leave the shared axis with no room ahead                                    | packages/panel/src/ui/lanes.ts:132 (axisOf)                   |    20 |     3 | medium   |
+| D65 | Full-width track names run past the plan's right edge                                            | packages/panel/src/ui/Plan.tsx:155 (LaneRow)                  |    20 |     3 | low      |
+| D66 | The color playhead can jump to the right after leaving the latest swatch                         | packages/panel/src/ui/ColorStrip.tsx:111 (ColorStrip)         |    20 |     4 | low      |

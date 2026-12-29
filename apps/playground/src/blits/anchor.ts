@@ -243,7 +243,7 @@ export function parsePlacement(text: string): { placement?: Placement } | { erro
 
 /** A placement to start from: `make` it from another voice's name. */
 export interface Preset {
-  make(name: string): Placement;
+  make(name: string, beat?: string | Query): Placement;
   /** It does not refer to the suggested voice. */
   withoutVoice?: true;
   /** It waits on the mark "beat" the host announces with no score. */
@@ -271,7 +271,7 @@ export const PLACEMENTS: Record<string, Preset> = {
     withoutVoice: true,
   },
   'start with the mark "beat"': {
-    make: () => ({ start: { with: 'beat' } }),
+    make: (_name, beat = 'beat') => ({ start: { with: beat } }),
     beat: true,
     withoutVoice: true,
   },
@@ -284,11 +284,11 @@ export const PLACEMENTS: Record<string, Preset> = {
     withoutVoice: true,
   },
   'start after it and "beat" both': {
-    make: (name) => ({ start: { all: [{ after: name }, { with: 'beat' }] } }),
+    make: (name, beat = 'beat') => ({ start: { all: [{ after: name }, { with: beat }] } }),
     beat: true,
   },
   'start after it or "beat", whichever is first': {
-    make: (name) => ({ start: { any: [{ after: name }, { with: 'beat' }] } }),
+    make: (name, beat = 'beat') => ({ start: { any: [{ after: name }, { with: beat }] } }),
     beat: true,
   },
 };
@@ -301,9 +301,10 @@ export function presetFault(
   preset: Preset,
   it: Pick<Voice, 'name' | 'marks'> | undefined,
   spanned = false,
+  beat = markQueryFor(x, 'beat', undefined),
 ): string | null {
   if (spanned && placesStart(preset.make('it'))) return SPAN_PLACES_START;
-  if (preset.beat && markQueryFor(x, 'beat', undefined) !== 'beat')
+  if (preset.beat && beat === undefined)
     return 'in a group or on a score, an unscored "beat" is never heard';
   if (preset.withoutVoice) return null;
   if (it === undefined) return 'no voice to wait on';

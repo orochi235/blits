@@ -104,17 +104,25 @@ export function ChannelPlot({
           </clipPath>
         </defs>
         {/* The surface lets ticks and labels overflow it; samples outside `range` must not. */}
-        <g ref={group} clipPath={`url(#${clip})`} onPointerMove={point} onPointerLeave={leave}>
-          {series.map((ser) => (
-            <path
-              key={ser.id}
-              className={ser.thick ? 'bp-plot-thick' : 'bp-plot-thin'}
-              d={pathOf(times, ser.values, x, y)}
-              stroke={ser.color ?? hueColor(ser.hue)}
-            >
-              <title>{under.includes(ser.id) ? together : nameOf(ser)}</title>
-            </path>
-          ))}
+        <g
+          clipPath={`url(#${clip})`}
+          onPointerEnter={point}
+          onPointerMove={point}
+          onPointerLeave={leave}
+        >
+          <rect width={width} height={height} fill="transparent" pointerEvents="all" />
+          <g ref={group}>
+            {series.map((ser) => (
+              <path
+                key={ser.id}
+                className={ser.thick ? 'bp-plot-thick' : 'bp-plot-thin'}
+                d={pathOf(times, ser.values, x, y)}
+                stroke={ser.color ?? hueColor(ser.hue)}
+              >
+                <title>{under.includes(ser.id) ? together : nameOf(ser)}</title>
+              </path>
+            ))}
+          </g>
         </g>
         {px !== null && <line className="bp-plot-playhead" x1={px} x2={px} y1={0} y2={height} />}
       </Plot2D>

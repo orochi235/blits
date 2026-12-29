@@ -43,6 +43,8 @@ export interface Score {
   marks: ScoreMark[];
 }
 
+const NO_OWNER_FADES: NonNullable<Clip['ownerFades']> = [];
+
 /** The score of `c`: a lane per voice and per group, in `rowsOf` order, less what folds hide. */
 export function clipsOf(c: Composition, subjects: readonly Subject[], opts: ScoreOptions): Score {
   const { built } = opts;
@@ -88,6 +90,7 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
       if (blendOf(c, v)) clip.label += ' · blend';
       if (clip.cut && endMoves(c, v)) clip.cut.moves = { until: heldUnder(above) };
       const cut = cutUnder(above);
+      if (owner) clip.ownerFades = owner.memberFades ?? NO_OWNER_FADES;
       if (cut && (!clip.cut || cut.at < clip.cut.at)) clip.cut = cut;
       else if (cut && cut.at === clip.cut?.at) {
         clip.cut.fade = Math.max(cut.fade, clip.cut.fade);

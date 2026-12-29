@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -13,7 +14,7 @@ import { Samples } from '../store.js';
 import { ask, disarm, follow, heard, leave, unarmed } from './arm.js';
 import { Clock, GridSelect, RateSelect, steppable, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
-import { usePlace } from './place.js';
+import { PanelAttachment, usePlace } from './place.js';
 import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText, gridText } from './time.js';
@@ -45,6 +46,8 @@ const undotted = (text: string) =>
     .normalize('NFC');
 
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
+const noSubjects = [] as const;
+
 const folded = (label: string) => {
   const text = caseFold(label);
   return text.includes('\u0307') ? undotted(text) : text;
@@ -63,11 +66,11 @@ export const ModalBlocked = createContext(0);
 /** The panel: a pill in a corner that opens into a window over the page, or docked, the window alone. */
 export function Panel({ source, docked = false, bar }: PanelProps) {
   const modal = useContext(ModalBlocked);
-  const [s, dispatch] = useReducer(reduce, initial);
+  const [state, dispatch] = useReducer(reduce, initial);
+  const s = state.connection?.source === source ? state : initial;
   const samples = useRef(new Samples());
-  const { place, style, move, drag, ref } = usePlace();
+  const { place, style, move, drag, ref } = usePlace(modal);
   const [query, setQuery] = useState('');
-  const [subscribed, setSubscribed] = useState<Source | null>(null);
   const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const toggle = useRef<HTMLButtonElement>(null);
   const focusToggle = useRef(false);
@@ -88,8 +91,14 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     if (!open && armed) disarm(source, viewer);
   }, [open, armed, source, viewer]);
   const find = folded(query);
-  const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, viewer, open ? shown : [], subscribed === source);
+  // Keep row nodes available for a synchronous replacement snapshot. Until it arrives, its
+  // predecessor's rows are hidden and cannot send commands.
+  const subjects = s.connection === null ? state.subjects : s.subjects;
+  const shown = useMemo(
+    () => subjects.filter((x) => folded(x.label).includes(find)),
+    [subjects, find],
+  );
+  const hover = useOutline(s.connection, viewer, open ? shown : noSubjects);
   const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 
@@ -127,7 +136,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       mix = null;
       subject = null;
       samples.current.reset();
-      dispatch({ kind: 'forget', arm: armNow });
+      dispatch({ kind: 'forget', arm: armNow, connection: { source } });
       observe(initial.hold);
     };
     anew();
@@ -141,6 +150,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     };
     const hear = (e: Event) => {
       if (e.kind === 'picked') {
+        heard(source, e);
         // The samples of another pick are not this one's, whether or not a reset follows.
         if (e.mix !== mix || e.subject !== subject) samples.current.reset();
         if (e.mix !== mix) {
@@ -157,6 +167,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         for (const x of e.samples) samples.current.push(x);
         later();
       } else if (e.kind === 'hold') {
+        const pendingHold = armNow.hold;
+        if (e.answer !== null) heard(source, e);
         hold = e.hold;
         if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
         else {
@@ -164,7 +176,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           if (hold.now > frontier) frontier = hold.now;
         }
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
-        if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
+        if (observe(hold) || e.answer != null || pendingHold !== armNow.hold)
+          dispatch({ kind: 'hold', hold, frontier });
         later();
       } else if (e.kind === 'renewed') {
         // The page may be another now, and a seek still unanswered may have been lost with the connection.
@@ -177,7 +190,6 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     };
     try {
       off = source.subscribe(hear);
-      setSubscribed(source);
     } catch (error) {
       // React runs no cleanup of an effect that threw.
       stop();
@@ -187,22 +199,32 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [source, observe, viewer]);
 
   const send = (command: Command) => {
-    if (command.kind === 'arm' || command.kind === 'circles')
+    if (command.kind === 'arm' || command.kind === 'circles' || command.kind === 'hold')
       ask(source, viewer, command.on, command.kind);
     else source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
+  const clock = (
+    <Clock hold={s.hold} asked={s.arm.hold} scrub={scrub} mix={mix !== undefined} send={send} />
+  );
 
   if (modal !== 0)
     return (
-      <div key={modal} ref={ref} popover="manual" className="bp-pill" style={style} role="status">
+      <div
+        ref={docked ? undefined : ref}
+        popover={docked ? undefined : 'manual'}
+        className="bp-pill"
+        style={style}
+        role="status"
+      >
+        {!docked && <PanelAttachment />}
         blits unavailable while a modal dialog is open
       </div>
     );
   if (!open)
     return (
       <div ref={ref} popover="manual" className="bp-pill" style={style} onPointerDown={drag}>
+        <PanelAttachment />
         <span className="bp-name" title={mix?.name}>
           {mix?.name ?? 'blits'}
         </span>
@@ -227,6 +249,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       className={docked ? 'bp-window bp-docked' : 'bp-window'}
       style={docked ? undefined : style}
     >
+      {!docked && <PanelAttachment />}
       <div className="bp-bar" onPointerDown={docked ? undefined : drag}>
         <select
           aria-label="mix"
@@ -248,7 +271,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         {clock}
         <RateSelect hold={s.hold} send={send} />
         <GridSelect hold={s.hold} mix={mix !== undefined} send={send} />
-        {bar}
+        {bar != null && <span className="bp-host-bar">{bar}</span>}
         {!docked && (
           <button
             ref={toggle}

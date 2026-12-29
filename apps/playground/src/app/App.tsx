@@ -305,6 +305,8 @@ export function App() {
                     onTracks={toggleTracks}
                   />
                   <ScoreLanes
+                    key={opened}
+                    revision={comp}
                     clips={clips}
                     links={links}
                     headers={headers}

@@ -132,6 +132,8 @@ export interface Watched<I = unknown, O = unknown> {
   hold(): Hold;
   /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
   readonly held?: boolean;
+  /** Whether the mix can be held once its transport clock is free. */
+  readonly canHold?: boolean;
   /**
    * Whether the mix's clock moves, or comes to a call its tape recorded, as frames go by: under a hold, at
    * a `rate` above 0. False for one stopped at rate 0, and for a dropped mix. One with a rate that has

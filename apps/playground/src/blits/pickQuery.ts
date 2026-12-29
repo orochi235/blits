@@ -1,5 +1,5 @@
 import type { Query } from '@msb235/blits';
-import { announcementsFor, type Item, matches } from './anchor';
+import { announcementsFor, type Item, markQueryFor, matches } from './anchor';
 import { cuedIn } from './anchorFaults';
 import { blendOf } from './blendSpec';
 import type { Announced, Composition } from './composition';
@@ -71,3 +71,15 @@ export function queryPicking(
 /** A query by name alone, as the name. */
 const plain = (q: Query): string | Query =>
   q.name !== undefined && Object.keys(q).length === 1 ? q.name : q;
+
+/** A live announcement can use its name where a reachable cue does not take it. */
+export function liveMarkQuery(c: Composition, item: Item, name: string, score?: string) {
+  const q = markQueryFor(item, name, score);
+  if (q === undefined) return;
+  const query = typeof q === 'string' ? { name: q } : q;
+  const members = 'patch' in item ? (blendOf(c, item)?.members ?? [item]) : [item];
+  const cued = cuedIn(c);
+  return members.some((x) => cued.some((y) => y.id !== x.id && matches(x, y, query)))
+    ? undefined
+    : q;
+}

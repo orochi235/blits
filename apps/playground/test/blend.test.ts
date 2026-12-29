@@ -575,3 +575,21 @@ it('keeps the track of each member in a blend', () => {
       .map((mark) => mark.track),
   ).toEqual(['foreground', 'background']);
 });
+
+it.each([true, false])(
+  'rests a faulted blend selector for each affected subject, lanes %s',
+  (lanes) => {
+    const c = blended(
+      [member(0, { patch: constant(2) }), member(1, { patch: constant(3) })],
+      's => { if (s.col === 0) throw Error("missing sample"); return 1; }',
+    );
+    const built = compile({ ...c, mix: { ...c.mix, lanes } }, subjects);
+    try {
+      built.transport.sync(100);
+      expect(built.mix.probe(subjects[0] as Subject).scale).toBe(1);
+      expect(built.mix.probe(subjects[1] as Subject).scale).toBe(3);
+    } finally {
+      close(built);
+    }
+  },
+);

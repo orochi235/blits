@@ -156,6 +156,90 @@
    "at": "2026-12-27T23:26:40.571Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2930782,
+   "minutes": 2.1755999999999998,
+   "at": "2026-12-29T06:44:39.721Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2977618,
+   "minutes": 2.1562166666666664,
+   "at": "2026-12-29T06:46:56.649Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2833569,
+   "minutes": 2.1817166666666665,
+   "at": "2026-12-29T06:49:12.966Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4099385,
+   "minutes": 2.8646333333333334,
+   "at": "2026-12-29T06:52:10.864Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.2802999,
+   "minutes": 1.9729833333333333,
+   "at": "2026-12-29T06:54:13.191Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.287306,
+   "minutes": 1.9633500000000002,
+   "at": "2026-12-29T06:56:14.487Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3141899,
+   "minutes": 2.6012166666666667,
+   "at": "2026-12-29T06:58:54.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -455,11 +539,13 @@
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    15
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     15
     ]
    }
   },
@@ -660,13 +746,15 @@
    "sightings": [
     9,
     10,
-    13
+    13,
+    18
    ],
    "sources": {
     "codex": [
      9,
      10,
-     13
+     13,
+     18
     ]
    }
   },
@@ -955,6 +1043,299 @@
      13
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "The history note keeps showing the old duration after the mix shortens its history",
+   "where": "packages/panel/src/ui/Panel.tsx:285 (Notes)",
+   "severity": "low",
+   "scenario": "Open the panel on a mix with a 10-second tape, let the mix accumulate history, then set its public historyMs to 2000 and keep syncing. The watch entry reports the new length and the hold readings can reflect the new seek reach, but the note keeps displaying 10 s. The agent snapshots history in the mix list and does not refresh that list for a history-only change. The note should show the configured 2 s window.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "the mix-list invalidation omits history metadata",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A dropped mix's own grid is described as a shared transport grid",
+   "where": "packages/panel/src/ui/Clock.tsx:188 (GridSelect)",
+   "severity": "low",
+   "scenario": "Put a mix with a 40 ms per-mix grid on an ungridded transport and drop it without closing it. Select that mix. The watcher returns canSetGrid false because it is dropped, while the grid is still 40 ms. The disabled menu attributes that grid to the transport and says it applies to every mix there. It should explain the dropped state or use a reason that does not claim the grid is shared.",
+   "fix": [
+    "packages/panel/src/ui/Clock.tsx"
+   ],
+   "size": "function",
+   "cause": "grid ownership is inferred from the grid interval and editability",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Detaching the panel during a drag can leave all future drags blocked",
+   "where": "packages/panel/src/ui/place.ts:211 (usePlace)",
+   "severity": "medium",
+   "scenario": "Start dragging the floating panel, remove its host from the document without unmounting React, let go, then reinsert the host. The browser releases capture when the target is detached and directs lostpointercapture for a disconnected target to the document. The handler is attached only to the target, and the layout check only tests containment inside el, which still contains the drag surface throughout the detach. dragging.current stays set, so later presses cannot start another drag. Reinsertion should restore a draggable panel.",
+   "fix": [
+    "packages/panel/src/ui/place.ts"
+   ],
+   "size": "function",
+   "cause": "drag teardown relies on delivery to the captured element",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    19
+   ],
+   "sources": {
+    "codex": [
+     14,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Changing the grid through an older agent can change every mix on the transport",
+   "where": "packages/panel/src/ui/Clock.tsx:187 (GridSelect)",
+   "severity": "medium",
+   "scenario": "Connect the panel to the grid-capable agent from before db8849de8, select and hold one mix on a shared transport with a grid, and select another preset. That agent reports grid but omits canSetGrid, so the menu is enabled. Its grid handler writes the shared transport grid, changing sampling for the other mixes as well. The menu should enable a write only when the panel can establish that it is safe for the picked mix.",
+   "size": "line",
+   "cause": "missing capability treated as permission",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Opening a modal discards the floating window's manual resize",
+   "where": "packages/panel/src/ui/Panel.tsx:197 (Panel)",
+   "severity": "medium",
+   "scenario": "Open the floating debugger, resize it with its native resize grip, open a page dialog with showModal(), then close the dialog. The keyed notice replaces the resized DOM node and the new window returns to its default dimensions. Its controls should return at the dimensions the user set, as they do when collapsing and reopening the pill.",
+   "fix": [
+    "packages/panel/src/ui/place.ts",
+    "packages/panel/src/ui/panel.css"
+   ],
+   "size": "function",
+   "cause": "modal branch unmounts the element holding the inline dimensions",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A source change can send a command based on the previous page's selection",
+   "where": "packages/panel/src/ui/Panel.tsx:189 (Panel)",
+   "severity": "medium",
+   "scenario": "A docked host switches the source while the old page has an enabled step button. In the first commit, the button still reflects the old page's held clock and grid, but its handler sends to the new source. A host layout effect that activates the button during that commit can step the new page's held clock by the old page's interval. The old selection should stop driving commands as soon as the source changes.",
+   "size": "function",
+   "cause": "source changes before passive subscription reset",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Moving the panel host can leave the floating panel outside the top layer",
+   "where": "packages/panel/src/ui/place.ts:147 (usePlace)",
+   "severity": "medium",
+   "scenario": "A host reparents the mounted floating panel with appendChild in one task, without changing its size or scrolling or resizing the viewport. Removing the subtree closes its manual popover. If styles are resolved only after reinsertion, the same CSS animation can continue without another animationstart, and ResizeObserver has no size change to deliver. The panel can stay closed or sit under page content until a later resize or scroll. It should reenter the top layer after reattachment.",
+   "size": "function",
+   "cause": "top-layer recovery depends on style and geometry events",
+   "confidence": "likely",
+   "recurs": "D20",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A custom switch in the top bar loses its click to panel dragging",
+   "where": "packages/panel/src/ui/place.ts:221 (usePlace drag)",
+   "severity": "medium",
+   "scenario": "A host passes a custom switch through PanelProps.bar. The switch has role=\"switch\" and uses an ancestor outside the bar to manage keyboard focus, so neither it nor its ancestors inside the bar have tabindex. Pressing the switch in a floating panel starts a drag. The bar captures the pointer and receives the click that should toggle the host control.",
+   "size": "function",
+   "cause": "drag exclusion recognizes only some interactive roles",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Entering fullscreen can cover an already-open floating panel",
+   "where": "packages/panel/src/ui/place.ts:146 (usePlace)",
+   "severity": "medium",
+   "scenario": "Open the floating panel and then fullscreen an opaque video or app container outside the panel host. The fullscreen element enters the top layer above the panel. The panel never restacks on fullscreen changes, and even a resize only checks whether its popover is open, so its controls remain covered until fullscreen ends.",
+   "fix": [
+    "packages/panel/src/overlay.ts"
+   ],
+   "size": "function",
+   "cause": "open popover keeps its old top-layer position",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The hold button stays enabled for a dropped mix whose clock cannot be held",
+   "where": "packages/panel/src/ui/Clock.tsx:107 (Clock)",
+   "severity": "medium",
+   "scenario": "Select a mix and drop it from its transport without closing it. The mix remains in the watched registry, so the panel leaves “hold the clock” enabled. Pressing it calls the watcher, which rejects a hold on a dropped mix, and the agent sends back the same free state. The control should show that the clock cannot be held.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/agent.ts",
+    "src/engine/mix/debug/watch.ts",
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "selection used as a proxy for hold availability",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The grid menu queues an invisible edit on a clock held elsewhere",
+   "where": "packages/panel/src/ui/Clock.tsx:195 (GridSelect)",
+   "severity": "medium",
+   "scenario": "Hold an independently clocked mix from one agent and open the same mix in a panel connected to another agent. The second panel shows “held elsewhere” but lets the user change the grid. Its agent uses the normal mix setter, which queues the write on the first agent's hold. The menu snaps back to its old value, then the grid changes when the other agent frees the clock. The menu should disable the edit or make its deferred effect visible.",
+   "size": "function",
+   "cause": "grid availability ignores an external hold",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A batched connection renewal loses the outline for the row still under the pointer",
+   "where": "packages/panel/src/ui/Panel.tsx:169 (Panel)",
+   "severity": "low",
+   "scenario": "A docked panel using `wireSource` has the mouse over subject 1. After the page reloads, `refresh()` emits `renewed` and the replacement page's snapshot is processed in the same React batch. The replacement has the same subject IDs and row order. React retains the hovered row, the new agent has no outline request, and the panel still tells `useOutline` it is attached to the same source with that subject listed. No outline is sent until the mouse leaves and re-enters the row.",
+   "fix": [
+    "packages/panel/src/ui/Side.tsx"
+   ],
+   "size": "function",
+   "cause": "outline attachment is keyed to source identity without a connection generation",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Two hold-button presses before the first response both ask to hold, so the second press does not release",
+   "where": "packages/panel/src/ui/Clock.tsx:110 (Clock)",
+   "severity": "medium",
+   "scenario": "In a docked panel on a delayed wire, press the clock button to pause a free mix, then press it again before the first reading returns. Both clicks send `hold on: true` because they invert the same displayed reading. The mix stays paused after both commands arrive. The second press should take back the first.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx",
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "hold button inverts the last reading and tracks no outstanding request",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "carried": {
@@ -1032,7 +1413,7 @@
   "after": 6,
   "lines": 943
  },
- "reviewAt": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+ "reviewAt": "92fb03ed3f528ee79b63c511a6b08db09e465067",
  "drifts": [
   {
    "after": 0,
@@ -1063,6 +1444,12 @@
    "from": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
    "to": "e6856ffd296d0d87570914d072dcdd72d113eac9",
    "kept": 0.999
+  },
+  {
+   "after": 13,
+   "from": "1cf0d0324b95712e69f0d4c9301354a0b62cb574",
+   "to": "92fb03ed3f528ee79b63c511a6b08db09e465067",
+   "kept": 1
   }
  ],
  "lines": 904,
@@ -1086,6 +1473,13 @@
    "after": 13,
    "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
    "to": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "changed": true
+  },
+  {
+   "run": 793,
+   "after": 13,
+   "from": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "to": "1cf0d0324b95712e69f0d4c9301354a0b62cb574",
    "changed": true
   }
  ],

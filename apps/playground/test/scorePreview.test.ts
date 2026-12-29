@@ -194,3 +194,58 @@ describe('a drag shows what its release makes', () => {
     expect(drag(comp([keys('a')]), 'passes', 1000).made).toBe(1);
   });
 });
+
+it.each([true, false])(
+  'drops a replaced composition’s drag when the opening changes: %s',
+  (opening) => {
+    const first = comp([keys('a', { start: 400 })]);
+    const next = comp([keys('a', { start: 900 })]);
+    const edit = vi.fn();
+    const preview = vi.fn();
+    const host = document.body.appendChild(document.createElement('div'));
+    root = createRoot(host);
+    function Score({ composition, opened }: { composition: Composition; opened: number }) {
+      const { clips, links, headers } = useScore(composition, subjects, opened);
+      return createElement(ScoreLanes, {
+        key: opened,
+        revision: composition,
+        clips,
+        links,
+        headers,
+        duration: 4000,
+        labelWidth: 0,
+        playhead: 0,
+        selected: 'a',
+        onSelect: () => {},
+        onScrub: () => {},
+        onEdit: edit,
+        previewEdit: preview,
+      });
+    }
+    const render = (composition: Composition, opened: number) =>
+      act(() => root?.render(createElement(Score, { composition, opened })));
+    const svg = () => host.querySelector('svg[aria-label="score"]') as SVGSVGElement;
+    const send = (el: Element, type: string, x: number) =>
+      act(() =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 1,
+            clientX: x,
+            clientY: 40,
+            buttons: type === 'pointerup' ? 0 : 1,
+          }),
+        ),
+      );
+    render(first, 0);
+    svg().getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 100 }) as DOMRect;
+    const body = () => svg().querySelector('polygon[aria-label^="a "]') as SVGPolygonElement;
+    send(body(), 'pointerdown', 150);
+    render(next, opening ? 1 : 0);
+    send(svg(), 'pointermove', 250);
+    send(svg(), 'pointerup', 250);
+    expect(preview).not.toHaveBeenCalled();
+    expect(edit).not.toHaveBeenCalled();
+    expect(body().getAttribute('points')).toMatch(/^225,/);
+  },
+);

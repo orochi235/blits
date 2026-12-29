@@ -93,6 +93,7 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
   const from = endAt(c, c.passes, viewEnd);
+  const open = !Number.isFinite(c.passes);
   const first = stopAt(c, 0);
   if (!Number.isFinite(from)) return passes(first);
   if (dt === 0) return null;
@@ -110,8 +111,9 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
     off = Number.POSITIVE_INFINITY;
   for (let j = Math.max(0, i - 1); j <= i; j++) {
     const n = stopAt(c, j);
-    if (dt < 0 ? n > c.passes : n < c.passes) continue;
+    if (!open && (dt < 0 ? n > c.passes : n < c.passes)) continue;
     const end = endAt(c, n);
+    if (open && dt > 0 && end <= from + EPS) continue;
     const by = Math.abs(end - target);
     if (by < off - EPS || (by <= off + EPS && end > at + EPS)) {
       best = n;
