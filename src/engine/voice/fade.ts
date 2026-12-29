@@ -366,6 +366,7 @@ export function beginFade<I, O>(
  */
 export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
   voice.state = 'live';
+  voice.returnFrom = Infinity;
   mix.lanes?.refill();
   const owner = voice.owner as Voice<I, O>;
   if (owner.state === 'done') return;

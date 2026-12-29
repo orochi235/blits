@@ -19,6 +19,7 @@ import { nowFor } from '../time/now.js';
 import {
   descendants,
   heldByInput,
+  keeps,
   ownerReading,
   ownersWeight,
   signalled,
@@ -26,11 +27,12 @@ import {
 } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { unfit as restoreFitClock } from '../time/span-clock.js';
+import { lingers } from '../time/spans.js';
 import { shifts, stintCount, undozed } from '../time/stints.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes, redated } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
-import { beginRise, fadeVoice, retire } from '../voice/fade.js';
+import { beginRise, fadeVoice, release as releaseOwner, retire } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
 import { type HandleHost, OwnerVoiceHandle, VoiceHandle } from '../voice/handle.js';
 import { settleParked } from '../voice/phase.js';
@@ -354,15 +356,25 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     changed: (voice) => {
       mix.frame = nextFrame();
+      voice.returnFrom = Infinity;
       reorigin(mix, voice, mix.sampled);
       // Its children's marks read its clock, so they move with it.
       if (voice.holding !== null)
         descendants(voice, (v) => {
+          v.returnFrom = Infinity;
           reorigin(mix, v, mix.sampled);
         });
       mix.markIx.clockMoved(mix, voice);
       noted(mix, voice);
       mix.lanes?.refill();
+      for (let owner: Voice<I, O> | null = voice; owner !== null; owner = owner.owner)
+        if (
+          owner.state === 'live' &&
+          owner.holding?.returning &&
+          !keeps(owner, mix.sampled) &&
+          !lingers(owner, mix.sampled)
+        )
+          releaseOwner(mix, owner, mix.sampled);
     },
     // A delta read before an owner's seek, or a hit booked, is not taken as standing after it.
     sought: (voice, rebuild, ahead) => {

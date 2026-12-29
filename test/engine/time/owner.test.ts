@@ -710,6 +710,81 @@ it.each([300, 350])(
   },
 );
 
+it('keeps a quiet child for its owner’s scheduled turn', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(50), loop: false });
+  owner.ramp(-1, 400);
+  m.sync(100);
+  expect(child.state).toBe('live');
+  expect(m.project(350).probe(a).x).toBeGreaterThan(0);
+  m.sync(350);
+  expect(m.probe(a).x).toBeGreaterThan(0);
+});
+
+it('keeps a quiet child while the reversing owner crosses a plateau', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({ remap: plateau });
+  const child = m.cue({ owner, patch: counted(50), loop: false });
+  const sibling = m.cue({ owner, patch: clock });
+  m.sync(250);
+  owner.rate = -1;
+  sibling.fade({ over: 0 });
+  m.sync(470);
+  expect(child.state).toBe('live');
+  expect(m.probe(a).x).toBeGreaterThan(0);
+});
+
+it('keeps a quiet child whose clock runs forward toward its start', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({
+    owner,
+    patch: patch<Part, Pose>(1000, () => ({ y: 10 }), { writes: ['y'] }),
+    loop: false,
+    start: 100,
+  });
+  const sibling = m.cue({ owner, patch: clock });
+  m.sync(150);
+  owner.rate = -1;
+  m.sync(220);
+  owner.rate = 1;
+  sibling.fade({ over: 0 });
+  m.sync(250);
+  expect(child.state).toBe('live');
+  expect(m.probe(a).y).toBeGreaterThan(0);
+});
+
+it('releases an owner when its last quiet child’s ramp turns short', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(100), loop: false });
+  const sibling = m.cue({ owner, patch: clock });
+  m.sync(150);
+  child.rate = -1;
+  child.ramp(1, 80);
+  m.sync(160);
+  sibling.fade({ over: 0 });
+  m.sync(250);
+  expect(owner.state).toBe('done');
+});
+
+it('releases an owner when a clock write cancels its quiet child’s return', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: counted(50), loop: false });
+  owner.ramp(-1, 400);
+  m.sync(100);
+  expect(owner.state).toBe('live');
+  owner.rate = 1;
+  expect(owner.state).toBe('done');
+});
+
 it('replaces a later rate after writing at a restored owner anchor', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);

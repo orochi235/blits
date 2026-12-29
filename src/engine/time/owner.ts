@@ -3,7 +3,7 @@ import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
-import { comesTo, lastRunBack, nextForward } from './map.js';
+import { comesTo, lastRunBack, nextForward, passReturn } from './map.js';
 import { hasStarted, heldAt, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
@@ -28,6 +28,8 @@ export class Holding<V> {
   /** How many it has held, a layered cue's boundary aside, and how many of those finished their passes. */
   kids = 0;
   played = 0;
+  /** The owner has stayed while a quiet child was due to return. */
+  returning = false;
   /**
    * When the children that left coast, as pairs of the frame one left in and the latest coast so
    * far, mix time: a pair only where the latest grew, so a seek back cuts it to a prefix.
@@ -159,22 +161,26 @@ export function plays<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O
  * of a child waiting ahead of a clock running forward.
  */
 export function keeps<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): boolean {
-  return plays(owner, now, except) || behind(owner, now, except);
+  return plays(owner, now, except) || behind(owner, now);
 }
 
-/** Whether an owner holds a quiet child, at any depth, whose clock runs back toward its end. */
-function behind<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): boolean {
-  for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
-    if (child === except || child.state !== 'live' || child.out?.stays !== true) continue;
+/** Whether an owner holds a quiet child that will return, at any depth. */
+function behind<I, O>(owner: Voice<I, O>, now: number): boolean {
+  const holding = owner.holding as Holding<Voice<I, O>>;
+  for (const child of holding.children) {
+    if (child.state !== 'live' || child.out?.stays !== true) continue;
     if (child.holding !== null) {
-      if (behind(child, now)) return true;
-    } else if (
-      !child.skipped &&
-      Number.isFinite(child.span) &&
-      child.elapsedAt(now) > child.span + child.latest &&
-      heading(child, now) < 0
-    )
-      return true;
+      if (!behind(child, now)) continue;
+    } else {
+      if (child.skipped || !Number.isFinite(child.span)) continue;
+      if (!(child.returnFrom <= now && now <= child.returnsAt)) {
+        child.returnFrom = now;
+        child.returnsAt = passReturn(child, now);
+      }
+      if (child.returnsAt === Infinity) continue;
+    }
+    holding.returning = true;
+    return true;
   }
   return false;
 }
@@ -287,6 +293,7 @@ export function rewire<I, O>(copies: readonly Voice<I, O>[], cut?: Cut): void {
       const h = new Holding<Voice<I, O>>();
       h.kids = v.holding.kids;
       h.played = v.holding.played;
+      h.returning = v.holding.returning;
       h.coasts = v.holding.coasts.slice();
       h.cutSeq = v.holding.cutSeq;
       h.cutEarly = v.holding.cutEarly;

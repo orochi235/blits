@@ -1079,6 +1079,15 @@ export function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: numb
     : ran;
 }
 
+/** The next crossing into a quiet voice's passes, through its full clock chain. */
+export function passReturn<I, O>(voice: Voice<I, O>, now: number): number {
+  const at = voice.elapsedAt(now);
+  const end = voice.span + (voice.out?.late ?? voice.latest);
+  if (at >= end) return plain(voice) ? Infinity : nextBackward(voice, end, now);
+  const start = voice.out?.soon ?? voice.soonest;
+  return !voice.beginless && at <= start ? nextForward(voice, start, now) : Infinity;
+}
+
 /**
  * Whether a clock running back at mix time `now` turns, by its controls or as an owner above takes it
  * onto another it had, to run forward through `t` for what `owner` holds.

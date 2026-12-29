@@ -334,6 +334,9 @@ export class Voice<I, O> {
   /** What its `earliest` answered at its span's last fit, span ms; NaN while unknown or absent. */
   floorSeen = Number.NaN;
   floorSeenAt = -Infinity;
+  /** The next return into its passes while quiet, predicted by its clocks from this time. */
+  returnFrom = Infinity;
+  returnsAt = Infinity;
   /** Whether its patch has kept state on a record through `setting.keep`, which makes it stateful. */
   keeping = false;
   /** `calls` for it, which never changes: undefined until first asked. */
@@ -694,6 +697,7 @@ export class Voice<I, O> {
    */
   take(c: Omit<Controls, 'at' | 'seq' | 'sync'>, log = this.log): void {
     forgetStart(this);
+    this.returnFrom = Infinity;
     this.anchorNow = c.anchorNow;
     this.clockSince = c.clockSince;
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
@@ -1235,6 +1239,7 @@ export class Voice<I, O> {
     if (controls) v.take(controls, this.log);
     else if (v.answers !== null) v.answers = new Map(v.answers);
     if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
+    v.returnFrom = Infinity;
     v.quiet = true;
     v.unreached = null;
     v.unreachedBits = null;
