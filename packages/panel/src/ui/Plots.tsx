@@ -53,7 +53,7 @@ export function Plots({
   const { times, values, colors, weights, panelRead } = series;
   const head = Number.isFinite(playhead) ? playhead : (times[times.length - 1] ?? Number.NaN);
   const range = axisOf(head, picked ? times : [], marks, now, backward);
-  const ahead = aheadOf(range, Number.isFinite(now) ? now : head, backward);
+  const ahead = aheadOf(range, now !== undefined && Number.isFinite(now) ? now : head, backward);
   const plan = mix && (
     <Plan marks={marks} voices={voices} range={range} playhead={head} ahead={ahead} />
   );

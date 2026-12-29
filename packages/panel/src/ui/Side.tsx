@@ -1,4 +1,4 @@
-import { type PointerEvent, useEffect, useRef } from 'react';
+import { type PointerEvent, useCallback, useLayoutEffect, useRef } from 'react';
 import { tellEach } from '../deliver.js';
 import type { Command, SubjectInfo, VoiceInfo } from '../protocol.js';
 import type { Connection, State } from './state.js';
@@ -17,13 +17,16 @@ export function useOutline(
   const sent = useRef(new Map<number, number>());
   const attached = useRef<Connection | null>(null);
 
-  const outline = (pointer: number, subject: number | null) => {
-    if (connection === null) return;
-    if (subject === null) sent.current.delete(pointer);
-    else sent.current.set(pointer, subject);
-    connection.source.send({ kind: 'outline', subject, viewer: `${viewer}:${pointer}` });
-  };
-  const reconcile = () => {
+  const outline = useCallback(
+    (pointer: number, subject: number | null) => {
+      if (connection === null) return;
+      if (subject === null) sent.current.delete(pointer);
+      else sent.current.set(pointer, subject);
+      connection.source.send({ kind: 'outline', subject, viewer: `${viewer}:${pointer}` });
+    },
+    [connection, viewer],
+  );
+  const reconcile = useCallback(() => {
     if (connection === null) return;
     if (attached.current !== connection) {
       attached.current = connection;
@@ -35,16 +38,9 @@ export function useOutline(
     tellEach(wanted.current, ([pointer, id]) => {
       if (sent.current.get(pointer) !== id) outline(pointer, id);
     });
-  };
+  }, [connection, outline]);
 
-  // A row removed from under a pointer sends no leave.
-  useEffect(() => {
-    if (connection === null) return;
-    for (const [pointer, id] of wanted.current)
-      if (!listed.some((x) => x.id === id)) wanted.current.delete(pointer);
-    reconcile();
-  });
-  useEffect(
+  useLayoutEffect(
     () => () => {
       if (connection === null || attached.current !== connection) return;
       const pointers = [...sent.current.keys()];
@@ -56,7 +52,15 @@ export function useOutline(
     },
     [connection, viewer],
   );
+  // A row removed from under a pointer sends no leave.
+  useLayoutEffect(() => {
+    if (connection === null) return;
+    for (const [pointer, id] of wanted.current)
+      if (!listed.some((x) => x.id === id)) wanted.current.delete(pointer);
+    reconcile();
+  }, [connection, listed, reconcile]);
   return (pointer, id) => {
+    if (connection === null) return;
     if (id === null) wanted.current.delete(pointer);
     else wanted.current.set(pointer, id);
     reconcile();
@@ -110,7 +114,7 @@ export function Side({
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
       </div>
-      <ul className="bp-list" aria-label="subjects">
+      <ul className="bp-list" aria-label="subjects" hidden={s.connection === null}>
         {shown.map((x) => (
           <li key={x.id}>
             <button
@@ -118,6 +122,7 @@ export function Side({
               className={x.id === s.subject ? 'bp-item bp-on' : 'bp-item'}
               aria-current={x.id === s.subject}
               title={x.label}
+              disabled={s.connection === null}
               onClick={() => send({ kind: 'subject', id: x.id })}
               onPointerEnter={(e) => canHover(e) && hover(e.pointerId, x.id)}
               onPointerLeave={(e) => canHover(e) && hover(e.pointerId, null)}

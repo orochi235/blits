@@ -104,7 +104,7 @@ it('names every series whose line is under the pointer, in a shadow root too', a
     );
   try {
     await render(1);
-    const traces = [...host.querySelectorAll('g[clip-path] > path')];
+    const traces = [...host.querySelectorAll('g[clip-path] > g > path')];
     const titles = () => traces.map((p) => p.querySelector('title')?.textContent);
     // Topmost first, as a browser answers.
     const move = (...hit: number[]) =>
@@ -113,6 +113,20 @@ it('names every series whose line is under the pointer, in a shadow root too', a
         traces[hit[0] as number]?.dispatchEvent(new Event('pointermove', { bubbles: true }));
       });
     expect(titles()).toEqual(['fade', 'cross', 'mix']);
+    const surface = host.querySelector('rect[pointer-events="all"]');
+    shadow.elementsFromPoint = () => [];
+    await act(async () =>
+      surface?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })),
+    );
+    shadow.elementsFromPoint = () => traces.slice(1);
+    await render(1.5);
+    expect(titles()).toEqual(['fade', 'cross\nmix', 'cross\nmix']);
+    shadow.elementsFromPoint = () => [];
+    await render(1.6);
+    expect(titles()).toEqual(['fade', 'cross', 'mix']);
+    shadow.elementsFromPoint = () => traces.slice(1);
+    await render(1.7);
+    expect(titles()).toEqual(['fade', 'cross\nmix', 'cross\nmix']);
     await move(2, 0);
     expect(titles()).toEqual(['fade\nmix', 'cross', 'fade\nmix']);
     await move(2, 1, 0);
@@ -345,7 +359,11 @@ it('leaves the latest color visible underneath the playhead time', () => {
       .querySelector('.bp-strip-playhead')
       ?.getAttribute('x1');
   expect([321, 322, 322.5, 323, 324].map((time) => line(321, time))).toEqual([
-    '161.5', '161.5', '161.5', '161.5', '162',
+    '161.5',
+    '161.5',
+    '161.5',
+    '161.5',
+    '162',
   ]);
   expect(line(640, 640)).toBe('320.5');
   expect(line(321, 100)).toBe('50');
@@ -393,10 +411,15 @@ it('truncates lane names at whole graphemes', () => {
 
 it('fits joined emoji tick labels and truncates full-width lane text', () => {
   const name = '日'.repeat(35);
-  const host = plan([mark(0, 1, 'start', 'voice', name), { at: 275, voice: null, mark: null, name: '🎬👩‍🎨', track: null, tags: [] }]);
+  const host = plan([
+    mark(0, 1, 'start', 'voice', name),
+    { at: 275, voice: null, mark: null, name: '🎬👩‍🎨', track: null, tags: [] },
+  ]);
   expect(host.querySelector('.bp-plan-name')?.textContent).toBe(`${'日'.repeat(30)}…`);
   expect(host.querySelector('g[aria-label] > title')?.textContent).toBe(name);
-  expect([...host.querySelectorAll('.bp-plan-text')].some((el) => el.textContent === '🎬👩‍🎨')).toBe(true);
+  expect(
+    [...host.querySelectorAll('.bp-plan-text')].some((el) => el.textContent === '🎬👩‍🎨'),
+  ).toBe(true);
 });
 
 it('shades and labels the side the mix is running toward', () => {

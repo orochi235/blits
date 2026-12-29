@@ -1,5 +1,13 @@
 import { voicesAfterPick } from '../pick-voices.js';
-import type { Event, HoldInfo, MarkInfo, MixInfo, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
+import type {
+  Event,
+  HoldInfo,
+  MarkInfo,
+  MixInfo,
+  Source,
+  SubjectInfo,
+  VoiceInfo,
+} from '../protocol.js';
 import { type Arm, unarmed } from './arm.js';
 
 export interface Connection {

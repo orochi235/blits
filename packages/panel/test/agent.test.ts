@@ -1041,3 +1041,28 @@ it('reports the mix clock direction while free and while held at rate zero', () 
   m.rate = 1;
   expect(read()?.backward).toBeUndefined();
 });
+
+it.each(['frame', 'poll'])('refreshes shared history metadata on a %s', (when) => {
+  vi.useFakeTimers();
+  const t = transport({ history: { ms: 10_000, tape } });
+  const first = mix<unknown, Pose>(K, { name: 'history-first', transport: t });
+  const second = mix<unknown, Pose>(K, { name: 'history-second', transport: t });
+  const { a, last } = setup();
+  try {
+    const history = () =>
+      last('mixes')
+        ?.mixes.filter((m) => m.name.startsWith('history-'))
+        .map((m) => m.history?.ms);
+    t.sync(0);
+    expect(history()).toEqual([10_000, 10_000]);
+    first.historyMs = 2000;
+    if (when === 'frame') t.sync(16);
+    else vi.advanceTimersByTime(500);
+    expect(history()).toEqual([2000, 2000]);
+  } finally {
+    a.dispose();
+    first.close();
+    second.close();
+    vi.useRealTimers();
+  }
+});

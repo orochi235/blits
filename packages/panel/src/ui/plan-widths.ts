@@ -26,7 +26,10 @@ export function usePlanWidths() {
 
   useLayoutEffect(() => {
     let changed = false;
-    for (const [style, probe] of [['tick', tick.current], ['lane', lane.current]] as const) {
+    for (const [style, probe] of [
+      ['tick', tick.current],
+      ['lane', lane.current],
+    ] as const) {
       if (!probe?.getComputedTextLength || wanted[style].size === 0) continue;
       for (const text of wanted[style]) {
         probe.textContent = text;

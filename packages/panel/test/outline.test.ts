@@ -673,3 +673,99 @@ it('stops sending teardown offs once the page confirms a lost arm never took', a
   await act(async () => root.unmount());
   expect(lastArm(sent)).toBe(off);
 });
+
+it.each([true, false])(
+  'restores only surviving row hovers when a renewal is batched: %s',
+  async (batched) => {
+    const { host, root, sent, emit } = await open(true);
+    const row = host.querySelector('.bp-item');
+    const snapshot = () => {
+      emit({ kind: 'picked', mix: 1, subject: null });
+      emit({ kind: 'subjects', subjects: [{ id: 7, label: 'ball' }] });
+    };
+    const before = sent.length;
+    await act(async () => {
+      emit({ kind: 'renewed' });
+      if (batched) snapshot();
+    });
+    if (!batched) await act(async () => snapshot());
+    const outlines = sent.slice(before).filter((command) => command.kind === 'outline');
+    expect(outlines.map((command) => command.subject)).toEqual(batched ? [null, 7] : [null]);
+    if (batched) expect(host.querySelector('.bp-item')).toBe(row);
+    await act(async () => root.unmount());
+  },
+);
+
+it('takes back a teardown off on reopening, then disarms the newly confirmed arm', async () => {
+  const { host, root, sent, emit } = await open(false);
+  const press = (title: string) =>
+    act(async () => host.querySelector<HTMLButtonElement>(`button[title="${title}"]`)?.click());
+  await press('pick a subject on the page');
+  await press('collapse');
+  await press('open');
+  expect(
+    host.querySelector('button[title="pick a subject on the page"]')?.getAttribute('aria-pressed'),
+  ).toBe('false');
+  await press('pick a subject on the page');
+  const arm = lastArm(sent);
+  expect(arm).toMatchObject({ on: true });
+  if (!arm?.request || arm.viewer === undefined) throw new Error('missing arm request');
+  const { viewer, seq, request: answer } = arm;
+  await act(async () => emit({ kind: 'arming', on: true, viewer, seq, answer }));
+  await press('collapse');
+  expect(lastArm(sent)).toMatchObject({ on: false, viewer });
+  expect(lastArm(sent)).not.toBe(arm);
+  await act(async () => root.unmount());
+});
+
+it('keeps a leaving viewer’s circles toggle until a newer reply settles it', async () => {
+  const { host, root, source, sent, emit } = await open(true);
+  const otherHost = document.body.appendChild(document.createElement('div'));
+  const other = createRoot(otherHost);
+  await act(async () => other.render(createElement(Panel, { source, docked: true })));
+  await act(async () =>
+    emit({
+      kind: 'voices',
+      voices: [
+        { id: 1, name: 'ring', track: null, weight: 1, state: 'live', bounded: true, tags: [] },
+      ],
+    }),
+  );
+  const button = (container: HTMLElement) =>
+    container.querySelector<HTMLButtonElement>('button[title^="draw each bounded"]');
+  await act(async () => button(host)?.click());
+  await act(async () => root.unmount());
+  expect(button(otherHost)?.getAttribute('aria-pressed')).toBe('true');
+  await act(async () => button(otherHost)?.click());
+  const off = sent.at(-1);
+  expect(off).toMatchObject({ kind: 'circles', on: false });
+  if (off?.kind !== 'circles' || off.request === undefined)
+    throw new Error('missing circles request');
+  const answer = off.request;
+  await act(async () => emit({ kind: 'circles', on: false, answer }));
+  expect(button(otherHost)?.getAttribute('aria-pressed')).toBe('false');
+  await act(async () => other.unmount());
+});
+
+it('reverses an in-flight hold and consumes a refused numbered request', async () => {
+  const { host, root, sent, emit } = await open(true);
+  const press = (title: string) =>
+    act(async () => host.querySelector<HTMLButtonElement>(`button[title="${title}"]`)?.click());
+  await press('hold the clock');
+  await press('free the clock');
+  expect(sent.filter((command) => command.kind === 'hold').map((command) => command.on)).toEqual([
+    true,
+    false,
+  ]);
+  await press('hold the clock');
+  const command = sent.at(-1);
+  if (command?.kind !== 'hold' || command.request === undefined)
+    throw new Error('missing hold request');
+  const answer = command.request;
+  const hold = { state: 'elsewhere', now: 0, rate: 1, reach: 0 } as const;
+  await act(async () => emit({ kind: 'hold', hold, answer: null }));
+  expect(host.querySelector('button[title="free the clock"]')).not.toBeNull();
+  await act(async () => emit({ kind: 'hold', hold, answer }));
+  expect(host.querySelector('button[title="held elsewhere: try again"]')).not.toBeNull();
+  await act(async () => root.unmount());
+});

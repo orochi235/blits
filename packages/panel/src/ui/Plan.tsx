@@ -38,7 +38,14 @@ export interface PlanProps {
  * its end, an arrow where no end is known, a tick at each mark, and what the host announced across
  * them all. A voice with no track has a lane of its own.
  */
-export function Plan({ marks, voices, range, playhead, ahead = aheadOf(range, playhead), width = 320 }: PlanProps) {
+export function Plan({
+  marks,
+  voices,
+  range,
+  playhead,
+  ahead = aheadOf(range, playhead),
+  width = 320,
+}: PlanProps) {
   const [xMin, xMax] = range;
   const { lanes: all, announced: told } = lanesOf(marks, voices);
   const lanes = lanesIn(all, range);
@@ -128,7 +135,7 @@ export function Plan({ marks, voices, range, playhead, ahead = aheadOf(range, pl
         {head !== null && (
           <line className="bp-plan-playhead" x1={head} x2={head} y1={0} y2={height} />
         )}
-        <g visibility="hidden" aria-hidden="true" pointerEvents="none">
+        <g visibility="hidden" pointerEvents="none">
           <text ref={widths.tick} className="bp-plan-text" />
           <text ref={widths.lane} className="bp-plan-name" />
         </g>

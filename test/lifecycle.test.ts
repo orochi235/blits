@@ -691,6 +691,7 @@ describe('what a host ended itself', () => {
         read: (e) => e.read(part),
         held: (e) => e.held,
         canPlay: (e) => e.canPlay,
+        canHold: (e) => e.canHold,
         canSetGrid: (e) => e.canSetGrid,
       },
     },

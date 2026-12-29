@@ -189,18 +189,18 @@ export function heard(
     }
     return;
   }
-  if (e.kind === 'hold' && e.answer === null) return;
-  const kind = e.kind === 'arming' ? 'arm' : e.kind;
   const ack = e.answer;
+  if (ack === null) return;
+  const kind = e.kind === 'arming' ? 'arm' : e.kind;
   const first = k.pending.find((p) => p.kind === kind);
   const legacyMatch =
     // A legacy hold reading cannot distinguish a refusal from an unchanged clock.
     e.kind === 'hold' ||
     (first?.on === e.on &&
-    (e.kind !== 'arming' ||
-      !e.on ||
-      ((e.viewer === undefined || e.viewer === first.viewer) &&
-        (e.seq === undefined || e.seq === first.seq))));
+      (e.kind !== 'arming' ||
+        !e.on ||
+        ((e.viewer === undefined || e.viewer === first.viewer) &&
+          (e.seq === undefined || e.seq === first.seq))));
   const matched =
     ack === undefined
       ? legacyMatch

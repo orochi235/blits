@@ -609,3 +609,31 @@ describe('a subscriber that throws from the state it is first sent', () => {
     }
   });
 });
+
+it.each([
+  [7, 1],
+  [8, Number.NaN],
+  [null, Number.NaN],
+])('replays only the voice weights that belong to the new subject %s', (subject, weight) => {
+  const [page, panel] = joined();
+  const source = wireSource(panel);
+  const off = source.subscribe(() => {});
+  try {
+    const send = (e: Event) => page.send(encode({ e }));
+    send({ kind: 'picked', mix: 1, subject: 7 });
+    send({
+      kind: 'voices',
+      voices: [
+        { id: 1, name: 'fade', tags: [], track: null, state: 'live', weight: 1, bounded: false },
+      ],
+    });
+    send({ kind: 'picked', mix: 1, subject });
+    const events: Event[] = [];
+    const unsubscribe = source.subscribe((e) => events.push(e));
+    expect(events.find((e) => e.kind === 'voices')?.voices).toMatchObject([{ id: 1, weight }]);
+    unsubscribe();
+  } finally {
+    off();
+    source.close();
+  }
+});

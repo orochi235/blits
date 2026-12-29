@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -45,6 +46,8 @@ const undotted = (text: string) =>
     .normalize('NFC');
 
 /** What the subject filter compares: labels case folded, with İ, which folds to a dotted i, as i. */
+const noSubjects = [] as const;
+
 const folded = (label: string) => {
   const text = caseFold(label);
   return text.includes('\u0307') ? undotted(text) : text;
@@ -88,8 +91,14 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     if (!open && armed) disarm(source, viewer);
   }, [open, armed, source, viewer]);
   const find = folded(query);
-  const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(s.connection, viewer, open ? shown : []);
+  // Keep row nodes available for a synchronous replacement snapshot. Until it arrives, its
+  // predecessor's rows are hidden and cannot send commands.
+  const subjects = s.connection === null ? state.subjects : s.subjects;
+  const shown = useMemo(
+    () => subjects.filter((x) => folded(x.label).includes(find)),
+    [subjects, find],
+  );
+  const hover = useOutline(s.connection, viewer, open ? shown : noSubjects);
   const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 
@@ -167,7 +176,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           if (hold.now > frontier) frontier = hold.now;
         }
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
-        if (observe(hold) || pendingHold !== armNow.hold) dispatch({ kind: 'hold', hold, frontier });
+        if (observe(hold) || pendingHold !== armNow.hold)
+          dispatch({ kind: 'hold', hold, frontier });
         later();
       } else if (e.kind === 'renewed') {
         // The page may be another now, and a seek still unanswered may have been lost with the connection.
@@ -194,11 +204,19 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     else source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const clock = <Clock hold={s.hold} asked={s.arm.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
+  const clock = (
+    <Clock hold={s.hold} asked={s.arm.hold} scrub={scrub} mix={mix !== undefined} send={send} />
+  );
 
   if (modal !== 0)
     return (
-      <div ref={docked ? undefined : ref} popover={docked ? undefined : "manual"} className="bp-pill" style={style} role="status">
+      <div
+        ref={docked ? undefined : ref}
+        popover={docked ? undefined : 'manual'}
+        className="bp-pill"
+        style={style}
+        role="status"
+      >
         {!docked && <PanelAttachment />}
         blits unavailable while a modal dialog is open
       </div>

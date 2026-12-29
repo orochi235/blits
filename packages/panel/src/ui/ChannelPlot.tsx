@@ -104,7 +104,12 @@ export function ChannelPlot({
           </clipPath>
         </defs>
         {/* The surface lets ticks and labels overflow it; samples outside `range` must not. */}
-        <g clipPath={`url(#${clip})`} onPointerEnter={point} onPointerMove={point} onPointerLeave={leave}>
+        <g
+          clipPath={`url(#${clip})`}
+          onPointerEnter={point}
+          onPointerMove={point}
+          onPointerLeave={leave}
+        >
           <rect width={width} height={height} fill="transparent" pointerEvents="all" />
           <g ref={group}>
             {series.map((ser) => (

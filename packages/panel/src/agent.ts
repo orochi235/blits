@@ -171,7 +171,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           history?.added !== previous.history?.added
         );
       })
-    ) sendMixes(list);
+    )
+      sendMixes(list);
   };
 
   const held = (): Hold | null => (wanted?.state === 'held' ? wanted.handle : null);
