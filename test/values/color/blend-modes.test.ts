@@ -11,7 +11,7 @@ import {
   screen,
 } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
-import { divide, hue, overlay } from '../../../src/values/color/stack-rules.js';
+import { difference, divide, hue, overlay } from '../../../src/values/color/stack-rules.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -306,4 +306,11 @@ it('keeps a folded ink hue vector continuous when leaving its stop', () => {
   const folded = channel.merge(oklab(0xff0000), oklab(0x0000ff));
   const near = channel.lerp(folded, oklab(0xff0000), 1e-8);
   expect(Math.hypot(near[1] ?? 0, near[2] ?? 0)).toBeCloseTo(Math.hypot(folded[1] ?? 0, folded[2] ?? 0), 6);
+});
+
+it('travels from a transparent ink pose without its residual axes', () => {
+  const hidden = ink().merge(oklab(0xffffff), [0, 0, 0, -1]);
+  for (const channel of [color(screen()), color(difference())]) {
+    expect(toHex(channel.lerp(hidden, oklab(0), 0.5))).toBe(0);
+  }
 });

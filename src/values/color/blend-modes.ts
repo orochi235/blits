@@ -212,7 +212,10 @@ function inkColor(v: ArrayLike<number>): number[] | undefined {
 /** A value as an OKLab contribution: a pose becomes its one layer at full coverage. */
 export function asColor(v: number[]): number[] {
   const m = tagged(v);
-  if (m === undefined) return stackColor(v) ?? inkColor(v) ?? v;
+  if (m === undefined) {
+    const color = stackColor(v) ?? inkColor(v) ?? v;
+    return (color[3] ?? 0) > 0 ? color : [0, 0, 0, 0];
+  }
   const cov = m === MODES.add ? coverage(v[3] as number) : 1;
   if (!(cov > 0)) return [0, 0, 0, 0];
   const layer = (i: number) => (m.invert ? 1 - (v[i] as number) : (v[i] as number) / cov);

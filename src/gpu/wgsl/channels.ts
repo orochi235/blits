@@ -375,7 +375,10 @@ const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: 
 
 const FREE_AS_COLOR_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4> {
   let tag = v[3];
-  if (!blits_free_tag(tag)) { return v; }
+  if (!blits_free_tag(tag)) {
+    if (tag > 0.0) { return v; }
+    return array<f32, 4>();
+  }
   let alpha = blits_add_coverage(tag);
   if (!(alpha > 0.0)) { return array<f32, 4>(); }
   let p = vec3f(v[0], v[1], v[2]) / alpha;

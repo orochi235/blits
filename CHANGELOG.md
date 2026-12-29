@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Blend keys no longer take residual color from transparent folded stops.
+
 - Ink interpolation preserves the length of blended hue vectors as it leaves folded stops.
 
 - Customized min, norm, screen, and darken channels no longer match patches written for separate stock channels.
