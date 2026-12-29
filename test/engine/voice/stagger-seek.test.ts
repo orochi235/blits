@@ -1210,3 +1210,13 @@ it('does not ask a named stagger about an excluded subject on a motion write', (
   m.sync(20);
   expect(m.probe(b).x).toBe(50);
 });
+
+it('restores a trace reservation after rolling back its adoption', () => {
+  const journal = new Staggers<string>();
+  journal.hold('a', 10, 1, 20, -1, -Infinity, true);
+  const restore = journal.save();
+  journal.retainReservation('a');
+  restore();
+  journal.prune(100);
+  expect(journal.next('a')).toBeUndefined();
+});

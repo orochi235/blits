@@ -372,7 +372,7 @@ export class Staggers<I> {
 
   retainReservation(subject: I): void {
     const e = this.reserved.get(subject);
-    if (e !== undefined) delete e.trace;
+    if (e?.trace === true) this.reserved.set(subject, { ...e, trace: undefined });
   }
 
   /** Lets go of the answers kept for meetings to come, as history lets go of the voice. */
