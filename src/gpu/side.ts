@@ -126,11 +126,13 @@ export class GpuSide<I> {
     mix.unseen = unseen;
     const folds = () => this.list;
     mix.folds = folds;
+    mix.foldDelay = this.met.delay;
     this.unfollow = () => {
       if (mix.gpuBack === back) mix.gpuBack = null;
       if (mix.delayed === delayed) mix.delayed = null;
       if (mix.unseen === unseen) mix.unseen = null;
       if (mix.folds === folds) mix.folds = null;
+      if (mix.foldDelay === this.met.delay) mix.foldDelay = null;
     };
     this.watchLoss();
   }
@@ -276,7 +278,7 @@ export class GpuSide<I> {
       this.mix.stirs === this.stirs &&
       reading.inputs === this.inputs &&
       !this.mirrors.stirred &&
-      this.mix.restful()
+      this.mix.restful(false)
     );
   }
 
@@ -332,7 +334,7 @@ export class GpuSide<I> {
       this.clearFold();
       this.timings.unplace();
     }
-    this.rested = this.mix.restful();
+    this.rested = this.mix.restful(false);
   }
 
   /** Releases the last fold's rows and packed value owners. */

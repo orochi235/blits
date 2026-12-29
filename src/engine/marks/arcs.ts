@@ -274,6 +274,27 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
   }
 }
 
+/** Whether an arc still needs a frame at its own end or to retire one of its parts. */
+export function awaitsArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
+  const arc = voice.arc as Arc;
+  const hold = heldOf(voice);
+  const end = leavesAt(mix, voice, hold);
+  if (Number.isFinite(end) && end >= now) return true;
+  if (mix.opts.history !== undefined) return false;
+  // At most the first two parts have a handoff. An open hold has only the enter's edge ahead.
+  const coast = arc.enter + hold;
+  const localEnd = coast + arc.exit;
+  if (arc.has[0] && voice.out !== null && fadedPart(voice, voice.out) === 0) return false;
+  for (let part = 0; part < 2; part++) {
+    if (!arc.has[part]) continue;
+    const edge = segmentEnd(arc, coast, part);
+    if (edge === localEnd || !Number.isFinite(edge)) continue;
+    const at = edgeTime(mix, voice, edge + arc.blend / 2, heldPart(arc, part));
+    if (Number.isFinite(at) && at >= now) return true;
+  }
+  return false;
+}
+
 /** Whether a ramp turns a voice's clock around, or one above it, or did in the frame at mix time `now`. */
 function rampTurns<I, O>(voice: Voice<I, O>, now: number): boolean {
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
@@ -385,7 +406,11 @@ function markTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, elapsed: number): 
 
 /** Whether a part ends as its arc's hold does: its active, or its enter where it has no active. */
 function endsHold<I, O>(arc: Arc, child: Voice<I, O>): boolean {
-  return child.part === 1 || !arc.has[1];
+  return heldPart(arc, child.part);
+}
+
+function heldPart(arc: Arc, part: number): boolean {
+  return part === 1 || !arc.has[1];
 }
 
 /** As `markTime`, for a boundary the hold sets where `held`: a release brings none in before it was made. */

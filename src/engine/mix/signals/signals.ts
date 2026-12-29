@@ -13,14 +13,18 @@ export const heard = (signal: object): boolean => told.has(signal);
 
 /** Whether this signal or an input it declares has reported since the last read. */
 export function inputChangedSince(signal: object, since: number): boolean {
-  return (
-    changedSince(signal, since) ||
-    (parts.get(signal) ?? []).some((of) => inputChangedSince(of, since))
-  );
+  return walk(signal, checkChanged, since, undefined, undefined);
+}
+
+function checkChanged(signal: object, stamp: number): Visit {
+  return changedSince(signal, stamp) ? 'stop' : 'descend';
 }
 
 /** Signals that change only when they report it: `level`'s, and `input`'s once one has reported. */
 const reports = new WeakSet<object>();
+
+/** Host inputs eligible to report, even before their first touch. */
+const sources = new WeakSet<object>();
 
 /** Combinators reading nothing but the signals they are built on. */
 const pure = new WeakSet<object>();
@@ -33,6 +37,7 @@ export interface Followed {
   movedAt: number;
   /** Mix time a sleeping mix weighted by it woke, before which it stood still. */
   wokeAt: number;
+  /** Which wake that was, so a follower counts it once: below 0 for one only a projection played. */
   wake: number;
 }
 
@@ -42,24 +47,15 @@ const follows = new WeakMap<object, WeakMap<object, Followed>>();
 /** The mix a projection's copy stands in for, whose notes the copy's reads count from. */
 const stands = new WeakMap<object, object>();
 
-/** A pending wake belongs to a projection and all stages it subsequently copies. */
-const projectedWakes = new WeakMap<object, Followed>();
+/** The wakes each projection stage has played, by follower, which later stages copy. */
+const projectedWakes = new WeakMap<object, Map<object, Followed>>();
 let projectionWake = 0;
-
-export function projectWake(copy: object, wokeAt: number): void {
-  projectedWakes.set(copy, {
-    readAt: Number.NaN,
-    movedAt: Number.NaN,
-    wokeAt,
-    wake: -++projectionWake,
-  });
-}
 
 /** Has the reads of projection copy `copy` count from the notes of `mix`. */
 export const standsFor = (copy: object, mix: object): void => {
   stands.set(copy, stands.get(mix) ?? mix);
-  const wake = projectedWakes.get(mix);
-  if (wake !== undefined) projectedWakes.set(copy, wake);
+  const wakes = projectedWakes.get(mix);
+  if (wakes !== undefined) projectedWakes.set(copy, new Map(wakes));
 };
 
 function notesIn(signal: object, mix: object): Followed | undefined {
@@ -80,7 +76,7 @@ export function notesOf(signal: object): Followed | undefined {
   const original = stands.get(mix);
   return original === undefined
     ? notesIn(signal, mix)
-    : (projectedWakes.get(mix) ?? notesIn(signal, original));
+    : (projectedWakes.get(mix)?.get(signal) ?? notesIn(signal, original));
 }
 
 /** Marks `read` a follower of `of`. */
@@ -99,38 +95,97 @@ export function following<I, H>(
  * to have been read by that mix in that frame and found on its input.
  */
 export function steadyAt(signal: object, frame: number, mix: object, since: number): boolean {
-  if (reports.has(signal)) return !changedSince(signal, since);
-  const of = parts.get(signal);
-  if (of === undefined) return false;
-  if (follows.has(signal)) {
-    const f = follows.get(signal)?.get(mix);
-    if (f === undefined || f.readAt !== frame || f.movedAt === frame) return false;
-  } else if (!pure.has(signal)) return false;
-  return of.every((s) => steadyAt(s, frame, mix, since));
+  return !walk(signal, checkSteady, frame, mix, since);
+}
+
+function checkSteady(signal: object, frame: number, mix: object, since: number): Visit {
+  if (reports.has(signal)) return changedSince(signal, since) ? 'stop' : 'skip';
+  const byMix = follows.get(signal);
+  if (byMix === undefined) return pure.has(signal) ? 'descend' : 'stop';
+  const f = byMix.get(mix);
+  return f !== undefined && f.readAt === frame && f.movedAt !== frame ? 'descend' : 'stop';
 }
 
 /** Whether a follower lies anywhere under `signal`, itself included. */
 export function followed(signal: object): boolean {
-  return follows.has(signal) || (parts.get(signal) ?? []).some(followed);
+  return walk(signal, findFollower, undefined, undefined, undefined);
+}
+
+function findFollower(signal: object): Visit {
+  return follows.has(signal) ? 'stop' : 'descend';
 }
 
 /** Has every follower under `signal` count its next step in `mix` from mix time `now`, when it woke. */
 export function wokenAt(signal: object, now: number, mix: object): void {
-  const f = notesIn(signal, mix);
-  if (f !== undefined) {
-    f.wokeAt = now;
-    f.wake++;
-  }
-  for (const s of parts.get(signal) ?? []) wokenAt(s, now, mix);
+  walk(signal, noteWake, now, mix, undefined);
 }
 
-/** The inputs under `signal`, itself included, that report their changes, which wake a mix asleep on it. */
-export function* reporters(signal: object): Generator<object> {
-  if (reports.has(signal)) {
-    yield signal;
-    return;
+function noteWake(signal: object, now: number, mix: object): Visit {
+  const f = notesIn(signal, mix);
+  if (f !== undefined) {
+    if (stands.has(mix)) {
+      let wakes = projectedWakes.get(mix);
+      if (wakes === undefined) {
+        wakes = new Map();
+        projectedWakes.set(mix, wakes);
+      }
+      wakes.set(signal, {
+        readAt: Number.NaN,
+        movedAt: Number.NaN,
+        wokeAt: now,
+        wake: -++projectionWake,
+      });
+    } else {
+      f.wokeAt = now;
+      f.wake++;
+    }
   }
-  for (const s of parts.get(signal) ?? []) yield* reporters(s);
+  return 'descend';
+}
+
+/** Adds the reporting inputs under `signal`, stopping at each one's reporting boundary. */
+export function collectReporters(signal: object, inputs: Set<object>): void {
+  walk(signal, addReporter, inputs, undefined, undefined);
+}
+
+function addReporter(signal: object, inputs: Set<object>, register?: boolean): Visit {
+  if (register && sources.has(signal)) reports.add(signal);
+  if (!reports.has(signal)) return 'descend';
+  inputs.add(signal);
+  return 'skip';
+}
+
+/** Whether a reporting input under `signal` changed since `stamp`. */
+export function reporterChangedSince(signal: object, stamp: number): boolean {
+  return walk(signal, checkReporter, stamp, undefined, undefined);
+}
+
+function checkReporter(signal: object, stamp: number): Visit {
+  if (!reports.has(signal)) return 'descend';
+  return changedSince(signal, stamp) ? 'stop' : 'skip';
+}
+
+type Visit = 'descend' | 'skip' | 'stop';
+
+/** Walks a signal graph once, allocating a visited set only when it branches. */
+function walk<A, B, C>(
+  signal: object,
+  visit: (signal: object, a: A, b: B, c: C) => Visit,
+  a: A,
+  b: B,
+  c: C,
+  seen?: Set<object>,
+): boolean {
+  if (seen?.has(signal)) return false;
+  seen?.add(signal);
+  const next = visit(signal, a, b, c);
+  if (next !== 'descend') return next === 'stop';
+  const children = parts.get(signal);
+  if (children === undefined || children.length === 0) return false;
+  if (children.length === 1) return walk(children[0] as object, visit, a, b, c, seen);
+  seen ??= new Set();
+  for (const child of children) if (walk(child, visit, a, b, c, seen)) return true;
+  return false;
 }
 
 const asPure = <S extends object>(signal: S): S => {
@@ -171,12 +226,12 @@ export const marked = <I, H>(
 export function peak<I, H = unknown>(...signals: readonly Signal<I, H>[]): Signal<I, H> {
   return asPure(
     marked<I, H>((subject, setting) => {
-      let out = 0;
+      let out: number | undefined;
       for (const s of signals) {
         const v = s(subject, setting);
-        if (v > out) out = v;
+        if (out === undefined ? v >= Number.NEGATIVE_INFINITY : v > out) out = v;
       }
-      return out;
+      return out || 0;
     }, signals),
   );
 }
@@ -212,7 +267,7 @@ export interface Input<I, H = unknown> extends Signal<I, H> {
 }
 
 /**
- * Marks `read` as a signal driven from outside the clock. A host's own signal has to be one for
+ * Wraps `read` in a signal driven from outside the clock. A host's own signal has to be one for
  * `assess` and a history's {@link HistoryOptions.inputs | `inputs`} to treat it as one. Two uses:
  *
  * `input(read)` is an input of the host's own: a pointer, a volume, a value in a store. The host
@@ -231,16 +286,24 @@ export function input<I, H = unknown>(
   read: (subject: I, setting: Setting<unknown, H>) => number,
   of?: readonly Signal<I, H>[],
 ): Input<I, H> {
+  const forward = (subject: I, setting: Setting<unknown, H>) => read(subject, setting);
   if (of !== undefined) {
-    const signal = marked(read, of);
-    return Object.assign(signal, { touch: () => report(reporters(signal)) });
+    const signal = marked(forward, of);
+    return Object.assign(signal, {
+      touch() {
+        const inputs = new Set<object>();
+        walk(signal, addReporter, inputs, true, undefined);
+        report(inputs);
+      },
+    });
   }
-  told.add(read);
-  return Object.assign(read, {
+  told.add(forward);
+  sources.add(forward);
+  return Object.assign(forward, {
     input: true,
     touch() {
-      reports.add(read);
-      report([read]);
+      reports.add(forward);
+      report([forward]);
     },
   });
 }

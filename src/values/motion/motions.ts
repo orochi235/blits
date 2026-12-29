@@ -42,7 +42,7 @@ import {
   rewind,
 } from './laws/changes.js';
 import { BOUND, COAST, closed, DRIFT, REFLECT, SPEED, velocityFor } from './laws/closed.js';
-import type { Space } from './laws/spaces.js';
+import type { SettleMeasure, Space } from './laws/spaces.js';
 import {
   axes,
   type BorrowedVelocity,
@@ -1321,9 +1321,15 @@ export class Motions<I> {
     return (list[lastIndex(list, t, true, from)] ?? list[0]) as Segment;
   }
 
-  evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): boolean {
+  evaluateSegment(
+    seg: Segment,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+    measure?: SettleMeasure,
+  ): boolean {
     const { at, ms, x0, v0, to, edges, form } = seg;
-    return this.evaluate(at, ms, x0, 0, v0, 0, to, 0, t, xo, vo, edges, 0, form ?? 0);
+    return this.evaluate(at, ms, x0, 0, v0, 0, to, 0, t, xo, vo, edges, 0, form ?? 0, measure);
   }
 
   /** The form of the stretch whose `x0` starts at `x` in `runs`. */
@@ -1345,7 +1351,13 @@ export class Motions<I> {
   }
 
   /** `evaluateSegment` of `latest(s)`, read from the run without building it. */
-  evaluateLatest(s: number, t: number, xo: Float64Array, vo: Float64Array): boolean {
+  evaluateLatest(
+    s: number,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+    measure?: SettleMeasure,
+  ): boolean {
     const runs = this.runs;
     const b = this.base(s);
     return this.evaluateRun(
@@ -1355,6 +1367,7 @@ export class Motions<I> {
       t,
       xo,
       vo,
+      measure,
     );
   }
 
@@ -1366,6 +1379,7 @@ export class Motions<I> {
     t: number,
     xo: Float64Array,
     vo: Float64Array,
+    measure?: SettleMeasure,
   ): boolean {
     const runs = this.runs;
     const n = this.n;
@@ -1384,6 +1398,7 @@ export class Motions<I> {
       runs,
       x + 3 * n,
       this.formAt(x),
+      measure,
     );
   }
 
@@ -1402,12 +1417,13 @@ export class Motions<I> {
     edges: ArrayLike<number> | undefined,
     e: number,
     form: number,
+    measure?: SettleMeasure,
   ): boolean {
     const { space } = this;
     if (space !== null) {
       const { ease } = this.shape;
       const law = this.lawBuf;
-      return space.closed(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, undefined, form);
+      return space.closed(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure, form);
     }
     const n = this.n;
     return closed(
@@ -1427,6 +1443,8 @@ export class Motions<I> {
       vo,
       edges,
       e,
+      measure === undefined,
+      measure,
     );
   }
 }

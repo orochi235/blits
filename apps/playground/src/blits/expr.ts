@@ -99,6 +99,18 @@ const ASYNC: unknown = Object.getPrototypeOf(async () => {});
 const GENERATOR: unknown = Object.getPrototypeOf(function* () {});
 const ASYNC_GENERATOR: unknown = Object.getPrototypeOf(async function* () {});
 
+/**
+ * `fn` itself, marked an input where any of `of` is one. `input` answers a signal, which hands on
+ * only a subject and a setting, and a step or a fit takes more than those.
+ */
+export function markInput<F extends (...args: never[]) => unknown>(
+  fn: F,
+  of: readonly unknown[],
+): F {
+  const signal: Signal<unknown> = input(() => 0, of as readonly Signal<unknown>[]);
+  return signal.input ? Object.assign(fn, { input: true }) : fn;
+}
+
 /** `code` compiled with `scope`'s names bound; a throw when it runs answers `fallback(...args)`. */
 function compileIn<F extends (...args: never[]) => unknown>(
   code: string,
@@ -106,6 +118,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   fallback: (...args: Parameters<F>) => ReturnType<F>,
   reads?: () => readonly object[],
   capture?: Around['capture'],
+  mark: (fn: F, of: readonly unknown[]) => F = markInput,
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
@@ -145,13 +158,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   }) as unknown as F;
   try {
     // The wrapper has to stay an input where `inner` is one, or a read back trusts it.
-    return {
-      fn: input(
-        fn as unknown as Signal<unknown>,
-        [inner, ...(reads?.() ?? [])] as Signal<unknown>[],
-      ) as unknown as F,
-      faults,
-    };
+    return { fn: mark(fn, [inner, ...(reads?.() ?? [])]), faults };
   } catch (err) {
     return { error: message(err), line: lineOf(err) };
   }
@@ -196,6 +203,8 @@ export function compileNumberSignal(
     () => 0,
     () => readsBy(expr.code, scope),
     scope.around?.capture,
+    // The mix looks through a weight to the signals under it, which only `input` records.
+    (fn, of) => input(fn, of as readonly Signal<Subject>[]),
   );
   // A pointer signal answers a weight already, and a wrapper would hide the circle that bounds its voice.
   if ('error' in made || bare.has(made.fn)) return made;

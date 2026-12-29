@@ -1,0 +1,398 @@
+{
+ "run": 842,
+ "areas": [
+  {
+   "area": "core.mix.signals.rests",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "719ee4bf8413efff9255b9546930da8750961eb3",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/reading.ts",
+        "src/engine/mix/probe.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/met.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "not a defect",
+       "line": "[D20] Rewinding transport can sleep | scour | not a defect (no longer applies). A moving drive already keeps the mix awake.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Frozen voice sleeps during a rise | scour | fixed ab2df22ff",
+       "sha": "ab2df22ff"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Resumed fade-in sleeps too early | scour | fixed ab2df22ff",
+       "sha": "ab2df22ff"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Arc sleeps before retiring its landed motion | scour | fixed fd6b4a634",
+       "sha": "fd6b4a634"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Spring sleeps before leaving tolerance | scour | fixed c2b636a64",
+       "sha": "c2b636a64"
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] Frozen child sleeps at a ramp reversal | scour | not a defect (no longer applies). At the reported zero crossing, the child is already live. The landed-motion variant is covered by D18.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Overlapping ramps look stationary | scour | fixed 1eaab79ba",
+       "sha": "1eaab79ba"
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Recorded reverse pace leaves a frozen voice asleep | scour | not a defect (no longer applies). A negative rate set inside a taped call now starts a drive, which keeps the mix awake.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] Landing query uses another voice’s clock | scour | not a defect (no longer applies). Both landing queries already use the queried voice’s subject clock.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Known wait hides an indeterminate landing time | scour | fixed 0533f9cbf",
+       "sha": "0533f9cbf"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Landed unread subject erases another subject’s estimate | scour | fixed 0533f9cbf",
+       "sha": "0533f9cbf"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Unread wait masks a pending motion change | scour | fixed 0533f9cbf",
+       "sha": "0533f9cbf"
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Nested read discards motion history | scour | not a defect (no longer applies). Motion reads and lane fills already restore the enclosing retention horizon.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Nested probe overwrites the host’s rest stamp | scour | fixed 61ab2a744",
+       "sha": "61ab2a744"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] GPU motion reports landed before dispatch | scour | fixed 79c70f290",
+       "sha": "79c70f290"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour842-core.mix.signals.rests-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 515,
+       "total": 515
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.366275,
+     "minutes": 22.07345
+    },
+    {
+     "n": 2,
+     "on": "c56eb732c08c0f66b5add7d8442a1c14dce49190",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts",
+        "src/engine/history/tape/copy.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts",
+        "src/engine/mix/signals/sleepers.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/sleepers.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/sleepers.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/sleepers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Weight validation revisits shared dependencies (scour) | fixed c82ef7f2c",
+       "sha": "c82ef7f2c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Projected followers advance through sleep (scour) | fixed 9d9fe0c32",
+       "sha": "9d9fe0c32"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Wrapper touches revisit shared dependencies (scour) | fixed c82ef7f2c",
+       "sha": "c82ef7f2c"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Peak returns zero for all-negative readings (scour) | fixed de195dc81",
+       "sha": "de195dc81"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Reusing an input callback can create a self-dependency (scour) | fixed 59f2f2874",
+       "sha": "59f2f2874"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Wrapper touches miss first reports (scour) | fixed ccd851666",
+       "sha": "ccd851666"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Wake listeners can see a partially published input batch (scour) | fixed 22d3d41f5",
+       "sha": "22d3d41f5"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Wake dispatch can reach a dropped mix (scour) | fixed 22d3d41f5",
+       "sha": "22d3d41f5"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A nested notification can lose its newer stamp (scour) | fixed 22d3d41f5",
+       "sha": "22d3d41f5"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour842-core.mix.signals.rests-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 515,
+       "total": 515
+      },
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.4555480000000003,
+     "minutes": 14.985966666666666
+    }
+   ]
+  }
+ ],
+ "commit": "719ee4bf8413efff9255b9546930da8750961eb3",
+ "on": "main",
+ "started": "2026-12-29T02:27:06.067Z",
+ "landing": "left out: scour842-core.mix.signals.rests-b2-v is not in main; red: batch/2026-12-29-scour842 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-29-scour842; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-842",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 516,
+     "total": 516
+    }
+   },
+   "costUsd": 0.6548438,
+   "at": "2026-12-29T04:53:06.048Z"
+  }
+ ]
+}

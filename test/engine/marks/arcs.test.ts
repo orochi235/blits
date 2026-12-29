@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { spring } from '../../../src/values/motion/motion.js';
+import { spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { at, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
 
@@ -598,3 +598,20 @@ it('dates the first forward mark crossing after a backward owner turns', () => {
   owner.rate = 1;
   expect(marksOf(m, 'nested').hit).toBe(90);
 });
+
+it.each([undefined, { ms: 5000, tape }])(
+  'keeps a landed active awake until its arc ends, history %s',
+  async (history) => {
+    const m = make({ history });
+    const h = m.arc({
+      hold: 1000,
+      active: { patch: tween<Row, Pose>('b', { from: 0, to: 10, ms: 100 }) },
+    });
+    at(m, 0);
+    expect(at(m, 200)).toEqual([0, 10, 0]);
+    expect(m.inert).toBe(false);
+    expect(at(m, 1000)).toEqual([0, 0, 0]);
+    expect(await h.played).toBe(true);
+    expect(m.inert).toBe(true);
+  },
+);
