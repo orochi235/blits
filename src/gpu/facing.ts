@@ -1,5 +1,5 @@
 import type { Patch } from '../types.js';
-import { lchPair } from '../values/color/lch.js';
+import { GRAY, lchPair } from '../values/color/lch.js';
 import { meanTurn, shortWay } from '../values/geometry/turns.js';
 import { builtOf } from '../values/motion/patch.js';
 import { widthOf } from './runners/keys.js';
@@ -64,14 +64,40 @@ export function misordered(a: number, b: number, multiplied: boolean): boolean {
 
 const pair = new Float64Array(8);
 
+/** A held stop can change hue if coverage or the kernel's gray decision changes on packing. */
+function grayParts(
+  stop: ArrayLike<number>,
+  color: ArrayLike<number>,
+  chroma: number,
+  code: ChannelCode,
+): boolean {
+  const packed = hueStop(Array.from(stop, f32), code);
+  const coverage = f32(packed[3] ?? 0);
+  const owns = (color[3] ?? 0) > 0;
+  if (owns !== coverage > 0) return true;
+  if (!owns) return false;
+  const scale = f32(1 / coverage);
+  const a = f32(f32(packed[1] ?? 0) * scale);
+  const b = f32(f32(packed[2] ?? 0) * scale);
+  const c = f32(Math.sqrt(f32(f32(a * a) + f32(b * b))));
+  // Folded free colors also go through the shader's linear RGB to OKLab conversion.
+  const margin = (stop[3] ?? 0) < 0 && code.keyHue === 'free' ? 2e-6 : GRAY * PRODUCTS;
+  return chroma < GRAY !== c < f32(GRAY) || Math.abs(c - GRAY) <= margin;
+}
+
 /**
- * Whether two colors' hues are so nearly opposite that the kernel may go round the other way: its
- * `atan2` is only good to a few f32 steps, which is more than packing the colors can turn them.
+ * Whether two held colors can travel another hue arc in f32, at the gray cutoff or opposite hue.
  */
-function huesPart(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+function huesPart(x: ArrayLike<number>, y: ArrayLike<number>, code: ChannelCode): boolean {
+  const a = hueStop(x, code);
+  const b = hueStop(y, code);
   lchPair(a, 0, b, 0, pair);
   const turn = Math.abs((pair[6] as number) - (pair[2] as number));
-  return Math.PI - turn <= RELATIVE * Math.PI;
+  return (
+    Math.PI - turn <= RELATIVE * Math.PI ||
+    grayParts(x, a, pair[1] as number, code) ||
+    grayParts(y, b, pair[5] as number, code)
+  );
 }
 
 /** Each distinct value a `keys` patch holds `name` at, or none for a patch with no stops of it. */
@@ -100,9 +126,7 @@ function facingOf(
 ): Facing {
   const turn = code.keyTurn;
   if (turn === undefined)
-    return xs.some((x) => ys.some((y) => huesPart(hueStop(x, code), hueStop(y, code))))
-      ? 'apart'
-      : null;
+    return xs.some((x) => ys.some((y) => huesPart(x, y, code))) ? 'apart' : null;
   const any = (meets: (a: number, b: number, turn: number) => boolean) =>
     xs.some((x) => ys.some((y) => Array.from(x).some((a, i) => meets(a, y[i] as number, turn))));
   return any(anglesPart) ? 'apart' : any(anglesTie) ? 'tied' : null;

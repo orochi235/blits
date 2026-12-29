@@ -347,6 +347,12 @@ describe('gpu eligibility', () => {
       expect(folds(ink(add()), across, pose)).toMatch(hues);
     }
     expect(folds(ink(add()), pose, [L, A, -B, 1])).toBe('gpu');
+    for (const rule of [ink(screen()), ink(overlay())]) {
+      const gray = [0.65, 0.000099999999, 0, 1];
+      const chromatic = [0.65, 0, 0.1, 1];
+      expect(folds(rule, gray, chromatic)).toMatch(hues);
+      expect(folds(rule, chromatic, gray)).toMatch(hues);
+    }
     // Gray has no hue to face.
     expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, 0, 0, 1])).toBe('gpu');
   });
