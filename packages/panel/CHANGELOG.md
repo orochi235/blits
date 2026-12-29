@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep pick and circles controls in sync with outstanding commands across collapse and unmount.
+
 - Show overlapping trace names when traces move beneath a stationary pointer.
 
 - Keep custom top-bar controls clickable in floating panels.

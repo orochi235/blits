@@ -3,6 +3,7 @@ import type { Event, Source, ToggleRequest } from '../protocol.js';
 interface Pending extends ToggleRequest {
   readonly kind: 'arm' | 'circles';
   readonly on: boolean;
+  readonly teardown?: true;
 }
 
 /** The outstanding commands and teardown ownership, shared by panels of a source. */
@@ -21,7 +22,7 @@ interface Kept {
   /** The last arm-on sent by each viewer still attached, for restoration on renewal. */
   readonly sentOn: Map<string, number>;
   confirmed: string | undefined;
-  readonly closing: Map<string, number>;
+  on: boolean;
   readonly seen: WeakSet<Event>;
   readonly hear: Set<(arm: Arm) => void>;
 }
@@ -36,7 +37,7 @@ function of(source: Source): Kept {
       pending: [],
       sentOn: new Map(),
       confirmed: undefined,
-      closing: new Map(),
+      on: false,
       seen: new WeakSet(),
       hear: new Set(),
     };
@@ -47,16 +48,30 @@ function of(source: Source): Kept {
 
 function publish(k: Kept): void {
   const owners = new Set<string>();
-  if (k.confirmed !== undefined) owners.add(k.confirmed);
+  if (k.confirmed !== undefined && k.sentOn.has(k.confirmed)) owners.add(k.confirmed);
+  let owner = k.confirmed;
+  let on = k.on;
   let asked: boolean | null = null;
   let circles: boolean | null = null;
   for (const p of k.pending) {
     if (p.kind === 'arm') {
-      asked = p.on;
-      if (p.on) owners.add(p.viewer);
+      if (p.on) {
+        on = true;
+        owner = p.viewer;
+        owners.add(p.viewer);
+      } else if (p.teardown) {
+        if (owner === p.viewer) {
+          owner = undefined;
+          on = false;
+        }
+        owners.delete(p.viewer);
+      } else {
+        owner = undefined;
+        on = false;
+      }
+      asked = on;
     } else circles = p.on;
   }
-  for (const viewer of k.closing.keys()) owners.delete(viewer);
   if (
     asked === k.arm.asked &&
     circles === k.arm.circles &&
@@ -113,18 +128,19 @@ export function disarm(source: Source, viewer: string, leaving = false): void {
   // Collapse already sent its off, but unmount is the last chance if that off was lost.
   const retry =
     leaving &&
-    k.closing.has(viewer) &&
+    k.pending.some((p) => p.teardown && p.viewer === viewer) &&
     (k.confirmed === viewer ||
       k.pending.some((p) => p.kind === 'arm' && p.on && p.viewer === viewer));
   if (!k.arm.owners.has(viewer) && !retry) return;
   const seq = ++k.seq;
-  k.closing.set(viewer, seq);
+  const pending: Pending = { kind: 'arm', on: false, teardown: true, viewer, seq };
+  k.pending.push(pending);
   publish(k);
   try {
     source.send({ kind: 'arm', on: false, viewer, request: { viewer, seq } });
   } catch (error) {
-    if (k.closing.get(viewer) === seq) {
-      k.closing.delete(viewer);
+    if (k.pending.includes(pending)) {
+      k.pending = k.pending.filter((p) => p !== pending);
       publish(k);
     }
     throw error;
@@ -136,10 +152,7 @@ export function leave(source: Source, viewer: string): void {
   try {
     disarm(source, viewer, true);
   } finally {
-    k.pending = k.pending.filter((p) => p.viewer !== viewer);
     k.sentOn.delete(viewer);
-    k.closing.delete(viewer);
-    if (k.confirmed === viewer) k.confirmed = undefined;
     publish(k);
   }
 }
@@ -154,8 +167,8 @@ export function heard(
   k.seen.add(e);
   if (e.kind === 'renewed') {
     k.pending = [];
-    k.closing.clear();
     k.confirmed = undefined;
+    k.on = false;
     publish(k);
     return;
   }
@@ -175,32 +188,14 @@ export function heard(
         ? first
         : undefined
       : k.pending.find((p) => p.kind === kind && p.viewer === ack.viewer && p.seq === ack.seq);
-  if (matched !== undefined) k.pending = k.pending.filter((p) => p !== matched);
+  if (matched !== undefined)
+    k.pending = k.pending.filter((p) =>
+      ack === undefined ? p !== matched : p.kind !== kind || p.seq > matched.seq,
+    );
 
   if (e.kind === 'arming') {
-    if (e.on) {
-      k.confirmed =
-        e.viewer !== undefined
-          ? k.sentOn.has(e.viewer)
-            ? e.viewer
-            : undefined
-          : (matched?.viewer ?? k.confirmed);
-    } else {
-      k.confirmed = undefined;
-    }
-    // A teardown answer settles that viewer's abandoned arm requests preceding the off.
-    // In particular, an arm that was lost cannot make collapse send an endless series of offs.
-    if (ack !== undefined && k.closing.get(ack.viewer) === ack.seq) {
-      k.pending = k.pending.filter(
-        (p) => p.kind !== 'arm' || p.viewer !== ack.viewer || p.seq > ack.seq,
-      );
-      k.closing.delete(ack.viewer);
-    } else if (ack === undefined && !e.on && k.closing.size > 0) {
-      k.pending = k.pending.filter(
-        (p) => p.kind !== 'arm' || p.seq > (k.closing.get(p.viewer) ?? 0),
-      );
-      k.closing.clear();
-    }
+    k.on = e.on;
+    k.confirmed = e.on ? (e.viewer ?? matched?.viewer ?? k.confirmed) : undefined;
   }
   publish(k);
 }
