@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Transport wake documentation covers debugger hold rate changes between syncs.
+
 - Numbered transport projections document their history requirement.
 
 - Transport preparation documents when a later load replaces the pending page.

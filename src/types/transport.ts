@@ -172,7 +172,8 @@ export interface Transport {
   readonly inert: boolean;
   /**
    * Calls `fn` when its clock or a mix on it needs frames again after a sync. It fires once until
-   * the next sync.
+   * the next sync for ordinary wakes. A debugger hold can also wake listeners whenever a rate
+   * change moves the next frame deadline.
    */
   onWake(fn: () => void): () => void;
   /**
