@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep a pending child’s anchored end open while its owner’s clock cannot reach its start.
+
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
   read could see. A clock sought ahead, back, and run on split the step there in two.
 - Refuse placement cycles that only a past, ineligible `next` mark would appear to break.

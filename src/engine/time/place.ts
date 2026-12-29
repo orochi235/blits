@@ -219,9 +219,9 @@ function outNext<I, O>(
   let at = Number.POSITIVE_INFINITY;
   let over = Number.NaN;
   let early = false;
-  if (t !== undefined && !(anchor.end !== undefined && voice.placing && voice.start === Infinity)) {
+  const start = t === undefined ? Infinity : startOf(voice);
+  if (t !== undefined && (anchor.end === undefined || start !== Infinity)) {
     const m = floor ?? (voice.owner === null ? t : mixTime(voice.owner, t));
-    const start = startOf(voice);
     at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);
     // A fade out begins no earlier than its voice starts, and one that has to end by `m`
     // is shortened to; an end before the start leaves the voice an instant at its start.

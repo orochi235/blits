@@ -205,3 +205,21 @@ it('places a taped child again before deciding whether its anchored cue starts',
   expect(child.state).toBe('live');
   m.close();
 });
+
+it('keeps an anchored end open until a paused owner can reach the child’s start', () => {
+  const m: M = mix(K, { history: { ms: 5000, tape } });
+  const owner = stops['its rate'](m);
+  m.announce('bell', { at: 300, score: 's' });
+  const child = m.cue({
+    owner,
+    patch: still(),
+    anchor: { start: 200, end: { with: { name: 'bell', score: 's' } } },
+  });
+  m.sync(350);
+  expect(child.state).toBe('pending');
+  owner.rate = 1;
+  m.sync(449);
+  expect(child.state).toBe('pending');
+  m.sync(451);
+  expect(child.state).toBe('done');
+});
