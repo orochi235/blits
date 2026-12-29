@@ -169,7 +169,7 @@ export function startSlope(c: Curve): number {
     // A start at rest shrinks faster than the distance, and as fast again further out, where one
     // settling to a slope shrinks more slowly the nearer it is. Too small to tell near 0, it is told
     // from further out alone.
-    const far = c(1e-6) * Math.sign(v);
+    const far = Math.abs(c(1e-6));
     const rests =
       1e-3 * size > 2 * NOISE
         ? near < 0.99e-3 * size - NOISE && near * far <= 1.01 * size * size
@@ -228,7 +228,6 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
     if (u <= 0 && c(0) === 0) {
       const start = startSlope(c);
       if (start !== 0 && Number.isFinite(start)) return start;
-      if (start === 0) return resting(c(NEAREST));
     }
     return sideSlope(c, u, back);
   }
@@ -271,6 +270,9 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
   if ((way > 0 ? 1 - u : u) < NEAREST) way = -way;
   const room = way > 0 ? 1 - u : u;
   const start = c(u);
+  const beside = u + way * Math.min(NEAREST, room);
+  const near = (c(beside) - start) / (beside - u);
+  const noise = NOISE * Math.max(1, Math.abs(start));
   let whole = Number.NaN;
   let last = Number.NaN;
   let change = 0;
@@ -287,7 +289,7 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
     if (first === 0 && second === 0) {
       // Too near to read a curve resting here at a value its change is lost beside, though it shows
       // further out.
-      const lost = span <= 1.5e-8 && Math.abs(change) * 1e-4 < Number.EPSILON * Math.abs(start);
+      const lost = shrinks && ratio > 0 && Math.abs(change) * ratio * 0.01 <= noise;
       return lost ? resting(change * way) + 0 : 0;
     }
     const slope = (3 * first - second) / 2;
@@ -295,7 +297,9 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
       first !== 0 &&
       second !== 0 &&
       (slope * first > 0 || slope * second > 0) &&
-      Math.abs(first - second) <= 0.01 * (1 + Math.abs(first))
+      near !== 0 &&
+      Math.abs(near - slope) <= 0.01 * Math.abs(slope) + noise / Math.abs(beside - u) &&
+      Math.abs(first - second) <= 0.01 * Math.abs(first) + noise / Math.abs(mid - u)
     )
       return slope;
     const over = (end - start) / (far - u);
@@ -308,7 +312,7 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
     last = over;
     change = end - start;
     if (span > NEAREST * 1.5) continue;
-    if (first === 0 && !(shrinks && start !== 0)) return 0;
+    if (first === 0 && !(shrinks && ratio > 0 && Math.abs(change) <= noise)) return 0;
     // A vertical curve never agrees either, but goes on rising past the first reading.
     if (Math.abs(second) <= 0.01 * Math.abs(first)) return second + 0;
     return shrinks ? resting(whole) : whole;

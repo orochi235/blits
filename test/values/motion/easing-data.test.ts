@@ -281,3 +281,8 @@ it('takes the backward limit of a function jump but keeps the value on continuou
   expect(valueBelow((u) => u ** 2, 0.5)).toBe(0.25);
 });
 
+it('distinguishes a rounded cosine release from a true hold near a slow corner', () => {
+  expect(slopeAt((u) => 1 - Math.cos(u * Math.PI / 2), 0)).toBeGreaterThan(0);
+  const release = (u: number) => 0.02 * Math.max(0, u - 0.5) + 3.96 * Math.max(0, u - 0.75);
+  expect(slopeAt(release, 0.49999)).toBe(0);
+});

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Function easings distinguish real holds from rounded stationary points and slow nearby releases.
+
 - Owner clocks report a hold while their remap is clamped to the window.
 
 - Facing ignores jumps on replacement axes of vector channels.
