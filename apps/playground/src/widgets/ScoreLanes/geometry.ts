@@ -78,7 +78,17 @@ export interface MarkLabel {
 }
 
 /** What stands between two names in one label. */
-const JOIN = ' · ';
+export const JOIN = ' · ';
+export const ELLIPSIS = '…';
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+export function labelPrefixes(text: string): string[] {
+  return Array.from(segmenter.segment(text), ({ index, segment }) =>
+    text.slice(0, index + segment.length),
+  );
+}
+
+export const markKey = (m: ScoreMark): string => JSON.stringify([m.label, m.at]);
 
 /**
  * Labels for `marks` in one row, inside `room`: each `gap` from its mark on `side`, or on the other
@@ -93,12 +103,31 @@ export function markLabels(
   widthOf = estimatedWidth,
 ): MarkLabel[] {
   const place = (of: readonly ScoreMark[]): MarkLabel => {
-    let text = of.map((m) => m.label).join(JOIN);
-    let w = of.reduce((sum, m) => sum + widthOf(m.label), (of.length - 1) * estimatedWidth(JOIN));
+    const names = of.map((m) => m.label);
+    let text = names.join(JOIN);
+    let w = names.reduce((sum, name) => sum + widthOf(name), (of.length - 1) * widthOf(JOIN));
     const most = room.to - room.from;
     if (w > most) {
-      text = `${text.slice(0, Math.max(0, Math.floor((text.length * most) / w) - 1))}…`;
-      w = most;
+      const ellipsis = widthOf(ELLIPSIS);
+      text = ellipsis <= most ? ELLIPSIS : '';
+      w = text ? ellipsis : 0;
+      let prefix = '';
+      let used = 0;
+      for (const [i, name] of names.entries()) {
+        if (i > 0) {
+          prefix += JOIN;
+          used += widthOf(JOIN);
+        }
+        for (const part of labelPrefixes(name)) {
+          const width = used + widthOf(part) + ellipsis;
+          if (width <= most) {
+            text = prefix + part + ELLIPSIS;
+            w = width;
+          }
+        }
+        prefix += name;
+        used += widthOf(name);
+      }
     }
     const start = s.x((of.at(-1) as ScoreMark).at) + gap;
     const end = s.x((of[0] as ScoreMark).at) - gap;

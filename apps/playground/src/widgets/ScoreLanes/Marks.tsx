@@ -1,6 +1,9 @@
 import { type RefObject, useMemo, useRef } from 'react';
 import {
   bodyStart,
+  ELLIPSIS,
+  JOIN,
+  labelPrefixes,
   type MarkLabel,
   markLabels,
   marksIn,
@@ -29,7 +32,7 @@ function MarkLabels(p: { labels: readonly MarkLabel[]; y: number }) {
 /** The labels of the score's own marks on its ruler, sized by the `probe` that `MarkLines` holds. */
 export function useRulerMarks(marks: readonly ScoreMark[], scale: Scale, duration: number) {
   const probe = useRef<SVGTextElement>(null);
-  const names = useMemo(() => marks.map((m) => m.label), [marks]);
+  const names = useMemo(() => [JOIN, ELLIPSIS, ...marks.flatMap((m) => labelPrefixes(m.label))], [marks]);
   const widthOf = useWidths(probe, names);
   const labels = useMemo(
     () => rulerMarkLabels(marks, scale, duration, widthOf),
@@ -121,7 +124,7 @@ export function InnerMarks(p: {
   const { marks, scale, duration } = p;
   const visible = useMemo(() => visibleMarks(marks, duration), [marks, duration]);
   const probe = useRef<SVGTextElement>(null);
-  const names = useMemo(() => marks.map((m) => m.label), [marks]);
+  const names = useMemo(() => [JOIN, ELLIPSIS, ...marks.flatMap((m) => labelPrefixes(m.label))], [marks]);
   const widthOf = useWidths(probe, names);
   const labels = useMemo(() => {
     const room = { from: scale.x(0), to: WIDTH };
