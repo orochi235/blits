@@ -101,8 +101,8 @@ export function contribution<I, O>(
   now: number,
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
-  held.weight = 0;
   if (!held.reaches) {
+    held.weight = 0;
     this.w = 0;
     return null;
   }
@@ -110,6 +110,11 @@ export function contribution<I, O>(
   // a patch that steps steps, a `from: 'current'` voice takes its base, and an input is recorded.
   // A read back of recorded inputs reads them, not the bound as it stands now.
   const outside = outsideBound(this, voice, subject, held);
+  if (outside && voice.bound?.finding) {
+    this.w = 0;
+    return voice.spec.role === undefined ? null : NOTHING;
+  }
+  held.weight = 0;
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) {
@@ -145,8 +150,7 @@ export function contribution<I, O>(
     return null;
   }
   if (skip) {
-    // Not from inside its own finder, which has yet to say whether the subject is within.
-    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
+    if (voice.out?.rest && !this.stop)
       return settleAtRest(this, voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
@@ -367,7 +371,7 @@ export function contribution<I, O>(
   }
   if (reading.kept !== keptBefore) stateful(this, voice, subject);
   if (delta === null) {
-    if (outside && voice.out?.rest && !this.stop && !voice.bound?.finding)
+    if (outside && voice.out?.rest && !this.stop)
       return settleAtRest(this, voice, held, now, this.seq);
     if (!member) {
       this.w = 0;

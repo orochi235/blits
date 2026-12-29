@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Probing from a finder leaves steps, replacement bands, and recorded weights for the resolved read.
+
 - Role and time projections inside a finder see unresolved membership without invoking it again.
 
 - Callbacks into a live mix on another transport resume live routing until the role read continues.

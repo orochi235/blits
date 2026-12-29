@@ -384,7 +384,7 @@ export function foldWith<I, O>(
       if (voice.id === except || voice.state === 'done') continue;
       const delta = this.read(voice, subject, now, dry, held);
       if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
-      if (!(this.w > 0) && unband(held)) recordBands(this, subject, held);
+      if (!(this.w > 0) && !voice.bound?.finding && unband(held)) recordBands(this, subject, held);
       if (delta === null || this.w <= 0) continue;
       this.apply(pose, voice, held, delta, this.w, subject);
     }
@@ -467,7 +467,7 @@ export function foldDetour<I, O>(
         if (record === null) continue;
         const delta = this.read(voice, subject, now, dry, record);
         if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
-        if (!(this.w > 0) && unband(record)) recordBands(this, subject, record);
+        if (!(this.w > 0) && !voice.bound?.finding && unband(record)) recordBands(this, subject, record);
         if (delta !== null && this.w > 0) this.apply(pose, voice, record, delta, this.w, subject);
       }
       if (version !== this.version) {

@@ -361,3 +361,41 @@ it.each([true, false])('shares an in-progress finder with role and time projecti
   expect(later?.probe(dot).gain).toBe(1.5);
   expect(calls).toBe(2);
 });
+
+it.each([true, false])('leaves a provisional finder read available for the real step, lanes %s', (lanes) => {
+  const m = mix<Dot, Pose>(K, { lanes });
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 1, y: 0 };
+  const first = m.place(a);
+  const second = m.place(b);
+  let nested = false;
+  m.cue({
+    patch: patch<Dot, Pose, { steps: number }>(
+      1000,
+      (_phase, _subject, setting) => ({ gain: 1 + setting.state.steps }),
+      {
+        writes: ['gain'],
+        state: () => ({ steps: 0 }),
+        step: (state, _dt, _subject, setting) => {
+          state.steps += setting.weight;
+        },
+      },
+    ),
+    weight: () => 1,
+    within: {
+      find(out) {
+        if (nested) m.probe(b);
+        out[0] = first;
+        out[1] = second;
+        return 2;
+      },
+    },
+  });
+  m.sync(0);
+  m.probe(a);
+  const initial = m.probe(b).gain;
+  m.sync(16);
+  nested = true;
+  m.probe(a);
+  expect(m.probe(b).gain).toBe(initial + 1);
+});
