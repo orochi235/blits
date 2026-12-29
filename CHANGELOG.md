@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Retried motion releases use the callback answers from the attempt that commits.
+
 - Setting a packed ordered color preserves its inherited spring velocity.
 
 - Projected sleeping edits keep the unread subject’s stagger offset until wake.

@@ -14,6 +14,8 @@ export interface Segment {
   to: number[];
   /** A bounded glide's edges: every axis's least, then every axis's greatest. */
   edges?: number[];
+  /** A bounds answer awaiting acceptance of this release. */
+  askedBox?: Bounds;
   /**
    * The form it starts in where its numbers cannot say, a bit for each `affine` it moves: set for a
    * matrix whose x scale had overshot past 0 as it was released, by {@link Space.form}.

@@ -367,10 +367,7 @@ function released<I>(
   const seg: Segment = { at, ms: length, x0: xs, v0: vs, to: aimed, change };
   const edges = motions.shape.edges?.(xs, known, put, box);
   if (edges !== undefined) seg.edges = edges;
-  if (remember && asked !== undefined) {
-    asked.ms = length;
-    if (box !== undefined) asked.box = box;
-  }
+  if (remember && asked !== undefined && box !== undefined) seg.askedBox = box;
   return seg;
 }
 
@@ -411,6 +408,8 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     start = 0;
     // A nested sample may have landed an earlier change while the host supplied parameters.
     if (this.revisions[s] !== revision || !list.includes(change)) continue;
+    const box = seg.askedBox;
+    if (box !== undefined) delete seg.askedBox;
     let inserted: boolean;
     releasing.add(change);
     try {
@@ -421,6 +420,10 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     if (!inserted) {
       if (this.revisions[s] !== revision) continue;
       break;
+    }
+    if (change.asked !== undefined) {
+      change.asked.ms = seg.ms;
+      if (box !== undefined) change.asked.box = box;
     }
     // Or put a different change ahead of this one.
     const index = list.indexOf(change);

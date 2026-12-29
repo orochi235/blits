@@ -804,18 +804,21 @@ it.each([false, true])(
   (older) => {
     const subject = {};
     let armed = false;
+    let duration = 1000;
     const sample = (elapsed: number) => p.at(0, subject, setting({ elapsed })).x;
     const p = tween<object, { x: number }>('x', {
       from: 0,
       to: 100,
       ease: 'linear',
       ms: () => {
+        const captured = duration;
         if (armed) {
           armed = false;
           p.set(subject, 50, 100);
           expect(sample(150)).toBeCloseTo(52.5);
+          duration = 500;
         }
-        return 1000;
+        return captured;
       },
     });
     const horizon = reading.horizon;
@@ -829,6 +832,7 @@ it.each([false, true])(
       p.to(subject, 200, 200);
       armed = true;
       expect(sample(200)).toBeCloseTo(55);
+      expect(sample(250)).toBeCloseTo(69.5);
     } finally {
       reading.horizon = horizon;
     }
