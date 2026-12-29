@@ -780,6 +780,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const e = byId(id);
     if (e === undefined) return;
     if (curId !== id) pickMix(id);
+    else {
+      // The app may have cued voices after the registry first selected this mix.
+      sendSubjects();
+      if (!disposed) sendVoices();
+    }
     if (wanted !== was || curId !== id) return;
     try {
       const next = takeHold(e);
