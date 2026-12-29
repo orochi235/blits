@@ -572,3 +572,23 @@ it('starts a child at the edge of an owner’s pass, whichever way a plateau the
   x(m, 100);
   expect(late.state).toBe('pending');
 });
+
+it('reports speed and stillness along the clamped edges of an owner clock', () => {
+  const day = 86_400_000;
+  const under = remapFor({ window: [0, day], curve: (u) => u + (1 - u) * -5e-10 }, 0, true);
+  const over = remapFor({ window: [0, day], curve: (u) => u * 1.0000000005 }, 0, true);
+  for (const [r, held, moving, value] of [
+    [under, 0.02, 0.05, 0],
+    [over, day - 0.02, day - 0.05, day],
+  ] as const) {
+    expect(childTime(r, held)).toBe(value);
+    for (const back of [false, true]) {
+      expect(childSpeed(r, held, back)).toBe(0);
+      expect(childStands(r, held, back)).toBe(true);
+      expect(childSpeed(r, moving, back)).toBeCloseTo(1);
+      expect(childStands(r, moving, back)).toBe(false);
+    }
+  }
+  expect(childSpeed(under, 0)).toBe(0);
+  expect(childSpeed(over, day, true)).toBe(0);
+});

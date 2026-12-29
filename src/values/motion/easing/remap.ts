@@ -104,7 +104,11 @@ function slope(r: Remapped): number {
 export function childTime(r: Remapped, t: number): number {
   if (t <= 0) return t === 0 ? r.from : r.from + t * slope(r);
   if (t >= r.length) return r.to + (t - r.length) * slope(r);
-  const s = sourceOf(r, t / r.length);
+  return childSource(r, t / r.length);
+}
+
+function childSource(r: Remapped, u: number): number {
+  const s = sourceOf(r, u);
   return s < r.from ? r.from : s > r.to ? r.to : s;
 }
 
@@ -148,7 +152,15 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
  */
 export function childSpeed(r: Remapped, t: number, back = false): number {
   const inside = back ? t > 0 && t <= r.length : t >= 0 && t < r.length;
-  return inside ? slopeAt(r.curve, t / r.length, back) * slope(r) : slope(r);
+  if (!inside || r.curve === null) return slope(r);
+  const u = t / r.length;
+  const source = r.curve(u);
+  if (source <= 0 || source >= 1) {
+    const leaving = back ? valueBelow(r.curve, u) : source;
+    if (leaving < 0 || leaving > 1 || (leaving === 0 && back) || (leaving === 1 && !back))
+      return 0;
+  }
+  return slopeAt(r.curve, u, back) * slope(r);
 }
 
 /**
@@ -156,12 +168,12 @@ export function childSpeed(r: Remapped, t: number, back = false): number {
  * so it leaves by one only going back. A function is read at the next phase there is, so one that
  * jumps just there is taken to jump at `u`: nothing between tells the two apart.
  */
-function leavesByJump(c: Curve, u: number, back: boolean): boolean {
+function leavesByJump(r: Remapped, c: Curve, u: number, back: boolean): boolean {
   if (!back && curveData(c) !== undefined) return false;
   // Over half a step between doubles and under one and a half, so it rounds to the next one.
   const step = 0.6 * Number.EPSILON * u || Number.MIN_VALUE;
   const next = back ? Math.max(0, u - step) : Math.min(1, u + step);
-  return c(u) !== c(next);
+  return childSource(r, u) !== childSource(r, next);
 }
 
 /**
@@ -172,7 +184,7 @@ export function childStands(r: Remapped, t: number, back: boolean): boolean {
   const c = r.curve;
   if (c === null || curveData(c)?.[0] === CURVES.bezier || childSpeed(r, t, back) !== 0)
     return false;
-  return !leavesByJump(c, t / r.length, back);
+  return !leavesByJump(r, c, t / r.length, back);
 }
 
 /**
