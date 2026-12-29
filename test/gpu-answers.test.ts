@@ -483,3 +483,30 @@ it('restores the GPU target answer across re-registration and a later CPU meetin
   expect(m.probe(cell).y).toBe(0);
   m.close();
 });
+
+it('gives a CPU read the GPU target answer sought before the next fold', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, fold } = made([cell, other]);
+  let reaches = false;
+  let asks = 0;
+  m.cue({
+    patch: one(),
+    loop: true,
+    target: (c) => {
+      asks++;
+      return c === other || reaches;
+    },
+  });
+  await fold();
+  const stood = m.seq;
+  await fold();
+  m.drop(cell);
+  reaches = true;
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: stood });
+  const before = asks;
+  expect(m.probe(cell).y).toBe(0);
+  expect(asks).toBe(before);
+  m.close();
+});

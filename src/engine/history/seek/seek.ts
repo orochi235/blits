@@ -94,7 +94,12 @@ function restore<I, O>(
   const bandLog = live.bandLog;
   const snaps = live.snaps;
   if (snaps === undefined) {
-    if (live.metSeq > at.seq && voice.patch.state !== undefined) return undefined;
+    // Where a gpu side's fold had met the subject by then, that answer stands, not this later one.
+    if (
+      live.metSeq > at.seq &&
+      (voice.patch.state !== undefined || mix.gpuAnswered?.(voice, subject) === true)
+    )
+      return undefined;
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);

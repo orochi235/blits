@@ -105,6 +105,8 @@ export class GpuSide<I> {
       this.reads.back(mix, at, seq, this.answers);
     };
     mix.gpuBack = back;
+    const answered = (voice: Voice<I, unknown>, subject: I) => this.answers.has(voice, subject);
+    mix.gpuAnswered = answered;
     const delayed = (voice: Voice<I, unknown>) => {
       const named = voice.named;
       if (named?.ordered == null || !named.finite || this.list.length !== named.size) return;
@@ -126,6 +128,7 @@ export class GpuSide<I> {
     mix.foldDelay = this.met.delay;
     this.unfollow = () => {
       if (mix.gpuBack === back) mix.gpuBack = null;
+      if (mix.gpuAnswered === answered) mix.gpuAnswered = null;
       if (mix.delayed === delayed) mix.delayed = null;
       if (mix.unseen === unseen) mix.unseen = null;
       if (mix.folds === folds) mix.folds = null;
