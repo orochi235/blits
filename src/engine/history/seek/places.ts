@@ -1,6 +1,7 @@
 import { Grid } from '../../../values/geometry/grid.js';
 import { absent } from '../../subject/numbers.js';
 import type { Made } from '../../time/transport/stamps.js';
+import type { Frames } from '../frames.js';
 import { type Cut, within } from './cut.js';
 import { isReference, Store } from './store.js';
 
@@ -57,6 +58,7 @@ interface When {
 interface Parked<I> extends When {
   ref: { subject: I } | WeakRef<object>;
   i: number;
+  origin?: Placed<I> | undefined;
 }
 
 /** A placement a seek back can undo. */
@@ -64,6 +66,7 @@ interface Placed<I> extends Parked<I> {
   /** The call that owns the index and the order in which it first placed the subject. */
   readonly by: PlacedIn;
   readonly n: number;
+  released?: true;
 }
 
 type Placement = { version: number; index: number | undefined };
@@ -184,7 +187,7 @@ export class Places<I> extends Grid {
    * By index, the token identifying its current placement. Object subjects register under it so a
    * reused index never hears of an old subject's collection.
    */
-  private tokens: ({ i: number } | undefined)[] = [];
+  private tokens: ({ i: number; origin?: Placed<I> | undefined } | undefined)[] = [];
   private registry: FinalizationRegistry<{ i: number }> | null = null;
 
   constructor(
@@ -371,20 +374,23 @@ export class Places<I> extends Grid {
     }
     this.room(i + 1);
     this.at.set(subject, i);
-    this.hold(subject, i);
     this.viewed = null;
-    if (when === undefined) return;
-    const { by, seq, t, early } = when;
-    const n = reserved?.n ?? ++this.made;
-    this.placed.push({ ref: reference(subject), i, seq, t, early, by, n });
+    let placement: Placed<I> | undefined;
+    if (when !== undefined) {
+      const { by, seq, t, early } = when;
+      const n = reserved?.n ?? ++this.made;
+      placement = { ref: reference(subject), i, seq, t, early, by, n };
+      this.placed.push(placement);
+    }
+    this.hold(subject, i, placement);
   }
 
-  private hold(subject: I, i: number): void {
+  private hold(subject: I, i: number, origin?: Placed<I>): void {
     const slot = this.slotOf(subject);
     if (slot >= 0) this.numbered(slot, i);
     const object = isReference(subject);
     if (this.refs !== null) this.refs[i] = object ? new WeakRef(subject as object) : subject;
-    const token = { i };
+    const token = { i, origin };
     this.tokens[i] = token;
     if (!object) return;
     this.registry ??= new FinalizationRegistry((t) => {
@@ -447,7 +453,7 @@ export class Places<I> extends Grid {
       this.release(i);
       return;
     }
-    this.parked.push({ ref: reference(subject), i, ...when });
+    this.parked.push({ ref: reference(subject), i, ...when, origin: token?.origin });
     this.viewed = null;
     this.clearIndex(i);
   }
@@ -456,22 +462,30 @@ export class Places<I> extends Grid {
    * Frees the indices held for drops made before mix time `reach`, which no seek back reaches, and
    * those reserved for calls no seek forward makes again.
    */
-  pruneHeld(reach: number, paused?: { at: number; seq: number }): void {
-    if (paused !== undefined && this.prunedAt !== paused.seq) this.prune(reach, paused);
+  pruneHeld(reach: number, frames: Frames, paused?: { at: number; seq: number }): void {
+    if (paused !== undefined && this.prunedAt !== paused.seq) this.prune(reach, frames, paused);
   }
 
-  prune(reach: number, paused?: { at: number; seq: number }): void {
+  prune(reach: number, frames: Frames, paused?: { at: number; seq: number }): void {
     this.prunedAt = paused?.seq;
-    const past = (p: Parked<I>): boolean =>
-      p.t < reach || (paused !== undefined && p.t === paused.at && p.seq < paused.seq);
+    const first = frames.first?.seq ?? Number.POSITIVE_INFINITY;
+    const pastPause = (p: Parked<I>): boolean =>
+      paused !== undefined && p.t === paused.at && p.seq < paused.seq;
     if (this.parked.length > 0)
       this.parked = this.parked.filter((p) => {
-        if (!past(p) && subjectOf(p) !== collected) return true;
+        const from = Math.max(first, p.origin?.seq ?? first);
+        const to = p.seq + (p.early ? 0 : 1);
+        if (p.t >= reach && subjectOf(p) !== collected &&
+            (!pastPause(p) || (from < to && frames.landsBetween(from, to)))) return true;
+        if (p.origin !== undefined) p.origin.released = true;
         this.release(p.i);
         this.viewed = null;
         return false;
       });
-    if (this.placed.length > 0) this.placed = this.placed.filter((p) => !past(p));
+    if (this.placed.length > 0)
+      this.placed = this.placed.filter((p) =>
+        !p.released && p.t >= reach && (!pastPause(p) || first < p.seq + (p.early ? 0 : 1)),
+      );
     this.lapse(reach);
   }
 
@@ -516,7 +530,7 @@ export class Places<I> extends Grid {
       const had = this.at.get(subject);
       if (had !== undefined) this.drop(subject);
       this.at.set(subject, p.i);
-      this.hold(subject, p.i);
+      this.hold(subject, p.i, p.origin);
     }
     this.parked = parked.filter((p) => p.seq <= seq);
     this.lapse(Number.NEGATIVE_INFINITY);

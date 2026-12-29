@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep parked positions visible to retained frames from before a pause while reclaiming indices whose placements are no longer visible.
+
 - Keep skipped placement indices available when replay or projection restores a higher recorded index first.
 
 - Match grouped placement subjects using the same key equality as the subject store.

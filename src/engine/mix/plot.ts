@@ -88,8 +88,8 @@ export function prunePlaces<I, O>(mix: Mixer<I, O>, idle = false): void {
   const { transport, places } = mix;
   if (places === null || transport.pager !== null) return;
   const paused = transport.pausedFrame();
-  if (idle) places.pruneHeld(transport.keepsFrom(), paused);
-  else places.prune(transport.keepsFrom(), paused);
+  if (idle) places.pruneHeld(transport.keepsFrom(), transport.frames, paused);
+  else places.prune(transport.keepsFrom(), transport.frames, paused);
 }
 
 /** A placement made on `mix` now, in the call `by`, by the frame and clock its history is kept by. */

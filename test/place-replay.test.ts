@@ -287,3 +287,23 @@ for (const grouped of [false, true]) {
     expect(m.places?.at.get('new')).toBe(0);
   });
 }
+
+it('preserves a placement visible in a retained frame from before a pause', () => {
+  const t = transport({ history: { ms: 100, tape } });
+  const m = mix<string, Pose>(K, { transport: t });
+  m.plot(['a'], new Float64Array([0, 0]));
+  light(m);
+  for (const at of [0, 450]) t.sync(at);
+  const kept = m.seq;
+  t.sync(500);
+  t.rate = 0;
+  m.drop('a');
+  m.place('b');
+  for (let u = 510; u < 1500; u += 10) {
+    m.touch();
+    t.sync(u);
+  }
+  expect(t.project({ frame: kept }).of(m).probe('a').gain).toBe(2);
+  t.seek({ frame: kept });
+  expect(m.probe('a').gain).toBe(2);
+});
