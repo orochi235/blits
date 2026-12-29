@@ -371,6 +371,7 @@ it('keeps the inner seek as the landing when a booker seeks again', () => {
   let nested = false;
   m.bookers = [
     {
+      sync: () => {},
       sought: () => {
         if (nested) return;
         nested = true;
@@ -385,7 +386,7 @@ it('keeps the inner seek as the landing when a booker seeks again', () => {
 });
 
 it('visits the next booker when a cancellation drops its mix', () => {
-  const t = transport({ history: H });
+  const t = transport({ history: H }) as Transport;
   const a = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
   const b = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
   for (const at of [0, 100, 200]) t.sync(at);
@@ -456,7 +457,7 @@ it('keeps a mix already dropped in the frame of a failed seek', () => {
 });
 
 it('puts back a held grid over recorded calls after a forward seek fails', () => {
-  const t = transport({ history: H });
+  const t = transport({ history: H }) as Transport;
   const m = mix<string, Pose>(K, { transport: t });
   let fail = false;
   const fault = new Error('fit failed');
