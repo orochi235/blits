@@ -6,7 +6,7 @@ import { heatmap, MAX_HEATMAP_SIZE } from '@stress/scenarios/heatmap/scenario';
 import { idle } from '@stress/scenarios/idle';
 import { kiosk } from '@stress/scenarios/kiosk/scenario';
 import { rig } from '@stress/scenarios/rig/scenario';
-import { timeline } from '@stress/scenarios/timeline/scenario';
+import { MAX_TIMELINE_SIZE, timeline } from '@stress/scenarios/timeline/scenario';
 
 /** Frames a run of `entry` at `size` plays when it isn't told how many. */
 export function defaultFrames(entry: Entry, size: number): number {
@@ -51,6 +51,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     },
     timeline: {
       make: timeline,
+      maxSize: MAX_TIMELINE_SIZE,
       size: 1,
       frames: 2400,
       blurb:

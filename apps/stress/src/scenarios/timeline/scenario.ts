@@ -24,7 +24,11 @@ const same = (a: number, b: number) =>
     Number.isFinite(b) &&
     Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b)));
 
+export const MAX_TIMELINE_SIZE = 20;
+
 export const timeline: Make = ({ seed, size, lanes }) => {
+  if (!(size > 0 && size <= MAX_TIMELINE_SIZE))
+    throw new RangeError(`timeline size must be greater than 0 and at most ${MAX_TIMELINE_SIZE}`);
   const t = build(seed, size, lanes);
   const ed = editor(seed, t);
   const width = t.clips.length * 6;
