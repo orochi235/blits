@@ -32,7 +32,7 @@ import { type ScoreHolders, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { forgetHeld, latestFrame } from '../../mix/move.js';
+import { forget, forgetHeld, latestFrame } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { timeRounding } from '../../trace/trace-time.js';
@@ -907,16 +907,7 @@ export class Transport implements TransportApi {
     // The frame carries its held step even if the host made no calls there.
     if (step !== 0) this.stamps.hold(heldSeq, step, groupedGap);
     if (grouped) record(this, 'rebase', () => {});
-    const history = this.history;
-    this.kept();
-    if (history !== undefined && !this.projecting)
-      for (const m of this.members) {
-        const ms = m.opts.history?.ms;
-        if (ms === undefined) continue;
-        for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
-      }
-    if (!begun && this.members.length === 0) landAnnounced(this, now, now);
-    this.shedHistory(now);
+    this.expireHistory(now, !begun && this.members.length === 0);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
     if (still || (rebased && !later)) {
@@ -1162,6 +1153,31 @@ export class Transport implements TransportApi {
       this.floor = this.now - history.ms;
   }
 
+  /** Expires frame history, also visiting parked members when the host changes the reach. */
+  private expireHistory(now: number, announcements: boolean, shortened = false): void {
+    this.kept();
+    const history = this.history;
+    let asking = now;
+    if (history !== undefined && !this.projecting)
+      for (const m of this.members) {
+        const ms = m.opts.history?.ms;
+        if (ms === undefined) continue;
+        if (shortened) {
+          asking = Math.min(asking, m.sampled);
+          m.readDepth++;
+          try {
+            forget(m);
+            pruneStaggers(m, now - ms);
+          } finally {
+            m.endRead();
+          }
+        }
+        for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
+      }
+    if (announcements) landAnnounced(this, now, asking);
+    this.shedHistory(now);
+  }
+
   /** Lets go of history past the reach, paging what a store keeps. */
   private shedHistory(now: number): void {
     const history = this.history;
@@ -1230,7 +1246,7 @@ export class Transport implements TransportApi {
     const shorter = ms < this.lengthMs;
     this.lengthMs = ms;
     this.kept();
-    if (shorter) this.shedHistory(this.now);
+    if (shorter && !Number.isNaN(this.now)) this.expireHistory(this.now, true, true);
   }
 
   /** Whether history reaches back to mix time `t`, from memory. */

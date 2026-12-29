@@ -1293,3 +1293,19 @@ it('prunes the tape as frames age out on a transport paused from its first sync'
   }
   expect((t as Transport).tape?.undoDepth()).toBeLessThan(75);
 });
+
+it('expires announcements and finished voices when parked history gets shorter', () => {
+  const { t, runs } = stage({ ms: 1000, tape });
+  t.sync(0);
+  runs.announce('old', { score: 'old' });
+  runs.cue({ patch: type(20), subjects: ['r'], loop: false });
+  t.sync(100);
+  t.sync(500);
+  const gone = (runs as unknown as { gone: unknown[] }).gone;
+  expect(gone).toHaveLength(1);
+  expect(t.marks(0, 0).map((mark) => mark.name)).toContain('old');
+  t.historyMs = 100;
+  expect((runs as unknown as { gone: unknown[] }).gone).toHaveLength(0);
+  t.historyMs = 1000;
+  expect(t.marks(0, 0)).toEqual([]);
+});
