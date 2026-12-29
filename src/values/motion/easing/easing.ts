@@ -430,18 +430,35 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [CURVES.points, CURVE_WIDTH, n, 0, 0, ...points]);
   piecewise.set(made, xs);
-  if (ys[n - 1] === 1) {
-    let first = n - 1;
-    while (first > 0 && ys[first - 1] === 1) first--;
-    if (first < n - 1 || xs[first] === xs[first - 1] || xs[n - 1] === 1)
-      plateaus.set(made, xs[first] as number);
-  }
+  const plateau = endPlateau(xs, ys);
+  if (plateau < 1) plateaus.set(made, plateau);
   const initial = made(0);
   starts.set(
     made,
     initial === 0 ? slopeAt(made, 0) : Math.sign(initial) * Number.POSITIVE_INFINITY,
   );
   return made;
+}
+
+/** The trailing run of 1 inside the tween's sampled interval, excluding its forced end. */
+function endPlateau(xs: readonly number[], ys: readonly number[]): number {
+  const last = xs.length - 1;
+  const end = xs[last] as number;
+  if (
+    end < 1 &&
+    (ys[last] !== 1 || (end !== xs[last - 1] && ys[last - 1] !== 1))
+  )
+    return 1;
+  let first = Math.max(0, Math.min(1, end));
+  for (let i = last; i > 0; i--) {
+    const a = Math.max(0, xs[i - 1] as number);
+    const b = Math.min(1, xs[i] as number);
+    if (a >= b) continue;
+    if (ys[i - 1] !== 1 || ys[i] !== 1) return first;
+    first = a;
+  }
+  if ((first === xs[0] || (xs[0] as number) >= 1) && ys[0] === 1 && (xs[0] === xs[1] || ys[1] === 1)) return 0;
+  return first;
 }
 
 type Shape = Exclude<Easing, string | Curve>;
