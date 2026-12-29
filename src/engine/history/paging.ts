@@ -437,7 +437,8 @@ function scopedHistoryFrom(
     if (snaps.size === 0) return -Infinity;
     for (const snap of snaps.values()) {
       const stepped = (lifeData(snap).data as PackedRecord).stepped;
-      if (stepped < host) since = Math.min(stepped, since ?? stepped);
+      if (stepped < host || (seq !== undefined && stepped === host))
+        since = Math.min(stepped, since ?? stepped);
     }
   }
   return since;

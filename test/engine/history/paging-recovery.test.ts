@@ -1101,3 +1101,17 @@ it('keeps the checkpoint for a cached probe when archiving an older checkpoint t
   expect(m.probe('a').x).toBe(2);
   expect(m.cued[0]?.subjects.get('a')?.snaps?.at(-1)?.seq).toBe(m.seq);
 });
+
+it('loads scoped host rows at the checkpoint time for a numbered preparation', async () => {
+  const base = { mix: 'player', at: 100, subject: 'a' };
+  const snap: Paged = { ...base, stream: 'snap', voice: 1, seq: 1, data: { stepped: 100 } };
+  const touch: Paged = { ...base, stream: 'host', voice: 0, seq: 3, data: [{ x: 0 }] };
+  const earlier: Paged = { ...touch, seq: 2, data: [{ x: 1 }] };
+  const load = vi.fn(async (_time: number, frame?: number) =>
+    frame === undefined ? [snap, earlier, touch] : [snap, touch],
+  );
+  const t = transport({ history: { ms: 50, store: { ...memoryStore(), load } } });
+  await t.prepare({ frame: 4 });
+  expect(load).toHaveBeenLastCalledWith(100);
+  expect(t.pager?.loaded?.records).toContainEqual(earlier);
+});
