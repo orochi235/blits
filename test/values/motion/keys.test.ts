@@ -1224,3 +1224,33 @@ it('paces overshoot along the first and last moving spans past repeated endpoint
     }
   }
 });
+
+it('lets a paced straight span honor its channel’s overshoot clamp', () => {
+  const x: Channel<number[]> = {
+    ...last<number[]>(),
+    lerp: (a, b, u) => a.map((value, axis) => value + ((b[axis] as number) - value) * Math.max(0, Math.min(1, u))),
+  };
+  const p = keys<null, { x: number[] }>(100, [
+    { at: 0, delta: { x: [0, 0] } },
+    { at: 1, delta: { x: [10, 0] } },
+  ], { pace: 'stop', ease: 'easeOutBack', kit: { x } });
+  expect(p.at(0.7, null, {} as never).x).toEqual([10, 0]);
+});
+
+it('curves a custom straight channel into one retarget destination', () => {
+  const x: Channel<number[]> = {
+    ...last<number[]>(),
+    lerp: (a, b, u) => a.map((value, axis) => value + ((b[axis] as number) - value) * u),
+  };
+  const stop = { at: 1, delta: { x: [10, 0] }, handles: { x: { in: [0, 4] } } };
+  const opts = { face: { along: 'x', channel: 'heading' } } as const;
+  for (const patchKit of [undefined, { x }]) {
+    const p = keys<object, { x: number[]; heading: number }>(100, [stop], { ...opts, kit: patchKit });
+    const m = mix<object, { x: number[]; heading: number }>(kit({ x, heading: sum() }));
+    const subject = {};
+    m.cue({ patch: keys(100, [{ at: 0, delta: { x: [0, 0] } }]), start: 0 });
+    m.cue({ patch: p, from: 'current', start: 100 });
+    m.sync(150);
+    expect(m.probe(subject).x).toEqual([5, 1.5]);
+  }
+});

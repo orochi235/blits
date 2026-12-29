@@ -317,7 +317,7 @@ function build<O>(
             trackEase,
           )
         : null;
-    if (path !== null && ch !== undefined && !plainPath(ch, all)) {
+    if (path !== null && ch !== undefined && !plainPath(ch, all, handles.size > 0)) {
       if (handles.size > 0)
         throw new Error(
           `blits: keys stops give handles for ${JSON.stringify(name)}, whose channel lerp does not travel a plain path`,
@@ -365,7 +365,7 @@ function build<O>(
 }
 
 /** Paths use straight axes. Compare unregistered lerps on each authored span at construction. */
-function plainPath(channel: Channel<unknown>, points: readonly Point[]): boolean {
+function plainPath(channel: Channel<unknown>, points: readonly Point[], handled: boolean): boolean {
   const numeric = numericOf(channel);
   if (
     lerpsCoverage(channel) ||
@@ -378,21 +378,33 @@ function plainPath(channel: Channel<unknown>, points: readonly Point[]): boolean
   const members = membersOf(channel);
   if (numeric?.op === 'last' || (numeric?.op === 'own' && members === undefined)) return false;
   if (stockPointwise(channel) && members?.every(({ of }) => of.lerp === lerpNumber)) return true;
-  if (points.length < 2) return false;
+  let moves = false;
+  const probes = handled ? [-0.5, 0, 0.25, 0.5, 0.75, 1, 1.5] : [0, 0.25, 0.5, 0.75, 1];
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]?.value as number[];
     const b = points[i]?.value as number[];
-    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
-      const got = channel.lerp(a, b, u);
-      if (!Array.isArray(got) || got.length !== a.length) return false;
-      for (let axis = 0; axis < a.length; axis++) {
-        const want = lerpNumber(a[axis] as number, b[axis] as number, u);
-        if (
-          typeof got[axis] !== 'number' ||
-          !(Math.abs(got[axis] - want) <= Number.EPSILON * 8 * Math.max(1, Math.abs(want)))
-        )
-          return false;
-      }
+    moves ||= a.some((value, axis) => value !== b[axis]);
+    if (!plainSpan(channel, a, b, probes)) return false;
+  }
+  if (!moves && handled) {
+    const a = points[0]?.value as number[];
+    const b = a.map((value, axis) => value + (axis + 1) * Math.max(1, Math.abs(value)));
+    return plainSpan(channel, a, b, probes) && plainSpan(channel, b, a, probes);
+  }
+  return points.length > 1;
+}
+
+function plainSpan(channel: Channel<unknown>, a: number[], b: number[], probes: number[]): boolean {
+  for (const u of probes) {
+    const got = channel.lerp(a, b, u);
+    if (!Array.isArray(got) || got.length !== a.length) return false;
+    for (let axis = 0; axis < a.length; axis++) {
+      const want = lerpNumber(a[axis] as number, b[axis] as number, u);
+      if (
+        typeof got[axis] !== 'number' ||
+        !(Math.abs(got[axis] - want) <= Number.EPSILON * 8 * Math.max(1, Math.abs(want)))
+      )
+        return false;
     }
   }
   return true;
@@ -492,18 +504,12 @@ function read(
       : undefined;
   let value: unknown;
   let fresh = false;
-  if (path !== null) {
-    value = alongSpan(path, k, aValue as number[], bValue as number[], eased);
+  // Past a base that is no point of the path, the authored segments still follow it.
+  const placed = path ?? (!first ? own : null);
+  const spanAt = path !== null || placed === null ? k : k + authored(track, base);
+  if (placed !== null && (by === undefined || placed.spans[spanAt]?.c1 !== null)) {
+    value = alongSpan(placed, spanAt, aValue as number[], bValue as number[], eased);
     fresh = true;
-  } else if (own !== null && !first) {
-    // Past a base that is no point of the path, the stops' own segments still follow it.
-    value = alongSpan(
-      own,
-      k + authored(track, base),
-      aValue as number[],
-      bValue as number[],
-      eased,
-    );
   } else if (into !== undefined) {
     const owned = into(scratch?.[index], aValue, bValue, eased);
     if (scratch !== undefined) scratch[index] = owned;
