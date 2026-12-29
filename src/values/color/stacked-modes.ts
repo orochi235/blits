@@ -154,11 +154,23 @@ export function prepareStackMotion(
   if (color === undefined) return;
   if (velocity !== undefined) {
     let peak = 0;
+    let opacity = 0;
+    let opacityRate = 0;
     const end = 2 + 4 * (stack[1] as number);
     for (let i = 2; i < end; i++) peak = Math.max(peak, Math.abs(velocity[at + i] as number));
+    for (let i = 5; i < end; i += 4) {
+      opacity += stack[i] as number;
+      opacityRate += velocity[at + i] as number;
+    }
     if (peak > 0) {
       // The stack header is metadata. Differentiate the layer components and their opacities.
-      const h = 1e-5 / Math.max(1, peak);
+      const step = 1e-5 / Math.max(1, peak);
+      const forward = opacity + 2 * step * opacityRate;
+      // Approach the cap from the starting side. At the cap itself, use the forward tangent.
+      const h =
+        (opacity < 1 && forward >= 1) || (opacity > 1 && forward <= 1)
+          ? -Math.min(step, opacity / (4 * Math.abs(opacityRate)))
+          : step;
       for (let i = 2; i < end; i++)
         stack[i] = (stack[i] as number) + h * (velocity[at + i] as number);
       const next = stackColor(stack) as number[];
