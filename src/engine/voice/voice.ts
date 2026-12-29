@@ -1218,6 +1218,8 @@ export class Voice<I, O> {
     v.staggers = null;
     v.early = null;
     v.restedRecords = null;
+    v.followersMoving = 0;
+    v.followersRebuilt = 0;
     v.met = null;
     v.metRead = null;
     v.leaps = null;
