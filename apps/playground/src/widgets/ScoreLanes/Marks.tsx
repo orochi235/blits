@@ -1,7 +1,11 @@
 import { type RefObject, useMemo, useRef } from 'react';
 import {
   bodyStart,
+  ELLIPSIS,
+  JOIN,
+  labelPrefixes,
   type MarkLabel,
+  markKey,
   markLabels,
   marksIn,
   passEnd,
@@ -15,12 +19,12 @@ import s from './ScoreLanes.module.css';
 import { useWidths } from './widths';
 
 function visibleMarks(marks: readonly ScoreMark[], duration: number): Map<string, ScoreMark> {
-  return new Map(marksIn(marks, duration).map((m) => [JSON.stringify([m.label, m.at]), m]));
+  return new Map(marksIn(marks, duration).map((m) => [markKey(m), m]));
 }
 
 function MarkLabels(p: { labels: readonly MarkLabel[]; y: number }) {
   return p.labels.map((l) => (
-    <text key={`${l.anchor} ${l.x}`} x={l.x} y={p.y} textAnchor={l.anchor}>
+    <text key={`${l.anchor} ${l.x}`} x={l.x} y={p.y} textAnchor={l.anchor} xmlSpace="preserve">
       {l.text}
     </text>
   ));
@@ -29,7 +33,10 @@ function MarkLabels(p: { labels: readonly MarkLabel[]; y: number }) {
 /** The labels of the score's own marks on its ruler, sized by the `probe` that `MarkLines` holds. */
 export function useRulerMarks(marks: readonly ScoreMark[], scale: Scale, duration: number) {
   const probe = useRef<SVGTextElement>(null);
-  const names = useMemo(() => marks.map((m) => m.label), [marks]);
+  const names = useMemo(
+    () => [JOIN, ELLIPSIS, ...marks.flatMap((m) => labelPrefixes(m.label))],
+    [marks],
+  );
   const widthOf = useWidths(probe, names);
   const labels = useMemo(
     () => rulerMarkLabels(marks, scale, duration, widthOf),
@@ -53,7 +60,7 @@ export function MarkLines(p: {
         <line key={key} x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
       ))}
       <MarkLabels labels={p.labels} y={15} />
-      <text ref={p.probe} />
+      <text ref={p.probe} xmlSpace="preserve" />
     </g>
   );
 }
@@ -121,7 +128,10 @@ export function InnerMarks(p: {
   const { marks, scale, duration } = p;
   const visible = useMemo(() => visibleMarks(marks, duration), [marks, duration]);
   const probe = useRef<SVGTextElement>(null);
-  const names = useMemo(() => marks.map((m) => m.label), [marks]);
+  const names = useMemo(
+    () => [JOIN, ELLIPSIS, ...marks.flatMap((m) => labelPrefixes(m.label))],
+    [marks],
+  );
   const widthOf = useWidths(probe, names);
   const labels = useMemo(() => {
     const room = { from: scale.x(0), to: WIDTH };
@@ -133,7 +143,7 @@ export function InnerMarks(p: {
         <line key={key} x1={scale.x(m.at)} x2={scale.x(m.at)} y1={p.top} y2={p.top + p.h} />
       ))}
       <MarkLabels labels={labels} y={p.top + p.h - 2} />
-      <text ref={probe} />
+      <text ref={probe} xmlSpace="preserve" />
     </g>
   );
 }

@@ -1004,3 +1004,78 @@ it('carries the bound of a direct custom curve and faults a composite as a whole
     close(built);
   }
 });
+
+it.each([
+  's => 1 - around(10, { ease: async () => { throw Error("curve"); } })(s)',
+  '(() => { const circle = around(10, { ease: async () => { throw Error("curve"); } }); return s => 1 - circle(s); })()',
+  'around(10, { ease: () => Promise.reject(Error("curve")) })',
+])('contains a rejected pointer curve in %s', async (code) => {
+  const built = compile(
+    comp([
+      voice({
+        id: 'pointer',
+        patch: { kind: 'keys', period: 100, stops: [] },
+        weight: { code: 'around(10)' },
+      }),
+    ]),
+    subjects,
+  );
+  try {
+    for (const [field, fallback] of [
+      ['weight', 0],
+      ['blend', -1],
+    ] as const) {
+      const result = compileNumberSignal({ code }, built.scope, field);
+      if ('error' in result) throw new Error(result.error);
+      expect(result.fn(subjects[0] as Subject, undefined as never)).toBe(fallback);
+      expect(result.faults).toEqual({
+        count: 1,
+        first: 'around ease must answer with a finite number',
+      });
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  } finally {
+    close(built);
+  }
+});
+
+it.each([true, false])(
+  'keeps a pointer weight’s bound, refreshed levels and replay, lanes %s',
+  (lanes) => {
+    const c = comp([
+      voice({
+        id: 'glow',
+        patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+        weight: { code: 'around(10, { ease: u => u * level("gain")() })' },
+      }),
+    ]);
+    const built = compile(
+      { ...c, mix: { ...c.mix, lanes }, levels: [{ name: 'gain', value: 0.5, min: 0, max: 1 }] },
+      subjects,
+    );
+    try {
+      const code = 'around(10, { ease: u => u * level("gain")() })';
+      const weight = compileNumberSignal({ code }, built.scope, 'weight');
+      if ('error' in weight) throw new Error(weight.error);
+      expect(carried(weight.fn, built.mix)?.r).toBe(10);
+      const dot = subjects[0] as Subject;
+      const glow = new Float64Array(subjects.length);
+      const read = () => {
+        built.mix.pull(subjects, { glow });
+        return glow[0];
+      };
+      built.pointer.move(dot.col, dot.row);
+      built.transport.sync(100);
+      expect(read()).toBeCloseTo(0.5);
+      built.transport.sync(200);
+      expect(read()).toBeCloseTo(0.5);
+      built.levels.get('gain')?.set(0.75);
+      expect(read()).toBeCloseTo(0.75);
+      built.transport.sync(300);
+      expect(read()).toBeCloseTo(0.75);
+      expect(built.mix.project(100).probe(dot).glow).toBeCloseTo(0.5);
+    } finally {
+      close(built);
+    }
+  },
+);

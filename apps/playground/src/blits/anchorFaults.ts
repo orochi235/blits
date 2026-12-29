@@ -179,6 +179,25 @@ function selfWaits(c: Composition, x: Item): boolean {
   });
 }
 
+/** Whether the edges written by a preset get marks now, or can get them from a live host. */
+export function placementAnswer(c: Composition, x: Item, placement: Placement, change: Placement) {
+  const next = placedBy(c, x, placement);
+  const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
+  let live = false;
+  for (const asker of everyItem(next)) {
+    if (asker.id !== x.id && !(role !== undefined && 'patch' in asker && asker.role === role))
+      continue;
+    for (const edge of EDGES) {
+      const anchor = change[edge];
+      if (typeof anchor !== 'object' || answered(next, asker, anchor, { host: false, self: false }))
+        continue;
+      if (!answered(next, asker, anchor, { host: true, self: false })) return 'never';
+      live = true;
+    }
+  }
+  return live ? 'live' : 'answered';
+}
+
 /** Whether `x` placed by `placement` in `c` would wait on its own start or end. */
 export function waitsOnSelf(c: Composition, x: Item, placement: Placement): boolean {
   const next = placedBy(c, x, placement);

@@ -218,6 +218,11 @@ export const marked = <I, H>(
   return Object.assign(read, { input: true }) as Signal<I, H>;
 };
 
+const inputReads = new WeakMap<object, object>();
+
+/** The original reader of a transparent input forward. */
+export const inputRead = (signal: object): object | undefined => inputReads.get(signal);
+
 /**
  * The largest of several signals, for each subject.
  *
@@ -287,6 +292,7 @@ export function input<I, H = unknown>(
   of?: readonly Signal<I, H>[],
 ): Input<I, H> {
   const forward = (subject: I, setting: Setting<unknown, H>) => read(subject, setting);
+  inputReads.set(forward, read);
   if (of !== undefined) {
     const signal = marked(forward, of);
     return Object.assign(signal, {

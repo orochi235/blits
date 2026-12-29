@@ -1,8 +1,9 @@
-import { waitsOnSelf } from '@pg/blits/anchorFaults';
+import { placementAnswer, waitsOnSelf } from '@pg/blits/anchorFaults';
 import { tryBlend, tryVoice, withVoice } from '@pg/blits/blend';
 import { close, compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { joinGroup } from '@pg/blits/groupEdits';
+import { liveMarkQuery, queryPicking } from '@pg/blits/pickQuery';
 import { type Placed, placedOf } from '@pg/blits/placed';
 import { wired } from '@pg/blits/wire';
 import { describe, expect, it } from 'vitest';
@@ -151,4 +152,32 @@ describe('an edit that would make a voice wait on itself', () => {
     if (g === undefined) throw new Error('no group');
     expect(waitsOnSelf(c, g, { start: { with: { name: 'child', score: 'A' } } })).toBe(true);
   });
+});
+
+it('offers only marks a sibling reaches, including a finite anchored loop end', () => {
+  const asker = v('asker');
+  const open = v('open', { loop: true });
+  const infinite = comp([open, asker]);
+  const start = { start: { with: 'open' } };
+  const end = { start: { after: 'open' } };
+  const coast = { start: { of: 'open', mark: 'coast' } } as const;
+  expect(placementAnswer(infinite, asker, start, start)).toBe('answered');
+  expect(placementAnswer(infinite, asker, end, end)).toBe('never');
+  expect(placementAnswer(infinite, asker, coast, coast)).toBe('never');
+  expect(placementAnswer(comp([{ ...open, anchor: { end: 900 } }, asker]), asker, end, end)).toBe(
+    'answered',
+  );
+});
+
+it('picks an authored beat ahead of a namesake cue and identifies a live beat', () => {
+  const asker = v('asker');
+  const beat = { name: 'beat', at: 3000 };
+  const namesake = v('beat');
+  const authored = { ...comp([namesake, asker]), announced: [beat] };
+  expect(queryPicking(authored, asker, beat)).toEqual({ name: 'beat', resolver: 'first' });
+  expect(liveMarkQuery(comp([namesake, asker]), asker, 'beat')).toBeUndefined();
+  const live = comp([asker]);
+  const placement = { start: { with: 'beat' } };
+  expect(liveMarkQuery(live, asker, 'beat')).toBe('beat');
+  expect(placementAnswer(live, asker, placement, placement)).toBe('live');
 });
