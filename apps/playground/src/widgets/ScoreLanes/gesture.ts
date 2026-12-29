@@ -3,6 +3,8 @@ import {
   type PointerEvent,
   type RefObject,
   useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -19,6 +21,7 @@ export type Drag = { pointerId: number } & (
 );
 
 export interface GestureOptions {
+  revision?: object;
   svg: RefObject<SVGSVGElement | null>;
   clips: readonly Clip[];
   /** Group lanes, which a link can be dragged from or dropped onto. */
@@ -217,6 +220,12 @@ export function useGesture(o: GestureOptions) {
     setDrag(null);
     setPreview(null);
   };
+  const cancelEdit = useEffectEvent(() => {
+    if (drag && !('scrub' in drag)) reset();
+  });
+  // An edit or undo can replace the composition while a pointer still holds it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Only a changed composition cancels an edit.
+  useLayoutEffect(() => cancelEdit(), [o.revision]);
   const groupDrag = drag && 'group' in drag ? drag : null;
   const dropLane =
     groupDrag && dropAt(groupDrag.group, groupDrag.x, groupDrag.y) ? laneAt(groupDrag.y) : null;

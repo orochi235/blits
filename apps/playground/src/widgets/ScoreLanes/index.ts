@@ -126,6 +126,8 @@ export type ClipEdit =
 /** What an edit can change of a score. */
 export type ScoreRows = Pick<ScoreLanesProps, 'clips' | 'links' | 'headers'>;
 export interface ScoreLanesProps {
+  /** The composition a non-scrub gesture edits. */
+  revision?: object;
   clips: readonly Clip[];
   links: readonly Link[];
   duration: number;
