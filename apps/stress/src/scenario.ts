@@ -10,11 +10,11 @@ export interface Finding {
 
 export interface Scenario {
   readonly name: string;
-  /** Simulated ms per frame. */
+  /** Nominal simulated ms per frame. */
   readonly frameMs: number;
   /** Numbers `read` writes. */
   readonly width: number;
-  /** Feeds frame `f`'s workload, then syncs the mix to `f * frameMs`. Frames arrive in order from 0. */
+  /** Feeds frame `f`'s workload, and syncs the mix on its own clock. Frames arrive in order from 0. */
   step(f: number): void;
   /** Reads every subject into `out`, `width` numbers. */
   read(out: Float64Array): void;
