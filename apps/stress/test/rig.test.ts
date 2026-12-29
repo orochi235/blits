@@ -2,8 +2,10 @@ import { scenarios } from '@stress/registry';
 import { BONES } from '@stress/scenarios/rig/clips';
 import { angle, offset } from '@stress/scenarios/rig/expect';
 import { crossfade } from '@stress/scenarios/rig/gait';
+import { rig } from '@stress/scenarios/rig/scenario';
 import { draw } from '@stress/scenarios/rig/view';
 import { expect, test, vi } from 'vitest';
+import { watched } from '../../../src/engine/mix/debug/watch.js';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
 
 const play = (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
@@ -32,6 +34,34 @@ test('each bone turns and moves as its role blends the clips and the IK hold', a
   expect(stats.threeWay).toBeGreaterThan(0);
   expect(stats.held).toBeGreaterThan(0);
   s.close();
+});
+
+test('checks clip phase during and after a browser clock hold', async () => {
+  const s = rig({ seed: 1, size: 0.1, frames: 30, browser: true });
+  const buf = new Float64Array(s.width);
+  const tick = (f: number) => {
+    s.step(f);
+    s.read(buf);
+    s.verify?.(f);
+  };
+  try {
+    tick(0);
+    const entry = watched()
+      .entries()
+      .find((e) => e.name === 'rig');
+    if (!entry) throw new Error('rig missing from the debug registry');
+    const hold = entry.hold();
+    try {
+      for (let f = 1; f < 20; f++) tick(f);
+    } finally {
+      hold.free();
+    }
+    for (let f = 20; f < 30; f++) tick(f);
+    expect(s.stats().checkedDuring).toBe(30);
+    expect(await s.check()).toEqual([]);
+  } finally {
+    s.close();
+  }
 });
 
 test('a run no longer than the checkpoint count checks every frame', () => {
@@ -119,14 +149,15 @@ test('checking a finished rig again returns the same findings and plays no furth
     columns,
   ) {
     pull.call(this, subjects, columns);
-    (columns as { pos?: Float64Array }).pos?.fill(9);
+    // One bad bone at each checkpoint produces many failed readings.
+    (columns as { pos?: Float64Array }).pos?.fill(9, 0, 3);
   });
   const { s } = play('rig', 0.1, 1);
   try {
     const first = await s.check();
     const kept = structuredClone(first);
     const { checked } = s.stats();
-    expect(first.at(-1)?.what).toContain('more bones read a pos');
+    expect(first.at(-1)?.what).toContain('21 more pos readings');
     expect(await s.check()).toEqual(kept);
     expect(first).toEqual(kept);
     expect(s.stats().checked).toBe(checked);
@@ -182,16 +213,17 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
   expect(Math.max(...high)).toBeLessThan(80);
 });
 
-test.each([
-  ['one gait', [1, 0, 0]],
-  ['two gaits', [0.5, 0.5, 0]],
-])('a gait fades in over the whole crossfade as %s leave', (_, start) => {
-  const weights = Float64Array.from(start);
-  for (let tick = 1; tick <= 24; tick++) {
-    crossfade(weights, 0, 3, 2, 1 / 24);
-    expect(weights[2]).toBeCloseTo(tick / 24, 12);
-    expect((weights[0] as number) + (weights[1] as number)).toBeCloseTo(1 - tick / 24, 12);
+test.each([1 / 24, 1000 / 60 / 400])('with gait rise %s', (rise) => {
+  for (const start of [
+    [1, 0, 0],
+    [0.5, 0.5, 0],
+  ]) {
+    const weights = Float64Array.from(start);
+    for (let tick = 1; tick <= 24; tick++) {
+      crossfade(weights, 0, 3, 2, rise);
+      expect(weights[2]).toBeCloseTo(tick / 24, 12);
+      expect((weights[0] as number) + (weights[1] as number)).toBeCloseTo(1 - tick / 24, 12);
+    }
+    expect(Array.from(weights)).toEqual([0, 0, 1]);
   }
-  crossfade(weights, 0, 3, 2, 1 / 24);
-  expect(Array.from(weights)).toEqual([0, 0, 1]);
 });

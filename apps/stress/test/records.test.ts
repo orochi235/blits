@@ -1,4 +1,4 @@
-import { Writable } from 'node:stream';
+import { PassThrough, Writable } from 'node:stream';
 import { createRecorder } from '@stress/records';
 import { expect, test } from 'vitest';
 
@@ -51,6 +51,14 @@ test('observes asynchronous stream errors even below the high-water mark', async
   await expect(rec.drain()).rejects.toBe(error);
   await expect(rec.end()).rejects.toBe(error);
 });
+
+test('finishes writing a duplex before its readable side is consumed', async () => {
+  const out = new PassThrough();
+  const rec = createRecorder(out, 100);
+  rec.write({ f: 0 });
+  await rec.end();
+  expect(out.read()?.toString()).toBe('{"f":0}\n');
+}, 1000);
 
 test('ending a recorder twice removes its completion listeners', async () => {
   const { out } = sink();

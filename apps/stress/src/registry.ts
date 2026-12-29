@@ -1,5 +1,5 @@
 import type { Entry } from '@stress/scenario';
-import { cues } from '@stress/scenarios/cues/scenario';
+import { cues, MAX_CUES_SIZE } from '@stress/scenarios/cues/scenario';
 import { deck, MAX_DECK_SIZE } from '@stress/scenarios/deck/scenario';
 import { feed, MAX_FEED_SIZE } from '@stress/scenarios/feed/scenario';
 import { heatmap, MAX_HEATMAP_SIZE } from '@stress/scenarios/heatmap/scenario';
@@ -58,6 +58,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     },
     cues: {
       make: cues,
+      maxSize: MAX_CUES_SIZE,
       size: 1,
       frames: 7200,
       blurb:

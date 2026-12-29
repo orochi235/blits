@@ -1,5 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { createWriteStream, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  createWriteStream,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,12 +54,18 @@ export async function run(o: RunOptions): Promise<string> {
   const dirty = (git('status', '--porcelain')?.trim().length ?? 0) > 0;
   const root = o.root ?? DEFAULT_ROOT;
   mkdirSync(root, { recursive: true });
-  prune(root, o.name);
   const started = new Date();
   const dir = claim(root, o, started);
 
-  const unprotect = protect(dir);
+  let unprotect: () => void;
   try {
+    unprotect = protect(dir);
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  }
+  try {
+    prune(root, o.name);
     return await capture(o, dir, entry, started, rev, dirty);
   } finally {
     unprotect();

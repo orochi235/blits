@@ -19,7 +19,7 @@ export function createRecorder(out: Writable, cap: number, onCap?: () => void): 
   let bytes = 0;
   let capped = false;
   const stop = new AbortController();
-  const completion = finished(out, { cleanup: true });
+  const completion = finished(out, { cleanup: true, readable: false });
   const stopped = () => stop.abort();
   void completion.then(stopped, stopped);
   return {
