@@ -2149,7 +2149,7 @@ it.each([
       transport: t,
       grid: 100,
       keyOf: (s) => s.id,
-    }) as Mixer<Part, Pose>;
+    });
     const weight = level(0.1);
     m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }), weight });
     t.sync(0);
@@ -2164,7 +2164,8 @@ it.each([
     weight.set(0.75);
     expect(m.probe(a).x).toBe(0.75);
     const frame = m.seq;
-    expect(m.cued[0]?.subjects.get(a)?.inputs?.at(-1)).toMatchObject({
+    const held = (m as Mixer<Part, Pose>).cued[0]?.subjects.get(a);
+    expect(held?.inputs?.at(-1)).toMatchObject({
       at: 100,
       seq: frame,
       value: 0.75,
