@@ -268,7 +268,7 @@ it('clears a picked node that leaves the Controls graph without restoring it lat
       );
     });
   await showPreset(preset);
-  await act(async () => props().onSelectionChange?.('voice:warm'));
+  await act(async () => props().onSelectionChange?.('voice:warm', ['voice:warm']));
   expect(props().selection).toBe('voice:warm');
   await showPreset('stagger wave');
   expect(props().selection).toBeNull();
