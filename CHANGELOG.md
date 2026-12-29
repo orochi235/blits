@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Development cutoff diagnostics read at most four subjects per sample.
+
 - A subject that leaves a bound at zero provisional weight must cross the on threshold again on reentry.
 
 - Probing from a finder leaves steps, replacement bands, and recorded weights for the resolved read.
