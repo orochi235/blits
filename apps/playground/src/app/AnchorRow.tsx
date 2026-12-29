@@ -37,18 +37,20 @@ function AnchorRow({ row }: { row: LeafContext }) {
   const { it, inserts, made } = useMemo(() => {
     const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
     const target = waitableOf(comp, x, cued);
-    const beats = (comp.announced ?? []).filter((a) => a.name === 'beat');
+    const voiceQuery = target && queryPicking(comp, x, target);
+    const beats = (comp.announced ?? []).filter((a) => a.name === 'beat' && a.score === undefined);
     const authoredBeat = beats.map((a) => queryPicking(comp, x, a)).find((q) => q !== undefined);
     const beat = authoredBeat ?? (beats.length === 0 ? liveMarkQuery(comp, x, 'beat') : undefined);
     /** The placement each preset offered writes. */
     const made = new Map<string, Placement>();
     const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-      const change = preset.make(target?.name ?? '', beat);
+      const change = preset.make(voiceQuery ?? '', beat);
       const placement = mergePlacement(x.anchor, change);
       const fault =
         placementFault(placement) ??
         (preset.beat && beat === undefined ? 'No reachable announcement named “beat”' : null) ??
-        presetFault(x, preset, target, false, beat);
+        presetFault(x, preset, target, false, beat) ??
+        (!preset.withoutVoice && voiceQuery === undefined ? 'No query picks the suggested voice' : null);
       const answer = fault === null ? placementAnswer(comp, x, placement, change) : 'never';
       if (answer === 'never')
         return {

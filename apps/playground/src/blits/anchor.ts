@@ -243,7 +243,7 @@ export function parsePlacement(text: string): { placement?: Placement } | { erro
 
 /** A placement to start from: `make` it from another voice's name. */
 export interface Preset {
-  make(name: string, beat?: string | Query): Placement;
+  make(name: string | Query, beat?: string | Query): Placement;
   /** It does not refer to the suggested voice. */
   withoutVoice?: true;
   /** It waits on the mark "beat" the host announces with no score. */
