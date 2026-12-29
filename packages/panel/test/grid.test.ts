@@ -127,16 +127,19 @@ describe('the panel over a gridded mix', () => {
   });
 
   it.each([
-    [{ grid: 0, canSetGrid: false }, true, /no grid/],
-    [{ grid: 100, canSetGrid: false }, true, /transport/],
+    [{ grid: 0, canSetGrid: false, gridFixed: 'no grid' }, true, /no grid/],
+    [{ grid: 100, canSetGrid: false, gridFixed: 'transport' }, true, /transport/],
     [{ grid: 100, canSetGrid: true }, false, /^$/],
     // An agent too old to say.
     [{ grid: 100 }, false, /^$/],
+    [{ grid: 100, state: 'held' }, true, /cannot tell/],
+    [{ grid: 100, state: 'elsewhere' }, true, /cannot tell/],
   ])('has its menu say why it is off: %o', (reading, off, why) => {
     const hold = { state: 'free', rate: 1, now: 0, reach: 0, ...reading } as const;
+    type ClockReading = Parameters<typeof GridSelect>[0]['hold'];
     const at = document.createElement('div');
     at.innerHTML = renderToStaticMarkup(
-      createElement(GridSelect, { hold, mix: true, send: () => {} }),
+      createElement(GridSelect, { hold: hold as ClockReading, mix: true, send: () => {} }),
     );
     const menu = at.querySelector('select') as HTMLSelectElement;
     expect(menu.disabled).toBe(off);

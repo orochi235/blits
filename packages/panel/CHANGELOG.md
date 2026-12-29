@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Explain disabled clock controls and prevent grid edits while another debugger holds the clock.
+
 - Keep picks, clock controls, and pointer outlines aligned with the current page connection.
 
 - Clear stale voice weights when another panel joins between a pick and its voice reading.

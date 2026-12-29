@@ -143,7 +143,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const gridSets = (e: Watched, hold: Hold | null): boolean => {
     if (!('grid' in e.mix)) return false;
     // One from a release before `canSetGrid` does not say whose a free mix's grid is, and is tried.
-    if (hold === null) return e.canSetGrid ?? true;
+    if (hold === null) return !e.held && (e.canSetGrid ?? true);
     // A hold's own grid is its transport's, and one from before `setGrid` sets no other.
     return (
       hold.canSetGrid?.(e.mix) ??
@@ -171,6 +171,21 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const canPlay = entry?.canPlay;
     const plays = canPlay === undefined ? {} : { canPlay };
     const canSetGrid = entry !== null && gridSets(entry, hold);
+    const canHold = entry?.canHold;
+    const gridFixed = canSetGrid
+      ? undefined
+      : canHold === false
+        ? 'dropped'
+        : hold === null && entry?.held
+          ? 'elsewhere'
+          : grid > 0
+            ? 'transport'
+            : 'no grid';
+    const controls = {
+      canSetGrid,
+      ...(canHold === undefined ? {} : { canHold }),
+      ...(gridFixed === undefined ? {} : { gridFixed }),
+    } satisfies Partial<HoldInfo>;
     if (hold !== null) {
       const now = hold.now;
       if (now > holdFrontier) holdFrontier = now;
@@ -180,7 +195,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         rate: hold.rate,
         now,
         grid,
-        canSetGrid,
+        ...controls,
         shown: entry?.sampled ?? now,
         // A hold from a release before `canStep` leaves the clock's own state to guess by.
         canStep:
@@ -203,7 +218,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       rate: 1,
       now,
       grid,
-      canSetGrid,
+      ...controls,
       shown: entry?.sampled ?? now,
       ...direction,
       ...plays,

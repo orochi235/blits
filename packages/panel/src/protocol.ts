@@ -104,6 +104,10 @@ export interface HoldInfo {
    * write would reach other mixes, as one to a grid they share does. Older agents omit this.
    */
   canSetGrid?: boolean;
+  /** Why the grid command is unavailable. Older agents omit this. */
+  gridFixed?: 'dropped' | 'elsewhere' | 'transport' | 'no grid';
+  /** Whether this mix can be held when its clock is free. Older agents omit this. */
+  canHold?: boolean;
   /** The time the picked mix samples at: `now` rounded down onto its grid. Older agents omit this. */
   shown?: number;
   /** Whether a held clock can move on by what the step button sends. Older agents omit this. */

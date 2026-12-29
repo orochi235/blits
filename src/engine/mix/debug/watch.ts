@@ -244,6 +244,9 @@ export function register(mix: Any): void {
       return archived === null ? mix.project(time).probe(subject) : archived.pose;
     },
     marks: (from, to) => marksWithin(mix, from, to),
+    get canHold() {
+      return !mix.dropped && r.refs.has(id);
+    },
     get canPlay() {
       return !mix.dropped && transport.plays;
     },

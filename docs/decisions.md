@@ -616,7 +616,8 @@ runs at the precision of its runtime.
   with a grid of its own, `Hold.setGrid` sets that one, for every mix there, so a menu labeled for one mix changed the others,
   and the same choice on a free clock threw. The engine answers whether the write is the mix's alone, through
   `Watched.canSetGrid` and `Hold.canSetGrid(mix)`, and the `grid` command refuses by the same answer. A mix alone on a held clock stays
-  editable, since the write reaches no other. Setting the transport's grid from the panel was not chosen: that needs a control that says so.
+  editable, since the write reaches no other. An older agent that omits the grid capability can edit only
+  a free clock. A clock held elsewhere cannot be edited from this panel.
 - **A debugger asks the engine which marks lie in a window of mix time** (2026-12-23, scour `panel.index~b1`
   D35, D37, D38), through `Watched.marks`. The panel worked host times out from `when`, `rate`, and `ramping`,
   and each fix there covered one more course of the clock. The query leaves out an announced mark only the
