@@ -255,11 +255,18 @@ type MayBeCallable<T> = 0 extends 1 & T
  * A class instance is copied as `structuredClone` copies it, to its own fields without its class, or
  * kept as it is where `structuredClone` refuses it. So a callable field may be absent: a function a
  * record holds is kept, and a method of a class is lost, which the type cannot tell apart. Nor can it
- * tell a getter a class defines from a field: one is typed here, but absent from the copy.
+ * tell a getter a class defines from a field: one is typed here, but absent from the copy. An
+ * Error is copied as a native Error without fields its subclass adds.
  *
  * @category mix
  */
-export type Cloned<T> = T extends
+export type Cloned<T> = T extends Error
+  ? 'stack' extends keyof T
+    ? Error
+    : ClonedValue<T>
+  : ClonedValue<T>;
+
+type ClonedValue<T> = T extends
   | ((...args: never[]) => unknown)
   | (abstract new (
       ...args: never[]
