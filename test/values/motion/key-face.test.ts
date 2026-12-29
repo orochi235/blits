@@ -315,3 +315,12 @@ it.each([
   expect(r(p, phase)).toBeCloseTo(degrees);
 });
 
+
+it('keeps a heading through a nullable lerp’s hidden interval', () => {
+  const p = faced(north, {
+    lerpBy: (channel: string) => channel === 'p'
+      ? (_a: unknown, _b: unknown, u: number) => u >= 1 / 3 && u < 2 / 3 ? null : [0, 10 * u]
+      : undefined,
+  });
+  expect(p.at(0.5, undefined, undefined as never)).toEqual({ p: null, r: 90 });
+});

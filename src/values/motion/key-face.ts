@@ -315,9 +315,14 @@ function sampleWay(
   [x, y, z]: [number[], number[], number[]],
 ): boolean {
   const step = Math.sign(edge - u) * Math.min(STEP, Math.abs(edge - u) / 2);
-  const p = lerpSample(by, into, a, b, u, x) as number[];
-  const q = lerpSample(by, into, a, b, u + step, y) as number[];
-  const r = lerpSample(by, into, a, b, u + 2 * step, z) as number[];
+  const p = lerpSample(by, into, a, b, u, x);
+  const q = lerpSample(by, into, a, b, u + step, y);
+  const r = lerpSample(by, into, a, b, u + 2 * step, z);
+  if (!Array.isArray(p) || !Array.isArray(q) || !Array.isArray(r)) {
+    way[0] = 0;
+    way[1] = 0;
+    return false;
+  }
   for (let i = 0; i < 2; i++) {
     const displacement = change(p, q, r, i, 0);
     const derivative = change(p, q, r, i, 4);

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Nullable position lerps preserve facing through hidden intervals.
+
 - Custom facing lerps keep their arrival or departure heading at holds, stationary points, and reversals.
 
 - Facing uses the phases and easing of the path actually traveled, including instantaneous jumps and incompatible retarget bases.
