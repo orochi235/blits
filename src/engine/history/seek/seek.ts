@@ -224,14 +224,22 @@ function putBack<I, O>(
           ? 0
           : Math.max(0, log[end - 1] as number);
     let rebuilt: number | undefined;
-    for (let i = end - 3; rebuilt === undefined && i >= 0 && (log[i] as number) > copied; i -= 3)
+    const snapshotPrecedesRebuild = h.rebuilt !== voice.rebuilds;
+    for (let i = end - 3; rebuilt === undefined && i >= 0; i -= 3) {
+      const frame = log[i] as number;
+      if (frame < copied || (frame === copied && !snapshotPrecedesRebuild)) break;
       if (isRebuild(log[i + 2])) rebuilt = log[i + 2];
+    }
     const prior = log.priorRebuild;
     const kept: SendLog = h === live ? log : log.slice(0, end);
     kept.length = end;
     kept.priorRebuild = prior !== undefined && prior.seq <= seq ? prior : undefined;
     if (kept !== log && log.lives !== undefined) kept.lives = new Map(log.lives);
-    if (kept.priorRebuild !== undefined && kept.priorRebuild.seq > copied)
+    if (
+      kept.priorRebuild !== undefined &&
+      (kept.priorRebuild.seq > copied ||
+        (kept.priorRebuild.seq === copied && snapshotPrecedesRebuild))
+    )
       rebuilt ??= kept.priorRebuild.n ?? 0;
     redone = rebuilt === 0 || rebuilt === rebuildMark(voice.rebuilds);
     mix.sends?.set(h, kept);
