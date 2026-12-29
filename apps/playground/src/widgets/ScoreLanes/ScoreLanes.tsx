@@ -16,7 +16,7 @@ import {
 import { useAltHeld, useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
 import type { Clip, Edge, ScoreLanesProps, ScoreMark } from './index';
-import { activates, nudge } from './keys';
+import { activates, nudge, scoreKey } from './keys';
 import { linkKey, linkTime } from './link';
 import { MarkLines, useRulerMarks } from './Marks';
 import { Ruler } from './Ruler';
@@ -78,7 +78,7 @@ function Lanes(props: ScoreLanesProps) {
   const given = useMemo(() => new Map(clips.map((c) => [c.id, c])), [clips]);
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
-    if (clip.skipped) return;
+    if (clip.skipped || !scoreKey(e)) return;
     const dt = nudge(e);
     const limit = e.key === 'Home' || e.key === 'End';
     if (dt === null && !limit) return;
