@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Retargets carry incoming speed through delayed ramps and equivalent angle and quaternion keys.
+
 - Function easings distinguish real holds from rounded stationary points and slow nearby releases.
 
 - Owner clocks report a hold while their remap is clamped to the window.

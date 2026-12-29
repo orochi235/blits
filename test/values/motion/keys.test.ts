@@ -4,7 +4,7 @@ import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Easing, Keyframe } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
-import { quat } from '../../../src/values/geometry/rotation.js';
+import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { curve } from '../../../src/values/motion/easing/easing.js';
 import { wave } from '../../../src/values/motion/easing/wave.js';
 import { builtOf, evalKeys, keys, patch, readKeys } from '../../../src/values/motion/patch.js';
@@ -1164,4 +1164,29 @@ it('bends a retarget whose lerp reuses its result', () => {
   const read = readKeys(builtOf(p), 0.5, {}, { p: [0, 0] }, undefined, { p: [0.1, 0.2] });
   expect((read.p as number[])[0]).toBeCloseTo(5, 8);
   expect((read.p as number[])[1]).toBeCloseTo(10, 8);
+});
+
+it.each([
+  ['a delayed ramp', (u: number) => Math.max(0, Math.min(1, (u - 0.3) / 0.1)), undefined, true],
+  ['a midpoint step', (u: number) => Number(u >= 0.5), undefined, false],
+] as const)('retargets through %s with its effective departure speed', (_kind, f, ease, bends) => {
+  const p = keys<null, { x: number }>(100, [{ at: 1, delta: { x: 10 } }], {
+    ...(ease === undefined ? {} : { ease }),
+    lerpBy: () => (a: number, b: number, u: number) => a + (b - a) * f(u),
+  });
+  const { x } = readKeys(builtOf(p), 0.0001, {}, { x: 1 }, undefined, { x: 1 / 16 });
+  expect(((x as number) - 1) / 0.01).toBeCloseTo(bends ? 1 / 16 : 0, 4);
+});
+
+it('keeps rotational departure speed for equivalent keyed angles and quaternions', () => {
+  type P = { q: number[]; a: number };
+  const p = keys<null, P>(100, [{ at: 1, delta: { q: [0, 0, 0, -1], a: 360 } }], {
+    kit: kit<P>({ q: quat(), a: angle() }),
+  });
+  const { q, a } = readKeys(
+    builtOf(p), 0.0001, {}, { q: [0, 0, 0, 1], a: 0 }, undefined,
+    { q: [0, 0, 0.25, 0], a: 2 }, undefined, undefined, undefined, [[0], []],
+  );
+  expect((q as number[])[2]).toBeCloseTo(0.0025, 5);
+  expect(a).toBeCloseTo(0.02, 5);
 });

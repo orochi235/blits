@@ -46,8 +46,19 @@ function startDerivative(
   const near = at(STEP / 1000);
   const first = at(STEP);
   const second = at(2 * STEP);
-  const middle = [at(0.25), at(0.5), at(0.75)];
+  const phases = [0, STEP / 1000, STEP, 2 * STEP, 0.25, 0.5, 0.75, 1];
+  const values = [start, near, first, second, at(0.25), at(0.5), at(0.75), at(1)];
   const axis = (v: unknown, i: number): unknown => (Array.isArray(v) ? v[i] : v);
+  function steps(axisIndex: number, from: unknown, to: unknown, lo: number, hi: number): boolean {
+    for (;;) {
+      const mid = lo + (hi - lo) / 2;
+      if (mid === lo || mid === hi) return true;
+      const value = axis(at(mid), axisIndex);
+      if (value === from) lo = mid;
+      else if (value === to) hi = mid;
+      else return false;
+    }
+  }
   const slope = (i: number) => {
     if (by !== undefined && lerpIsDiscrete(by, i)) return Number.NaN;
     const x = axis(start, i);
@@ -66,11 +77,14 @@ function startDerivative(
     if (Math.abs(n - x) > 0.0012 * Math.abs(y - x) + noise) return Number.NaN;
     const from = axis(a, i);
     const to = axis(b, i);
-    if (
-      from !== to &&
-      [x, n, y, z, ...middle.map((v) => axis(v, i))].every((v) => v === from || v === to)
-    )
-      return Number.NaN;
+    if (from !== to && values.every((v) => {
+      const part = axis(v, i);
+      return part === from || part === to;
+    })) {
+      const hit = values.findIndex((v) => axis(v, i) === to);
+      if (hit === 0 || (hit > 0 && steps(i, from, to, phases[hit - 1] as number, phases[hit] as number)))
+        return Number.NaN;
+    }
     return derivative(x, y, z);
   };
   if (typeof start === 'number') return slope(0);

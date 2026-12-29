@@ -798,7 +798,8 @@ runs at the precision of its runtime.
   base. Making each component's sum unit length again is weaker, since a large bend can pass near zero.
 - **A retarget bends only a continuous value domain** (2026-12-28, scour `core.motion.patch` D55 and D61):
   a replacement step or packed color stays in the channel’s value domain. A lerp that jumps at
-  departure has no finite speed to match.
+  departure has no finite speed to match. For an apparent step, bisect between its two endpoint
+  values. An intermediate value shows a ramp, including a ramp that starts with a hold.
 - **A remap of length 0 over a window that moves is refused** (2026-12-27, scour `core.motion.easing.easing` D49): jumping
   straight to `to` was the other choice. A duration of 0 means endless throughout the engine, and a loop of 0 ms passes has no
   pass or phase to read. A window of one time keeps its length of 0, as the hold it is.
