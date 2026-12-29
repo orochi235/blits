@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep steep linear easings on the CPU when rounding progress would change their output.
+
 - Clarify that the WGSL compositing helper traverses exactly the used layers of an ordered color pose.
 
 - Document that a live hold can step by zero before the first sync.

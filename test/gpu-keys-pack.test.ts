@@ -176,6 +176,30 @@ describe('packing a keys patch', () => {
     expect(pack(eased(doubled))).toHaveProperty('values');
     expect(pack(tweened(doubled))).toHaveProperty('values');
   });
+  it('keeps linear ramps on the CPU when packed progress skips their slope', () => {
+    const ramp = (width: number) =>
+      pack(
+        tween<unknown, O>('v', {
+          from: 0,
+          to: 1,
+          ms: 1000,
+          ease: {
+            linear: [
+              [0, 0],
+              [0, 0.5],
+              [1, 0.5 + width],
+              [1, 1],
+            ],
+          },
+        }),
+      );
+    for (const steps of [1, 8]) {
+      expect(ramp(steps * 2 ** -24)).toEqual({
+        why: 'its linear easing rounds to a different curve in f32',
+      });
+    }
+    expect(ramp(0.25)).toHaveProperty('values');
+  });
   it('packs a linear easing whose inputs round together where its outputs there agree', () => {
     const why = 'its linear easing rounds to a different curve in f32';
     const tweened = (linear: readonly (readonly [number, number])[]) =>

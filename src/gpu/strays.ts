@@ -77,6 +77,7 @@ export function lineStrays(
   from: number,
   to: number,
   roundedInput = false,
+  extrapolate = false,
 ): boolean {
   const pa = Math.fround(a);
   const pb = Math.fround(b);
@@ -92,9 +93,10 @@ export function lineStrays(
     }
     const q = Math.fround(u);
     // The first whole bin inside the line also sees the full error caused by input rounding.
-    const inner = q + (u === from ? 2 * halfStep(Math.abs(q), 1) : -2 * halfStep(Math.abs(q), -1));
+    const way = u === from ? 1 : -1;
+    const inner = q + way * 2 * halfStep(Math.abs(q), q < 0 ? (-way as -1 | 1) : way);
     for (const sample of [q, Math.fround(inner)]) {
-      const at = Math.min(pb, Math.max(pa, sample));
+      const at = extrapolate ? sample : Math.min(pb, Math.max(pa, sample));
       const low = Math.max(from, sample - halfStep(Math.abs(sample), sample < 0 ? 1 : -1));
       const high = Math.min(to, sample + halfStep(Math.abs(sample), sample < 0 ? -1 : 1));
       if (low <= high && (differs(packed(at), exact(low)) || differs(packed(at), exact(high))))
@@ -123,7 +125,7 @@ function pointsStray(points: readonly number[]): boolean {
       if (mergedStrays(points, i, from, to)) return true;
       continue;
     }
-    if (lineStrays(a, ya, b, yb, from, to)) return true;
+    if (lineStrays(a, ya, b, yb, from, to, true, true)) return true;
   }
   return false;
 }
