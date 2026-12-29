@@ -1204,7 +1204,7 @@ export class Transport implements TransportApi {
     // A store's reach has no end, and it keeps the tape whole.
     const first = this.frames.first;
     const agedHeldFrames =
-      first !== undefined && first.at > reach && first.u - this.tapedFrame >= TAPE_STEP_MS;
+      first !== undefined && first.at >= reach && first.u - this.tapedFrame >= TAPE_STEP_MS;
     if (
       this.tape !== undefined &&
       history !== undefined &&

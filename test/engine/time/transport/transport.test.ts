@@ -1283,8 +1283,8 @@ it('refuses to sync from a booking take before advancing the transport', () => {
   expect(taken).toEqual([150, 160]);
 });
 
-it('prunes the tape as frames age out on a transport paused from its first sync', () => {
-  const { t, orbs } = stage({ ms: 100, tape });
+it.each([0, 100])('prunes the tape when a transport with %i ms of history starts paused', (ms) => {
+  const { t, orbs } = stage({ ms, tape });
   t.rate = 0;
   t.sync(0);
   for (let k = 1; k <= 200; k++) {
