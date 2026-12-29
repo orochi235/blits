@@ -105,6 +105,8 @@ export interface Frame {
   k: number;
   /** The stamp at its end, present once a following frame began. */
   end?: number;
+  /** Set where the sync that began it went on to a later one, so no host read could see it. */
+  passed?: boolean;
 }
 
 /** What a debugger watching or holding a transport does with its syncs, and hears of its frames. */
@@ -604,6 +606,7 @@ export class Transport implements TransportApi {
     this.parked.look(this);
     try {
       let paced: boolean;
+      this.syncedFrom = seq;
       try {
         paced = this.syncAt(timestamp, members);
         this.parked.note(this.tape);
@@ -636,6 +639,8 @@ export class Transport implements TransportApi {
           for (const m of this.members) m.stirred = true;
         }
         throw error;
+      } finally {
+        this.syncedFrom = Number.POSITIVE_INFINITY;
       }
       pace?.endFrame(true);
       if (paced && !Number.isNaN(before) && this.now > before) this.played(before, members);
@@ -1039,6 +1044,9 @@ export class Transport implements TransportApi {
 
   seekEffects: SeekEffects | null = null;
 
+  /** While a sync moves the clock, the number of the frame it began from; Infinity otherwise. */
+  private syncedFrom = Number.POSITIVE_INFINITY;
+
   /** Begins a frame at mix time `at` and the host time the transport stands at. */
   tick(at: number): void {
     if (this.stamps.frameCall !== undefined && this.seekEffects === null && !replayingTape(this)) {
@@ -1049,7 +1057,11 @@ export class Transport implements TransportApi {
     this.traceStaggers = null;
     const history = this.history;
     if (history !== undefined)
-      this.frames.push({ seq, at, u: this.u, k: madeTo(this.tape) }, history.ms);
+      this.frames.push(
+        { seq, at, u: this.u, k: madeTo(this.tape) },
+        history.ms,
+        seq - 1 > this.syncedFrom,
+      );
     this.ticked = this.u;
     for (const m of this.members) {
       if (history !== undefined) {

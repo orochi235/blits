@@ -32,12 +32,16 @@ export class Frames {
   /**
    * Adds the newest frame. While the clock stands at one mix time, as rate 0 holds it, the frames
    * there older than `heldMs` of host time are let go: history lets go by mix time, which stands
-   * still, so they would otherwise pile up for as long as it does.
+   * still, so they would otherwise pile up for as long as it does. `passes` where the frame before
+   * was begun by the same sync.
    */
-  push(frame: Frame, heldMs = Number.POSITIVE_INFINITY): void {
+  push(frame: Frame, heldMs = Number.POSITIVE_INFINITY, passes = false): void {
     const list = this.list;
     const last = list[list.length - 1];
-    if (last !== undefined) last.end = frame.k;
+    if (last !== undefined) {
+      last.end = frame.k;
+      if (passes) last.passed = true;
+    }
     list.push(frame);
     if (last === undefined || last.at !== frame.at) {
       this.run = list.length - 1;
@@ -91,7 +95,10 @@ export class Frames {
     return this.list[lastIndex(this.list, t, true, this.head)];
   }
 
-  /** The mix times of the frames held past `after` and before `before`, in order, each once. */
+  /**
+   * The mix times of the frames held past `after` and before `before`, in order, each once, less
+   * those the sync that began them went on past.
+   */
   between(after: number, before: number): readonly number[] {
     const list = this.list;
     const last = lastIndex(list, before, false, this.head);
@@ -99,8 +106,8 @@ export class Frames {
     const out: number[] = [];
     const from = Math.max(this.head, lastIndex(list, after, true, this.head) + 1);
     for (let i = from; i <= last; i++) {
-      const { at } = list[i] as Frame;
-      if (at !== out[out.length - 1]) out.push(at);
+      const { at, passed } = list[i] as Frame;
+      if (passed !== true && at !== out[out.length - 1]) out.push(at);
     }
     return out;
   }

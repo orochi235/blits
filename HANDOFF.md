@@ -17,7 +17,35 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-27, latest — building the to-dos triage filed; the first three are in `main`
+## 2026-12-28, latest — a five-item list; the first is done
+
+**Mike asked** (2026-12-28, about 23:15), of the list below: "yes. work your way down that list". It is kouhai `t-1614`. The number it
+moves is the open scour questions: `node ~/src/skulkr/bin/skulkr.mjs question ls | grep -cE '^  D[0-9]'`, 7 when the list was made.
+
+1. **Done: skulkr's fix drain.** It stopped for hours because it pooled `core.gpu.table`, which holds no files. It now drops such an
+   area, and `skulkr fix ls` lists fix runs that ended without landing. Merged into skulkr's local `main`, not pushed. **A drain already
+   running keeps the old code until it is started again;** the runs it starts have the new.
+2. **Next: the placement cycle check,** `core.time.cue-layer` D30, D32, D37, D38, D40, in `src/engine/time/check.ts`. It refuses a valid
+   placement and misses real cycles, which leaves voices pending for good. The fixer's notes on all five (`question ls`) ask for one
+   thing: a shared dependency graph that holds the out clamp as an inequality, owner clocks and cue-time checks for children, the
+   order of span fits, a coast node of its own, and offsets through cuts. Take it as one design, not five patches.
+3. **Two rulings,** neither recorded yet (use the `skulkr-rule` skill):
+   - `core.voice.stagger.ledger` D22 is `fix`, option (b): page the answers. Asked "do you agree with paging the answers for D22?",
+     Mike said yes. It reverses the 2026-11-23 decision that a seek past memory asks `stagger` again, so `docs/decisions.md` changes too.
+   - `apps.playground.blits.clip` D109 is Mike's to make: what the score shows for a hit a voice's initial seek has already
+     passed. The clip and the group header disagree today. Bring it to him with a recommendation.
+4. **`domutils`:** GitHub lists two high alerts on it, as a runtime dependency. Not checked: whether it reaches a published package or
+   only the site.
+5. **The filed to-dos,** next the inputs under a weight (`expr` D53), in the order the section below gives.
+
+**Landed by hand that day, at Mike's word:** scour fix runs 763 and 791, stranded since their landings failed. For 763 a test in
+`apps/playground/test/scorePreview.test.ts` was changed, and Mike was told and has not objected: the score refuses a drag that leaves a
+clip too short to reach the `in` another clip waits on, since blits then gives no `in` and the waiting clip never starts.
+
+**Pushed** at Mike's word that night; commits since are not, and each push needs its own go. weasel has two stranded runs, 2413 and 2414,
+both `prefs-kernel`; Mike was told, and nobody has been asked to land them.
+
+## 2026-12-27 — building the to-dos triage filed; the first three are in `main`
 
 **Mike asked** (2026-12-27, about 20:10): "actually let's do some of the todos you filed". The number it moves is the entries dated
 2026-12-27 in `docs/TODO.md`: `grep -c '2026-12-27' docs/TODO.md`.

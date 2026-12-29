@@ -6,6 +6,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
+  read could see. A clock sought ahead, back, and run on split the step there in two.
+
 - Preserve small GPU norm contributions when stronger ones cancel, for numeric channels and vector axes.
 
 - Compare nearby GPU colors directly for `darkerColor` and `lighterColor` so rounded lightness can no longer hide the difference between them.
