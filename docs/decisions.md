@@ -1334,10 +1334,12 @@ record at an earlier time. A numbered preparation passes the frame to the store 
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
 
-- An additive layer traveling with headroom keeps premultiplied linear intensity and its
-  coverage in four axes. The fourth axis from -3.5 up to -3 carries fractional coverage,
-  while the exact add tag -3 still means opaque. Reusing the layer in another mode uses
-  its unweighted color and coverage, and laying it directly as add uses its stored intensity.
+## Traveled additive layers keep coverage
+
+An additive layer traveling with headroom keeps premultiplied linear intensity and its coverage
+in four axes. The fourth axis from -3.5 up to -3 carries fractional coverage, while the exact add
+tag -3 means opaque. Reusing the layer in another mode uses its unweighted color and coverage.
+Laying it directly as add uses its stored intensity.
 
 ## Easing weights keep a mix awake across omitted probes
 
