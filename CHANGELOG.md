@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Transport preparation documents when a later load replaces the pending page.
+
 - The transport seek options describe the jump when a ramp stops short of the target.
 
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.

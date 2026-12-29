@@ -102,7 +102,8 @@ export interface Transport {
    * can leave one: the time may mean that frame, so it goes to the store, and can wait or fail as any
    * load does. Pass `{ frame }` where only the frame in memory is wanted. What it loads is kept until a seek or read takes it, or until
    * more than `history.ms` of mix time or of host time has passed since the load, whichever comes
-   * first. So it can expire while the clock is paused, and the time then needs `prepare` again. Use
+   * first. So it can expire while the clock is paused. A later preparation outside the loaded
+   * page can also replace it. Prepare again if the page is gone. Use
    * `{ frame }` to prepare a numbered frame, so the store selects records by frame order.
    */
   prepare(time: number | { readonly frame: number }): Promise<void>;
