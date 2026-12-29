@@ -164,12 +164,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       list.some((entry, index) => {
         const previous = mixesSent[index];
         if (previous?.id !== entry.id || previous.grid !== gridOf(entry)) return true;
-        const history = entry.history;
-        return (
-          history?.ms !== previous.history?.ms ||
-          history?.tape !== previous.history?.tape ||
-          history?.added !== previous.history?.added
-        );
+        // Tape and registry ownership are set when the transport is made. Only its retained
+        // duration can change. Older mixes may expose it only through their watch entry.
+        const duration = entry.mix.historyMs ?? entry.history?.ms ?? Number.NaN;
+        return !Object.is(duration, previous.history?.ms ?? Number.NaN);
       })
     )
       sendMixes(list);

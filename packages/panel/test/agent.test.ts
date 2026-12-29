@@ -1058,7 +1058,7 @@ it.each(['frame', 'poll'])('refreshes shared history metadata on a %s', (when) =
     const selected = last('mixes')?.mixes.find((m) => m.name === 'history-first');
     if (selected === undefined) throw new Error('missing mix');
     a.send({ kind: 'mix', id: selected.id });
-    first.historyMs = 2000;
+    t.historyMs = 2000;
     if (when === 'frame') t.sync(16);
     else vi.advanceTimersByTime(500);
     expect(history()).toEqual([2000, 2000]);
