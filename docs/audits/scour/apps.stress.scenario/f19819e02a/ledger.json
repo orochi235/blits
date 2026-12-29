@@ -1,0 +1,625 @@
+{
+ "area": "apps.stress.scenario",
+ "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+ "files": [
+  "apps/stress/src/cli.ts",
+  "apps/stress/src/grid.ts",
+  "apps/stress/src/known.ts",
+  "apps/stress/src/rng.ts",
+  "apps/stress/src/scenario.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1198436,
+   "minutes": 0.5488833333333333,
+   "at": "2026-12-25T23:13:45.887Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1890634,
+   "minutes": 1.0038833333333335,
+   "at": "2026-12-25T23:14:49.127Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1744061,
+   "minutes": 0.8354833333333334,
+   "at": "2026-12-25T23:15:41.540Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.065556,
+   "minutes": 0.35,
+   "at": "2026-12-25T23:16:03.561Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.144723,
+   "minutes": 0.5552666666666667,
+   "at": "2026-12-25T23:16:38.049Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.17365190000000003,
+   "minutes": 1.38955,
+   "at": "2026-12-27T11:05:14.534Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Digest mistakes unsupported options for run directories",
+   "where": "apps/stress/src/cli.ts:9 (digest dispatch)",
+   "severity": "low",
+   "scenario": "Run `npm run stress -- digest --help` → the CLI tries to read `--help/frames.jsonl` and exits with an uncaught filesystem error. The command's argument validation should report usage and exit 2 for an unsupported flag.",
+   "size": "function",
+   "cause": "digest validates argument count only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.records",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D6",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Random pick promises a value for an empty selection",
+   "where": "apps/stress/src/rng.ts:21 (rng.pick)",
+   "severity": "low",
+   "scenario": "A scenario passes a filtered string array with no matches → pick returns undefined as a string, so a caller can immediately throw when using a string method despite the declared return type. The API should expose the empty case or enforce a nonempty input.",
+   "size": "function",
+   "cause": "unchecked empty array index hidden by a type assertion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.records",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The digest command throws on a missing run directory.",
+   "where": "apps/stress/src/cli.ts:9 (digest dispatch)",
+   "severity": "low",
+   "scenario": "Run stress digest with a mistyped directory, or run the no-argument form from the repository root. The synchronous ENOENT escapes as an uncaught exception with an internal stack trace. The CLI should report that frames.jsonl could not be read from the requested directory and exit with a failure status.",
+   "size": "function",
+   "cause": "digest dispatch handles argument count but lets input errors escape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.records",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D9",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Grid cells with invalid readings inherit another cell's color",
+   "where": "apps/stress/src/grid.ts:23 (grid)",
+   "severity": "low",
+   "scenario": "Drawing readings of 0, 1, and NaN ignores NaN when calculating the scale but still sets its color using `rgb(NaN NaN NaN)`. Canvas ignores the invalid color assignment, so the third cell looks identical to the preceding maximum reading.",
+   "size": "function",
+   "cause": "nonfinite values excluded from scale but included in color conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.main",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "apps.stress",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "apps.stress.app",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D16",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The fallback view renders the idle animation as a constant black square.",
+   "where": "apps/stress/src/grid.ts:16 (grid)",
+   "severity": "medium",
+   "scenario": "Select idle → each read returns one changing number, but its per-frame minimum always equals that number and the grayscale value is always zero. The fallback promises to scale to the range seen so far, which would make the motion visible.",
+   "fix": [
+    "apps/stress/src/main.ts"
+   ],
+   "size": "design",
+   "cause": "normalization forgets the observed range every frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.main",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "apps.stress",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "apps.stress.app",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D18",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Finite readings can produce invalid grid colors.",
+   "where": "apps/stress/src/grid.ts:43 (drawGrid)",
+   "severity": "low",
+   "scenario": "Draw readings of -1e308 and 1e308 → the range width overflows to Infinity, and the high endpoint computes Infinity / Infinity. Canvas rejects rgb(NaN NaN NaN) and retains the preceding fill, so both endpoints can appear black.",
+   "size": "function",
+   "cause": "overflowing range normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.main",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D27",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Digest rejects a capture path printed by the runner.",
+   "where": "apps/stress/src/cli.ts:6 (top-level digest dispatch)",
+   "severity": "low",
+   "scenario": "Run `npm run stress -- idle --frames 1 --root -captures` and pass the printed `-captures/<run>` path to `npm run stress -- digest` as its directory argument. The runner accepts the root and prints a relative path beginning with a dash, but digest rejects that path as usage error 2 before opening the capture.",
+   "size": "line",
+   "cause": "leading-dash test treats all directory operands as flags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D8",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Run failures escape the CLI as uncaught exceptions.",
+   "where": "apps/stress/src/cli.ts:22 (top-level run dispatch)",
+   "severity": "low",
+   "scenario": "In a directory containing a regular file named `capture`, run `npm run stress -- idle --frames 1 --root capture`. The accepted flags reach the runner's recursive mkdir, which throws EEXIST. The CLI lets the rejection escape to Node's uncaught exception handler, exposing a stack trace instead of reporting a command error with the failed path, as the digest branch does for filesystem errors.",
+   "size": "function",
+   "cause": "no error handler around the run entry point",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D9",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Digest rejects valid relative directory names that start with a hyphen.",
+   "where": "apps/stress/src/cli.ts:6 (digest dispatch)",
+   "severity": "low",
+   "scenario": "A user runs the documented digest command with a capture moved to a relative directory called `-baseline`. The directory operand triggers the usage error and exit 2 instead of opening its capture files.",
+   "size": "line",
+   "cause": "directory operand treated as an option",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D10",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Digest silently reads the working directory when given an explicitly empty path.",
+   "where": "apps/stress/src/cli.ts:10 (digest dispatch)",
+   "severity": "low",
+   "scenario": "From inside a saved capture, a shell script invokes the digest CLI with a quoted run-directory variable that is set to the empty string. The explicit empty operand passes validation, and `digest` joins it with `frames.jsonl` and `findings.json`, so the command succeeds with statistics from the current capture. An empty operand should produce a usage error, with the current directory used only when the operand is omitted.",
+   "size": "line",
+   "cause": "empty directory operand accepted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D11",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fallback grid draws seams between adjacent opaque cells",
+   "where": "apps/stress/src/grid.ts:48 (drawGrid)",
+   "severity": "low",
+   "scenario": "At device pixel ratio 1, draw two fallback readings in a 101 × 50 canvas. The two-column layout puts their shared edge at x = 50.5. On a canvas that antialiases fractional rectangle edges, each fill covers half the boundary pixel and source-over compositing lets the cleared background show through. Adjacent cells should cover the shared boundary completely.",
+   "size": "function",
+   "cause": "independently rasterized fractional cell edges",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D12",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The synchronous scenario check prevents done handlers from running during final checks.",
+   "where": "apps/stress/src/scenario.ts:24 (Scenario.check)",
+   "severity": "medium",
+   "scenario": "Feed ends with a departure whose fade will finish in the grace period. Its check steps the grace frames synchronously, so the done handler queued by the mix cannot run before check reads resolution counters. The check can miss a second done resolution from those frames. The runner's microtask yield during ordinary play does not apply to check.",
+   "fix": [
+    "apps/stress/src/run.ts",
+    "apps/stress/src/scenarios/feed/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "final checks that advance time must complete synchronously",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.main",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D39",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The step contract promises a sync timestamp that kiosk deliberately skips",
+   "where": "apps/stress/src/scenario.ts:17 (Scenario.step)",
+   "severity": "low",
+   "scenario": "Play the registered kiosk scenario through its first scheduled sleep. At the sleep frame kiosk rebases, adds the simulated sleep to its host clock, and passes that adjusted timestamp to sync. A caller using the documented step contract to recover the timestamp passed to sync from the frame index and frameMs gets the wrong value from that frame onward. The interface should describe frameMs as the nominal frame interval and allow scenario-specific clock changes.",
+   "size": "line",
+   "cause": "nominal frame interval documented as an exact host timestamp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenario.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "The scenario contract omits the microtask checkpoint required by completion checks",
+   "where": "apps/stress/src/scenario.ts:22 (Scenario.verify)",
+   "severity": "medium",
+   "scenario": "A custom runner loops synchronously through step, read and verify on the deck scenario, then awaits check. Once a build finishes, later frames exhaust the done watcher's grace period before the promise reaction can run, producing a false failure. Both built-in runners yield after verify, and the interface should require the same between frames.",
+   "size": "line",
+   "cause": "the frame protocol omits promise delivery",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The lane option points stress callers to an environment variable the CLI ignores",
+   "where": "apps/stress/src/scenario.ts:36 (MakeOptions.lanes)",
+   "severity": "low",
+   "scenario": "Run BLITS_LANES=off npm run stress -- idle --frames 1. The documented comparison suggests this selects the general path. The variable is read by the test setup, while the CLI defaults an omitted --lanes flag to true and sends true to the scenario. The option documentation should identify --lanes off as the stress control and scope the environment variable to the tests.",
+   "size": "line",
+   "cause": "a test-only environment setting is presented in the stress option contract",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The check contract promises a hook that the browser never calls",
+   "where": "apps/stress/src/scenario.ts:25 (Scenario.check)",
+   "severity": "low",
+   "scenario": "A scenario author puts an end-of-run assertion in check() and opens the scenario on the stress page. At the last frame, apps/stress/src/main.ts replaces and closes the scenario without calling check(), so the assertion only runs headless. The contract should state where check() runs so authors know which checks are available on the page.",
+   "size": "line",
+   "cause": "headless lifecycle documented as the shared lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.stress.grid",
+  "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+  "reviewAt": "ec8329013ca6897b2e9fba5a9ddf1b44558341ef",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1067648,
+    "minutes": 1.1347833333333333,
+    "at": "2026-12-09T19:42:01.446Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.0999304,
+    "minutes": 1.0684666666666667,
+    "at": "2026-12-09T19:43:06.212Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1170408,
+    "minutes": 1.4546833333333333,
+    "at": "2026-12-09T19:44:34.042Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.1419219,
+    "minutes": 0.73095,
+    "at": "2026-12-23T04:54:38.373Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.1456709,
+    "minutes": 0.6315166666666666,
+    "at": "2026-12-23T04:55:17.449Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 1
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.0707118,
+    "minutes": 0.43535,
+    "at": "2026-12-23T04:55:44.895Z",
+    "findings": 0
+   }
+  ],
+  "after": 6,
+  "lines": 135,
+  "earlier": [
+   {
+    "area": "apps.stress.records",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.0773032,
+      "minutes": 0.8198,
+      "at": "2026-12-07T17:32:59.879Z",
+      "findings": 8
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.0941148,
+      "minutes": 1.0461166666666668,
+      "at": "2026-12-07T17:34:03.189Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 7
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.0950344,
+      "minutes": 1.02395,
+      "at": "2026-12-07T17:35:05.430Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 8
+     }
+    ],
+    "after": 3
+   }
+  ]
+ },
+ "reviewAt": "f7b36d87b8c80bd451c6d3fa4d4b9f17f61e5329",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "to": "f9896c6dc34340a2650cfde6d533e2ddd826284c",
+   "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "f9896c6dc34340a2650cfde6d533e2ddd826284c",
+   "to": "f7b36d87b8c80bd451c6d3fa4d4b9f17f61e5329",
+   "kept": 1
+  }
+ ],
+ "lines": 168
+}

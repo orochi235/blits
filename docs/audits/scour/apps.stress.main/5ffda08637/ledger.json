@@ -6,12 +6,12 @@
   "apps/stress/src/digest.ts",
   "apps/stress/src/dirs.ts",
   "apps/stress/src/flags.ts",
-  "apps/stress/src/grid.ts",
   "apps/stress/src/main.ts",
+  "apps/stress/src/paint.ts",
   "apps/stress/src/play.ts",
+  "apps/stress/src/records.ts",
   "apps/stress/src/registry.ts",
-  "apps/stress/src/run.ts",
-  "apps/stress/src/scenario.ts"
+  "apps/stress/src/run.ts"
  ],
  "occasions": [
   {
@@ -101,6 +101,66 @@
    "at": "2026-12-11T19:23:59.241Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.260103,
+   "minutes": 1.7526666666666666,
+   "at": "2026-12-27T10:17:43.526Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2904965,
+   "minutes": 1.5857666666666668,
+   "at": "2026-12-27T10:19:21.783Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2803262,
+   "minutes": 1.9751333333333334,
+   "at": "2026-12-27T10:21:22.361Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.26312230000000003,
+   "minutes": 1.6283333333333334,
+   "at": "2026-12-27T10:23:01.639Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2925454,
+   "minutes": 2.1275166666666667,
+   "at": "2026-12-27T10:25:15.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -201,15 +261,11 @@
    "cause": "directory mtime used as an activity marker",
    "confidence": "sure",
    "sightings": [
-    1,
-    2,
-    7
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     7
+     1
     ]
    },
    "carried": {
@@ -233,6 +289,10 @@
     "apps/stress/src/dirs.ts",
     "apps/stress/src/run.ts",
     "apps/stress/src/play.ts"
+   ],
+   "late": [
+    2,
+    7
    ]
   },
   {
@@ -1159,6 +1219,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.stress.scenario",
+    "id": "D12"
    }
   },
   {
@@ -1616,16 +1680,364 @@
      6
     ]
    }
+  },
+  {
+   "id": "D60",
+   "claim": "Tiling can turn a near-square grid into thin strips",
+   "where": "apps/stress/src/paint.ts:10 (tiling)",
+   "severity": "low",
+   "scenario": "Draw three cells on a 700-by-500 canvas → the helper picks three columns and one row, giving cells about 233 by 500. Two columns and two rows support the same three cells at 350 by 250, substantially closer to square as the helper promises.",
+   "size": "function",
+   "cause": "rounds the continuous column estimate up without checking the resulting integer row count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.grid",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.records",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A killed run on a shared root stays exempt from retention forever",
+   "where": "apps/stress/src/dirs.ts:45 (active)",
+   "severity": "medium",
+   "scenario": "Run a fleet-sized workload on host A with a shared output root and kill it before its finally block runs. Later runs on host B still treat A's leftover .active marker as proof of a live process after the heartbeat has expired. Repeated interrupted fleet runs can leave arbitrarily many captures that host B never prunes.",
+   "fix": [
+    "apps/stress/src/run.ts",
+    "apps/stress/src/play.ts",
+    "apps/stress/src/dirs.ts"
+   ],
+   "size": "design",
+   "cause": "foreign active markers never expire",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Canceling Restart can silently discard a committed edit",
+   "where": "apps/stress/src/main.ts:175 (edited)",
+   "severity": "medium",
+   "scenario": "Change the seed, press and hold Restart to move focus out of the input, then drag outside the button and release. The input's change event is suppressed during pointerdown and no button click follows. The input displays the new seed while the workload continues, and even auto-loops, with the old seed.",
+   "size": "function",
+   "cause": "suppressed change has no cancellation path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "apps/stress/src/main.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "The cue desk accepts sizes that can exhaust the tab before playback",
+   "where": "apps/stress/src/registry.ts:59 (scenarios.cues)",
+   "severity": "medium",
+   "scenario": "Enter size 100 in the cue desk's browser picker, a size the same picker accepts for heatmap. The size check admits it and the cue sheet synchronously builds 50,000 arrays of 4,800 doubles each, about 1.92 GB of cue levels alone, before the first frame. On a memory-constrained tab this can kill playback instead of rejecting the size and keeping the prior run.",
+   "fix": [
+    "apps/stress/src/scenarios/cues/script.ts"
+   ],
+   "size": "function",
+   "cause": "no cap on quadratic cue-sheet allocation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Recorder completion can hang after the writable side has flushed",
+   "where": "apps/stress/src/records.ts:22 (createRecorder)",
+   "severity": "low",
+   "scenario": "Pass a Node PassThrough as the Writable to collect a small capture in memory. Write a record, await recorder.end(), then read the buffered result. The writable side finishes, but finished() also waits for the readable side to be consumed, so end() never returns and the caller never gets to read the result.",
+   "size": "line",
+   "cause": "stream completion waits on both sides of a duplex",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Dense tile views can show background through fully covered areas",
+   "where": "apps/stress/src/paint.ts:37 (edges)",
+   "severity": "low",
+   "scenario": "Run a large heatmap in a small canvas at device pixel ratio 1, such as 100,000 cells in a roughly 370 by 180 pixel canvas. Tiles are narrower or shorter than a backing pixel and use fractional edges. Drawing the touching tiles as separate source-over fills can blend each partial-pixel coverage over the previous fill, leaving background contribution even where the tiles fully cover the pixel together. This can darken a uniformly colored region or give it a grid pattern.",
+   "size": "design",
+   "cause": "fractional tile covers are composited separately",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "apps/stress/src/paint.ts"
+   ]
+  },
+  {
+   "id": "D66",
+   "claim": "Heatmap tiling leaves part of the canvas unpainted",
+   "where": "apps/stress/src/paint.ts:58 (fillTiles)",
+   "severity": "low",
+   "scenario": "Draw the default 5,000-cell heatmap in a 600 × 400 canvas at DPR 1. Tiling chooses 87 columns and 58 rows. The last row paints only 41 of its 87 slots, exposing the canvas background across the remaining 46 despite the helper's full-area fill contract.",
+   "size": "design",
+   "cause": "the final row uses the full grid's column pitch despite containing fewer tiles",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A slow stderr consumer can inflate the heap measured by a long run",
+   "where": "apps/stress/src/play.ts:89 (play)",
+   "severity": "low",
+   "scenario": "Pipe the default kiosk run's stderr into a slow log collector on POSIX. The runner waits for the capture stream's backpressure, but progress messages keep entering Node's stderr queue. Sustained backpressure makes the queue grow across windows, and the reported heap includes the growing log backlog.",
+   "size": "function",
+   "cause": "progress writes ignore stderr backpressure",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A failed directory claim can prune an existing capture without a new run replacing it",
+   "where": "apps/stress/src/run.ts:50 (run)",
+   "severity": "low",
+   "scenario": "With five expired idle captures on a volume that has space to delete but cannot allocate another directory entry, run idle again. Prune removes the fifth capture to make room in the retention count, then claim can fail with ENOSPC or EDQUOT. The runner has discarded one of the five captures it promises to keep and has produced no new directory.",
+   "fix": [
+    "apps/stress/src/run.ts",
+    "apps/stress/src/dirs.ts"
+   ],
+   "size": "function",
+   "cause": "retention assumes the next directory has already been claimed",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The digest reports the upper middle window as the median instead of the true median",
+   "where": "apps/stress/src/digest.ts:76 (digest)",
+   "severity": "low",
+   "scenario": "Digest a run with two timing windows whose step p50s are 1 ms and 9 ms, such as a run whose second window starts a heavier workload phase. The median-of-windows row reports 9 ms instead of 5 ms. The read p50 median-of-windows row uses the same upper-middle selection.",
+   "fix": [
+    "apps/stress/src/digest.ts"
+   ],
+   "size": "function",
+   "cause": "median-labeled rows use a discrete quantile for even sample counts",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Concurrent starts can retain a sixth expired run slot",
+   "where": "apps/stress/src/dirs.ts:68 (prune)",
+   "severity": "low",
+   "scenario": "A shared root has four expired idle captures. Two stress processes start idle together and both finish pruning before either claims its directory. Each reserves one slot against the same four old captures and both create their new directory. Six runs remain, including an expired capture that should have fallen out of the newest five.",
+   "fix": [
+    "apps/stress/src/run.ts"
+   ],
+   "size": "design",
+   "cause": "pruning and claiming are separate operations",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Windowed playback can keep capture writes pending for the entire run",
+   "where": "apps/stress/src/play.ts:78 (play)",
+   "severity": "medium",
+   "scenario": "Run kiosk with `--frames 100000 --window 100000`. From the header write through the first 99,999 frames there is no new record and the stream is below its high-water mark. Both awaits in the loop yield only to microtasks, so the file stream cannot process its asynchronous open or flush the header while the loop runs. A second process cannot read the live capture header during that time, and an open failure is discovered only after the workload finishes.",
+   "fix": [
+    "apps/stress/src/records.ts"
+   ],
+   "size": "function",
+   "cause": "resolved drain promises do not yield to file I/O",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Browser loop boundaries depend on the display refresh rate",
+   "where": "apps/stress/src/main.ts:151 (tick)",
+   "severity": "low",
+   "scenario": "Play the default 600-frame Idle scenario on a 120 Hz display. The last frame is due at about 9,983 ms, and replacing the run clears the clock immediately. The next animation callback starts the new lap about 8.3 ms later, although the next simulated frame is due at 10,000 ms. The last frame loses half its display interval every lap. At lower refresh rates a fresh clock can instead discard steps that were already due for the next lap.",
+   "size": "function",
+   "cause": "the run clock resets at the next callback instead of carrying the frame deadline across laps",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "carried": {
   "area": "apps.stress",
   "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
-  "occasions": [],
-  "after": 0
+  "passesOf": {
+   "area": "apps.stress.app",
+   "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b"
+  },
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.10740960000000001,
+    "minutes": 1.2625666666666666,
+    "at": "2026-12-07T02:25:05.694Z",
+    "findings": 16
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1048684,
+    "minutes": 1.2431166666666666,
+    "at": "2026-12-07T02:26:21.019Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.21884360000000003,
+    "minutes": 1.9205833333333333,
+    "at": "2026-12-07T02:28:17.114Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   }
+  ],
+  "after": 3
  },
  "lines": 774,
- "reviewAt": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
+ "reviewAt": "4155a4e15aa17fec48b8ba652f7b5adaa1e8fe83",
  "fixMoves": [
   {
    "run": 49,
@@ -1640,6 +2052,52 @@
    "from": "20b13a38535eea669621e025f9f5de6b527cb59e",
    "to": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
    "changed": true
+  },
+  {
+   "run": 385,
+   "after": 8,
+   "from": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
+   "to": "75baaadb7fb1a600a1130ed2f00f64fc767a1b67",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D50",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "75baaadb7fb1a600a1130ed2f00f64fc767a1b67",
+   "to": "76e77140c4da62872f2e03cee72b517fe3c4389e",
+   "changed": false
+  },
+  {
+   "id": "D52",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "76e77140c4da62872f2e03cee72b517fe3c4389e",
+   "to": "76e77140c4da62872f2e03cee72b517fe3c4389e",
+   "changed": false
+  },
+  {
+   "id": "D53",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "76e77140c4da62872f2e03cee72b517fe3c4389e",
+   "to": "76e77140c4da62872f2e03cee72b517fe3c4389e",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "76e77140c4da62872f2e03cee72b517fe3c4389e",
+   "to": "4155a4e15aa17fec48b8ba652f7b5adaa1e8fe83",
+   "kept": 0.957,
+   "gained": 2,
+   "lost": 2
   }
  ]
 }

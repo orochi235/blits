@@ -4,6 +4,7 @@
  "files": [
   "apps/stress/src/scenarios/rig/clips.ts",
   "apps/stress/src/scenarios/rig/expect.ts",
+  "apps/stress/src/scenarios/rig/gait.ts",
   "apps/stress/src/scenarios/rig/scenario.ts",
   "apps/stress/src/scenarios/rig/view.ts"
  ],
@@ -94,6 +95,54 @@
    "at": "2026-12-23T04:57:22.950Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.20151059999999998,
+   "minutes": 1.4821499999999999,
+   "at": "2026-12-27T15:07:26.498Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2069068,
+   "minutes": 1.6148333333333333,
+   "at": "2026-12-27T15:09:14.533Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.1786306,
+   "minutes": 1.3903,
+   "at": "2026-12-27T15:11:00.335Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.24689640000000002,
+   "minutes": 1.6007666666666667,
+   "at": "2026-12-27T15:12:56.716Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -485,10 +534,105 @@
      8
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "A completed gait fade leaves the outgoing gaits active for an extra frame",
+   "where": "apps/stress/src/scenarios/rig/gait.ts:14 (crossfade)",
+   "severity": "low",
+   "scenario": "The normal 400 ms fade from a fully weighted gait into an unweighted gait adds 1/24 per frame. After 24 ticks the incoming weight is just below 1 and the outgoing gait still has positive weight. With two outgoing gaits, the checkpoint can still count a three-way blend at the end of the fade. The destination should have full weight and the outgoing weights should be zero at the 24th tick.",
+   "size": "line",
+   "cause": "accumulated rounding at the fade endpoint",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/rig/gait.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Capped findings count repeated samples of the same bone as separate bones",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:262 (finish)",
+   "severity": "low",
+   "scenario": "If one bone has a bad rotation at every one of the 30 post-run checkpoints, the first ten entries identify that same bone and the summary says 20 more bones read a bad rotation. No other bone needs to be affected. The summary should count omitted frame-and-bone failures. The position summary has the same problem at line 267.",
+   "size": "line",
+   "cause": "summary labels sample counts as bone counts",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Editing a finding returned by check changes the results of later checks",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:302 (check)",
+   "severity": "low",
+   "scenario": "The corrupted-pull case in apps/stress/test/rig.test.ts produces a nonempty result. A caller can edit the first returned finding's what field for display, then call check again. The second call returns the edited wording because both arrays contain the same object. The cached result should retain the original finding.",
+   "size": "line",
+   "cause": "shallow copy shares mutable finding objects",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/rig/scenario.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Holding the rig clock in the panel produces false blend failures at the checkpoint",
+   "where": "apps/stress/src/scenarios/rig/scenario.ts:207 (checkpoint)",
+   "severity": "medium",
+   "scenario": "Open the stress page with `?s=rig&panel` and hold the rig clock across a sampled frame. The stress page mounts the panel, and the named rig mix is listed and can be held even without a tape. The browser keeps calling `step`, `read`, and `verify`. The sampled clips in the read stay at the held mix time, but the oracle samples them at `f * FRAME_MS`, so correct rotations and positions accumulate failures. Host-driven gait and reach weights are still valid inputs to the oracle. Clip phase should follow the clock that actually produced the read.",
+   "size": "line",
+   "cause": "checkpoint uses host time for clip phase",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
   }
  ],
  "lines": 566,
- "reviewAt": "18f2258e63a239f52a2fdb5efc55264f54635e21",
+ "reviewAt": "04271af822d9f303df5ba1b782d582d8c95cd590",
  "fixMoves": [
   {
    "run": 145,
@@ -504,6 +648,24 @@
    "from": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
    "to": "18f2258e63a239f52a2fdb5efc55264f54635e21",
    "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "ada33ae457e55288c2c892af11185598e3fa9617",
+   "to": "04271af822d9f303df5ba1b782d582d8c95cd590",
+   "kept": 1,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "18f2258e63a239f52a2fdb5efc55264f54635e21",
+   "to": "ada33ae457e55288c2c892af11185598e3fa9617",
+   "changed": true
   }
  ]
 }
