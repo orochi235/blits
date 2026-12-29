@@ -554,6 +554,17 @@ export function inheritedKey(map: object): PropertyKey | undefined {
   return undefined;
 }
 
+/** The layer budget of an ordered color rule, carried through object spread. */
+export const orderedLayers = Symbol.for('blits.ordered-layers@1');
+
+export function refuseBareOrderedRule(rule: { kind?: string } | undefined): void {
+  if (rule === undefined || !(orderedLayers in rule)) return;
+  const mode = rule.kind;
+  throw new Error(
+    `${mode}() is a rule for color() or ink(), as color(${mode}()); a number has no base for it`,
+  );
+}
+
 /**
  * A kit's channel names, in kit order. A name every object inherits (`toString`, `constructor`,
  * `__proto__`) is refused: a pose or delta read by it would find `Object.prototype`'s.
@@ -570,8 +581,10 @@ export function namesOf<O>(channels: Kit<O>): string[] {
       throw new TypeError(
         `blits: a channel cannot be named "${name}", which every object inherits; rename it`,
       );
-    // An ordered blend mode's rule is no channel, and says so when this is read.
-    void (channels as Record<string, Channel<unknown> | undefined>)[name]?.scale;
+    const channel = (channels as Record<string, Channel<unknown> | undefined>)[name];
+    refuseBareOrderedRule(channel);
+    // A rule from an older loaded copy refuses through its scale accessor.
+    void channel?.scale;
   }
   return names;
 }

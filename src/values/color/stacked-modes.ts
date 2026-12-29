@@ -1,4 +1,4 @@
-import { foldsInto, vouch } from '../../engine/fold/channels.js';
+import { foldsInto, orderedLayers, vouch } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { warnOnce } from '../../warn.js';
@@ -217,7 +217,8 @@ export function stacking(
   round: boolean,
 ): Channel<number[]> {
   const tag = STACKED[mode].tag;
-  const layers = capacities.get(rule) ?? LAYERS;
+  const layers =
+    (rule as { [orderedLayers]?: number })[orderedLayers] ?? capacities.get(rule) ?? LAYERS;
   const full: BlendRule = { kind: 'stack', tag, layers, round };
   const lay = (into: number[], v: number[], w: number) => layOn(into, v, w, full);
   const travel: Channel<number[]>['lerp'] = (a, b, u) => lerp(freeColor(a), freeColor(b), u);
@@ -326,32 +327,13 @@ export function stackMode(pose: ArrayLike<number>): string | undefined {
   return s?.css;
 }
 
-/**
- * The rule for `mode`. Its type keeps it out of a kit; one that gets there untyped throws as the kit
- * is made, by the parts of a channel it carries only to refuse.
- */
+/** A rule for `color` or `ink`, carrying its layer budget with it. */
 export function rule(mode: OrderedMode, opts: StackOptions | undefined): OrderedRule {
-  const refuse = (): never => {
-    throw new Error(
-      `${mode}() is a rule for color() or ink(), as color(${mode}()); a number has no base for it`,
-    );
-  };
-  const channel = {
-    kind: mode,
-    merge: refuse,
-    // Read by `namesOf` and `vec`, so a kit or a vec that holds the rule bare hears this message.
-    get scale(): never {
-      return refuse();
-    },
-    lerp: refuse,
-  };
   const layers = opts?.layers;
-  if (layers !== undefined) {
-    if (!(Number.isInteger(layers) && layers >= 1 && layers <= MAX_LAYERS))
-      throw new RangeError(
-        `${mode}() takes a whole number of layers between 1 and ${MAX_LAYERS}, not ${layers}`,
-      );
-    capacities.set(channel, layers);
-  }
-  return channel;
+  if (layers !== undefined && !(Number.isInteger(layers) && layers >= 1 && layers <= MAX_LAYERS))
+    throw new RangeError(
+      `${mode}() takes a whole number of layers between 1 and ${MAX_LAYERS}, not ${layers}`,
+    );
+  const rule = { kind: mode, [orderedLayers]: layers };
+  return rule;
 }

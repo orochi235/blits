@@ -204,6 +204,7 @@ describe('ordered blend modes on a color channel', () => {
     expect(pose(color(overlay()), [])).toHaveLength(2 + 4 * 4);
     const two = color(difference({ layers: 2 }));
     expect(two.kind).toBe('color(difference, 2)');
+    expect(color({ ...difference({ layers: 2 }) }).rest).toHaveLength(10);
     expect(color(difference({ layers: 4 })).kind).toBe('color(difference)');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const p = pose(two, [
