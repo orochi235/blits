@@ -127,8 +127,11 @@ function packTouched(entry: SubjectFields, wide: number): readonly (HostFields |
 export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
   if (mix.hostTouches.size === 0) return;
   const frames = mix.transport.frames;
+  const seed = frames.at(reach);
   for (const [seq, frame] of mix.hostTouches) {
-    if (seq === mix.transport.seq || frames.numbered(seq) !== undefined) continue;
+    if (seq === mix.transport.seq || seq === seed?.seq) continue;
+    const retained = frames.numbered(seq);
+    if (retained !== undefined && retained.at >= reach) continue;
     if (frame.pages !== null)
       for (const [key, { entry, objectSubject }] of frame.pages)
         pageOut(
