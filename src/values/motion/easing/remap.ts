@@ -9,6 +9,8 @@ export interface Remapped {
   readonly to: number;
   readonly length: number;
   readonly curve: Curve | null;
+  /** A forward curve whose endpoint rounding can take the source outside the window. */
+  readonly clips?: boolean;
 }
 
 /** How many points of an owner's curve `remapFor` reads to see that it never turns back. */
@@ -42,7 +44,8 @@ export function remapFor(remap: Remap, duration: number, owner: boolean): Remapp
     );
   const ease = remap.curve === undefined || remap.curve === 'linear' ? null : curve(remap.curve);
   if (owner) forward(from, to, length, ease);
-  return { from, to, length, curve: ease };
+  const clips = owner && ease !== null && (ease(0) < 0 || ease(1) > 1);
+  return { from, to, length, curve: ease, clips };
 }
 
 /** Refuses an owner's remap that turns its children's clock back, or never moves it. */
@@ -104,7 +107,10 @@ function slope(r: Remapped): number {
 export function childTime(r: Remapped, t: number): number {
   if (t <= 0) return t === 0 ? r.from : r.from + t * slope(r);
   if (t >= r.length) return r.to + (t - r.length) * slope(r);
-  const s = sourceOf(r, t / r.length);
+  return clampSource(r, sourceOf(r, t / r.length));
+}
+
+function clampSource(r: Remapped, s: number): number {
   return s < r.from ? r.from : s > r.to ? r.to : s;
 }
 
@@ -148,7 +154,13 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
  */
 export function childSpeed(r: Remapped, t: number, back = false): number {
   const inside = back ? t > 0 && t <= r.length : t >= 0 && t < r.length;
-  return inside ? slopeAt(r.curve, t / r.length, back) * slope(r) : slope(r);
+  if (!inside) return slope(r);
+  const u = t / r.length;
+  if (r.clips) {
+    const s = sourceOf(r, u, back);
+    if (s < r.from || s > r.to || (back ? s === r.from : s === r.to)) return 0;
+  }
+  return slopeAt(r.curve, u, back) * slope(r);
 }
 
 /**
@@ -156,12 +168,14 @@ export function childSpeed(r: Remapped, t: number, back = false): number {
  * so it leaves by one only going back. A function is read at the next phase there is, so one that
  * jumps just there is taken to jump at `u`: nothing between tells the two apart.
  */
-function leavesByJump(c: Curve, u: number, back: boolean): boolean {
+function leavesByJump(r: Remapped, c: Curve, u: number, back: boolean): boolean {
   if (!back && curveData(c) !== undefined) return false;
   // Over half a step between doubles and under one and a half, so it rounds to the next one.
   const step = 0.6 * Number.EPSILON * u || Number.MIN_VALUE;
   const next = back ? Math.max(0, u - step) : Math.min(1, u + step);
-  return c(u) !== c(next);
+  return r.clips
+    ? clampSource(r, sourceOf(r, u)) !== clampSource(r, sourceOf(r, next))
+    : c(u) !== c(next);
 }
 
 /**
@@ -172,7 +186,7 @@ export function childStands(r: Remapped, t: number, back: boolean): boolean {
   const c = r.curve;
   if (c === null || curveData(c)?.[0] === CURVES.bezier || childSpeed(r, t, back) !== 0)
     return false;
-  return !leavesByJump(c, t / r.length, back);
+  return !leavesByJump(r, c, t / r.length, back);
 }
 
 /**

@@ -786,7 +786,8 @@ runs at the precision of its runtime.
   is no point of the path leaves by the channel's lerp, and the stops' own segments follow.
 - **A `face` over a track its lerp interpolates follows that lerp** (2026-12-27, the agent's call, scour `core.motion.patch` D26),
   rather than being refused as handles are. A handle cannot act there, but the lerp can say which way the track goes, by
-  three samples of it a read. An easing's speed or overshoot still turns nothing.
+  three samples on the side it travels. At a standstill it searches that side of the segment for the
+  nearest movement, using the path subdivision grid. An easing's speed or overshoot still turns nothing.
 - **A named curve's starting slope is its fitted data's, and the fitter keeps that data honest** (2026-12-27, the agent's call,
   scour `core.motion.easing.penner` D7 and D8). A jump at 0 smaller than the fit's tolerance is absorbed into the first line, a
   vertical start stays vertical, which a retarget leaves unbent, and a fit steeper at 0 than its function is refused. Slopes
@@ -797,7 +798,8 @@ runs at the precision of its runtime.
   base. Making each component's sum unit length again is weaker, since a large bend can pass near zero.
 - **A retarget bends only a continuous value domain** (2026-12-28, scour `core.motion.patch` D55 and D61):
   a replacement step or packed color stays in the channel’s value domain. A lerp that jumps at
-  departure has no finite speed to match.
+  departure has no finite speed to match. For an apparent step, bisect between its two endpoint
+  values. An intermediate value shows a ramp, including a ramp that starts with a hold.
 - **A remap of length 0 over a window that moves is refused** (2026-12-27, scour `core.motion.easing.easing` D49): jumping
   straight to `to` was the other choice. A duration of 0 means endless throughout the engine, and a loop of 0 ms passes has no
   pass or phase to read. A window of one time keeps its length of 0, as the hold it is.

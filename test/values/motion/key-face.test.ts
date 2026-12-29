@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
+import { kit, last, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { angle } from '../../../src/values/geometry/rotation.js';
-import { keys } from '../../../src/values/motion/patch.js';
+import { builtOf, keys, readKeys } from '../../../src/values/motion/patch.js';
 
 type Pose = { p: number[]; r: number };
 
@@ -12,7 +12,7 @@ const corner = [
   { at: 1, delta: { p: [10, 10] } },
 ];
 
-const faced = (stops: typeof corner, opts = {}) =>
+const faced = (stops: Parameters<typeof keys<unknown, Pose>>[1], opts = {}) =>
   keys<unknown, Pose>(1000, stops, { face: { channel: 'r', along: 'p' }, ...opts });
 const r = (p: ReturnType<typeof faced>, u: number) =>
   p.at(u, undefined, undefined as never).r as number;
@@ -236,6 +236,7 @@ it('takes a heading from a lerp that reuses its result', () => {
     },
   );
   expect(r(p, 0.5)).toBeCloseTo(90, 8);
+  expect(p.at(0.5, undefined, undefined as never).p).toEqual([0, 5]);
 });
 
 it.each([0.5, 0.4999, 0.4998])('keeps the heading when a member lerp probes at %s', (sample) => {
@@ -270,4 +271,163 @@ it.each([0.5, 0.4999, 0.4998])('keeps the heading when a member lerp probes at %
   m.sync(500);
   enabled = true;
   expect(m.probe(a).r).toBeCloseTo(45, 8);
+});
+
+const north = [
+  { at: 0, delta: { p: [0, 0] } },
+  { at: 1, delta: { p: [0, 10] } },
+];
+
+it('takes the arriving tangent when path pacing starts at the end', () => {
+  expect(r(faced(north, { pace: 'path', ease: { linear: [1, 0.5, 1] } }), 0)).toBe(90);
+});
+
+it('keeps an unpaced curve’s endpoint headings during easing extrapolation', () => {
+  const p = faced(
+    north.map((stop) => ({ ...stop, handles: { p: { in: [0, 0], out: [0, 0] } } })),
+    {
+      ease: { linear: [0, -0.2, 1.2, 1] },
+    },
+  );
+  expect(r(p, 1 / 3)).toBeCloseTo(90);
+  expect(r(p, 2 / 3)).toBeCloseTo(90);
+});
+
+it('faces in the playing mix’s angle unit', () => {
+  const subject = {};
+  const m = mix<typeof subject, Pose>(
+    kit({ p: vec([sum(), sum()]), r: angle({ turn: 2 * Math.PI }) }),
+  );
+  m.sync(0);
+  m.cue({ patch: faced(north) });
+  m.sync(500);
+  expect(m.probe(subject).r).toBeCloseTo(Math.PI / 2);
+});
+
+it('takes no heading from a path-paced jump', () => {
+  const p = faced(
+    north.map((stop) => ({ ...stop, at: 0.5 })),
+    { pace: 'path' },
+  );
+  expect([r(p, 0.25), r(p, 0.75)]).toEqual([0, 0]);
+});
+
+it.each([
+  ['a hold', 0.75, (u: number) => [0, 10 * Math.min(2 * u, 1)], 90],
+  ['a stationary point', 0.5, (u: number) => [5 + 40 * (u - 0.5) ** 3, 0], 0],
+  ['a reversal near the start', 0.0001, (u: number) => [0, 100 * (u - 0.0001) ** 2], -90],
+])('takes the arriving heading at %s', (_name, phase, at, degrees) => {
+  const p = faced(
+    north.map((stop) => ({ ...stop, delta: { p: at(stop.at) } })),
+    {
+      lerpBy: (channel: string) =>
+        channel === 'p' ? (_a: unknown, _b: unknown, u: number) => at(u) : undefined,
+    },
+  );
+  expect(r(p, phase)).toBeCloseTo(degrees);
+});
+
+it('keeps a heading through a nullable lerp’s hidden interval', () => {
+  type P = { p: number[] | null; r: number };
+  const p = keys<unknown, P>(1000, north, {
+    face: { channel: 'r', along: 'p' },
+    lerpBy: (channel) => {
+      const lerps: import('../../../src/types.js').KeyLerps<P> = {
+        p: (_a, _b, u) => (u >= 1 / 3 && u < 2 / 3 ? null : [0, 10 * u]),
+      };
+      return lerps[channel];
+    },
+  });
+  expect(p.at(0.5, undefined, undefined as never)).toEqual({ p: null, r: 90 });
+});
+
+it('takes no heading from a vector lerp’s replacement axis', () => {
+  type P = { p?: number[]; r: number };
+  const subject = {};
+  const m = mix<typeof subject, P>(kit<P>({ p: vec([last<number>(), sum()]), r: sum() }));
+  m.sync(0);
+  m.cue({
+    patch: keys<typeof subject, P>(
+      1000,
+      [
+        { at: 0, delta: { p: [0, 0] } },
+        { at: 1, delta: { p: [10, 10] } },
+      ],
+      { face: { channel: 'r', along: 'p' } },
+    ),
+  });
+  m.sync(500);
+  expect(m.probe(subject).r).toBeCloseTo(90);
+});
+
+it('keeps the per-stop arrival heading when a base disables whole-path pacing', () => {
+  const p = faced(
+    [
+      { at: 0, delta: { p: [0, 0] } },
+      { at: 0.25, delta: { p: [10, 0] } },
+      {
+        at: 0.75,
+        delta: { p: [10, 10] },
+        handles: { p: { in: [-10, 0] } },
+        ease: { linear: [0, 0.5] },
+      },
+    ],
+    { pace: 'path' },
+  );
+  const read = (phase: number) => readKeys(builtOf(p), phase, {}, { p: [0, 0, 0] }).r;
+  expect(read(0.749999)).toBeCloseTo(read(0.75) as number, 3);
+  expect(read(0.9)).toBeCloseTo(read(0.75) as number, 9);
+});
+
+it('faces a path-paced pair of simultaneous stops when a compatible base gives it time to move', () => {
+  const p = faced(
+    north.map((stop) => ({ ...stop, at: 0.5 })),
+    { pace: 'path' },
+  );
+  expect(readKeys(builtOf(p), 0.75, {}, { p: [0, -10] }).r).toBe(90);
+  expect(readKeys(builtOf(p), 0.75, {}, { p: [0, -10, 0] }).r).toBe(0);
+});
+
+it('clamps custom arc heading samples even as the position extrapolates', () => {
+  const p = faced(
+    [
+      { at: 0, delta: { p: [0, 0] } },
+      { at: 1, delta: { p: [10, 10] } },
+    ],
+    {
+      lerpBy: (channel: string) =>
+        channel === 'p' ? (_a: unknown, _b: unknown, u: number) => [10 * u, 10 * u * u] : undefined,
+      ease: { linear: [0, -0.2, 1.2, 1] },
+    },
+  );
+  expect(r(p, 1 / 3)).toBeCloseTo(0, 8);
+  expect(r(p, 2 / 3)).toBeCloseTo((Math.atan(2) * 180) / Math.PI, 8);
+  expect(p.at(2 / 3, undefined, undefined as never).p?.[0]).toBeCloseTo(12);
+});
+
+it('looks for movement on the leaving side of a lerp’s initial hold', () => {
+  const p = faced(north, {
+    lerpBy: (channel: string) =>
+      channel === 'p'
+        ? (_a: unknown, _b: unknown, u: number) => [0, 10 * Math.max(0, 2 * u - 1)]
+        : undefined,
+  });
+  expect(r(p, 0)).toBeCloseTo(90);
+  expect(r(p, 0.25)).toBeCloseTo(90);
+  expect(r(p, 0.75)).toBeCloseTo(90);
+  expect(r(p, 0.25)).toBeCloseTo(90);
+});
+
+it('finds a ramp shorter than a facing subdivision even when both neighbouring probes are still', () => {
+  const p = faced(north, {
+    lerpBy: (channel: string) =>
+      channel === 'p'
+        ? (_a: unknown, _b: unknown, u: number) => [
+            0,
+            10 * Math.max(0, Math.min(1, (u - 0.3) / 1e-5)),
+          ]
+        : undefined,
+  });
+  expect(r(p, 0.25)).toBeCloseTo(90);
+  expect(r(p, 0.75)).toBeCloseTo(90);
 });

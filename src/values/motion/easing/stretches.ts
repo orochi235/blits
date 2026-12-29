@@ -62,8 +62,17 @@ export function remapStretches(remap: Remap, duration: number): readonly RemapSt
   return out;
 }
 
+const timeBits = new DataView(new ArrayBuffer(8));
+
 function place(r: Remapped, [u, y]: Point): { at: number; source: number } {
-  return { at: u * r.length, source: y === 1 ? r.to : r.from + y * (r.to - r.from) };
+  let at = u * r.length;
+  while (at < r.length && at / r.length < u) {
+    // An epsilon-scaled increment can round across two time readings.
+    timeBits.setFloat64(0, at);
+    timeBits.setBigUint64(0, timeBits.getBigUint64(0) + 1n);
+    at = timeBits.getFloat64(0);
+  }
+  return { at: Math.min(r.length, at), source: y === 1 ? r.to : r.from + y * (r.to - r.from) };
 }
 
 const ends = (c: Curve | null): Point[] => [

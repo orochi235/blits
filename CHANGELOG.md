@@ -6,6 +6,40 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Diving easings preserve incoming speed when the value lerp clamps negative progress.
+
+- Retargets carry incoming speed through delayed ramps and equivalent angle and quaternion keys.
+
+- Function easings distinguish real holds from rounded stationary points and slow nearby releases.
+
+- Owner clocks report a hold while their remap is clamped to the window.
+
+- Facing ignores jumps on replacement axes of vector channels.
+
+- Repeated boundary stops preserve whole-path easing extrapolation.
+
+- Long sampled paths can be retargeted without hitting argument-count limits.
+
+- Nullable position lerps preserve facing through hidden intervals.
+
+- Custom facing lerps keep their arrival or departure heading at holds, stationary points, and reversals.
+
+- Facing uses the phases and easing of the path actually traveled, including instantaneous jumps and incompatible retarget bases.
+
+- Backward remap velocity uses the source phase on the side it enters at a jump.
+
+- Linear easing landings reflect holds at the goal within the tween’s duration.
+
+- Facing samples preserve the position returned by lerps that reuse their result.
+
+- Remap stretch times round onto the reached side of a reversal.
+
+- Keys facing uses the angle unit of the playing mix.
+
+- Facing keeps the endpoint heading when an easing goes beyond its segment.
+
+- Path-paced facing takes the final tangent when easing starts at the end.
+
 - Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
   host type is unknown. Unrestricted patches also reject callbacks that need narrower subjects.
 

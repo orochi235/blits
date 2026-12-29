@@ -234,6 +234,7 @@ export interface Track {
 
 export interface Built {
   tracks: Track[];
+  facing: Track | undefined;
   duration: number;
   /** Whether any track travels a path. */
   paths: boolean;
@@ -349,15 +350,15 @@ function build<O>(
       throw new Error(
         `blits: keys delayBy gives ${face.channel} ${wait} ms, but face turns it with ${face.along}, which waits ${delay}`,
       );
-    tracks[faced] = faceTrack(
-      face,
-      followed.track,
-      followed.at,
-      followed.handles,
-      opts.kit as never,
-    );
+    const authoredKit = opts.kit as Partial<Record<string, Channel<unknown>>> | undefined;
+    const playing = channelAt?.(face.channel);
+    const angleChannel =
+      playing !== undefined && numericOf(playing)?.turn !== undefined
+        ? playing
+        : authoredKit?.[face.channel];
+    tracks[faced] = faceTrack(face, followed.track, followed.at, followed.handles, angleChannel);
   }
-  return { tracks, duration, paths: tracks.some((t) => t.path !== null) };
+  return { tracks, facing: tracks[faced], duration, paths: tracks.some((t) => t.path !== null) };
 }
 
 /** Paths use straight axes. Compare unregistered lerps on each authored span at construction. */
@@ -484,7 +485,7 @@ function read(
   const e0 = speed !== undefined && ease ? startSlope(ease) : 1;
   const start =
     speed !== undefined && Number.isFinite(e0)
-      ? derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue)
+      ? derivativeAt(leaving, index, track, base, path, by, into, aValue, bValue, e0)
       : undefined;
   let value: unknown;
   let fresh = false;
@@ -568,18 +569,30 @@ export function readKeys(
   turns?: readonly (readonly number[])[],
 ): Record<string, unknown> {
   const duration = built.duration;
+  // Sample the heading before any track can return a borrowed interpolation result.
+  const facing = built.facing;
+  const face = facing?.face;
+  const angle =
+    facing !== undefined && face !== undefined
+      ? faceAt(
+          face,
+          shifted(facing, phase, duration),
+          base?.[face.along.channel],
+          leaving,
+          lerps?.[face.at],
+          intos?.[face.at],
+        )
+      : undefined;
   for (let i = 0; i < built.tracks.length; i++) {
     const track = built.tracks[i] as Track;
     const perMs = slopes?.[track.channel];
     const into = scratch === undefined ? undefined : intos?.[i];
-    const face = track.face;
-    const at = shifted(track, phase, duration);
     const value =
-      face !== undefined
-        ? faceAt(face, at, base?.[face.along.channel], leaving, lerps?.[face.at], intos?.[face.at])
+      track === facing
+        ? angle
         : read(
             track,
-            at,
+            shifted(track, phase, duration),
             base?.[track.channel],
             lerps?.[i],
             duration === 0 ? undefined : perMs,

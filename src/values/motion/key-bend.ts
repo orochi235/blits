@@ -23,7 +23,7 @@ export interface KeyLeaving {
   delayed?: (slope: DelayedSlope, index: number) => DelayedSlope['speed'] | undefined;
 }
 
-// Three forward samples remove the first-order error without reading outside the lerp's domain.
+// Three one-sided samples remove first-order error from the departure slope.
 const STEP = 1e-4;
 const derivative = (start: number, first: number, second: number) =>
   (4 * (first - start) - (second - start)) / (2 * STEP);
@@ -33,6 +33,7 @@ function startDerivative(
   into: LerpInto | undefined,
   a: unknown,
   b: unknown,
+  easeSlope: number,
 ): Derivative {
   if (by === (lerpNumber as Lerp)) return (b as number) - (a as number);
   if (by === undefined && into === undefined) {
@@ -46,8 +47,23 @@ function startDerivative(
   const near = at(STEP / 1000);
   const first = at(STEP);
   const second = at(2 * STEP);
-  const middle = [at(0.25), at(0.5), at(0.75)];
+  const diving = easeSlope < 0;
+  const belowNear = diving ? at(-STEP / 1000) : undefined;
+  const belowFirst = diving ? at(-STEP) : undefined;
+  const belowSecond = diving ? at(-2 * STEP) : undefined;
+  const phases = [0, STEP / 1000, STEP, 2 * STEP, 0.25, 0.5, 0.75, 1];
+  const values = [start, near, first, second, at(0.25), at(0.5), at(0.75), at(1)];
   const axis = (v: unknown, i: number): unknown => (Array.isArray(v) ? v[i] : v);
+  function steps(axisIndex: number, from: unknown, to: unknown, lo: number, hi: number): boolean {
+    for (;;) {
+      const mid = lo + (hi - lo) / 2;
+      if (mid === lo || mid === hi) return true;
+      const value = axis(at(mid), axisIndex);
+      if (value === from) lo = mid;
+      else if (value === to) hi = mid;
+      else return false;
+    }
+  }
   const slope = (i: number) => {
     if (by !== undefined && lerpIsDiscrete(by, i)) return Number.NaN;
     const x = axis(start, i);
@@ -68,10 +84,27 @@ function startDerivative(
     const to = axis(b, i);
     if (
       from !== to &&
-      [x, n, y, z, ...middle.map((v) => axis(v, i))].every((v) => v === from || v === to)
-    )
+      values.every((v) => {
+        const part = axis(v, i);
+        return part === from || part === to;
+      })
+    ) {
+      const hit = values.findIndex((v) => axis(v, i) === to);
+      if (
+        hit === 0 ||
+        (hit > 0 && steps(i, from, to, phases[hit - 1] as number, phases[hit] as number))
+      )
+        return Number.NaN;
+    }
+    if (!diving) return derivative(x, y, z);
+    const bn = axis(belowNear, i);
+    const bf = axis(belowFirst, i);
+    const bz = axis(belowSecond, i);
+    if (typeof bn !== 'number' || typeof bf !== 'number' || typeof bz !== 'number')
       return Number.NaN;
-    return derivative(x, y, z);
+    const belowNoise = Number.EPSILON * 8 * Math.max(Math.abs(x), Math.abs(bn), Math.abs(bf));
+    if (Math.abs(bn - x) > 0.0012 * Math.abs(bf - x) + belowNoise) return Number.NaN;
+    return -derivative(x, bf, bz);
   };
   if (typeof start === 'number') return slope(0);
   if (Array.isArray(start)) return start.map((_, i) => slope(i));
@@ -106,12 +139,13 @@ export function derivativeAt(
   into: LerpInto | undefined,
   a: unknown,
   b: unknown,
+  easeSlope: number,
 ): Derivative {
   const had = leaving?.starts[index];
   if (had !== undefined) return had;
   const made =
     path === null
-      ? startDerivative(by, into, a, b)
+      ? startDerivative(by, into, a, b, easeSlope)
       : pathStart(path, (k) => stopAt(track, base, k) as readonly number[]);
   if (leaving !== undefined) leaving.starts[index] = made;
   return made;

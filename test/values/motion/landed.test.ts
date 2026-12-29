@@ -301,6 +301,26 @@ describe('landing queries through clock and subject changes', () => {
     },
   );
 
+  it.each([
+    [[0, [1, 0.5, 1.05], [0.8, 1.2]], 500],
+    [[0, [1, 1.2], [1, 1.4]], 1000],
+  ] as const)('lands within the tween pass with linear stops %j', (linear, at) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = m.cue({
+      patch: tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000, ease: { linear } }),
+      subjects: [a],
+    });
+    m.probe(a);
+    m.sync(at - 1);
+    expect(h.landsIn).toBeCloseTo(1);
+    expect(h.landed).toBe(false);
+    m.sync(at);
+    expect(m.probe(a).x).toBe(10);
+    expect(h.landsIn).toBe(0);
+    expect(h.landed).toBe(true);
+  });
+
   it('lands at the final plateau of steps with jump-start', () => {
     const m = mix<Part, Pose>(K);
     const p = tween<Part, Pose>('x', {

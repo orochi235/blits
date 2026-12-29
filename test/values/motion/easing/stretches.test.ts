@@ -176,3 +176,22 @@ describe('remapStretches', () => {
     }
   }
 });
+
+it('reports a reversal at a time that has reached its jump', () => {
+  for (const length of [0.01, 17, 96, 999, 86_400_000]) {
+    for (const u of [0.31, 0.5, 0.7, 0.91]) {
+      const curves: Easing[] = [
+        { linear: [0, [1, u], [0, u], 1] },
+        (v) => (v < u ? v / u : (v - u) / (1 - u)),
+      ];
+      for (const curve of curves) {
+        const remap = { window: [0, 1000] as const, length, curve };
+        const jump = remapStretches(remap, 1000).find(
+          ({ at, source }) => at[0] === at[1] && source[0] > source[1],
+        );
+        if (jump === undefined) throw new Error(`missing jump for phase ${u} and length ${length}`);
+        expect(sourceAt(remap, jump.at[0], 1000)).toBeCloseTo(jump.source[1], 8);
+      }
+    }
+  }
+});
