@@ -162,7 +162,7 @@ test('a bezier flat somewhere is solved to the f32 progress it is given', async 
     values: inputs.flatMap((v) => [CURVES.bezier, ...v.slice(0, 4)]),
     inputs,
     out: 1,
-    call: 'outs[o] = blits_bezier(5u * i, ins[b + 4u]);',
+    call: 'outs[o] = blits_bezier(5u * i, ins[b + 4u], 0.0);',
   });
   inputs.forEach(([x1 = 0, y1 = 0, x2 = 0, y2 = 0, u = 0], i) => {
     closeNear(
