@@ -19,7 +19,12 @@ export interface HostLogged {
 }
 
 /** `wide` is the frame's when the latest snapshot was taken: behind it, a mix-wide touch came since. */
-type SubjectFields = { snapshots?: readonly HostFields[]; dirty: boolean; wide: number; pendingWide?: number };
+type SubjectFields = {
+  snapshots?: readonly HostFields[];
+  dirty: boolean;
+  wide: number;
+  pendingWide?: number;
+};
 type HostPage = { entry: SubjectFields; objectSubject: boolean };
 
 export interface HostTouchFrame<I> {
@@ -54,7 +59,8 @@ export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void
     mix.hostTouches.set(seq, frame);
   }
   const entry = frame.subjects.get(subject);
-  if (entry === undefined) frame.subjects.set(subject, { dirty: true, wide: -1, pendingWide: frame.wide });
+  if (entry === undefined)
+    frame.subjects.set(subject, { dirty: true, wide: -1, pendingWide: frame.wide });
   else {
     entry.dirty = true;
     entry.pendingWide = frame.wide;
@@ -70,7 +76,8 @@ export function recordHostTouch<I, O>(
   const frame = mix.hostTouches.get(mix.transport.seq);
   const touched = frame?.subjects.get(subject);
   if (frame === undefined || touched === undefined) return false;
-  if (!touched.dirty || touched.pendingWide !== frame.wide) return touched.wide === frame.wide && touched.snapshots !== undefined;
+  if (!touched.dirty || touched.pendingWide !== frame.wide)
+    return touched.wide === frame.wide && touched.snapshots !== undefined;
   // The key first: a host's `keyOf` that throws leaves the touch waiting, so the next probe asks again.
   const key = frame.pages === null ? undefined : mix.keys?.key(subject);
   const fields = read();

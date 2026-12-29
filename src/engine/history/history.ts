@@ -83,7 +83,10 @@ export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     return;
   }
   let owed = owedControls.get(mix);
-  if (owed === undefined) owedControls.set(mix, (owed = new Set()));
+  if (owed === undefined) {
+    owed = new Set();
+    owedControls.set(mix, owed);
+  }
   owed.add(voice as unknown as Voice<never, never>);
 }
 
