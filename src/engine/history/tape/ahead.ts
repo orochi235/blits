@@ -2,6 +2,7 @@ import { markOf, voiceMarks } from '../../marks/marks.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { latestFrame } from '../../mix/move.js';
+import { commitGrids } from '../../time/grid-set.js';
 import { placeTogether, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
@@ -10,7 +11,14 @@ import { anchoredEarliest } from '../../voice/voice.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, copyMix } from './copy.js';
 import { branchAhead } from './stagger-branches.js';
-import { hostAhead, nextStamp, type ReplayReads, replay, replayingTape } from './tape.js';
+import {
+  hostAhead,
+  muteHeldTape,
+  nextStamp,
+  type ReplayReads,
+  replay,
+  replayingTape,
+} from './tape.js';
 import { copyWakeClock } from './wakes.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
@@ -185,6 +193,14 @@ function playTo(
     // Put pinned starts on the replayed clock before deciding where the next frame lands.
     repinStarts(c);
   }
+  const rest = walk ? nextStamp(transport) : undefined;
+  const promote =
+    walk &&
+    rest === undefined &&
+    transport.gridsHeld &&
+    transport.drive === null &&
+    !muteHeldTape.get(transport)?.();
+  if (promote && next !== undefined) commitGrids(c);
   const u = hostAhead(c, to);
   if (Number.isFinite(u)) c.u = u;
   else {
@@ -200,7 +216,7 @@ function playTo(
     moveEach(c.members, to, (m) => advances(m, was, to, lands));
     c.now = to;
   }
-  const rest = walk ? nextStamp(transport) : undefined;
+  if (promote && (next === undefined || c.gridsHeld)) commitGrids(c);
   return rest !== undefined && due(rest);
 }
 

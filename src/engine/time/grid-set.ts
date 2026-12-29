@@ -134,9 +134,9 @@ function writeGrid(
   t.hushed++;
   try {
     for (const m of reached) m.stir();
-    if (!debuggerWrite && mix === null)
+    if (!t.projecting && !debuggerWrite && mix === null)
       record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
-    else if (!debuggerWrite && mix !== null)
+    else if (!t.projecting && !debuggerWrite && mix !== null)
       record(mix, 'grid', (stage) => {
         const on = stage.mix(mix);
         on?.transport.setGrid(grid, on, origin);
@@ -232,19 +232,40 @@ function dueOn(t: Transport, line: GridLine | null): GridMark | null {
   return !over.debuggerWrite && muteHeldTape.get(t)?.() ? null : over;
 }
 
+/** Decide which held grids survive before any hold is released or recorded. */
+function promotionOn(t: Transport, shared: GridMark | null, mine: [Any, GridMark][]) {
+  const was = gridForWrite(t.grids, t.now, true);
+  const requested = shared?.grid ?? was;
+  const sharedDue = shared !== null;
+  const fits = (grid: number) => requested === 0 || grid === requested || (grid === 0 && sharedDue);
+  if (
+    shared !== null &&
+    requested > 0 &&
+    t.members.some((mix) => {
+      const hold = dueOn(t, mix.grids);
+      if (hold !== null && fits(hold.grid)) return false;
+      const own = gridForWrite(mix.grids, t.now, true);
+      return own > 0 && own !== requested;
+    })
+  )
+    shared = null;
+  const kept = mine.filter(
+    ([, { grid }]) => fits(grid) && (shared !== null || was === 0 || grid === was),
+  );
+  return { shared, kept, was };
+}
+
 /**
  * Once no recorded call lies ahead, makes the grids the host set over the tape's for real, on the
- * cells they were counting. They are judged together, by the grids each level is left with: one
- * that conflicts with a recorded grid none of them replaces is dropped. One held from a time a drive
- * ran back past waits for the clock to come to it again.
+ * cells they were counting. A conflict with a recorded grid none of the holds replaces drops the
+ * hold. A hold from a time a drive ran back past waits for the clock to come to it again.
  */
 export function commitGrids(t: Transport): void {
   if (t.replaying || t.callsAhead || t.drive !== null) return;
-  // Taken off first, so each is written over the recorded ones. The transport's stands over a mix's.
   const mine: [Any, GridMark][] = [];
   t.gridsHeld = false;
-  let shared = dueOn(t, t.grids);
-  if (shared === null) t.gridsHeld = (t.grids?.held ?? null) !== null;
+  const due = dueOn(t, t.grids);
+  if (due === null) t.gridsHeld = (t.grids?.held ?? null) !== null;
   for (const m of t.members) {
     const over = dueOn(t, m.grids);
     if (over !== null) mine.push([m, over]);
@@ -252,34 +273,29 @@ export function commitGrids(t: Transport): void {
   }
   // A dropped mix keeps the grid it was dropped with, which a drive back brings it back on.
   for (const d of t.dropped) if (d.mix.returnGrids?.held) t.gridsHeld = true;
-  if (shared === null && mine.length === 0) return;
-  const was = gridForWrite(t.grids, t.now, true);
+  if (due === null && mine.length === 0) return;
+  const { shared, kept, was } = promotionOn(t, due, mine);
   t.hushed++;
   try {
-    if (shared !== null) {
+    if (due !== null) {
+      // Earlier stages of a projection can still read the hold on this line.
+      if (t.projecting) t.grids = t.grids?.copy() ?? null;
       t.grids?.release();
-      const { grid } = shared;
-      const refused = t.members.some((m) => {
-        const own = dueOn(t, m.grids) === null ? gridForWrite(m.grids, t.now, true) : 0;
-        return grid > 0 && own > 0 && own !== grid;
-      });
-      if (refused) shared = null;
       for (const m of t.members) m.stir();
     }
     for (const [m] of mine) {
       m.grids?.release();
       m.stir();
     }
-    const stands = shared?.grid ?? was;
-    const kept = mine.filter(
-      ([, { grid }]) => stands === 0 || grid === stands || (grid === 0 && shared !== null),
-    );
     // Each is a call of its own on the tape, checked again as it replays, so the transport's old grid
     // goes off before a mix's changes under it, and its new one on after.
-    if (shared !== null && (stands === 0 || (was > 0 && kept.some(([, o]) => o.grid !== was))))
-      promote(t, 0, null, shared);
+    if (shared !== null) {
+      const { grid } = shared;
+      if (grid === 0 || (was > 0 && kept.some(([, o]) => o.grid !== was)))
+        promote(t, 0, null, shared);
+    }
     for (const [m, over] of kept) promote(t, over.grid, m, over);
-    if (shared !== null && stands > 0) promote(t, stands, null, shared);
+    if (shared !== null && shared.grid > 0) promote(t, shared.grid, null, shared);
   } finally {
     t.unhush();
   }
