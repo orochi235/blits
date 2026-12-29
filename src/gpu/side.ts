@@ -487,7 +487,7 @@ export class GpuSide<I> {
               return takesOf(mix, voice, picks, weigh, this.answers, this.reads.of(voice));
             },
             () => this.answers.preview(voices, () => mix.project(mix.now)),
-            (i) => voices[i]?.patch,
+            voices,
           )
         : null;
     if (this.off) return;

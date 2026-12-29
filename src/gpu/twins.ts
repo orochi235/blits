@@ -280,11 +280,11 @@ export class Twins {
     runners: readonly Runner[],
     count: number,
     takes: (index: number) => readonly (Take | null)[] | null,
-    patchAt: (index: number) => object | undefined,
+    voices: readonly { readonly patch: object }[],
   ): Evidence[] {
     const writing = runners.flatMap((runner, i) => {
       if (!runner.writes.includes(output.name)) return [];
-      const key = runner.authored === undefined ? runner : (patchAt(i) ?? runner);
+      const key = runner.authored === undefined ? runner : (voices[i]?.patch ?? runner);
       return [{ runner, key, i, own: this.checkOf([key], output.name, true) }];
     });
     if (
@@ -331,7 +331,7 @@ export class Twins {
     outputs: readonly Output[],
     takes: (index: number, picks: readonly number[]) => (Take | null)[] | null,
     project: () => Projection<I, unknown>,
-    patchAt: (index: number) => object | undefined,
+    voices: readonly { readonly patch: object }[],
   ): Sample | null {
     if (this.closed || production() || !Number.isFinite(mix.sampled)) return null;
     const picks = picksOf(list.length);
@@ -344,7 +344,7 @@ export class Twins {
       }
       return t;
     };
-    const fresh = outputs.flatMap((o) => this.evidence(o, runners, picks.length, of, patchAt));
+    const fresh = outputs.flatMap((o) => this.evidence(o, runners, picks.length, of, voices));
     if (fresh.length === 0) return null;
     try {
       const frame = project();
