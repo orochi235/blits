@@ -227,7 +227,8 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
   if (data === undefined) {
     if (u <= 0 && c(0) === 0) {
       const start = startSlope(c);
-      if (start !== 0 && Number.isFinite(start)) return start;
+      if (start === 0) return resting(sideSlope(c, u, back)) + 0;
+      if (Number.isFinite(start)) return start;
     }
     return sideSlope(c, u, back);
   }
@@ -299,12 +300,12 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
       (slope * first > 0 || slope * second > 0) &&
       near !== 0 &&
       Math.abs(near - slope) <= 0.01 * Math.abs(slope) + noise / Math.abs(beside - u) &&
-      Math.abs(first - second) <= 0.01 * Math.abs(first) + noise / Math.abs(mid - u)
+      Math.abs(first - second) <= 0.01 * Math.abs(first)
     )
       return slope;
     const over = (end - start) / (far - u);
     if (Number.isNaN(whole)) whole = over;
-    else {
+    else if (Math.abs(end - start) > noise) {
       const now = over / last;
       shrinks &&= now > 0 && now < 0.99 && (ratio === 0 || now <= 1.01 * ratio);
       if (ratio === 0) ratio = now;
