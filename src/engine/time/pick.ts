@@ -37,7 +37,7 @@ export class Pick<I = unknown, O = unknown> {
     private readonly owner?: Voice<I, O> | null,
     private readonly mark?: MarkName,
     private readonly sampled = now,
-    private readonly before?: number,
+    private readonly early?: number,
   ) {}
   take(
     order: number,
@@ -109,7 +109,7 @@ export class Pick<I = unknown, O = unknown> {
           clock !== 'mix',
           this.mark === 'start',
         );
-        if (!Number.isFinite(local) && !(local === -Infinity && this.before !== undefined)) {
+        if (!Number.isFinite(local) && !(local === -Infinity && this.early !== undefined)) {
           this.open = true;
           return;
         }
@@ -127,6 +127,12 @@ export class Pick<I = unknown, O = unknown> {
     if (this.resolver === 'first') return this.firstClock;
     if (this.resolver === 'last') return this.lastClock;
     return this.pickedClock;
+  }
+  /** The id of the voice, or the order of the announcement, whose mark it selected. */
+  get source(): number | undefined {
+    if (this.resolver === 'first') return this.firstOrder;
+    if (this.resolver === 'last') return this.lastOrder;
+    return this.order;
   }
   get sibling(): boolean {
     return this.clock !== 'mix';

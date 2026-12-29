@@ -393,3 +393,16 @@ it('waits for an unknown earlier in mark before starting a long fade on a stoppe
   expect(child.state).toBe('live');
   expect(voiceOf(m, 'kid').startFloor).toBe(50);
 });
+
+it('goes out on the way back past its start where its owner turned just short of the out', () => {
+  const m: M = mix(K);
+  const owner = m.owns({});
+  m.sync(0);
+  m.cue({ owner, patch: still(), loop: true, start: 20, name: 'kid', anchor: { out: 150 } });
+  m.sync(100);
+  owner.rate = -1;
+  m.sync(120);
+  // Run backward from 100, the clock's line crosses 150 at 50, when it read 50.
+  expect(voiceOf(m, 'kid').outAt).toBe(180);
+  expect(voiceOf(m, 'kid').state).toBe('live');
+});

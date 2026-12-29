@@ -13,7 +13,7 @@ import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { localAt, selectedReading } from './origin.js';
 import { type MarkClock, Pick } from './pick.js';
-import { readsAt, startOf } from './place.js';
+import { readsAt, readsThen, startOf } from './place.js';
 import type { Announced } from './transport/announce.js';
 import { heldHost } from './transport/drive-host.js';
 import { markAt } from './transport/pace.js';
@@ -39,6 +39,7 @@ export interface ResolvedTime {
   readonly time: number;
   readonly at?: number;
   readonly floor?: number;
+  readonly unmet?: boolean;
 }
 
 /** The last picked announcement, which can age out while its offset start still waits. */
@@ -65,6 +66,8 @@ export interface Answer {
   at?: number;
   floor?: number;
   lower?: number;
+  /** Set where it is the mark of a sibling whose start their owner's clock turned short of. */
+  unmet?: boolean;
 }
 
 /**
@@ -112,7 +115,8 @@ export function resolve<I, O>(
     if (all && gone && !unknown) return { time: null, lower };
     if (known?.at === undefined || (all ? unknown : known.at > lower))
       return { time: undefined, lower };
-    return known;
+    // Its latest member bounds an `all`, whichever one was kept: an `any` around it reads this.
+    return all ? { ...known, lower } : known;
   }
   const { query, mark, shift: by } = a;
   // A span's fit reads `earliest`, so it asks for no mark that fit decides.
@@ -174,6 +178,11 @@ export function resolve<I, O>(
         ? readsAt(o, time, mix.sampled)
         : t;
   const floor = at > projected ? at : undefined;
+  if (picked.sibling && t <= mix.sampled) {
+    const sibling = o.holding?.children.find((v) => v.id === picked.source);
+    if (sibling?.state === 'pending' && !readsThen(mix, o, sibling.start, startOf(sibling)))
+      return { time, at, floor, unmet: true };
+  }
   return { time, at, floor };
 }
 
@@ -199,7 +208,9 @@ function member<I, O>(
     const floor = typeof previous === 'object' && 'floor' in previous ? previous.floor : undefined;
     const at = typeof previous === 'object' && 'at' in previous ? previous.at : undefined;
     const owner = self.owner;
-    return { time, at: at ?? floor ?? (owner === null ? time : mixTime(owner, time)), floor };
+    const unmet = typeof previous === 'object' && 'unmet' in previous && previous.unmet === true;
+    const date = at ?? floor ?? (owner === null ? time : mixTime(owner, time));
+    return { time, at: date, floor, ...(unmet && { unmet }) };
   }
   // A read that only asks keeps nothing.
   const time = typeof previous === 'object' ? previous.time : previous;

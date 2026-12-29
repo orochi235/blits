@@ -9,9 +9,9 @@ import type { Voice } from '../voice/voice.js';
 import type { Placed } from './anchor.js';
 import { fadeMsFor, same } from './clock.js';
 import { firstUnder, mixStart, mixTime, ownerRead, untilFromStart } from './map.js';
-import { ownerAnchor } from './origin.js';
+import { ownerAnchor, ownerReadingAt } from './origin.js';
 import { descendants } from './owner.js';
-import { mixAt, resolve } from './resolve.js';
+import { type Answer, mixAt, resolve } from './resolve.js';
 import { misfitted, refloor } from './spans.js';
 import { unlisted } from './stints.js';
 
@@ -139,7 +139,12 @@ export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[]): void {
  * it: undefined while its target has none, null for none set or none left to follow. Without
  * `keep`, a read that only asks, it keeps nothing of what it reads.
  */
-export function outTarget<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, anchor: Placed, keep = true) {
+export function outTarget<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  anchor: Placed,
+  keep = true,
+): Answer {
   const length = endLengthOf(anchor);
   if (length !== undefined)
     return {
@@ -229,6 +234,18 @@ function startNext<I, O>(
   return true;
 }
 
+/** Whether an owner's clock reads `t` at mix time `at`: one it turned short of has a date it never read it at. */
+export function readsThen<I, O>(
+  mix: Mixer<I, O>,
+  owner: Voice<I, O> | null,
+  t: number,
+  at: number,
+): boolean {
+  if (owner === null || at > mix.sampled) return true;
+  // By a clock's own rounding: the date was worked out from this reading, or this from the date.
+  return Math.abs(ownerReadingAt(owner, at) - t) <= 1e-6 * Math.max(1, Math.abs(t));
+}
+
 /**
  * Works out into `spot` where a voice's anchored `out` or `end` puts its fade out now, and `early`
  * where it ends before it starts; false where nothing moves it. Without `keep`, as `resolve` has it.
@@ -240,16 +257,24 @@ function outNext<I, O>(
   keep: boolean,
 ): boolean {
   if (voice.state === 'fading' || voice.outSet) return false;
-  const { time: t, at: date } = outTarget(mix, voice, anchor, keep);
+  const { time: t, at: date, unmet } = outTarget(mix, voice, anchor, keep);
   if (t === null) return false;
   let at = Number.POSITIVE_INFINITY;
   let over = Number.NaN;
   let early = false;
+  const m = date ?? (voice.owner === null || t === undefined ? t : mixTime(voice.owner, t));
   let start = t === undefined ? Infinity : startOf(voice);
-  // A clock that turns can project the start onto a future return after the voice already opened.
-  if (voice.state === 'live' && voice.opened < start) start = voice.opened;
-  if (t !== undefined && (anchor.end === undefined || start !== Infinity)) {
-    const m = date ?? (voice.owner === null ? t : mixTime(voice.owner, t));
+  // A clock that turns can project the start onto a future return after the voice already opened. One
+  // that turned short of the out never reads it, and goes out on that return.
+  if (
+    t !== undefined &&
+    voice.state === 'live' &&
+    voice.opened < start &&
+    unmet !== true &&
+    readsThen(mix, voice.owner, t, m as number)
+  )
+    start = voice.opened;
+  if (t !== undefined && m !== undefined && (anchor.end === undefined || start !== Infinity)) {
     at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);
     // A fade out begins no earlier than its voice starts, and one that has to end by `m`
     // is shortened to; an end before the start leaves the voice an instant at its start.
