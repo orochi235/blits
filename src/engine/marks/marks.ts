@@ -120,7 +120,7 @@ export function markOf<I, O>(
   // A mark is known only while every clock above it is fixed.
   const start = Number.isFinite(voice.start) ? startOf(voice, true) : voice.start;
   if (!Number.isFinite(start)) {
-    if ((mark !== 'out' && mark !== 'end') || voice.part >= 0) return undefined;
+    if (mark !== 'out' && mark !== 'end') return undefined;
     return unplacedMark(mix, voice, mark, uncut);
   }
   if (voice.part >= 0) {
@@ -192,7 +192,7 @@ function unplacedMark<I, O>(
     at = mark === 'out' ? outAt : outAt + fadeOutMs(mix, voice, true);
   if (voice.state === 'done') at = Math.min(at, voice.doneAt);
   // With none, its owner leaving takes nothing that has a place.
-  return at === Infinity ? undefined : finite(Math.min(at, limitOf(mix, voice, uncut)));
+  return at === Infinity ? undefined : finite(Math.min(at, limitOf(mix, voice, uncut, Infinity)));
 }
 
 const finite = (t: number): number | undefined => (Number.isFinite(t) ? t : undefined);
@@ -210,8 +210,12 @@ function isOver<I, O>(owner: Voice<I, O>, span: Voice<I, O>): boolean {
  * The mix time by which something above a voice takes it out: its arc's next part, or an owner that has
  * left, is fading or set to fade, or is a span or an arc. Infinity for none. No mark of the voice falls after it.
  */
-function limitOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, uncut: Uncut<I, O> = false): number {
-  const part = voice.part >= 0 ? partEnd(mix, voice) : Number.POSITIVE_INFINITY;
+function limitOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  uncut: Uncut<I, O> = false,
+  part = voice.part >= 0 ? partEnd(mix, voice) : Number.POSITIVE_INFINITY,
+): number {
   if (uncut === true) return part;
   for (let owner = voice.owner; owner !== null; owner = owner.owner) {
     // Any other leaves with its last child, so its end is read from theirs.

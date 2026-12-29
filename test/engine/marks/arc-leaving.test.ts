@@ -478,3 +478,22 @@ it('carries a surviving exit when a fade is backdated into a hold with no active
   h.fade({ at: 250, over: 300 });
   expect(at(m, 475)[2]).toBe(0.25);
 });
+
+it('lists the end of an exit canceled while its arc is still open', () => {
+  const m = make({ history });
+  const h = m.arc({
+    active: { patch: part('b', 100) },
+    hold: 'open',
+    exit: { name: 'exit', tags: ['exit'], patch: part('c', 100) },
+  });
+  const exit = m.voices('exit')[0];
+  if (exit === undefined) throw new Error('missing exit');
+  expect(marksOf(m, 'exit')).toEqual({});
+  m.sync(50);
+  exit.fade({ at: 80, over: 20 });
+  expect(marksOf(m, 'exit')).toEqual({ out: 80, end: 100 });
+  m.sync(100);
+  expect(marksOf(m, 'exit').end).toBe(100);
+  h.release();
+  expect(marksOf(m, 'exit')).not.toHaveProperty('start');
+});
