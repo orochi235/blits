@@ -110,16 +110,17 @@ function angleFacing(a: number, b: number, turn: number): Facing {
     !nearCut(x0 + delta, packed)
   )
     return null;
+  const crossesCut = Math.abs(start + travel) >= turn / 2 || Math.abs(x0 + delta) >= packed / 2;
   const values = [a, b];
   const weights = [0, 0];
   return (wx, wy) => {
     if (!(wx > 0 && wy > 0)) return false;
-    if (tied && misordered(wx, wy, false)) return true;
+    if (tied && misordered(wx, wy)) return true;
     weights[0] = wx;
     weights[1] = wy;
     const cpu = shortWay(meanTurn(values, weights, 0, 2, turn), turn);
     const gpu = shortWay32(roleTurn32(x, y, f32(wx), f32(wy), packed), packed);
-    return differs(gpu, cpu);
+    return differs(gpu, cpu) || (crossesCut && nearCut(gpu, packed));
   };
 }
 
