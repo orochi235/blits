@@ -1,6 +1,6 @@
 import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
-import type { Answers } from '../src/gpu/answers.js';
+import { Answers } from '../src/gpu/answers.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { kit, mix, spring, sum } from '../src/index.js';
@@ -202,5 +202,97 @@ it('asks target in the first frame that can fold after compilation', async () =>
   m.sync(16);
   expect(side.channel('y')).not.toBeNull();
   expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('asks target again after seeking before the first GPU answer', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, fold } = made([a, b]);
+  let included = false;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  m.sync(1);
+  const before = m.seq;
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.seek({ frame: before });
+  included = true;
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('restores a target answer across unregistering and registering a dropped subject', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, side, fold } = made([a, b]);
+  let included = true;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  await fold();
+  const before = m.seq;
+  await fold();
+  m.drop(a);
+  side.subjects([b], () => ({}));
+  included = false;
+  side.subjects([a, b], () => ({}));
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.seek({ frame: before });
+  expect(side.channel('y')).not.toBeNull();
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('restores the GPU target when the CPU met the subject in a later frame', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, side, fold } = made([a, b]);
+  let included = false;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  await fold();
+  const before = m.seq;
+  await fold();
+  side.subjects([b], () => ({}));
+  included = true;
+  expect(m.probe(a).y).toBe(1);
+  side.subjects([a, b], () => ({}));
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: before });
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.close();
+});
+
+it('releases expired target history for dropped string subjects', () => {
+  const m = mix<string, P>(kit<P>({ y: sum() }), { history: { ms: 20, tape: createHistory } });
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<string, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    }),
+    loop: true,
+    target: () => true,
+  });
+  const mixer = mixerOf(m);
+  const voice = mixer.cued[0] as never;
+  const answers = new Answers<string>(mixer as never);
+  for (let i = 1; i <= 256; i++) {
+    const id = String(i);
+    m.sync(i * 10);
+    answers.register([id]);
+    answers.install(voice);
+    m.sync(i * 10 + 5);
+    answers.forget(voice, id);
+  }
+  answers.register([]);
+  const { known } = answers as unknown as {
+    known: WeakMap<object, { runs: Map<string, unknown> }>;
+  };
+  const state = known.get(voice);
+  expect(state).toBeDefined();
+  expect(state?.runs.size).toBeLessThan(64);
   m.close();
 });

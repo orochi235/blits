@@ -5,7 +5,7 @@ import type { Named } from '../engine/subject/named.js';
 import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
 import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js';
-import { delayAhead, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
+import { delayAheadUnmet, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
 import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Voice } from '../engine/voice/voice.js';
 
@@ -77,36 +77,25 @@ export function oldestFrame<I>(mix: Mixer<I, unknown>): number {
   return t.pager === null ? (t.frames.first?.seq ?? mix.seq) : 0;
 }
 
-/** When a subject's answer was first folded by, and whether a drop had let go of one before it. */
-interface Since {
-  readonly from: number;
-  readonly again: boolean;
-}
-
-/** An answer a drop or a bringing back let go of, which stood from frame `from` until `to`. */
-interface Past extends Since {
+/** An answer stood from its first fold until the subject changed or left. */
+interface DatedAnswer {
   readonly delay: number | null;
-  readonly to: number;
+  readonly from: number;
+  to: number;
 }
 
 /** One voice's answers, for the subjects it was asked about since its cue. */
 interface Known<I> {
-  /** Its delay where reached, else null. */
+  /** The answers currently standing, indexed for CPU hooks as well as folds. */
   readonly by: Store<I, number | null>;
-  /** The cue they are for: one a replay makes again meets its subjects afresh. */
   readonly cuedSeq: number;
-  /** Seeks back the mix had made when these were last known to stand. */
   backs: number;
-  /** Set by a seek back until the voice's next fold. */
   sought: boolean;
-  /** Under history, the frame its first answers were folded in, and each later one's. */
-  readonly first: number;
-  readonly later: Store<I, Since>;
-  /** Under history, the answers each registered subject had before its last, oldest first. */
-  readonly past: Map<I, Past[]>;
+  /** Dated answers are needed only with history. */
+  readonly runs: Map<I, DatedAnswer[]> | null;
+  readonly closed: Set<I>;
+  untilSweep: number;
 }
-
-const nextSweep = new WeakMap<Past[], number>();
 
 /** What a hook reads through, let go of when the side's hooks lapse, wherever their voices are. */
 interface Life<I> {
@@ -126,6 +115,7 @@ export class Answers<I> {
     Voice<I, unknown>,
     { answer: Answer; checked: number; frame: number }
   >();
+  private provisional = new WeakMap<Voice<I, unknown>, Store<I, number>>();
   private checking = 0;
   /** Callbacks asked for answers so far, any of which can have met any subject. */
   private asks = 0;
@@ -163,21 +153,20 @@ export class Answers<I> {
     this.repeats = repeats;
     this.made = new WeakMap();
     this.candidate = new WeakMap();
+    this.provisional = new WeakMap();
     this.inOrders = new WeakMap();
     for (const voice of [...this.mix.cued, ...this.mix.gone]) {
       if (!this.installed.has(voice)) continue;
       const known = this.known.get(voice);
       if (!list.some((subject) => known?.by.has(subject))) this.unhook(voice);
-      if (known !== undefined)
-        for (const subject of known.past.keys()) if (!at.has(subject)) known.past.delete(subject);
     }
   }
 
   /**
    * A seek back: each voice's arrays are made again at its next `of`, its delays taken as the
    * voice's kept answers give them where it stood, so a replay asks nothing the live mix did not.
-   * One parked is in neither list, and its answers lapse with its cue. A subject dropped since
-   * `frame` has the answer again that stood then.
+   * One parked is in neither list, and its answers lapse with its cue. Each subject gets the
+   * answer that stood at the frame sought.
    */
   back(frame: number): void {
     this.backs++;
@@ -186,21 +175,22 @@ export class Answers<I> {
       if (known === undefined) continue;
       known.backs = this.backs;
       known.sought = true;
-      for (const [subject, past] of known.past) {
-        const at = past.findIndex((e) => e.to > frame);
-        if (at >= 0) {
-          const e = past[at] as Past;
-          past.length = at;
-          known.by.set(subject, e.delay);
-          known.later.set(subject, e);
-        }
-        // One made after `frame` is given again, unless a drop before it had the subject asked afresh.
-        const since = known.later.get(subject);
-        if (since?.again && since.from > frame) known.by.delete(subject);
+      if (known.runs === null) continue;
+      for (const [subject, run] of known.runs) {
+        while ((run.at(-1)?.from ?? -Infinity) > frame) run.pop();
+        const last = run.at(-1);
+        if (last === undefined) known.runs.delete(subject);
+        if (last !== undefined && last.to > frame) {
+          last.to = Infinity;
+          known.by.set(subject, last.delay);
+        } else known.by.delete(subject);
+        if (last === undefined || (run.length === 1 && last.to === Infinity))
+          known.closed.delete(subject);
       }
     }
     this.made = new WeakMap();
     this.candidate = new WeakMap();
+    this.provisional = new WeakMap();
   }
 
   /** The answers `voice` was given since its cue, which stood through every seek by `backs`. */
@@ -212,36 +202,66 @@ export class Answers<I> {
   /** Forgets `voice`'s answer for `subject`, so its next `of` asks for it afresh. */
   forget(voice: Voice<I, unknown>, subject: I): void {
     const known = this.knownOf(voice);
-    if (known !== undefined) {
-      this.keepPast(known, subject);
-      known.by.delete(subject);
-    }
+    if (known !== undefined) this.record(known, subject, undefined);
     this.made.delete(voice);
     this.candidate.delete(voice);
+    this.provisional.get(voice)?.delete(subject);
   }
 
-  /** Keeps, under history, the answer a subject is about to lose, for a seek back to before it does. */
-  private keepPast(known: Known<I>, subject: I): void {
-    const { transport, seq } = this.mix;
-    const delay = known.by.get(subject);
-    if (delay === undefined || transport.history === undefined || !this.at.has(subject)) return;
-    const { from, again } = known.later.get(subject) ?? { from: known.first, again: false };
-    let past = known.past.get(subject);
-    if (past === undefined) {
-      past = [];
-      known.past.set(subject, past);
+  /** Changes the standing answer and dates the transition once for every source of answers. */
+  private record(known: Known<I>, subject: I, delay: number | null | undefined): void {
+    const was = known.by.get(subject);
+    if (Object.is(was, delay)) return;
+    if (delay === undefined) known.by.delete(subject);
+    else known.by.set(subject, delay);
+
+    const { runs } = known;
+    if (runs === null) return;
+    let run = runs.get(subject);
+    if (run === undefined) {
+      run = [];
+      runs.set(subject, run);
     }
-    past.push({ delay, from, again, to: seq });
-    known.later.set(subject, { from: Number.POSITIVE_INFINITY, again: true });
+    const { seq } = this.mix;
+    const prior = run.at(-1);
+    if (prior?.to === Infinity) {
+      if (prior.from === seq) run.pop();
+      else {
+        prior.to = seq;
+        known.closed.add(subject);
+      }
+    }
+    if (delay !== undefined) run.push({ delay, from: seq, to: Infinity });
+    if (run.length === 0) runs.delete(subject);
+    if (prior?.to === seq && --known.untilSweep === 0) this.sweep(known, runs);
+  }
+
+  /** Spend a sweep only after enough closed entries accumulated to pay for visiting them. */
+  private sweep(known: Known<I>, runs: Map<I, DatedAnswer[]>): void {
     const first = oldestFrame(this.mix);
-    let gone = 0;
-    while (gone < past.length && (past[gone] as Past).to <= first) gone++;
-    if (gone > 0) past.splice(0, gone);
-    // Dropped over and over while the clock holds, it leaves answers no seek can land on.
-    if (past.length < (nextSweep.get(past) ?? 64)) return;
-    const kept = past.filter((e) => transport.frames.landsBetween(e.from, e.to));
-    past.splice(0, past.length, ...kept);
-    nextSweep.set(past, Math.max(64, past.length * 2));
+    const { frames } = this.mix.transport;
+    let closed = 0;
+    for (const subject of known.closed) {
+      const run = runs.get(subject);
+      if (run === undefined) {
+        known.closed.delete(subject);
+        continue;
+      }
+      let kept = 0;
+      for (const entry of run) {
+        if (
+          entry.to > first &&
+          (entry.to === Infinity || frames.landsBetween(entry.from, entry.to))
+        ) {
+          run[kept++] = entry;
+          if (entry.to !== Infinity) closed++;
+        }
+      }
+      run.length = kept;
+      if (kept === 0) runs.delete(subject);
+      if (kept === 0 || (kept === 1 && run[0]?.to === Infinity)) known.closed.delete(subject);
+    }
+    known.untilSweep = Math.max(32, closed);
   }
 
   private unhook(voice: Voice<I, unknown>): void {
@@ -304,20 +324,19 @@ export class Answers<I> {
     const answer = this.of(voice);
     this.made.set(voice, answer);
     this.candidate.delete(voice);
+    this.provisional.delete(voice);
     if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) return;
-    const { seq } = this.mix;
     const before = this.knownOf(voice);
     const known: Known<I> = before ?? {
       by: new Store(),
       cuedSeq: voice.cuedSeq,
       backs: this.backs,
       sought: false,
-      first: seq,
-      later: new Store(),
-      past: new Map(),
+      runs: this.mix.transport.history === undefined ? null : new Map(),
+      closed: new Set(),
+      untilSweep: 32,
     };
     if (before === undefined) this.known.set(voice, known);
-    const dated = before !== undefined && this.mix.transport.history !== undefined;
     const { by, sought } = known;
     known.sought = false;
     let stood = true;
@@ -335,16 +354,14 @@ export class Answers<I> {
         (sought || by.get(s) === undefined)
       )
         staggerMet(this.mix, voice, s, staggerKept(this.mix, voice, s) ?? delay);
-      if (dated && by.get(s) === undefined)
-        known.later.set(s, { from: seq, again: known.later.get(s)?.again === true });
-      by.set(s, delay);
+      this.record(known, s, delay);
     }
     // Answered again for the next fold, by the meetings that stand.
     if (!stood) this.made.delete(voice);
     const life = this.life;
     const read = (subject: I) => {
       const { answers } = life;
-      return answers?.at.has(subject) ? answers.known.get(voice)?.by.get(subject) : undefined;
+      return answers?.at.has(subject) ? answers.knownOf(voice)?.by.get(subject) : undefined;
     };
     const hook: Asked<I> = {
       delay: (subject) =>
@@ -436,6 +453,7 @@ export class Answers<I> {
   private metAs(voice: Voice<I, unknown>, s: I): number | null | undefined {
     const parted = voice.parted?.has(s) === true;
     const held = voice.subjects.get(s);
+    if (held?.metSeq === Infinity) return undefined;
     if (held?.reaches) return held.delay;
     if (parted) return undefined;
     return held !== undefined || unreached(voice, headOf(this.mix, s)?.slot ?? -1)
@@ -470,10 +488,20 @@ export class Answers<I> {
     if (stagger === undefined) return 0;
     const kept = voice.staggers?.next(s) ?? had;
     if (kept !== undefined) return kept;
+    const speculative = this.provisional.get(voice);
+    const saved = speculative?.get(s);
+    if (saved !== undefined) return saved;
+    const reservations = this.provisional;
     this.asks++;
-    const delay = delayAhead(this.mix, voice, s, this.mix.transport.history !== undefined);
+    const delay = delayAheadUnmet(this.mix, voice, s);
     met = this.metAs(voice, s);
-    return met === undefined ? delay : met;
+    if (met !== undefined) return met;
+    if (this.mix.transport.history !== undefined) {
+      const kept = reservations.get(voice) ?? new Store<I, number>();
+      kept.set(s, delay);
+      reservations.set(voice, kept);
+    }
+    return delay;
   }
 }
 

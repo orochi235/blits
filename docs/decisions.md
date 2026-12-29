@@ -180,12 +180,14 @@ runs at the precision of its runtime.
   keep an entry for every subject ever dropped. Without history, an answer a `trace` or `timing`
   asked for lasts only its frame (2026-12-28, scour `core.voice.stagger` D25), so a subject met in a
   later frame is asked again. Before a GPU fold first meets a subject, a provisional target
-  answer lasts only its frame. Under history the stagger journal can reserve a delay for that
-  first meeting.
+  answer lasts only its frame. Under history the GPU planner can retain a provisional delay between
+  attempts. A CPU meeting still decides.
 - **A GPU voice keeps its `target` answers over a drop for as long as history reaches** (2026-12-28, scour
   `core.gpu.answers` D44). A seek back gives each registered subject the answer that stood at the frame sought, and lets go
-  of any made after it. One dropped before that frame and not met again by then is asked afresh. A record the CPU holds
-  still decides, and delays still come from the voice's kept `stagger` answers.
+  of any made after it, including the voice's first answer. Registration changes leave those answers
+  in history. A record from a CPU meeting decides from the frame it replaces an answer. One dropped
+  before the sought frame and still unmet then is asked afresh, with delays from the voice's kept
+  `stagger` answers.
 - **What a seek back keeps of a subject that left after its moment goes by what the subject had then** (2026-12-22, the
   agent's call, scour `core.history.seek.restored` D24 and D26). A record it had stays until it is read or dropped, however long
   that is: the seek undid the drop, so it is the subject's record now, and letting it expire would start the subject afresh.
