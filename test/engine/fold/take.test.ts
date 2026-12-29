@@ -212,3 +212,40 @@ it('clamps only numeric elements of a mixed tuple', () => {
     expect(folds(channels, [{ value: [120, '2026'] }]).value).toEqual([100, '2026']);
   }
 });
+
+it('releases lent values when a sealed output refuses deletion', () => {
+  const original = new Error('copy failed');
+  const rest = { n: 0 };
+  const bad = { n: 1 };
+  const other = { n: 2 };
+  const channels = kit({
+    first: {
+      rest,
+      merge: (_a, b) => b,
+      scale: (v) => v,
+      lerp: (_a, b) => b,
+      copy: (v) => {
+        if (v === bad) throw original;
+        return { ...v };
+      },
+    },
+    second: {
+      rest,
+      merge: (_a, b) => b,
+      scale: (v) => v,
+      lerp: (_a, b) => b,
+    },
+  });
+  const m = mix<string, { first: typeof rest; second: typeof rest }>(channels, { lanes: false });
+  m.cue({
+    patch: patch(0, () => ({ first: bad, second: other }), { writes: ['first', 'second'] }),
+  });
+  m.sync(0);
+  const output = Object.seal({ first: rest, second: rest });
+  expect(() => m.probe('a', output)).toThrow(original);
+  expect(output.first).toBeUndefined();
+  expect(output.second).toBeUndefined();
+  expect(fold(kit<{ item?: typeof rest }>({ item: last() }), [{ item: other }]).item).toEqual(
+    other,
+  );
+});

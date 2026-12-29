@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A failed channel copy preserves its error and releases borrowed values from writable sealed outputs.
+
 - Already-qualified scalar roles use the current channel interpolation.
 
 - Reused poses shadow read-only inherited fields and omit absent inherited channels from spreads.

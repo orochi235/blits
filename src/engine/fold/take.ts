@@ -33,8 +33,19 @@ export function closeLent(pose: Record<string, unknown>, outer: number): void {
       const key = lentKeys[i] as string;
       if (lendable(pose[key])) pose[key] = own(lentChannels[i] as Channel<unknown>, pose[key]);
     }
+  } catch (error) {
+    for (; i < lentKeys.length; i++) {
+      const key = lentKeys[i] as string;
+      try {
+        clearAbsent(pose, key);
+      } catch {
+        try {
+          pose[key] = undefined;
+        } catch {}
+      }
+    }
+    throw error;
   } finally {
-    for (; i < lentKeys.length; i++) clearAbsent(pose, lentKeys[i] as string);
     lentKeys.length = start;
     lentChannels.length = start;
     from.now = outer;
