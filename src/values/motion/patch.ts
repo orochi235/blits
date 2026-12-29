@@ -1,7 +1,10 @@
 import {
+  discreteLerp,
+  hasStockLerp,
   inheritedKey,
   type LerpInto,
   lerpInto,
+  lerpIsDiscrete,
   lerpNumber,
   numericOf,
   ownChannel,
@@ -228,6 +231,7 @@ export interface Track {
   lerp: Lerp | undefined;
   /** The patch kit's lerp for standalone samples. */
   standaloneLerp: Lerp | undefined;
+  standaloneCall: Lerp | undefined;
   /** Where the stops travel a path, curved by their handles or paced: see `KeysOptions.pace`. */
   path: KeyPath | null;
   /** Where every stop is a plain number lerped straight across: the stops flat, for `readNumber`. */
@@ -333,6 +337,7 @@ function build<O>(
       delay: opts.delayBy?.(name) ?? 0,
       lerp,
       standaloneLerp: ch?.lerp as Lerp | undefined,
+      standaloneCall: ch === undefined ? undefined : channelLerpCall(ch),
       path,
       numbers: plain
         ? {
@@ -469,7 +474,7 @@ function read(
   turns: readonly number[],
 ): unknown {
   const numbers = track.numbers;
-  const by = track.lerp ?? lerp ?? track.standaloneLerp;
+  const by = track.lerp ?? lerp ?? track.standaloneCall;
   if (
     numbers !== null &&
     base === undefined &&
@@ -521,6 +526,15 @@ function read(
   return speed === undefined || start === undefined
     ? value
     : bendKey(value, speed, start, e0, span * len, u, fresh, turns, base);
+}
+
+/** Prepare a channel method for invocation, keeping the raw lerp for identity checks. */
+export function channelLerpCall(channel: Channel<unknown>): Channel<unknown>['lerp'] {
+  const lerp = channel.lerp;
+  if (lerp === lerpNumber || hasStockLerp(channel)) return lerp;
+  const call = lerp.bind(channel);
+  discreteLerp(call, (axis) => lerpIsDiscrete(lerp, axis));
+  return call;
 }
 
 const NONE: readonly number[] = [];

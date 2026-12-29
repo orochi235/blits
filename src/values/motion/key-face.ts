@@ -14,7 +14,7 @@ import {
 } from './key-path.js';
 import { lerpSample } from './key-sample.js';
 import { AT, authored, NOTHING, place, seg } from './key-segment.js';
-import type { Point, Track } from './patch.js';
+import { channelLerpCall, type Point, type Track } from './patch.js';
 
 /**
  * Turns a subject to face the way it travels, as SVG's `<animateMotion rotate="auto">` and Lottie's
@@ -131,6 +131,7 @@ export function faceTrack<O>(
     delay: along.delay,
     lerp: undefined,
     standaloneLerp: channel?.lerp as Track['standaloneLerp'],
+    standaloneCall: channel === undefined ? undefined : channelLerpCall(channel),
     // A path keeps it off lanes and the GPU, which read stops: only `faceAt` knows its value.
     path,
     numbers: null,
@@ -161,7 +162,7 @@ export function faceAt(
   into: LerpInto | undefined,
 ): number {
   const { along } = face;
-  const by = along.path === null ? (along.lerp ?? lerp ?? along.standaloneLerp) : undefined;
+  const by = along.path === null ? (along.lerp ?? lerp ?? along.standaloneCall) : undefined;
   const path = pathOn(along, base, leaving, face.at);
   const d = directionAt(face, phase, base, path, by, by === undefined ? undefined : into);
   const angle = still(d)

@@ -480,7 +480,7 @@ export function foldKeys<I, O>(
       this.foldInto(
         ch,
         slot,
-        (voice.lerps[i] as (a: unknown, b: unknown, u: number) => unknown)(a, b, u),
+        (voice.lerpCalls[i] as (a: unknown, b: unknown, u: number) => unknown)(a, b, u),
       );
       continue;
     }
@@ -510,7 +510,7 @@ export function readKeyed<I, O>(
     phase,
     delta,
     undefined,
-    voice.lerps as never,
+    voice.lerpCalls as never,
     undefined,
     voice.intos,
     scratch,

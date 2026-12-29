@@ -3,7 +3,7 @@ import { type Curve, curve } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
-import { type Built, builtFor, intosOf, type Scratch } from '../../values/motion/patch.js';
+import { type Built, builtFor, channelLerpCall, intosOf, type Scratch } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
 import { rotationsOf } from '../fold/vec/members.js';
@@ -136,6 +136,7 @@ export const anchoredEarliest = (spec: { readonly earliest?: unknown }): boolean
 interface Writing {
   readonly slots: number[];
   readonly lerps: Channel<unknown>['lerp'][];
+  readonly lerpCalls: Channel<unknown>['lerp'][];
 }
 
 /** By a mix's `slotOf`, the slots and lerps of a patch writing one channel, shared by its voices. */
@@ -167,7 +168,8 @@ function written(
   channels: readonly Channel<unknown>[],
 ): Writing {
   const slots = writes.map((k) => slotOf.get(String(k)) as number);
-  return { slots, lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp) };
+  const writtenChannels = slots.map((slot) => channels[slot] as Channel<unknown>);
+  return { slots, lerps: writtenChannels.map((channel) => channel.lerp), lerpCalls: writtenChannels.map(channelLerpCall) };
 }
 
 /** A release of an arc's hold: when it took effect, mix time, and whether the clock then read where the hold ends. */
@@ -276,6 +278,7 @@ export class Voice<I, O> {
   readonly built: Built | null;
   /** The kit's `lerp` for each channel the patch writes, which keyed stops interpolate through. */
   readonly lerps: Channel<unknown>['lerp'][];
+  readonly lerpCalls: Channel<unknown>['lerp'][];
   /** Per keyed channel, the in-place form of the lerp its stops take, where it has one. */
   readonly intos: ReturnType<typeof intosOf> | undefined;
   /** Per keyed channel of a retarget, the first axis of each rotation it holds. */
@@ -863,6 +866,7 @@ export class Voice<I, O> {
     this.soonest = this.named?.soonest ?? 0;
     this.built = patch.form === 'keys' && patch.keys ? builtFor(patch, slotOf, channels) : null;
     this.lerps = wrote.lerps;
+    this.lerpCalls = wrote.lerpCalls;
     this.intos = this.built
       ? intosOf(
           this.built,

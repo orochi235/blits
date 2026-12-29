@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Custom channel lerp methods keep their receiver for keyframes, retargets, headings, and vector folds.
+
 - Paced straight spans honor channel lerps. Handles accept single-stop straight retargets and reject channels that clamp extrapolation.
 
 - Repeated endpoints preserve paced overshoot and its heading.

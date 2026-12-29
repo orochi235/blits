@@ -1254,3 +1254,17 @@ it('curves a custom straight channel into one retarget destination', () => {
     expect(m.probe(subject).x).toEqual([5, 1.5]);
   }
 });
+
+it('calls a custom channel lerp with its receiver standalone and on a mix', () => {
+  const x = {
+    exponent: 2,
+    merge: (_a: number, b: number) => b,
+    lerp(a: number, b: number, u: number) { return a + (b - a) * u ** this.exponent; },
+  };
+  const stops = [{ at: 0, delta: { x: 0 } }, { at: 1, delta: { x: 100 } }];
+  expect(keys<null, { x: number }>(100, stops, { kit: { x } }).at(0.5, null, {} as never).x).toBe(25);
+  const m = mix<object, { x: number }>(kit({ x }));
+  m.cue({ patch: keys(100, stops), start: 0 });
+  m.sync(50);
+  expect(m.probe({}).x).toBe(25);
+});
