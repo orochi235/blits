@@ -22,6 +22,7 @@ const NO_MARKS: readonly ScoreMark[] = [];
 
 const STRIP = 5;
 const PITCH = STRIP + 2;
+const TOUCH_SLOP = 8;
 
 /** The score with its lanes closed: a thin strip per lane, in its track's look, that scrubs. */
 export function Strips(props: ScoreLanesProps) {
@@ -34,7 +35,7 @@ export function Strips(props: ScoreLanesProps) {
   const { labels: markLabels, probe } = useRulerMarks(marks, scale, duration);
   const svg = useRef<SVGSVGElement>(null);
   /** The pointer scrubbing, if one is. */
-  const held = useRef<number | null>(null);
+  const held = useRef<{ id: number; x: number; y: number; active: boolean } | null>(null);
   const uid = useId().replace(/[^\w-]/g, '');
   const played = `${uid}-played`;
   const ahead = `${uid}-ahead`;
@@ -44,13 +45,24 @@ export function Strips(props: ScoreLanesProps) {
     if (!box) return;
     onScrub(timeAt(scale, ((e.clientX - box.left) / box.width) * WIDTH, duration));
   };
+  const begin = (e: PointerEvent, press: NonNullable<typeof held.current>) => {
+    press.active = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    onScrubbing?.(true);
+    scrub(e);
+  };
   const release = (e: PointerEvent) => {
-    if (held.current !== e.pointerId) return;
+    const press = held.current;
+    if (press?.id !== e.pointerId) return;
     held.current = null;
     if (e.currentTarget.hasPointerCapture?.(e.pointerId))
       e.currentTarget.releasePointerCapture(e.pointerId);
-    onScrubbing?.(false);
+    if (press.active) onScrubbing?.(false);
   };
+  const travel = (e: PointerEvent, press: NonNullable<typeof held.current>) => ({
+    x: Math.abs(e.clientX - press.x),
+    y: Math.abs(e.clientY - press.y),
+  });
   const rows = [...clips, ...headers];
   return (
     // biome-ignore lint/a11y/useSemanticElements: an <svg> cannot be a <fieldset>
@@ -62,18 +74,33 @@ export function Strips(props: ScoreLanesProps) {
       aria-label="score"
       onPointerDown={(e) => {
         if (!primary(e) || held.current !== null) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = e.pointerId;
-        onScrubbing?.(true);
-        scrub(e);
+        const press = { id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
+        held.current = press;
+        if (e.pointerType !== 'touch') begin(e, press);
       }}
       onPointerMove={(e) => {
-        if (held.current !== e.pointerId) return;
+        const press = held.current;
+        if (press?.id !== e.pointerId) return;
+        if (!press.active) {
+          const { x, y } = travel(e, press);
+          if (Math.max(x, y) < TOUCH_SLOP) return;
+          if (y >= x) release(e);
+          else begin(e, press);
+          return;
+        }
         scrub(e);
         if (!holding(e)) release(e);
       }}
       onPointerUp={(e) => {
-        if (held.current === e.pointerId) scrub(e);
+        const press = held.current;
+        if (press?.id !== e.pointerId) return;
+        const { x, y } = travel(e, press);
+        if (press.active) scrub(e);
+        else if (Math.max(x, y) < TOUCH_SLOP) {
+          press.active = true;
+          onScrubbing?.(true);
+          scrub(e);
+        }
         release(e);
       }}
       onPointerCancel={release}

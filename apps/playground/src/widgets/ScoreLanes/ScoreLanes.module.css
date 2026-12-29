@@ -138,7 +138,7 @@
 
 .strips {
   cursor: ew-resize;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 
 .locked .body {
