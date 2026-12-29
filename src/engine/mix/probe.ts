@@ -81,9 +81,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       // Read from inside a move, a voice it has yet to reach still stands where the last frame left it.
       else if (this.moving) outdate(this, head);
       if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
-      // Kept where lanes serve it too: a later fill, after an input changed, is not this pose. An
-      // aside's pose is none the host was given, so `atRest` folds afresh rather than answer from it.
-      if (!this.aside) stampRest(this, subject, pose);
+      // Keep the host's delivered rest state, including poses served by lanes.
+      if (outer === null && this.readDepth === 1) stampRest(this, subject, pose);
       if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     }
   } finally {
@@ -153,7 +152,7 @@ export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Colum
   const sentSubject = this.sending.subject;
   reading.mix = this;
   try {
-    pullAll(this, subjects, into, restore === undefined, read);
+    pullAll(this, subjects, into, restore === undefined && outer === null, read);
   } finally {
     restore?.();
     reading.kept = kept;

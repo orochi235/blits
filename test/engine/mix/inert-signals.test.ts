@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { gate, lag, slew } from '../../../src/engine/mix/signals/follow.js';
-import { input, level, peak, scale, share } from '../../../src/engine/mix/signals/signals.js';
+import { reading } from '../../../src/engine/mix/signals/reading.js';
+import {
+  input,
+  inputChangedSince,
+  level,
+  peak,
+  scale,
+  share,
+} from '../../../src/engine/mix/signals/signals.js';
 import { ticker } from '../../../src/engine/time/transport/ticker.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Signal } from '../../../src/types.js';
@@ -308,5 +316,135 @@ describe('mixes asleep on different levels', () => {
     frame(200);
     k.set(0.6);
     expect(m.inert).toBe(false);
+  });
+});
+
+const holds = (crawl: number) => patch<Part, Pose>(0, () => ({ crawl }), { writes: ['crawl'] });
+
+describe('reporting a batch of input changes', () => {
+  it('publishes every input before a wake listener probes a blend', () => {
+    const first = level<Part>(0.5);
+    let value = 0.25;
+    const second = input<Part>(() => value);
+    second.touch();
+    const batch = input<Part>(() => value, [first, second]);
+    const a = rig(peak(first, second));
+    a.frame(200);
+    expect(a.m.inert).toBe(true);
+
+    const b = mix<Part, Pose>(PART, { lanes: false });
+    b.sync(0);
+    b.blend([holds(0), holds(10)], second);
+    expect(b.probe(part).crawl).toBeCloseTo(2.5);
+    const poses: number[] = [];
+    a.m.onWake(() => poses.push(b.probe(part).crawl));
+    value = 0.75;
+    batch.touch();
+    expect(poses).toEqual([7.5]);
+  });
+
+  it('keeps a later stamp reported by a wake listener', () => {
+    const first = level<Part>(0.5);
+    const second = level<Part>(0.25);
+    const batch = input<Part>(() => 0, [first, second]);
+    const a = rig(first);
+    const b = rig(second);
+    a.frame(200);
+    expect(a.m.inert).toBe(true);
+    a.m.onWake(() => {
+      b.frame(200);
+      second.set(0.75);
+    });
+    batch.touch();
+    expect(b.m.inert).toBe(false);
+  });
+
+  it('skips a waiting mix dropped by an earlier wake listener', () => {
+    const k = level<Part>(0.5);
+    const t = transport();
+    const a = mix<Part, Pose>(PART, { transport: t });
+    const b = mix<Part, Pose>(PART, { transport: t });
+    t.sync(0);
+    for (const m of [a, b]) m.cue({ patch: held(), weight: k, freeze: 'after' });
+    t.sync(200);
+    for (const m of [a, b]) {
+      m.probe(part);
+      expect(m.inert).toBe(true);
+    }
+    let wakes = 0;
+    a.onWake(() => t.drop(b));
+    b.onWake(() => wakes++);
+    k.set(1);
+    expect(wakes).toBe(0);
+  });
+});
+
+describe('shared signal dependencies', () => {
+  function layered() {
+    const first = level<Part>(0.25);
+    let a = input<Part>((s, setting) => first(s, setting), [first]);
+    let b = input<Part>((s, setting) => first(s, setting), [first]);
+    let edges = 0;
+    for (let i = 0; i < 30; i++) {
+      const [left, right] = [a, b];
+      const parts = new Proxy([left, right], {
+        get(target, key, receiver) {
+          if ((key === '0' || key === '1') && ++edges > 1000)
+            throw new Error('revisited shared dependencies');
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      a = input((s, setting) => left(s, setting), parts);
+      b = input((s, setting) => right(s, setting), parts);
+    }
+    return { first, a };
+  }
+
+  it('checks each shared dependency once when validating a weight', () => {
+    const { a } = layered();
+    expect(inputChangedSince(a, reading.inputs)).toBe(false);
+  });
+
+  it('rechecks a same-frame blend after an unrelated input changes', () => {
+    const { a } = layered();
+    const m = mix<Part, Pose>(PART, { lanes: false });
+    m.sync(0);
+    m.blend([holds(0), holds(10)], a);
+    expect(m.probe(part).crawl).toBeCloseTo(2.5);
+    level(0).set(1);
+    expect(m.probe(part).crawl).toBeCloseTo(2.5);
+    expect(m.inert).toBe(false);
+  });
+
+  it('rests and wakes on a deep graph of pure signal combinators', () => {
+    const first = level<Part>(0.25);
+    let a: Signal<Part> = first;
+    let b: Signal<Part> = level(0.5);
+    for (let i = 0; i < 30; i++) {
+      const [left, right] = [a, b];
+      a = peak(left, right);
+      b = peak(right, left);
+    }
+    const { m } = rig(a);
+    // A frozen voice can rest before a subject asks for its pose.
+    m.sync(200);
+    expect(m.inert).toBe(true);
+    let wakes = 0;
+    m.onWake(() => wakes++);
+    first.set(1);
+    expect(wakes).toBe(1);
+    m.sync(216);
+    expect(m.inert).toBe(true);
+  });
+
+  it('touches shared inputs and wakes a mix asleep on them', () => {
+    const { first, a } = layered();
+    const { m, frame } = rig(first);
+    frame(200);
+    expect(m.inert).toBe(true);
+    let wakes = 0;
+    m.onWake(() => wakes++);
+    a.touch();
+    expect(wakes).toBe(1);
   });
 });

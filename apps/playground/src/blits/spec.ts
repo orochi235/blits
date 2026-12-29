@@ -1,7 +1,6 @@
 import {
   type VoiceSpec as BlitsVoiceSpec,
   glide,
-  input,
   type Keyframe,
   type Kit,
   keys,
@@ -9,7 +8,6 @@ import {
   oklab,
   type Patch,
   patch,
-  type Signal,
   spring,
   tween,
   wave,
@@ -17,7 +15,14 @@ import {
 import { placesStart } from './anchor';
 import { isPackedRgb } from './color';
 import { type Expr, isExpr, type Motion, type PatchSource, type Voice } from './composition';
-import { type Compiled, compileExpr, compileNumberSignal, type Faults, type Scope } from './expr';
+import {
+  type Compiled,
+  compileExpr,
+  compileNumberSignal,
+  type Faults,
+  markInput,
+  type Scope,
+} from './expr';
 import { FRAME } from './frame';
 import { type ChannelName, COLOR_WRITTEN, KIT, type Mixed, type Pose } from './kit';
 import type { Subject } from './stage';
@@ -69,7 +74,7 @@ export function specOf(
       r.faults.first ??= `${field} ${wrong}`;
       return fallback;
     };
-    return input(checked as Signal<unknown>, [inner as Signal<unknown>]) as unknown as F;
+    return markInput(checked as unknown as F, [inner]);
   };
   const wrote: Faults = { count: 0, first: null };
   faults.push(wrote);

@@ -98,3 +98,31 @@ it('lets a paused follower sleep when a later frame lands back on its input', ()
   expect(frame(48)).toBe(0);
   expect(m.inert).toBe(true);
 });
+
+it.each([slew, lag])(
+  'counts a projected follower’s wake from the projected frame (%#)',
+  (follow) => {
+    const k = level<Part>(0);
+    const { m, frame } = rig('projected', follow(k, { riseMs: 1000 }));
+    expect(frame(200)).toBe(0);
+    expect(m.inert).toBe(true);
+    k.set(1);
+    expect(m.project(60_000).probe(part).crawl).toBe(frame(60_000));
+    expect(frame(60_016)).toBeGreaterThan(0);
+  },
+);
+
+it.each([slew, lag])('carries the first projected wake through later stops (%#)', (follow) => {
+  const k = level<Part>(0);
+  const { m, frame } = rig('staged', follow(k, { riseMs: 1000 }));
+  expect(frame(200)).toBe(0);
+  expect(m.inert).toBe(true);
+  k.set(1);
+  m.announce('wake', { at: 60_000 });
+  const ahead = m.project(60_016).probe(part).crawl;
+  expect(m.probe(part).crawl).toBe(0);
+  expect(frame(60_000)).toBe(0);
+  const live = frame(60_016);
+  expect(live).toBeGreaterThan(0);
+  expect(ahead).toBeCloseTo(live, 9);
+});

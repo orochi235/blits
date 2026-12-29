@@ -48,14 +48,25 @@ export function stopWaiting(ref: WeakRef<Sleeper>): void {
 /** Reports a change to each of `inputs`: counts it in `reading.inputs` and wakes the mixes asleep on it. */
 export function report(inputs: Iterable<object>): void {
   const stamp = ++reading.inputs;
+  let sleepers: Map<WeakRef<Sleeper>, Waiting[]> | undefined;
   for (const input of inputs) {
     heard.set(input, stamp);
     const w = waiting.get(input);
-    if (w === undefined || w.refs.size === 0) continue;
-    for (const ref of [...w.refs]) {
-      stopWaiting(ref);
-      ref.deref()?.nudge();
+    if (w === undefined) continue;
+    for (const ref of w.refs) {
+      const subscription = joined.get(ref);
+      if (subscription !== undefined) {
+        sleepers ??= new Map();
+        sleepers.set(ref, subscription);
+      }
     }
+  }
+  if (sleepers === undefined) return;
+  for (const [ref, subscription] of sleepers) {
+    // A listener can drop this mix or sync it and put it back to sleep.
+    if (joined.get(ref) !== subscription) continue;
+    stopWaiting(ref);
+    ref.deref()?.nudge();
   }
 }
 

@@ -20,6 +20,8 @@ import { closed } from './closed.js';
 export interface SettleMeasure {
   distance: number;
   speed: number;
+  /** The read asks whether later samples can leave tolerance. */
+  permanent?: true;
 }
 
 /**

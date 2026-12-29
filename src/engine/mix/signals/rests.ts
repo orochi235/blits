@@ -10,15 +10,17 @@ import { lanedRead, restsAt } from '../../fold/fold.js';
 import { hasRestEquals } from '../../fold/vec/members.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
+import { awaitsArc } from '../../marks/arcs.js';
 import type { Subject } from '../../subject/subject.js';
+import { envelopeClimbs } from '../../time/clock.js';
 import { localAt } from '../../time/origin.js';
 import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
-import { frameOf, unmet } from '../../voice/stagger/strays.js';
+import { frameOf, timeIn, unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave, saveRead } from '../aside.js';
 import type { Mixer } from '../mixer.js';
 import { reading, readLive, roleCopy } from './reading.js';
-import { followed, reporters, steadyAt } from './signals.js';
+import { collectReporters, followed, steadyAt } from './signals.js';
 import { awaitInputs } from './sleepers.js';
 
 export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
@@ -107,7 +109,7 @@ export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
   return true;
 }
 
-export function restful<I, O>(this: Mixer<I, O>): boolean {
+export function restful<I, O>(this: Mixer<I, O>, forecastGpu = true): boolean {
   if (this.transport.replayNeedsFrames) return false;
   // A drive moves the clock while the pace under it stands still. None moves a dropped mix.
   if (!this.dropped && this.transport.driveMoves) return false;
@@ -125,7 +127,7 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
           v.state === 'done' ||
           (v.state !== 'pending' && steadyWeight(this, v) && v.spec.anchor === undefined),
       );
-    return this.cued.every((v) => this.still(v, this.sampled));
+    return this.cued.every((v) => this.still(v, this.sampled, forecastGpu));
   } finally {
     this.endRead();
   }
@@ -148,21 +150,28 @@ export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolea
 }
 
 /** Whether a voice will change no pose from `now` on, short of a change made to it. */
-export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
+export function still<I, O>(
+  this: Mixer<I, O>,
+  voice: Voice<I, O>,
+  now: number,
+  forecastGpu = true,
+): boolean {
   if (voice.state === 'done') return true;
   if (voice.state !== 'frozen' && voice.state !== 'live') return false;
   // A fade booked for later begins only at a frame, which a sleeping ticker would never run.
   if (!steadyWeight(this, voice) || voice.parts !== null || Number.isFinite(voice.outAt))
     return false;
-  const fadeIn = this.reducedNow ? 0 : (voice.fade.in ?? 0);
-  if (fadeIn > 0) {
-    const since = this.sinceOf(voice, voice.latest);
-    if (now - Math.max(since, this.shownOf(voice, since)) < fadeIn) return false;
+  const fadeIn = voice.fade.in ?? 0;
+  if (!this.reducedNow && (fadeIn > 0 || voice.back !== null)) {
+    const since = fadeIn > 0 ? this.sinceOf(voice, voice.latest) : now;
+    const shown = fadeIn > 0 ? Math.max(since, this.shownOf(voice, since)) : since;
+    if (envelopeClimbs(fadeIn, shown, now, voice.back, voice.stalls)) return false;
   }
-  if (voice.holding !== null) return !awaitsCoast(voice, now);
+  if (voice.holding !== null)
+    return voice.arc === null ? !awaitsCoast(voice, now) : !awaitsArc(this, voice, now);
   if (voice.state === 'frozen') return !leavesEdge(voice, now);
   if (voice.motion === undefined || !(voice.elapsedAt(now) >= voice.latest)) return false;
-  return !runs(voice, now, -1) && landed(this, voice, now);
+  return !runs(voice, now, -1) && landed(this, voice, now, true, forecastGpu);
 }
 
 /**
@@ -187,28 +196,38 @@ function leavesEdge<I, O>(voice: Voice<I, O>, now: number): boolean {
   return runs(voice, now, atEnd ? -1 : 1);
 }
 
-/** Whether a voice's clock runs the way `dir` signs at `now`, or a ramp on it or on an owner will turn it. */
+const FORWARD = 1;
+const BACKWARD = 2;
+
+function directions(rate: number, to: number): number {
+  return (rate > 0 || to > 0 ? FORWARD : 0) | (rate < 0 || to < 0 ? BACKWARD : 0);
+}
+
+/** Whether the voice's chain of clocks can move it in the given direction. */
 function runs<I, O>(voice: Voice<I, O>, now: number, dir: 1 | -1): boolean {
-  let way = 1;
-  let then = 1;
-  let turns = false;
-  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+  let ways = FORWARD;
+  for (let v: Voice<I, O> | null = voice; v !== null && ways !== 0; v = v.owner) {
     const rate = v.rateAt(localAt(v, now));
-    const to = v.ramp?.to ?? rate;
-    // Nothing under a clock that stands still moves, whatever ramps wait on it.
-    if (rate === 0 && to === 0) return false;
-    turns ||= rate * to < 0;
-    way *= rate;
-    then *= to;
+    const own = directions(rate, v.ramp?.to ?? rate);
+    // Each ramp's signs are possible independently. When turning ramps overlap, that can keep a
+    // clock awake until one ends, including where their endpoint products would both be zero.
+    const reversed = ((ways & FORWARD) << 1) | ((ways & BACKWARD) >> 1);
+    ways = (own & FORWARD ? ways : 0) | (own & BACKWARD ? reversed : 0);
   }
-  return turns || way * dir > 0 || then * dir > 0;
+  return (ways & (dir === 1 ? FORWARD : BACKWARD)) !== 0;
 }
 
 /**
  * Whether every subject a motion voice reaches sits where it heads at the latest frame, with no
  * change waiting: false for a voice playing no motion patch, or not yet started or done.
  */
-export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
+export function landed<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  now: number,
+  permanent = false,
+  forecastGpu = true,
+): boolean {
   const motion = voice.motion;
   if (motion === undefined || Number.isNaN(now)) return false;
   if (voice.state === 'pending' || voice.state === 'done') return false;
@@ -231,7 +250,7 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
       if (isUnread(h)) {
         // A subject the motion numbered plays its run, which `motionLanded` asks after.
         if (motion.known(subject) !== undefined) continue;
-        if (freshLanded(motion, subject, frameOf(mix, voice, subject))) continue;
+        if (freshLanded(motion, subject, frameOf(mix, voice, subject), permanent)) continue;
         waiting = true;
         break;
       }
@@ -246,7 +265,8 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
       motion,
       (subject) => frameOf(mix, voice, subject),
       (subject) => mix.aims(voice, subject),
-    ) && foldedLanded(mix, voice, motion)
+      permanent,
+    ) && foldedLanded(mix, voice, motion, permanent, forecastGpu)
   );
 }
 
@@ -254,23 +274,31 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
  * Whether every subject only the GPU has folded sits where it heads. The motion has not numbered
  * one, so `motionLanded` passes it over; it plays the stretch its first CPU read would start.
  */
-function foldedLanded<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, motion: Motions<I>): boolean {
-  for (const subject of mix.folds?.() ?? [])
-    if (
-      onlyFolded(mix, voice, motion, subject) &&
-      !freshLanded(motion, subject, frameOf(mix, voice, subject))
-    )
-      return false;
+function foldedLanded<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  motion: Motions<I>,
+  permanent: boolean,
+  forecastGpu: boolean,
+): boolean {
+  for (const subject of mix.folds?.() ?? []) {
+    const t = foldedTime(mix, voice, motion, subject, forecastGpu);
+    if (t !== undefined && !freshLanded(motion, subject, t, permanent)) return false;
+  }
   return true;
 }
 
-function onlyFolded<I, O>(
+function foldedTime<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   motion: Motions<I>,
   subject: I,
-): boolean {
-  return motion.known(subject) === undefined && mix.unheld?.(voice, subject) !== undefined;
+  forecastGpu = true,
+): number | undefined {
+  if (motion.known(subject) !== undefined) return undefined;
+  const delay = mix.foldDelay?.(voice, subject);
+  if (delay === undefined) return undefined;
+  return forecastGpu ? timeIn(mix, voice, delay) : frameOf(mix, voice, subject);
 }
 
 /**
@@ -291,15 +319,14 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
       if (h.since > now) return 0;
       if (!isUnread(h) || motion.known(subject) !== undefined) continue;
       const left = freshLandsIn(motion, subject, frameOf(mix, voice, subject));
-      if (left === 0) return 0;
+      if (Number.isNaN(left)) return 0;
       most = Math.max(most, left);
     }
   for (const subject of mix.folds?.() ?? []) {
-    if (!onlyFolded(mix, voice, motion, subject)) continue;
-    const t = frameOf(mix, voice, subject);
-    if (freshLanded(motion, subject, t)) continue;
+    const t = foldedTime(mix, voice, motion, subject);
+    if (t === undefined) continue;
     const left = freshLandsIn(motion, subject, t);
-    if (left === 0) return 0;
+    if (Number.isNaN(left)) return 0;
     most = Math.max(most, left);
   }
   const rest = motionLandsIn(
@@ -307,7 +334,7 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
     (subject) => frameOf(mix, voice, subject),
     (subject) => mix.aims(voice, subject),
   );
-  return rest === 0 && most === 0 ? 0 : Math.max(most, rest);
+  return Number.isNaN(rest) ? 0 : Math.max(most, rest);
 }
 
 /** Whether the lanes' values alone say if the subject at `slot` rests: see `Lanes.alone`. */
@@ -341,7 +368,7 @@ export function sleepOn<I, O>(mix: Mixer<I, O>, ref: WeakRef<Mixer<I, O>>): void
   const inputs = new Set<object>();
   for (const v of mix.cued) {
     const w = v.spec.weight;
-    if (v.state !== 'done' && typeof w === 'function') for (const s of reporters(w)) inputs.add(s);
+    if (v.state !== 'done' && typeof w === 'function') collectReporters(w, inputs);
   }
   if (inputs.size > 0) awaitInputs(ref, inputs);
 }

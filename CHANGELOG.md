@@ -9,6 +9,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
   read could see. A clock sought ahead, back, and run on split the step there in two.
 
+- Forward wrapper touches to declared host inputs starting with their first change report.
+
+- Visit shared signal dependencies once per change, wake, or rest check.
+
+- Publish every input change in a batch before waking mixes, and skip wake subscriptions removed by listeners.
+
+- Give each `input(read)` or `input(read, of)` its own signal so reusing a callback preserves earlier inputs. Use the returned signal for input metadata and notifications.
+
+- Start projected signal followers at the frame that wakes their mix.
+
+- Let peak signals return the largest input when all readings are negative.
+
+- Keep mixes awake when overlapping clock ramps can move a resting voice again.
+
+- Keep motion mixes awake until spring settlement lasts through later samples.
+
+- Count registered GPU subjects in motion landing queries before their first dispatch.
+
+- Keep finite arcs awake through retirement after their active motion has landed.
+
+- Keep a mix awake through a rise and through the remaining fade-in after a stall.
+
+- Keep rest stamps tied to poses delivered by host reads, including when callbacks probe another mix.
+
+- Keep pending changes and landed subjects distinct when estimating a voice's landing time.
 - Preserve small GPU norm contributions when stronger ones cancel, for numeric channels and vector axes.
 
 - Compare nearby GPU colors directly for `darkerColor` and `lighterColor` so rounded lightness can no longer hide the difference between them.

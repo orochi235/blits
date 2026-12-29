@@ -10,8 +10,7 @@ import { stateful } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
 import { watchBalls } from './around.js';
 import { reading } from './reading.js';
-import { reporters, shareOf } from './signals.js';
-import { changedSince } from './sleepers.js';
+import { reporterChangedSince, shareOf } from './signals.js';
 
 /** A `mix.blend`'s one signal, read once for all its members. */
 export interface Blend<I, O> {
@@ -199,11 +198,7 @@ function revision<I, O>(of: Blend<I, O>): number {
   const before = of.reported;
   if (before !== reading.inputs) {
     of.reported = reading.inputs;
-    for (const signal of reporters(of.by))
-      if (changedSince(signal, before)) {
-        of.revision++;
-        break;
-      }
+    if (reporterChangedSince(of.by, before)) of.revision++;
   }
   return of.revision;
 }

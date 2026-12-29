@@ -347,6 +347,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * after them. Null with no gpu engine attached.
    */
   folds: (() => readonly I[]) | null = null;
+  /** A registered subject's delay for a GPU fold, including before its first dispatch. */
+  foldDelay: ((voice: Voice<I, O>, subject: I) => number | undefined) | null = null;
   /** The gpu side's: told of each subject `drop` lets go of. Null with no gpu engine attached. */
   unmet: ((subject: I) => void) | null = null;
   /** Whether history records each input signal's reads, which `record` keeps. */
