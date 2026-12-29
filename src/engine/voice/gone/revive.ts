@@ -393,7 +393,7 @@ export function reviveVoice<I, O>(
 } {
   const revive = mix.opts.history?.revive;
   if (revive === undefined) throw new Error('blits: a paged voice needs history.revive');
-  let spec = readSpec(roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as }));
+  let spec = roleOf(mix, { ...readSpec(revive(d.as) as VoiceSpec<I, O>), as: d.as });
   const supplied = motionOf<I>(spec.patch);
   const shared =
     supplied !== undefined &&

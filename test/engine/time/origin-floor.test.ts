@@ -238,3 +238,17 @@ it('dates a descendant start no earlier than its owner’s anchor floor', () => 
     m.marks(0, 300).find((mark) => mark.voice === child.id && mark.mark === 'start')?.timestamp,
   ).toBe(200);
 });
+
+it('normalizes an anchor without losing a class spec’s rate', () => {
+  class Spec {
+    #rate = 2;
+    patch = counted();
+    anchor = { end: 500 };
+    get rate() {
+      return this.#rate;
+    }
+  }
+  const m: M = mix(K);
+  m.sync(0);
+  expect(m.cue(new Spec()).rate).toBe(2);
+});

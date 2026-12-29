@@ -73,7 +73,7 @@ export function cue<I, O>(
   given: VoiceSpec<I, O>,
   setup: { fitting?: Fitting } = {},
 ): VoiceHandle<I, O> {
-  const spec = checkCue(mix, { ...given });
+  const spec = checkCue(mix, given);
   const owner = holderOf(mix, spec);
   return take(mix, owner, [make(mix, owner, spec, setup)])[0] as VoiceHandle<I, O>;
 }
@@ -379,7 +379,8 @@ export function checkCue<I, O>(
   blend = false,
 ): Cued<I, O> {
   mix.checkEngine(given.patch);
-  const spec = readSpec(blend ? given : roleOf(mix, given));
+  const read = readSpec(given);
+  const spec = blend ? read : roleOf(mix, read);
   checkPatch(mix, spec);
   checkWithin(mix, spec);
   if (spec.fade?.in !== undefined) rampTime(spec.fade.in);
@@ -465,7 +466,10 @@ function sameKind(
 /**
  * The spec with its `role` set from a tag the mix declares a role, where it carries one.
  */
-export function roleOf<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): VoiceSpec<I, O> {
+export function roleOf<I, O, S extends Pick<VoiceSpec<I, O>, 'tags' | 'role'>>(
+  mix: Mixer<I, O>,
+  spec: S,
+): S {
   const roles = mix.roleTags;
   const tags = spec.tags;
   if (roles === undefined || tags === undefined) return spec;

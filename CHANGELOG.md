@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Preserve voice options supplied by prototype getters when capturing a cue spec.
+
 - Date an owned start no earlier than the anchor floors of its owners.
 
 - Skip masked grid writes when scheduling the next sample or tracing grid boundaries.
