@@ -15,7 +15,7 @@ function adjacentSquared(step: -1 | 1): number {
 
 /** The largest squared distance whose rounded square root is within the radius. */
 export function squaredRadius(r: number): number {
-  const squared = r * r;
+  const squared = r >= 0 ? r * r : Number.NaN;
   if (!(squared > 0 && squared < Infinity)) return squared;
   radiusBits.setFloat64(0, squared);
   if (!withinDistance(Math.sqrt(squared), r)) {
