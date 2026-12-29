@@ -87,8 +87,9 @@ export interface NormOptions extends NumberOptions {
  * 2 under `sum` and 1 under `max`, and √2 here at the default power of 2. One voice alone gives its
  * own value, and the result is smooth as one overtakes another, where `max` has a corner. A weight
  * scales a contribution toward 0 first. For overlapping lights, glows and intensities that should
- * build up a little but not pile up. Above about power 25, rounding can make the result depend on
- * cue order when loud voices cancel.
+ * build up a little but not pile up. Rounding can lose a quiet contribution when louder voices cancel,
+ * making the result depend on cue order. The quieter the contribution, the lower the power where
+ * this can happen, about 16 for a contribution a tenth as large.
  *
  * @category channel
  */
