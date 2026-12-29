@@ -6,7 +6,7 @@ import { toneOf, wired } from '@pg/blits/wire';
 import type { LayoutDirection } from '@weasel-js/diagram';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
-import { crowdedComposition } from './crowded';
+import { crowdedFlow } from './crowded';
 import { FlowDiagram } from './index';
 
 const meta: Meta<typeof FlowDiagram> = { title: 'playground/FlowDiagram', component: FlowDiagram };
@@ -103,7 +103,7 @@ export const StaggerWave: Story = { render: () => <Picking name="stagger wave" /
 
 /** Every preset's voices at once, to judge crossings in a crowded column. */
 export const Crowded: Story = {
-  render: () => <FlowDiagram flow={flowOf(crowdedComposition())} width={360} height={800} />,
+  render: () => <FlowDiagram flow={crowdedFlow()} width={360} height={800} />,
 };
 
 export const FoldOfScale: Story = {
