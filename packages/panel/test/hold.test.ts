@@ -499,3 +499,29 @@ it('keeps a subject picked on the sole replacement before its hold is restored',
   expect(last('hold')?.hold.state).toBe('held');
   expect(last('picked')?.subject).toBe(subject);
 });
+
+it.each([false, true])(
+  'restores a hold to a mix rebuilt during close with an older namesake present: %s',
+  async (namesake) => {
+    const show = transport();
+    const old = on(show, 'wake-rebuild');
+    show.sync(0);
+    const { a, last, idOf, holdOn } = setup();
+    holdOn('wake-rebuild');
+    a.send({ kind: 'rate', rate: 0.5 });
+    const original = idOf('wake-rebuild');
+    if (namesake) made('wake-rebuild');
+    const off = show.onWake(() => {
+      off();
+      made('wake-rebuild');
+    });
+    old.close();
+    await settle();
+    const replacement = last('mixes')
+      ?.mixes.filter((m) => m.name === 'wake-rebuild' && m.id !== original)
+      .at(-1)?.id;
+    expect(replacement).toBeDefined();
+    expect(last('picked')?.mix).toBe(replacement);
+    expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0.5 });
+  },
+);

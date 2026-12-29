@@ -807,43 +807,64 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     wanted = pending;
     holdFrontier = -Infinity;
     release(handle);
+    return pending;
   };
 
-  const offRegistry = registry.on(
-    delivery.defer((change: RegistryChange) => {
-      sendMixes();
-      if (disposed) return;
-      if (change.kind === 'gone' && curId === change.id) {
-        const hold = held();
-        const members = hold?.mixes;
-        const replacement = members && entries().find((entry) => members.includes(entry.mix));
-        if (replacement === undefined && hold !== null && curName !== null) remember(curName, hold);
-        if (!disposed)
-          try {
-            pickMix(replacement?.id ?? null);
-            if (!disposed && curId === change.id) pickMix(null);
-          } catch (err) {
-            // The app's `labelOf` can throw, and the closed mix is no longer there to stay on.
-            if (!disposed) pickMix(null);
-            throw err;
-          }
-      }
-      // Adopted once the app's code that made it has run, so its first frames play unheld.
-      const was = wanted;
-      if (change.kind === 'add' && was?.state === 'pending' && change.entry.name === was.name) {
-        const { id } = change.entry;
-        queueMicrotask(
-          delivery.unit(() => {
-            if (wanted === was) adopt(was, id);
-          }),
-        );
+  // A clock's wake can register its replacement before the registry reports the old mix gone.
+  let earlyReplacement: { closing: number; id: number } | null = null;
+  const queueAdoption = (pending: Wanted & { state: 'pending' }, id: number) => {
+    queueMicrotask(
+      delivery.unit(() => {
+        if (wanted === pending) adopt(pending, id);
+      }),
+    );
+  };
+  const registryChanged = delivery.defer((change: RegistryChange) => {
+    sendMixes();
+    if (disposed) return;
+    if (change.kind === 'gone' && curId === change.id) {
+      const hold = held();
+      const members = hold?.mixes;
+      const replacement = members && entries().find((entry) => members.includes(entry.mix));
+      const early = earlyReplacement?.closing === change.id ? earlyReplacement.id : undefined;
+      earlyReplacement = null;
+      if (replacement === undefined && hold !== null && curName !== null) {
+        const pending = remember(curName, hold);
+        if (early !== undefined && byId(early) !== undefined) queueAdoption(pending, early);
       }
       if (!disposed)
         try {
-          pickOnly();
-        } catch {}
-    }),
-  );
+          pickMix(replacement?.id ?? null);
+          if (!disposed && curId === change.id) pickMix(null);
+        } catch (err) {
+          // The app's `labelOf` can throw, and the closed mix is no longer there to stay on.
+          if (!disposed) pickMix(null);
+          throw err;
+        }
+    }
+    // Adopted once the app's code that made it has run, so its first frames play unheld.
+    const was = wanted;
+    if (change.kind === 'add' && was?.state === 'pending' && change.entry.name === was.name) {
+      queueAdoption(was, change.entry.id);
+    }
+    if (!disposed)
+      try {
+        pickOnly();
+      } catch {}
+  });
+  const offRegistry = registry.on((change) => {
+    if (
+      change.kind === 'add' &&
+      curId !== null &&
+      earlyReplacement?.closing !== curId &&
+      held() !== null &&
+      change.entry.name === curName &&
+      byId(curId) === undefined
+    ) {
+      earlyReplacement = { closing: curId, id: change.entry.id };
+    }
+    registryChanged(change);
+  });
   const timer = setInterval(delivery.unit(poll), POLL_MS);
   const dispose = delivery.unit(() => {
     if (disposed) return;

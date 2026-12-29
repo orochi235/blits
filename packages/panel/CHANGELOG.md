@@ -49,6 +49,8 @@ section here.
 
 ### Fixed
 
+- Restore the hold and playback rate when a wake callback rebuilds a mix during close.
+
 - Keep the subject and plot already selected on a rebuilt mix when restoring its hold.
 
 - Keep the last reached clock position available when scrubbing back between panel updates.
