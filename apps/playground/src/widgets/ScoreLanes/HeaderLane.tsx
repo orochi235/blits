@@ -1,14 +1,13 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
-import { barOf, headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
+import { barBand, barOf, headerExtent, INDENT, rowPolygon, type Scale, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
 import { InnerMarks, Notches } from './Marks';
 import s from './ScoreLanes.module.css';
 import { TrackLayers } from './TrackLayers';
 
-const BAR_H = 8;
 const FOLD_W = 14;
 /** Room a fallen span's status takes at the label column's right edge. */
 const FELL_W = 40;
@@ -40,6 +39,7 @@ export interface HeaderLaneProps {
 export function HeaderLane(p: HeaderLaneProps) {
   const { header: hd, scale, laneTop, laneH, duration } = p;
   const mid = laneTop + laneH / 2;
+  const { top, h } = barBand(hd, laneTop, laneH);
   const foldX = 6 + INDENT * hd.depth;
   const labelClip = `score-heading-${useId().replace(/[^\w-]/g, '')}`;
   const bar = headerExtent(hd, scale);
@@ -142,7 +142,7 @@ export function HeaderLane(p: HeaderLaneProps) {
         // biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a <button>
         <polygon
           className={s.headerBar}
-          points={slopePolygon(bar, scale, mid - BAR_H / 2, BAR_H, duration)}
+          points={rowPolygon(hd, scale, laneTop, laneH, duration)}
           fill={hueColor(hd.hue)}
           role="button"
           tabIndex={0}
@@ -157,15 +157,15 @@ export function HeaderLane(p: HeaderLaneProps) {
         <Notches
           times={hd.ticks.filter((t) => t >= 0 && t <= duration)}
           scale={scale}
-          top={mid - BAR_H / 2}
+          top={top}
         />
       )}
       {visible && hd.inner && (
         <InnerMarks
           marks={hd.inner}
           scale={scale}
-          top={mid - BAR_H / 2}
-          h={BAR_H}
+          top={top}
+          h={h}
           duration={duration}
         />
       )}

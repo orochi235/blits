@@ -983,6 +983,8 @@ Timing edges honor named inputs and parameter routing, with an automatic source 
 
 ## Playground score
 
+- A link drop hits the target’s drawn bar, including its fade slopes. Blank space leaves the anchor alone.
+
 - Color gradients keep both sides of every recorded color change so short cues stay visible.
 
 - **A clip dragged under a group that ends stops 1 ms short of that end** (2026-12-23, the agent's call, scour

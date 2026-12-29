@@ -6,7 +6,8 @@ import { ClipHandles } from './ClipHandles';
 import { canGroup, type Handle, hatchOf } from './drag';
 import {
   bodyStart,
-  clipPolygon,
+  barBand,
+  rowPolygon,
   cutOf,
   factorText,
   INDENT,
@@ -94,15 +95,14 @@ const PASS_TICK = 5;
 /** One clip and its handles, on its lane. */
 export function ClipLane(p: ClipLaneProps) {
   const { raw, clip: c, scale, duration, labelW, hatchMask } = p;
-  const top = p.laneTop + 4;
-  const h = p.laneH - 12;
+  const { top, h } = barBand(c, p.laneTop, p.laneH);
   const labelClip = `score-label-${useId().replace(/[^\w-]/g, '')}`;
   const cut = cutOf(c);
   const open = !Number.isFinite(shownEnd(c));
   const end = Math.min(shownEnd(c), duration);
   const fill = hueColor(c.hue);
   const factor = factorText(c.factor);
-  const points = c.pending ? undefined : clipPolygon(c, scale, top, h, duration);
+  const points = c.pending ? undefined : rowPolygon(c, scale, p.laneTop, p.laneH, duration);
   // Over its own track the body's outline only repeats the track's edges: it shows on hover,
   // focus or selection, and the passes shrink to ticks along the top.
   const track = c.skipped ? undefined : p.track;
