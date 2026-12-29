@@ -334,6 +334,13 @@ export class Readback<I> {
     this.skippedFrame = Number.NaN;
   }
 
+  /** A failed attempt supersedes an earlier success in the same frame. */
+  fail(): void {
+    this.last = null;
+    this.copied.clear();
+    this.discardSource();
+  }
+
   /** The output may no longer be copied, including after a failed submission. */
   discardSource(): void {
     this.source = null;

@@ -7,6 +7,25 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ## Unreleased
 
 - Diving easings preserve incoming speed when the value lerp clamps negative progress.
+- Fitting GPU stand-ins can fold channels even when the requested layout exceeds binding limits.
+
+- Seeking leaves the first stagger lookup for new GPU subjects to their first fold.
+
+- Zero-duration staggered shaders can fold when they read the pass index.
+
+- Only completed GPU folds publish fallback warnings.
+
+- Dropping a subject twice in one frame restores the right clock when seeking.
+
+- Seeking through paged history preserves GPU meetings before a same-frame refold.
+
+- Reusing an output buffer for ordinary channels no longer produces spurious GPU stack warnings.
+
+- A failed GPU refold cannot supply the next frame’s readback.
+
+- Abandoned GPU folds release motion starts for subjects removed by their callbacks.
+
+- GPU callbacks that replace their registration can rebuild even if the abandoned fold throws.
 
 - Retargets carry incoming speed through delayed ramps and equivalent angle and quaternion keys.
 
@@ -370,6 +389,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Reusing a dependency array leaves existing inputs subscribed to their original sources.
 
 - Derived inputs can let the mix rest once they report and their dependencies settle.
+- GPU queries from callbacks inside the same side’s fold return null.
+
+- Projection callbacks can query live GPU mixes without changing their fold eligibility.
+
+- Compiled stand-ins reconsider hosted shaders when the subject registration changes.
 
 - Packed ordered color motions preserve the launch tangent near full opacity.
 

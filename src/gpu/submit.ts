@@ -46,7 +46,7 @@ export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): G
     sizeOf(k, n) * 4,
     Usage.STORAGE | Usage.COPY_SRC | (k.overflow === undefined ? 0 : Usage.COPY_DST),
   );
-  if (k.overflow !== undefined) s.stackWarnings.before(dev, k, n, out);
+  s.stackWarnings.before(dev, k, n, out);
   const hadSub = buf.of('persub');
   const persub = buf.sized(
     'persub',

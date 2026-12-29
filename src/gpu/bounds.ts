@@ -34,9 +34,9 @@ export function overKernel(k: Kernel, n: number, limit: number): string | null {
 
 function bindingRoom(output: number, fields: number, n: number, limit: number): string | null {
   if (output * 4 > limit)
-    return `its channels would take the output buffer past the largest the device binds${ALL}`;
+    return `its channels would take the output buffer past the largest the device binds`;
   if (Math.max(1, fields) * n * 4 > limit)
-    return `the subjects' fields would take the subjects buffer past the largest the device binds${ALL}`;
+    return `the subjects' fields would take the subjects buffer past the largest the device binds`;
   return null;
 }
 
