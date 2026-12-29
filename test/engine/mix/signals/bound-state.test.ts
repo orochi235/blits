@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../../src/engine/mix/mixer.js';
-import { keys, kit, level, max, mix, mul, patch } from '../../../../src/index.js';
+import { keys, kit, last, level, max, mix, mul, patch } from '../../../../src/index.js';
 
 type Dot = { seed: number; x: number; y: number };
 type Pose = { gain: number; dark: number };
@@ -399,3 +399,37 @@ it.each([true, false])('leaves a provisional finder read available for the real 
   m.probe(a);
   expect(m.probe(b).gain).toBe(initial + 1);
 });
+
+it.each([[true, false], [true, true], [false, false], [false, true]] as const)(
+  'clears a deferred band on leaving the bound, lanes %s role %s',
+  (lanes, role) => {
+    type Pose = { mark?: number };
+    const m = mix<Dot, Pose>(kit({ mark: last() }), { lanes, band: { on: 0.8, off: 0.2 } });
+    const a = { seed: 0, x: 0, y: 0 };
+    const b = { seed: 1, x: 1, y: 0 };
+    const area = { x: 0, r: 2 };
+    const bWeight = level<Dot>(1);
+    m.plot([a, b], Float64Array.of(0, 0, 1, 0));
+    m.cue({
+      patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { mark: 9 } }]),
+      weight: (subject, setting) => (subject === a ? 1 : bWeight(subject, setting)),
+      within: area,
+      ...(role ? { role: 'mark' } : {}),
+    });
+    for (const t of [0, 16, 32, 48]) {
+      m.sync(t);
+      m.probe(a);
+      expect(m.probe(b).mark).toBe(9);
+    }
+    bWeight.set(0);
+    m.sync(64);
+    m.probe(a);
+    area.r = 0.5;
+    m.sync(80);
+    expect(m.probe(b).mark).toBeUndefined();
+    area.r = 2;
+    bWeight.set(0.5);
+    m.sync(96);
+    expect(m.probe(b).mark).toBeUndefined();
+  },
+);
