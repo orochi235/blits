@@ -130,6 +130,7 @@ export function faceTrack<O>(
     tailAts: null,
     delay: along.delay,
     lerp: undefined,
+    lerpCall: undefined,
     standaloneLerp: channel?.lerp as Track['standaloneLerp'],
     standaloneCall: channel === undefined ? undefined : channelLerpCall(channel),
     // A path keeps it off lanes and the GPU, which read stops: only `faceAt` knows its value.

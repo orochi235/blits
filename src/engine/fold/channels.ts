@@ -484,6 +484,7 @@ export function last<V>(opts?: LastOptions<V>): Channel<V> {
   keepsEnds(lerp);
   discreteLerp(lerp);
   const channel: Channel<V> = { kind: 'last', merge: (_a, b) => b, lerp };
+  stockLerps.set(channel, lerp as Channel<unknown>['lerp']);
   rememberKind(channel as Channel<unknown>);
   return channel;
 }

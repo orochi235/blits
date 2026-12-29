@@ -229,6 +229,7 @@ export interface Track {
   tailAts: number[] | null;
   delay: number;
   lerp: Lerp | undefined;
+  lerpCall: Lerp | undefined;
   /** The patch kit's lerp for standalone samples. */
   standaloneLerp: Lerp | undefined;
   standaloneCall: Lerp | undefined;
@@ -336,6 +337,7 @@ function build<O>(
       tailAts: null,
       delay: opts.delayBy?.(name) ?? 0,
       lerp,
+      lerpCall: lerp === undefined || lerp === (lerpNumber as Lerp) ? lerp : ownedLerp(lerp),
       standaloneLerp: ch?.lerp as Lerp | undefined,
       standaloneCall: ch === undefined ? undefined : channelLerpCall(ch),
       path,
@@ -474,7 +476,7 @@ function read(
   turns: readonly number[],
 ): unknown {
   const numbers = track.numbers;
-  const by = track.lerp ?? lerp ?? track.standaloneCall;
+  const by = track.lerpCall ?? lerp ?? track.standaloneCall;
   if (
     numbers !== null &&
     base === undefined &&
@@ -532,7 +534,15 @@ function read(
 export function channelLerpCall(channel: Channel<unknown>): Channel<unknown>['lerp'] {
   const lerp = channel.lerp;
   if (lerp === lerpNumber || hasStockLerp(channel)) return lerp;
-  const call = lerp.bind(channel);
+  return ownedLerp(lerp, channel);
+}
+
+/** Own a borrowed result before a different track can call the same lerp. */
+function ownedLerp<T>(lerp: (a: T, b: T, u: number) => unknown, receiver?: Channel<unknown>) {
+  const call = (a: T, b: T, u: number): unknown => {
+    const value = lerp.call(receiver, a, b, u);
+    return value === a || value === b ? value : copySample(value);
+  };
   discreteLerp(call, (axis) => lerpIsDiscrete(lerp, axis));
   return call;
 }

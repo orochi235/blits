@@ -1268,3 +1268,22 @@ it('calls a custom channel lerp with its receiver standalone and on a mix', () =
   m.sync(50);
   expect(m.probe({}).x).toBe(25);
 });
+
+it('keeps each track’s sample when a lerp returns shared scratch', () => {
+  const scratch = [0, 0];
+  const lerp = (a: number[], b: number[], u: number) => {
+    scratch[0] = (a[0] as number) + ((b[0] as number) - (a[0] as number)) * u;
+    scratch[1] = (a[1] as number) + ((b[1] as number) - (a[1] as number)) * u;
+    return scratch;
+  };
+  const p = keys<object, { x: number[]; y: number[] }>(100, [
+    { at: 0, delta: { x: [0, 0], y: [0, 0] } },
+    { at: 1, delta: { x: [10, 0], y: [0, 20] } },
+  ], { lerpBy: () => lerp });
+  const expected = { x: [5, 0], y: [0, 10] };
+  expect(p.at(0.5, {}, {} as never)).toEqual(expected);
+  const m = mix<object, { x: number[]; y: number[] }>(kit({ x: vec(2, sum()), y: vec(2, sum()) }));
+  m.cue({ patch: p, start: 0 });
+  m.sync(50);
+  expect(m.probe({})).toMatchObject(expected);
+});
