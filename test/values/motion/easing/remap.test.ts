@@ -592,3 +592,22 @@ it('reports speed and stillness along the clamped edges of an owner clock', () =
   expect(childSpeed(under, 0)).toBe(0);
   expect(childSpeed(over, day, true)).toBe(0);
 });
+
+it('reads a backward function patch’s velocity below an interior remap jump and loop seam', () => {
+  const square = patch<Part, Pose>(1000, (u) => ({ x: u * u }), {
+    writes: ['x'],
+    velocity: (u) => ({ x: 2 * u }),
+  });
+  const packed: Easing = { linear: [0, [0.25, 0.5], [0.75, 0.5], [1, 1], [0.5, 1]] };
+  const fn: Easing = (u) => (u < 0.5 ? u / 2 : u < 1 ? (1 + u) / 2 : 0.5);
+  const readings = [packed, fn].map((curve) => {
+    const m = made();
+    const h = m.cue({ patch: square, start: 0, loop: true, remap: { curve } });
+    x(m, 0);
+    h.rate = -1;
+    return [500, 1000].map((t) => h.read(a, t)?.velocity);
+  });
+  expect(readings[0]).toEqual([0.25, 1]);
+  expect(readings[1]?.[0]).toBeCloseTo(0.25, 8);
+  expect(readings[1]?.[1]).toBeCloseTo(1, 8);
+});
