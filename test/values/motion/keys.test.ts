@@ -1209,3 +1209,18 @@ it('keeps mutable values nested in authored arrays and records private to keyfra
     expect(x?.nested[1].get('gain')).toBe(1);
   }
 });
+
+it('paces overshoot along the first and last moving spans past repeated endpoints', () => {
+  for (const curved of [false, true]) {
+    const a = { at: 0, delta: { x: [0, 0] }, ...(curved ? { handles: { x: { out: [3, 1] } } } : {}) };
+    const b = { at: 1, delta: { x: [10, 0] } };
+    for (const [ease, phase] of [['easeInBack', 0.3], ['easeOutBack', 0.7]] as const) {
+      const opts = { pace: 'path', ease, face: { along: 'x', channel: 'heading' } } as const;
+      const plain = keys<null, { x: number[]; heading: number }>(100, [a, b], opts);
+      const repeated = keys<null, { x: number[]; heading: number }>(100, [
+        { at: 0, delta: a.delta }, { ...a, at: 0.2 }, { ...b, at: 0.8 }, b,
+      ], opts);
+      expect(repeated.at(phase, null, {} as never)).toEqual(plain.at(phase, null, {} as never));
+    }
+  }
+});

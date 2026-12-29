@@ -54,6 +54,8 @@ export interface KeyPath {
   spans: (Span | null)[];
   /** The path's length to each stop. */
   to: Float64Array;
+  firstSpan: number;
+  lastSpan: number;
   pace: KeyPace | undefined;
   /** The track's own easing, which a `'path'` pace travels by. */
   ease: Curve | undefined;
@@ -90,7 +92,7 @@ export function pathOf(
         handles[k]?.in,
       ),
     );
-  return { axes, spans, to: lengthsTo(spans), pace, ease, handles };
+  return { axes, spans, ...lengthsTo(spans), pace, ease, handles };
 }
 
 /**
@@ -110,7 +112,7 @@ export function pathFrom(
       spanOf(base, values[next] as readonly number[], undefined, path.handles[next]?.in),
       ...path.spans.slice(next + 1),
     );
-  return { ...path, spans, to: lengthsTo(spans) };
+  return { ...path, spans, ...lengthsTo(spans) };
 }
 
 function spanOf(
@@ -125,10 +127,20 @@ function spanOf(
 }
 
 /** The length of a path up to each of its stops. */
-function lengthsTo(spans: readonly (Span | null)[]): Float64Array {
+function lengthsTo(spans: readonly (Span | null)[]): Pick<KeyPath, 'to' | 'firstSpan' | 'lastSpan'> {
   const to = new Float64Array(spans.length);
-  for (let k = 1; k < spans.length; k++) to[k] = (to[k - 1] as number) + (spans[k] as Span).len;
-  return to;
+  let firstSpan = 1;
+  let lastSpan = 1;
+  for (let k = 1; k < spans.length; k++) {
+    const from = to[k - 1] as number;
+    const end = from + (spans[k] as Span).len;
+    to[k] = end;
+    if (end > from) {
+      if (from === 0) firstSpan = k;
+      lastSpan = k;
+    }
+  }
+  return { to, firstSpan, lastSpan };
 }
 
 function offset(
@@ -394,11 +406,10 @@ export const spot = { k: 0, f: 0 };
 
 /** Finds `eased` of the way along the whole of `path` by length, into `spot`. */
 export function spotAt(path: KeyPath, eased: number): void {
-  const { to } = path;
-  const n = to.length;
-  const s = eased * (to[n - 1] as number);
-  let k = 1;
-  while (k < n - 1 && (to[k] as number) < s) k++;
+  const { to, firstSpan, lastSpan } = path;
+  const s = eased * (to[to.length - 1] as number);
+  let k = eased > 1 ? lastSpan : firstSpan;
+  while (k < lastSpan && (to[k] as number) < s) k++;
   const from = to[k - 1] as number;
   const len = (to[k] as number) - from;
   spot.k = k;
@@ -413,8 +424,7 @@ export function spotAt(path: KeyPath, eased: number): void {
 export function pathStart(path: KeyPath, value: (k: number) => readonly number[]): number[] {
   const { pace, spans, to, axes } = path;
   const out = new Array<number>(axes).fill(0);
-  let k = 1;
-  if (pace === 'path') while (k < to.length - 1 && to[k] === 0) k++;
+  const k = pace === 'path' ? path.firstSpan : 1;
   const len = pace === 'path' ? (to[to.length - 1] as number) : (to[k] as number);
   if (len === 0) return out;
   const a = value(k - 1);

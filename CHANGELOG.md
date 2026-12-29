@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Repeated endpoints preserve paced overshoot and its heading.
+
 - Keyframes snapshot mutable built-ins nested inside authored arrays and records.
 
 - Partial patch kits leave prototype-named channels available for the mix to supply.
