@@ -686,7 +686,8 @@ runs at the precision of its runtime.
 
 - **`NumberChannel` leaves out a channel that can never hold a number** (2026-12-23, scour `core.types.patch` D82). One
   typed only `null` or `undefined` traced as NaN throughout. It is refused by its type, and one typed `any`, or a number
-  that may be null or absent, is still taken.
+  that may be null or absent, is still taken. Mixed channels and unknown channels can also hold
+  numbers. Their other values trace as NaN.
 - **`Cloned` follows the copy a watched frame makes, not `structuredClone`** (2026-12-23, scour `core.types.watch` D21, D22,
   D25). The copy keeps functions, other values it cannot copy, and the symbol keys of plain records, so a debugger sees what
   the host was given. The type cannot tell a function a record holds from a class's method, so either may be absent. It

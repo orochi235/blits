@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Trace accepts mixed and unknown channels, reporting NaN at nonnumeric readings.
+
 - Watched DataView snapshots are typed as DataView.
 
 - Watched Error snapshots expose the native Error fields in their type.

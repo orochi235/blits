@@ -283,6 +283,8 @@ it('traces only a channel that can hold a number', () => {
     x: number;
     maybe?: number | null;
     step: 1 | 2;
+    mixed: number | string;
+    unknown: unknown;
     // biome-ignore lint/suspicious/noExplicitAny: a channel typed any may hold a number.
     loose: any;
     label: string;
@@ -290,7 +292,9 @@ it('traces only a channel that can hold a number', () => {
     absent?: undefined;
     none: never;
   }
-  expectTypeOf<NumberChannel<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'step' | 'loose'>();
+  expectTypeOf<NumberChannel<Mixed>>().toEqualTypeOf<
+    'x' | 'maybe' | 'step' | 'loose' | 'mixed' | 'unknown'
+  >();
 });
 
 it('pulls only channels with a single numeric layout', () => {
@@ -326,4 +330,17 @@ it('requires interpolation for nonnumeric means and optional fields for omissibl
   // @ts-expect-error A vector of last channels is omitted too.
   expectTypeOf(() => kit<{ v: number[] }>({ v: vec([last<number>(), last<number>()]) }));
   expectTypeOf(kit<{ v?: number[] }>({ v: vec([vec(1, mean()), vec(1, mean())]) }));
+});
+
+it('traces numbers and NaN from a replacement channel', () => {
+  type Reading = { v?: number | string };
+  const m = mix<Animal, Reading>(kit<Reading>({ v: last() }));
+  m.cue({
+    patch: patch(100, (phase) => ({ v: phase < 0.5 ? 2 : 'label' }), { writes: ['v'] }),
+  });
+  m.sync(0);
+  const run = m.trace(0, 75, { grid: 25 }).of(dog, 'v');
+  expect(run.value[0]).toBe(2);
+  expect(run.value.at(-1)).toBeNaN();
+  m.close();
 });

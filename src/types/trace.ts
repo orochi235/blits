@@ -81,17 +81,12 @@ export interface Run {
 }
 
 /**
- * The channels of `O` that hold one number. One typed only `null` or `undefined` is left out.
+ * The channels of `O` that can hold a number. Other values in those channels trace as NaN.
  *
  * @category mix
  */
 export type NumberChannel<O> = {
-  // `never` extends everything, so a channel with nothing left once null is taken off is told first.
-  [K in keyof O]-?: [NonNullable<O[K]>] extends [never]
-    ? never
-    : NonNullable<O[K]> extends number
-      ? K
-      : never;
+  [K in keyof O]-?: number extends O[K] ? K : [Extract<O[K], number>] extends [never] ? never : K;
 }[keyof O];
 
 /**
