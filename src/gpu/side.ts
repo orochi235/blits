@@ -305,8 +305,17 @@ export class GpuSide<I> {
       this.waiting = false;
       this.answers.checkCandidates();
       this.why.begin();
-      for (let rebuilds = 0; this.dispatch() === 'relist'; rebuilds++) {
-        if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
+      for (let rebuilds = 0; ; rebuilds++) {
+        let cause: unknown;
+        try {
+          if (this.dispatch() !== 'relist') break;
+        } catch (error) {
+          if (this.off) break;
+          if (this.foldingList === this.list) throw error;
+          cause = error;
+        }
+        if (rebuilds === 7)
+          throw new Error('blits: GPU subjects kept changing during the fold', { cause });
         this.frame = this.mix.frame;
         this.foldingList = this.list;
         this.clearFold();
