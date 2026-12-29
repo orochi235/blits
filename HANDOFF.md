@@ -26,13 +26,11 @@ The number it moves is the stranded runs, 9 when he asked: `skulkr fix ls --json
   The fix queue is paused and its drain stopped, with fix runs 956 and 958, which had no commits and were largely fixing again
   what 922 and 933 already hold. 938, 943 and 945 are in `main` and recorded.
 - **All six left are merged on branch `land-stranded`** (`.worktrees/land-stranded`): 928, 933, 937, 940, 922, 916. The commit to land
-  is `561f312f9`, the branch head. It is not in `main`.
-- **Next: read the gate of `c6ebf4d81`,** which `561f312f9` follows with a change to one test only. One failure is expected in it, in
-  `test/arc.test.ts` ("carries the active pose through a fade"): that test is what `561f312f9` corrects, and the file passes there. Any
-  other failure is new. Types and lint passed. Its parts run on the fleet from `.worktrees/gate-w5`, logging to
-  `/private/tmp/claude-501/s/785279379775/scratchpad/w5.{1of3,2of3,3of3,types}.log`; `gate5.sh <1/3|2/3|3/3|types>` beside them runs a
-  part again and prints a verdict. An older commit, `a792b26ad`, passed types and lint, and shard 1 of its suite was running (`w4.1of3.log`).
-  Its known failure, a CPU read after a seek back in `test/gpu-answers.test.ts`, is what `c6ebf4d81` fixes.
+  is `965c2c678`, the branch head. It is not in `main`.
+- **Next: read the gate of `965c2c678`.** Its four parts run on the fleet from `.worktrees/gate-w6`, logging to
+  `/private/tmp/claude-501/s/785279379775/scratchpad/w6.{1of3,2of3,3of3,types}.log`; `gate6.sh <1/3|2/3|3/3|types>` beside them runs a
+  part again and prints a verdict. No failure is expected. Shard 3 has not finished on any commit that holds 922 and 916, so
+  what it shows is new.
 - **Then:** merge into `main` from the main checkout with `--no-ff`, `skulkr fix record` (over two minutes, so in the background), and start
   the drain: `skulkr fix resume`, then `skulkr fix drain` detached if `skulkr fix ls --json | jq .drain` is null. Tell Mike the
   landings are unpushed.
@@ -54,8 +52,11 @@ a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `
 - A fade set for the very time an arc ends never begins (`main`, `core.marks.arcs` D95), so 937's test now fades just before the end.
 - 916: a host timestamp already past goes by the pace's offset, one to come by the drive's (`hostTime`). `main`'s drive landing and
   announcement dating stand. A held drive lands each numeric edge once.
+- 916 also ended a voice at once when its owner's clock turned back short of the voice's `out`. It now plays until that clock runs back
+  past its start, as `main` had it and `timing` says. An `out` dated by something the clock did read, as an announcement, keeps
+  916's date.
 
-**Clean up at the end:** the `gate-w1` to `gate-w5` worktrees and `land-stranded` are this work's, with the local branch `tmp-922`. The `w2` and
+**Clean up at the end:** the `gate-w1` to `gate-w6` worktrees and `land-stranded` are this work's, with the local branch `tmp-922`. The `w2` and
 `w3` gates are superseded; let them finish before removing their worktrees. Mike's Mac was at load
 280: run one test file at a time here, and everything larger on the fleet.
 
