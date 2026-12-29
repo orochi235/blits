@@ -52,53 +52,64 @@ test('windows aggregate frames', async () => {
   expect(JSON.parse(lines[1] as string)).toMatchObject({ from: 0, to: 9 });
 });
 
-test.each([false, true])('services the capture before the first window ends (blocked path: %s)', async (blocked) => {
-  const root = scratch();
-  const frames = 100_000;
-  let stepped = 0;
-  let header = '';
-  scenarios.live = {
-    size: 1,
-    frames,
-    blurb: '',
-    make: () => {
-      const [dir] = readdirSync(root);
-      const path = join(root, dir as string, 'frames.jsonl');
-      if (blocked) mkdirSync(path);
-      return {
-        name: 'live',
-        frameMs: 1,
-        width: 0,
-        step(f) {
-          stepped++;
-          if (!blocked && f === frames - 2) {
-            try {
-              header = readFileSync(path, 'utf8');
-            } catch (error) {
-              if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+test.each([false, true])(
+  'services the capture before the first window ends (blocked path: %s)',
+  async (blocked) => {
+    const root = scratch();
+    const frames = 100_000;
+    let stepped = 0;
+    let header = '';
+    scenarios.live = {
+      size: 1,
+      frames,
+      blurb: '',
+      make: () => {
+        const [dir] = readdirSync(root);
+        const path = join(root, dir as string, 'frames.jsonl');
+        if (blocked) mkdirSync(path);
+        return {
+          name: 'live',
+          frameMs: 1,
+          width: 0,
+          step(f) {
+            stepped++;
+            if (!blocked && f === frames - 2) {
+              try {
+                header = readFileSync(path, 'utf8');
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+              }
             }
-          }
-        },
-        read() {},
-        stats: () => ({}),
-        check: () => [],
-        close() {},
-      };
-    },
-  };
-  try {
-    const runCapture = run({ name: 'live', size: 1, frames, seed: 1, root, window: frames, quiet: true });
-    if (blocked) {
-      await expect(runCapture).rejects.toMatchObject({ code: 'EISDIR' });
-      expect(stepped).toBeLessThan(frames);
-    } else {
-      await runCapture;
-      expect(JSON.parse(header).header.name).toBe('live');
+          },
+          read() {},
+          stats: () => ({}),
+          check: () => [],
+          close() {},
+        };
+      },
+    };
+    try {
+      const runCapture = run({
+        name: 'live',
+        size: 1,
+        frames,
+        seed: 1,
+        root,
+        window: frames,
+        quiet: true,
+      });
+      if (blocked) {
+        await expect(runCapture).rejects.toMatchObject({ code: 'EISDIR' });
+        expect(stepped).toBeLessThan(frames);
+      } else {
+        await runCapture;
+        expect(JSON.parse(header).header.name).toBe('live');
+      }
+    } finally {
+      delete scenarios.live;
     }
-  } finally {
-    delete scenarios.live;
-  }
-});
+  },
+);
 
 test('keeps the newest five runs of a scenario, and any still in flight', async () => {
   const root = scratch();
@@ -170,8 +181,9 @@ test('a failed claim leaves all five previous captures', async () => {
   });
   syncBuiltinESMExports();
   try {
-    await expect(run({ name: 'idle', size: 1, frames: 1, seed: 7, root, quiet: true }))
-      .rejects.toThrow('no space');
+    await expect(
+      run({ name: 'idle', size: 1, frames: 1, seed: 7, root, quiet: true }),
+    ).rejects.toThrow('no space');
     expect(readdirSync(root)).toEqual(before);
   } finally {
     spy.mockRestore();
@@ -191,7 +203,7 @@ test('pruning counts both runs when two starts claim before pruning', () => {
     prune(root, options.name);
     expect(readdirSync(root)).toHaveLength(5);
   } finally {
-    release.forEach((unprotect) => unprotect());
+    for (const unprotect of release) unprotect();
   }
 });
 
@@ -356,11 +368,14 @@ test('digests windows as the maxima and quantiles of window figures', async () =
 
 test('averages the two middle windows in the timing medians', () => {
   const root = scratch();
-  writeFileSync(join(root, 'frames.jsonl'), [
-    '{"header":{"name":"idle","frames":2}}',
-    '{"from":0,"to":0,"stepP50":9,"readP50":8}',
-    '{"from":1,"to":1,"stepP50":1,"readP50":4}',
-  ].join('\n'));
+  writeFileSync(
+    join(root, 'frames.jsonl'),
+    [
+      '{"header":{"name":"idle","frames":2}}',
+      '{"from":0,"to":0,"stepP50":9,"readP50":8}',
+      '{"from":1,"to":1,"stepP50":1,"readP50":4}',
+    ].join('\n'),
+  );
   const text = digest(root);
   expect(text).toMatch(/step p50, median of windows +5\.000/);
   expect(text).toMatch(/read p50, median of windows +6\.000/);

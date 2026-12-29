@@ -27,7 +27,7 @@ const IN_FLIGHT_MS = 10 * 60_000;
 
 /**
  * Marks a run directory as still in flight, so prune leaves it. Appending to a file inside never
- * moves the directory's own mtime, which is all prune reads.
+ * moves the directory's own mtime, which prune uses for recency.
  */
 export function touch(dir: string): void {
   const now = new Date();

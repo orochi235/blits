@@ -2,6 +2,7 @@ import { scenarios } from '@stress/registry';
 import { BONES } from '@stress/scenarios/rig/clips';
 import { angle, offset } from '@stress/scenarios/rig/expect';
 import { crossfade } from '@stress/scenarios/rig/gait';
+import { rig } from '@stress/scenarios/rig/scenario';
 import { draw } from '@stress/scenarios/rig/view';
 import { expect, test, vi } from 'vitest';
 import { watched } from '../../../src/engine/mix/debug/watch.js';
@@ -36,7 +37,7 @@ test('each bone turns and moves as its role blends the clips and the IK hold', a
 });
 
 test('checks clip phase during and after a browser clock hold', async () => {
-  const s = scenarios.rig!.make({ seed: 1, size: 0.1, frames: 30, browser: true });
+  const s = rig({ seed: 1, size: 0.1, frames: 30, browser: true });
   const buf = new Float64Array(s.width);
   const tick = (f: number) => {
     s.step(f);
@@ -45,7 +46,11 @@ test('checks clip phase during and after a browser clock hold', async () => {
   };
   try {
     tick(0);
-    const hold = watched().entries().find((e) => e.name === 'rig')!.hold();
+    const entry = watched()
+      .entries()
+      .find((e) => e.name === 'rig');
+    if (!entry) throw new Error('rig missing from the debug registry');
+    const hold = entry.hold();
     try {
       for (let f = 1; f < 20; f++) tick(f);
     } finally {
@@ -208,8 +213,11 @@ test('rig drawing distinguishes reach heights and keeps animated joints in their
   expect(Math.max(...high)).toBeLessThan(80);
 });
 
-test.each([1 / 24, (1000 / 60) / 400])('with gait rise %s', (rise) => {
-  for (const start of [[1, 0, 0], [0.5, 0.5, 0]]) {
+test.each([1 / 24, 1000 / 60 / 400])('with gait rise %s', (rise) => {
+  for (const start of [
+    [1, 0, 0],
+    [0.5, 0.5, 0],
+  ]) {
     const weights = Float64Array.from(start);
     for (let tick = 1; tick <= 24; tick++) {
       crossfade(weights, 0, 3, 2, rise);

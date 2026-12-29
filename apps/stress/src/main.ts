@@ -127,13 +127,16 @@ async function tick(now: number): Promise<void> {
   const settings = running;
   if (!s || !settings) return;
   const { frames } = settings;
-  let origin = (startedAt ??= now);
+  startedAt ??= now;
+  let origin = startedAt;
   let due = Math.floor((now - origin) / s.frameMs);
   if (frame > due) return;
   let budget = CATCH_UP;
   while (budget > 0 && frame <= due) {
     if (frame === frames) {
-      origin += frames * s.frameMs;
+      const deadline = origin + frames * s.frameMs;
+      if (deadline > now) break;
+      origin = deadline;
       s = replace(settings, origin);
       due = Math.floor((now - origin) / s.frameMs);
     }

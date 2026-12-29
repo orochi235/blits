@@ -99,10 +99,17 @@ it.each([false, true])('runs catch-up and restarts with panel=%s', async (panel)
     await paint(65);
     await paint(95);
     expect(heard.slice(-7)).toEqual([
-      'frame 3', 'done 3', 'start 7/5', 'frame 0', 'done 0', 'frame 1', 'done 1',
+      'frame 3',
+      'done 3',
+      'start 7/5',
+      'frame 0',
+      'done 0',
+      'frame 1',
+      'done 1',
     ]);
 
-    const restart = document.querySelector<HTMLButtonElement>('#restart')!;
+    const restart = document.querySelector<HTMLButtonElement>('#restart');
+    if (!restart) throw new Error('restart control missing');
     const press = (value: string) => {
       seed.value = value;
       restart.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
