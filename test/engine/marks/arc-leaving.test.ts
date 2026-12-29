@@ -453,3 +453,28 @@ it('holds an enter at the reading reached at its boundary with a delayed seek', 
   expect(at(m, 100)[0]).toBe(50);
   expect(at(m, 150)[0]).toBe(50);
 });
+
+it.each([true, false])(
+  'lists the opening of an active-only arc fading before it starts (history %s)',
+  (kept) => {
+    const m = make(kept ? { history } : {});
+    m.sync(0);
+    const h = m.arc({ start: 100, active: { name: 'active', patch: part('b', 300) } });
+    h.fade({ at: 50, over: 200 });
+    expect(marksOf(m, 'active').start).toBe(100);
+    expect(at(m, 150)[1]).toBe(0.5);
+  },
+);
+
+it('carries a surviving exit when a fade is backdated into a hold with no active', () => {
+  const m = make();
+  const h = m.arc({
+    name: 'arc',
+    enter: { patch: part('a', 100) },
+    hold: 300,
+    exit: { patch: part('c', 200) },
+  });
+  expect(at(m, 450)[2]).toBe(1);
+  h.fade({ at: 250, over: 300 });
+  expect(at(m, 475)[2]).toBe(0.25);
+});

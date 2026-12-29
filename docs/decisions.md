@@ -1484,3 +1484,9 @@ latest sample.
 When a reversing mix clock will not return to the end of a timing stretch,
 both ends use the dates from the run that played it. Its opening can have
 a different host date from the corresponding start in `marks`.
+
+### An arc’s early fade carries its first opening
+
+A fade begun before an arc opens carries its enter, or its active part if it
+has no enter. The part lists its start when it opens during the fade.
+An exit joins a fade only once it has started showing.

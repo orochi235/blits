@@ -118,6 +118,11 @@ function shownPart<I, O>(voice: Voice<I, O>, t: number, half: number): 0 | 1 | 2
   return shows(2, arc.enter + voice.hold) ? 2 : shows(1, arc.enter) ? 1 : 0;
 }
 
+/** A pending arc with no enter first shows its active part. */
+function firstShown(arc: Arc, part: 0 | 1 | 2): 0 | 1 | 2 {
+  return part === 0 && !arc.has[0] && arc.has[1] ? 1 : part;
+}
+
 /**
  * The part a fade begun at mix time `at` carries on, by what the arc showed then. Without history it may
  * have left since, and the fade then carries the held part playing now. Below 2, the hold never ends.
@@ -125,18 +130,26 @@ function shownPart<I, O>(voice: Voice<I, O>, t: number, half: number): 0 | 1 | 2
 export function arcFadePart<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): 0 | 1 | 2 {
   const arc = voice.arc as Arc;
   const half = (t: number) => (reducedSince(mix, voice, t) === undefined ? arc.blend / 2 : 0);
-  const part = shownPart(voice, elapsedAt(voice, at), half(at));
-  const held = (voice.holding?.children ?? []).filter((child) => child.state !== 'done');
-  if (!arc.has[part] || held.some((child) => child.part === part)) return part;
-  const now = shownPart(voice, ownerReading(voice, mix.sampled), half(mix.sampled));
-  const parts = held.map((child) => child.part as 0 | 1 | 2).sort();
-  return parts.filter((p) => p <= now).at(-1) ?? parts[0] ?? part;
+  const part = firstShown(arc, shownPart(voice, elapsedAt(voice, at), half(at)));
+  // An enter standing in for the hold remains stopped if selected there.
+  const carried = part === 1 && !arc.has[1] ? 0 : part;
+  const held = voice.holding?.children ?? [];
+  if (held.some((child) => child.state !== 'done' && child.part === carried)) return part;
+  const now = firstShown(
+    arc,
+    shownPart(voice, ownerReading(voice, mix.sampled), half(mix.sampled)),
+  );
+  let last = -1;
+  for (const child of held)
+    if (child.state !== 'done' && child.part <= now) last = Math.max(last, child.part);
+  if (last === 0 && now === 1 && !arc.has[1]) return 1;
+  return last < 0 ? part : (last as 0 | 1 | 2);
 }
 
 /** The part a fade already begun carries on. */
 function fadedPart<I, O>(voice: Voice<I, O>, out: Ramp): 0 | 1 | 2 {
   // A store written before a fade kept it.
-  return out.arcPart ?? shownPart(voice, elapsedAt(voice, out.at), 0);
+  return firstShown(voice.arc as Arc, out.arcPart ?? shownPart(voice, elapsedAt(voice, out.at), 0));
 }
 
 /** The part an arc's fade begun, or set for mix time `cut`, carries on. */

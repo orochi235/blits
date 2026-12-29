@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Arc fades list an active-only opening they carry and keep a surviving exit visible through a backdated fade.
+
 - A named layered cue lists its layers’ custom marks at the same times its anchors use.
 
 - An arc with no active part holds its enter’s boundary pose when an initial seek delays the enter.
