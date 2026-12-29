@@ -593,7 +593,8 @@ export class Transport implements TransportApi {
    */
   syncChecked(timestamp: number, host = timestamp): void {
     const members = [...this.members];
-    const { syncing, replayJoins, syncedFrom } = this;
+    const { syncing, replayJoins, syncedFrom, countedPlayback } = this;
+    this.countedPlayback = false;
     const memberSyncing = syncing ? new Map(members.map((m) => [m, m.syncing])) : null;
     this.replayJoins = null;
     for (const m of members) m.syncing = true;
@@ -673,6 +674,7 @@ export class Transport implements TransportApi {
     } finally {
       this.syncing = syncing;
       this.replayJoins = replayJoins;
+      this.countedPlayback = countedPlayback;
       // A replay may have dropped some of them, or put others back.
       for (const m of members) m.syncing = memberSyncing?.get(m) ?? false;
       for (const m of this.members) m.syncing = memberSyncing?.get(m) ?? false;
@@ -709,6 +711,8 @@ export class Transport implements TransportApi {
 
   /** Counts what the sync played into each mix, up to its drop and capped by its maxDt. */
   played(before: number, members: readonly Member[]): void {
+    if (this.countedPlayback) return;
+    this.countedPlayback = true;
     const joins = this.replayJoins;
     if (joins === null) {
       for (const m of this.members) countPlayed(m, this.now - before);
@@ -721,6 +725,9 @@ export class Transport implements TransportApi {
     }
     for (const m of members) if (m.dropped && m.now > before) countPlayed(m, m.now - before);
   }
+
+  /** Whether this sync has already credited its committed playback. */
+  private countedPlayback = false;
 
   /** Mixes made by calls replayed during this sync, including any since dropped. */
   private replayJoins: Map<Member, number> | null = null;
