@@ -60,6 +60,9 @@ async function agree(device: GpuDevice, cues: Cue[]) {
 // shortWay takes a half turn to -turn/2 from either side, as Math.round takes halves up.
 for (const k of [180, -180, 540, -540, 179.5, -179.5, 720])
   test(`angle: ${k} wraps as shortWay does`, (d) => agree(d, [{ k }]));
+// The last f32 below a half turn: the shader's division rounds it up to one, so it wraps and comes back.
+test('angle: the f32 just under a half turn stays on its side', (d) =>
+  agree(d, [{ k: 180 - 2 ** -16 }]));
 test('angle: two voices summing past a half turn', (d) =>
   agree(d, [{ k: 120 }, { k: 100, weight: 0.5 }]));
 test('angle: a role blends its members the short way round', (d) =>
