@@ -37,6 +37,8 @@ export interface Change {
   firstAt?: number;
   /** An unseen subject’s time before clamping to its start. */
   firstUnclamped?: number;
+  /** Whether the live write had to open a run for the subject. */
+  opensRun?: boolean;
   to?: number[];
   /** Where it moves from, in place of where its stretch has it then. */
   x?: number[];
@@ -192,7 +194,7 @@ export interface MotionOwner {
    * The earliest voice time the voice may yet read the subject at, playing or in history; Infinity where
    * it never reaches it, or has left with no history to read it from.
    */
-  least(id: number, subject: unknown): number;
+  least(id: number, subject: unknown, hold?: boolean): number;
   /** The mix clock at its latest frame; NaN before the first. */
   now(): number;
   /** The earliest mix time a read may still ask for: Infinity where the mix keeps no history. */

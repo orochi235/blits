@@ -697,6 +697,7 @@ export function leave<I, O>(
   subject: I,
   held: Subject<unknown> | undefined,
   departing = true,
+  drop = false,
 ): void {
   if (departing && !mix.projecting) {
     clearReserved(mix.transport, voice, subject);
@@ -707,10 +708,11 @@ export function leave<I, O>(
         subject,
         mix.sampled,
         transport.seq,
-        transport.memoryFrom(),
-        transport.frames.first?.seq,
+        transport.pager === null ? transport.memoryFrom() : -Infinity,
+        transport.pager === null ? transport.frames.first?.seq : undefined,
         held?.reaches === true,
         placeOn(transport),
+        drop,
       );
     }
   }

@@ -2,8 +2,9 @@ import { Store } from '../../history/seek/store.js';
 import { absent, Numbers } from '../../subject/numbers.js';
 
 export class StraySubjects<I> {
-  private readonly slots = new Store<I, number>();
-  private readonly numbers = new Numbers<I>(this);
+  private slots = new Store<I, number>();
+  private numbers = new Numbers<I>(this);
+  private iterating = 0;
   size = 0;
 
   forget(): void {
@@ -28,9 +29,27 @@ export class StraySubjects<I> {
   }
 
   *[Symbol.iterator](): IterableIterator<I> {
-    for (let slot = 0; slot < this.numbers.size; slot++) {
-      const subject = this.numbers.subject(slot);
-      if (subject !== absent) yield subject;
+    if (this.iterating === 0 && this.numbers.size > Math.max(32, this.size * 2)) this.compact();
+    this.iterating++;
+    try {
+      for (let slot = 0; slot < this.numbers.size; slot++) {
+        const subject = this.numbers.subject(slot);
+        if (subject !== absent) yield subject;
+      }
+    } finally {
+      this.iterating--;
+    }
+  }
+
+  private compact(): void {
+    const previous = this.numbers;
+    previous.adopt({ forget() {} });
+    this.numbers = new Numbers(this);
+    this.slots = new Store();
+    this.size = 0;
+    for (let slot = 0; slot < previous.size; slot++) {
+      const subject = previous.subject(slot);
+      if (subject !== absent) this.add(subject);
     }
   }
 }

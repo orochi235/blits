@@ -368,13 +368,11 @@ export const mixFields: Readonly<Record<string, Field>> = {
   named: { back: 'derived', copy: 'own' },
   parters: { back: 'derived', copy: 'blank' },
   departed: { back: 'logged', copy: { ahead: 'own', back: 'blank' } },
-  // With `straySubjects` and `strayAll`, only ever says a patch may hold state, so a name too many
-  // costs a lookup.
-  strays: { back: 'host', copy: 'blank' },
   // Journals with anything kept; one a seek emptied leaves at the next prune.
   staggerJournals: { back: 'host', copy: 'blank' },
-  straySubjects: { back: 'host', copy: 'blank' },
-  strayAll: { back: 'host', copy: 'blank' },
+  playedMotions: { back: 'host', copy: 'share' },
+  playedBy: { back: 'fixed', copy: 'own' },
+  releasedMotions: { back: 'host', copy: 'blank' },
   playing: { back: 'derived', copy: 'blank' },
   // Never cleared, so never wrong.
   anyCalls: { back: 'host', copy: 'blank' },
@@ -555,6 +553,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   pausedReplay: { back: 'scratch', copy: 'blank' },
   // Set on a read ahead's own transport alone, where the mix has a tape.
   branch: { back: 'fixed', copy: { ahead: 'own', back: 'blank' } },
+  projectedCall: { back: 'fixed', copy: 'own' },
   // Of every call on the tape, those ahead included.
   stamps: { back: 'host', copy: 'blank' },
 };

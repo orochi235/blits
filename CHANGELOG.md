@@ -76,6 +76,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Pending voice timing uses the mix rate and ramp at the opening it will reach.
 
 - Timing uses consistent host dates for stretches across a reversing mix clock.
+- Shared motions keep stretches needed by an unseen subject on another staggered voice.
+
+- Stagger journals release completed stays from evicted paused frames.
+
+- Read-ahead revives a subject at the call, preserves shared runs and drops wakes from released runs.
+
+- Stagger replay and projection keep answers that belong to later departures, even at a held clock time.
+
+- Read-ahead keeps a revived motion’s sleeping write pending until its recorded wake.
+
+- Seeking restores dropped runs on retired motion patches, and projecting those drops refuses held runs.
+
+- Weak subject indexes release peak-sized storage once iteration resumes after large drops.
+
+- Coarse sample grids no longer expire stagger answers before their frames leave history.
+
+- Dropping a motion subject releases its queued sleeping writes when there is no history.
+
+- Retiring a shared motion voice no longer keeps dropped subject IDs indexed.
+
+- Repeated retargets in one open frame queue one invalidation per subject record.
+
+- Retired voices release their unspent stagger reservations without history.
+
+- Nested stagger reads and the first meeting agree on the first answer kept.
+
+- Replayed and projected wakes preserve the stagger still owed by an unstarted retarget.
+
+- A failed seek no longer turns a trace-only stagger reservation into a lasting answer.
+
+- Untimed motion writes for unlisted subjects no longer call the named cue’s stagger.
 
 - Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
   host type is unknown. Unrestricted patches also reject callbacks that need narrower subjects.

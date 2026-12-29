@@ -135,15 +135,26 @@ export function expireReleased<I>(
   reach: number,
   frames: Frames | undefined,
   clock: object | undefined,
-): void {
-  if (motions.released.length === 0) return;
+): boolean {
+  if (motions.released.length === 0) return false;
   const out: Released<I>[] = [];
   const kept: Released<I>[] = [];
-  for (const e of motions.released)
-    (onClock(e, clock) && (e.at < reach || frames?.passed(e.seq)) ? out : kept).push(e);
-  if (out.length === 0) return;
-  pageReleased(out);
-  motions.released = kept;
+  let pending = false;
+  for (const e of motions.released) {
+    if (onClock(e, clock)) {
+      if (e.at < reach || frames?.passed(e.seq)) {
+        out.push(e);
+        continue;
+      }
+      pending = true;
+    }
+    kept.push(e);
+  }
+  if (out.length !== 0) {
+    pageReleased(out);
+    motions.released = kept;
+  }
+  return pending;
 }
 
 /** Each subject the patch holds a run for, probed or only changed. */
@@ -424,6 +435,7 @@ export function outlived<I>(
   s: number,
   at: number,
   change: Change | undefined,
+  passage?: (at: number, change: Change | undefined) => boolean,
 ): boolean {
   if (!(at <= reading.horizon)) return false;
   const made = change?.made;
@@ -435,7 +447,7 @@ export function outlived<I>(
     !(made < (motions.madeOn(change)?.since() ?? Number.POSITIVE_INFINITY))
   )
     return false;
-  return motions.alone || motions.passed(s, at, change);
+  return motions.alone || (passage ?? motions.passage(s))(at, change);
 }
 
 /**
@@ -506,14 +518,22 @@ export function pruneVersions<I>(motions: Motions<I>, prior: Segment['prior']): 
 
 /** Lets go of stretches no read reaches, older than the one in force at `reading.horizon`. */
 export function prune<I>(this: Motions<I>, s: number): void {
+  // Resolving a delay can read the mix. Take the run's state only after those reads return.
+  const passage = this.alone ? undefined : this.passage(s, true);
   const list = this.older?.[s];
   if (list === undefined) return;
   let n = 0;
   while (
     n < list.length &&
     (n + 1 < list.length
-      ? outlived(this, s, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change)
-      : outlived(this, s, this.runs[this.base(s) + RunField.AT] as number, this.causes?.[s]))
+      ? outlived(this, s, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change, passage)
+      : outlived(
+          this,
+          s,
+          this.runs[this.base(s) + RunField.AT] as number,
+          this.causes?.[s],
+          passage,
+        ))
   )
     n++;
   const owner = this.owner ?? this.pagedBy;

@@ -1517,3 +1517,9 @@ An anchor to the start of a voice let go of before it started waits, whether
 the voice is still pending, kept in history, or forgotten. Answering with the
 time it would have started places a cue by something that never plays, and
 `marks` lists no such start.
+
+### Stagger replays follow the tape place, and page their answers
+
+Stagger replays and projections use the tape place to decide which subject departures have happened. The place orders calls and distinguishes frames that share a clock time while paused.
+
+Store-backed mixes page stagger answers and departures on the `stagger` stream as they leave memory. Preparing an older frame restores those entries before replay, so an ongoing voice keeps the answers it gave on the recorded run.

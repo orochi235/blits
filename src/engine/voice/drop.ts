@@ -20,6 +20,7 @@ import { unread } from '../mix/signals/blend.js';
 import type { Subject } from '../subject/subject.js';
 import { leaveVoice, unrecord } from './fade.js';
 import { goneIndex } from './gone/gone.js';
+import { sameSubject } from './gone/lives.js';
 import { headOf, unlink } from './records/chain.js';
 import { unkey, unmeet } from './records/held.js';
 import { dropFromPlayed } from './stagger/strays.js';
@@ -161,11 +162,15 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
       if (voice.parted?.size === 0) voice.parted = null;
       if (voice.parts === null && voice.parted === null) this.parters.delete(voice);
     }
-    const strays = this.strays.get(subject);
-    if (strays !== undefined)
-      for (const motion of strays) this.straySubjects.get(motion)?.delete(subject);
-    this.strays.delete(subject);
     dropFromPlayed(this, subject, kept);
+    if (this.opts.history === undefined && this.dozed !== null) {
+      const wakes = this.dozed;
+      let next = 0;
+      for (const wake of wakes)
+        if (!sameSubject(wake.subject, subject) || wake.motion.holds(subject)) wakes[next++] = wake;
+      wakes.length = next;
+      if (next === 0) this.dozed = null;
+    }
     if (taping(this)) recordDrop(this, subject);
   } finally {
     transport.unhush();
@@ -181,7 +186,7 @@ export function dropIn<I, O>(
 ): void {
   // Asked once: a copy's or a sought voice's store makes the record it is asked for.
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
-  leaveVoice(this, voice, subject, held);
+  leaveVoice(this, voice, subject, held, true, true);
   if (held === undefined) voice.subjects.delete(subject);
   else {
     const out = voice.out;
@@ -209,12 +214,23 @@ export function releaseIn<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
+  const owner = motion.owner ?? motion.pagedBy;
+  if (owner !== null && owner !== (this.projecting ? this.playedBy : this.owner)) return;
   if (this.projecting) {
     if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
     return;
   }
-  const owner = motion.owner ?? motion.pagedBy;
-  if (owner === null || owner === this.owner) motion.release(subject, ...kept);
+  releaseMotion(this, motion, subject, kept);
+}
+
+export function releaseMotion<I, O>(
+  mix: Mixer<I, O>,
+  motion: Motions<I>,
+  subject: I,
+  kept: ReturnType<typeof releasing>,
+): void {
+  motion.release(subject, ...kept);
+  if (kept[0] !== undefined && motion.released.length !== 0) mix.releasedMotions.add(motion);
 }
 
 function recordDrop<I, O>(mix: Mixer<I, O>, subject: I): void {

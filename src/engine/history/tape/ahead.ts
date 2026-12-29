@@ -219,6 +219,7 @@ export function restage(c: Transport): Transport {
   next.seq = c.seq;
   next.pausedReplay = c.pausedReplay;
   next.branch = c.branch;
+  next.projectedCall = c.projectedCall;
   next.ticked = c.ticked;
   next.now = c.now;
   // Shared until a call played on a stage sets the grid, which gives that stage its own: see `setGrid`.

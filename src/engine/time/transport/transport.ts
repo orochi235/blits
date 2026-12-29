@@ -233,6 +233,7 @@ export class Transport implements TransportApi {
    */
   ahead = new Map<object, Map<unknown, unknown[]>>();
   aheadRuns: AheadRuns | null = null;
+  projectedCall = Number.NEGATIVE_INFINITY;
   /**
    * While the host runs the mix by a rate below 0, or back toward the live edge from one: mix time
    * as a function of `wall`, the host ms counted since, less what `rebase` took out. Each sync
@@ -1190,8 +1191,11 @@ export class Transport implements TransportApi {
             m.endRead();
           }
         }
-        for (const motion of m.playing.keys())
-          expireReleased(motion, now - ms, this.frames, clockOf(this));
+        const clock = clockOf(this);
+        for (const motion of m.releasedMotions) {
+          if (!expireReleased(motion, now - ms, this.frames, clock))
+            m.releasedMotions.delete(motion);
+        }
       }
     if (announcements) landAnnounced(this, now, asking);
     this.shedHistory(now);
