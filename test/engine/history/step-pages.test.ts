@@ -183,7 +183,8 @@ it('expires pause frames and their generations before they can be paged', async 
   const held = live.chains.get('a');
   const logs = held === undefined ? undefined : live.stepBatches?.get(held);
   expect(logs?.length).toBeLessThan(70);
-  await expect(m.prepare({ frame: old })).rejects.toThrow(/frame/);
+  await m.prepare({ frame: old });
+  expect(() => m.seek({ frame: old })).toThrow(/frame/);
   const at = m.probe('a').x;
   m.rate = 1;
   m.sync(3010);
