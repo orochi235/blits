@@ -213,6 +213,66 @@
    "at": "2026-12-27T08:24:59.521Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3347962,
+   "minutes": 1.8351,
+   "at": "2026-12-29T06:51:10.731Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.33486,
+   "minutes": 2.2952999999999997,
+   "at": "2026-12-29T06:53:32.977Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3117863,
+   "minutes": 1.87205,
+   "at": "2026-12-29T06:55:29.162Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.3275857,
+   "minutes": 2.2441666666666666,
+   "at": "2026-12-29T06:57:46.143Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.3052547,
+   "minutes": 2.0925499999999997,
+   "at": "2026-12-29T06:59:53.559Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1108,12 +1168,14 @@
    "firstOccasion": 5,
    "sightings": [
     5,
-    6
+    6,
+    19
    ],
    "sources": {
     "codex": [
      5,
-     6
+     6,
+     19
     ]
    },
    "movedTo": {
@@ -1670,6 +1732,175 @@
      18
     ]
    }
+  },
+  {
+   "id": "D60",
+   "claim": "A stationary pointer over empty plot space misses traces that move underneath it",
+   "where": "packages/panel/src/ui/ChannelPlot.tsx:103 (ChannelPlot)",
+   "severity": "medium",
+   "scenario": "In the live inspector, put the pointer inside the plotting area between traces and leave it there while new samples redraw two traces under that point. The pointer was tracked only over the paths, so the redraw's hit test has no coordinates and the top trace's title omits the other trace. Overlaps should be named without requiring the user to move the pointer again.",
+   "size": "function",
+   "cause": "pointer tracking is attached to the trace group, which has no hit surface between strokes",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Plan ticks hide short announcement names that fit beside their marks",
+   "where": "packages/panel/src/ui/Plan.tsx:262 (ticksFor)",
+   "severity": "low",
+   "scenario": "Announce `🎬👩‍🎨` on a mix at a point that lands at x=275 on the 320 px plan, with no nearby marks. The label starts at x=281 and has 39 px available. The seven UTF-16 code units reserve 63 px and suppress the whole label, although these are two ordinary emoji glyphs at 9 px. The tick should use space based on the text it displays, as the lane name already does for joined emoji.",
+   "size": "function",
+   "cause": "tick label width uses UTF-16 code units",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "The plan's full mark labels are available only on hover",
+   "where": "packages/panel/src/ui/Plan.tsx:80 (Plan)",
+   "severity": "medium",
+   "scenario": "Put a named announcement on the right end of the plotted interval, then navigate the debugger with the keyboard or a screen reader. Its inline label is suppressed because it cannot fit, the line and diamond have no focus target, and the SVG is exposed as a single image named “plan”. The announcement's name and time, present in its pointer tooltip, have no equivalent way to be read.",
+   "size": "design",
+   "cause": "detailed mark information is published only as SVG tooltips inside an atomic graphic",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The plan shades marks that already passed on a gridded mix as still ahead",
+   "where": "packages/panel/src/ui/Plots.tsx:57 (Plots)",
+   "severity": "medium",
+   "scenario": "A mix has a 100 ms grid, its raw clock is at 1050 ms, its plots show the 1000 ms sample, and it announced a mark for 1025 ms. The plan draws that already-passed mark in the shaded region labeled \"ahead\" because it uses the sample playhead as the boundary. Keep the sample marker aligned across plots and start the plan's ahead region at the raw clock.",
+   "fix": [
+    "packages/panel/src/ui/Plan.tsx"
+   ],
+   "size": "function",
+   "cause": "one timestamp used for both the displayed sample and the plan's time boundary",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Reverse playback can leave the shared axis with no room ahead",
+   "where": "packages/panel/src/ui/lanes.ts:132 (axisOf)",
+   "severity": "medium",
+   "scenario": "Pick a subject on a mix without backfill, with no marks and its first sample at 5000 ms. Run the mix backward. At each decreasing frame Samples.push removes later samples, so the current sample remains the first and only one. The axis is [5000, 7000] at that first frame and keeps allocating its default two seconds to the right, while Plan shades only to the left and reports no time ahead.",
+   "fix": [
+    "packages/panel/src/ui/Plots.tsx"
+   ],
+   "size": "function",
+   "cause": "default lookahead always extends toward increasing time",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Full-width track names run past the plan's right edge",
+   "where": "packages/panel/src/ui/Plan.tsx:155 (LaneRow)",
+   "severity": "low",
+   "scenario": "A track starts near the left edge and has a 35-character Japanese name. The default 320 px plan allows all 35 graphemes from x=4 because it budgets 9 px apiece, but the 10 px lane font can give each full-width glyph a 10 px advance. The untruncated label extends to x=354 and the SVG lets it overflow. The visible label should fit while the title preserves the full name.",
+   "size": "function",
+   "cause": "fixed grapheme width smaller than the rendered glyph advance",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The color playhead can jump to the right after leaving the latest swatch",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:111 (ColorStrip)",
+   "severity": "low",
+   "scenario": "The panel clock can advance while the picked subject has no new color sample. With range [0, 640] and default width, a final color sample at 321 ms occupies [160, 161). At 322 ms the playhead is exactly at x=161 and is already in the empty region, but the inclusive right-edge comparison sends it to x=161.5. Advancing to 322.5 ms then draws it at x=161.25, so the line moves left as time advances. A playhead in the next column should use the shared axis position.",
+   "size": "function",
+   "cause": "the right boundary of the swatch is treated as part of the swatch",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   }
   }
  ],
  "carried": {
@@ -1716,7 +1947,7 @@
   "after": 3
  },
  "lines": 943,
- "reviewAt": "8ab6699636dd9796b1d8c9d3e5fab9ad9c35848d",
+ "reviewAt": "d9e74a6dc755c11351641105fa2527f07b8cc168",
  "fixMoves": [
   {
    "run": 126,
@@ -1738,6 +1969,13 @@
    "from": "477aad9fc28be529a90e718e9f98e1f54697c1af",
    "to": "c15b46f7159fa812968f94763660a4164b11421b",
    "changed": true
+  },
+  {
+   "run": 793,
+   "after": 18,
+   "from": "8ab6699636dd9796b1d8c9d3e5fab9ad9c35848d",
+   "to": "1cf0d0324b95712e69f0d4c9301354a0b62cb574",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1753,6 +1991,12 @@
    "from": "c15b46f7159fa812968f94763660a4164b11421b",
    "to": "8ab6699636dd9796b1d8c9d3e5fab9ad9c35848d",
    "kept": 1
+  },
+  {
+   "after": 18,
+   "from": "b94241468c778f050c4b6ce44fd2ba64945189c9",
+   "to": "d9e74a6dc755c11351641105fa2527f07b8cc168",
+   "kept": 0.999
   }
  ],
  "spotFixes": [
@@ -1763,6 +2007,24 @@
    "after": 13,
    "from": "c15b46f7159fa812968f94763660a4164b11421b",
    "to": "c15b46f7159fa812968f94763660a4164b11421b",
+   "changed": false
+  },
+  {
+   "id": "D52",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "1cf0d0324b95712e69f0d4c9301354a0b62cb574",
+   "to": "b94241468c778f050c4b6ce44fd2ba64945189c9",
+   "changed": false
+  },
+  {
+   "id": "D53",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "b94241468c778f050c4b6ce44fd2ba64945189c9",
+   "to": "b94241468c778f050c4b6ce44fd2ba64945189c9",
    "changed": false
   }
  ]
