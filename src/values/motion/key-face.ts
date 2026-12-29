@@ -14,7 +14,7 @@ import {
   tangentAt,
 } from './key-path.js';
 import { lerpSample } from './key-sample.js';
-import { AT, authored, NOTHING, pathPhases, place, seg } from './key-segment.js';
+import { AT, authored, authoredPathSpan, NOTHING, place, seg } from './key-segment.js';
 import type { Point, Track } from './patch.js';
 
 /**
@@ -64,6 +64,7 @@ export interface Face {
   /** How far along each segment its own easing starts and ends it. */
   starts: readonly number[];
   ends: readonly number[];
+  authoredSpan: number | undefined;
   pathStart: number;
   pathEnd: number;
   /** A full turn in the angle's unit. */
@@ -140,6 +141,7 @@ export function faceTrack<O>(
       path,
       starts: eased(0),
       ends: eased(1),
+      authoredSpan: authoredPathSpan(along),
       pathStart: path.ease?.(0) ?? 0,
       pathEnd: path.ease?.(1) ?? 1,
       turn: (channel === undefined ? undefined : numericOf(channel)?.turn) ?? 360,
@@ -191,7 +193,7 @@ function directionAt(
   if (found === NOTHING || seg.k === 0) return firstWay(face, by, into);
   let k = seg.k;
   let eased = seg.eased;
-  const span = pathPhases(along, path, base);
+  const span = path?.pace === 'path' ? seg.len : undefined;
   // Held at a stop, it keeps the way it came in, from as far along as its easing had brought it.
   if (found === AT && span !== undefined && path !== null) {
     spotAt(path, face.pathEnd);
@@ -203,15 +205,18 @@ function directionAt(
   if (found === AT && span === undefined) eased = ends[k] as number;
   if (travels(face, k, span) && !still(heading(face, k, eased, true, by, into))) return way;
   for (let j = k - 1; j >= 1; j--)
-    if (travels(face, j, span) && !still(heading(face, j, span === undefined ? ends[j] as number : 1, true, by, into))) return way;
+    if (
+      travels(face, j, span) &&
+      !still(heading(face, j, span === undefined ? (ends[j] as number) : 1, true, by, into))
+    )
+      return way;
   if (travels(face, k, span) && !still(heading(face, k, eased, false, by, into))) return way;
-  return nextWay(face, k + 1, span === undefined ? starts[k + 1] as number : 0, by, into, span);
+  return nextWay(face, k + 1, span === undefined ? (starts[k + 1] as number) : 0, by, into, span);
 }
 
 /** The first way the track heads, before it has moved. */
 function firstWay(face: Face, by: Lerp | undefined, into: LerpInto | undefined): number[] {
-  const { path, starts } = face;
-  const span = pathPhases(face.along, face.along.path, undefined);
+  const { path, starts, authoredSpan: span } = face;
   if (span === undefined) return nextWay(face, 1, starts[1] as number, by, into, span);
   spotAt(path, face.pathStart);
   const { k, f } = spot;
@@ -284,32 +289,67 @@ function lerpWay(
   by: Lerp,
   into: LerpInto | undefined,
 ): number[] {
-  const side = back ? (u > 0 ? -1 : 1) : (u < 1 ? 1 : -1);
+  const side = back ? (u > 0 ? -1 : 1) : u < 1 ? 1 : -1;
   const edge = side < 0 ? 0 : 1;
   const held = samples.take();
   try {
     if (sampleWay(face, a, b, u, edge, by, into, held)) return way;
+    const origin = lerpSample(by, into, a, b, u, held[0]);
+    const ox = Array.isArray(origin) ? (origin[0] as number) : undefined;
+    const oy = Array.isArray(origin) ? (origin[1] as number) : undefined;
     let stillAt = u;
     for (let i = 1; i <= SAMPLES; i++) {
       let moving = u + ((edge - u) * i) / SAMPLES;
       // At the edge use the last stencil that fits on this side.
       if (i === SAMPLES) moving = edge - side * Math.min(STEP, Math.abs(edge - u) / SAMPLES);
-      if (!sampleWay(face, a, b, moving, edge, by, into, held)) {
+      const here = lerpSample(by, into, a, b, moving, held[0]);
+      const across = moved(face, here, ox, oy);
+      if (!across && !sampleWay(face, a, b, moving, edge, by, into, held)) {
         stillAt = moving;
         continue;
       }
+      const dx = across && face.movesX ? (here[0] as number) - (ox as number) : 0;
+      const dy = across && face.movesY ? (here[1] as number) - (oy as number) : 0;
       while (Math.abs(moving - stillAt) > STEP) {
         const mid = stillAt + (moving - stillAt) / 2;
-        if (sampleWay(face, a, b, mid, edge, by, into, held)) moving = mid;
+        const found = across
+          ? moved(face, lerpSample(by, into, a, b, mid, held[0]), ox, oy)
+          : sampleWay(face, a, b, mid, edge, by, into, held);
+        if (found) moving = mid;
         else stillAt = mid;
       }
-      sampleWay(face, a, b, moving, edge, by, into, held);
+      if (
+        !sampleWay(face, a, b, stillAt, edge, by, into, held) &&
+        !sampleWay(face, a, b, moving, edge, by, into, held)
+      ) {
+        way[0] = dx * side;
+        way[1] = dy * side;
+      }
       break;
     }
     return way;
   } finally {
     samples.give();
   }
+}
+
+/** A sampled displacement can cross a ramp shorter than a subdivision. */
+function moved(
+  face: Face,
+  p: unknown,
+  x: number | undefined,
+  y: number | undefined,
+): p is number[] {
+  return (
+    Array.isArray(p) &&
+    x !== undefined &&
+    y !== undefined &&
+    ((face.movesX && separated(p[0] as number, x)) || (face.movesY && separated(p[1] as number, y)))
+  );
+}
+
+function separated(a: number, b: number): boolean {
+  return Math.abs(a - b) > ROUNDING * Math.max(Math.abs(a), Math.abs(b));
 }
 
 function sampleWay(
@@ -335,7 +375,7 @@ function sampleWay(
   const dy = face.movesY ? change(p, q, r, 1, 0) : 0;
   const vx = face.movesX ? change(p, q, r, 0, 4) : 0;
   const vy = face.movesY ? change(p, q, r, 1, 4) : 0;
-  if ((vx * dx < 0 || vy * dy < 0) || (vx === 0 && vy === 0)) {
+  if (vx * dx < 0 || vy * dy < 0 || (vx === 0 && vy === 0)) {
     way[0] = dx / step;
     way[1] = dy / step;
   } else {

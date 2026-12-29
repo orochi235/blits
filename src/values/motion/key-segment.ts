@@ -146,13 +146,16 @@ export function authored(track: Track, base: unknown): number {
   return base === undefined ? 0 : track.all.length - track.tail.length - 1;
 }
 
-/** The phase span of whole-path pacing, or undefined when placement uses stop phases. */
-export function pathPhases(track: Track, path: KeyPath | null, base: unknown): number | undefined {
+function lastPathPhase(track: Track, path: KeyPath, first: number): number {
+  return path.to.length === 1 ? first : (track.all[track.all.length - 1] as Point).at;
+}
+
+/** How much time the authored stops give whole-path pacing, where they use it. */
+export function authoredPathSpan(track: Track): number | undefined {
+  const path = track.path;
   if (path === null || path.pace !== 'path') return undefined;
-  if (path.to.length === 1) return 0;
-  const all = track.all;
-  const first = base === undefined ? (all[0] as Point).at : 0;
-  return (all[all.length - 1] as Point).at - first;
+  const first = (track.all[0] as Point).at;
+  return lastPathPhase(track, path, first) - first;
 }
 
 /**
@@ -161,16 +164,16 @@ export function pathPhases(track: Track, path: KeyPath | null, base: unknown): n
  * are both placed here. `path` starts at `base` where there is one.
  */
 export function place(track: Track, path: KeyPath | null, phase: number, base: unknown): number {
-  const span = pathPhases(track, path, base);
-  if (span === undefined || path === null) return segment(track, phase, base);
+  if (path === null || path.pace !== 'path') return segment(track, phase, base);
   const all = track.all;
   const n = path.to.length;
   const first = base === undefined ? (all[0] as Point).at : 0;
-  const last = n === 1 ? first : (all[all.length - 1] as Point).at;
+  const last = lastPathPhase(track, path, first);
   // Its ends are held as they were authored, whatever its easing gives there.
   if (phase <= first || phase >= last) {
     seg.k = phase >= last ? n - 1 : 0;
     seg.a = stopAt(track, base, seg.k);
+    seg.len = last - first;
     return AT;
   }
   const u = fraction(phase, first, last);
@@ -182,7 +185,7 @@ export function place(track: Track, path: KeyPath | null, phase: number, base: u
   seg.u = u;
   seg.eased = f;
   seg.first = base !== undefined;
-  seg.len = span;
+  seg.len = last - first;
   seg.ease = path.ease;
   seg.k = k;
   return BETWEEN;
