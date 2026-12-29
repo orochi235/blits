@@ -14,7 +14,7 @@ import { awaitsArc } from '../../marks/arcs.js';
 import type { Subject } from '../../subject/subject.js';
 import { envelopeClimbs } from '../../time/clock.js';
 import { localAt } from '../../time/origin.js';
-import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
+import { isUnread, metLeft, unearly, unmeet } from '../../voice/records/held.js';
 import { frameOf, timeIn, unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave, saveRead } from '../aside.js';
@@ -342,7 +342,11 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
       const h = voice.subjects.get(subject);
       if (!h?.reaches || unmet(h)) continue;
       if (h.since > now) return 0;
-      if (!isUnread(h) || motion.known(subject) !== undefined) continue;
+      if (!isUnread(h)) {
+        unmeet(mix, voice, subject, h);
+        continue;
+      }
+      if (motion.known(subject) !== undefined) continue;
       const left = freshLandsIn(motion, subject, frameOf(mix, voice, subject));
       if (Number.isNaN(left)) return 0;
       most = Math.max(most, left);
