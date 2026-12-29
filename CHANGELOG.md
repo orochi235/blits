@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Shared peak graphs reuse node values within a read, avoiding exponential evaluation.
+
 - Long-lived inputs release collected sleeper subscriptions even when their subscriber count stays flat.
 
 - A subject already read on CPU retains its GPU landing estimate before the first dispatch.

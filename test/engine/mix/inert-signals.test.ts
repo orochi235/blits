@@ -494,3 +494,26 @@ it('sweeps collected sleepers while live subscriptions are only replaced', () =>
   report([b]);
   expect(deadReads).toBe(crowd.length);
 });
+
+it('evaluates a shared peak graph once per read, including projections', () => {
+  const first = level<Part>(0.25);
+  let reads = 0;
+  let a: Signal<Part> = input((subject, setting) => {
+    if (++reads > 8) throw new Error('shared leaf was repeatedly evaluated');
+    return first(subject, setting);
+  }, [first]);
+  let b: Signal<Part> = level(0.5);
+  for (let i = 0; i < 30; i++) {
+    const [left, right] = [a, b];
+    a = peak(left, right);
+    b = peak(right, left);
+  }
+  const { m, frame } = rig(a, true);
+  expect(frame(50)).toBe(5);
+  expect(reads).toBe(1);
+  expect(m.project(60).probe(part).crawl).toBe(5);
+  expect(reads).toBe(2);
+  first.set(1);
+  expect(m.probe(part).crawl).toBe(10);
+  expect(reads).toBe(3);
+});

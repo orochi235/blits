@@ -223,22 +223,96 @@ export const marked = <I, H>(
   return Object.assign(read, { input: true }) as Signal<I, H>;
 };
 
+interface PeakRead {
+  subject: unknown;
+  setting: object;
+  mix: typeof reading.mix;
+  depth: number | undefined;
+  live: boolean;
+  inputs: number;
+  values: Map<object, number>;
+}
+
+let peakRead: PeakRead | undefined;
+
+/** A repeated node needs a read-local cache. Check the graph only when building the peak. */
+function sharesNode(signals: readonly object[]): boolean {
+  const seen = new Set<object>();
+  function repeated(signal: object): boolean {
+    if (seen.has(signal)) return true;
+    seen.add(signal);
+    return parts.get(signal)?.some(repeated) === true;
+  }
+  return signals.some(repeated);
+}
+
+function samePeakRead(read: PeakRead, subject: unknown): boolean {
+  return (
+    Object.is(read.subject, subject) &&
+    read.mix === reading.mix &&
+    read.depth === reading.mix?.readDepth &&
+    read.live === reading.live
+  );
+}
+
+function peakValue<I, H>(
+  read: PeakRead,
+  key: object,
+  evaluate: (subject: I, setting: Setting<unknown, H>, memo: PeakRead) => number,
+  subject: I,
+  setting: Setting<unknown, H>,
+): number {
+  const stamp = reading.inputs;
+  if (read.inputs !== stamp) {
+    read.values.clear();
+    read.inputs = stamp;
+  }
+  const cached = read.values.get(key);
+  if (cached !== undefined) return cached;
+  const value = evaluate(subject, setting, read);
+  if (stamp === reading.inputs) read.values.set(key, value);
+  return value;
+}
+
 /**
  * The largest of several signals, for each subject.
  *
  * @category signal
  */
 export function peak<I, H = unknown>(...signals: readonly Signal<I, H>[]): Signal<I, H> {
-  return asPure(
-    marked<I, H>((subject, setting) => {
-      let out: number | undefined;
-      for (const s of signals) {
-        const v = s(subject, setting);
-        if (out === undefined ? v >= Number.NEGATIVE_INFINITY : v > out) out = v;
-      }
-      return out || 0;
-    }, signals),
-  );
+  const shared = sharesNode(signals);
+  function largest(subject: I, setting: Setting<unknown, H>, memo?: PeakRead): number {
+    let out: number | undefined;
+    for (const signal of signals) {
+      const value = memo === undefined
+        ? signal(subject, setting)
+        : peakValue(memo, signal, signal, subject, setting);
+      if (out === undefined ? value >= Number.NEGATIVE_INFINITY : value > out) out = value;
+    }
+    return out || 0;
+  }
+  function read(subject: I, setting: Setting<unknown, H>): number {
+    const outer = peakRead;
+    if (outer !== undefined && outer.setting === setting && samePeakRead(outer, subject))
+      return peakValue(outer, read, largest, subject, setting);
+    if (!shared) return largest(subject, setting);
+    const memo: PeakRead = {
+      subject,
+      setting,
+      mix: reading.mix,
+      depth: reading.mix?.readDepth,
+      live: reading.live,
+      inputs: reading.inputs,
+      values: new Map(),
+    };
+    peakRead = memo;
+    try {
+      return largest(subject, setting, memo);
+    } finally {
+      peakRead = outer;
+    }
+  }
+  return asPure(marked<I, H>(read, signals));
 }
 
 /** A blend member's share of its signal's read `k`: the members' stops sit evenly along 0..1. */
