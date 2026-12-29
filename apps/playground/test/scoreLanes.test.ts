@@ -48,6 +48,7 @@ const clip = (c: Partial<Clip>): Clip => ({
 function editClips(clips: Clip[], edit: ClipEdit): Clip[] {
   return clips.map((clip) => {
     if (clip.id !== edit.clip) return clip;
+    if (edit.kind === 'move') return { ...clip, start: edit.start };
     if (edit.kind === 'passes') return { ...clip, passes: edit.passes };
     if (edit.kind === 'fadeIn' || edit.kind === 'fadeOut') {
       return edit.kind === 'fadeIn' ? { ...clip, fadeIn: edit.ms } : { ...clip, fadeOut: edit.ms };
@@ -658,8 +659,10 @@ it.each([true, false])(
     expect(last?.parentElement?.getAttribute('clip-path')).toMatch(/-played\)$/);
     const ahead = svg.querySelector('clipPath[id$="-ahead"] rect');
     const played = svg.querySelector('clipPath[id$="-played"] rect');
-    expect(ahead?.getAttribute('x')).toBe(played?.getAttribute('width'));
-    expect(Number(ahead?.getAttribute('width')) + Number(played?.getAttribute('width'))).toBe(1000);
+    expect(played?.getAttribute('x')).toBe('140');
+    const cut = Number(played?.getAttribute('x')) + Number(played?.getAttribute('width'));
+    expect(Number(ahead?.getAttribute('x'))).toBe(cut);
+    expect(cut + Number(ahead?.getAttribute('width'))).toBe(1000);
   },
 );
 
