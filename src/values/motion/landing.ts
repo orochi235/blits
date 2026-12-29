@@ -43,6 +43,7 @@ export function motionLanded<I>(
     if (flags & RunFlag.PENDING) return false;
     const since = runs[b + RunField.AT] as number;
     if (t < since && flags & RunFlag.OLDER) {
+      if (permanent) return false;
       const earlier = motion.playing(s, t);
       if (
         t < earlier.at ||

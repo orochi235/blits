@@ -1232,3 +1232,22 @@ it('reads a held pre-start value with zero velocity', () => {
   expect(p.read(a, -10)).toEqual({ value: 0, velocity: 0 });
   expect(p.read(a, 10)).toEqual({ value: 1, velocity: 100 });
 });
+
+it('keeps ticking after a handle seek before a committed retarget', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000 } });
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+  const h = m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  p.to(a, 20, 500);
+  m.sync(1000);
+  expect(m.probe(a).x).toBe(20);
+  h.seek(200);
+  m.sync(1016);
+  expect(m.probe(a).x).toBe(10);
+  expect(h.landed).toBe(true);
+  expect(m.inert).toBe(false);
+  m.sync(1370);
+  expect(m.probe(a).x).toBeGreaterThan(10);
+});

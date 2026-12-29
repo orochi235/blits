@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Seeking a voice before a committed retarget keeps its mix awake to play the later stretch.
+
 - Development cutoff diagnostics read at most four subjects per sample.
 
 - A subject that leaves a bound at zero provisional weight must cross the on threshold again on reentry.
