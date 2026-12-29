@@ -101,6 +101,22 @@ it.each([false, true])('runs catch-up and restarts with panel=%s', async (panel)
     expect(heard.slice(-7)).toEqual([
       'frame 3', 'done 3', 'start 7/5', 'frame 0', 'done 0', 'frame 1', 'done 1',
     ]);
+
+    const restart = document.querySelector<HTMLButtonElement>('#restart')!;
+    const press = (value: string) => {
+      seed.value = value;
+      restart.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
+      seed.dispatchEvent(new Event('change'));
+      window.dispatchEvent(new PointerEvent('pointerup', { button: 0 }));
+    };
+    const since = heard.length;
+    press('8');
+    restart.dispatchEvent(new MouseEvent('click', { detail: 1 }));
+    expect(heard.slice(since)).toEqual(['start 8/5']);
+    press('9');
+    expect(heard.slice(since)).toEqual(['start 8/5', 'start 9/5']);
+    restart.dispatchEvent(new MouseEvent('click', { detail: 0 }));
+    expect(heard.slice(since)).toEqual(['start 8/5', 'start 9/5', 'start 9/5']);
   } finally {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

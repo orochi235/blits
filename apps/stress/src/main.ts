@@ -171,19 +171,25 @@ if (debug) {
 }
 
 pick.addEventListener('change', () => start(true));
-let restarting = false;
+let restartPress = false;
+let editedDuringPress = false;
 restart.addEventListener('pointerdown', (e) => {
-  if (e.button === 0) restarting = true;
+  restartPress = e.button === 0;
+  editedDuringPress = false;
 });
 const released = () => {
-  restarting = false;
+  restartPress = false;
 };
 window.addEventListener('pointerup', released);
 window.addEventListener('pointercancel', released);
 window.addEventListener('blur', released);
-restart.addEventListener('click', () => start(false));
+restart.addEventListener('click', (e) => {
+  if (e.detail === 0 || !editedDuringPress) start(false);
+  editedDuringPress = false;
+});
 const edited = () => {
-  if (!restarting) start(false);
+  start(false);
+  if (restartPress) editedDuringPress = true;
 };
 seedIn.addEventListener('change', edited);
 sizeIn.addEventListener('change', edited);
