@@ -492,7 +492,12 @@ export function copyable(v: object): boolean {
 }
 
 /** Whether a mutating fold would share mutable rest data through the default copier. */
-export function sharesRestData(value: unknown, seen = new Set<object>()): boolean {
+export function sharesRestData(value: unknown): boolean {
+  if (typeof value === 'object' && value !== null && !copyable(value)) return true;
+  return sharesCopiedData(value);
+}
+
+function sharesCopiedData(value: unknown, seen = new Set<object>()): boolean {
   if (typeof value === 'function') return !callableData(value).next().done;
   if (typeof value !== 'object' || value === null || seen.has(value)) return false;
   seen.add(value);
@@ -506,19 +511,19 @@ export function sharesRestData(value: unknown, seen = new Set<object>()): boolea
       } catch {
         continue;
       }
-      if (sharesRestData(item, seen)) return true;
+      if (sharesCopiedData(item, seen)) return true;
     }
     return false;
   }
   if (!builtIn(value)) return true;
   if (value instanceof Map) {
     for (const [key, item] of Map.prototype.entries.call(value))
-      if (sharesRestData(key, seen) || sharesRestData(item, seen)) return true;
+      if (sharesCopiedData(key, seen) || sharesCopiedData(item, seen)) return true;
     return false;
   }
   if (value instanceof Set) {
     for (const item of Set.prototype.values.call(value))
-      if (sharesRestData(item, seen)) return true;
+      if (sharesCopiedData(item, seen)) return true;
     return false;
   }
   return engineCopy(value) === value;
