@@ -1269,3 +1269,24 @@ it('rests a paused tween at its current pose and wakes when its clock resumes', 
   h.rate = 1;
   expect(m.inert).toBe(false);
 });
+
+it('stays awake as an owner rewinds toward a landed child’s ramp', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const owner = m.owns({});
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100, ease: 'linear' });
+  const h = m.cue({ owner, patch: p });
+  m.sync(0);
+  m.probe(a);
+  m.sync(120);
+  expect(m.probe(a).x).toBe(10);
+  h.ramp(0, 200);
+  m.sync(450);
+  expect(m.probe(a).x).toBe(10);
+  owner.rate = -1;
+  m.sync(466);
+  expect(m.probe(a).x).toBe(10);
+  expect(m.inert).toBe(false);
+  m.sync(860);
+  expect(m.probe(a).x).toBeLessThan(10);
+});

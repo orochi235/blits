@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A landed child keeps the mix awake when its owner can rewind into the child’s ramp.
+
 - A motion voice with a stopped clock can let its mix sleep before reaching the target.
 
 - Seeking a voice before a committed retarget keeps its mix awake to play the later stretch.

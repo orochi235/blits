@@ -213,17 +213,18 @@ function runs<I, O>(voice: Voice<I, O>, now: number, dir: 1 | -1): boolean {
   return (clockWays(voice, now) & (dir === 1 ? FORWARD : BACKWARD)) !== 0;
 }
 
+/** All directions reachable along the chain of clocks as mix time advances. */
 function clockWays<I, O>(voice: Voice<I, O>, now: number): number {
-  let ways = FORWARD;
-  for (let v: Voice<I, O> | null = voice; v !== null && ways !== 0; v = v.owner) {
-    const rate = v.rateAt(localAt(v, now));
-    const own = directions(rate, v.ramp?.to ?? rate);
-    // Each ramp's signs are possible independently. When turning ramps overlap, that can keep a
-    // clock awake until one ends, including where their endpoint products would both be zero.
-    const reversed = ((ways & FORWARD) << 1) | ((ways & BACKWARD) >> 1);
-    ways = (own & FORWARD ? ways : 0) | (own & BACKWARD ? reversed : 0);
-  }
-  return ways;
+  const { owner, ramp } = voice;
+  const parent = owner === null ? FORWARD : clockWays(owner, now);
+  if (parent === 0) return 0;
+  const rate = voice.rateAt(localAt(voice, now));
+  // Each ramp's signs are possible independently. When turning ramps overlap, that can keep a
+  // clock awake until one ends, including where their endpoint products would both be zero.
+  const forward = parent & FORWARD ? directions(rate, ramp?.to ?? rate) : 0;
+  if (!(parent & BACKWARD)) return forward;
+  const back = directions(rate, ramp?.opening?.ramp?.from ?? ramp?.from ?? rate);
+  return forward | ((back & FORWARD) << 1) | ((back & BACKWARD) >> 1);
 }
 
 /**
