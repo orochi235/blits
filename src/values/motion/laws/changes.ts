@@ -9,9 +9,9 @@ import {
   dueBy,
   insertStretch,
   land,
+  releaseOrder,
   releasing,
   retimedOf,
-  wakeOrder,
 } from './chain.js';
 import { type Change, madeOnClock, numbers, RunFlag, type Segment, sameClock } from './stretch.js';
 
@@ -124,8 +124,7 @@ export function insertByAt(list: Change[], item: Change, at: number): number {
   while (i > 0) {
     const last = list[i - 1] as Change;
     const before = last.at;
-    if (before !== undefined && (before < at || (before === at && wakeOrder(last, item) <= 0)))
-      break;
+    if (before !== undefined && releaseOrder(before, last, at, item) <= 0) break;
     i--;
   }
   list.splice(i, 0, item);
@@ -179,7 +178,7 @@ export function dueTo<I>(this: Motions<I>, s: number): readonly Change[] | undef
   return [
     ...all
       .filter((c) => c.at !== undefined)
-      .sort((a, b) => (a.at as number) - (b.at as number) || wakeOrder(a, b)),
+      .sort((a, b) => releaseOrder(a.at as number, a, b.at as number, b)),
     ...all.filter((c) => c.at === undefined),
   ];
 }

@@ -2239,3 +2239,20 @@ it('releases retained motion changes from the trajectory inside the frame cut', 
   first.seek(250);
   expect(first.probe(a).x).toBeCloseTo(19);
 });
+
+it('orders untimed and wake-stamped changes alike on the first live and historical read', () => {
+  const a = { id: 'a' };
+  const motion = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000 });
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, tape } });
+  m.cue({ patch: motion });
+  m.sync(0);
+  motion.set(a, 10);
+  m.rate = 0;
+  m.sync(10);
+  expect(m.inert).toBe(true);
+  motion.set(a, 20);
+  m.sync(20);
+  const frame = m.seq;
+  m.sync(30);
+  expect(m.project({ frame }).probe(a).x).toBe(20);
+});

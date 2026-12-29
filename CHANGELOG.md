@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A historical first probe applies tied motion changes in the same wake order as a live probe.
+
 - Numbered preparation includes scoped host reads that share a checkpoint time.
 
 - Historical motion reads release retained stretches from the trajectory that survives the frame cut.

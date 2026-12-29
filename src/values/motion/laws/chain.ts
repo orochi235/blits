@@ -97,6 +97,15 @@ export function wakeOrder(a: Change, b: Change): number {
   return seqA - seqB || Number(a.wokeSeq === undefined) - Number(b.wokeSeq === undefined);
 }
 
+/** Orders releases by time and then by the wake that placed a tied change. */
+export function releaseOrder(a: number, p: Change, b: number, q: Change): number {
+  return a - b || wakeOrder(p, q);
+}
+
+export function dueOrder(p: Due, q: Due): number {
+  return releaseOrder(p.a, p.change, q.a, q.change);
+}
+
 /**
  * `list`'s changes due by `t`, in the order they take effect: one made in a sleep at the wake
  * `retimed` moves it to, and one no read has stamped from when it was made, as a read that frame
@@ -115,6 +124,7 @@ export function dueBy(
     const a = moved ?? change.at ?? (unstamped ? change.firstAt : undefined);
     if (a !== undefined && a <= t) due.push({ a, change });
   }
+  if (retimed === null) return due.sort(dueOrder);
   // Waking requeues each sleeping change after the changes already booked for that time.
   return due.sort((p, q) => {
     const heldP = retimed?.has(p.change) === true;
