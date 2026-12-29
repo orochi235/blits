@@ -345,3 +345,25 @@ describe('the first still time of a damped spring', () => {
     expect(short).toBeGreaterThan(0);
   });
 });
+
+it.each(['axis', 'length'] as const)('lands coasts at their exact %s cutoff', (settleBy) => {
+  for (const settleOn of ['speed', 'reach'] as const) {
+    const speed = settleOn === 'speed';
+    const initial = speed ? 1 : Math.E;
+    const run = solveSpring({
+      to: [0],
+      velocity: [initial],
+      stiffness: 0,
+      damping: 1,
+      settleBy,
+      settleOn,
+      settle: speed ? Math.exp(-1) : 1,
+    });
+    const x = new Float64Array(1);
+    const v = new Float64Array(1);
+    expect(run.at(1000, x, v), settleOn).toBe(true);
+    expect(x[0]).toBe(speed ? 1 - Math.exp(-1) : initial);
+    expect(v[0]).toBe(0);
+    expect(run.landsIn(1000)).toBe(0);
+  }
+});

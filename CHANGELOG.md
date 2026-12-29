@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Solved coasts land at the first representable time that satisfies their settling threshold.
+
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
 
 - Booking rechecks queued items after callbacks edit the timeline and takes them in updated timestamp order.

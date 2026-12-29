@@ -190,8 +190,7 @@ export function landing(
       if (Number.isNaN(before)) return t;
       let lo = before;
       let hi = t;
-      for (let j = 0; j < 60 && hi - lo > 1e-9 * Math.max(1, hi); j++) {
-        const mid = (lo + hi) / 2;
+      for (let mid = lo + (hi - lo) / 2; mid > lo && mid < hi; mid = lo + (hi - lo) / 2) {
         if (still(mid)) hi = mid;
         else lo = mid;
       }
