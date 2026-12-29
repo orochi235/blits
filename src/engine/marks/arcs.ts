@@ -75,7 +75,10 @@ function playingSegments<I, O>(
  */
 export function stopOf<I, O>(arcVoice: Voice<I, O>, child: Voice<I, O>): number {
   const arc = arcVoice.arc as Arc;
-  const outlasts = child.span > arc.enter * Math.abs(child.spec.rate ?? 1);
+  const rate = child.spec.rate ?? 1;
+  const seek = child.spec.seek;
+  const remaining = rate < 0 ? (seek ?? child.span) : child.span - (seek ?? 0);
+  const outlasts = remaining > arc.enter * Math.abs(rate);
   return child.part === 0 && !arc.has[1] && outlasts ? arc.enter : Number.POSITIVE_INFINITY;
 }
 

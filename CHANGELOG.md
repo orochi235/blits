@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- An arc with no active part holds its enter’s boundary pose when an initial seek delays the enter.
+
 - Arc changes release stale mark index entries even if marks are never queried again.
 
 - Timing reports pass lengths for clocks held under eased remaps and for voices that departed on a remap’s straight extension.

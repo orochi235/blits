@@ -442,3 +442,14 @@ describe.each([true, false])('an enter its arc holds where it has no active, lan
     expect(pose(m, 320)).toBe(270);
   });
 });
+
+it('holds an enter at the reading reached at its boundary with a delayed seek', () => {
+  const m = make();
+  const climb = keys<Row, Pose>(100, [
+    { at: 0, delta: { a: 0 } },
+    { at: 1, delta: { a: 100 } },
+  ]);
+  m.arc({ enter: { patch: climb, seek: -50 }, hold: 300 });
+  expect(at(m, 100)[0]).toBe(50);
+  expect(at(m, 150)[0]).toBe(50);
+});
