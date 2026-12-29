@@ -1,0 +1,474 @@
+{
+ "run": 949,
+ "areas": [
+  {
+   "area": "core.marks.stamp",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a72615e80c1ce6fdc5dc40cd8a67fefe1b415709",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/listed.ts",
+        "src/engine/marks/within.ts",
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "src/engine/marks/stamp.ts",
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/within.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/announce.ts",
+        "src/engine/time/transport/drive.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/drive.ts",
+        "src/engine/time/transport/announce.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Cue and fade marks borrow dates from before they were authored (scour) | fixed 0d431f7ed",
+       "sha": "0d431f7ed"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Rewind inverts timing stretches (scour) | fixed 65cb9e651",
+       "sha": "65cb9e651"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Backdated announcements plot at the wrong mix time (scour) | fixed 104ad485a",
+       "sha": "104ad485a"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Announcements made as now misplot during a reversing ramp (scour) | fixed 104ad485a",
+       "sha": "104ad485a"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Played announcements move when the drive ends (scour) | fixed 104ad485a",
+       "sha": "104ad485a"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Pending timing samples a ramp before its opening (scour) | fixed 4c5dce278",
+       "sha": "4c5dce278"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour949-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.0661161499999998,
+     "minutes": 7.335024999999999
+    }
+   ]
+  },
+  {
+   "area": "core.marks.arcs",
+   "ledgerCommit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a72615e80c1ce6fdc5dc40cd8a67fefe1b415709",
+     "defects": [
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts",
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts",
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/departed.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/voice/voice.ts",
+        "src/engine/history/census.ts",
+        "src/engine/voice/gone/revive.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] A fading active-only arc opens without a start mark (scour) | fixed c0c2aeef8",
+       "sha": "c0c2aeef8"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] A backdated fade silences the surviving exit (scour) | fixed c0c2aeef8",
+       "sha": "c0c2aeef8"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] A delayed enter advances after its hold begins (scour) | fixed 71335d5fd",
+       "sha": "71335d5fd"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] A reversing arc without an exit plays past release (scour) | fixed a8e27943f",
+       "sha": "a8e27943f"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] A reversing release publishes the exit start too early (scour) | fixed a8e27943f",
+       "sha": "a8e27943f"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] A paused fade uses an outdated reduced-motion sample (scour) | fixed a3c64b154",
+       "sha": "a3c64b154"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] A fade tied with natural departure can extend the arc (scour) | fixed 0b9a4175c",
+       "sha": "0b9a4175c"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Reduced-motion changes move a departed arc’s handoff marks (scour) | fixed b632162e5",
+       "sha": "b632162e5"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] A fade ending at a pending start still advertises it (scour) | fixed 130e89da3",
+       "sha": "130e89da3"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] An anchor resolves against a start its owner will cancel (scour) | fixed 130e89da3",
+       "sha": "130e89da3"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] An exit canceled before release loses its end mark (scour) | fixed c83d5fffa",
+       "sha": "c83d5fffa"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] A later fade hides a plain owner’s natural end (scour) | fixed 1390fe691. Can the due-fade check reuse a cached child end to avoid walking the children?",
+       "sha": "1390fe691"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] A paused opening misses its first forward custom mark (scour) | fixed 4366fe9a8",
+       "sha": "4366fe9a8"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Open arcs keep and repeatedly copy unused reduction history (scour) | fixed 5d2b8ce1e",
+       "sha": "5d2b8ce1e"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour949-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.4876043500000002,
+     "minutes": 17.115058333333334
+    }
+   ]
+  },
+  {
+   "area": "core.marks.course",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a72615e80c1ce6fdc5dc40cd8a67fefe1b415709",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/course.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/pace.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marked.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/listed.ts",
+        "src/engine/marks/marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] An immediate replacing enter is refused before first sync (scour) | fixed 851f8daa8",
+       "sha": "851f8daa8"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] An open arc silently drops a delayed exit replacement (scour) | fixed 851f8daa8",
+       "sha": "851f8daa8"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] An enter skipped by seek still replaces its donor (scour) | fixed 851f8daa8",
+       "sha": "851f8daa8"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A held remapped clock reports no pass length (scour) | fixed 303975e75",
+       "sha": "303975e75"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Departure at a remap edge uses the wrong side for pass length (scour) | fixed 303975e75",
+       "sha": "303975e75"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Pending timing reads the mix rate at query time (scour) | fixed 4c5dce278",
+       "sha": "4c5dce278"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Arc invalidation retains stale mark index entries (scour) | fixed 197379258",
+       "sha": "197379258"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A layered cue omits custom marks its anchors resolve (scour) | fixed 60f182f1e",
+       "sha": "60f182f1e"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour949-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.4214882,
+     "minutes": 9.780033333333334
+    }
+   ]
+  }
+ ],
+ "commit": "a72615e80c1ce6fdc5dc40cd8a67fefe1b415709",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T20:54:02.060Z"
+}

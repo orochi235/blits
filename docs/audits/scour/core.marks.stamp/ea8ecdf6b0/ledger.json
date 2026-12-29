@@ -1,0 +1,1380 @@
+{
+ "area": "core.marks.stamp",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "src/engine/marks/listed.ts",
+  "src/engine/marks/stamp.ts",
+  "src/engine/marks/timing.ts",
+  "src/engine/marks/within.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3717362,
+   "minutes": 2.6555833333333334,
+   "at": "2026-12-29T02:19:46.645Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4292428,
+   "minutes": 3.1121166666666666,
+   "at": "2026-12-29T02:23:23.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4997872,
+   "minutes": 3.233033333333333,
+   "at": "2026-12-29T02:26:51.840Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.43022879999999997,
+   "minutes": 2.6368,
+   "at": "2026-12-29T02:29:33.979Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4679753,
+   "minutes": 3.066866666666667,
+   "at": "2026-12-29T02:32:43.521Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A mix lists scored announcements from a dropped transport member",
+   "where": "src/engine/marks/listed.ts:11 (listed)",
+   "severity": "medium",
+   "scenario": "On a shared transport, one mix announces a future marker on a named score and is then dropped. Query the window containing it on a surviving mix and on the transport. The mix still lists the dropped member's announcement because the score is named, while the transport excludes it. The dropped member's announcement should leave with it and return if a seek restores the member.",
+   "size": "function",
+   "cause": "mix listing omits announcement membership filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.marks",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D34",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A dropped mix's named announcement still appears in a sibling mix's marks",
+   "where": "src/engine/marks/listed.ts:12 (listed)",
+   "severity": "medium",
+   "scenario": "On a transport with two mixes, have the first announce a future timestamp on a named score and drop it. Query that timestamp on the sibling and on the transport. The sibling still lists the dropped mix's announcement because any named score passes its filter, while the transport correctly hides it.",
+   "size": "line",
+   "cause": "mix-level announcement filtering omits membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "core.marks",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D6",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Preparing a later announcement window can still leave it unreadable",
+   "where": "src/engine/marks/listed.ts:72 (announcements)",
+   "severity": "medium",
+   "scenario": "With the paged history setup in test/engine/history/paging-recovery.test.ts, announce the same name at 10, 20, 60, and 100 ms, then advance until the middle announcements are compacted. Prepare at 50 ms and ask for marks from 55 to 65 ms. The test's memory store returns the record at 60 ms, and the requested window is entirely after the prepared time. The query still throws HistoryMiss because it compares that preparation against the unrelated compacted mark at 20 ms.",
+   "fix": [
+    "src/engine/marks/listed.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "a single transport-wide earliest paging time gates every subrange",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+     "id": "D59",
+     "sightings": [
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A compacted private announcement can block mark queries on another mix",
+   "where": "src/engine/marks/listed.ts:13 (listed)",
+   "severity": "low",
+   "scenario": "Put two mixes on a transport with an archive. Announce a series of same-name unscored beats on the first mix and advance until a middle beat is compacted. Query that timestamp on the second mix. It throws HistoryMiss even though the private announcement cannot appear in its result and all marks visible to that mix are available.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "transport-wide gap checked before announcement visibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+     "id": "D63",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A dropped mix can throw for a mark it still has in its stopped snapshot",
+   "where": "src/engine/marks/listed.ts:86 (announcements)",
+   "severity": "medium",
+   "scenario": "Announce matching scored beats at 10, 20 and 30, then drop a listening mix while all three are resident. Let the still-running transport compact the middle beat. The dropped mix's stopped clock still has a copy of that beat. Calling its marks(20, 20) now throws HistoryMiss because the shared pager has a gap, even though the stopped clock can answer from its own copy.",
+   "size": "function",
+   "cause": "gap check ignores marks resident on the stopped clock",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/listed.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D21",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An announcement made after a mix is dropped can create a false history miss on that dropped mix",
+   "where": "src/engine/marks/listed.ts:86 (announcements)",
+   "severity": "medium",
+   "scenario": "Drop a mix with a history store and keep another member running. In a later frame, have the remaining member announce several matching scored beats. Once the middle beat compacts, ask the dropped mix for marks at that timestamp. The query throws HistoryMiss for an announcement the stopped clock never heard. Loading it makes the query return empty because withLoaded checks the announcement sequence.",
+   "size": "line",
+   "cause": "gap visibility ignores the stopped clock's sequence",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/listed.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D22",
+    "sightings": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A prepared announcement made after a drop can appear in the stopped mix's marks",
+   "where": "src/engine/marks/listed.ts:112 (withLoaded)",
+   "severity": "medium",
+   "scenario": "Drop a mix immediately after a sync. Before the next sync, have another member announce three matching scored beats with explicit timestamps just before the drop. Advance until the middle beat compacts and prepare that history. The stopped mix can now list the middle beat, though it never heard any of the three. All three announcements share the stopped clock's frame number, so the sequence filter admits the archived beat. The debugger listing also uses that filter and can plot it as a passed mark.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/marks/listed.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "a frame number cannot distinguish announcements on either side of a drop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D23",
+    "sightings": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Host-time mark listings predict future voice marks using the clock the drive replaced",
+   "where": "src/engine/marks/listed.ts:128 (marksOf)",
+   "severity": "medium",
+   "scenario": "With a history tape, cue a voice to start at mix time 300, sync to mix time 200 at rate 1, then set the mix rate to -1. Ask for marks in the next 200 host milliseconds before syncing again. The voice is still pending and its start is fixed at 300. The listing converts that start using the retained forward pace, which predicts it 100 host milliseconds ahead. The active reverse drive will not reach it, and the watched mix-time query already omits it using the drive-aware crossing.",
+   "fix": [
+    "src/engine/marks/marked.ts"
+   ],
+   "size": "function",
+   "cause": "host timestamp lookup bypasses the active drive in both listing paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D24",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A prepared announcement can be plotted against the wrong pace",
+   "where": "src/engine/marks/within.ts:36 (marksWithin)",
+   "severity": "medium",
+   "scenario": "With a history store, run at rate 1, switch to rate 2, and let the rate-1 clock page out. Then announce a buffered beat with an explicit timestamp from the rate-1 stretch, using a name and score with other beats so this interior one can be compacted. Paging leaves its mix time unset because the live pace no longer covers its timestamp. Prepare the old stretch and read watched marks. The prepared records can include both the beat and its original pace, but the watch reads the beat through the live pace alone, assigning the wrong mix time and potentially leaving it outside the requested window.",
+   "size": "function",
+   "cause": "timestamp conversion ignores prepared pace records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D25",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A mark reached on the forward half of a reversing ramp disappears after the turn",
+   "where": "src/engine/marks/stamp.ts:19 (reachOf)",
+   "severity": "medium",
+   "scenario": "On a taped mix running at +1, sync to 200 with a cue using `anchor: { start: 225 }`, then ramp to -1 over 200 ms. Sync through host time 300, where the mix peaks at 250, and to host time 400, where it is back at 200. The start has played and the backward drive will not get back to it. The fallback treats 200 as the furthest the mix ever played, so the start disappears from the historical mark list instead of retaining its crossing near host time 229.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "design",
+   "cause": "drive reach uses the endpoints and ignores the played forward stretch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D36",
+    "sightings": [
+     5,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Announced marks move to later host times during reverse playback",
+   "where": "src/engine/marks/listed.ts:46 (announcedMarks)",
+   "severity": "medium",
+   "scenario": "Sync a taped mix at 0, announce a beat for host time 50, and sync to 100. Set rate to -1 and sync at host time 125, rewinding mix time to 75. The surviving announcement still has at=50, but the seek has moved offset to 50. marks(50, 50) loses the beat and marks(100, 100) reports it alongside the wrong host time. The debugger's marksWithin likewise reports timestamp 100 for the beat at mix time 50.",
+   "fix": [
+    "src/engine/marks/within.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "design",
+   "cause": "historical announcements use the current reverse-seek offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D37",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Rewinding past a rate change loses the pace needed to date marks already played",
+   "where": "src/engine/marks/stamp.ts:48 (playedStamp)",
+   "severity": "medium",
+   "scenario": "On a taped mix with a cue anchored to start at mix time 150, play at +1 through host time 100 and then at +2 through host time 150. The cue starts at host time 125. Reverse at -1 and sync at host time 300, putting mix time at 50. The seek cuts the +2 pace out of the current clock. The fallback adds back the drive's starting offset but still inverts the rewound +1 pace, dating the played start at host time 150 instead of 125.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "design",
+   "cause": "played timestamps invert the rewound pace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D38",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Dropping a mix reveals a future mark its drive would never reach",
+   "where": "src/engine/marks/stamp.ts:21 (reachOf)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport from 0 to 100 with a mix that has a cue anchored to start at mix time 150. Set the transport rate to -1 and ramp to +1 over 800 ms. The drive would hit the history floor at 0 before it could turn, so the live mix lists no start. Drop the mix immediately and query the same broad host window. The stopped copy substitutes -Infinity for the floor and now lists the start on the hypothetical upswing, although its read should preserve what the mix showed at the drop.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "stopped copy discards the reverse drive's floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D39",
+    "sightings": [
+     5,
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Reverse playback can list a voice's end before its start",
+   "where": "src/engine/marks/stamp.ts:37 (stampOf)",
+   "severity": "medium",
+   "scenario": "With tape history and unit rate, play a voice from mix time 0 to 150 and sync at host 200. Set the rate to -1 and sync at host 300, leaving mix time at 100 and the clock offset at 200. The start at mix time 0 goes through hostOf and is listed at host 200. The same voice’s end at mix time 150 goes through playedStamp and is listed at host 150. Both were played on the drive’s original timeline, at host 0 and 150 respectively, so an all-window call should preserve their chronology.",
+   "size": "function",
+   "cause": "historical marks use different host offsets on either side of current mix time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D42",
+    "sightings": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The debugger moves an announcement after a reversing ramp has played it",
+   "where": "src/engine/marks/within.ts:48 (marksWithin)",
+   "severity": "medium",
+   "scenario": "In a taped mix at rate 1, sync to host and mix time 100, announce a mark for host time 115, and ramp to -1 over 200 ms. The debugger initially plots the mark near mix time 114. Sync at host time 200, then at 295, when the clock has turned and run back below that mark. The moved offset makes the announcement look ahead again. Because 115 is after the drive's starting host time of 100, the debugger treats the announcement as unplayed and projects it onto the descending leg instead of keeping it where the forward leg passed it.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "the announcement check treats only pre-drive host times as already played",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D45",
+    "sightings": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An announcement can disappear when queried at its own returned timestamp",
+   "where": "src/engine/marks/listed.ts:48 (announcedMarks)",
+   "severity": "low",
+   "scenario": "Sync an untaped mix at host time 0.1, announce a mark for host time 0.2, then rebase and sync at 1000. The offset is 999.9 and a broad `marks` query returns the announcement at 1000.1. Querying `marks(1000.1, 1000.1)` then omits it because subtracting the offset yields approximately 0.20000000000004547, which excludes its stored time of 0.2. The inclusive range should contain the timestamp returned by the broad query. The gap search applies the same comparison to archived marks.",
+   "size": "function",
+   "cause": "subtracting the offset to compare bounds fails to invert the rounded addition used for the returned timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D46",
+    "sightings": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Expired voices remain reachable through cached score folds",
+   "where": "src/engine/marks/scored.ts:200 (scoredCut)",
+   "severity": "medium",
+   "scenario": "On a shared transport with a short history window, let mix A finish a batch of voices on a score. In mix B, cue a long-lived voice anchored on the last end on that score while the finished voices are still in memory. The anchor's fold retains the score's gone array. When history expires the batch, scoredCut replaces or deletes the indexed array, and foldOf only drops its old array if the anchor reads it again. Once the anchor is placed and never reads again, the live voice in B can keep the whole expired batch and its patches alive for its lifetime while A remains on the transport.",
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "cached folds retain obsolete arrays of full voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D47",
+    "sightings": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.marks.scored",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A reverse drive schedules an already-played mark again on the return leg",
+   "where": "src/engine/marks/stamp.ts:38 (stampOf)",
+   "severity": "medium",
+   "scenario": "Play a mark at mix time 80, reverse from 100 to 60, then ramp back toward a positive mix rate with enough history that the ramp can turn. While the active drive is still below 80, ask marks for a host window around its projected return to 80. The finite drivenWhen answer wins and the mark is listed in that future window. The recorded behavior dates a mark the mix played and is running back from at its original host time so a booker does not take it again.",
+   "size": "line",
+   "cause": "future crossing takes precedence over a played crossing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D48",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The debugger reports a future timestamp for an announcement it knows already played",
+   "where": "src/engine/marks/within.ts:45 (marksWithin)",
+   "severity": "low",
+   "scenario": "Announce at host 0 for host time 950, play to 1000, then reverse at rate -1 and sync at host 1300 to mix time 700. Watched.marks identifies the announcement as passed and plots it at mix time 950, but publishes timestamp 1550 because it adds the shifted offset of 600. The Watched.marks contract specifies the timestamp when the mark was passed, which is 950.",
+   "fix": [
+    "src/engine/marks/stamp.ts"
+   ],
+   "size": "function",
+   "cause": "played announcements reuse the current reverse seek offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D49",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Timing truncates a fade that runs past the last pass",
+   "where": "src/engine/marks/timing.ts:180 (work)",
+   "severity": "medium",
+   "scenario": "Start a 400 ms voice, fade it at 350 ms over 200 ms, and ask for timing. The fade starts during the passes and keeps the last frame visible until 550 ms. The fade cutoff is computed as 550 ms, but the shown interval is intersected with the pass interval, so shows.to is 400 ms.",
+   "size": "function",
+   "cause": "visibility is accumulated only inside pass intervals",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Timing treats a voice frozen at opening as permanently spent",
+   "where": "src/engine/marks/timing.ts:320 (spentAt)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice with seek 500 and freeze 'after', and before it starts ramp its rate from 1 to -1 over 400 ms. It starts frozen, turns, and reenters its passes at 500 ms after opening. Timing while pending reports 'never' because the initial elapsed exceeds the span, even though the freeze keeps the voice available to play backward.",
+   "size": "function",
+   "cause": "opening exhaustion ignores the freeze on the edge it tests",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A loop override keeps the old starting elapsed for a pending voice turned backward",
+   "where": "src/engine/marks/timing.ts:296 (clockFor)",
+   "severity": "medium",
+   "scenario": "On a running mix cue a 100 ms patch to start at host time 200, with no seek and the default forward rate. Before it starts, set its handle's rate to -1 and ask for timing with `{ loop: 2 }`. The pending rate flip puts its actual clock at elapsed 100. Timing keeps that anchor because the cue rate was forward and the handle was written, so the requested two-pass playback still reaches zero at host time 300. A matching cue with two passes and the same pending rate flip starts at elapsed 200 and runs to host time 400.",
+   "size": "function",
+   "cause": "treats a pending rate flip's implicit end anchor as an explicit clock placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Timing omits a sibling-relative fade while its owner is ramping toward reverse.",
+   "where": "src/engine/marks/timing.ts:431 (outOf)",
+   "severity": "medium",
+   "scenario": "Cue a child with an out anchored to a later named sibling, advance the owner, and ramp it to reverse before it reaches the sibling's start. Timing misses the turn-dependent fade endpoint. The sibling-relative expected-failure case in test/timing.test.ts compares the projected endpoint with the last visible frame.",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "function",
+   "cause": "turn fallback only handles numeric anchor targets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Stated pass windows lose the return leg after a natural exit",
+   "where": "src/engine/marks/timing.ts:177 (work, visit)",
+   "severity": "medium",
+   "scenario": "Run a top-level 100 ms patch to elapsed 80, then ramp from +1 to -1 over 200 ms and ask timing before the patch exits. Its elapsed peaks at 130 and then traverses the whole pass backward. The first exit at elapsed 100 clips both plays and each subject's to, although those describe all passes of the clock and Stretch explicitly allows a gap from a reversal. The natural exit should cut shows only.",
+   "size": "function",
+   "cause": "shared exit clamp for raw and visible pass bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D10",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Timing with a loop override can erase an explicit fade",
+   "where": "src/engine/marks/timing.ts:491 (cutAt)",
+   "severity": "medium",
+   "scenario": "Play a 100 ms patch, schedule its fade at 80 for 100 ms, sync through 100 while it fades and then through 180. move records passed when the patch crosses 100 during the authored fade. Asking timing with loop 2 sets ran from passed, drops the recorded fade and retirement, and can report shows through 200 when an explicit fade at 80 still ends it at 180. The predicate also applies to ancestors whose pass counts the override never changes.",
+   "size": "function",
+   "cause": "passed flag conflates natural retirement with completing passes during another exit",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D12",
+    "sightings": [
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Timing retains unbounded stagger reservations for subjects that never play",
+   "where": "src/engine/marks/timing.ts:268 (delaysOf)",
+   "severity": "medium",
+   "scenario": "On a mix without history, use timing on a long-lived staggered voice to inspect batches of string subject IDs from a changing list without probing those subjects. Even after the first frame, the trace mode passed to delayAhead falls through to a strong Store per voice. Each new ID adds an entry with no expiry until that subject meets or leaves the voice. Query-only subjects can accumulate for the voice's lifetime.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "design",
+   "cause": "read-ahead reservation cache retains query-only primitive keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D13",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A fade scheduled after frozen passes extends the reported pass visibility",
+   "where": "src/engine/marks/timing.ts:149 (work)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch with freeze 'after' and anchor out 500 with a 100 ms fade. The forward exit is Infinity because the freeze keeps the voice, so fadesOn becomes true and extends shows.to from 400 to 600. The documented shows boundary is 400 because the fade starts after the last pass. The end mark can still give 600.",
+   "size": "function",
+   "cause": "the fade is compared with the lifetime exit instead of the pass boundary",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D14",
+    "sightings": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Timing uses a stale end anchor for a voice on the mix clock after its target is retimed",
+   "where": "src/engine/marks/timing.ts:442 (outOf)",
+   "severity": "medium",
+   "scenario": "Cue a named 1000 ms target at 0 and give it an internal mark at 600. Cue a second root voice with a long pass and an end anchor at that mark. After syncing through 100, set the target's rate to 2 and query the follower's timing before the next sync. The mark moves to 350, and placement will use 350 at the next sync, but timing keeps the old cut at 600. The owned equivalent calls outTarget against the changed clock.",
+   "size": "function",
+   "cause": "root voices skip live out-anchor resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D16",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Timing uses a stale start anchor after its target is retimed",
+   "where": "src/engine/marks/timing.ts:80 (work)",
+   "severity": "medium",
+   "scenario": "Cue a named 1000 ms root voice with an internal mark at 600 and a pending follower with its start anchored to that mark. Sync through 100, then set the target's rate to 2. A timing query before the next sync dates the follower and its pass from 600. The target mark now resolves to 350, which the next sync uses to place and anchor the follower's clock.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "pending start placement is read from the last sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D17",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A weight write changes the loop estimate of a backward voice without changing its clock",
+   "where": "src/engine/marks/timing.ts:313 (clockFor)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch at rate -1, sync at 0 and 100, and ask timing with loop: 2. The implicit starting elapsed moves from 400 to 800. Set the handle's weight to 0.5 and ask again at the same mix time. The weight setter sets written and the already-started voice now keeps its old anchor at 400, making the predicted span end at 400 instead of 800. Both nonzero weights leave its clock and loop override unchanged.",
+   "size": "function",
+   "cause": "any handle write is used as evidence of a clock write",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D18",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A loop override inherits the original pass limit at a turn before the owner opens",
+   "where": "src/engine/marks/timing.ts:143 (work)",
+   "severity": "medium",
+   "scenario": "Cue an owner at mix time 1000 with seek 400 and rate 1. Cue a child at owner time 100 with a 100 ms pass and ramp its rate from 1 to -1 over 800 ms while pending. At the owner's opening, the child's projected elapsed is 187.5 ms. Ask for three passes. The three-pass course is still within its passes at opening and never reaches its upper edge on the forward leg, whose peak is 200. The separate exitBeforeTurn check still finds the original 100 ms edge before opening and timing reports no shows.",
+   "fix": [
+    "src/engine/mix/turn-exit.ts"
+   ],
+   "size": "function",
+   "cause": "early exit check uses the original voice span",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D21",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Timing projects a subject past its explicitly scheduled fade",
+   "where": "src/engine/marks/timing.ts:217 (work)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice naming just subject 0, sync until it is playing, and at mix time 100 call fade with subject 0 and over 50. Ask for timing before the fade completes. The subject's pass still runs to 400, but its contribution falls to zero at 150. Timing uses its delay alone in the shows calculation and reports shows through 400.",
+   "size": "function",
+   "cause": "per-subject fade state omitted from the shown interval",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D22",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An owner's own scheduled fade cuts its reported uncut playing stretch",
+   "where": "src/engine/marks/timing.ts:240 (work)",
+   "severity": "medium",
+   "scenario": "An owner starting at 0 holds a 400 ms child. Schedule the owner's fade at 100 over 50 ms and ask for its timing before the fade begins. Both `plays.to` and `shows.to` come back as 150. The timing contract says `plays` is the stretch before fade cuts, so the owner's `plays.to` should be 400 while `shows.to` is 150. The `true` passed to `markOf` bypasses limits imposed by ancestors but leaves the queried owner's own fade in its end mark.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "owner playing stretch uses a fade-limited end mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D35",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A reverse transport drive gives a pending child a start the clock cannot reach",
+   "where": "src/engine/marks/timing.ts:95 (work)",
+   "severity": "medium",
+   "scenario": "On a mix with history and a tape, start an owner at 0 with a child scheduled for owner time 300. Sync through 100 and set the mix rate to -1. Query the pending child's timing while the drive is running back. `paceAt` sees the negative drive rate, but `hostOf` converts 300 against the original forward pace and yields a finite start and visible stretch. The owner cannot get to 300 while that drive runs back and then holds at its floor, so the child should be waiting.",
+   "size": "function",
+   "cause": "timing dates future mix times on the pre-drive pace",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D36",
+    "sightings": [
+     9,
+     10,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Default timing extends an unnamed voice's shown stretch past a departed subject's fade",
+   "where": "src/engine/marks/timing.ts:244 (work)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice without a subject list, stagger subjects 0 and 1 by 0 and 200 ms, and probe both during playback. At 250 ms fade subject 1 out over 50 ms. The default timing still reports `shows.to` as 600 because it takes the aggregate delay bounds without consulting the subject fade. Subject 0's passes end at 400 and subject 1 stops showing at 300, so the default stretch over the subjects the voice met should end at 400. Passing `{ subjects: [0, 1] }` gives that result already.",
+   "size": "function",
+   "cause": "unnamed default timing bypasses per-subject cuts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D37",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Timing reports other subjects' passes when every requested subject is excluded",
+   "where": "src/engine/marks/timing.ts:244 (work)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice targeting subject 1 only, then ask `timing(handle, { subjects: [0] })`. The result correctly has state `never` and no subject rows, but its `plays` still stretches over the voice's 400 ms pass. The timing options say `plays` covers the requested subjects alone. It should be a zero-length stretch at the known start when none of them reaches the voice.",
+   "size": "line",
+   "cause": "an empty filtered subject list uses whole-voice delay bounds",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D38",
+    "sightings": [
+     9,
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Timing reports a voice as showing when its entire pass is unreachable on a paused mix",
+   "where": "src/engine/marks/timing.ts:260 (work)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice at mix time 0 with a seek of -100, sync at 0, and set the mix rate to 0. The voice started, but its first pass needs the mix to reach 100 and its last pass needs 500. Timing tests the interval before conversion and returns state shows with both endpoints at Infinity. The held clock reaches none of that interval, so it should have no shows interval.",
+   "size": "function",
+   "cause": "visibility tested before conversion to host time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D39",
+    "sightings": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Timing dates future passes using the pace from before a transport reversal",
+   "where": "src/engine/marks/timing.ts:260 (work)",
+   "severity": "medium",
+   "scenario": "With history and a voice playing a 400 ms pass from time 0, sync to 200 then set the mix rate to -1 and ask for timing. The transport now drives backward from 200 and cannot reach 400 at that rate, but timing converts the predicted endpoint with hostOf, which dates it from the forward pace log. Marks uses stampOf to account for the drive. Timing's host interval should also reflect the clock currently in force.",
+   "size": "design",
+   "cause": "Timing converts course intervals with a pace-only inverse.",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/stamp.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D42",
+    "sightings": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Timing keeps an arc enter's stop after a scheduled fade will release it",
+   "where": "src/engine/marks/timing.ts:88 (work)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a 100 ms enter using a 300 ms patch, no active part, and a 300 ms hold. Schedule the arc to fade at 50 ms over 300 ms and ask for the enter's timing before the fade begins. Timing builds its course with the enter's stop at 100 ms, so plays has no finite end. The fade begins during the enter and releases that stop before it is reached, so the enter can finish its 300 ms pass. Its custom marks already account for the scheduled release.",
+   "fix": [
+    "src/engine/marks/course.ts"
+   ],
+   "size": "function",
+   "cause": "The timing course uses the current arc stop for the entire future.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D43",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Timing extends passes through a fade that began before any pass played",
+   "where": "src/engine/marks/timing.ts:210 (count)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch at 0 with seek -200 and schedule a fade at 100 over 700 ms. Its pass runs from 200 to 600. Timing reports shows through 800 because the fade began before the last shown time, even though it also began before the first shown time. The fade should extend the reported stretch only when it begins during a pass.",
+   "size": "function",
+   "cause": "fade extension tests the end of the shown range without checking where the fade starts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D45",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Timing substitutes a new stagger answer for a subject that already played and faded out",
+   "where": "src/engine/marks/timing.ts:307 (delaysOf)",
+   "severity": "medium",
+   "scenario": "In a mix without history, cue an unnamed subject voice whose stagger returns successive delays of 100 and 200 ms. Sync to 150, probe subject 0 so it plays with delay 100, and fade that subject out immediately. Asking timing for subject 0 now uses delay 200 after the fade discarded its live record, so it reports that the subject never showed. The historical shown range should start at 100 and end at 150.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/subject/subject.ts"
+   ],
+   "size": "design",
+   "cause": "a parted subject's timing is recomputed from the callback instead of its recorded meeting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.timing",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D46",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Rewinding can invert timing's host-time stretches",
+   "where": "src/engine/marks/timing.ts:302 (work)",
+   "severity": "medium",
+   "scenario": "On a taped 1× mix synced at 0, play a voice from mix time 50 to 150 and sync through 200. Set the mix rate to -1 and sync at host time 300, back to mix time 100. Ask for the voice's timing. The start behind the current playhead goes through the moved offset (50 + 200 = 250), while the end ahead of it goes through the original play history (150). This can give `plays`, `shows` and subject stretches with `from: 250, to: 150`. Each stretch should bound when the passes were played or will play, in chronological host order.",
+   "fix": [
+    "src/engine/marks/stamp.ts",
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "design",
+   "cause": "independent point stamps mix different runs of the clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The debugger misplots a mark announced as now on the forward leg of a drive",
+   "where": "src/engine/marks/within.ts:39 (marksWithin)",
+   "severity": "medium",
+   "scenario": "Sync a taped 1× transport at 0 and 100, ramp to -1 over 200 ms, and sync at host time 150. The mix reads 137.5. Call `m.announce('beat')` and ask the debugger for marks around mix time 137.5. It dates the mark at host time 150 but computes its mix time by feeding the underlying pace position minus the drive origin (37.5) into the drive as wall time, placing it at about 130.47 and omitting it from the requested window. It should plot the mark at the current mix time, 137.5.",
+   "fix": [
+    "src/engine/time/transport/announce.ts",
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "design",
+   "cause": "announcement pace positions and drive wall times share a field",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Timing uses the transport's current ramp rate for a cue that opens after the ramp",
+   "where": "src/engine/marks/timing.ts:104 (work)",
+   "severity": "medium",
+   "scenario": "Sync at 0 at 1×, schedule a unit-rate voice of duration 400 at mix time 300, and ramp the mix to 2× over 100 host ms. Ask for the pending voice's timing before the next sync. Its opening is after the ramp, but `paceAt` uses the instantaneous transport rate and active ramp at the time of the query, so timing reports rate 1 and an undefined pass. The voice opens at 2× and plays 200-host-ms passes.",
+   "fix": [
+    "src/engine/marks/course.ts"
+   ],
+   "size": "function",
+   "cause": "pending rate and ramp are sampled at the query time",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The debugger misplaces an announcement backdated into an active reverse drive",
+   "where": "src/engine/marks/within.ts:36 (marksWithin)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport at host 1000 with mix time 1000, set rate to -1, and sync at host 1300, where mix time is 700. Announce a mark explicitly at host 1200. The announcement stores 600 after subtracting the current offset, and marks reports host 1200. The debugger compares the stored 600 with the drive's starting position 1000 and plots mix time 600 using the pre-drive pace. The drive actually read mix time 800 at that host timestamp, so a debugger query for 790 through 810 misses the mark.",
+   "fix": [
+    "src/engine/marks/within.ts"
+   ],
+   "size": "function",
+   "cause": "drive selection compares a shifted host coordinate with the drive origin",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A dropped mix still lists voice marks that its stopped clock will never reach",
+   "where": "src/engine/marks/stamp.ts:39 (stampOf)",
+   "severity": "medium",
+   "scenario": "On a transport with history, cue a 900 ms voice at time 0, sync to 100, and drop the mix. The stopped copy retains the rate-1 pace, and the voice retains its planned end at 900. A host-time query on the dropped mix still lists its end at 900, although its clock stopped at 100. The debugger's mix-time query explicitly removes that same unreachable mark. A copy stopped during a drive can likewise use the drive's unrealized future crossing.",
+   "fix": [
+    "src/engine/marks/within.ts"
+   ],
+   "size": "function",
+   "cause": "mark stamping treats the stopped copy as a running clock",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Announced marks played during a reverse drive move on the debugger plot when the drive ends",
+   "where": "src/engine/marks/within.ts:39 (marksWithin)",
+   "severity": "medium",
+   "scenario": "With a tape, announce a mark for host time 150 at mix time 0. Sync to 100 at rate 1, set rate to -1, and sync to 175. The mark played at mix time 50, so the debugger plots it at 50 using the drive. Set rate to 0 and sync again at host time 175. Ending the drive fills the host gap with a hold at mix time 25, and the debugger now reads host time 150 through that hold and moves the same played mark to 25.",
+   "fix": [
+    "src/engine/time/transport/drive.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "design",
+   "cause": "the played drive clock is discarded before an announcement's mix time is preserved",
+   "confidence": "likely",
+   "recurs": "D15",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A cue made while rewinding is listed as having started before it was cued",
+   "where": "src/engine/marks/stamp.ts:41 (stampOf)",
+   "severity": "medium",
+   "scenario": "Sync a taped 1× mix through host time 300, then run backward at −1× to host time 500 and mix time 100. Cue a new voice with host start 550, which places its pending start at mix time 150 using the current offset of 400. Read `marks(150, 150)` before another sync. The new voice's start is listed at host time 150 because the mix read that time on its original forward run. The voice did not exist then and the current drive is moving away from its start, so that mark has no timestamp yet.",
+   "fix": [
+    "src/engine/marks/listed.ts",
+    "src/engine/marks/within.ts",
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "design",
+   "cause": "the fallback tests whether the mix reached a time without testing whether the voice reached its mark",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.marks.listed",
+  "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+  "reviewAt": "b28fa02478b42e6fd3625cd7f78993dce9588576",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3430398,
+    "minutes": 2.1780666666666666,
+    "at": "2026-12-24T01:31:07.588Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.35018420000000006,
+    "minutes": 2.0797,
+    "at": "2026-12-24T01:33:17.659Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3412325,
+    "minutes": 1.9569833333333333,
+    "at": "2026-12-24T01:35:17.819Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3342031,
+    "minutes": 2.0068333333333332,
+    "at": "2026-12-24T01:37:26.125Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.512367,
+    "minutes": 3.614133333333333,
+    "at": "2026-12-27T15:05:52.614Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.46408600000000005,
+    "minutes": 3.3483,
+    "at": "2026-12-27T15:09:32.170Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5754942000000001,
+    "minutes": 4.0247166666666665,
+    "at": "2026-12-27T15:13:53.736Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6253277,
+    "minutes": 4.677666666666667,
+    "at": "2026-12-27T15:18:55.390Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5208940000000001,
+    "minutes": 3.5381666666666667,
+    "at": "2026-12-27T15:22:44.473Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.5574797,
+    "minutes": 3.449933333333333,
+    "at": "2026-12-27T15:26:19.389Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   }
+  ],
+  "after": 10,
+  "lines": 777
+ },
+ "reviewAt": "253f98a5597999210ab8361db6db98044045c783",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "253f98a5597999210ab8361db6db98044045c783",
+   "kept": 1
+  }
+ ],
+ "lines": 912
+}
