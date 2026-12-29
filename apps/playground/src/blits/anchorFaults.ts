@@ -59,8 +59,8 @@ export const settledMarks = (c: Composition): Settled['marks'] => settle(c).mark
  */
 export function heldEnd(c: Composition, g: Group): number | undefined {
   if (g.anchor?.out === undefined && g.anchor?.end === undefined) return undefined;
-  let of = heldEnds.get(c);
-  if (of === undefined) heldEnds.set(c, (of = new Map()));
+  const of = heldEnds.get(c) ?? new Map<string, number | undefined>();
+  heldEnds.set(c, of);
   if (of.has(g.id)) return of.get(g.id);
   let id = 'plays on';
   while (everyItem(c).some((x) => x.id === id || x.name === id)) id += '+';
