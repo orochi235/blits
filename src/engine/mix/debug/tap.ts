@@ -26,6 +26,16 @@ class Ctl implements Debugging {
   private began: number | null = null;
   readonly pending = new Set<WeakRef<Any>>();
   held: Held | null = null;
+  delivering = false;
+
+  deliver(fn: () => void): void {
+    this.delivering = true;
+    try {
+      fn();
+    } finally {
+      this.delivering = false;
+    }
+  }
 
   constructor(private readonly transport: Transport) {}
 
@@ -86,17 +96,36 @@ export function fit(t: Transport): void {
   t.debug = c.tapped > 0 || c.held !== null ? c : null;
 }
 
-/** Hands each watcher the frame its mix read, where it was read before the frame `before` began. */
-function flushEach(t: Transport, before = Number.POSITIVE_INFINITY): void {
-  const pending = ctls.get(t)?.pending;
-  if (!pending?.size) return;
-  // A copy, as a watcher may drop its mix from the transport.
+/** Closes eligible frames and takes a snapshot of every queue before calling any watcher. */
+function flushEach(t: Transport, before: number): void {
+  const ctl = ctls.get(t);
+  if (ctl === undefined || ctl.delivering || ctl.pending.size === 0) return;
   const members = new Set(t.members);
-  for (const ref of pending) {
+  for (const ref of ctl.pending) {
     const m = ref.deref();
     if (m !== undefined) members.add(m);
   }
-  for (const m of members) flush(m, before);
+  const ready: (() => void)[] = [];
+  for (const m of members) {
+    const own = taps.get(m);
+    if (own === undefined) continue;
+    const { delivery, frame } = own;
+    if (frame !== null && own.visit < before) {
+      own.frame = null;
+      delivery.handed = own.visit;
+      delivery.queue(frame, own.begun, own.fns);
+    }
+    if (delivery.waiting) {
+      const frames = delivery.take();
+      ready.push(() => delivery.deliver(frames));
+    }
+    if (own.frame === null) ctl.pending.delete(own.ref);
+    if (m.dropped) retireTap(m);
+  }
+  if (ready.length > 0)
+    ctl.deliver(() => {
+      for (const send of ready) send();
+    });
 }
 
 /** Hears what the engine's own `probe`, `pull` and `drain` give the host, from outside any other read. */
@@ -345,25 +374,8 @@ function recordFrame(
   } else if (begins === 'host') t.begun = 'host';
   write(t.frame as Frame, sampled);
   for (const subject of subjects) t.seen.add(subject);
-  if (previous !== null) t.delivery.drain();
-}
-
-function flush(mix: Any, before: number): void {
-  const t = taps.get(mix);
-  if (t === undefined) return;
-  const { delivery, frame } = t;
-  if (frame !== null && t.visit < before) {
-    t.frame = null;
-    delivery.handed = t.visit;
-    delivery.queue(frame, t.begun, t.fns);
-  } else if (!delivery.waiting) return;
-  delivery.drain();
-  // Whoever watches it now: a watcher may have replaced the last of those it had.
-  const now = taps.get(mix);
-  if (now !== undefined && now.frame === null && !delivery.waiting)
-    ctlOf(mix.transport).pending.delete(now.ref);
-  else if (now !== undefined) ctlOf(mix.transport).pending.add(now.ref);
-  if (mix.dropped) retireTap(mix);
+  if (previous !== null && !ctl.delivering)
+    ctl.deliver(() => t.delivery.deliver(t.delivery.take()));
 }
 
 /** A copy of the first `n` numbers of `out`, the part a pull wrote, without consulting its species. */

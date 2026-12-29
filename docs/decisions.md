@@ -654,7 +654,7 @@ runs at the precision of its runtime.
   A visit handed to a mix's watchers is closed: a later read in it is not recorded, even where the sync that handed it over then
   threw. What a watcher read in a frame of its own is handed over once after the outer move, and what is read during that waits for the
   next, or a watcher that syncs and reads each time would never let the sync end. That holds for every frame it completes, not only
-  the last (2026-12-28, scour `core.mix.debug.clone` D96). Of the frames begun while a watcher-begun one is handed over, only the newest
+  the last (2026-12-28, scour `core.mix.debug.clone` D96), across all mixes on the transport. Of the frames begun while a watcher-begun one is handed over, only the newest
   waits, or a watcher that begins two each time would double them at every move. One the host began or read in is never left out,
   nor one begun while the host's is handed over. The transport counts visits even when unwatched, and subscribers cannot reopen a visit already handed over.
 

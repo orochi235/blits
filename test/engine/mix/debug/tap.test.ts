@@ -1373,3 +1373,27 @@ it.each([false, true])(
     sibling.close();
   },
 );
+
+it.each([false, true])(
+  'delivers a sibling watcher frame after the outer move, sibling first %s',
+  (first) => {
+    const t = transport();
+    const make = () => mix<Part, Pose>(K, { transport: t });
+    const earlier = make();
+    const later = make();
+    const [source, sibling] = first ? [later, earlier] : [earlier, later];
+    const received: number[] = [];
+    entryOf(source).watch(() => {
+      t.sync(10);
+      sibling.probe(b);
+      t.sync(20);
+    });
+    entryOf(sibling).watch(() => received.push(t.now));
+    t.sync(0);
+    source.probe(a);
+    t.sync(30);
+    expect(received).toEqual([30]);
+    source.close();
+    sibling.close();
+  },
+);

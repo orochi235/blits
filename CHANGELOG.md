@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Defer watcher-created sibling frames until after the outer transport move, even when a watcher syncs repeatedly.
+
 - Deliver sibling reads created by opening-flush watchers after the outer transport move.
 
 - Play held steps through forward drives and recorded rebase gaps, preserving normal playback accounting.

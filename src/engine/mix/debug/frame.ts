@@ -88,10 +88,13 @@ export class FrameDelivery {
    * Hands over the frames waiting as it is called, oldest first. What a watcher completes meanwhile
    * waits for the next, or one that syncs and reads each time would never let it end.
    */
-  drain(): void {
-    if (this.sending !== null) return;
+  take(): Queued[] {
     const now = this.backlog;
     this.backlog = [];
+    return now;
+  }
+
+  deliver(now: readonly Queued[]): void {
     try {
       for (const { frame, begun, active, queued } of now) {
         this.sending = begun;
