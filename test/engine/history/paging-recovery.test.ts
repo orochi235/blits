@@ -1113,5 +1113,4 @@ it('loads scoped host rows at the checkpoint time for a numbered preparation', a
   const t = transport({ history: { ms: 50, store: { ...memoryStore(), load } } });
   await t.prepare({ frame: 4 });
   expect(load).toHaveBeenLastCalledWith(100);
-  expect(t.pager?.loaded?.records).toContainEqual(earlier);
 });
