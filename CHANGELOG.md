@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- CSS raises the effective alpha of bright additive layers to fit their weighted intensity into sRGB.
+
 - Ordered roles honor lerp edits after capture and collapse custom interpolation results to one layer.
 
 - Free and ordered blend folds accept raw colors and foreign folded poses as accumulators.

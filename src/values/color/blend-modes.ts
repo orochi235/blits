@@ -397,7 +397,17 @@ export function blendHex(
 export function blendCss(pose: ArrayLike<number>): string | undefined {
   const m = tagged(pose);
   if (m === undefined) return stackCss(pose);
-  const lab = asColor(Array.from(pose));
+  let lab: number[];
+  if (m === MODES.add) {
+    const r = Math.min(1, pose[0] as number);
+    const g = Math.min(1, pose[1] as number);
+    const b = Math.min(1, pose[2] as number);
+    const alpha = Math.max(coverage(pose[3] as number), r, g, b);
+    if (!(alpha > 0)) return 'oklab(0 0 0 / 0)';
+    const shown = labOf(r / alpha, g / alpha, b / alpha);
+    lab = shown.map((axis) => axis * alpha);
+    lab.push(alpha);
+  } else lab = asColor(Array.from(pose));
   const cov = lab[3] ?? 0;
   if (cov === 1) return `oklab(${lab[0]} ${lab[1]} ${lab[2]})`;
   return cov > 0

@@ -323,3 +323,12 @@ it('keeps signed authored coverage from becoming a blend tag', () => {
     }
   }
 });
+
+it('draws traveled additive white at full intensity despite partial coverage', () => {
+  const channel = color(add());
+  const white = oklab(0xffffff);
+  const key = channel.merge(white, white);
+  const sample = channel.lerp(key, channel.rest as number[], 0.5);
+  expect(toHex(sample)).toBe(0xffffff);
+  expect(css(sample)).toMatch(/^oklab\(1 0 0\)$/);
+});
