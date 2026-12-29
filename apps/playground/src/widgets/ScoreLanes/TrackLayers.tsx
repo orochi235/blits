@@ -17,6 +17,8 @@ export interface TrackLayersProps {
   box: { y: number; h: number };
   /** Drawn as the weight where there is no track: the clip's own outline. */
   fallback?: string;
+  /** Let fixed-width strokes extend vertically past a thin strip. */
+  thin?: boolean;
   /** A clip path showing only what the playhead has passed. */
   played: string;
   /** A clip path showing only what the playhead has not passed. */
@@ -59,7 +61,7 @@ export function TrackLayers(p: TrackLayersProps) {
       width={p.w}
       height={Math.max(0, p.box.h)}
       viewBox={`0 0 ${viewWidth} 1`}
-      overflow="hidden"
+      overflow={p.thin ? "visible" : "hidden"}
       preserveAspectRatio="none"
       aria-hidden="true"
     >

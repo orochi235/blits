@@ -81,7 +81,7 @@ export function Strips(props: ScoreLanesProps) {
     >
       <defs>
         <clipPath id={played}>
-          <rect width={playedWidth} height={height} />
+          <rect x={labelW} width={Math.max(0, playedWidth - labelW)} height={height} />
         </clipPath>
         <clipPath id={ahead}>
           <rect x={playedWidth} width={Math.max(0, WIDTH - playedWidth)} height={height} />
@@ -127,6 +127,7 @@ export function Strips(props: ScoreLanesProps) {
             band={{ y, h: STRIP }}
             box={{ y, h: STRIP }}
             fallback={fallback}
+            thin
             played={`url(#${played})`}
             ahead={`url(#${ahead})`}
             duration={duration}

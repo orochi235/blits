@@ -157,7 +157,7 @@ function Lanes(props: ScoreLanesProps) {
           <rect width={WIDTH} height={height} fill={`url(#${uid}-stripes)`} />
         </mask>
         <clipPath id={`${uid}-played`}>
-          <rect width={playedWidth} height={height} />
+          <rect x={labelW} width={Math.max(0, playedWidth - labelW)} height={height} />
         </clipPath>
         <clipPath id={`${uid}-ahead`}>
           <rect x={playedWidth} width={Math.max(0, WIDTH - playedWidth)} height={height} />
