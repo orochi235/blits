@@ -235,7 +235,8 @@ export interface BookOptions<E = unknown, I = unknown> {
    * taken again at the same sync if still within the booking window, or later when it comes into
    * range. One the outside clock played is not taken again unless a seek has the mix or the voice reach
    * it again. A take that throws stops neither the sync nor the takes after it,
-   * and its item is not taken again; its error is thrown again on a microtask.
+   * and its item is not taken again; its error is thrown again on a microtask. A booking callback
+   * cannot sync the transport whose booking pass called it.
    */
   // biome-ignore lint/suspicious/noConfusingVoidType: separately typed callbacks can return void.
   take(item: Marked | BookedHit<E, I>, when: number, lateBy: number): Taken | void;

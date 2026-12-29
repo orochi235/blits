@@ -6,6 +6,38 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
+
+- Booking rechecks queued items after callbacks edit the timeline and takes them in updated timestamp order.
+
+- Playback time excludes replayed jumps and time before a mix’s recorded join.
+
+- A hit retimed by an earlier take’s voice seek is booked once for its new crossing.
+
+- A forward drive credits playback once when a deferred paging error is thrown.
+
+- A held drive replays due calls at its current mix time even when the recorded pace was running.
+
+- Queued marks and hits survive a voice seek when their due crossing still stands.
+
+- Hit booking uses the drive’s clock to find and date future hits.
+
+- Driven syncs place due host-time starts at the current landing, including on handoff and after a seek listener seeks again.
+
+- Shortening parked history immediately releases expired announcements and member history.
+
+- Host-time cues created under a drive use the drive’s host clock.
+
+- Late bookings can be canceled until the outside clock passes the time given to the take.
+
+- Dropped mixes finish canceling outstanding bookings when a cancellation callback seeks.
+
+- Paused transports release tape entries as their oldest seekable frames expire.
+
+- Forward drive syncs in jump-seek mode no longer record a public seek.
+
+- Booking callbacks cannot reenter sync on the same transport.
+
 - Watched mixes report whether their transport clock can be held.
 - An input that forwards an around signal carries its spatial bound and ball.
 

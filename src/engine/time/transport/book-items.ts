@@ -1,11 +1,8 @@
 import type { Hit, Marked } from '../../../types.js';
-import { childSpeed } from '../../../values/motion/easing/remap.js';
 import type { Voice } from '../../voice/voice.js';
-import { type Clock, rampTurn, rateWith, turnsAround } from '../clock.js';
-import { lastTook, mixTime, nextTook, shortOf } from '../map.js';
-import { clockAt, elapsedAt, ownerReadingAt } from '../origin.js';
-import { turnedBack } from '../owner.js';
-import type { Stint } from '../stints.js';
+import { changesOf, historicalWay, ranOnFrom, shortOf } from '../map.js';
+import { elapsedAt } from '../origin.js';
+import { soughtThen } from '../stints.js';
 
 /** A mark as the mix lists it, with what tells it apart from every other for good. */
 export type Listed = Marked & { order: number };
@@ -27,88 +24,65 @@ export function checkHits(hits: readonly Hit[], duration: number): void {
 }
 
 /**
- * The furthest a voice's clock reads between mix times `from` and `to`: at `to`, or where a ramp
- * of its own or an owner's crosses rate 0 between them, which can turn it back.
+ * The range of readings over a mix-time interval. For a playback watermark, keep only the end
+ * readings of forward legs, since a seek landing or a backward leg never plays a hit.
  */
-export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): number {
-  return atTurns(voice, from, to, voice.elapsedAt(to), Math.max);
-}
-
-/** The least a voice's clock reads between mix times `from` and `to`, with `now` between them. */
-export function lowest<I, O>(voice: Voice<I, O>, from: number, now: number, to: number): number {
-  const ends = Math.min(elapsedAt(voice, from), voice.elapsedAt(now), voice.elapsedAt(to));
-  return atTurns(voice, from, to, ends, Math.min);
+export function clockBounds<I, O>(
+  voice: Voice<I, O>,
+  from: number,
+  to: number,
+  forwardOnly = false,
+): { lo: number; hi: number } {
+  const first = from === -Infinity ? -Infinity : elapsedAt(voice, from);
+  const last = Number.isFinite(to) ? elapsedAt(voice, to) : first;
+  let lo = Math.min(first, last);
+  let hi = forwardOnly
+    ? to > from && historicalWay(voice, shortOf(to)) > 0
+      ? elapsedAt(voice, to, true)
+      : -Infinity
+    : Math.max(first, last);
+  for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner)
+    for (const { at, order, jumped } of changesOf(c)) {
+      if (!(at > from && at <= to)) continue;
+      const left = jumped ? elapsedAt(voice, shortOf(at)) : elapsedAt(voice, at, (order ?? 0) - 1);
+      if (forwardOnly) {
+        if (historicalWay(voice, shortOf(at)) > 0) hi = Math.max(hi, left);
+      } else {
+        const right = elapsedAt(voice, at, order ?? false);
+        lo = Math.min(lo, left, right);
+        hi = Math.max(hi, left, right);
+      }
+    }
+  return { lo, hi };
 }
 
 /** The least a voice's clock reads from `now` on, up to its last turn. */
 export function lowestAhead<I, O>(voice: Voice<I, O>, now: number): number {
-  return atTurns(voice, now, Number.POSITIVE_INFINITY, voice.elapsedAt(now), Math.min);
+  return clockBounds(voice, now, Infinity).lo;
 }
 
-/**
- * Voice ms a voice the mix was put at `now` in has played up to there: what it reads, or running back,
- * the furthest it read before it turned, -Infinity where it never ran forward.
- */
-export function playedTo<I, O>(voice: Voice<I, O>, now: number): number {
-  if (runsOn(voice) || !(voice.directionAt(now) < 0)) return voice.elapsedAt(now);
-  const start = Number.NEGATIVE_INFINITY;
-  return atTurns(voice, start, now, latePeak(voice, start, now), Math.max);
-}
-
-/** `got`, or what a voice reads where a ramp of its clocks turns between `from` and `to`, as `pick` picks. */
-function atTurns<I, O>(
-  voice: Voice<I, O>,
-  from: number,
-  to: number,
-  got: number,
-  pick: (a: number, b: number) => number,
-): number {
+/** The latest seek of the voice or an owner at or before this position. */
+function lastSeek<I, O>(voice: Voice<I, O>, now: number): number {
+  let latest = -Infinity;
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
-    const turn = turnOf(c);
-    if (Number.isNaN(turn)) continue;
-    const { owner } = c;
-    const at =
-      owner === null ? turn : runsOn(owner) ? mixTime(owner, turn) : nextTook(owner, turn, from);
-    if (at > from && at < to) got = pick(got, voice.elapsedAt(at));
-  }
-  return got;
-}
-
-/**
- * The furthest a voice's clock read as it turned back between mix times `from` and `to`, both counted,
- * where the ramp that turned it has already been replaced, or an owner has since run back through the
- * turn; -Infinity where none did.
- */
-export function latePeak<I, O>(voice: Voice<I, O>, from: number, to: number): number {
-  let hi = -Infinity;
-  for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
-    const stints = c.stints ?? [];
-    // The one it runs on counts too under owners running back, which can have taken it through its turn.
-    const last = c.owner !== null && turnedBack(c) ? stints.length - 1 : stints.length - 2;
-    for (let i = last; i >= 0; i--) {
-      const next = stints[i + 1];
-      if (next !== undefined && next.since < from) break;
-      const clock = stints[i] as Stint;
-      if (turnOf(clock) <= (next?.from ?? Infinity))
-        hi = Math.max(hi, peakOf(voice, c, clock, from, to));
+    if (c.stints === null) continue;
+    for (let i = c.stints.length - 1; i >= 0; i--) {
+      const stint = c.stints[i];
+      if (stint === undefined || stint.soughtBy <= latest) break;
+      if (stint.since <= now && soughtThen(stint)) {
+        latest = Math.max(latest, stint.since);
+        break;
+      }
     }
   }
-  return hi;
+  return latest;
 }
 
-/** What a voice read as `clock`, one of `c`'s, turned it back between `from` and `to`; -Infinity where it did not. */
-function peakOf<I, O>(
-  voice: Voice<I, O>,
-  c: Voice<I, O>,
-  clock: Clock,
-  from: number,
-  to: number,
-): number {
-  const turn = turnOf(clock);
-  const at = c.owner === null ? turn : lastTook(c.owner, turn, shortOf(from), to);
-  return at >= from && at <= to && turnsBack(voice, c, clock, at)
-    ? elapsedAt(voice, at)
-    : -Infinity;
+/** The highest voice time actually played before a mix or voice seek left it at `now`. */
+export function playedTo<I, O>(voice: Voice<I, O>, now: number): number {
+  const forwardFrom = ranOnFrom(voice);
+  if (forwardFrom === -Infinity && runsOn(voice)) return voice.elapsedAt(now);
+  return clockBounds(voice, lastSeek(voice, now), now, true).hi;
 }
 
 /** Whether a voice's clock, and each above it, only runs forward by its controls now. */
@@ -116,36 +90,6 @@ export function runsOn<I, O>(voice: Voice<I, O>): boolean {
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner)
     if (c.backs || c.turns) return false;
   return true;
-}
-
-/** The local time a clock's ramp takes its rate through 0, either way; NaN where none does. */
-function turnOf(clock: Clock): number {
-  const r = clock.ramp;
-  if (r === null || !turnsAround(r)) return Number.NaN;
-  return rampTurn(clock, r);
-}
-
-/**
- * Whether a voice reads furthest where the ramp of `clock`, of `turned`, the voice or an owner of the
- * voice, crosses rate 0 at mix time `at`. The clocks under `turned` say which way its turn shows, and
- * those above it only when.
- */
-function turnsBack<I, O>(
-  voice: Voice<I, O>,
-  turned: Voice<I, O>,
-  clock: Clock,
-  at: number,
-): boolean {
-  let way = Math.sign((clock.ramp as NonNullable<Clock['ramp']>).from);
-  for (let c = voice; c !== turned; ) {
-    const owner = c.owner as Voice<I, O>;
-    const t = ownerReadingAt(owner, at);
-    way *= Math.sign(rateWith(clockAt(c, t, at), t));
-    // Where a remap holds still it turns nothing around.
-    if (owner.remap !== null) way *= Math.sign(childSpeed(owner.remap, elapsedAt(owner, at))) || 1;
-    c = owner;
-  }
-  return way > 0;
 }
 
 /** Voice ms pass `pass` of a patch `duration` long starts at; 0 for the first, even an endless one. */

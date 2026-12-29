@@ -482,3 +482,30 @@ it('puts back a held grid over recorded calls after a forward seek fails', () =>
   expect(() => t.seek(175)).toThrow(fault);
   expect([t.grid, t.gridsHeld, t.now]).toEqual([25, true, 50]);
 });
+
+it('finishes canceling bookings on a dropped mix after a cancellation seeks forward', () => {
+  const t = transport({ history: H });
+  const m = mix<string, Pose>(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  const canceled: string[] = [];
+  for (const score of ['first', 'second']) {
+    m.book({
+      score,
+      clock: () => 100,
+      ahead: 200,
+      late: 0,
+      take: () => ({
+        cancel() {
+          canceled.push(score);
+          if (score === 'first') t.seek(150);
+        },
+      }),
+    });
+    m.announce(score, { score, at: 250 });
+  }
+  t.sync(100);
+  t.drop(m);
+  expect(t.has(m)).toBe(false);
+  expect(canceled).toEqual(['first', 'second']);
+});

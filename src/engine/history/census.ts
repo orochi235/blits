@@ -496,6 +496,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   replayRebaseGap: { back: 'clock', copy: 'blank' },
   replayRebaseSeq: { back: 'clock', copy: 'blank' },
   taped: { back: 'host', copy: 'blank' },
+  tapedFrame: { back: 'host', copy: 'blank' },
   grids: { back: 'logged', copy: 'own' },
   gridsHeld: { back: 'clock', copy: 'blank' },
   pace: { back: 'logged', copy: 'own' },
@@ -505,6 +506,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   forgotTo: { back: 'host', copy: 'blank' },
   // Read only by a projection of a mix with no history.
   settled: { back: 'host', copy: 'blank' },
+  edits: { back: 'count', copy: 'blank' },
   pacedSeq: { back: 'logged', copy: 'blank' },
   // On a read ahead's own transport, as is `aheadRuns`.
   ahead: { back: 'fixed', copy: 'blank' },
@@ -517,6 +519,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   traceStaggers: { back: 'scratch', copy: 'blank' },
   replaying: { back: 'scratch', copy: 'blank' },
   replayJoins: { back: 'scratch', copy: 'blank' },
+  skippedPlayback: { back: 'scratch', copy: 'blank' },
+  countedPlayback: { back: 'scratch', copy: 'blank' },
   announced: { back: 'logged', copy: 'own' },
   nextId: { back: 'count', copy: 'share' },
   idsTo: { back: 'scratch', copy: 'blank' },
@@ -538,6 +542,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   syncing: { back: 'scratch', copy: 'blank' },
   syncedFrom: { back: 'scratch', copy: 'blank' },
   hosting: { back: 'scratch', copy: 'blank' },
+  booking: { back: 'scratch', copy: 'blank' },
   // Made before the seek, so none waits after it.
   dozedRamp: { back: 'clock', copy: 'blank' },
   seekEffects: { back: 'scratch', copy: 'blank' },

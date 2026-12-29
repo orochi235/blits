@@ -438,7 +438,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         const landed = !Number.isNaN(last) && readingAt(transport, last) === t;
         if (landed) u = last;
         // A rate so slow that host time would land past where it can count a held step never gets there.
-        else if (!(u + HELD > u) || transport.jumps) {
+        else if (!(u + HELD > u) || (transport.jumps && !transport.driving)) {
           u = transport.jump(t);
           jumped = true;
         }

@@ -46,6 +46,7 @@ import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from 
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozes, sleepOf } from '../time/transport/doze.js';
+import { begunOffset } from '../time/transport/drive.js';
 import { schedule } from './due.js';
 import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
@@ -191,7 +192,7 @@ function make<I, O>(
     setup.named === undefined ? namedOf(mix, spec) : setup.named,
   );
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
-  voice.offset = mix.offset;
+  voice.offset = begunOffset(mix.clock);
   if (setup.fitting !== undefined) voice.fitting = setup.fitting;
   if (setup.part !== undefined) {
     voice.part = setup.part;
@@ -204,8 +205,13 @@ function make<I, O>(
     if (mix.reduced) voice.stilled = [Number.NEGATIVE_INFINITY];
   }
   if (owner?.fitting) checkChild(spec, voice);
-  if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')
-    voice.pinned = spec.start - mix.offset;
+  if (
+    (mix.pace !== null || mix.clock.drive !== null) &&
+    owner === null &&
+    spec.start !== undefined &&
+    voice.state === 'pending'
+  )
+    voice.pinned = spec.start - voice.offset;
   confine(mix, voice);
   return voice;
 }
@@ -360,7 +366,7 @@ export function cueStart<I, O>(
     : owner !== null
       ? (spec.start ?? (local > 0 ? local : 0))
       : spec.start !== undefined
-        ? mixAt(mix, spec.start - mix.offset)
+        ? mixAt(mix, spec.start - begunOffset(mix.clock))
         : Number.isNaN(mix.sampled)
           ? 0
           : dozes(mix)

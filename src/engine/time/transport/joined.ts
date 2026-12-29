@@ -11,6 +11,7 @@ type Member = Mixer<unknown, unknown>;
 
 /** Where on its transport's tape a mix joined: its host time, and the last call before it. */
 interface Joined {
+  at: number;
   u: number;
   seq: number;
   /** The stamp of the last call on the tape when it joined. */
@@ -72,6 +73,7 @@ export function noteJoin(t: Transport, mix: Member): number | undefined {
   run?.mixes.push(mix);
   const depth = tape.undoDepth();
   joins.set(mix, {
+    at: Number.isNaN(t.now) ? Number.NEGATIVE_INFINITY : t.now,
     u: Number.isNaN(t.u) ? Number.NEGATIVE_INFINITY : t.u,
     seq: t.seq,
     k: madeTo(tape),
@@ -143,7 +145,10 @@ function isAhead(t: Transport, made: Made | undefined): boolean {
  * seek goes back before the join, and on a branch a call made before the join began.
  */
 export function joinedHere(t: Transport, mix: Member): boolean {
-  const j = joins.get(mix);
+  return isJoined(t, joins.get(mix));
+}
+
+function isJoined(t: Transport, j: Joined | undefined): boolean {
   const tape = t.tape;
   if (j === undefined || tape === undefined || Number.isNaN(t.u)) return true;
   if (t.u < j.u) return false;
@@ -162,6 +167,15 @@ export function joinedHere(t: Transport, mix: Member): boolean {
     if (first !== undefined && first.s.u < j.u) return false;
   }
   return true;
+}
+
+/** Where the mix began playing in this interval, Infinity if it has yet to join this branch. */
+export function playingFrom(t: Transport, mix: Member, before: number): number {
+  if (t.tape === undefined) return before;
+  const join = joins.get(mix);
+  if (join === undefined) return before;
+  if (!mix.dropped && !isJoined(t, join)) return Number.POSITIVE_INFINITY;
+  return Math.max(before, join.at);
 }
 
 /** Takes `mix` off `t` as a drop does, the host time it left at being `timestamp`. */

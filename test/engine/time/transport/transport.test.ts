@@ -1262,3 +1262,68 @@ it('keeps a replayed paused frame when the second mix rejects the next frame', (
   t.sync(base + 30);
   expect(t.now).toBe(0);
 });
+
+it('refuses to sync from a booking take before advancing the transport', () => {
+  const { t, runs } = stage();
+  t.sync(0);
+  const taken: number[] = [];
+  runs.book({
+    clock: () => 100,
+    ahead: 100,
+    late: 0,
+    take(item) {
+      taken.push(item.timestamp);
+      if (item.timestamp === 150) expect(() => t.sync(200)).toThrow(/book/);
+    },
+  });
+  runs.announce('first', { at: 150 });
+  runs.announce('second', { at: 160 });
+  t.sync(100);
+  expect(t.now).toBe(100);
+  expect(taken).toEqual([150, 160]);
+});
+
+it.each([0, 100])('prunes the tape when a transport with %i ms of history starts paused', (ms) => {
+  const { t, orbs } = stage({ ms, tape });
+  t.rate = 0;
+  t.sync(0);
+  for (let k = 1; k <= 200; k++) {
+    orbs.cue({ patch: fly(10), subjects: ['f'] });
+    t.sync(k * 16);
+  }
+  expect((t as Transport).tape?.undoDepth()).toBeLessThan(75);
+});
+
+it('expires announcements and finished voices when parked history gets shorter', () => {
+  const { t, runs } = stage({ ms: 1000, tape });
+  t.sync(0);
+  runs.announce('old', { score: 'old' });
+  runs.cue({ patch: type(20), subjects: ['r'], loop: false });
+  t.sync(100);
+  t.sync(500);
+  const gone = (runs as unknown as { gone: unknown[] }).gone;
+  expect(gone).toHaveLength(1);
+  expect(t.marks(0, 0).map((mark) => mark.name)).toContain('old');
+  t.historyMs = 100;
+  expect((runs as unknown as { gone: unknown[] }).gone).toHaveLength(0);
+  t.historyMs = 1000;
+  expect(t.marks(0, 0)).toEqual([]);
+});
+
+it('replays a same-time cue while the drive holds over a running recorded pace', () => {
+  const { t, runs } = stage({ ms: 1000, tape });
+  t.sync(100);
+  const frame = t.seq;
+  t.sync(100);
+  runs.cue({ patch: type(100), name: 'again' });
+  t.sync(120);
+  runs.cue({ patch: type(100), name: 'later' });
+  t.seek({ frame });
+  t.rate = 0;
+  expect((t as Transport).replaysAt).toBe(120);
+  t.sync(120);
+  expect(starts(t, 'again')).toHaveLength(1);
+  t.sync(200);
+  expect(starts(t, 'later')).toEqual([]);
+  expect(t.now).toBe(100);
+});

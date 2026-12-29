@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 import { memoryStore } from '../../../store.js';
@@ -210,4 +210,89 @@ it('counts host time once when a sync that threw while held is made again', () =
   expect(second.state).toBe('pending');
   m.sync(1000);
   expect(second.state).toBe('live');
+});
+
+it('plays forward under a drive without adding a jump in jump-seek mode', () => {
+  const t = transport({ history: { ms: 1000, tape }, seek: 'jump' });
+  const m = mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  t.rate = -1;
+  t.sync(120);
+  expect(m.now).toBe(80);
+  const depth = (t as Transport).tape?.undoDepth();
+  t.rate = 1;
+  t.sync(150);
+  expect(m.now).toBe(110);
+  expect((t as Transport).tape?.undoDepth()).toBe(depth);
+});
+
+it.each(['pin', 'anchor'])('waits for a %s cued after the drive has held', (start) => {
+  const m = taped();
+  m.sync(0);
+  m.sync(100);
+  m.cue({ patch: climb(300) });
+  m.sync(200);
+  m.rate = -1;
+  m.sync(500);
+  m.sync(1000);
+  expect(m.now).toBe(0);
+  expect(m.rate).toBe(0);
+  const h = m.cue({
+    patch: climb(300),
+    ...(start === 'pin' ? { start: 1100 } : { anchor: { start: 1100 } }),
+  });
+  expect(h.state).toBe('pending');
+  m.sync(1099);
+  expect(h.state).toBe('pending');
+});
+
+it('lands a numeric host anchor on a drive held at its floor', () => {
+  const m = taped();
+  m.sync(0);
+  const h = m.cue({ patch: climb(300), anchor: { start: 1000 } });
+  m.sync(100);
+  m.cue({ patch: climb(300) });
+  m.sync(200);
+  m.rate = -1;
+  m.sync(500);
+  m.sync(999);
+  expect(h.state).toBe('pending');
+  m.sync(1000);
+  expect(h.state).toBe('live');
+});
+
+it('places host-time cues when a moving drive returns to the live clock', () => {
+  const m = taped();
+  m.sync(0);
+  m.rate = 0.5;
+  const pin = m.cue({ patch: climb(300), start: 250 });
+  const anchor = m.cue({ patch: climb(300), anchor: { start: 250 } });
+  m.sync(200);
+  m.rate = -1;
+  m.sync(240);
+  m.rate = 1;
+  m.sync(260);
+  expect(pin.state).toBe('live');
+  expect(anchor.state).toBe('live');
+});
+
+it('places a due host-time cue at the newer seek made by a drive listener', () => {
+  const m = taped();
+  m.sync(0);
+  m.rate = 0.5;
+  const pin = m.cue({ patch: climb(300), start: 250 });
+  m.sync(100);
+  m.sync(200);
+  pin.weight = 0.5;
+  m.sync(300);
+  m.rate = -1;
+  const off = m.onSeek(() => {
+    off();
+    m.rate = 0;
+    m.seek(50);
+  });
+  m.sync(340);
+  expect(m.now).toBe(50);
+  expect(pin.state).toBe('live');
 });

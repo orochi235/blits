@@ -135,8 +135,8 @@ export function seekUntold(
     const tell = seekListeners(transport, sought);
     if (bookers !== undefined)
       for (const mix of bookers) {
-        if (transport.seeks !== generation) break;
-        if (!mix.dropped || remade?.includes(mix)) transport.unbook(mix);
+        if (mix.dropped ? remade?.includes(mix) : transport.seeks === generation)
+          transport.unbook(mix);
       }
     if (failure === undefined) return tell;
     return () => {

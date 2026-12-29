@@ -4,6 +4,16 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Playback measures time spent running
+
+A sync credits each mix only for the time it runs on its transport after joining. A recorded jump
+skips time just as the original seek did. The mix's `maxDt` caps the resulting total once per sync.
+
+## A booking pass uses one sync time
+
+A booking callback cannot sync its transport. A seek listener may sync, and that nested sync
+restores the enclosing sync’s wake suppression.
+
 ## Input signals own their dependency and notification metadata
 
 Each call to `input` returns a fresh signal that forwards to the supplied reader.
@@ -573,7 +583,8 @@ runs at the precision of its runtime.
   that jumps ahead plays it before. So a cancel or a seek cancels just what that clock has not
   passed; a booking it stalled short of by a jump is taken again, late, where one it trails by jitter
   stays queued, being due; and one it played stays taken. Reading exactly the booking's time, it is
-  only about to play it. A booking the mix passed as
+  only about to play it. The time that counts is the outside timestamp handed to the take, including
+  the current reading for a late take. A booking the mix passed as
   planned stays queued when its voice then ends or it falls out of `late`; only one the timeline
   moved or took away is canceled.
 - **A booker remembers a played mark by where it falls now** (2026-12-23, scour `core.time.transport.book` D80, D89):
@@ -581,7 +592,8 @@ runs at the precision of its runtime.
   ahead has it taken again, as it has a hit. A pending voice's start moving is no seek, though it moves the clock.
 - **A take that moves the items after it has each handed over where it falls then** (2026-12-23, scour
   `core.time.transport.book` D85): each is timed again just before its own take, and one out of the window is left for
-  a later sync to find. The batch is not scanned for new items, or a take that cues a voice with a hit at 0 would never
+  a later sync to find. Timeline edits in a take or cancellation revalidate and reorder queued
+  items, including items due at the current sync. The batch is not scanned for new items, or a take that cues a voice with a hit at 0 would never
   end, and what it already took is put right at the next sync, as any booking that moved.
 - **A hit of a voice whose clock turns goes by when it is next crossed forward** (2026-12-23, scour
   `core.time.transport.book` D84), not by what the clock has read. How far the voice was scanned rises only as it runs
