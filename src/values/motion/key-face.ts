@@ -1,4 +1,4 @@
-import { type LerpInto, numericOf } from '../../engine/fold/channels.js';
+import { type LerpInto, lerpIsDiscrete, numericOf } from '../../engine/fold/channels.js';
 import { Loans } from '../../nest.js';
 import { refuse } from '../../refuse.js';
 import type { Channel } from '../../types.js';
@@ -69,6 +69,8 @@ export interface Face {
   /** A full turn in the angle's unit. */
   turn: number;
   offset: number;
+  movesX: boolean;
+  movesY: boolean;
 }
 
 /**
@@ -118,6 +120,7 @@ export function faceTrack<O>(
     along.path?.ease,
     true,
   ) as KeyPath;
+  const by = along.lerp ?? along.standaloneLerp;
   const eased = (u: number) => along.all.map((pt) => pt.ease?.(u) ?? u);
   return {
     channel: face.channel,
@@ -141,6 +144,8 @@ export function faceTrack<O>(
       pathEnd: path.ease?.(1) ?? 1,
       turn: (channel === undefined ? undefined : numericOf(channel)?.turn) ?? 360,
       offset: face.offset ?? 0,
+      movesX: by === undefined || !lerpIsDiscrete(by, 0),
+      movesY: by === undefined || !lerpIsDiscrete(by, 1),
     },
   };
 }
@@ -199,6 +204,7 @@ function directionAt(
   if (travels(face, k, span) && !still(heading(face, k, eased, true, by, into))) return way;
   for (let j = k - 1; j >= 1; j--)
     if (travels(face, j, span) && !still(heading(face, j, span === undefined ? ends[j] as number : 1, true, by, into))) return way;
+  if (travels(face, k, span) && !still(heading(face, k, eased, false, by, into))) return way;
   return nextWay(face, k + 1, span === undefined ? starts[k + 1] as number : 0, by, into, span);
 }
 
@@ -255,7 +261,7 @@ function heading(
   const b = (all[k] as Point).value as number[];
   return by === undefined
     ? tangentAt(face.path, k, a, b, eased, back, way)
-    : lerpWay(a, b, eased, back, by, into);
+    : lerpWay(face, a, b, eased, back, by, into);
 }
 
 // Three samples this far apart, on the side asked about and inside the lerp's 0..1.
@@ -270,6 +276,7 @@ const samples = new Loans<[number[], number[], number[]]>(() => [
 
 /** The heading of a segment its lerp interpolates from `a` to `b`, `u` of the way along, into `way`. */
 function lerpWay(
+  face: Face,
   a: number[],
   b: number[],
   u: number,
@@ -281,22 +288,22 @@ function lerpWay(
   const edge = side < 0 ? 0 : 1;
   const held = samples.take();
   try {
-    if (sampleWay(a, b, u, edge, by, into, held)) return way;
+    if (sampleWay(face, a, b, u, edge, by, into, held)) return way;
     let stillAt = u;
     for (let i = 1; i <= SAMPLES; i++) {
       let moving = u + ((edge - u) * i) / SAMPLES;
       // At the edge use the last stencil that fits on this side.
       if (i === SAMPLES) moving = edge - side * Math.min(STEP, Math.abs(edge - u) / SAMPLES);
-      if (!sampleWay(a, b, moving, edge, by, into, held)) {
+      if (!sampleWay(face, a, b, moving, edge, by, into, held)) {
         stillAt = moving;
         continue;
       }
       while (Math.abs(moving - stillAt) > STEP) {
         const mid = stillAt + (moving - stillAt) / 2;
-        if (sampleWay(a, b, mid, edge, by, into, held)) moving = mid;
+        if (sampleWay(face, a, b, mid, edge, by, into, held)) moving = mid;
         else stillAt = mid;
       }
-      sampleWay(a, b, moving, edge, by, into, held);
+      sampleWay(face, a, b, moving, edge, by, into, held);
       break;
     }
     return way;
@@ -306,6 +313,7 @@ function lerpWay(
 }
 
 function sampleWay(
+  face: Face,
   a: number[],
   b: number[],
   u: number,
@@ -323,10 +331,16 @@ function sampleWay(
     way[1] = 0;
     return false;
   }
-  for (let i = 0; i < 2; i++) {
-    const displacement = change(p, q, r, i, 0);
-    const derivative = change(p, q, r, i, 4);
-    way[i] = (derivative * displacement > 0 ? derivative : displacement) / step;
+  const dx = face.movesX ? change(p, q, r, 0, 0) : 0;
+  const dy = face.movesY ? change(p, q, r, 1, 0) : 0;
+  const vx = face.movesX ? change(p, q, r, 0, 4) : 0;
+  const vy = face.movesY ? change(p, q, r, 1, 4) : 0;
+  if ((vx * dx < 0 || vy * dy < 0) || (vx === 0 && vy === 0)) {
+    way[0] = dx / step;
+    way[1] = dy / step;
+  } else {
+    way[0] = vx / step;
+    way[1] = vy / step;
   }
   return !still(way);
 }

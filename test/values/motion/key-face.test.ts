@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
+import { kit, last, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { angle } from '../../../src/values/geometry/rotation.js';
 import { keys } from '../../../src/values/motion/patch.js';
@@ -274,6 +274,11 @@ it.each([0.5, 0.4999, 0.4998])('keeps the heading when a member lerp probes at %
 });
 
 
+const north = [
+  { at: 0, delta: { p: [0, 0] } },
+  { at: 1, delta: { p: [0, 10] } },
+];
+
 it('takes the arriving tangent when path pacing starts at the end', () => {
   expect(r(faced(north, { pace: 'path', ease: { linear: [1, 0.5, 1] } }), 0)).toBe(90);
 });
@@ -323,4 +328,11 @@ it('keeps a heading through a nullable lerp’s hidden interval', () => {
       : undefined,
   });
   expect(p.at(0.5, undefined, undefined as never)).toEqual({ p: null, r: 90 });
+});
+
+it('takes no heading from a vector lerp’s replacement axis', () => {
+  const p = faced([{ at: 0, delta: { p: [0, 0] } }, { at: 1, delta: { p: [10, 10] } }], {
+    kit: kit<Pose>({ p: vec([last<number>(), sum()]), r: sum() }),
+  });
+  expect(r(p, 0.5)).toBeCloseTo(90);
 });
