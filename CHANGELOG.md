@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Twin checks account for staggered GPU clock rounding before confirming a mismatch.
+
 - Refolding in the same frame preserves earlier GPU meetings in paged history.
 
 - GPU target answers rewind across first folds, subject registration changes, and CPU meetings.

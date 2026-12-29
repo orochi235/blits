@@ -566,3 +566,33 @@ it('keeps a twin check open when a bound masks different runner values', async (
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/GPU folds y .* JS disagree/));
   m.close();
 });
+
+it('does not confirm a staggered twin mismatch at the same packed phase', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  d.onDispatch((out) => out.fill(1));
+  const cell = { x: 0 };
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = select(-1.0, 1.0, phase >= 0.5000000596046448);',
+      at: (phase) => ({ y: phase >= 0.5000000596046448 ? 1 : -1 }),
+      writes: ['y'],
+    }),
+    subjects: [cell],
+    stagger: () => 100,
+  });
+  side.subjects([cell], () => ({}));
+  side.channel('y');
+  await side.ready;
+  for (const now of [600.00002, 600.00003]) {
+    m.sync(now);
+    expect(side.channel('y')).not.toBeNull();
+    await d.settle();
+  }
+  expect(d.made('twins')).toBe(1);
+  expect(warn).not.toHaveBeenCalled();
+  m.close();
+});

@@ -3,7 +3,7 @@ import { passAt, phaseAt, phaseBefore, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import type { Projection } from '../types.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
-import { type Answers, varies } from './answers.js';
+import { type Answers, delayAnchorOf, varies } from './answers.js';
 import { type Kernel, type Output, offsetOf, sizeOf } from './kernel.js';
 import { mapCopy, SLOTS, staging } from './readback.js';
 import type { Runner } from './runner.js';
@@ -11,6 +11,7 @@ import { elapsedOf } from './table.js';
 import { reaches } from './unread.js';
 import type { GpuBuffer, GpuDevice } from './webgpu.js';
 import type { Weighs } from './weight.js';
+import { clockUncertainty, phaseUncertainty } from './wgsl/timing.js';
 
 /** Twin check tolerances: what f32 math and the order of its operations leave apart from f64. */
 export const RELATIVE = 1e-4;
@@ -24,7 +25,7 @@ interface Check {
   /** Set once there is nothing left to learn: it agreed on its own, or was warned about. */
   complete: boolean;
   /** Where the voices of a disagreement not yet confirmed were read, as `Seen.places` gives them. */
-  failed?: ReadonlySet<string>;
+  failed?: readonly PlaceOfRunner[];
 }
 
 /** Each branch is retained only while its contributor and every ancestor are live. */
@@ -37,13 +38,13 @@ interface Checks {
 export interface Take {
   readonly weight: number;
   /** Where its runner was evaluated: its phase and pass as the kernel has them, or a motion's time. */
-  readonly place: string;
+  readonly place: Place;
 }
 
 /** A sampled subject, by place in the sample, and where each voice it took from was evaluated. */
 interface Seen {
   readonly pick: number;
-  readonly places: readonly string[];
+  readonly places: readonly PlaceOfRunner[];
 }
 
 /**
@@ -77,12 +78,28 @@ function picksOf(n: number): number[] {
   );
 }
 
-/** Where a voice's runner is evaluated at `elapsed`, another place wherever the kernel's input differs. */
-function placeOf<I>(voice: Voice<I, unknown>, elapsed: number): string {
-  if (voice.motion !== undefined) return `${elapsed}`;
+type Place = string | { readonly pass: number; readonly position: number; readonly error: number };
+type PlaceOfRunner = readonly [id: number, place: Place];
+
+/** Where a voice's runner was evaluated, with uncertainty for a shader-computed stagger clock. */
+function placeOf<I>(voice: Voice<I, unknown>, elapsed: number, error?: number): Place {
+  if (voice.motion !== undefined)
+    return error === undefined
+      ? String(elapsed)
+      : { pass: 0, position: elapsed, error: error + clockUncertainty(elapsed, 0, 0) };
   const { duration, passes } = voice;
   const phase = elapsed < 0 ? phaseBefore(elapsed, duration) : phaseAt(elapsed, duration, passes);
-  return `${Math.fround(phase)} ${passAt(elapsed, duration, passes)}`;
+  const pass = passAt(elapsed, duration, passes);
+  if (error === undefined || !(duration > 0 && Number.isFinite(duration)))
+    return `${Math.fround(phase)} ${pass}`;
+  return { pass, position: phase, error: phaseUncertainty(phase, duration, error) };
+}
+
+/** Compare the pass and phase together so a seam snap cannot confirm a mismatch. */
+function overlaps([id, a]: PlaceOfRunner, [prior, b]: PlaceOfRunner): boolean {
+  if (id !== prior) return false;
+  if (typeof a === 'string' || typeof b === 'string') return a === b;
+  return Math.abs(a.pass - b.pass + (a.position - b.position)) <= a.error + b.error;
 }
 
 /** What a voice gives each picked subject in the selected fold, null where it gives nothing. */
@@ -93,10 +110,13 @@ export function takesOf<I>(
   weighs: Weighs,
   answers: Answers<I>,
   reads: Float64Array | null,
+  raw: number,
+  origin: number,
 ): (Take | null)[] {
   const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
   const delays = answer?.delays ?? null;
   const reach = answer?.reach ?? null;
+  const anchor = answer === null || delays === null ? 0 : delayAnchorOf(answer, voice.duration);
   return picks.map((i) => {
     if (!reaches(reach, i)) return null;
     const delay = delays?.[i] ?? 0;
@@ -108,7 +128,9 @@ export function takesOf<I>(
         : mix.envelope(voice, mix.sampled, mix.shownOf(voice, mix.sinceOf(voice, delay))) *
           weighs.owned;
     const weight = weighed(reads?.[i] ?? weighs.base, fade, 1) * mix.gained;
-    return weight > 0 ? { weight, place: placeOf(voice, elapsed) } : null;
+    if (!(weight > 0)) return null;
+    const error = delays === null ? undefined : clockUncertainty(raw, delay - anchor, origin);
+    return { weight, place: placeOf(voice, elapsed, error) };
   });
 }
 
@@ -151,7 +173,7 @@ function disagreements(e: Evidence, got: Float32Array, s: Sample): Disagreement[
  * not repeats what it gave then, which rounding across a jump can put off as well as a wrong runner.
  */
 const elsewhere = (check: Check, { places }: Seen): boolean =>
-  !places.some((place) => check.failed?.has(place));
+  !places.some((place) => check.failed?.some((prior) => overlaps(place, prior)));
 
 /** Whether this agreeing fold actually exposed one complete runner value. */
 function wholeAgreement(e: Evidence, got: Float32Array, s: Sample): boolean {
@@ -182,7 +204,7 @@ function judge(e: Evidence, got: Float32Array, s: Sample): void {
     return;
   }
   if (check.failed === undefined) {
-    check.failed = new Set(off.flatMap((d) => d.places));
+    check.failed = off.flatMap((d) => d.places);
     return;
   }
   const found = off.find((d) => elsewhere(check, d));
@@ -326,7 +348,7 @@ export class Twins {
       const keys = [...new Set(by.map((g) => g.key))].sort((a, b) => this.idOf(a) - this.idOf(b));
       const check = alone ? first.own : this.checkOf(keys, output.name, false);
       if (check.complete || check.pending) continue;
-      const places = by.map((g) => `${this.idOf(g.key)} ${g.takes?.[j]?.place}`);
+      const places = by.map((g): PlaceOfRunner => [this.idOf(g.key), (g.takes?.[j] as Take).place]);
       const e = found.get(check);
       if (e === undefined)
         found.set(check, {

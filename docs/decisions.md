@@ -487,7 +487,9 @@ runs at the precision of its runtime.
   reported once per runner and output. Composite evidence is weakly held by every contributor, so
   an overlapping patch's departure can release its check once the patch is collected.
 - **A twin mismatch is confirmed only once every voice it took from is evaluated somewhere else** (2026-12-28, scour
-  `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. The mix's time said nothing of
+  `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. For
+  a staggered voice, samples must be separated by more than the shader's clock uncertainty,
+  including an edge snap. The mix's time said nothing of
   it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
   moves, the check stays open and says nothing, since what looks like a wrong shader may be one rounding across a jump.
 - **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
