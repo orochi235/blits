@@ -112,16 +112,11 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   const children: { spec: Cued<I, O>; part: number }[] = [];
   let half: number | undefined;
   parts.forEach((part, p) => {
-    const replacement = part?.some((v) => v.replaces !== undefined)
-      ? replacementPart(
-          arc,
-          held,
-          p,
-          elapsed,
-          (half ??= fade > 0 && !mix.reduced ? fade / 2 : 0),
-          backward,
-        )
-      : 'skipped';
+    let replacement: ReturnType<typeof replacementPart> = 'skipped';
+    if (part?.some((v) => v.replaces !== undefined)) {
+      half ??= fade > 0 && !mix.reduced ? fade / 2 : 0;
+      replacement = replacementPart(arc, held, p, elapsed, half, backward);
+    }
     for (const v of part ?? []) {
       for (const key of PLACED)
         if (v[key] !== undefined)
