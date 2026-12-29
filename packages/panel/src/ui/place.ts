@@ -221,7 +221,7 @@ export function usePlace() {
     const control =
       ev.target instanceof Element
         ? ev.target.closest(
-            'a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
+            '.bp-host-bar, a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
           )
         : null;
     // Only one inside the surface: what the host wraps the panel in takes no press from it.

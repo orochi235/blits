@@ -248,7 +248,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         {clock}
         <RateSelect hold={s.hold} send={send} />
         <GridSelect hold={s.hold} mix={mix !== undefined} send={send} />
-        {bar}
+        {bar != null && <span className="bp-host-bar">{bar}</span>}
         {!docked && (
           <button
             ref={toggle}

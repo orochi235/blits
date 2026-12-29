@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep custom top-bar controls clickable in floating panels.
+
 - Keep the color playhead from jumping backward as it leaves the newest swatch.
 
 - Keep the circles control within narrow sidebars.

@@ -967,6 +967,7 @@ runs at the precision of its runtime.
   stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
   event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
   sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
+- **The host’s bar content owns its pointer presses.** The rest of the panel bar remains draggable.
 - **The floating panel is a popover in the top layer too** (2026-12-26, scour `panel.ui.Panel~b1` ids D2, D3), rather
   than worked back to the viewport from what its host does to it. Measuring undid a translation alone, and only when the
   page resized or scrolled; undoing any matrix, and polling for one that moves, would cost more and still trail. The
