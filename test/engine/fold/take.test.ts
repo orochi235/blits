@@ -189,7 +189,7 @@ it('keeps a mean writer’s value before a later voice overwrites the patch buff
   const buffer = { x: 0 };
   const shared = patch<null, { point?: { x: number } }>(
     100,
-    (_id, phase) => {
+    (phase) => {
       buffer.x = phase * 10;
       return { point: buffer };
     },
