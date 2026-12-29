@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Square and saw waves preserve their initial side of a jump when the GPU snaps a phase.
+
 - GPU eligibility checks key segments where steep ramps cross zero.
 
 - Watched mixes report whether their transport clock can be held.

@@ -533,3 +533,18 @@ it('checks a steep keys segment where its value crosses zero', () => {
   ]);
   expect(pack(p)).toEqual({ why: 'a keys segment rounds to a different line in f32' });
 });
+
+it.each([
+  ['square', 0.4999999],
+  ['saw', 0.4999999],
+  ['square', 0.9999999],
+] as const)('checks the initial %s after the GPU snaps phase %s', (shape, phase) => {
+  const p = wave<unknown, O>(1000, { shape, phase, depth: { v: 1 } });
+  expect(pack(p)).toEqual({ why: 'its initial phase rounds across a wave discontinuity' });
+});
+
+it.each([0, 0.5, 1])('packs an exactly scheduled square wave at phase %s', (phase) => {
+  expect(pack(wave<unknown, O>(1000, { shape: 'square', phase, depth: { v: 1 } }))).toHaveProperty(
+    'values',
+  );
+});
