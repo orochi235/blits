@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Restore the floating panel after its host moves and end drags when it detaches.
+
 - Keep the floating window above fullscreen content and preserve its size across modal dialogs.
 
 - Let the clock button take back a hold request while its response is in flight.

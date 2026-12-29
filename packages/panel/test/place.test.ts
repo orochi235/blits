@@ -164,7 +164,10 @@ describe('where the floating panel sits', () => {
       expect([pill.style.left, pill.style.top]).toEqual(['300px', '16px']);
       // The page took its host out and put it back, which closes a popover.
       top.clear();
-      await act(async () => viewport(1200, 800));
+      await act(async () => {
+        host.remove();
+        document.body.append(host);
+      });
       expect(top.has(pill)).toBe(true);
       await render(true);
       expect(host.querySelector('.bp-docked')?.hasAttribute('popover')).toBe(false);

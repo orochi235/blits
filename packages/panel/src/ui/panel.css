@@ -23,18 +23,6 @@
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
 }
 
-/* Starts each time the element is put on the page, which nothing else tells: `usePlace` hears it. */
-.bp-pill,
-.bp-window:not(.bp-docked) {
-  animation: bp-attached 1ms;
-}
-
-@keyframes bp-attached {
-  from {
-    outline-offset: 0;
-  }
-}
-
 .bp-pill {
   display: flex;
   align-items: center;

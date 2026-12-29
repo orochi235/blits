@@ -13,7 +13,7 @@ import { Samples } from '../store.js';
 import { ask, disarm, follow, heard, leave, unarmed } from './arm.js';
 import { Clock, GridSelect, RateSelect, steppable, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
-import { usePlace } from './place.js';
+import { PanelAttachment, usePlace } from './place.js';
 import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText, gridText } from './time.js';
@@ -199,12 +199,14 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   if (modal !== 0)
     return (
       <div ref={docked ? undefined : ref} popover={docked ? undefined : "manual"} className="bp-pill" style={style} role="status">
+        {!docked && <PanelAttachment />}
         blits unavailable while a modal dialog is open
       </div>
     );
   if (!open)
     return (
       <div ref={ref} popover="manual" className="bp-pill" style={style} onPointerDown={drag}>
+        <PanelAttachment />
         <span className="bp-name" title={mix?.name}>
           {mix?.name ?? 'blits'}
         </span>
@@ -229,6 +231,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       className={docked ? 'bp-window bp-docked' : 'bp-window'}
       style={docked ? undefined : style}
     >
+      {!docked && <PanelAttachment />}
       <div className="bp-bar" onPointerDown={docked ? undefined : drag}>
         <select
           aria-label="mix"
