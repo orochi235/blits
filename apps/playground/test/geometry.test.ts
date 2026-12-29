@@ -409,11 +409,12 @@ it('merges intersecting labels without taking a flipped neighbor or repeating a 
 });
 
 it('leaves room between interior ticks whose labels exceed their step', () => {
-  const duration = 12_000_000;
-  const s = scaleOf(duration, 1000, 276);
-  const ticks = clearTicks(rulerTicks(duration, 724), [], s);
-  expect(ticks).toContain(10_200_000);
-  expect(ticks).not.toContain(10_800_000);
+  const duration = 20_000_000;
+  const span = 402.25;
+  const s = scaleOf(duration, 1000, 1000 - span);
+  const ticks = clearTicks(rulerTicks(duration, span), [], s);
+  expect(ticks).toContain(10_800_000);
+  expect(ticks).not.toContain(12_600_000);
 });
 
 it('pads only valid header bars and keeps a short fade anchored to its actual end', () => {
