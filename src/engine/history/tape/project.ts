@@ -62,6 +62,7 @@ function stillAsleep(stood: Transport, t: number): void {
         bySubject.set(subject, (list as Change[]).filter(wakes));
   const runs = stood.aheadRuns;
   if (runs === null) return;
+  let next: typeof runs | undefined;
   for (const [motion, bySubject] of runs) {
     let filtered: typeof bySubject | undefined;
     for (const [subject, run] of bySubject) {
@@ -70,10 +71,11 @@ function stillAsleep(stood: Transport, t: number): void {
       filtered.set(subject, { ...run, changes: run.changes.filter(wakes) });
     }
     if (filtered !== undefined) {
-      if (stood.aheadRuns === runs) stood.aheadRuns = new Map(runs);
-      stood.aheadRuns.set(motion, filtered);
+      next ??= new Map(runs);
+      next.set(motion, filtered);
     }
   }
+  if (next !== undefined) stood.aheadRuns = next;
 }
 
 /**
