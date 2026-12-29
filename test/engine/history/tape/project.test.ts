@@ -2196,3 +2196,20 @@ it('cuts rest spells by frame even when their sample times move backward', () =>
   restedBy(held, NaN, Infinity, [[100, 125, 4, true, 3]], 125, 2, true);
   expect(held.restedAt).toBeNaN();
 });
+
+it('projects the original state of a patch with an initializer and no step', () => {
+  const a = { id: 'a', x: 5 };
+  const m = mix<typeof a, Pose>(K, { history: { ms: 1000, tape } });
+  m.cue({
+    patch: patch<typeof a, Pose, { x: number }>(0, (_phase, _subject, st) => ({ x: st.state.x }), {
+      state: (subject) => ({ x: subject.x }),
+      writes: ['x'],
+    }),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(5);
+  const frame = m.seq;
+  a.x = 20;
+  m.sync(10);
+  expect(m.project({ frame }).probe(a).x).toBe(5);
+});

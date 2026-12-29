@@ -563,6 +563,7 @@ export function remember<I, O>(
   if (held.metSeq === Number.POSITIVE_INFINITY) held.metSeq = mix.transport.seq;
   if (
     voice.patch.step === undefined &&
+    voice.patch.state === undefined &&
     (held.kept === null || held.kept.size === 0) &&
     held.base === undefined
   )
