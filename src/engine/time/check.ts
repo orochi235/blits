@@ -58,7 +58,7 @@ export function checkPlacement<I, O>(
           voice: v,
           spec: v.spec,
           owner: v.owner,
-          mix: m,
+          mix: m as unknown as Mixer<I, O>,
           writes: v.patch.writes,
           startFixed: v.state !== 'pending' || !v.placing,
           outFixed: v.state === 'fading' || v.state === 'done' || v.outSet,
