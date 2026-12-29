@@ -47,7 +47,7 @@ export interface NextAnnouncement {
   readonly slot: number;
 }
 
-interface Answer {
+export interface Answer {
   time: number | undefined | null;
   floor?: number;
   lower?: number;
