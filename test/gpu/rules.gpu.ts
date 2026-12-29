@@ -246,7 +246,12 @@ test('norm preserves weak scalar and vector contributions across cancellation', 
       [weak, loud, -loud],
       [loud, weak, -loud],
       [loud, -loud, weak],
-      ...(power === 2 ? [[1e25, -1e25, weak]] : []),
+      ...(power === 2
+        ? [
+            [1e25, -1e25, weak],
+            [weak, 1e25, -1e25, weak],
+          ]
+        : []),
     ]) {
       const rule = norm({ power });
       const channels = kit<Pose>({ v: rule, axes: vec([rule, norm({ power: 1 }), rule]) });
@@ -269,7 +274,7 @@ test('norm preserves weak scalar and vector contributions across cancellation', 
       m.sync(100);
       for (const [name, want] of [
         ['v', [weak]],
-        ['axes', [-weak, 1.5, weak]],
+        ['axes', [-weak, values.length * 0.5, weak]],
       ] as const) {
         const ch = side.channel(name);
         if (ch === null) throw new Error(`${name} did not fold on the GPU`);

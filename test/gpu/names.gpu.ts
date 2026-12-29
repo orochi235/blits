@@ -212,27 +212,31 @@ test('private helper variables start afresh for each voice of a shared shader', 
   }
 });
 
-test('names: a copied subject cannot read another runner’s field', async (device) => {
-  const make = (fields: { x?: 'f32'; y?: 'f32' }, wgsl: string) => {
-    const p = shaderPatch<{ x: number; y: number }, P>(1000, {
-      fields,
-      wgsl,
-      at: (_phase, s) => ({ v: s.y }),
-      writes: ['v'],
-    });
-    const packed = packOf(p, channels);
-    if (packed === undefined || !('runner' in packed)) throw new Error('no runner');
-    return packed.runner;
-  };
-  const reader = make({ x: 'f32' }, 'let s = subject; out.v = s.y;');
-  const declares = make({ y: 'f32' }, 'out.v = subject.y;');
-  for (const runners of [[reader], [reader, declares]]) {
-    const { code } = kernel(runners, channels);
-    const mod = device.createShaderModule({ code });
-    const info = await mod.getCompilationInfo?.();
-    if (
-      !info?.messages.some((message) => message.type === 'error' && message.message.includes('y'))
-    )
-      throw new Error('the WGSL compiler accepted a read outside the runner’s subject fields');
-  }
-});
+test(
+  'names: a copied subject cannot read another runner’s field',
+  async (device) => {
+    const make = (fields: { x?: 'f32'; y?: 'f32' }, wgsl: string) => {
+      const p = shaderPatch<{ x: number; y: number }, P>(1000, {
+        fields,
+        wgsl,
+        at: (_phase, s) => ({ v: s.y }),
+        writes: ['v'],
+      });
+      const packed = packOf(p, channels);
+      if (packed === undefined || !('runner' in packed)) throw new Error('no runner');
+      return packed.runner;
+    };
+    const reader = make({ x: 'f32' }, 'let s = subject; out.v = s.y;');
+    const declares = make({ y: 'f32' }, 'out.v = subject.y;');
+    for (const runners of [[reader], [reader, declares]]) {
+      const { code } = kernel(runners, channels);
+      const mod = device.createShaderModule({ code });
+      const info = await mod.getCompilationInfo?.();
+      if (
+        !info?.messages.some((message) => message.type === 'error' && message.message.includes('y'))
+      )
+        throw new Error('the WGSL compiler accepted a read outside the runner’s subject fields');
+    }
+  },
+  { browser: 'checks the compiler diagnostic for an undeclared field' },
+);
