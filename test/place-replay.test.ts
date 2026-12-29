@@ -307,3 +307,35 @@ it('preserves a placement visible in a retained frame from before a pause', () =
   t.seek({ frame: kept });
   expect(m.probe('a').gain).toBe(2);
 });
+
+it.each([false, true])('keeps a replacement plot through replay of a superseded drop, grouped %s', (grouped) => {
+  const m = taped();
+  m.plot(['a'], new Float64Array([0, 0]));
+  light(m);
+  m.sync(0);
+  m.sync(20);
+  if (grouped) m.call('drop a', () => m.drop('a'));
+  else m.drop('a');
+  m.plot(['a'], new Float64Array([1, 1]));
+  m.sync(40);
+  m.seek(0);
+  expect(m.project(40).probe('a').gain).toBe(2);
+  m.seek(40);
+  expect(m.probe('a').gain).toBe(2);
+});
+
+it('replays a drop already undone when a replacement plot was made', () => {
+  const m = taped();
+  light(m);
+  m.sync(0);
+  m.sync(10);
+  m.place('a');
+  m.put('a', 0, 0);
+  m.sync(20);
+  m.drop('a');
+  m.sync(30);
+  m.seek(0);
+  m.plot(['a'], new Float64Array(2));
+  m.seek(30);
+  expect(m.probe('a').gain).toBe(1);
+});

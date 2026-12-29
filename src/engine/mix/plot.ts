@@ -3,6 +3,7 @@ import { production } from '../../warn.js';
 import { beforeRead } from '../history/seek/cut.js';
 import { matchesPlace, type PlacedIn, Places, placementCall } from '../history/seek/places.js';
 import { calling, record } from '../history/tape/tape.js';
+import { replaceDrops } from '../voice/drop.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
@@ -34,6 +35,7 @@ export function plot<I, O>(
     );
   if (cell !== undefined && !(cell > 0 && cell < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: plot's cell is a size above 0, not ${cell}`);
+  replaceDrops(this);
   placesOf(this).set(subjects, xy, cell ?? Number.NaN, axes);
   this.moved();
 }

@@ -18,7 +18,14 @@ export interface PlacementCall extends PlacedIn {
   readonly ref: ReturnType<typeof reference<unknown>>;
 }
 
+export interface PlacementDrop {
+  readonly call: PlacementCall;
+  superseded?: true;
+}
+
 export interface PlaceGroup extends PlacedIn {
+  drops?: PlacementDrop[];
+  dropCursor?: number;
   placements?: PlacementCall[];
   placeCursor?: number;
 }
