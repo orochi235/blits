@@ -26,8 +26,10 @@ The number it moves is the stranded runs, 9 when he asked: `skulkr fix ls --json
   The fix queue is paused and its drain stopped, with fix runs 956 and 958, which had no commits and were largely fixing again
   what 922 and 933 already hold. 938, 943 and 945 are in `main` and recorded.
 - **All six left are merged on branch `land-stranded`** (`.worktrees/land-stranded`): 928, 933, 937, 940, 922, 916. The commit to land
-  is `c6ebf4d81`. It is not in `main`.
-- **Next: read the gate of `c6ebf4d81`.** Its four parts run on the fleet from `.worktrees/gate-w5`, logging to
+  is `561f312f9`, the branch head. It is not in `main`.
+- **Next: read the gate of `c6ebf4d81`,** which `561f312f9` follows with a change to one test only. One failure is expected in it, in
+  `test/arc.test.ts` ("carries the active pose through a fade"): that test is what `561f312f9` corrects, and the file passes there. Any
+  other failure is new. Types and lint passed. Its parts run on the fleet from `.worktrees/gate-w5`, logging to
   `/private/tmp/claude-501/s/785279379775/scratchpad/w5.{1of3,2of3,3of3,types}.log`; `gate5.sh <1/3|2/3|3/3|types>` beside them runs a
   part again and prints a verdict. An older commit, `a792b26ad`, passed types and lint, and shard 1 of its suite was running (`w4.1of3.log`).
   Its known failure, a CPU read after a seek back in `test/gpu-answers.test.ts`, is what `c6ebf4d81` fixes.
@@ -49,6 +51,7 @@ a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `
 - 922: `main`'s code stands for every `answers`, `reads`, `mirror` and `met` defect both fixed; only its `core.gpu.side` D67 to D74 came
   in. After a seek back, a GPU answer standing at that frame wins over a later CPU meeting. 922 dropped the CPU record for any
   targeted voice on a GPU mix; here it goes only where the GPU holds an answer (`gpuAnswered`).
+- A fade set for the very time an arc ends never begins (`main`, `core.marks.arcs` D95), so 937's test now fades just before the end.
 - 916: a host timestamp already past goes by the pace's offset, one to come by the drive's (`hostTime`). `main`'s drive landing and
   announcement dating stand. A held drive lands each numeric edge once.
 
