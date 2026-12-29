@@ -532,3 +532,15 @@ it.each([false, true])('projects a paused frame with its own grid writes (shared
   driver.seek({ frame: before });
   expect(m.probe(dot).x).toBe(100);
 });
+
+it('skips a member grid write masked by a shared grid in either direction', () => {
+  const t = transport({ grid: 100, history: { ms: 5000, tape } });
+  const m = made({ transport: t });
+  t.sync(0);
+  t.sync(230);
+  m.grid = 100;
+  t.sync(240);
+  expect(m.next(210)).toBe(300);
+  t.rate = -1;
+  expect(m.next(240)).toBe(280);
+});

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Skip masked grid writes when scheduling the next sample or tracing grid boundaries.
+
 - Measure a show cue’s length from its selected start, even while the cue is pending.
 
 - Project historical frames with the grid settings in force in those frames, including during a pause.

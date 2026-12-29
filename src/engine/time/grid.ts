@@ -265,11 +265,29 @@ export function nextBoundary(
   if (way > 0) {
     // A cell finer than the clock tells apart there ends at the next time it can read.
     const top = edgeOf(mark, n + 1);
-    return Math.min(top > t ? top : above(t), nextSettingAfter(shared, own, t));
+    const edge = top > t ? top : above(t);
+    for (
+      let at = nextSettingAfter(shared, own, t);
+      at < edge;
+      at = nextSettingAfter(shared, own, at)
+    )
+      if (!sameCells(mark, gridMarkOn(shared, own, at))) return at;
+    return edge;
   }
-  const cell = edgeOf(mark, n);
   // A time an ulp short of an edge samples from it, as if it were past it.
-  return Math.min(t, Math.max(cell, settingAt(shared, t), settingAt(own, t)));
+  const edge = Math.min(t, edgeOf(mark, n));
+  let at = Math.max(settingAt(shared, t), settingAt(own, t));
+  while (at > edge) {
+    const before = -above(-at);
+    if (!sameCells(mark, gridMarkOn(shared, own, before))) return at;
+    at = Math.max(settingAt(shared, before), settingAt(own, before));
+  }
+  return edge;
+}
+
+/** Whether the two effective settings count the same cells. */
+function sameCells(mark: GridMark, other: GridMark | undefined): boolean {
+  return other?.grid === mark.grid && other.origin === mark.origin;
 }
 
 /** The mix time `line`'s setting in force at `t` was made; -Infinity for no line. */
