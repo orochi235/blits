@@ -126,7 +126,7 @@ function fill(m: Mix<Elem, Pose>, seed: number, slides: number): Deck {
     }
   }
   m.sync(0);
-  const markIssue = checkStartMarks(m, builds);
+  const markIssue = checkStartMarks(m, builds, handles);
   return {
     m,
     builds,
@@ -139,18 +139,31 @@ function fill(m: Mix<Elem, Pose>, seed: number, slides: number): Deck {
 }
 
 /** Every build must be listed with exactly one `start` mark on the whole clock, at its scheduled time. */
-function checkStartMarks(m: Mix<Elem, Pose>, builds: Build[]): Deck['markIssue'] {
-  const byName = new Map<string, number[]>();
+function checkStartMarks(
+  m: Mix<Elem, Pose>,
+  builds: Build[],
+  handles: Handle<Elem>[],
+): Deck['markIssue'] {
+  const byName = new Map<string, ReturnType<typeof m.marks>>();
   for (const k of m.marks(-Infinity, Infinity)) {
     if (k.mark !== 'start' || !k.name) continue;
-    const times = byName.get(k.name);
-    if (times) times.push(k.timestamp);
-    else byName.set(k.name, [k.timestamp]);
+    const marks = byName.get(k.name);
+    if (marks) marks.push(k);
+    else byName.set(k.name, [k]);
   }
   for (const b of builds) {
-    const times = byName.get(`s${b.slide}b${b.build}`) ?? [];
-    if (times.length === 1 && times[0] === b.start) continue;
+    const marks = byName.get(`s${b.slide}b${b.build}`) ?? [];
+    const mark = marks[0];
     const at = `slide ${b.slide} build ${b.build}`;
+    const voice = handles[b.i]?.id;
+    if (marks.length === 1 && mark?.timestamp === b.start) {
+      if (mark.voice === voice) continue;
+      return {
+        kind: 'fail',
+        what: `start mark for ${at} belongs to voice ${mark.voice}, expected ${voice}`,
+      };
+    }
+    const times = marks.map((k) => k.timestamp);
     const what =
       times.length === 0
         ? `missing start mark for ${at}, expected at ${b.start}`

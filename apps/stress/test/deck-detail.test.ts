@@ -47,6 +47,11 @@ test.each<[string, string, (mark: Marked) => Marked[]]>([
     '2 start marks for slide 0 build 1',
     (k) => [k, { ...k, timestamp: 9000 }],
   ],
+  [
+    'a mark with the wrong voice',
+    'start mark for slide 0 build 1 belongs to voice',
+    (k) => [{ ...k, voice: (k.voice as number) - 1 }],
+  ],
   ['an omitted start mark', 'missing start mark for slide 0 build 1', () => []],
 ])('%s fails without replacing the scheduled start', (_name, what, change) => {
   injected.marks = change;
