@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Check development GPU twins for each bound shader patch and release shared checks as contributors are collected.
+
 - Keep steep linear easings on the CPU when rounding progress would change their output.
 
 - Clarify that the WGSL compositing helper traverses exactly the used layers of an ordered color pose.

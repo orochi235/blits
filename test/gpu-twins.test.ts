@@ -418,3 +418,37 @@ describe('a mismatch is confirmed from somewhere else', () => {
     m.close();
   });
 });
+
+it('checks a rebound shader after its earlier parameters matched', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  d.onDispatch((out) => out.fill(1));
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  const shader = shaderPatch<C, P, { k: number }>(1000, {
+    wgsl: 'out.y = 1.0;',
+    params: { k: 'f32' },
+    at: (_phase, _subject, _setting, params) => ({ y: params.k }),
+    writes: ['y'],
+  });
+  m.sync(0);
+  const first = m.cue({ patch: shader.with({ k: 1 }) });
+  side.subjects([{ x: 0 }], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  await d.settle();
+  expect(d.made('twins')).toBe(1);
+  first.fade({ over: 0 });
+  m.cue({ patch: shader.with({ k: 2 }) });
+  for (const now of [32, 48, 64]) {
+    m.sync(now);
+    expect(side.channel('y')).not.toBeNull();
+    await d.settle();
+  }
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    expect.stringMatching(/writing y gives 1 .*2 on the CPU/),
+  );
+  m.close();
+});

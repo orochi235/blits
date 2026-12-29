@@ -457,6 +457,9 @@ runs at the precision of its runtime.
   cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
   runners as one of theirs. Voices that always overlap, or never reach weight 1, are sampled every fold, which costs only
   development builds.
+- A matching authored shader is checked again for each bound patch. A confirmed lone mismatch is
+  reported once per runner and output. Composite evidence is weakly held by every contributor, so
+  an overlapping patch's departure can release its check once the patch is collected.
 - **A twin mismatch is confirmed only once every voice it took from is evaluated somewhere else** (2026-12-28, scour
   `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. The mix's time said nothing of
   it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
