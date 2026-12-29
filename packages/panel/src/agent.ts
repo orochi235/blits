@@ -779,7 +779,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const adopt = (was: Wanted & { state: 'pending' }, id: number) => {
     const e = byId(id);
     if (e === undefined) return;
-    pickMix(id);
+    if (curId !== id) pickMix(id);
     if (wanted !== was || curId !== id) return;
     try {
       const next = takeHold(e);

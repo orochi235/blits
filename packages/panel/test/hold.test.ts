@@ -476,3 +476,26 @@ it('retries freeing a clock when an unlisted member is being read', async () => 
   show.sync(100);
   expect(hidden.now).toBe(100);
 });
+
+it('keeps a subject picked on the sole replacement before its hold is restored', async () => {
+  const old = made('again');
+  const { a, last, holdOn } = setup();
+  holdOn('again');
+  old.close();
+  const next = mix<string, { x: number }>(K, { name: 'again' });
+  disposers.push(() => next.close());
+  next.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['replacement'],
+  });
+  const off = a.subscribe((event) => {
+    if (event.kind === 'subjects' && event.subjects[0] !== undefined)
+      a.send({ kind: 'subject', id: event.subjects[0].id });
+  });
+  off();
+  const subject = last('picked')?.subject;
+  expect(subject).toEqual(expect.any(Number));
+  await settle();
+  expect(last('hold')?.hold.state).toBe('held');
+  expect(last('picked')?.subject).toBe(subject);
+});
