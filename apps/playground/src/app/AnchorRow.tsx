@@ -30,7 +30,10 @@ function AnchorRow({ row }: { row: LeafContext }) {
       spanned && placesStart(placement) ? SPAN_PLACES_START : refusal('anchor', placement),
     [spanned, refusal],
   );
-  const clearFault = x.anchor && placementFault(undefined);
+  const clearFault = useMemo(
+    () => x.anchor && placementFault(undefined),
+    [x.anchor, placementFault],
+  );
   const { it, inserts, made } = useMemo(() => {
     const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
     const target = waitableOf(comp, x, cued);
