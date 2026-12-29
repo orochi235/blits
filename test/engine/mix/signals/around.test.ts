@@ -609,3 +609,26 @@ it('keeps a nested live handle read out of a historical spatial view', () => {
   expect(handle.read(dot, 10)?.value).toBe(0);
   expect(m.project(0).probe(observer).x).toBe(0);
 });
+
+it.each([true, false])('ignores signed zero changes in ball geometry, lanes %s', (lanes) => {
+  const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+  const dot = { x: 0, y: 0, seed: 0 };
+  m.plot([dot], Float64Array.of(0, 0));
+  const ball = { x: -0, r: 2 };
+  const near = m.around(ball);
+  let reads = 0;
+  const by = input((s: Dot, setting: Parameters<Signal<Dot>>[1]) => {
+    reads++;
+    return near(s, setting);
+  }, [near]);
+  m.blend(
+    [keys(1000, [{ at: 0, delta: { x: 0 } }]), keys(1000, [{ at: 0, delta: { x: 10 } }])],
+    by,
+  );
+  m.sync(0);
+  expect(m.probe(dot).x).toBe(10);
+  const before = reads;
+  ball.x = 0;
+  expect(m.probe(dot).x).toBe(10);
+  expect(reads).toBe(before);
+});

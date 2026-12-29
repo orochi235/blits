@@ -6,6 +6,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Avoid rerunning spatial selectors when a ball coordinate changes only the sign of zero.
 - Keep a live handle read inside a historical projection on live spatial inputs.
 
 - Keep one layer per ordered color role when its channel uses custom interpolation.
