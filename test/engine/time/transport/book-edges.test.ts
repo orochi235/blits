@@ -945,3 +945,89 @@ it('rechecks the first queued mark after a retraction callback', () => {
   m.sync(host);
   expect(taken).toEqual([]);
 });
+
+it.each([
+  ['instant reversal', 0, 100, 120, -1, 40],
+  ['replaced trough', 100, 80, 90, 2, 90],
+] as const)('finds a late hit across a %s', (_, elapsed, hit, end, rate, late) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: still, tags: ['hit'], hits: [{ at: hit, event: 'hit' }] });
+  if (elapsed > 0) {
+    h.seek(elapsed);
+    h.rate = -1;
+    h.ramp(1, 100);
+  }
+  let host = 0;
+  m.book({
+    tag: 'switch',
+    clock: () => host,
+    ahead: 0,
+    late: 0,
+    take: () => {
+      h.rate = rate;
+    },
+  });
+  const took: number[] = [];
+  m.book({
+    tag: 'hit',
+    clock: () => host,
+    ahead: rate < 0 ? 50 : 0,
+    late,
+    take(item) {
+      if ('hit' in item) took.push(item.timestamp);
+    },
+  });
+  m.announce('switch', { at: end, tags: ['switch'] });
+  m.sync(0);
+  host = end;
+  m.sync(host);
+  expect(took).toHaveLength(1);
+  expect(took[0]).toBeLessThan(end);
+});
+
+it('finds a late hit before a turn on a booker’s first scan', () => {
+  const { m, sync } = booked();
+  sync(0);
+  const h = m.cue({ patch: still, hits: [{ at: 49, event: 'before turn' }] });
+  h.ramp(-1, 200);
+  const took: number[] = [];
+  m.book({
+    clock: () => 120,
+    ahead: 0,
+    late: 100,
+    take(item) {
+      if ('hit' in item) took.push(item.timestamp);
+    },
+  });
+  sync(120);
+  expect(took[0]).toBeCloseTo(100 - Math.sqrt(200));
+});
+
+it('remembers the forward crossing when a mix seeks into an instant reversal', () => {
+  const { m, hits, sync } = booked({ ahead: 0, late: 100 }, { history: { ms: 1000, tape } });
+  sync(0);
+  const h = m.cue({ patch: still, hits: [{ at: 130, event: 'hit' }] });
+  sync(150);
+  h.rate = -1;
+  sync(200);
+  m.seek(185);
+  h.rate = 1;
+  sync(220);
+  expect(hits()).toHaveLength(1);
+});
+
+it('looks for a forward crossing after a seek resets a reversing voice', () => {
+  const { m, hits, sync } = booked({ ahead: 0, late: 140 });
+  sync(0);
+  const h = m.cue({ patch: still, hits: [{ at: 90, event: 'hit' }] });
+  h.seek(60);
+  h.ramp(-1, 200);
+  sync(140);
+  h.seek(100);
+  h.rate = -1;
+  h.ramp(1, 100);
+  sync(141);
+  sync(240);
+  expect(hits()).toHaveLength(2);
+});

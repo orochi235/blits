@@ -945,6 +945,14 @@ function openingWay<I, O>(owner: Voice<I, O>, at: number): number {
     : heading;
 }
 
+/** Direction a voice actually ran at a historical mix time. */
+export function historicalWay<I, O>(voice: Voice<I, O>, at: number): number {
+  const owner = voice.owner;
+  const t = owner === null ? at : ownerReadingAt(owner, at);
+  const way = owner === null ? 1 : openingWay(owner, at);
+  return way * Math.sign(rateWith(clockAt(voice, t, at), t));
+}
+
 /** A moment past `t`, where what began at `t` has begun whichever way `t` was rounded. */
 export const past = (t: number): number => t + 1e-9 * Math.max(1, Math.abs(t));
 /** A moment short of `t`, as `past` is past it. */
@@ -1254,10 +1262,11 @@ export function changesOf<I, O>(voice: Voice<I, O>): Change[] {
 }
 
 /** A mix time from which a voice's clock, and each above it, only runs on: -Infinity for always, Infinity for none known. */
-function ranOnFrom<I, O>(voice: Voice<I, O>): number {
-  const above = voice.owner === null ? -Infinity : ranOnFrom(voice.owner);
+export function ranOnFrom<I, O>(voice: Voice<I, O>, from = -Infinity): number {
+  const above = voice.owner === null ? -Infinity : ranOnFrom(voice.owner, from);
   const stints = voice.stints;
   for (let i = (stints?.length ?? 1) - 1; i >= 0; i--) {
+    if (above <= from && (stints?.[i + 1]?.since ?? Infinity) <= from) break;
     const s = stints?.[i];
     const { rate, ramp } = s === undefined ? voice : clockOf(voice, s);
     const back = ramp === null ? rate < 0 : ramp.from < 0 || ramp.to < 0;

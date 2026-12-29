@@ -9,14 +9,11 @@ import type {
 } from '../../../types.js';
 import type { Ref } from '../../voice/ref.js';
 import type { Voice } from '../../voice/voice.js';
-import { nextForward, shortOf } from '../map.js';
-import { elapsedAt } from '../origin.js';
+import { nextForward, ranOnFrom, shortOf } from '../map.js';
 import {
-  furthest,
+  clockBounds,
   keyOf,
   type Listed,
-  latePeak,
-  lowest,
   lowestAhead,
   passStart,
   playedTo,
@@ -662,22 +659,15 @@ export class Book<I, O> implements Booker {
       }
       if (this.epoch !== epoch) return;
     }
-    const since = Math.max(loAt, prev);
-    const peaked = latePeak(voice, since, this.host.now);
-    const hi = Math.max(furthest(voice, this.host.now, hiAt), peaked);
-    if (!runsOn(voice)) t.turned = true;
-    if (!(hi > t.seenTo)) return;
-    // A clock that turns can read a hit before it runs forward over it, so there each goes by when it is
-    // next crossed, and not by what the clock reads.
+    const from = t.met === Number.NEGATIVE_INFINITY ? loAt : Math.max(loAt, prev);
+    const steadyFrom = ranOnFrom(voice, from);
+    const turns = !runsOn(voice) || (steadyFrom !== -Infinity && steadyFrom >= from);
+    if (turns) t.turned = true;
     const { turned } = t;
-    const from = t.met === Number.NEGATIVE_INFINITY ? loAt : since;
-    let lo: number;
-    if (turned)
-      lo = from === Number.NEGATIVE_INFINITY ? from : lowest(voice, from, this.host.now, hiAt);
-    else {
-      lo = voice.elapsedAt(loAt);
-      if (peaked > t.seenTo) lo = Math.min(lo, elapsedAt(voice, since));
-    }
+    const bounds = turns ? clockBounds(voice, from, hiAt) : null;
+    const hi = bounds?.hi ?? voice.elapsedAt(hiAt);
+    if (!(hi > t.seenTo)) return;
+    let lo = bounds?.lo ?? voice.elapsedAt(turned ? from : loAt);
     const least = lo;
     lo = Math.max(t.seenTo, lo);
     if (!(lo <= hi)) {
@@ -695,7 +685,7 @@ export class Book<I, O> implements Booker {
         if (!(e > t.seenTo && e <= hi) || (turned && e < least)) continue;
         const key = pass * n + i;
         if (t.booked.has(key)) continue;
-        const seen = turned ? from : e <= peaked ? since : undefined;
+        const seen = turned ? from : undefined;
         const time = this.timeOfHit(voice, hits, pass, i, end, seen);
         if (turned && !(time !== undefined && time <= until)) {
           left = true;
