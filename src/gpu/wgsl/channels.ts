@@ -238,18 +238,31 @@ const EXTREMES: {
 };
 
 /** A scaled signed sum of powers. The extra part retains terms rounded out of the first. */
-const NORM_WGSL = `fn blits_norm(acc: vec3f, v: f32, power: f32, flags: u32) -> vec3f {
+const NORM_WGSL = `fn blits_norm_exponent(x: f32) -> i32 {
+  return i32(bitcast<u32>(x) >> 23u) - 127;
+}
+fn blits_norm_scale(shift: i32) -> f32 {
+  return bitcast<f32>(u32(shift + 127) << 23u);
+}
+fn blits_norm(acc: vec3f, v: f32, power: f32, flags: u32) -> vec3f {
   if (v == 0.0) { return acc; }
   let size = abs(v);
   let bounded = power <= 64.0;
-  let exponent = max(-126, frexp(size).exp - 1);
-  let basis = select(size, ldexp(1.0, exponent), bounded);
+  let exponent = max(-126, blits_norm_exponent(size));
+  let basis = select(size, blits_norm_scale(exponent), bounded);
   let scale = max(basis, acc.z);
   var sum = acc.xy;
   if (acc.z > 0.0 && scale != acc.z) {
     if (bounded && trunc(power) == power) {
-      let shift = (frexp(acc.z).exp - frexp(scale).exp) * i32(power);
-      sum = vec2f(ldexp(sum.x, shift), ldexp(sum.y, shift));
+      let shift = (blits_norm_exponent(acc.z) - blits_norm_exponent(scale)) * i32(power);
+      let first = max(-126, shift);
+      sum *= blits_norm_scale(first);
+      if (shift < first) {
+        let second = max(-126, shift - first);
+        let third = max(-126, shift - first - second);
+        sum = vec2f(blits_keep(sum.x, flags), blits_keep(sum.y, flags)) * blits_norm_scale(second);
+        sum = vec2f(blits_keep(sum.x, flags), blits_keep(sum.y, flags)) * blits_norm_scale(third);
+      }
     } else {
       sum *= pow(acc.z / scale, power);
     }
