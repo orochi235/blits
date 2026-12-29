@@ -1366,6 +1366,20 @@ record at an earlier time. A numbered preparation passes the frame to the store 
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
 
+### Pending `next` anchors keep their selected mark
+
+An anchor's offset is measured on the owner's clock and a join can carry a different offset for
+each member. Until the voice starts, each `next` query looks from the earlier of now and the
+unshifted mix time of its last pick. That keeps a coarse frame from skipping a mark a finer frame
+would have used. History restores those picks, and paging keeps the announcements they can use.
+
+### Waiting children leave at their owner’s opening
+
+A child whose anchored start has no answer can still start while its owner runs backward. It keeps
+the owner before the owner reaches its opening, and can wait through a scheduled forward return.
+The closing edge is zero on the owner's own elapsed clock. Remapping the clock for children
+does not move that edge. A waiting child cannot leave before it was cued.
+
 ## Traveled additive layers keep coverage
 
 An additive layer traveling with headroom keeps premultiplied linear intensity and its coverage

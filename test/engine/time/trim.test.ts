@@ -576,6 +576,18 @@ describe('what a voice last went through, once its clocks are let go of', () => 
       ...{ at: { ...ended(510), 530: (h) => void h.seek(110, { state: 'keep' }) } },
       ...{ rates: [0.01, -0.01] },
     },
+    'the second forward arrival before a seek departing at its exact end': {
+      spec: { patch: steps(100), freeze: 'after' },
+      at: {
+        200: rate(-1),
+        350: rate(1),
+        400: rate(0),
+        430: (h) => void h.seek(110, { state: 'keep' }),
+      },
+      from: 440,
+      rates: [0.01, -0.01],
+      read: end,
+    },
     'an end, resting past it': {
       ...{ spec: { patch: steps(100), freeze: 'after' }, at: ended(490), from: 540 },
       ...{ rates: [0.01, -0.01], read: end },

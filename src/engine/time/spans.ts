@@ -160,7 +160,10 @@ function fit<I, O>(
   fitting.owed = undefined;
   const { kids, waiting, seen, claim, claims, plan, fell } = result;
   // Only once the fit has answered: after one that throws, the next sync still finds the floor moved.
-  for (const [c, floor] of seen) c.floorSeen = floor;
+  for (const [c, floor, at] of seen) {
+    c.floorSeen = floor;
+    c.floorSeenAt = at;
+  }
   const { at } = layout(claim, claims, plan);
   let length = 0;
   kids.forEach((c, i) => {
@@ -181,8 +184,16 @@ function fit<I, O>(
       const start = local + time;
       const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
       placedBy(mix, c);
-      if (c.start !== start || c.rate !== rate || c.anchorElapsed !== elapsed || c.ramp !== ramp) {
+      const startFloor = c.floorSeenAt;
+      if (
+        c.startFloor !== startFloor ||
+        c.start !== start ||
+        c.rate !== rate ||
+        c.anchorElapsed !== elapsed ||
+        c.ramp !== ramp
+      ) {
         c.start = start;
+        c.startFloor = startFloor;
         c.anchorNow = start;
         c.clockSince = undefined;
         c.anchorElapsed = elapsed;
@@ -217,7 +228,8 @@ function fit<I, O>(
   });
   for (const c of waiting) {
     if (cuedInFit(c) && c.state !== 'pending') unbegin(mix, c);
-    if (c.start === Number.POSITIVE_INFINITY) continue;
+    if (c.start === Number.POSITIVE_INFINITY && c.startFloor === -Infinity) continue;
+    c.startFloor = -Infinity;
     c.start = Number.POSITIVE_INFINITY;
     c.anchorNow = Number.POSITIVE_INFINITY;
     c.anchorElapsed = initialElapsed(c);
@@ -312,7 +324,11 @@ function replaced<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
  */
 function noteFloor<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
   const last = anchoredEarliest(c.spec) ? c.log?.at(-1) : undefined;
-  if (last !== undefined && !Object.is(last.floorSeen ?? Number.NaN, c.floorSeen))
+  if (
+    last !== undefined &&
+    (!Object.is(last.floorSeen ?? Number.NaN, c.floorSeen) ||
+      (last.floorSeenAt ?? -Infinity) !== c.floorSeenAt)
+  )
     noteControls(mix, c);
 }
 
@@ -334,8 +350,11 @@ function floorMoved<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, keep: boolean): b
   return (span.holding?.children ?? []).some((c) => {
     const e = c.spec.earliest;
     if (c.state !== 'pending' || e === undefined || typeof e === 'number') return false;
-    const t = resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest', keep) ?? Number.NaN;
-    return !Object.is(t, c.floorSeen);
+    const answer = resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest', keep);
+    return (
+      !Object.is(answer.time ?? Number.NaN, c.floorSeen) ||
+      (answer.floor ?? -Infinity) !== c.floorSeenAt
+    );
   });
 }
 

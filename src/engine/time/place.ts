@@ -11,7 +11,7 @@ import { fadeMsFor, same } from './clock.js';
 import { firstUnder, mixTime, ownerRead, untilFromStart } from './map.js';
 import { ownerAnchor } from './origin.js';
 import { descendants } from './owner.js';
-import { mixAt, resolve, resolveStart } from './resolve.js';
+import { mixAt, resolve } from './resolve.js';
 import { misfitted, refloor } from './spans.js';
 import { unlisted } from './stints.js';
 
@@ -119,16 +119,14 @@ export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[]): void {
  * it: undefined while its target has none, null for none set or none left to follow. Without
  * `keep`, a read that only asks, it keeps nothing of what it reads.
  */
-export function outTarget<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  anchor: Placed,
-  keep = true,
-): number | undefined | null {
+export function outTarget<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, anchor: Placed, keep = true) {
   const length = endLengthOf(anchor);
-  if (length !== undefined && voice.state !== 'pending') return voice.start + length;
+  if (length !== undefined && voice.state !== 'pending')
+    return { time: voice.start + length, floor: undefined };
   const by = anchor.out ?? anchor.end;
-  return by === undefined ? null : resolve(mix, by, voice, undefined, 'out', keep);
+  return by === undefined
+    ? { time: null, floor: undefined }
+    : resolve(mix, by, voice, undefined, 'out', keep);
 }
 
 /**
@@ -176,7 +174,7 @@ function startNext<I, O>(
 ): boolean {
   const by = anchor.start ?? anchor.in;
   if (!voice.placing || voice.state !== 'pending' || by === undefined) return false;
-  const result = resolveStart(mix, by, voice, keep);
+  const result = resolve(mix, by, voice, undefined, 'start', keep);
   const t = result.time;
   if (t === null) return false;
   const o = voice.owner;
@@ -216,13 +214,13 @@ function outNext<I, O>(
   keep: boolean,
 ): boolean {
   if (voice.state === 'fading' || voice.outSet) return false;
-  const t = outTarget(mix, voice, anchor, keep);
+  const { time: t, floor } = outTarget(mix, voice, anchor, keep);
   if (t === null) return false;
   let at = Number.POSITIVE_INFINITY;
   let over = Number.NaN;
   let early = false;
   if (t !== undefined && !(anchor.end !== undefined && voice.placing && voice.start === Infinity)) {
-    const m = voice.owner === null ? t : mixTime(voice.owner, t);
+    const m = floor ?? (voice.owner === null ? t : mixTime(voice.owner, t));
     const start = startOf(voice);
     at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);
     // A fade out begins no earlier than its voice starts, and one that has to end by `m`

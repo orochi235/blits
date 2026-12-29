@@ -106,7 +106,11 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   clockSince: { back: 'logged', copy: 'share' },
   lastWay: { back: 'logged', copy: 'share' },
   skipped: { back: 'logged', copy: 'share' },
+  cueBoundary: { back: 'fixed', copy: 'share' },
+  returnFrom: { back: 'derived', copy: 'blank' },
+  returnsAt: { back: 'derived', copy: 'blank' },
   floorSeen: { back: 'logged', copy: 'share' },
+  floorSeenAt: { back: 'logged', copy: 'share' },
   // Stays set by a seek to before its patch first called `setting.keep`, which is a bug: docs/TODO.md.
   keeping: { back: 'host', copy: 'share' },
   // The same whenever it is worked out.

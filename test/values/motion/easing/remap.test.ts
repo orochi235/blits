@@ -538,8 +538,13 @@ for (const [name, c] of Object.entries(leaping)) {
       x(m, 0);
       expect(late.state).toBe('pending');
       x(m, 100);
-      // Off the first step its children's clock is back at 0, with nothing left to start.
-      expect(late.state).toBe(at === 500 ? 'done' : 'pending');
+      // Off the first step its children's clock is back at 0, but turned forward the owner would
+      // still start it, so it waits until the owner is back at its own opening.
+      expect(late.state).toBe('pending');
+      x(m, at - 1);
+      expect(late.state).toBe('pending');
+      x(m, at);
+      expect(late.state).toBe('done');
     }
   });
 }

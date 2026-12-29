@@ -141,7 +141,7 @@ export function lineUp<I, O>(
   kids: Voice<I, O>[];
   floors: (number | undefined)[];
   waiting: Voice<I, O>[];
-  seen: [Voice<I, O>, number][];
+  seen: [Voice<I, O>, number, number][];
 } {
   const live = (span.holding?.children ?? []).filter(
     (c) =>
@@ -153,14 +153,15 @@ export function lineUp<I, O>(
   const kids = live.filter((c) => begun(c, by)).sort((a, b) => a.start - b.start || ranked(a, b));
   const floors: (number | undefined)[] = kids.map(() => undefined);
   const waiting: Voice<I, O>[] = [];
-  const seen: [Voice<I, O>, number][] = [];
+  const seen: [Voice<I, O>, number, number][] = [];
   const pending = live.filter((c) => !begun(c, by)).sort(ranked);
   const chained = (span.fitting as Fitting).claim.order !== 'together';
   for (const c of pending) {
     const e = c.spec.earliest;
-    const t =
+    const answer =
       e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest');
-    seen.push([c, t ?? Number.NaN]);
+    const t = answer?.time;
+    seen.push([c, t ?? Number.NaN, answer?.floor ?? -Infinity]);
     if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
       waiting.push(c);
       continue;
@@ -181,7 +182,7 @@ export interface Planned<I, O> {
   kids: Voice<I, O>[];
   waiting: Voice<I, O>[];
   /** What each pending child's `earliest` answered, for a fit that moves them to say they have seen. */
-  seen: [Voice<I, O>, number][];
+  seen: [Voice<I, O>, number, number][];
   claim: SpanClaim;
   claims: Claim[];
   plan: FitPlan;
