@@ -115,7 +115,7 @@ function gatherScalar<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, ch: Laned, slot: 
   const value = arg[Arg.VALUE] as number;
   const values = g.values[ch.index];
   const takenAt = g.taken[ch.index];
-  if (values === undefined || takenAt === undefined || !ch.linear) {
+  if (values === undefined || takenAt === undefined || ch.channel.lerp !== lerpNumber) {
     gatherInto(lanes, g, ch, slot, value);
     return;
   }
@@ -180,8 +180,7 @@ function gatherInto<I, O>(
     const was = values[slot] as number;
     const v = value as number;
     if (taken === 0) values[slot] = v;
-    else if (ch.linear) values[slot] = lerpNumber(was, v, u);
-    else values[slot] = (ch.channel.lerp as (a: number, b: number, u: number) => number)(was, v, u);
+    else values[slot] = ch.channel.lerp(was, v, u) as number;
   } else if (!ch.plain || !ch.straight || !ch.linear)
     turnToward(ch, values, slot * ch.axes, value, taken, u);
   else gatherStraight(ch, values, slot, value, taken, u);

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Already-qualified scalar roles use the current channel interpolation.
+
 - Reused poses shadow read-only inherited fields and omit absent inherited channels from spreads.
 
 - Paged fixed-step history keeps rebuilds recorded after a snapshot in the same frame.
