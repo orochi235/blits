@@ -16,6 +16,7 @@ export function defaultFrames(entry: Entry, size: number): number {
 /** The reason a workload size is refused, or null if it can be made. */
 export function sizeFault(entry: Entry, size: number): string | null {
   if (!(Number.isFinite(size) && size > 0)) return 'size must be a finite positive number';
+  if (entry.fixedSize && size !== entry.size) return `size must be ${entry.size}`;
   if (entry.maxSize !== undefined && size > entry.maxSize)
     return `size must be at most ${entry.maxSize}`;
   return null;
@@ -30,6 +31,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
   {
     idle: {
       make: idle,
+      fixedSize: true,
       size: 1,
       frames: 600,
       blurb: 'One subject and one looping voice; the runner’s own smoke test.',

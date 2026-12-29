@@ -1174,6 +1174,9 @@ A sampler that throws after stepping still keeps the state copy due at that fram
 
 ## Stress demos
 
+- **Idle accepts size 1 only.** Its one subject and one voice are the runner's smoke workload.
+  A capture's size describes the workload it ran.
+
 - **Remote stress capture markers expire after ten minutes without a heartbeat.** A worker
   refreshes each marker every minute through synchronous checks. Local markers use the process ID
   to check liveness.

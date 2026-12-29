@@ -209,9 +209,9 @@ test('pruning counts both runs when two starts claim before pruning', () => {
 
 test('names a run by size and lanes, so variants run at once land apart', async () => {
   const root = scratch();
-  const on = await run({ name: 'idle', size: 2, frames: 2, seed: 3, root, quiet: true });
+  const on = await run({ name: 'timeline', size: 2, frames: 2, seed: 3, root, quiet: true });
   const off = await run({
-    name: 'idle',
+    name: 'timeline',
     size: 2,
     frames: 2,
     seed: 3,
@@ -219,8 +219,8 @@ test('names a run by size and lanes, so variants run at once land apart', async 
     lanes: false,
     quiet: true,
   });
-  expect(on).toMatch(/-idle-s2-3$/);
-  expect(off).toMatch(/-idle-s2-off-3$/);
+  expect(on).toMatch(/-timeline-s2-3$/);
+  expect(off).toMatch(/-timeline-s2-off-3$/);
 });
 
 test('gives runs of one name started in one second directories of their own', async () => {
@@ -473,4 +473,12 @@ test('keeps complete timing rows when the final timing or findings write is inte
   writeFileSync(join(root, 'frames.jsonl'), [head, first, second, ''].join('\n'));
   writeFileSync(join(root, 'findings.json'), '[{');
   expect(digest(root)).toContain('incomplete capture: 2 of 2');
+});
+
+test.each([2, 0.5])('idle rejects size %s before claiming a capture', async (size) => {
+  const root = scratch();
+  await expect(run({ name: 'idle', size, frames: 1, seed: 1, root, quiet: true })).rejects.toThrow(
+    'size must be 1',
+  );
+  expect(readdirSync(root)).toEqual([]);
 });
