@@ -210,7 +210,9 @@ function firstWay(face: Face, by: Lerp | undefined, into: LerpInto | undefined):
   spotAt(path, starts[0] as number);
   const { k, f } = spot;
   // Starting on a stop, it leaves along the segment after.
-  return f >= 1 ? nextWay(face, k + 1, 0, by, into) : nextWay(face, k, f, by, into);
+  return f >= 1 && k < face.along.all.length - 1
+    ? nextWay(face, k + 1, 0, by, into)
+    : nextWay(face, k, f, by, into);
 }
 
 /** The first way the track heads from `eased` of the way along segment `k` on: all zero where it never moves. */

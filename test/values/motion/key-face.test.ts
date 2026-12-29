@@ -271,3 +271,9 @@ it.each([0.5, 0.4999, 0.4998])('keeps the heading when a member lerp probes at %
   enabled = true;
   expect(m.probe(a).r).toBeCloseTo(45, 8);
 });
+
+
+it('takes the arriving tangent when path pacing starts at the end', () => {
+  expect(r(faced(north, { pace: 'path', ease: { linear: [1, 0.5, 1] } }), 0)).toBe(90);
+});
+
