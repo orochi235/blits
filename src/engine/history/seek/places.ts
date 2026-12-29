@@ -42,8 +42,7 @@ export function matchesPlace(
   slot: number,
   subject: unknown,
 ): boolean {
-  if (call === undefined || call.slot !== slot) return false;
-  return call.ref instanceof WeakRef ? call.ref.deref() === subject : call.ref.subject === subject;
+  return call !== undefined && call.slot === slot && isOf(call, subject);
 }
 
 /** The frame and mix time of a place or drop, on the transport's own clock, as frames are kept by. */
@@ -84,12 +83,12 @@ function reference<I>(subject: I): Parked<I>['ref'] {
 }
 
 /** Whether `place` is `subject`'s, by a Map's key equality. */
-function isOf<I>(place: Parked<I>, subject: I): boolean {
+function isOf<I>(place: Pick<Parked<I>, 'ref'>, subject: I): boolean {
   const own = subjectOf(place);
   return own === subject || Object.is(own, subject);
 }
 
-function subjectOf<I>(place: Parked<I>): I | typeof collected {
+function subjectOf<I>(place: Pick<Parked<I>, 'ref'>): I | typeof collected {
   const ref = place.ref;
   return ref instanceof WeakRef ? ((ref.deref() as I | undefined) ?? collected) : ref.subject;
 }

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Match grouped placement subjects using the same key equality as the subject store.
+
 - Restore held grids, jump stamps, and prior mix drops after an unsuccessful forward seek.
 
 - Keep the current history frame when reduced-motion lookup or a store cut rejects a rewind.
