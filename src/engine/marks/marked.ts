@@ -7,6 +7,10 @@ import type { Ref } from '../voice/ref.js';
 import type { Voice } from '../voice/voice.js';
 import { customMarksOf, hostOf, listedVoice, markOf, voiceMarks } from './marks.js';
 
+// A rebuild replaces both lists before incremental indexing can write to them.
+const noEntries: never[] = [];
+Object.freeze(noEntries);
+
 /** One mark as the index keeps it: where it falls on the mix clock, and whose it is. */
 interface Entry<I, O> {
   /** Mix time. */
@@ -49,9 +53,9 @@ export class MarkIndex<I, O> {
   /** The voices touched since the last query. */
   private dirty: Ref<Voice<I, O>>[] = [];
   /** Entries sorted by time, voice and rank, stale ones among them. */
-  private base: Entry<I, O>[] = [];
+  private base: Entry<I, O>[] = noEntries;
   /** Entries worked out since `base` was last built, sorted the same way. */
-  private fresh: Entry<I, O>[] = [];
+  private fresh: Entry<I, O>[] = noEntries;
   /** How many entries in `base` and `fresh` have gone stale. */
   private stale = 0;
   /** Stamps the voices in the mix as of the last rebuild; a voice holding another is not. */
@@ -133,8 +137,8 @@ export class MarkIndex<I, O> {
     this.boundaries.clear();
     this.all = true;
     // The rebuild replaces them; kept, they would hold voices long gone until the next query.
-    this.base = [];
-    this.fresh = [];
+    this.base = noEntries;
+    this.fresh = noEntries;
     this.stale = 0;
   }
 
@@ -238,6 +242,7 @@ export class MarkIndex<I, O> {
       if (voice.marksIn === this.epoch) entriesOf(mix, voice, added);
     }
     this.dirty.length = 0;
+    if (this.all) return;
     const live = this.base.length + this.fresh.length - this.stale;
     if (this.stale + this.fresh.length + added.length > 32 + live) {
       // Mostly stale or new: one sort over what is current.
