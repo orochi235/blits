@@ -174,8 +174,10 @@ function lastCall(t: Transport): number {
 
 /** Where a voice's `stagger` answer made on `t` now is on its tape; past the last call made, inside one. */
 export function placeOn(t: Transport): Place {
-  const k = lastCall(t);
-  return { k: t.replaying || calling.has(t) ? above(k) : k, t: t.now, u: t.u, seq: t.seq };
+  const k = t.projecting ? t.projectedCall : lastCall(t);
+  return t.replaying || calling.has(t)
+    ? { k: above(k), t: t.now, u: t.u, seq: t.seq, call: true }
+    : { k, t: t.now, u: t.u, seq: t.seq };
 }
 
 /** Where a branch from the tape's current entry starts, its first call made at `s`. */

@@ -27,6 +27,7 @@ export type Released<I> = {
   early: boolean;
   ord?: number;
   owner: MotionOwner | null;
+  clock?: object;
   voice: number;
   loan?: BorrowedVelocity;
 } & Run;
@@ -40,7 +41,7 @@ export const sameSubject = (x: unknown, y: unknown): boolean => x === y || Objec
 const runOf = (r: Run): Run => ({
   flags: r.flags,
   stretches: r.stretches.map((seg) => ({ ...seg })),
-  pending: r.pending?.map((c) => ({ ...c })),
+  pending: r.pending?.map((c) => sameClock(c, { ...c })),
 });
 
 /** Whether two stretches are one, released at one time by the same change of one frame and moment. */
@@ -94,8 +95,9 @@ export function release<I>(
   seq = Number.NaN,
   early = false,
   frames?: Frames,
+  clock?: object,
 ): void {
-  if (at !== undefined) expireReleased(this, reach, frames);
+  if (at !== undefined) expireReleased(this, reach, frames, clock);
   const forgot = this.firsts?.has(subject);
   this.firsts?.delete(subject);
   const loan = this.loanFor(subject);
@@ -110,6 +112,7 @@ export function release<I>(
       early,
       ord: ordOf(this, seq),
       owner: this.owner ?? this.pagedBy,
+      clock,
       voice: this.ownerId,
       ...(s === undefined ? { flags: 0, stretches: [], pending: undefined, loan } : this.runAt(s)),
     });
@@ -121,15 +124,37 @@ export function release<I>(
   this.numbers.release(s);
 }
 
+/** A release's stamps are meaningful only on the clock that recorded them. */
+function onClock<I>(release: Released<I>, clock: object | undefined): boolean {
+  return release.clock === clock;
+}
+
 /** Releases that no in-memory read reaches are paged before their runs are forgotten. */
-export function expireReleased<I>(motions: Motions<I>, reach: number, frames?: Frames): void {
-  if (motions.released.length === 0) return;
+export function expireReleased<I>(
+  motions: Motions<I>,
+  reach: number,
+  frames: Frames | undefined,
+  clock: object | undefined,
+): boolean {
+  if (motions.released.length === 0) return false;
   const out: Released<I>[] = [];
   const kept: Released<I>[] = [];
-  for (const e of motions.released) (e.at < reach || frames?.passed(e.seq) ? out : kept).push(e);
-  if (out.length === 0) return;
-  pageReleased(out);
-  motions.released = kept;
+  let pending = false;
+  for (const e of motions.released) {
+    if (onClock(e, clock)) {
+      if (e.at < reach || frames?.passed(e.seq)) {
+        out.push(e);
+        continue;
+      }
+      pending = true;
+    }
+    kept.push(e);
+  }
+  if (out.length !== 0) {
+    pageReleased(out);
+    motions.released = kept;
+  }
+  return pending;
 }
 
 /** Each subject the patch holds a run for, probed or only changed. */
@@ -209,10 +234,11 @@ export function forgetVoiceReleases<I>(
 }
 
 /** Puts back each subject released after frame `seq`, as it stood when released. */
-export function unrelease<I>(this: Motions<I>, seq: number): void {
-  const back = this.released.filter((e) => e.seq > seq).sort((a, b) => a.seq - b.seq);
+export function unrelease<I>(this: Motions<I>, seq: number, clock?: object): void {
+  const after = (e: Released<I>): boolean => onClock(e, clock) && e.seq > seq;
+  const back = this.released.filter(after).sort((a, b) => a.seq - b.seq);
   if (back.length === 0) return;
-  this.released = this.released.filter((e) => e.seq <= seq);
+  this.released = this.released.filter((e) => !after(e));
   const done = new Set<I>();
   for (const e of back) {
     if (done.has(e.subject)) continue;
@@ -295,6 +321,7 @@ export function reclaim<I>(
     | readonly (Run & { early?: boolean; ord?: number; loan?: BorrowedVelocity })[],
   owner: MotionOwner | null = this.owner ?? this.pagedBy,
   voice: number = this.ownerId,
+  clock: object | undefined = owner?.clock(),
 ): void {
   if (
     this.released.some(
@@ -305,7 +332,16 @@ export function reclaim<I>(
     return;
   // A store written before one frame's releases were paged together gives a single run.
   for (const r of Array.isArray(run) ? run : [run])
-    this.released.push({ ...r, subject, at, seq, owner, voice, early: r.early === true });
+    this.released.push({
+      ...r,
+      subject,
+      at,
+      seq,
+      owner,
+      clock,
+      voice,
+      early: r.early === true,
+    });
 }
 
 /**
@@ -317,6 +353,7 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
   for (const e of this.released)
     if (
       sameSubject(e.subject, subject) &&
+      onClock(e, cut.clock) &&
       !within(cut, e.seq, e.early) &&
       (life === undefined || e.seq < life.seq)
     )
@@ -338,11 +375,16 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
  * Stretches a history store gave back, each by the frame it was in force by: each life of the
  * subject, ended by a release, takes those from its own, ahead of the earliest it still keeps.
  */
-export function restretch<I>(this: Motions<I>, subject: I, back: readonly Paging[]): void {
+export function restretch<I>(
+  this: Motions<I>,
+  subject: I,
+  back: readonly Paging[],
+  clock?: object,
+): void {
   const compare = (x: number | undefined, y: number | undefined) =>
     x === undefined || y === undefined ? 0 : x - y;
   const lives = this.released
-    .filter((e) => sameSubject(e.subject, subject))
+    .filter((e) => sameSubject(e.subject, subject) && onClock(e, clock))
     .sort((x, y) => x.seq - y.seq || compare(x.ord, y.ord));
   const stretches = back.flatMap((r) =>
     (Array.isArray(r.data) ? (r.data as PagedStretch[]) : [r.data as PagedStretch]).map((seg) => ({
@@ -393,6 +435,7 @@ export function outlived<I>(
   s: number,
   at: number,
   change: Change | undefined,
+  passage?: (at: number, change: Change | undefined) => boolean,
 ): boolean {
   if (!(at <= reading.horizon)) return false;
   const made = change?.made;
@@ -404,7 +447,7 @@ export function outlived<I>(
     !(made < (motions.madeOn(change)?.since() ?? Number.POSITIVE_INFINITY))
   )
     return false;
-  return motions.alone || motions.passed(s, at, change);
+  return motions.alone || (passage ?? motions.passage(s))(at, change);
 }
 
 /**
@@ -475,14 +518,22 @@ export function pruneVersions<I>(motions: Motions<I>, prior: Segment['prior']): 
 
 /** Lets go of stretches no read reaches, older than the one in force at `reading.horizon`. */
 export function prune<I>(this: Motions<I>, s: number): void {
+  // Resolving a delay can read the mix. Take the run's state only after those reads return.
+  const passage = this.alone ? undefined : this.passage(s, true);
   const list = this.older?.[s];
   if (list === undefined) return;
   let n = 0;
   while (
     n < list.length &&
     (n + 1 < list.length
-      ? outlived(this, s, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change)
-      : outlived(this, s, this.runs[this.base(s) + RunField.AT] as number, this.causes?.[s]))
+      ? outlived(this, s, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change, passage)
+      : outlived(
+          this,
+          s,
+          this.runs[this.base(s) + RunField.AT] as number,
+          this.causes?.[s],
+          passage,
+        ))
   )
     n++;
   const owner = this.owner ?? this.pagedBy;

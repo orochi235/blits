@@ -214,7 +214,7 @@ export function CatchUp() {
             color: ink.voice(c === left ? 'v2' : 'v1'),
             points: series(frame.history, i),
             width: c === left ? 2.5 : 1.5,
-            ...(c === left && { unread: [span] }),
+            ...(c === left && { unread: span }),
           })),
           { t: CATCH, span: CATCH, min: 0, max: 6, label: 'Seconds counted' },
         );
@@ -340,14 +340,14 @@ function run(
     t: frame.t,
     windows: [{ ...span, text: frame.hidden ? 'Tab hidden: no frames' : 'Tab hidden' }],
   });
-  const sweep = series(frame.history, 0).filter(([, v]) => !Number.isNaN(v));
+  const sweep = series(frame.history, 0);
   trace(
     ctx,
     box,
     ink,
     [
-      { color: ink.voice('v1'), points: sweep, unread: [span] },
-      { color: ink.voice('v2'), points: series(frame.history, 1), unread: [span] },
+      { color: ink.voice('v1'), points: sweep, unread: span },
+      { color: ink.voice('v2'), points: series(frame.history, 1), unread: span },
     ],
     { t: duration, span: duration, min: 0, max: 1.05, label: name },
   );

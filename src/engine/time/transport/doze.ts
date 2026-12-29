@@ -1,5 +1,10 @@
 import { childTimeFor } from '../../../values/motion/easing/remap.js';
-import type { Change, MotionSleep, Slept } from '../../../values/motion/laws/stretch.js';
+import {
+  type Change,
+  type MotionSleep,
+  type Slept,
+  stampEvent,
+} from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { replayWake } from '../../history/seek/cut.js';
 import { WakeHistory } from '../../history/tape/wakes.js';
@@ -346,6 +351,7 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
     if (at !== undefined) {
       const sleep = c.sleep ?? { id: d.id, elapsed: d.elapsed, at: c.at };
       const slept = again ?? { ...sleep, woke: mix.sampled, lands: at };
+      stampEvent(slept);
       c.slept = slept;
       if (again === undefined && mix.tape !== undefined) {
         let wakes = motionWakes.get(sleep);

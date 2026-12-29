@@ -120,6 +120,7 @@ const kept: Record<string, string[]> = {
     'engine/time/grid.ts: revision',
     'engine/time/stints.ts: written',
     'gpu/shader-patch.ts: made',
+    'values/motion/laws/stretch.ts: nextEvent',
   ],
   'a switch a bench, a test or the platform sets': [
     'engine/lanes/pull/written.ts: refused',
@@ -135,6 +136,7 @@ const kept: Record<string, string[]> = {
     'values/motion/laws/closed.ts: ys',
     'values/motion/motions.ts: shared',
   ],
+  'a stack each caller puts back in a finally': ['values/motion/laws/chain.ts: releasing'],
   'trials a fit takes only where they ask just what it would': ['engine/time/span-plan.ts: tried'],
 };
 
@@ -177,9 +179,6 @@ const tables: Record<string, string[]> = {
     'engine/mix/mixer.ts: owners',
     'engine/mix/mixer.ts: playing',
     'engine/mix/mixer.ts: sharers',
-    'engine/mix/mixer.ts: strayAll',
-    'engine/mix/mixer.ts: straySubjects',
-    'engine/mix/mixer.ts: strays',
     'engine/voice/gone/filed.ts: lists',
     'engine/voice/gone/filed.ts: seen',
     'engine/voice/gone/gone.ts: general',
@@ -270,6 +269,7 @@ const tables: Record<string, string[]> = {
     'engine/history/seek/restored.ts: standing',
     'engine/mix/mixer.ts: dozed',
     'engine/mix/mixer.ts: hostTouches',
+    'engine/mix/mixer.ts: releasedMotions',
     'engine/mix/mixer.ts: staggerJournals',
     'engine/mix/mixer.ts: stepBatches',
     'engine/time/transport/joined.ts: mixes',

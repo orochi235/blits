@@ -23,7 +23,7 @@ import { copyHeld, unread } from '../history.js';
 import type { Cut } from '../seek/cut.js';
 import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
-import { queuedOn } from './stagger-branches.js';
+import { placeOn, queuedOn } from './stagger-branches.js';
 
 /**
  * A projection's empty copy of `mix`, on the projection's own transport `on`. It joins in the mix's
@@ -58,6 +58,8 @@ export function copyMix<I, O>(
 function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): void {
   standsFor(copy, mix);
   copy.projecting = true;
+  copy.playedMotions = mix.playedMotions;
+  copy.playedBy = mix.playedBy ?? mix.owner;
   copy.unmoved = mix.unmoved;
   copy.owesFit = mix.owesFit;
   copy.gained = mix.gained;
@@ -279,7 +281,7 @@ class Link implements Asked<unknown> {
         : live.staggers.next(
             subject,
             h?.reaches === true,
-            this.copy.sampled,
+            placeOn(this.copy.transport),
             branch === undefined
               ? undefined
               : queuedOn(live.staggers, subject, branch, this.mix.slot, live.id),

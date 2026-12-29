@@ -23,6 +23,11 @@ export function clockOf(transport: object): object {
   return clock;
 }
 
+/** Puts `copy`, which reads `transport`'s own frames and mix times, on its clock. */
+export function shareClock(copy: object, transport: object): void {
+  clocks.set(copy, clockOf(transport));
+}
+
 /** Whether a change made in frame `seq` falls inside `cut`; `early` for one made before the frame was read. */
 export function within(cut: Cut, seq: number, early = false): boolean {
   return seq < cut.seq || (seq === cut.seq && (!cut.strict || early));

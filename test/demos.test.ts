@@ -158,7 +158,6 @@ const keepReasons: Record<string, string[]> = {
     'explainers/score/stage.ts: ball',
     'explainers/score/stage.ts: x',
     'live/examples/light-board-looks.ts: ordered',
-    'live/guides/physics.ts: gone',
     'live/guides/three-fit.ts: fitted',
     'live/guides/three-fit.ts: query',
     'live/guides/three.ts: pickingOwner',

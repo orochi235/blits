@@ -82,6 +82,22 @@ it('preserves an in-memory choice when session storage is cleared', () => {
   }
 });
 
+it.each(['repeat', null])('orders a failed write against storage events for %s', (eventKey) => {
+  const key = eventKey ?? 'clear';
+  stored.set(key, 'other tab first');
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+    throw new Error('storage full');
+  });
+  writePref(key, 'this tab');
+  const deliver = () =>
+    window.dispatchEvent(new StorageEvent('storage', { key: eventKey, storageArea: localStorage }));
+  deliver();
+  expect(readPref(key)).toBe('this tab');
+  stored.delete(key);
+  deliver();
+  expect(readPref(key)).toBeNull();
+});
+
 it('gives each preference registration its own lifetime', () => {
   const refresh = vi.fn();
   const closeFirst = onPrefs(refresh);

@@ -159,7 +159,7 @@ export default gpuDemo((d, ready) => {
 
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo): void {
+  function start(device: GpuDevice | null, d: Demo): undefined {
     const ctx = device === null ? el.getContext('2d') : null;
     if (device === null && ctx === null)
       throw new Error('the browser could not provide a canvas context.');
@@ -176,6 +176,7 @@ export default gpuDemo((d, ready) => {
       grid?.destroy();
       if (device === null || side === undefined) return;
       grid = gpuGrid({
+        fail: d.fail,
         canvas: el,
         cols: COLS,
         rows: ROWS,

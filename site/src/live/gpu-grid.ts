@@ -73,6 +73,7 @@ export interface GridSpec<I> {
   body: GridBody;
   /** Fills channels' values for every cell, probed on the CPU. */
   cpu: Fill;
+  fail(error: Error): void;
 }
 
 type StackLay = (alias: string, color: string) => string;
@@ -86,7 +87,7 @@ export interface Grid {
 
 type Buf = ReturnType<GpuDevice['createBuffer']>;
 interface Raw {
-  pushErrorScope(filter: 'validation'): void;
+  pushErrorScope(filter: 'validation' | 'out-of-memory' | 'internal'): void;
   popErrorScope(): Promise<{ message: string } | null>;
   createRenderPipeline(desc: unknown): unknown;
   createBindGroupLayout(desc: unknown): unknown;
@@ -126,30 +127,57 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
   } | null;
   if (ctx === null) throw new Error('the browser could not provide a WebGPU canvas context.');
   const format = nav().gpu?.getPreferredCanvasFormat() ?? 'bgra8unorm';
-  ctx.configure({ device, format, alphaMode: 'opaque' });
-  canvas.width = cols;
-  canvas.height = rows;
+  const buffers: Buf[] = [];
+  let configured = false;
+  let destroyed = false;
+  const destroy = () => {
+    if (destroyed) return;
+    destroyed = true;
+    if (configured) ctx.unconfigure();
+    for (const buffer of buffers) buffer.destroy();
+  };
+  const buffer = (size: number, usage: number) => {
+    const allocated = device.createBuffer({ size, usage });
+    buffers.push(allocated);
+    return allocated;
+  };
+  let reported = false;
+  const fail = (error: Error) => {
+    if (destroyed || reported) return;
+    reported = true;
+    spec.fail(error);
+  };
+  let scopes = 0;
+  try {
+    for (const filter of ['validation', 'out-of-memory', 'internal'] as const) {
+      raw.pushErrorScope(filter);
+      scopes++;
+    }
+    ctx.configure({ device, format, alphaMode: 'opaque' });
+    configured = true;
+    canvas.width = cols;
+    canvas.height = rows;
 
-  const bases = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) {
-    const c = spec.bases[i] ?? 0;
-    bases.set([(c >> 16) / 255, ((c >> 8) & 0xff) / 255, (c & 0xff) / 255, 0], i * 4);
-  }
-  const baseBuf = device.createBuffer({ size: bases.byteLength, usage: 0x80 | 0x08 });
-  device.queue.writeBuffer(baseBuf, 0, bases);
-  const fallbacks = channels.map((c) => ({
-    data: new Float32Array(n * c.axes),
-    buf: device.createBuffer({ size: n * c.axes * 4, usage: 0x80 | 0x08 }),
-  }));
+    const bases = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const c = spec.bases[i] ?? 0;
+      bases.set([(c >> 16) / 255, ((c >> 8) & 0xff) / 255, (c & 0xff) / 255, 0], i * 4);
+    }
+    const baseBuf = buffer(bases.byteLength, 0x80 | 0x08);
+    device.queue.writeBuffer(baseBuf, 0, bases);
+    const fallbacks = channels.map((c) => ({
+      data: new Float32Array(n * c.axes),
+      buf: buffer(n * c.axes * 4, 0x80 | 0x08),
+    }));
 
-  const decls = aliases
-    .map(
-      (alias, k) => `@group(0) @binding(${2 + k}) var<storage, read> ch_${k}: array<f32>;
+    const decls = aliases
+      .map(
+        (alias, k) => `@group(0) @binding(${2 + k}) var<storage, read> ch_${k}: array<f32>;
 fn c_${alias}(i: u32, a: u32) -> f32 { if (a >= grid.at[${k}].y) { return 0.0; } return ch_${k}[grid.at[${k}].x + i * grid.at[${k}].y + a]; }
 fn c4_${alias}(i: u32) -> vec4f { return vec4f(c_${alias}(i, 0u), c_${alias}(i, 1u), c_${alias}(i, 2u), c_${alias}(i, 3u)); }`,
-    )
-    .join('\n');
-  const code = `${OVER_WGSL}
+      )
+      .join('\n');
+    const code = `${OVER_WGSL}
 struct Grid { size: vec4u, at: array<vec4u, ${Math.max(1, channels.length)}> }
 @group(0) @binding(0) var<uniform> grid: Grid;
 @group(0) @binding(1) var<storage, read> bases: array<vec4f>;
@@ -165,19 +193,14 @@ ${decls}
   ${body}
   return vec4f(blits_encode(shown), 1.0);
 }`;
-  // The meta uniform: the grid's width, then each channel's offset and stride in f32s.
-  const metaData = new Uint32Array(4 + 4 * Math.max(1, channels.length));
-  metaData[0] = cols;
-  const meta = device.createBuffer({ size: metaData.byteLength, usage: 0x40 | 0x08 });
-  let layout: unknown;
-  let pipeline: unknown;
-  let validation: Error | undefined;
-  raw.pushErrorScope('validation');
-  try {
+    // The meta uniform: the grid's width, then each channel's offset and stride in f32s.
+    const metaData = new Uint32Array(4 + 4 * Math.max(1, channels.length));
+    metaData[0] = cols;
+    const meta = buffer(metaData.byteLength, 0x40 | 0x08);
     const module = device.createShaderModule({ code, label: 'gpu grid' });
     // An explicit layout: 'auto' would drop the binding of a channel the body never reads.
     const FRAGMENT = 2;
-    layout = raw.createBindGroupLayout({
+    const layout = raw.createBindGroupLayout({
       entries: [
         { binding: 0, visibility: FRAGMENT, buffer: { type: 'uniform' } },
         ...[0, ...channels.map((_, k) => k + 1)].map((k) => ({
@@ -187,88 +210,75 @@ ${decls}
         })),
       ],
     });
-    pipeline = raw.createRenderPipeline({
+    const pipeline = raw.createRenderPipeline({
       layout: raw.createPipelineLayout({ bindGroupLayouts: [layout] }),
       vertex: { module, entryPoint: 'vs' },
       fragment: { module, entryPoint: 'fs', targets: [{ format }] },
       primitive: { topology: 'triangle-list' },
     });
+    return {
+      draw() {
+        if (destroyed) return;
+        // Channels the GPU gives back are filled per fill, so each cell is probed once a fill.
+        const off = new Map<Fill, { name: string; out: Float32Array }[]>();
+        const sources: Buf[] = channels.map((c, k) => {
+          const on: GpuChannel | null = (c.side ?? side).channel(c.name);
+          const f = fallbacks[k] as { data: Float32Array; buf: Buf };
+          if (on !== null) {
+            metaData[4 + 4 * k] = on.offset / 4;
+            metaData[5 + 4 * k] = on.stride / 4;
+            return on.buffer;
+          }
+          const fill = c.cpu ?? spec.cpu;
+          off.set(fill, [...(off.get(fill) ?? []), { name: c.name, out: f.data }]);
+          metaData[4 + 4 * k] = 0;
+          metaData[5 + 4 * k] = c.axes;
+          return f.buf;
+        });
+        for (const [fill, wants] of off) fill(wants);
+        fallbacks.forEach((f, k) => {
+          if (sources[k] === f.buf) device.queue.writeBuffer(f.buf, 0, f.data);
+        });
+        device.queue.writeBuffer(meta, 0, metaData);
+        const group = raw.createBindGroup({
+          layout,
+          entries: [meta, baseBuf, ...sources].map((buffer, binding) => ({
+            binding,
+            resource: { buffer },
+          })),
+        });
+        const enc = raw.createCommandEncoder();
+        const pass = enc.beginRenderPass({
+          colorAttachments: [
+            {
+              view: ctx.getCurrentTexture().createView(),
+              loadOp: 'clear',
+              storeOp: 'store',
+              clearValue: [0, 0, 0, 1],
+            },
+          ],
+        });
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, group);
+        pass.draw(3);
+        pass.end();
+        device.queue.submit([enc.finish()]);
+      },
+      destroy,
+    };
   } catch (error) {
-    ctx.unconfigure();
-    baseBuf.destroy();
-    meta.destroy();
-    for (const f of fallbacks) f.buf.destroy();
+    destroy();
     throw error;
   } finally {
-    void raw.popErrorScope().then(
-      (error) => {
-        if (error) validation = new Error(`gpuGrid: ${error.message}`);
-      },
-      (error: unknown) => {
-        validation = error instanceof Error ? error : new Error(String(error));
-      },
-    );
+    while (scopes-- > 0) {
+      void raw.popErrorScope().then(
+        (error) => {
+          if (error) fail(new Error(`gpuGrid: ${error.message}`));
+        },
+        (error: unknown) => fail(error instanceof Error ? error : new Error(String(error))),
+      );
+    }
   }
-
-  let destroyed = false;
-  return {
-    draw() {
-      if (destroyed) return;
-      if (validation) throw validation;
-      // Channels the GPU gives back are filled per fill, so each cell is probed once a fill.
-      const off = new Map<Fill, { name: string; out: Float32Array }[]>();
-      const sources: Buf[] = channels.map((c, k) => {
-        const on: GpuChannel | null = (c.side ?? side).channel(c.name);
-        const f = fallbacks[k] as { data: Float32Array; buf: Buf };
-        if (on !== null) {
-          metaData[4 + 4 * k] = on.offset / 4;
-          metaData[5 + 4 * k] = on.stride / 4;
-          return on.buffer;
-        }
-        const fill = c.cpu ?? spec.cpu;
-        off.set(fill, [...(off.get(fill) ?? []), { name: c.name, out: f.data }]);
-        metaData[4 + 4 * k] = 0;
-        metaData[5 + 4 * k] = c.axes;
-        return f.buf;
-      });
-      for (const [fill, wants] of off) fill(wants);
-      fallbacks.forEach((f, k) => {
-        if (sources[k] === f.buf) device.queue.writeBuffer(f.buf, 0, f.data);
-      });
-      device.queue.writeBuffer(meta, 0, metaData);
-      const group = raw.createBindGroup({
-        layout,
-        entries: [meta, baseBuf, ...sources].map((buffer, binding) => ({
-          binding,
-          resource: { buffer },
-        })),
-      });
-      const enc = raw.createCommandEncoder();
-      const pass = enc.beginRenderPass({
-        colorAttachments: [
-          {
-            view: ctx.getCurrentTexture().createView(),
-            loadOp: 'clear',
-            storeOp: 'store',
-            clearValue: [0, 0, 0, 1],
-          },
-        ],
-      });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, group);
-      pass.draw(3);
-      pass.end();
-      device.queue.submit([enc.finish()]);
-    },
-    destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      ctx.unconfigure();
-      baseBuf.destroy();
-      meta.destroy();
-      for (const f of fallbacks) f.buf.destroy();
-    },
-  };
 }
 
 /**

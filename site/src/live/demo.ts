@@ -46,6 +46,10 @@ export interface Demo {
   closes(...mixes: { close(): void }[]): void;
   /** Runs `fn` when the demo stops. */
   stops(fn: () => void): void;
+  /** Uses a loaded value while this mount owns the stage, reporting any load or callback failure. */
+  load<T>(pending: PromiseLike<T>, use: (value: T) => undefined): void;
+  /** Stops this scope and reports its failure to the host. */
+  fail(err: unknown): void;
 }
 
 /** The loop a demo's input paints through, once it has one. */
@@ -58,14 +62,16 @@ export interface Stage {
  * taking out of `root` whatever was added since it started.
  */
 export function demo(
-  setup: (d: Demo) => void | PromiseLike<void>,
+  setup: (d: Demo) => undefined,
   report = failDemo,
-  stage: Stage = {},
+  sharedStage?: Stage,
 ): (root: HTMLElement) => () => void {
   return (root) => {
+    const stage = sharedStage ?? {};
     const existing = new Set(root.childNodes);
     const undo: (() => void)[] = [];
     let stopped = false;
+    let drew = false;
     let clearFailure: (() => void) | undefined;
     const dispose = (fn: () => void) => {
       try {
@@ -91,24 +97,26 @@ export function demo(
         };
       },
       on: (target, type, fn, { capture = type === 'scroll' } = {}) => {
-        claimClicks(target, type);
+        const release = claimClicks(target, type);
         const take = (e: Event) => {
           const act = () => fn(e as HTMLElementEventMap[typeof type]);
           if (stage.loop === undefined) act();
           else stage.loop.act(act, type === 'pointermove' || type === 'scroll');
         };
         target.addEventListener(type, take, { capture });
-        register(() => target.removeEventListener(type, take, { capture }));
+        register(() => {
+          target.removeEventListener(type, take, { capture });
+          release();
+        });
       },
       frame: (clock, sync, paint, opts) => {
         if (stopped) return;
-        let drew = false;
         const guard = (fn: () => void) => {
           if (stopped) return;
           try {
             fn();
           } catch (err) {
-            fail(err, drew ? 'running' : 'startup');
+            fail(err);
           }
         };
         const mine = loop(
@@ -133,6 +141,14 @@ export function demo(
         for (const m of mixes) register(() => m.close());
       },
       stops: register,
+      fail: (err) => fail(err),
+      load(pending, use) {
+        void Promise.resolve(pending)
+          .then((value) => {
+            if (!stopped) use(value);
+          })
+          .catch((err) => fail(err));
+      },
     };
     // One undo that throws is reported, and the rest still run. What the demo added to `root` goes last.
     const stop = () => {
@@ -141,14 +157,14 @@ export function demo(
       for (const fn of undo.splice(0).reverse()) dispose(fn);
       for (const child of [...root.childNodes]) if (!existing.has(child)) child.remove();
     };
-    const fail = (err: unknown, phase: 'startup' | 'running' = 'startup') => {
+    const fail = (err: unknown) => {
       if (stopped) return;
       stop();
       console.error(err);
-      clearFailure = report(root, err, phase);
+      clearFailure = report(root, err, drew ? 'running' : 'startup');
     };
     try {
-      void Promise.resolve(setup(d)).catch((err) => fail(err));
+      setup(d);
     } catch (err) {
       // A setup that fails partway, as WebGL refused does, undoes what it built and says so.
       fail(err);

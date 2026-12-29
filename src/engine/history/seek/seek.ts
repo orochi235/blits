@@ -32,7 +32,6 @@ import { heldAt } from '../../voice/records/chain.js';
 import { listEarly, meet, origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
 import { writesStaggers } from '../../voice/stagger/ledger.js';
-import { clearStrays } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import {
   apart,
@@ -713,8 +712,10 @@ function back<I, O>(
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];
   // Every motion patch takes back the changes made after `t`, which the tape makes again.
-  const motions = new Set<Motions<I>>();
-  for (const voice of all) if (voice.motion !== undefined) motions.add(voice.motion);
+  const motions = new Set<Motions<I>>(mix.playedMotions ?? undefined);
+  const voiced = new Set<Motions<I>>();
+  for (const voice of all) if (voice.motion !== undefined) voiced.add(voice.motion);
+  for (const motion of voiced) motions.add(motion);
   for (const journal of mix.staggerJournals.values()) {
     writesStaggers(mix, journal);
     journal.back(seq);
@@ -800,13 +801,19 @@ function back<I, O>(
       voice.motion?.passOut(mix.owner, voice.id);
       voice.motion?.leftBehind(mix.owner, voice.id);
     }
-  for (const motion of mix.strayAll) if (!mix.playing.has(motion)) clearStrays(mix, motion);
-  for (const motion of mix.straySubjects.keys())
-    if (!mix.playing.has(motion)) clearStrays(mix, motion);
   // Woken after the frame sought, a change is asleep again there, till the wake it had.
   const woken: Dozed<I>[] = [];
   for (const motion of motions) {
     if (oldLanes !== null) motion.unwatchLanes(oldLanes);
+    const owner = motion.owner ?? motion.pagedBy;
+    // Another mix on this clock that plays the patch now takes it back itself.
+    if (
+      !voiced.has(motion) &&
+      owner !== null &&
+      owner !== mix.owner &&
+      owner.clock() === clockOf(mix.transport)
+    )
+      continue;
     for (const { subject, change } of motion.rewind(seq, clockOf(mix.transport))) {
       const { id, elapsed } = change.slept as Slept;
       woken.push({ id, motion, subject, change, elapsed });

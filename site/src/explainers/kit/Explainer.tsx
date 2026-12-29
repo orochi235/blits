@@ -195,9 +195,21 @@ function ExplainerBody<I, O, C>({
     for (const g of toggles ?? []) if (!isOn(g, frame)) names += `${g.name}\n`;
     return names;
   });
+  const viewValue = ledgerView ? config[ledgerView.key] : undefined;
+  const viewConfig = useMemo(
+    () => (ledgerView ? { ...run, [ledgerView.key]: viewValue } : run),
+    [run, ledgerView, viewValue],
+  );
   const courses = useMemo(
-    () => coursesOver(preview, run, duration, `${name}: tracks`),
-    [preview, run, duration, name],
+    () =>
+      coursesOver(
+        preview,
+        run,
+        duration,
+        `${name}: tracks`,
+        ledgerView && ((subjects) => ledgerView.subject(subjects, viewConfig)),
+      ),
+    [preview, run, duration, name, ledgerView, viewConfig],
   );
   const tracks = useMemo(
     () => tracksOf(preview, run, duration, courses, new Set(off.split('\n'))),
@@ -226,11 +238,6 @@ function ExplainerBody<I, O, C>({
   const shown = useSettle(`${name}: settle`, playing && visible && !focused);
 
   const gain = useRef(shown);
-  const viewValue = ledgerView ? config[ledgerView.key] : undefined;
-  const viewConfig = useMemo(
-    () => (ledgerView ? { ...run, [ledgerView.key]: viewValue } : run),
-    [run, ledgerView, viewValue],
-  );
   const select = useRef({ ledgerView, config: viewConfig, run });
   const selected = useRef<{ by: Players<I, O, C>; focus: number; config: C } | null>(null);
   const display = useCallback(

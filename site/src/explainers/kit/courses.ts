@@ -32,12 +32,15 @@ export function coursesOver<I, O, C>(
   config: C,
   duration: number,
   name: string,
+  subject?: (subjects: I[]) => I,
 ): Course[] {
   const voices = scene.voices(config);
   if (voices.length === 0) return [];
   const end = Math.ceil(duration / FRAME - 1e-6);
   const at: number[] = [];
-  const player = new Player(scene, config, { name, duration, listed: false });
+  const ledger = scene.ledger;
+  const sampled = subject && ledger ? { ...scene, ledger: { ...ledger, subject } } : scene;
+  const player = new Player(sampled, config, { name, duration, listed: false });
   const weights = voices.map(() => [] as number[]);
   const channels = scene.ledger?.channels ?? [];
   // Per voice, per ledger channel: its values, undefined where the voice wrote none, or null once

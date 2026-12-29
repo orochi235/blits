@@ -42,7 +42,7 @@ import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
 import { outstand, type Settling } from './outstanding.js';
-import { projectionBranch } from './stagger-branches.js';
+import { placeOn, projectionBranch } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
 import { copyWakeClock } from './wakes.js';
@@ -60,6 +60,22 @@ function stillAsleep(stood: Transport, t: number): void {
     for (const [subject, list] of bySubject)
       if (!(list as Change[]).every(wakes))
         bySubject.set(subject, (list as Change[]).filter(wakes));
+  const runs = stood.aheadRuns;
+  if (runs === null) return;
+  let next: typeof runs | undefined;
+  for (const [motion, bySubject] of runs) {
+    let filtered: typeof bySubject | undefined;
+    for (const [subject, run] of bySubject) {
+      if (run.changes.every(wakes)) continue;
+      filtered ??= new Map(bySubject);
+      filtered.set(subject, { ...run, changes: run.changes.filter(wakes) });
+    }
+    if (filtered !== undefined) {
+      next ??= new Map(runs);
+      next.set(motion, filtered);
+    }
+  }
+  if (next !== undefined) stood.aheadRuns = next;
 }
 
 /**
@@ -147,6 +163,7 @@ export function projectAll(
   // Numbered on from the live frames, so a frame the copies play is none a copied voice was cued in.
   c.seq = ahead ? transport.seq : cut.seq;
   c.now = ahead ? transport.now : t;
+  c.projectedCall = placeOn(transport).k;
   if (ahead) c.branch = projectionBranch(transport);
   c.grids = transport.grids?.copy() ?? null;
   c.past = transport.past ?? transport.frames;

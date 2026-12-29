@@ -13,6 +13,11 @@ export function clearReserved(t: Transport, voice: object, subject: unknown): vo
   t.traceStaggers?.get(voice)?.delete(subject);
 }
 
+export function releaseReserved(t: Transport, voice: object): void {
+  reserved.delete(voice);
+  t.traceStaggers?.delete(voice);
+}
+
 export function reservedDelay(t: Transport, voice: object, subject: unknown): number | undefined {
   return reserved.get(voice)?.get(subject) ?? t.traceStaggers?.get(voice)?.get(subject);
 }
@@ -76,8 +81,8 @@ export function staggerMet<I, O>(
     mix.sampled,
     mix.transport.seq,
     delay,
-    mix.transport.memoryFrom(),
-    mix.transport.frames.first?.seq,
+    mix.transport.pager === null ? mix.transport.memoryFrom() : -Infinity,
+    mix.transport.pager === null ? mix.transport.frames.first?.seq : undefined,
     placeOn(mix.transport),
   );
 }
@@ -99,38 +104,52 @@ export function delayAhead<I, O>(
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
   const next = nextDelay(mix, voice, subject);
-  if (next !== undefined) {
-    if (hold === true) {
-      if (voice.staggers !== null) journalOf(mix, voice, 'write')?.retainReservation(subject);
-      else if (
-        !mix.projecting &&
-        mix.transport.traceStaggers?.get(voice)?.get(subject) !== undefined
-      ) {
-        mix.transport.traceStaggers.get(voice)?.delete(subject);
-        reserveIn(reserved, voice, subject, next);
-      }
+  if (next !== undefined) return keepAnswer(mix, voice, subject, next, hold);
+  return asked(mix, voice, subject, hold, swept);
+}
+
+function keepAnswer<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  delay: number,
+  hold: boolean | 'trace',
+): number {
+  if (hold === true) {
+    if (voice.staggers !== null) journalOf(mix, voice, 'write')?.retainReservation(subject);
+    else if (
+      !mix.projecting &&
+      mix.transport.traceStaggers?.get(voice)?.get(subject) !== undefined
+    ) {
+      mix.transport.traceStaggers.get(voice)?.delete(subject);
+      reserveIn(reserved, voice, subject, delay);
     }
-    return next;
   }
-  const delay = asked(mix, voice, subject);
-  if (voice.spec.stagger !== undefined) {
-    const met = standingDelay(voice, subject);
-    if (met !== undefined) return met;
-  }
-  const into = hold ? journalOf(mix, voice, 'create') : null;
+  return delay;
+}
+
+function keepNewAnswer<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  delay: number,
+  hold: true | 'trace',
+  swept: boolean,
+): number {
+  const into = journalOf(mix, voice, 'create');
   if (into !== null) {
     into.hold(
       subject,
       mix.sampled,
       mix.transport.seq,
       delay,
-      mix.transport.memoryFrom(),
-      mix.transport.frames.first?.seq,
+      mix.transport.pager === null ? mix.transport.memoryFrom() : -Infinity,
+      mix.transport.pager === null ? mix.transport.frames.first?.seq : undefined,
       hold === 'trace' ? true : undefined,
       swept,
       placeOn(mix.transport),
     );
-  } else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
+  } else if (!mix.projecting && voice.spec.stagger !== undefined) {
     if (hold === 'trace') {
       mix.transport.traceStaggers ??= new WeakMap();
       reserveIn(mix.transport.traceStaggers, voice, subject, delay);
@@ -156,11 +175,21 @@ function standingDelay<I, O>(voice: Voice<I, O>, subject: I): number | undefined
 }
 
 /** A subject's answer from what a gpu side or a read ahead keeps for the voice, else `stagger`'s. */
-function asked<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
-  const a = voice.asked;
-  if (a !== null) {
-    const d = a.delay(subject);
-    if (d !== undefined) return d;
+function asked<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  hold: boolean | 'trace' = false,
+  swept = false,
+): number {
+  let delay = voice.asked?.delay(subject);
+  const stagger = voice.spec.stagger;
+  if (delay === undefined && stagger !== undefined) {
+    delay = askIn(mix, stagger, subject);
+    const standing = standingDelay(voice, subject);
+    if (standing !== undefined) return standing;
+    const next = nextDelay(mix, voice, subject);
+    if (next !== undefined) return keepAnswer(mix, voice, subject, next, hold);
   }
-  return voice.spec.stagger ? askIn(mix, voice.spec.stagger, subject) : 0;
+  return hold ? keepNewAnswer(mix, voice, subject, delay ?? 0, hold, swept) : (delay ?? 0);
 }

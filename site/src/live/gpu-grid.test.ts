@@ -51,6 +51,7 @@ describe('a GPU grid', () => {
     const canvas = document.createElement('canvas');
     vi.spyOn(canvas, 'getContext').mockReturnValue(ctx as never);
     const grid = gpuGrid({
+      fail() {},
       canvas,
       cols: 2,
       rows: 1,
@@ -160,6 +161,7 @@ it('emits a valid default alias for non-WGSL channel names', async () => {
   const canvas = document.createElement('canvas');
   vi.spyOn(canvas, 'getContext').mockReturnValue({ configure() {}, unconfigure() {} } as never);
   gpuGrid({
+    fail() {},
     canvas,
     cols: 1,
     rows: 1,
@@ -250,6 +252,7 @@ it('rejects a stack shader name not declared by the grid', async () => {
   const context = vi.spyOn(canvas, 'getContext');
   expect(() =>
     gpuGrid({
+      fail() {},
       canvas,
       cols: 1,
       rows: 1,
@@ -264,37 +267,47 @@ it('rejects a stack shader name not declared by the grid', async () => {
   expect(context).not.toHaveBeenCalled();
 });
 
-it('surfaces an asynchronous pipeline validation error on the next draw', async () => {
-  const { gpuGrid } = await import('./gpu-grid');
-  const canvas = document.createElement('canvas');
-  vi.spyOn(canvas, 'getContext').mockReturnValue({ configure() {}, unconfigure() {} } as never);
-  const pushErrorScope = vi.fn();
-  const device = {
-    pushErrorScope,
-    popErrorScope: async () => ({ message: 'unknown grid channel' }),
-    createBuffer: () => ({ destroy() {} }),
-    createShaderModule() {},
-    createBindGroupLayout() {},
-    createPipelineLayout() {},
-    createRenderPipeline() {},
-    queue: { writeBuffer() {} },
-  } as unknown as GpuDevice;
-  const grid = gpuGrid({
-    canvas,
-    cols: 1,
-    rows: 1,
-    device,
-    side: {} as GpuSide<null>,
-    channels: [],
-    bases: [],
-    body: 'shown = missing;',
-    cpu() {},
-  });
-  try {
-    expect(pushErrorScope).toHaveBeenCalledWith('validation');
-    await Promise.resolve();
-    expect(() => grid.draw()).toThrow('unknown grid channel');
-  } finally {
-    grid.destroy();
-  }
-});
+it.each(['validation', 'out-of-memory', 'internal'] as const)(
+  'reports a grid %s error without needing another draw',
+  async (filter) => {
+    const { gpuGrid } = await import('./gpu-grid');
+    const canvas = document.createElement('canvas');
+    vi.spyOn(canvas, 'getContext').mockReturnValue({ configure() {}, unconfigure() {} } as never);
+    const scopes: string[] = [];
+    const pending = Promise.withResolvers<{ message: string }>();
+    const device = {
+      pushErrorScope: (kind: string) => scopes.push(kind),
+      popErrorScope: () => (scopes.pop() === filter ? pending.promise : Promise.resolve(null)),
+      createBuffer: () => {
+        expect(scopes).toEqual(['validation', 'out-of-memory', 'internal']);
+        return { destroy() {} };
+      },
+      createShaderModule() {},
+      createBindGroupLayout() {},
+      createPipelineLayout() {},
+      createRenderPipeline() {},
+      queue: { writeBuffer() {} },
+    } as unknown as GpuDevice;
+    const fail = vi.fn();
+    const grid = gpuGrid({
+      fail,
+      canvas,
+      cols: 1,
+      rows: 1,
+      device,
+      side: {} as GpuSide<null>,
+      channels: [],
+      bases: [],
+      body: 'shown = under;',
+      cpu() {},
+    });
+    try {
+      expect(scopes).toEqual([]);
+      pending.resolve({ message: 'grid creation failed' });
+      await pending.promise;
+      expect(fail).toHaveBeenCalledExactlyOnceWith(new Error('gpuGrid: grid creation failed'));
+    } finally {
+      grid.destroy();
+    }
+  },
+);

@@ -410,7 +410,7 @@ export class Mixer<I, O> implements Mix<I, O> {
    * Records a motion change reached after a probe read them this frame at the time the clock stands
    * at, whose delta the next frame lets go of, though a held clock leaves it at that time.
    */
-  unshown: Subject<unknown>[] | null = null;
+  unshown: Set<Subject<unknown>> | null = null;
   stirFns: (() => void)[] | null = null;
 
   /** Records a change to the mix's voices or controls. */
@@ -510,16 +510,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly parters = new Set<Voice<I, O>>();
   /** What an anchor can still find of voices that left without history, or past its reach. */
   readonly departed = new DepartedIndex();
-  /**
-   * Motion patches that may hold state for a subject no voice still reaching it plays, which `drop`
-   * frees besides those voices' own: per subject, a patch a voice naming it left while another
-   * voice plays on, or that the host retargeted it on; and any patch a voice over every subject
-   * left while another plays on. How many live voices play each motion patch says which.
-   */
-  readonly strays = new Store<I, Motions<I>[]>();
   staggerJournals = new Map<number, Staggers<I>>();
-  readonly straySubjects = new Map<Motions<I>, StraySubjects<I>>();
-  readonly strayAll = new Set<Motions<I>>();
+  /** A weak inventory of motion patches whose runs can outlive their voices. */
+  playedMotions: StraySubjects<Motions<I>> | null = null;
+  playedBy: MotionOwner | null = null;
+  /** Patches with releases still to expire, including after their voices leave. */
+  readonly releasedMotions = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();
   /** Whether a voice cued here ever `calls` its patch on lanes; never cleared, so never wrong. */
   anyCalls = false;

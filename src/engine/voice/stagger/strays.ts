@@ -1,5 +1,10 @@
 import { insertByAt } from '../../../values/motion/laws/changes.js';
-import type { Change, MotionOwner } from '../../../values/motion/laws/stretch.js';
+import {
+  type Change,
+  type MotionOwner,
+  sameClock,
+  stampEvent,
+} from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import type { releasing } from '../../history/history.js';
 import { pageOut } from '../../history/paging.js';
@@ -11,25 +16,20 @@ import { refuseInRead } from '../../mix/refuse.js';
 import type { Subject } from '../../subject/subject.js';
 import { nowFor } from '../../time/now.js';
 import { awaitProjectedWake, dozing, motionWake, motionWakeAt } from '../../time/transport/doze.js';
-import { unpart } from '../fade.js';
+import { partAhead, unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
 import { slotOf } from '../records/chain.js';
 import { probedSlot } from '../records/everyone.js';
 import { startsOver } from '../replaces.js';
 import type { Voice } from '../voice.js';
-import { delayAhead } from './delay.js';
+import { delayAhead, staggerKept } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
 
-// A held patch can still answer explicit-time reads after its last voice leaves.
-const played = new WeakMap<object, StraySubjects<object>>();
+const askingLeast = new WeakSet<object>();
 
 export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
-  let patches = played.get(mix);
-  if (patches === undefined) {
-    patches = new StraySubjects();
-    played.set(mix, patches);
-  }
-  patches.add(motion);
+  mix.playedMotions ??= new StraySubjects();
+  mix.playedMotions.add(motion);
 }
 
 export function dropFromPlayed<I, O>(
@@ -37,52 +37,20 @@ export function dropFromPlayed<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  const patches = played.get(mix);
-  if (patches === undefined) return;
-  for (const patch of patches) mix.releaseIn(patch as Motions<I>, subject, kept);
+  if (mix.playedMotions === null) return;
+  for (const patch of mix.playedMotions) mix.releaseIn(patch, subject, kept);
 }
 
-/** Notes a motion patch that may hold state for a subject no voice playing it reaches. */
-export function stray<I, O>(mix: Mixer<I, O>, motion: Motions<I>, subject: I): void {
-  const list = mix.strays.get(subject);
-  if (list?.includes(motion)) return;
-  if (list === undefined) mix.strays.set(subject, [motion]);
-  else list.push(motion);
-  let subjects = mix.straySubjects.get(motion);
-  if (subjects === undefined) {
-    subjects = new StraySubjects();
-    mix.straySubjects.set(motion, subjects);
-  }
-  subjects.add(subject);
-}
-
-export function clearStrays<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
-  mix.strayAll.delete(motion);
-  const subjects = mix.straySubjects.get(motion);
-  if (subjects === undefined) return;
-  for (const subject of subjects) {
-    const list = mix.strays.get(subject);
-    if (list === undefined) continue;
-    const index = list.indexOf(motion);
-    if (index >= 0) list.splice(index, 1);
-    if (list.length === 0) mix.strays.delete(subject);
-  }
-  mix.straySubjects.delete(motion);
-}
-
-/** A motion voice left the list: if its patch plays on, its subjects' state there may stray. */
+/** Removes a motion voice from its mix’s playing count. */
 export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const motion = voice.motion;
   if (motion === undefined) return;
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
-    clearStrays(mix, motion);
     return;
   }
   mix.playing.set(motion, left);
-  if (voice.named === null) mix.strayAll.add(motion);
-  else for (const subject of voice.named.list) stray(mix, motion, subject);
 }
 
 /**
@@ -121,7 +89,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const m = mix.deref();
       return m === undefined ? undefined : clockOf(m.transport);
     },
-    least(id, subject) {
+    least(id, subject, hold) {
       const m = mix.deref();
       if (m === undefined) return Number.POSITIVE_INFINITY;
       let v = cuedById(m, id);
@@ -131,8 +99,23 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const held = v?.subjects.get(subject as I);
       if (v === undefined || held?.reaches === false || v.named?.has(subject as I) === false)
         return Number.POSITIVE_INFINITY;
-      // The most a subject not met may be delayed is the most its stagger has given any.
-      const delay = held?.delay ?? v.latest;
+      if (m.opts.history === undefined && v.state === 'done') return Number.POSITIVE_INFINITY;
+      let delay = held?.delay ?? v.named?.delayOf(subject as I);
+      if (delay === undefined && v.spec.stagger !== undefined && v.named === null) {
+        // A delay already observed for another subject says nothing about this one.
+        if (hold && !askingLeast.has(v)) {
+          askingLeast.add(v);
+          try {
+            delay = delayAhead(m, v, subject as I, true);
+          } catch {
+            // Leave the stretch available. The first meeting can report the callback error.
+          } finally {
+            askingLeast.delete(v);
+          }
+        } else delay = staggerKept(m, v, subject as I);
+        if (delay === undefined) return Number.NEGATIVE_INFINITY;
+      }
+      delay ??= 0;
       if (m.opts.history !== undefined) return m.horizonFor(v, delay, m.sampled);
       return v.state === 'done' ? Number.POSITIVE_INFINITY : v.elapsedAt(m.sampled) - delay;
     },
@@ -219,8 +202,6 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       if (m === undefined) return Number.NaN;
       const v = cuedById(m, id);
       if (v === undefined) return Number.NaN;
-      if (v.motion !== undefined && v.named !== null && !v.named.has(subject as I))
-        stray(m, v.motion, subject as I);
       if (v.parted?.has(subject as I) !== true) return Number.NaN;
       forkStaggers(m);
       let delay: number;
@@ -249,7 +230,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
 function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
   const early = beforeRead(m);
   if (early) m.lanes?.restart();
-  else m.unshown ??= [];
+  else m.unshown ??= new Set();
   for (const voice of m.cued) {
     if (voice.motion !== motion || voice.state === 'done') continue;
     const held = voice.subjects.get(subject);
@@ -257,7 +238,7 @@ function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
     if (early) {
       if (held.delta !== null && held.probed === m.sampled) held.delta = null;
     } else if (m.lanes !== null || (held.delta !== null && held.probed === m.sampled))
-      m.unshown?.push(held);
+      m.unshown?.add(held);
   }
 }
 
@@ -266,7 +247,7 @@ function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
  * has the lanes fill again, since a fill since the change may have kept those reads in its rows.
  */
 export function letGo<I, O>(m: Mixer<I, O>, at: number): void {
-  const list = m.unshown as Subject<unknown>[];
+  const list = m.unshown as Set<Subject<unknown>>;
   m.unshown = null;
   m.lanes?.restart();
   m.lanes?.refill();
@@ -287,8 +268,10 @@ function recordChange<I, O, S>(
     if (to !== m) return changeAhead(to, id, motion, subject, change);
     const v = cuedById(m, id) ?? m.gone.find((g) => g.id === id);
     const sleep = change.sleep ?? change.slept;
-    const again: Change =
-      change.at === undefined || sleep !== undefined ? { ...change, taped: change } : { ...change };
+    const again = sameClock(
+      change,
+      change.at === undefined || sleep !== undefined ? { ...change, taped: change } : { ...change },
+    );
     const own = (v?.motion as typeof motion | undefined) ?? motion;
     if (sleep === undefined) {
       again.wokeSeq = wakeFrame(change, m.seq);
@@ -326,39 +309,24 @@ function changeAhead<I, O>(
   const v = cuedById(to, id);
   const slept = motionWake(to, change);
   const sleep = change.sleep;
-  if (slept === undefined && sleep !== undefined) {
-    awaitProjectedWake(to, (mix, now) => {
-      const voice = cuedById(mix, id);
-      const pending = { ...change, sleep: undefined, slept: undefined, at: sleep.at };
-      const at =
-        voice === undefined
-          ? pending.at
-          : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
-      changeAhead(mix, id, motion, subject, { ...pending, at });
-    });
-    return;
-  }
-  let at = slept?.lands ?? change.sleep?.at ?? change.at;
-  let revived = false;
+  let at = slept?.lands ?? sleep?.at ?? change.at;
   if (v !== undefined) {
-    // As the patch asks its mix live: a subject faded out of the voice is back, and a change with
-    // no time takes the voice's at this frame, or the subject's own where it is yet to be met.
-    // A copy never parts a subject whose ramp out has run (`move`), where play's sync did.
     const ramp = v.parts?.get(subject);
-    const ran = ramp !== undefined && to.sampled - ramp.at >= ramp.over;
-    const parted = ran || v.parted?.has(subject) === true;
-    if (ran) {
-      const parts = v.parts as Map<I, unknown>;
-      parts.delete(subject);
-      if (parts.size === 0) v.parts = null;
-    }
+    if (ramp !== undefined && to.sampled - ramp.at >= ramp.over)
+      partAhead(to, v, subject, to.sampled);
+    const parted = v.parted?.has(subject) === true;
     if (parted) {
       unpart(to, v, subject);
-      // Met afresh, as live: not with the record the stop before kept while it was faded out.
       v.subjects.delete(subject);
-      revived = true;
+      // The starting cut may already be after a release. The tape records whether it
+      // actually left the write to open a run.
+      if (
+        change.opensRun === true &&
+        to.transport.aheadRuns?.get(motion)?.get(subject) === undefined
+      )
+        freshAheadRun(to, motion as Motions<I>, subject);
     }
-    if (at === undefined) {
+    if (at === undefined && (sleep === undefined || slept !== undefined)) {
       const frame = frameOf(to, v, subject);
       const back = parted ? timeIn(to, v, delayAhead(to, v, subject, false)) : frame;
       if (!Number.isNaN(frame)) at = frame;
@@ -366,10 +334,53 @@ function changeAhead<I, O>(
       else at = change.firstAt ?? firstTime(to, v, subject)?.at;
     }
   }
+  if (slept === undefined && sleep !== undefined) {
+    const life = to.transport.aheadRuns?.get(motion)?.get(subject)?.make;
+    awaitProjectedWake(to, (mix, now) => {
+      if (mix.transport.aheadRuns?.get(motion)?.get(subject)?.make !== life) return;
+      const voice = cuedById(mix, id);
+      const pending: Change = {
+        ...change,
+        sleep: undefined,
+        slept: undefined,
+        wokeSeq: undefined,
+        at: sleep.at,
+      };
+      // Woken ahead, it lands after whatever was made before the wake.
+      stampEvent(pending);
+      const lands =
+        voice === undefined
+          ? pending.at
+          : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
+      fileAhead(mix, motion, subject, pending, lands, undefined);
+    });
+    return;
+  }
+  fileAhead(to, motion, subject, change, at, slept);
+}
+
+/** A projected release ends the old run and starts the next life at its initial value. */
+export function freshAheadRun<I, O>(to: Mixer<I, O>, motion: Motions<I>, subject: I): void {
+  let run: ReturnType<typeof motion.fresh> | undefined;
+  const transport = to.transport;
+  const bySubject = new Map(transport.aheadRuns?.get(motion));
+  bySubject.set(subject, { make: () => (run ??= motion.fresh(subject)), changes: [] });
+  transport.aheadRuns = new Map(transport.aheadRuns);
+  transport.aheadRuns.set(motion, bySubject);
+}
+
+function fileAhead<I, O>(
+  to: Mixer<I, O>,
+  motion: object,
+  subject: I,
+  change: Change,
+  at: number | undefined,
+  slept: Change['slept'],
+): void {
   if (at === undefined || Number.isNaN(at))
     unplayable('a change to a motion made before its voice met the subject');
   const stamped = at;
-  const c: Change = {
+  const c = sameClock(change, {
     at,
     to: change.to,
     x: change.x,
@@ -379,19 +390,15 @@ function changeAhead<I, O>(
     wokeSeq: wakeFrame(change, to.seq),
     slept,
     asked: change.asked,
-  };
+  });
   const transport = to.transport;
   const fresh = transport.aheadRuns?.get(motion);
   const previous = fresh?.get(subject);
-  if (revived || previous !== undefined) {
-    const patch = motion as Motions<I>;
-    let run: ReturnType<typeof patch.fresh> | undefined;
-    const make =
-      revived || previous === undefined ? () => (run ??= patch.fresh(subject)) : previous.make;
-    const changes = revived || previous === undefined ? [] : [...previous.changes];
+  if (previous !== undefined) {
+    const changes = [...previous.changes];
     insertByAt(changes, c, stamped);
     const bySubject = new Map(fresh);
-    bySubject.set(subject, { make, changes });
+    bySubject.set(subject, { make: previous.make, changes });
     transport.aheadRuns = new Map(transport.aheadRuns);
     transport.aheadRuns.set(motion, bySubject);
     return;
@@ -458,7 +465,10 @@ export function timeIn<I, O>(
 
 function firstTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
   if (!Number.isFinite(mix.sampled)) return undefined;
-  const delay = delayAhead(mix, voice, subject, false);
+  const delay =
+    voice.named === null
+      ? delayAhead(mix, voice, subject, false)
+      : (voice.named.delayOf(subject) ?? 0);
   const t = voice.elapsedAt(mix.sampled) - delay;
   return voice.beginless ? { at: t } : { at: Math.max(0, t), unclamped: t };
 }

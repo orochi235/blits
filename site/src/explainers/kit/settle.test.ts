@@ -1,4 +1,4 @@
-import { kit, last, type Mix, mul, patch } from '@msb235/blits';
+import { kit, last, type Mix, mul, patch, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { Player } from './player';
 import type { Scene } from './scene';
@@ -97,6 +97,33 @@ describe('settling an explainer frame', () => {
       expect(continued.alone[0]?.tag).toBe('on');
     } finally {
       player.close();
+    }
+  });
+
+  it('keeps syncing a held fade after a seek and resumes from the last host frame', () => {
+    const s = new Settle('settle-hold', 0);
+    try {
+      s.go(true);
+      s.at(0);
+      s.at(SETTLE / 2);
+      const hold = watched()
+        .entries()
+        .find((e) => e.name === 'settle-hold')
+        ?.hold();
+      if (!hold) throw new Error('missing settle debugger entry');
+      const mid = s.shown;
+      expect(s.still).toBe(false);
+      expect(s.at(10 * SETTLE)).toBeCloseTo(mid);
+      hold.seek(SETTLE / 4);
+      const sought = s.at(11 * SETTLE);
+      expect(sought).toBeGreaterThan(mid);
+      expect(s.still).toBe(false);
+      hold.rate = 1;
+      expect(s.at(11 * SETTLE + 10)).toBeLessThan(sought);
+      expect(s.shown).toBeGreaterThan(mid);
+      hold.free();
+    } finally {
+      s.close();
     }
   });
 
