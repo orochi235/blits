@@ -111,7 +111,7 @@ export function merged(channel: Channel<unknown>, key: string, acc: unknown, b: 
   const index = lendable(acc) ? lentIndex(key) : -1;
   const borrowed = index >= 0 && lentValues[index] === acc;
   const saved = borrowed ? lentCopies[index] : acc;
-  const into = borrowed && !same(acc, saved) ? saved : acc;
+  const into = borrowed && acc !== saved && !same(acc, saved) ? saved : acc;
   const r = channel.merge(into, b);
   if (r === into) {
     if (!borrowed) return r;
