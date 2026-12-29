@@ -145,7 +145,7 @@ export function plays<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O
       // no start to compare.
       if (back === Infinity || !(back <= child.start)) return true;
       if (child.placing && child.start === Infinity) {
-        if (owner.elapsedAt(now) > 0 || nextForward(owner, 0, now) < Infinity) return true;
+        if (owner.elapsedAt(now) > 0 || returnsToOpening(owner, now)) return true;
         continue;
       }
       // Held at its start by the owner's remap, it can start there: the clock it sees stands still.
@@ -185,6 +185,11 @@ function behind<I, O>(owner: Voice<I, O>, now: number): boolean {
   return false;
 }
 
+/** Whether a backward clock is scheduled to open again for an anchored start without a time. */
+function returnsToOpening<I, O>(owner: Voice<I, O>, now: number): boolean {
+  return nextForward(owner, 0, now) < Infinity;
+}
+
 /**
  * The mix time a child still to start leaves at, where its owner runs back to its own opening
  * by `now`. NaN where it still waits, as it
@@ -199,7 +204,9 @@ export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number):
     owner.elapsedAt(now) > 0 ||
     heading(owner, now) >= 0 ||
     startsOn(owner, child.start, t, now) ||
-    comesTo(owner, child.start, now)
+    (child.placing && child.start === Infinity
+      ? returnsToOpening(owner, now)
+      : comesTo(owner, child.start, now))
   )
     return Number.NaN;
   const at = lastRunBack(owner, 0, child.cuedAt, now);

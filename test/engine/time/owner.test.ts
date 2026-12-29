@@ -639,6 +639,29 @@ it.each([false, true])('keeps an unresolved child on a backward clock (history: 
   expect(child.state).toBe('live');
 });
 
+it('keeps an unresolved start while its owner is scheduled to reopen', () => {
+  const t = transport();
+  const m = mix<Part, Pose>(K, { transport: t });
+  const other = mix<Part, Pose>(K, { transport: t });
+  t.sync(0);
+  const owner = m.owns({});
+  const sibling = m.cue({ owner, patch: clock });
+  const child = m.cue({
+    owner,
+    patch: clock,
+    anchor: { start: { with: { name: 'go', score: 's' } } },
+  });
+  t.sync(50);
+  owner.rate = -1;
+  owner.ramp(1, 400);
+  sibling.fade({ over: 0 });
+  t.sync(200);
+  expect([owner.state, child.state]).toEqual(['live', 'pending']);
+  other.announce('go', { at: 450, score: 's' });
+  t.sync(460);
+  expect(child.state).toBe('live');
+});
+
 it.each([410, 450])(
   'dates an unstarted child’s exit at a remapped opening, read at %i',
   (frame) => {
