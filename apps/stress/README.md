@@ -42,8 +42,10 @@ The `kiosk` default is about 15.5M frames, roughly 1.4 core-hours, past `onto do
 30-minute limit, so give it `-timeout 3h`.
 
 **Where runs go and what bounds them:** `apps/stress/runs/`, which is gitignored. The runner keeps
-the newest five runs of each scenario and deletes older ones as it starts, except any touched in
-the last 10 minutes, which may still be running. It also stops writing records past 50 MB in one
+the newest five runs of each scenario and deletes older ones as it starts. It keeps runs touched
+in the last 10 minutes and runs whose active marker identifies a live local process or was refreshed
+by a remote process in the last 10 minutes. A worker refreshes the marker even during synchronous
+final checks. The runner also stops writing records past 50 MB in one
 run, leaving a `{ "capped": frame }` record where it stopped. A result worth keeping is copied into `bench/runs/` by hand.
 
 ## Adding a demo

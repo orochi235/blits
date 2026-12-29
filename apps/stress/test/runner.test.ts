@@ -94,6 +94,22 @@ const expiredRuns = (root: string, count: number) => {
   });
 };
 
+test('prunes stale foreign markers and keeps fresh ones', () => {
+  const root = scratch();
+  const [stale, fresh] = expiredRuns(root, 7) as [string, string, ...string[]];
+  for (const dir of [stale, fresh]) {
+    const marker = join(dir, '.active');
+    writeFileSync(marker, JSON.stringify({ host: 'another-host.example', pid: 1 }));
+    const old = Date.now() / 1000 - 3600;
+    utimesSync(dir, old, old);
+    if (dir === stale) utimesSync(marker, old, old);
+  }
+  prune(root, 'idle');
+  expect(readdirSync(root)).toHaveLength(6);
+  expect(readdirSync(root)).not.toContain(stale.split('/').at(-1));
+  expect(readdirSync(root)).toContain(fresh.split('/').at(-1));
+});
+
 test('a failed claim leaves all five previous captures', async () => {
   const root = scratch();
   expiredRuns(root, 5);

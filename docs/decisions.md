@@ -1163,6 +1163,10 @@ A sampler that throws after stepping still keeps the state copy due at that fram
 
 ## Stress demos
 
+- **Remote stress capture markers expire after ten minutes without a heartbeat.** A worker
+  refreshes each marker every minute through synchronous checks. Local markers use the process ID
+  to check liveness.
+
 - **A heatmap or fallback grid axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
   tiles meet on whole device pixels while each has at least one, and otherwise keep their exact
   edges. Snapping there drops whole rows or columns, where softer edges keep every cell in the picture.
