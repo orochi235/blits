@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Owner clocks report a hold while their remap is clamped to the window.
+
 - Facing ignores jumps on replacement axes of vector channels.
 
 - Repeated boundary stops preserve whole-path easing extrapolation.
