@@ -1066,7 +1066,7 @@ so a diagonal scrub can follow the finger through release. The open playground s
   call, scour `apps.playground.widgets.ScoreLanes.index` D74). An out or a group's end can stop it before it is over, and
   its handle sits at that stop. Dragging right, over lengthening the part nobody can see, does nothing: an edit never
   goes against the drag, as with passes.
-- **A clip's bar is its own fades times every owner's fade-out, stopped where it is cut** (2026-12-27, the agent's call, scour
+- **A clip or group bar is its own fades times every owner's fade-out, stopped where it is cut** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights. A clip that enters during an owner's fade starts partway down it, and one cut with no fade stops at the height
   it has reached. Where a link meets the bar's out is still held to the bar.
 - **An anchor preset names the authored announcement it offers.** It uses the diagram's query

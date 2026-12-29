@@ -307,6 +307,7 @@ export function clipOf(
   lane: number,
   placed: Placed,
   fitted: boolean,
+  ownFall: Clip['ends'],
   reduce = false,
 ): Clip {
   const { v, h, t } = p;
@@ -377,9 +378,9 @@ export function clipOf(
     // than its own, after an out blits put past its last pass, is where its fade out ends. The mark
     // of a voice that ends by its passes need not cover every staggered subject's.
     const ends = anchored || (!(clockOf(h.owner) < 0) && (!p.each || fitted));
-    const end = ends ? placed.end : undefined;
+    const end = ends ? (ownFall?.at ?? placed.end) : undefined;
     if (end !== undefined && end < clipEnd(clip) - 1e-6)
-      endAt(clip, end, Math.max(0, end - (placed.out ?? end)));
+      endAt(clip, end, ownFall?.fade ?? 0);
     else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
   }
   const peak = fadePeakOf(placed, fadeFrom, clip.fadeIn, clip.fadeOut, v.fade.ease);

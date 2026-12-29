@@ -158,3 +158,55 @@ it('starts a subgroup’s incoming fade when its late owner opens', () => {
   expect(h).toMatchObject({ start: 600, entry: 1000, fadeIn: 200 });
   expect(h && headerExtent(h, scaleOf(2000, 2000, 0))?.fadeFrom).toBe(1000);
 });
+
+it.each([0, 1000])('preserves a subgroup’s own fade under an earlier cut, with %s ms of fade in', (fadeIn) => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'inner' })],
+    [
+      group({ id: 'outer', anchor: { end: 600 } }),
+      group({ id: 'inner', owner: 'outer', anchor: { out: 400 }, fade: { in: fadeIn, out: 400 } }),
+    ],
+  );
+  const h = laid(c).headers[1];
+  expect(h).toMatchObject({ end: 600, fadeOut: 400 });
+  if (fadeIn > 0) expect(h?.fadePeak).toEqual({ at: 400, weight: 0.4 });
+  expect(h && headerExtent(h, scaleOf(1000, 1000, 0))?.fadeTo).toBe(800);
+});
+
+it('draws an outer fade through an inner hard cutoff', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'inner' })],
+    [
+      group({ id: 'outer', anchor: { end: 1000 }, fade: { out: 600 } }),
+      group({ id: 'inner', owner: 'outer', anchor: { end: 800 } }),
+    ],
+  );
+  const { headers, clips } = laid(c);
+  const h = headers[1];
+  expect(h && headerExtent(h, scaleOf(1000, 1000, 0))?.under).toEqual([{ at: 1000, fade: 600 }]);
+  expect(clips[0]).toMatchObject({ cut: { at: 800 }, ownerFades: [{ at: 1000, fade: 600 }] });
+});
+
+it.each([[100, 200, 400], [0, 300, 500]])(
+  'keeps the shortened group fade from %s to %s',
+  (start, end, out) => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, owner: 'o' })],
+      [group({ id: 'o', start, anchor: { end }, fade: { out } })],
+    );
+    const { headers, clips } = laid(c);
+    expect(headers[0]).toMatchObject({ end, fadeOut: end - start });
+    expect(clips[0]?.cut).toMatchObject({ at: end, fade: end - start });
+  },
+);
+
+it('retains a shortened group fade when the enclosing cut falls inside it', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'inner' })],
+    [
+      group({ id: 'outer', anchor: { end: 200 } }),
+      group({ id: 'inner', owner: 'outer', start: 100, anchor: { end: 300 }, fade: { out: 400 } }),
+    ],
+  );
+  expect(laid(c).headers[1]).toMatchObject({ end: 200, fadeEnd: 300, fadeOut: 200 });
+});

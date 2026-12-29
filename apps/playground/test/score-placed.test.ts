@@ -921,3 +921,11 @@ it('starts a fade in at the first staggered subject’s visible entry', () => {
   const a = drawn(comp([once('a', { stagger: { code: '() => 300' }, fade: { in: 200 } })])).clip('a');
   expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('300,10 500,0');
 });
+
+it('retains the slope of a voice fade cut halfway through by its owner', () => {
+  const a = drawn(comp(
+    [once('a', { owner: 'o', fade: { out: 400 } })],
+    [group({ id: 'o', anchor: { end: 600 } })],
+  )).clip('a');
+  expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('400,0 600,5');
+});

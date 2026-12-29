@@ -1,7 +1,7 @@
 import { curve, type Handle, type MarkName } from '@msb235/blits';
-import type { BuiltIn, Header, ScoreMark } from '@pg/widgets/ScoreLanes';
+import type { BuiltIn, Cut, Header, ScoreMark } from '@pg/widgets/ScoreLanes';
 import type { Built } from './compile';
-import type { Announced } from './composition';
+import type { Announced, Group, Voice } from './composition';
 import type { Subject } from './stage';
 
 /**
@@ -112,4 +112,29 @@ export function fadePeakOf(
       Math.min(1, curve(ease ?? 'linear')(Math.max(0, (p.out - start) / fadeIn))),
     ),
   };
+}
+
+/** An item's own fade end, before its owner's cut is applied to the drawing. */
+export function placedFall(
+  built: Built,
+  item: Group | Voice,
+  p: Placed,
+  handle: Handle<Subject> | undefined,
+  owner: Header | undefined,
+  reduce: boolean,
+): Pick<Cut, 'at' | 'fade'> | undefined {
+  const { end, out } = p;
+  if (end === undefined || out === undefined) return undefined;
+  const authored = reduce ? 0 : (item.fade.out ?? 0);
+  if (owner?.end !== end || out >= end) return { at: end, fade: Math.max(0, end - out) };
+  // A numeric deadline can still identify a shortened fade whose end mark was cut by its owner.
+  let at = out + authored;
+  const deadline = item.anchor?.end;
+  if (p.start === out && typeof deadline === 'number' && handle?.owner !== undefined) {
+    const clock = built.mix.timing(handle.owner);
+    const from = clock?.shows?.from ?? clock?.plays?.from;
+    if (clock && from !== undefined && clock.rate !== 0)
+      at = Math.min(at, Math.max(out, from + (deadline - clock.elapsed) / clock.rate));
+  }
+  return { at, fade: at - out };
 }

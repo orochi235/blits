@@ -75,6 +75,9 @@ export interface Header {
   end: number; // ms; Infinity = open-ended
   /** The fade-outs a member inherits from this header and its ancestors. */
   memberFades?: Clip['ownerFades'];
+  ownerFades?: Clip['ownerFades'];
+  fadeFrom?: number; // actual opening for the incoming fade
+  fadeEnd?: number; // own fade end, before any enclosing cut
   endsWithMembers?: true; // its end is its last member's, so an edit there moves it
   fadeIn?: number;
   /** A fade-out that began while the incoming weight was still rising. */

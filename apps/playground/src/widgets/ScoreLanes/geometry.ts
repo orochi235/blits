@@ -258,8 +258,9 @@ export function headerExtent(h: Header, scale: Scale): Extent | undefined {
     fadeIn: h.fadeIn ?? 0,
     fadeOut: h.fadeOut ?? 0,
     fadePeak: h.fadePeak,
-    fadeFrom: entry,
-    fadeTo: h.end,
+    fadeFrom: h.fadeFrom ?? Math.min(h.start, entry),
+    fadeTo: h.fadeEnd ?? h.end,
+    under: h.ownerFades,
     padded: true,
   };
 }
