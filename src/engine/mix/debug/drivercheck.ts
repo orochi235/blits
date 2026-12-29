@@ -88,7 +88,7 @@ const HISTORY = 60_000;
  */
 export function checkDriver(scene: DriverScene): string[] {
   const made: DriverRun[] = [];
-  let closePeer: (() => void) | undefined;
+  const closePeers: (() => void)[] = [];
   const tracked: DriverScene = {
     get tape() {
       return scene.tape;
@@ -105,7 +105,7 @@ export function checkDriver(scene: DriverScene): string[] {
     make(opts) {
       if (opts.transport !== undefined) {
         const peer = mix({}, { name: 'driver peer', transport: opts.transport });
-        closePeer = () => peer.close();
+        closePeers.push(() => peer.close());
       }
       const r = scene.make(opts);
       made.push(r);
@@ -132,7 +132,7 @@ export function checkDriver(scene: DriverScene): string[] {
         closing.add(`threw closing: ${describe(e)}`);
       }
     }
-    closePeer?.();
+    for (const close of closePeers) close();
   }
   return [...problems, ...closing];
 }
@@ -149,26 +149,34 @@ function checks(scene: DriverScene): string[] {
   const every = Array.from({ length: frames + 2 }, (_, f) => f);
 
   let want: Baseline;
-  let checksSize: boolean;
+  let soloSize = false;
+  let sharedSize = false;
+  let sizeProblem: string | undefined;
+  const reportSize = (mode: string) => (what: string) => {
+    sizeProblem ??= `${what} (${mode})`;
+  };
   /** What a seek could go back to of the frames `want` was put out in. */
   let line: readonly Stood[];
   // History keeps frames for its span of host time, which the seeks back and on stretch past the
   // span a run plays.
   let ms = Math.max(HISTORY, 4 * frames * FRAME);
   try {
-    let alone = run(scene, false, ms);
+    let alone = run(scene, false, ms, reportSize('alone'));
     want = collect(alone, frames);
     const span = historySpan(alone);
     if (span > ms) {
       ms = span;
       // Played again with the history every other run keeps, which a driver may read.
-      alone = run(scene, false, ms);
+      alone = run(scene, false, ms, reportSize('alone'));
       want = collect(alone, frames);
     }
     line = alone.line;
-    checksSize = alone.r.size !== undefined;
+    soloSize = alone.r.size !== undefined;
   } catch (e) {
-    return [`threw playing alone: ${describe(e)}`];
+    return [
+      `threw playing alone: ${describe(e)}`,
+      ...(sizeProblem === undefined ? [] : [sizeProblem]),
+    ];
   }
   /**
    * The first frame `play` puts out other than `expected` says, as a sentence's end. With nothing
@@ -190,7 +198,8 @@ function checks(scene: DriverScene): string[] {
   };
 
   try {
-    const shared = run(scene, true, ms);
+    const shared = run(scene, true, ms, reportSize('shared'));
+    sharedSize = shared.r.size !== undefined;
     const off = first(
       (f) => shared.frame(f),
       every.slice(0, frames + 1),
@@ -202,7 +211,7 @@ function checks(scene: DriverScene): string[] {
   }
 
   try {
-    const paused = run(scene, false, ms);
+    const paused = run(scene, false, ms, reportSize('paused run'));
     let still: unknown;
     for (let f = 0; f <= half; f++) still = paused.frame(f);
     const time = paused.r.mix.now;
@@ -228,7 +237,7 @@ function checks(scene: DriverScene): string[] {
   }
 
   try {
-    const hidden = run(scene, false, ms);
+    const hidden = run(scene, false, ms, reportSize('rebased run'));
     for (let f = 0; f <= half; f++) hidden.frame(f);
     hidden.skip(5000);
     hidden.rebase();
@@ -249,7 +258,7 @@ function checks(scene: DriverScene): string[] {
   }
 
   try {
-    const sought = run(scene, false, ms);
+    const sought = run(scene, false, ms, reportSize('seek replay'));
     for (let f = 0; f <= frames; f++) sought.frame(f);
     const stood = sought.line;
     // A scene that ran all the way back leaves none to seek back to.
@@ -271,42 +280,46 @@ function checks(scene: DriverScene): string[] {
     problems.push(`threw across a seek: ${describe(e)}`);
   }
 
-  if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, line, first));
+  if (scene.restores)
+    problems.push(
+      ...seeksAgain(scene, ms, frames, want, line, first, reportSize('repeated seeks')),
+    );
 
-  if (!checksSize) return problems;
-  try {
-    // A second of history, so what is kept for history's reach has filled three times over in mix
-    // time by the end, however few frames the scene asks for and down to a rate of 0.01.
-    const long = run(scene, false, 1000);
-    if (long.r.size !== undefined) {
-      const { limit } = long.r;
-      if (limit === undefined)
-        problems.push('it gives a size and no limit, the most it may keep, to check it by');
-      else {
-        const least = Math.max(frames, Math.ceil(3000 / FRAME));
-        const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
-        const more = Math.max(2 * frames, least);
-        const start = long.drive();
-        let now = start;
-        let last = Number.POSITIVE_INFINITY;
-        for (let f = 0; f <= last; f++) {
-          if (f > 0) now = long.drive();
-          const kept = long.r.size();
-          if (!(kept <= limit)) {
-            problems.push(`it keeps ${kept} at frame ${f}, over its limit of ${limit}`);
-            break;
-          }
-          if (
-            last === Number.POSITIVE_INFINITY &&
-            f >= least &&
-            (now - start >= 3000 || f >= maxWarm)
-          )
-            last = f + 2 * more;
-        }
+  const endurance = (shared: boolean) => {
+    const mode = shared ? 'shared' : 'alone';
+    try {
+      // Fill a second of history three times in mix time, even at a rate of 0.01.
+      const long = run(scene, shared, 1000, (what) =>
+        reportSize(long.r.mix.rate === 0 ? `paused, playing on ${mode}` : `playing on ${mode}`)(
+          what,
+        ),
+      );
+      if (long.r.size === undefined) return;
+      const least = Math.max(frames, Math.ceil(3000 / FRAME));
+      const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
+      const more = Math.max(2 * frames, least);
+      const start = long.drive();
+      let now = start;
+      let last = Number.POSITIVE_INFINITY;
+      for (let f = 0; f <= last && sizeProblem === undefined; f++) {
+        if (f > 0) now = long.drive();
+        if (
+          last === Number.POSITIVE_INFINITY &&
+          f >= least &&
+          (now - start >= 3000 || f >= maxWarm)
+        )
+          last = f + 2 * more;
       }
+      if (sizeProblem === undefined) {
+        long.rate = 0;
+        for (let f = 0; f < more && sizeProblem === undefined; f++) long.drive();
+      }
+    } catch (e) {
+      problems.push(`threw playing on ${mode}: ${describe(e)}`);
     }
-  } catch (e) {
-    problems.push(`threw playing on: ${describe(e)}`);
-  }
+  };
+  if (soloSize && sizeProblem === undefined) endurance(false);
+  if (sharedSize && sizeProblem === undefined) endurance(true);
+  if (sizeProblem !== undefined) problems.push(sizeProblem);
   return problems;
 }

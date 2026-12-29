@@ -18,7 +18,12 @@ export const framesOf = (line: readonly Stood[], from: number, to = line.length 
   line.slice(from, to + 1).map(({ f }) => f);
 
 /** A run of the scene, alone or on a transport, each frame 16 ms of host time after the last. */
-export function run(scene: DriverScene, shared: boolean, ms: number) {
+export function run(
+  scene: DriverScene,
+  shared: boolean,
+  ms: number,
+  sizeProblem?: (what: string) => void,
+) {
   const history: HistoryOptions = { ms, tape: scene.tape };
   const t = shared ? makeTransport({ history }) : undefined;
   const r = scene.make(
@@ -46,8 +51,26 @@ export function run(scene: DriverScene, shared: boolean, ms: number) {
     else t.sync(host);
     return t === undefined ? r.mix.now : t.now;
   };
-  const draw = () => {
+  let frame = 0;
+  let checkSize = r.size !== undefined && sizeProblem !== undefined;
+  const work = () => {
     r.frame();
+    if (!checkSize || sizeProblem === undefined) return;
+    const limit = r.limit;
+    if (limit === undefined) {
+      sizeProblem('it gives a size and no limit, the most it may keep, to check it by');
+      checkSize = false;
+      return;
+    }
+    const kept = r.size?.();
+    if (kept !== undefined && !(kept <= limit)) {
+      sizeProblem(`it keeps ${kept} at frame ${frame}, over its limit of ${limit}`);
+      checkSize = false;
+    }
+    frame++;
+  };
+  const draw = () => {
+    work();
     return snapshot(r.output());
   };
   return {
@@ -85,7 +108,7 @@ export function run(scene: DriverScene, shared: boolean, ms: number) {
     /** Plays a frame for the size check without snapshotting its output or retaining its time. */
     drive() {
       const now = sync();
-      r.frame();
+      work();
       return now;
     },
     /**
@@ -98,7 +121,7 @@ export function run(scene: DriverScene, shared: boolean, ms: number) {
       // A paused drive with calls ahead survives the sync and would also survive the next seek.
       if (engine?.callsAhead) r.mix.call('checkDriver', () => {});
       sync();
-      r.frame();
+      work();
     },
     /** Seeks back to a frame on the line, by its number, so among frames at one mix time too. */
     seekBack(to: Stood) {

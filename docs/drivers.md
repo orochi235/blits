@@ -66,7 +66,9 @@ a hidden tab, the same after a seek back and on for a driver whose output follow
 (`restores: true`), and after a seek back and on again with no frame between, and that what it
 keeps (`size`) stays within the most it may keep (`limit`), on every frame. Only the driver knows that
 bound, so a run that gives a `size` gives a `limit`. A leak is caught once it passes the limit within
-the frames played: where writes are rare, give a tight limit and enough `frames`. In a scene whose
+the frames played: where writes are rare, give a tight limit and enough `frames`. Each run is
+checked against its own limit, including shared, paused and replay runs. Drivers that expose a size
+also play on with shorter history and then hold still, to catch growth after history fills or while paused. In a scene whose
 rate goes below 0, the seeks stay within the longest stretch played forward that running back left on
 the timeline. A run that gives `call`, a call the host makes on the driver once, is checked to have it made again past a seek back, left behind by a host call after the seek, and
 brought back by `switchBranch`. It cannot say what a long frame

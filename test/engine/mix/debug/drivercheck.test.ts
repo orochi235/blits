@@ -202,9 +202,9 @@ describe('checkDriver', () => {
     const problems = checkDriver(scene('host', 'all'));
     expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
     expect(problems.some((p) => p.startsWith('after a rebase'))).toBe(true);
-    expect(problems.some((p) => /^it keeps 61 at frame 60, over its limit of 60$/.test(p))).toBe(
-      true,
-    );
+    expect(
+      problems.some((p) => /^it keeps 61 at frame 60, over its limit of 60 \(alone\)$/.test(p)),
+    ).toBe(true);
   });
 
   it('passes a driver that puts out one object, rewritten in place each frame', () => {
@@ -279,10 +279,13 @@ describe('checkDriver', () => {
           if (opts.transport) opts.transport.rate = 100;
           else m.rate = 100;
           const kept: number[] = [];
+          let last = Number.NaN;
           return {
             mix: m,
             frame() {
-              kept.push(m.now);
+              if (m.now === last) return;
+              last = m.now;
+              kept.push(last);
               while ((kept[0] as number) < m.now - opts.history.ms) kept.shift();
             },
             output: () => (kept[kept.length - 1] as number) - (kept[0] as number),
@@ -444,10 +447,13 @@ describe('checkDriver', () => {
         make(opts: DriverMixOptions) {
           const m = mixFor(opts);
           const kept: number[] = [];
+          let last = Number.NaN;
           return {
             mix: m,
             frame() {
-              kept.push(m.now);
+              if (m.now === last) return;
+              last = m.now;
+              kept.push(last);
               while ((kept[0] as number) < m.now - 1000) kept.shift();
             },
             output: () => 0,
@@ -470,10 +476,13 @@ describe('checkDriver', () => {
           if (opts.transport) opts.transport.rate = rate;
           else m.rate = rate;
           const kept: number[] = [];
+          let last = Number.NaN;
           return {
             mix: m,
             frame() {
-              kept.push(m.now);
+              if (m.now === last) return;
+              last = m.now;
+              kept.push(last);
               while (bounded && (kept[0] as number) < m.now - 1000) kept.shift();
             },
             output: () => 0,
@@ -509,10 +518,10 @@ describe('checkDriver', () => {
     expect(keeping(1000, 30, 30)).toEqual([]);
     expect(keeping(16, 1000, 1000)).toEqual([]);
     expect(keeping(5000, Infinity, 0, 16)).toEqual([
-      'it keeps 1 at frame 313, over its limit of 0',
+      'it keeps 1 at frame 313, over its limit of 0 (playing on alone)',
     ]);
     expect(keeping(10_000, Infinity, 1, 600)).toEqual([
-      'it keeps 2 at frame 1250, over its limit of 1',
+      'it keeps 2 at frame 1250, over its limit of 1 (playing on alone)',
     ]);
   });
 
@@ -524,7 +533,7 @@ describe('checkDriver', () => {
       make: (opts) => ({ mix: mixFor(opts), frame() {}, output: () => null, size: () => 0 }),
     });
     expect(problems).toEqual([
-      'it gives a size and no limit, the most it may keep, to check it by',
+      'it gives a size and no limit, the most it may keep, to check it by (alone)',
     ]);
   });
 
@@ -966,7 +975,7 @@ it('catches a leak behind a large fixed cache without sampling size-only output'
       };
     },
   });
-  expect(problems).toEqual(['it keeps 2011 at frame 10, over its limit of 2010']);
+  expect(problems).toEqual(['it keeps 2011 at frame 10, over its limit of 2010 (alone)']);
 });
 
 it('does not materialize old prefixes when a cumulative log clears', () => {
@@ -1240,3 +1249,47 @@ it('allows a new branch to discard both the tested call and a later scene cue', 
     }),
   ).toEqual([]);
 });
+
+it.each(['shared', 'paused', 'ordinary history', 'shared without limit'] as const)(
+  'checks driver size for %s',
+  (scenario) => {
+    const problems = checkDriver({
+      tape,
+      frames: 8,
+      restores: false,
+      make(opts) {
+        const m = mixFor(opts);
+        if (scenario === 'shared without limit')
+          return {
+            mix: m,
+            frame() {},
+            output: () => 0,
+            ...(opts.transport && { size: () => 0 }),
+          };
+        return {
+          mix: m,
+          frame() {},
+          output: () => 0,
+          size: () =>
+            Number(
+              (scenario === 'shared' && opts.transport !== undefined) ||
+                (scenario === 'paused' && m.rate === 0) ||
+                (scenario === 'ordinary history' && opts.history.ms > 1000),
+            ),
+          limit: 0,
+        };
+      },
+    });
+    expect(problems).toEqual([
+      expect.stringMatching(
+        scenario === 'shared without limit'
+          ? /size and no limit.*shared/
+          : scenario === 'paused'
+            ? /over its limit.*paused/
+            : scenario === 'shared'
+              ? /over its limit.*shared/
+              : /over its limit.*alone/,
+      ),
+    ]);
+  },
+);

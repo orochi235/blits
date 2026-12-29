@@ -1217,7 +1217,9 @@ A sampler that throws after stepping still keeps the state copy due at that fram
   `core.mix.debug.drivercheck` D69, D71). It inferred a bound from three readings of `size`: a bounded log still filling grew in
   both windows and was reported, and a leak that wrote rarely missed one and passed. Moving or adding windows trades one error for the
   other. `limit` is on the run, not the scene, so `make` can work it out from `opts.history.ms`. A `size` with no `limit` is a
-  problem in itself, as falling back to the guess would keep both errors.
+  problem in itself, as falling back to the guess would keep both errors. Every run checks its own
+  limit after each frame. The short-history endurance runs fill history and then pause, alone and
+  on a shared transport when the corresponding driver exposes a size.
 
 ### The center of an around ball keeps its weight at radius zero
 
