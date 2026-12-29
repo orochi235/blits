@@ -1,0 +1,1551 @@
+{
+ "area": "core.color.blend-modes",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "src/values/color/blend-modes.ts",
+  "src/values/color/extremes.ts",
+  "src/values/color/stacked-modes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.31845080000000003,
+   "minutes": 3.1458833333333334,
+   "at": "2026-12-29T04:10:19.330Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2764384,
+   "minutes": 2.4444666666666666,
+   "at": "2026-12-29T04:13:31.001Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3221372,
+   "minutes": 2.504233333333333,
+   "at": "2026-12-29T04:16:12.792Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.428076,
+   "minutes": 3.5414166666666667,
+   "at": "2026-12-29T04:20:07.040Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.34377499999999994,
+   "minutes": 2.3891833333333334,
+   "at": "2026-12-29T04:22:45.354Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2875935,
+   "minutes": 2.207333333333333,
+   "at": "2026-12-29T04:25:19.361Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2809102,
+   "minutes": 3.4576166666666666,
+   "at": "2026-12-29T04:29:28.305Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3092573,
+   "minutes": 3.409133333333333,
+   "at": "2026-12-29T04:33:41.493Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.36665840000000005,
+   "minutes": 4.0461,
+   "at": "2026-12-29T04:38:43.691Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "CSS collapses ordered layers that cancel when applied separately",
+   "where": "src/values/color/stacked-modes.ts:188 (stackCss)",
+   "severity": "medium",
+   "scenario": "Two opaque white difference layers over black turn it white and then black in `toHex`. `css` returns one opaque white layer, and `blendMode` applies difference once, so the browser shows white. This discrepancy occurs even at black and white, where the documented difference between gamma and linear blending does not explain it.",
+   "fix": [
+    "src/values/color/blend-modes.ts",
+    "src/values/color/color.ts"
+   ],
+   "size": "design",
+   "cause": "averaging layers before an order-dependent operation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D2",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Stacked color silently loses layer capacity across package copies",
+   "where": "src/values/color/stacked-modes.ts:32 (capacities)",
+   "severity": "medium",
+   "scenario": "Pass `overlay({ layers: 6 })` from one installed copy to `color()` from another in the same realm. The mode name survives, but the second copy looks up the rule in its own WeakMap and creates a four-layer channel that omits layers five and six.",
+   "size": "line",
+   "cause": "package-local rule metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D4",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A free blend pose changes color when folded by a mode with the opposite encoding",
+   "where": "src/values/color/blend-modes.ts:145 (foldInto)",
+   "severity": "low",
+   "scenario": "Feed the result of `color(multiply()).scale(oklab(0x000000), 1)` into `color(screen()).scale(pose, 1)`. The tagged multiply pose stands for a black layer, but its stored axes are all 1. Screen uses those axes directly and yields a white layer over black. It should screen with the black layer the tagged value represents.",
+   "size": "function",
+   "cause": "reusing source-mode axes as destination-mode axes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D6",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An opacity that rounds to zero occupies an ordered layer slot",
+   "where": "src/values/color/stacked-modes.ts:87 (layOn)",
+   "severity": "low",
+   "scenario": "On `color(overlay({ layers: 1 }))`, cue black with coverage `1e-200` and voice weight `1e-200`, then cue an opaque white layer. The first layer's computed opacity is 0 but it still takes the only slot, so the visible white layer is dropped. A layer with no opacity should be skipped.",
+   "size": "line",
+   "cause": "filtering coverage and weight before their product underflows",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D7",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An impossible layer capacity is accepted and can exhaust memory.",
+   "where": "src/values/color/stacked-modes.ts:237 (rule)",
+   "severity": "low",
+   "scenario": "Pass a user-supplied capacity of 2 ** 32 to overlay() and then construct color() → validation accepts it as an integer and empty() starts appending more entries than a JavaScript array can hold, exhausting memory or throwing after a long allocation attempt. The rule should reject an unrepresentable capacity before allocating.",
+   "size": "line",
+   "cause": "capacity validation has no upper bound",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D9",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A malformed stack count can hang public color readers.",
+   "where": "src/values/color/stacked-modes.ts:40 (stackOf)",
+   "severity": "low",
+   "scenario": "Call toHex(Float64Array.of(-6, Infinity, 0, 0, 0, 1), 0x222222) with a corrupt numeric pose → stackOf accepts the tag and width, then stackHex loops against an infinite end. css and layersOf also trust the count. An invalid count should be rejected before reading layers.",
+   "size": "function",
+   "cause": "tag and width checked without validating layer count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D10",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Interpolating an additive pose with itself can halve its light output.",
+   "where": "src/values/color/blend-modes.ts:214 (blending.lerp)",
+   "severity": "medium",
+   "scenario": "Build p by merging two opaque white contributions with color(add()), then use channel.scale(channel.lerp(p, p, 0.5), 0.25) over black → the interpolation strips the additive tag, so the scale clips the layer's linear intensity from 2 to 1 before weighting it. The result is about 0x898989, while scaling the unchanged pose yields about 0xbcbcbc.",
+   "size": "design",
+   "cause": "interpolation loses additive headroom before weighting",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/wgsl/channels.ts",
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D9",
+    "sightings": [
+     4,
+     7,
+     12
+    ],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D11",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Converting between ordered and commuting blends silently drops the color",
+   "where": "src/values/color/stacked-modes.ts:83 (layOn)",
+   "severity": "medium",
+   "scenario": "Take the red pose produced by `color(screen())` and pass it through `color(difference()).scale(pose, 1)`. The ordered fold interprets the screen tag as negative coverage, leaves the stack empty, and renders black over black. In the reverse direction, scaling a one-layer opaque red difference pose through `color(screen())` reads the layer's green axis as coverage and also drops it. The commuting modes already support passing a folded color to another mode, and an opaque one-layer pose has an unambiguous red source in both conversions.",
+   "fix": [
+    "src/values/color/blend-modes.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "each fold recognizes only its own family of encoded poses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D12",
+     "sightings": [
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Additive headroom above 1 makes a screen fold turn bright layers black",
+   "where": "src/values/color/blend-modes.ts:147 (foldInto)",
+   "severity": "medium",
+   "scenario": "Create a double-white additive pose with `color(add()).merge(oklab(0xffffff), oklab(0xffffff))`, scale it at weight 1 through `color(screen())`, then merge the resulting screen pose with itself. The additive axes of 2 carry through because both modes use the same axis orientation, and the next screen fold computes `2 + 2 - 2 * 2 = 0`. It renders black over black even though screening a white layer over white should stay white. Cross-mode conversion into an inverted mode already clips these axes.",
+   "size": "function",
+   "cause": "cross-mode gamut clipping depends on axis orientation",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D13",
+     "sightings": [
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A commuting blend reads an ordered pose's first-layer green channel as coverage",
+   "where": "src/values/color/blend-modes.ts:141 (foldInto)",
+   "severity": "low",
+   "scenario": "Use `color(difference()).scale!(oklab(0x000000), 1)` as the layer for `color(multiply())` at full weight over white. The ordered pose holds one opaque black layer, but its fourth number is that layer's green axis (zero). The fold skips the layer and leaves white instead of multiplying by black.",
+   "fix": [
+    "src/values/color/stacked-modes.ts"
+   ],
+   "size": "function",
+   "cause": "ordered pose axes read as a premultiplied OKLab color",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D16",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A multiply fade changes depending on how the neutral endpoint was produced.",
+   "where": "src/values/color/blend-modes.ts:245 (blending)",
+   "severity": "medium",
+   "scenario": "Use color(multiply()) and interpolate halfway from its rest to oklab(0x000000), then scale by 1 and render over white. The transparent rest fades in a half-opacity black filter, yielding 0xbcbcbc. Substitute the equally neutral result of scaling black by 0 and the same interpolation yields 0x636363, since it now travels from opaque white to opaque black in OKLab. Resetting a filter to zero strength should give the same subsequent fade as starting it at rest.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "the untagged rest and the tagged neutral accumulator decode differently for travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D15",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A three-voice ordered role clips its color before all members are blended.",
+   "where": "src/values/color/stacked-modes.ts:157 (stacking)",
+   "severity": "medium",
+   "scenario": "Cue opaque 0x0000ff, 0x00ff00 and 0x808080 in that order at equal weights in one role on color(hardLight()). The first interpolation packs the blue-green midpoint into a layer and clips its negative linear red component. The next interpolation uses that altered midpoint. The final average of the three original OKLab colors is in gamut and should be the role's one layer. Cueing gray first avoids the intermediate clipping and changes the visible result over white, even though straight OKLab averaging at equal weights should give the same color.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts",
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "role interpolation clips intermediate colors while packing them as layers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D16",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Starting ordered keys from the current pose can flash on the first moving frame.",
+   "where": "src/values/color/stacked-modes.ts:154 (stacking)",
+   "severity": "medium",
+   "scenario": "Start color(difference()) with two full white layers over black so the rendered color is black. Use that ordered pose as the start of a keys track toward opaque black, either as its first stop or through from: 'current'. At the exact start the keys reader returns the stack and both inversions still cancel. Immediately inside the segment the interpolator replaces the two white layers with one near-white layer, which renders near white over black before fading down. The first moving frame should start from the same rendered result as the initial pose.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "design",
+   "cause": "keys pass through held stacks while in-segment travel collapses them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D17",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Folded ink poses lose coverage and chroma when reused in a blend.",
+   "where": "src/values/color/blend-modes.ts:157 (foldInto)",
+   "severity": "medium",
+   "scenario": "Probe a subject with one full-coverage neutral `ink()` voice writing `oklab(0x808080)`, then use its `number[]` as a contribution to `color(screen())` over black. The five-number pose has zero chroma at index 3 and full coverage at index 4. The screen fold reads index 3 as coverage and displays black. Feeding the same pose to `color(difference())` over black drops the layer for the same reason. Both should display the midgray that `toHex` reads from the ink pose. For chromatic ink poses the same index mixup also misreads opacity and can misread the color.",
+   "fix": [
+    "src/values/color/stacked-modes.ts",
+    "src/values/color/color.ts"
+   ],
+   "size": "function",
+   "cause": "blend conversion assumes all untagged color values use four-number OKLab",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D18",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Zero-weight commuting blends become opaque when reused as ordered layers.",
+   "where": "src/values/color/blend-modes.ts:159 (foldInto)",
+   "severity": "medium",
+   "scenario": "Build a screen contribution with `color(screen()).scale(oklab(0xffffff), 0)`, then fold it into `color(difference({ layers: 1 }))` before a visible white layer, using the same cross-mode layering exercised by the ordered blend tests. Zero weight should give the screen channel's transparent rest and leave room for the white layer. Instead the screen result carries a tag that `asColor` decodes as full-coverage black. The ordered stack uses its sole slot for black, leaves off the white layer, and renders black over black.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "a no-op fold produces the tag of an opaque layer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D19",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Ordered color keyframe interpolation discards easing overshoot.",
+   "where": "src/values/color/stacked-modes.ts:156 (stacking)",
+   "severity": "medium",
+   "scenario": "Animate color(difference()) from opaque black to opaque 0x808080 with a keys segment easing of u => u + 0.5 * Math.sin(Math.PI * u). At 75% the eased fraction is greater than 1. The ordered lerp returns the target gray, so over black the highlight stops at 0x808080 instead of briefly traveling past it along OKLab. The target is well inside gamut, so no channel bound requires this plateau.",
+   "size": "line",
+   "cause": "ordered interpolation clamps the eased fraction before color interpolation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Norm overflows or underflows for finite inputs with large powers",
+   "where": "src/values/color/extremes.ts:78 (norm)",
+   "severity": "medium",
+   "scenario": "`norm({ power: 1024 }).merge(2, 2)` returns Infinity because each power overflows, though the result should be about 2.00135. With the same power, merging two contributions of 0.25 returns 0 instead of about 0.25017.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "exponentiation before normalizing by the larger magnitude",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.color.color",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "core.color.blend-modes",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A large top bound can round away fully weighted min values.",
+   "where": "src/values/color/extremes.ts:38 (min)",
+   "severity": "low",
+   "scenario": "With min({ bounds: [0, 1e18] }), a fully weighted contribution of 1 → scale subtracts the top, rounding 1 - 1e18 to -1e18, then adds the top and returns 0. Full weight should preserve 1.",
+   "size": "line",
+   "cause": "cancellation in scaling toward rest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.color.color",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.color.blend-modes",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D8",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A quiet norm voice is lost when two louder voices cancel in the merge",
+   "where": "src/values/color/extremes.ts:79 (norm.merge)",
+   "severity": "medium",
+   "scenario": "Cue three full-weight voices on `norm({ power: 40 })` in the order 2, 0.5, -2. The first merge adds `0.25 ** 40` to 1 in normalized power space, which rounds to 1. The last merge then cancels to 0. The documented signed-power sum cancels the two loud voices and leaves 0.5, which also comes out of the current implementation when those voices are cued first.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "intermediate folds discard small signed-power terms before cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.color.color",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "core.color.blend-modes",
+      "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+      "id": "D14",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Refolding a summed ink pose loses its displayed chroma",
+   "where": "src/values/color/blend-modes.ts:191 (inkColor)",
+   "severity": "medium",
+   "scenario": "Fold opaque red and blue with equal weights in ink(), then reuse the resulting pose as a layer in color(add()) or as a key in ink(overlay()). The conversion uses the averaged a and b coordinates and discards the separately averaged chroma. The reused layer is duller than the original ink pose rendered by toHex, which restores the averaged chroma at the resultant hue.",
+   "fix": [
+    "src/values/color/color.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "dropping the folded ink chroma axis",
+   "confidence": "sure",
+   "recurs": "D18",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D27",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Changing a reused bounds tuple splits an extreme channel's bounds from its arithmetic",
+   "where": "src/values/color/extremes.ts:48 (min), src/values/color/extremes.ts:95 (norm)",
+   "severity": "low",
+   "scenario": "Build min({ bounds }) from a mutable tuple [0, 100] for a reveal radius, then reuse that tuple to configure a second channel with a top of 50. The first channel now exposes bounds [0, 50] while still fading toward 100 and carrying the original kind. A half-weight contribution of 0 saturates that first channel at 50, and a quarter-weight one also reads 50 instead of 75. The original channel should keep the bounds it was constructed with, as the stock number constructors do. A norm channel likewise acquires the changed clamp while keeping its old kind.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "function",
+   "cause": "extreme constructors retain the caller's bounds tuple while computing kind and rest once",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D28",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Interpolating an ordered stack at its exact endpoint discards layers",
+   "where": "src/values/color/stacked-modes.ts:172 (stacking)",
+   "severity": "medium",
+   "scenario": "Merge two full-opacity white values in color(difference()) and call the channel's lerp from that stack to any other color at u = 0. The original stack inverts the base twice, but lerp returns one white layer that inverts it once. For a black backdrop this changes black to white before the travel starts. The endpoint should retain its layers, with the documented collapse taking effect once it moves.",
+   "size": "function",
+   "cause": "travel collapses both arguments before checking for an exact endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D29",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A one-member role can consume multiple ordered layer slots",
+   "where": "src/values/color/stacked-modes.ts:92 (layOn)",
+   "severity": "medium",
+   "scenario": "Set color(difference({ layers: 2 })), cue a single role member holding a two-layer difference pose, then cue a separate voice with a bright color. The role's first value goes straight through, so layOn expands it into both slots and drops the separate voice. The documented one-layer allocation for the whole role should leave a slot for that voice, as it does when the role interpolates two ordinary color contributions.",
+   "fix": [
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ],
+   "size": "function",
+   "cause": "role color conversion runs only when interpolating another member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D30",
+    "sightings": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An additive key with headroom changes the other key's opacity at the endpoint",
+   "where": "src/values/color/blend-modes.ts:251 (blending)",
+   "severity": "medium",
+   "scenario": "In color(add()), merge two opaque whites for the first key and use oklab(0xffffff) with all four axes halved for the second. Take lerp(first, second, 1) and lay it with color(difference()) over 0xbcbcbc. The endpoint becomes opaque linear 0.5 gray and nearly cancels the base to black. The second key used directly lays half-opacity white and stays approximately 0xbcbcbc. The endpoint should preserve that key's layer when reused.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "additive packing premultiplies the axes and replaces coverage with an opaque blend tag based on either key having headroom",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D31",
+    "sightings": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Ordered blend rules typecheck as scalar mix channels",
+   "where": "src/values/color/stacked-modes.ts:278 (rule)",
+   "severity": "medium",
+   "scenario": "Declare a numeric tint with kit({ tint: overlay() }), cue two ordinary patches that write numeric tint, then probe their shared subject. The kit type accepts Channel<number> and folding calls its throwing merge. The type should require wrapping the ordered rule with color() or ink() before using it as a kit channel.",
+   "fix": [
+    "src/values/color/stack-rules.ts",
+    "src/values/color/color.ts"
+   ],
+   "size": "design",
+   "cause": "a color-only mode selector exposes the same type as a working number channel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D32",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Copying a valid ordered rule with object spread throws",
+   "where": "src/values/color/stacked-modes.ts:308 (rule)",
+   "severity": "medium",
+   "scenario": "`color({ ...overlay({ layers: 2 }) })` typechecks because an `OrderedRule` exposes only `kind`. Object spread reads the hidden enumerable `scale` accessor and throws the error for putting an ordered rule directly in a kit. The copied rule should be usable by `color` and retain its two-layer capacity.",
+   "size": "design",
+   "cause": "a hidden enumerable throwing accessor and identity-only capacity",
+   "confidence": "sure",
+   "fix": [
+    "src/values/color/color.ts",
+    "src/engine/fold/channels.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D33",
+    "sightings": [
+     9,
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An additive fade to transparency becomes opaque black when reused in a multiply layer",
+   "where": "src/values/color/blend-modes.ts:217 (additiveLayer)",
+   "severity": "medium",
+   "scenario": "Make a double-white pose with `const a = color(add()); const white = oklab(0xffffff); const bright = a.merge(white, white)`. Fade it to `a.rest!` with `a.lerp(bright, a.rest!, u)`, then feed each result to `color(multiply()).scale!(value, 1)` and render over white. At `u = 0.99` the fade gives an opaque multiplier of about 0.02, rendering dark gray. At `u = 1` it renders white. As coverage fades to zero the multiplier should approach neutral, so the backdrop returns smoothly.",
+   "size": "design",
+   "cause": "additive headroom encoding discards interpolated coverage",
+   "confidence": "sure",
+   "recurs": "D19",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D34",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Replacing an ordered rule's interpolation also disables the first-member role collapse",
+   "where": "src/values/color/stacked-modes.ts:162 (orderedRole)",
+   "severity": "medium",
+   "scenario": "Create `color(difference())`, save its lerp, and assign a wrapper that delegates to the original lerp with a different easing. Cue a two-white-layer pose of that channel as the only active member of a role. No interpolation is needed, yet the lerp identity check removes the first-member handler as well. The role lays two white layers and leaves a black base black. The ordered channel promises one layer for the role, which would invert black to white.",
+   "size": "function",
+   "cause": "first-member conversion gated by interpolation identity",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/roles/first.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D35",
+    "sightings": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The default minimum silently caps clip radii and speed limits at 1",
+   "where": "src/values/color/extremes.ts:55 (min)",
+   "severity": "medium",
+   "scenario": "Use `min()` for a clip radius, as the channel documentation suggests, and cue full-weight radius limits of 20 and 30 pixels. The mix seeds the fold with 1, so the probe returns 1 pixel even though the smallest contribution is 20. The documented use needs an explicit upper bound in the same units to make the most restrictive voice decide.",
+   "fix": [
+    "docs/schema.html"
+   ],
+   "size": "line",
+   "cause": "default rest is also an implicit ceiling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D36",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Norm merge can erase a tenth-strength contribution when two full-strength voices cancel",
+   "where": "src/values/color/extremes.ts:105 (norm merge)",
+   "severity": "medium",
+   "scenario": "Cue three full-weight signed contributions of 1, 0.1 and -1 in that order under norm({ power: 18 }). The first merge rounds 1 + 1e-18 to 1, and the last merge returns 0. Cue the same contributions in the order 1, -1, 0.1 and the result is 0.1, the surviving signed contribution. This occurs below the documented cue-order warning of about power 25.",
+   "size": "design",
+   "cause": "each merge rounds the accumulated powers back to a single rooted value",
+   "confidence": "sure",
+   "recurs": "D26",
+   "fix": [
+    "src/gpu/wgsl/channels.ts",
+    "src/engine/fold/channels.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D37",
+    "sightings": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Interpolating with additive headroom turns a translucent endpoint opaque until the last sample",
+   "where": "src/values/color/blend-modes.ts:217 (additiveLayer)",
+   "severity": "medium",
+   "scenario": "In color(add()), merge two full white contributions to get a bright folded layer, then lerp it toward oklab(0xffffff).map(x => x / 2). Reuse the interpolated value as a full-weight layer in color(difference()) over 0xbcbcbc. Just before u = 1, the additive encoding bakes approximately 0.5 coverage into the RGB axes and asColor reads them as opaque gray. Difference goes nearly black. At u = 1 the value is half-covered white and difference leaves the base near midgray. A continuous fade should retain its interpolated coverage when reused in another mode.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts",
+    "src/values/color/stacked-modes.ts"
+   ],
+   "size": "design",
+   "cause": "the tagged headroom representation stores weighted intensity without coverage",
+   "confidence": "sure",
+   "recurs": "D31",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D38",
+    "sightings": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Screening with opaque white can leave an axis below the hard-mix threshold",
+   "where": "src/values/color/blend-modes.ts:77 (screened)",
+   "severity": "medium",
+   "scenario": "Lay an opaque white `color(screen())` pose and then an opaque black `color(hardMix())` pose over `0x010101` with `layHex`. Screen evaluates `b + 1 - b` to `0.9999999999999999` on all three axes. Hard mix turns those axes off and returns black. An opaque white screen should make all three axes exactly 1, so hard mix with black should keep white.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts",
+    "src/gpu/wgsl/over.ts"
+   ],
+   "size": "line",
+   "cause": "screen arithmetic does not preserve its absorbing value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D39",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Ordered stack capacity documentation undercounts layers when a voice reuses a pose",
+   "where": "src/values/color/stacked-modes.ts:20 (StackOptions)",
+   "severity": "low",
+   "scenario": "Configure `color(overlay({ layers: 2 }))` for two voices based on the documented one-layer-per-voice rule. Have the first voice write a previously probed two-layer pose as a held key and the second write one `oklab()` color. The held pose consumes both slots and drops the second voice. Preserving the held pose is intentional, so the capacity guidance should tell callers to budget three slots in this case.",
+   "fix": [
+    "src/values/color/color.ts"
+   ],
+   "size": "line",
+   "cause": "capacity guidance omits the expansion of a pre-folded stack",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D40",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Ordered color motion loses launch velocity near full coverage",
+   "where": "src/values/color/stacked-modes.ts:161 (prepareStackMotion)",
+   "severity": "low",
+   "scenario": "Use a spring on a packed vector with an ordered color member. Start that member from an opaque white layer scaled to 0.999999 coverage and give its stored opacity axis a velocity of +1, with zero velocity on its other axes. The initial compact coverage is 0.999999 and its local rate is still +1. Both forward samples cross the opacity cap and return 1, so the conversion launches the spring at roughly +0.15 instead. The velocity should follow the uncapped branch at release, since the starting coverage is below 1.",
+   "fix": [
+    "src/values/color/stacked-modes.ts"
+   ],
+   "size": "function",
+   "cause": "the finite difference samples across the coverage cap",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Folding a traveled (interpolated) additive layer erases its coverage, so the folded pose is wrong when reused",
+   "where": "src/values/color/blend-modes.ts:200 (foldInto)",
+   "severity": "medium",
+   "scenario": "Cue an additive color halfway through a key travel from two merged white layers to transparent. The traveled layer holds linear intensity 1 at coverage 0.5. With that one voice at full weight, folding it into the mix's pose writes the opaque add tag. Reuse the probed pose in `color(overlay())` over a mid-gray backdrop. It applies white at full opacity instead of clipping the unweighted layer to white and applying it at half opacity, as reusing the traveled layer directly does.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "the additive accumulator unconditionally overwrites the fractional coverage tag",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Interpolating identical additive keys can leave white channels just below full, so a following hard mix turns them off",
+   "where": "src/values/color/blend-modes.ts:231 (additiveLayer)",
+   "severity": "medium",
+   "scenario": "Make a pose with `color(add()).merge(oklab(0xffffff), oklab(0xff0000))` and use it at both stops of an additive color keyframe. Lay the sampled pose over black with an opaque black `color(hardMix())` layer above it using `layHex`. At either stop the additive pose is linear RGB [2, 1, 1], which clamps to white and stays white through hard mix. At the midpoint the OKLab round trip repacks green and blue as approximately 0.999999975 and 0.999999705. Hard mix turns both channels off and produces red even though the keys are identical.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "lossy OKLab round trip for an unchanged additive layer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "CSS loses additive headroom on partially covered traveled layers",
+   "where": "src/values/color/blend-modes.ts:360 (blendCss)",
+   "severity": "medium",
+   "scenario": "Make a bright layer by merging two opaque whites with color(add()), then interpolate halfway to its transparent rest. The traveled pose has linear intensity 1 on each axis at coverage 0.5, so toHex over black gives white. css and blendMode instead produce an above-white OKLab source with alpha 0.5 and plus-lighter. An sRGB browser maps the source to white before applying its alpha, so even over black only a half-strength source is added. The CSS representation needs to carry the stored additive intensity into compositing. This discrepancy occurs with white and black, independently of the documented midtone differences.",
+   "size": "function",
+   "cause": "additive CSS encodes unweighted headroom as an out-of-gamut source color",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Straight blend travel picks up color from a fully transparent averaged pose",
+   "where": "src/values/color/blend-modes.ts:213 (asColor)",
+   "severity": "medium",
+   "scenario": "Fold opaque white and black with authored coverage -1 through ink(), using the signed authored coverage supported by test/ink.test.ts. The resulting [1, 0, 0, 0, 0] renders transparent. Use that pose as the first key for color(screen()) and opaque black for the second. Halfway through, asColor passes the transparent pose's residual lightness into straight premultiplied interpolation, giving [0.5, 0, 0, 0.5] and screening in white at half opacity. It should behave like a fade from transparent to black. Straight ordered blend travel uses the same conversion.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "zero-coverage contributions retain residual premultiplied components during travel",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Norm can leave a large residual when equal-strength voices cancel exactly",
+   "where": "src/values/color/extremes.ts:110 (norm)",
+   "severity": "medium",
+   "scenario": "Extend the norm({ power: 40 }) case in test/values/color/extremes.test.ts to four full-weight voices, cued with values 1, 1, -1, -1. Their signed powers cancel exactly, but the CPU fold gives about -0.445. Cue the same voices as 1, -1, 1, -1 and it gives zero. All four contributions have equal magnitude. The documented loss of a quiet contribution does not account for this residual.",
+   "size": "design",
+   "cause": "rooting and re-exponentiating intermediate sums amplifies rounding at cancellation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "src/engine/fold/take.ts",
+    "src/engine/fold/vec/axes.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A stationary packed motion replaces a multilayer stack with one averaged layer",
+   "where": "src/values/color/stacked-modes.ts:145 (prepareStackMotion)",
+   "severity": "medium",
+   "scenario": "Extend the packed ordered spring setup in test/engine/fold/vec-members.test.ts to vec([color(difference({ layers: 2 })), sum()]). Merge two opaque white contributions for the color member and give a tween that same packed value at both ends with the scalar held at zero. The original stack inverts a black backdrop twice and gives black. The tween immediately emits one averaged white layer instead, inverting black to white, and still does so when it settles. A motion between identical values should hold both layers, as exact ordered keys do.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "packed motion preparation overwrites authored stack endpoints with solver colors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Ordered roles keep using the stock interpolation after a custom lerp is installed",
+   "where": "src/values/color/stacked-modes.ts:197 (orderedRole)",
+   "severity": "medium",
+   "scenario": "Make a lanes-disabled mix with color(difference()), then wrap the channel's lerp so it uses u * u, as the ordered-role customization test does before creating its mix. Cue equally weighted black and white in one role. The mix captured the stock travel callback in its constructor, so it interpolates at 0.5 instead of the custom 0.25. The same stale choice can be captured when putting the channel in a vec before installing the wrapper, even if the mix is created afterward.",
+   "size": "function",
+   "cause": "the lerp identity is checked when the role callback is captured",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A custom ordered-role lerp can restore multiple layers to a single role",
+   "where": "src/values/color/stacked-modes.ts:198 (orderedRole)",
+   "severity": "medium",
+   "scenario": "Give color(difference({ layers: 2 })) a step lerp that returns a below 0.5 and b otherwise, then create a mix. In one role, cue a black member followed by a member writing a stack of two opaque whites. With equal weights the custom lerp returns the second member's stack. Only the first member passes through oneColor, so the role gives both whites to layOn and they invert the backdrop twice. A role budgets one layer and should give one white layer, which inverts the backdrop once.",
+   "size": "function",
+   "cause": "only the initial role value is collapsed",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/fold/vec/axes.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "In-place free blending treats a raw OKLab accumulator as folded linear RGB, giving a wrong color",
+   "where": "src/values/color/blend-modes.ts:184 (foldInto)",
+   "severity": "low",
+   "scenario": "Call the documented Channel.fold method of color(add()) with oklab(0x808080) as its accumulator and opaque black at weight 1. It reads the gray's OKLab lightness as the linear red axis and its zero chroma as zero green and blue, so toHex shows red. The documented merge(into, scale(v, w)) calculation shows 0x808080.",
+   "size": "function",
+   "cause": "accumulator axes are read without decoding its representation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "In-place ordered blending corrupts a raw OKLab accumulator",
+   "where": "src/values/color/stacked-modes.ts:92 (layOn)",
+   "severity": "low",
+   "scenario": "Call the documented Channel.fold method of color(difference()) with oklab(0x808080) as its accumulator and opaque black at weight 1. push reads the gray's zero OKLab a component as a layer count, then writes a layer into a four-number array with an OKLab lightness instead of a stack header. It returns neither a recognizable stack nor the two valid layers that merge(into, scale(v, w)) produces.",
+   "size": "function",
+   "cause": "accumulator is assumed to have a stack header and capacity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Negative coverage can turn a blank color into a full-strength blend layer",
+   "where": "src/values/color/blend-modes.ts:76 (tagged)",
+   "severity": "medium",
+   "scenario": "Multiply all four components of `oklab(0xffffff)` by -1, as can happen when a procedural opacity ramp crosses zero. Pass the result to `color(screen()).scale(value, 1)`. The fourth component, -1, is read as the multiply tag even though the negative lightness cannot occur in a folded layer. The fold flips the clamped axes and produces opaque white. Nonpositive coverage should leave the screen channel at rest.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "tag recognition ignores the blend payload",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Modified extreme channels still pass stock patch compatibility checks",
+   "where": "src/values/color/extremes.ts:33 (noteExtreme)",
+   "severity": "medium",
+   "scenario": "Replace `merge` on a `min()` channel with `Math.max`, following the channel customization pattern in `test/engine/fold/channels.test.ts`. Cue a patch written for a separate stock `min()` into a kit using the modified channel. Both still pass the cue's compatibility check under the name `min`, and a contribution of 0.4 gives 1 instead of 0.4. The changed arithmetic should invalidate the stock compatibility label, as it does for vouched channels.",
+   "size": "line",
+   "cause": "extreme registration skips the stock kind snapshot",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.color.stacked-modes",
+  "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+  "reviewAt": "e41dabfad1f5e6e36497e52a6a655292f71adcf6",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.27955319999999995,
+    "minutes": 3.0800666666666667,
+    "at": "2026-12-10T01:22:42.376Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1935812,
+    "minutes": 3.3714166666666667,
+    "at": "2026-12-10T01:26:05.472Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.26454639999999996,
+    "minutes": 3.3447999999999998,
+    "at": "2026-12-10T01:29:27.450Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.23243139999999998,
+    "minutes": 1.3062666666666667,
+    "at": "2026-12-23T00:54:48.747Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.2586792,
+    "minutes": 1.3907666666666667,
+    "at": "2026-12-23T00:56:16.998Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2318273,
+    "minutes": 1.5550666666666666,
+    "at": "2026-12-23T00:57:54.749Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.25244520000000004,
+    "minutes": 1.6203,
+    "at": "2026-12-23T00:59:38.028Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.2337025,
+    "minutes": 1.1793333333333333,
+    "at": "2026-12-23T01:00:54.150Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.220412,
+    "minutes": 1.5922333333333334,
+    "at": "2026-12-27T06:58:21.010Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.30132610000000004,
+    "minutes": 1.9106999999999998,
+    "at": "2026-12-27T07:00:21.334Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3054136,
+    "minutes": 2.018466666666667,
+    "at": "2026-12-27T07:02:26.249Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.3466318,
+    "minutes": 2.0961333333333334,
+    "at": "2026-12-27T07:04:35.001Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.3214639,
+    "minutes": 2.147666666666667,
+    "at": "2026-12-27T07:06:46.727Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.27421490000000004,
+    "minutes": 1.7203166666666667,
+    "at": "2026-12-27T07:08:32.818Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 8,
+  "lines": 932,
+  "earlier": [
+   {
+    "area": "core.color.blend-modes",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.1473476,
+      "minutes": 1.4473,
+      "at": "2026-12-07T02:34:12.898Z",
+      "findings": 7
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.1922144,
+      "minutes": 1.74845,
+      "at": "2026-12-07T02:35:58.863Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.17052440000000002,
+      "minutes": 1.7178333333333333,
+      "at": "2026-12-07T02:37:43.396Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.33527740000000006,
+      "minutes": 1.6076499999999998,
+      "at": "2026-12-09T03:16:35.606Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.36209,
+      "minutes": 2.03825,
+      "at": "2026-12-09T03:18:38.576Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.3333026,
+      "minutes": 1.91375,
+      "at": "2026-12-09T03:20:34.122Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     }
+    ],
+    "after": 6,
+    "kept": 0.964
+   }
+  ],
+  "kept": 0.956
+ },
+ "reviewAt": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+ "fixMoves": [
+  {
+   "run": 843,
+   "after": 0,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+   "changed": true
+  }
+ ],
+ "lines": 841
+}

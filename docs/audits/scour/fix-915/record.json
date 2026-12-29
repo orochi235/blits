@@ -1,0 +1,335 @@
+{
+ "run": 915,
+ "areas": [
+  {
+   "area": "core.color.color",
+   "ledgerCommit": "99595a446e62b6ac388c36d0b360e76225338a82",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "001a909bf96ac461c88c4d26b3f2fff743222107",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/color/color.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "src/values/color/color.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/values/color/color.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/spaces.ts",
+        "src/values/color/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/values/color/lch.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "src/values/color/lch.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "src/values/color/coverage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] Replacement interpolation drops folded stops (scour) | question (Key interpolation is fixed in `4241abc85`. Replacement motions still need to preserve authored folded endpoints through release and sampling.)",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "question",
+       "line": "[D36] Direct replacement merge accepts folded ink (scour) | question (Direct `merge` still accepts five numbers. Should the published replacement type require four-number contributions?)",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] CSS docs overstate opacity (scour) | fixed `b404c8b83`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "question",
+       "line": "[D42] Folded blend tween disappears in transit (scour) | question (Reproduced. The solver still reads a folded tag as coverage. How should run rows carry authored stops alongside canonical coordinates without per-sample conversion?)",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Retarget exposes hidden blend state (scour) | question (Reproduced. A signed landing still becomes visible when its coverage matches a tag. The release path needs explicit provenance for authored stops.)",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "question",
+       "line": "[D45] Hue tween reads a folded tag as coverage (scour) | question (Reproduced. Hue motion still receives the tag as signed coverage. It needs canonical launch coordinates while retaining the authored layer at rest.)",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Folded ink hue vector jumps off its stop (scour) | fixed `9bd05d6d4`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Backward hue tween loses endpoint velocity (scour) | fixed `4d3a6a7fc`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Packed ordered samples bypass coverage checks (scour) | fixed `0cae8f5c3`",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour915-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5879579428571429,
+     "minutes": 4.270652380952381
+    }
+   ]
+  },
+  {
+   "area": "core.color.blend-modes",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "001a909bf96ac461c88c4d26b3f2fff743222107",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/values/color/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/color/stacked-modes.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/values/color/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/values/color/stacked-modes.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/color/stacked-modes.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/roles/rolefold.ts",
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/values/color/extremes.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Free fold misreads raw accumulators (scour) | fixed `b25388293`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Ordered fold corrupts raw accumulators (scour) | fixed `b25388293`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] CSS drops partially covered additive intensity (scour) | fixed `34bf03362`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Ordered launch velocity flattens near full coverage (scour) | fixed `640756d09`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Ordered roles keep stale interpolation (scour) | fixed `a72e9a137`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Custom role interpolation restores multiple layers (scour) | fixed `a72e9a137`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Negative coverage is mistaken for a blend tag (scour) | fixed `7b58b8166`, with GPU overflow handling in `31d9026d2`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Transparent poses leak color into blend travel (scour) | fixed `590bcb29b`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Identical additive keys lose exact channel values (scour) | fixed `4e687324c`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Customized extreme channels pass stock compatibility checks (scour) | fixed `8b870ae53`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Stationary packed motion collapses an authored stack (scour) | question (Reproduced. Launch preparation still discards the authored stack. What run representation should preserve the full stop through retargeting, history, and lane sampling?)",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour915-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.469894857142857,
+     "minutes": 10.67663095238095
+    }
+   ]
+  }
+ ],
+ "commit": "001a909bf96ac461c88c4d26b3f2fff743222107",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T16:32:06.842Z"
+}
