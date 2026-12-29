@@ -25,7 +25,7 @@ export interface Scenario {
   verify?(f: number): void;
   /** Counts worth recording each window: voices, subjects, anything the demo cares about. */
   stats(): Record<string, number>;
-  /** Runs after the frames have played; empty when all is right. */
+  /** The headless runner calls this after playback. The browser loops without calling it. */
   check(): Finding[] | Promise<Finding[]>;
   /** Draws the current state, scaled to the canvas. Only the page calls it. */
   draw?(ctx: CanvasRenderingContext2D, w: number, h: number): void;
