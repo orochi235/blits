@@ -97,6 +97,7 @@ export type PagedStream =
   | 'released'
   | 'stretch'
   | 'met'
+  | 'stagger'
   | 'host'
   | 'controls'
   | 'mark'

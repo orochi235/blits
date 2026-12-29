@@ -81,8 +81,8 @@ export function staggerMet<I, O>(
     mix.sampled,
     mix.transport.seq,
     delay,
-    mix.transport.memoryFrom(),
-    mix.transport.frames.first?.seq,
+    mix.transport.pager === null ? mix.transport.memoryFrom() : -Infinity,
+    mix.transport.pager === null ? mix.transport.frames.first?.seq : undefined,
     placeOn(mix.transport),
   );
 }
@@ -143,8 +143,8 @@ function keepNewAnswer<I, O>(
       mix.sampled,
       mix.transport.seq,
       delay,
-      mix.transport.memoryFrom(),
-      mix.transport.frames.first?.seq,
+      mix.transport.pager === null ? mix.transport.memoryFrom() : -Infinity,
+      mix.transport.pager === null ? mix.transport.frames.first?.seq : undefined,
       hold === 'trace' ? true : undefined,
       swept,
       placeOn(mix.transport),

@@ -1475,3 +1475,5 @@ the frame cut and the sampled time. A coalesced entry keeps the time of its
 latest sample.
 
 Stagger replays and projections use the tape place to decide which subject departures have happened. The place orders calls and distinguishes frames that share a clock time while paused.
+
+Store-backed mixes page stagger answers and departures on the `stagger` stream as they leave memory. Preparing an older frame restores those entries before replay, so an ongoing voice keeps the answers it gave on the recorded run.

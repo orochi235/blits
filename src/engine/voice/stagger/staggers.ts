@@ -96,6 +96,8 @@ export interface PackedStaggers<K> {
     at: number | null;
     seq: number;
     clock?: number;
+    host?: number;
+    frame?: number;
     delay: number | null | string;
     ahead: boolean;
     reserved?: true;
@@ -118,6 +120,30 @@ const entryTime = (e: Entry<unknown>): number => (e.place === START ? e.at : e.p
 const entryPlace = (e: Entry<unknown>): Place =>
   e.place === START ? { ...START, t: e.at, seq: e.seq } : e.place;
 
+function packEntry<I, K>(
+  e: Entry<I>,
+  key: K,
+  reserved?: true,
+): PackedStaggers<K>['entries'][number] {
+  return {
+    key,
+    at: Number.isNaN(e.at) ? null : e.at,
+    seq: e.seq,
+    delay: e.leaves ? null : Number.isFinite(e.delay) ? e.delay : String(e.delay),
+    ahead: e.state === AHEAD,
+    ...(reserved ? { reserved } : {}),
+    ...(e.place.call === true ? { call: true } : {}),
+    ...(e.trace === true ? { trace: true } : {}),
+    ...(Number.isFinite(e.place.k) && Number.isFinite(e.place.t)
+      ? { place: [e.place.k, e.place.t, e.place.u, e.place.seq] }
+      : {
+          ...(Number.isFinite(entryTime(e)) ? { clock: entryTime(e) } : {}),
+          ...(Number.isFinite(e.place.u) ? { host: e.place.u } : {}),
+          ...(Number.isFinite(e.place.seq) ? { frame: e.place.seq } : {}),
+        }),
+  };
+}
+
 const isLeaving = (e: Entry<unknown>): boolean => e.leaves;
 
 /**
@@ -132,6 +158,8 @@ export class Staggers<I> {
   private list: (Entry<I> | undefined)[] = [];
   private ordered = true;
   private sweptCuts = 0;
+  /** Installed by the owning mix only for store-backed history. */
+  archive: ((entries: readonly Entry<I>[], reach: number) => void) | null = null;
   private reserved = new Map<I, Entry<I>>();
   private head = 0;
   /** By subject, the entries a replay has still to make, next first. */
@@ -151,26 +179,12 @@ export class Staggers<I> {
   /** Keeps the journal and each entry's replay state when a voice leaves memory. */
   pack<K>(keyOf: (subject: I) => K): PackedStaggers<K> {
     const entries: PackedStaggers<K>['entries'] = [];
-    const packEntry = (e: Entry<I>, reserved?: true) => {
-      entries.push({
-        key: keyOf(e.subject),
-        at: Number.isNaN(e.at) ? null : e.at,
-        seq: e.seq,
-        ...(Number.isFinite(entryTime(e)) ? { clock: entryTime(e) } : {}),
-        delay: e.leaves ? null : Number.isFinite(e.delay) ? e.delay : String(e.delay),
-        ahead: e.state === AHEAD,
-        ...(reserved ? { reserved } : {}),
-        ...(e.place.call === true ? { call: true } : {}),
-        ...(e.trace === true ? { trace: true } : {}),
-        ...(Number.isFinite(e.place.k) && Number.isFinite(e.place.t)
-          ? { place: [e.place.k, e.place.t, e.place.u, e.place.seq] }
-          : {}),
-      });
-    };
-    for (const e of this.replayOrder()) packEntry(e);
-    for (const e of this.reserved.values()) packEntry(e, true);
+    for (const e of this.replayOrder()) entries.push(packEntry(e, keyOf(e.subject)));
+    for (const e of this.reserved.values()) entries.push(packEntry(e, keyOf(e.subject), true));
     return { entries, ...(Number.isFinite(this.sought) ? { sought: this.sought } : {}) };
   }
+
+  static packEntry = packEntry;
 
   static unpack<I, K>(packed: PackedStaggers<K>, subjectOf: (key: K) => I): Staggers<I> {
     const journal = new Staggers<I>();
@@ -181,7 +195,9 @@ export class Staggers<I> {
       const at = e.at ?? Number.NaN;
       const reach = Number.NEGATIVE_INFINITY;
       const savedPlace =
-        e.place === undefined ? { ...START, t: e.clock ?? at } : placeOf(e.place, e.delay === null);
+        e.place === undefined
+          ? { ...START, t: e.clock ?? at, u: e.host ?? -Infinity, seq: e.frame ?? e.seq }
+          : placeOf(e.place, e.delay === null);
       const place = e.call === true ? { ...savedPlace, call: true as const } : savedPlace;
       if (e.reserved)
         journal.hold(subject, at, e.seq, delay, reach, -Infinity, e.trace, false, place);
@@ -577,12 +593,26 @@ export class Staggers<I> {
     const list = this.list;
     const live = this.size - this.reserved.size;
     const compact = !this.ordered || list.length - this.head - live >= 32;
+    let outgoing: number[] | undefined;
     for (let i = this.head; i < list.length; i++) {
       const e = list[i];
       if (e === undefined) continue;
       const t = entryTime(e);
-      if (e.state === SPENT || Number.isNaN(t) || t <= reach || e.seq < first) this.remove(i, e);
-      else if (!compact) break;
+      if (e.state === SPENT || Number.isNaN(t)) this.remove(i, e);
+      else if (t <= reach || e.seq < first) {
+        if (this.archive === null) this.remove(i, e);
+        else {
+          outgoing ??= [];
+          outgoing.push(i);
+        }
+      } else if (!compact) break;
+    }
+    if (outgoing !== undefined) {
+      this.archive?.(
+        outgoing.map((i) => list[i] as Entry<I>),
+        reach,
+      );
+      for (const i of outgoing) this.remove(i, list[i] as Entry<I>);
     }
     while (this.head < list.length && list[this.head] === undefined) this.head++;
     for (const [subject, e] of this.reserved) {
