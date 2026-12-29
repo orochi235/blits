@@ -766,3 +766,14 @@ it('refuses a stock min patch on a channel whose arithmetic changed', () => {
   expect(() => m.cue({ patch: authored })).toThrow(/custom channel.*written for min/);
   m.close();
 });
+
+it('refuses an own hidden handle without a value in a replacement stop list', () => {
+  type Pose = { x: number[]; y: number[] };
+  const delta = { x: [0, 0] };
+  const p = keys<null, Pose>(100, [{ at: 0, delta }]);
+  const handles = Object.defineProperty({}, 'y', { value: { out: [0, 1] } });
+  const replaced = { ...p, keys: [{ at: 0, delta, handles }] };
+  expect(() => replaced.at(0, null, {} as never)).toThrow(/without a value/);
+  const m = mix<null, Pose>(kit({ x: vec(sum(), sum()), y: vec(sum(), sum()) }));
+  expect(() => m.cue({ patch: replaced })).toThrow(/without a value/);
+});

@@ -249,7 +249,7 @@ function build<O>(
   for (let i = 0; i < stops.length; i++) {
     const { delta, handles } = stops[i] as Keyframe<O>;
     if (handles === undefined) continue;
-    for (const name of Object.keys(handles) as (keyof O)[]) {
+    for (const name of Object.getOwnPropertyNames(handles) as (keyof O)[]) {
       if (handles[name] !== undefined && (!Object.hasOwn(delta, name) || delta[name] === undefined))
         throw new Error(
           `blits: keys() stops[${i}] gives handles for ${String(name)} without a value`,
