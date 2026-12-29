@@ -1110,7 +1110,7 @@ it('checks a host grid against the member grid that will replay', () => {
 it.each([false, true])(
   'keeps a debugger grid over the pending host write (past tape %s)',
   (past) => {
-    const m = mix<object, Pose>(K, { history: { ms: 5000, tape } });
+    const m = mix<object, Pose>(K, { history: { ms: 5000, tape } }) as Mixer<object, Pose>;
     m.cue({ patch: clock });
     m.sync(0);
     m.sync(500);
