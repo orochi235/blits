@@ -8,6 +8,7 @@ interface Slewed {
   /** The timestamp this value was taken at; NaN until first sight. */
   seen: number;
   starting?: boolean;
+  wake?: number | undefined;
 }
 
 /**
@@ -37,11 +38,11 @@ function note(f: Followed | undefined, value: number, target: number): void {
 }
 
 /** Ms since a follower last moved on, less any its mix slept through. */
-const gapOf = (f: Followed | undefined, seen: number, setting: Setting<unknown, unknown>): number =>
-  Math.max(
-    0,
-    Math.min(setting.timestamp - Math.max(seen, f?.wokeAt ?? Number.NEGATIVE_INFINITY), setting.dt),
-  );
+function gapOf(f: Followed | undefined, held: Slewed, setting: Setting<unknown, unknown>): number {
+  const seen =
+    f !== undefined && f.wake !== (held.wake ?? 0) ? Math.max(held.seen, f.wokeAt) : held.seen;
+  return Math.max(0, Math.min(setting.timestamp - seen, setting.dt));
+}
 
 /** Refuses a follower's times below 0 or NaN, and a start that is not a finite number. */
 function checkFollow(who: string, riseMs: number, fallMs: number, from: number | undefined): void {
@@ -124,6 +125,7 @@ export function slew<I, H = unknown>(
     const at = snaps(held, target, riseMs, fallMs, setting);
     if (atStart(held, setting) || (!at && setting.timestamp === held.seen)) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
+      held.wake = f?.wake;
       note(f, held.value, target);
       return held.value;
     }
@@ -134,10 +136,11 @@ export function slew<I, H = unknown>(
         : slewToward(
             held.value,
             target,
-            gapOf(f, held.seen, setting),
+            gapOf(f, held, setting),
             target > held.value ? riseMs : fallMs,
           );
     held.starting = false;
+    held.wake = f?.wake;
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target);
@@ -185,18 +188,20 @@ export function lag<I, H = unknown>(
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
     const at = snaps(held, target, riseMs, fallMs, setting);
     if (atStart(held, setting)) {
+      held.wake = f?.wake;
       note(f, held.value, target);
       return held.value;
     }
     let next = target;
     if (!at && !Number.isNaN(held.seen)) {
       const ms = target > held.value ? riseMs : fallMs;
-      const gap = gapOf(f, held.seen, setting);
+      const gap = gapOf(f, held, setting);
       // From the target, so a tail too small to add back to the start still shows.
       next = gap === 0 ? held.value : target - (target - held.value) * Math.exp(-gap / ms);
       if (Math.abs(target - next) <= floor) next = target;
     }
     held.starting = false;
+    held.wake = f?.wake;
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target);

@@ -33,6 +33,7 @@ export interface Followed {
   movedAt: number;
   /** Mix time a sleeping mix weighted by it woke, before which it stood still. */
   wokeAt: number;
+  wake: number;
 }
 
 /** Each follower's notes, by the mix reading it: two mixes on their own clocks keep their own. */
@@ -41,9 +42,24 @@ const follows = new WeakMap<object, WeakMap<object, Followed>>();
 /** The mix a projection's copy stands in for, whose notes the copy's reads count from. */
 const stands = new WeakMap<object, object>();
 
+/** A pending wake belongs to a projection and all stages it subsequently copies. */
+const projectedWakes = new WeakMap<object, Followed>();
+let projectionWake = 0;
+
+export function projectWake(copy: object, wokeAt: number): void {
+  projectedWakes.set(copy, {
+    readAt: Number.NaN,
+    movedAt: Number.NaN,
+    wokeAt,
+    wake: --projectionWake,
+  });
+}
+
 /** Has the reads of projection copy `copy` count from the notes of `mix`. */
 export const standsFor = (copy: object, mix: object): void => {
   stands.set(copy, stands.get(mix) ?? mix);
+  const wake = projectedWakes.get(mix);
+  if (wake !== undefined) projectedWakes.set(copy, wake);
 };
 
 function notesIn(signal: object, mix: object): Followed | undefined {
@@ -51,7 +67,7 @@ function notesIn(signal: object, mix: object): Followed | undefined {
   if (byMix === undefined) return undefined;
   let f = byMix.get(mix);
   if (f === undefined) {
-    f = { readAt: Number.NaN, movedAt: Number.NaN, wokeAt: Number.NEGATIVE_INFINITY };
+    f = { readAt: Number.NaN, movedAt: Number.NaN, wokeAt: Number.NEGATIVE_INFINITY, wake: 0 };
     byMix.set(mix, f);
   }
   return f;
@@ -60,7 +76,9 @@ function notesIn(signal: object, mix: object): Followed | undefined {
 /** Follower `signal`'s notes in the mix reading it now; undefined outside a mix's probe or pull. */
 export function notesOf(signal: object): Followed | undefined {
   const mix = reading.mix;
-  return mix === null ? undefined : notesIn(signal, stands.get(mix) ?? mix);
+  if (mix === null) return undefined;
+  const original = stands.get(mix);
+  return original === undefined ? notesIn(signal, mix) : projectedWakes.get(mix) ?? notesIn(signal, original);
 }
 
 /** Marks `read` a follower of `of`. */
@@ -97,7 +115,10 @@ export function followed(signal: object): boolean {
 /** Has every follower under `signal` count its next step in `mix` from mix time `now`, when it woke. */
 export function wokenAt(signal: object, now: number, mix: object): void {
   const f = notesIn(signal, mix);
-  if (f !== undefined) f.wokeAt = now;
+  if (f !== undefined) {
+    f.wokeAt = now;
+    f.wake++;
+  }
   for (const s of parts.get(signal) ?? []) wokenAt(s, now, mix);
 }
 

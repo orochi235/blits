@@ -139,6 +139,8 @@ describe('inert under a signal weight', () => {
       frame(200);
       expect(m.inert).toBe(true);
       k.set(1);
+      expect(m.project(60_000).probe(part).crawl).toBe(0);
+      expect(m.probe(part).crawl).toBe(0);
       expect(frame(60_000)).toBe(0);
       expect(m.inert).toBe(false);
       const at = frame(60_016);
@@ -148,6 +150,20 @@ describe('inert under a signal weight', () => {
       for (let t = 60_032; t < 62_000; t += 16) frame(t);
       expect(m.probe(part).crawl).toBe(10);
       expect(m.inert).toBe(true);
+    });
+
+    it(`resumes a ${name} below the preceding wake time`, () => {
+      const k = level<Part>(0);
+      const { m, frame } = rig(make(k));
+      frame(200);
+      expect(m.inert).toBe(true);
+      expect(frame(1000)).toBe(0);
+      m.rate = -1;
+      expect(frame(1500)).toBe(0);
+      k.set(1);
+      m.rate = 1;
+      expect(frame(1516)).toBeGreaterThan(0);
+      expect(frame(2000)).toBeGreaterThan(0);
     });
 
     it(`stays awake while a ${name} is moving for any subject read`, () => {

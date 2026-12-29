@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Count a follower wake once across live and projected reads.
+
 - Include subjects at the rounded radius of a hard-edged ball in spatial weights and bounds.
 
 - Avoid rerunning spatial selectors when a ball coordinate changes only the sign of zero.

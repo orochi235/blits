@@ -14,6 +14,7 @@ import { copyHeld as copyKept } from '../../mix/held-poses.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
 import { reading } from '../../mix/signals/reading.js';
+import { projectWake } from '../../mix/signals/signals.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
 import { unfixAhead } from '../../time/transport/announce.js';
@@ -173,6 +174,7 @@ export function projectAll(
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
     const sampled = sampleOf(copy, t);
     if (ahead) {
+      if (mix.asleep && t > transport.now) projectWake(copy, sampled);
       // A grid can keep sampling this frame even while the transport moves to another time.
       const current = t === transport.now || copy.grids !== null || c.grids !== null;
       copyAhead(mix, copy, stopped === undefined, current);
