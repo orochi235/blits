@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Document how many layer slots a voice writing an already folded ordered color pose uses.
+
 - Document how the strength of a quiet contribution affects rounding in norm.
 
 - Explain how to set the ceiling of a minimum channel for radii and speed limits.

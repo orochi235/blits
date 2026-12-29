@@ -17,8 +17,9 @@ export { ordered } from './stack-blends.js';
  */
 export interface StackOptions {
   /**
-   * How many layers a subject's pose holds. Each voice laid on a subject takes one, a role one for
-   * all its members; past this many, a layer is left off, with a warning outside production.
+   * How many layers a subject's pose holds. Budget one per voice, or as many as its pose holds
+   * when it writes a pose an ordered mode already folded. A role takes one for all its members.
+   * Past this many, a layer is left off, with a warning outside production.
    * Default 4. The pose must fit in a JavaScript array.
    */
   layers?: number;
