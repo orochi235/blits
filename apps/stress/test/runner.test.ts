@@ -242,6 +242,18 @@ test('digests windows as the maxima and quantiles of window figures', async () =
   expect(text).toMatch(/step p50, median of windows/);
 });
 
+test('averages the two middle windows in the timing medians', () => {
+  const root = scratch();
+  writeFileSync(join(root, 'frames.jsonl'), [
+    '{"header":{"name":"idle","frames":2}}',
+    '{"from":0,"to":0,"stepP50":9,"readP50":8}',
+    '{"from":1,"to":1,"stepP50":1,"readP50":4}',
+  ].join('\n'));
+  const text = digest(root);
+  expect(text).toMatch(/step p50, median of windows +5\.000/);
+  expect(text).toMatch(/read p50, median of windows +6\.000/);
+});
+
 test('keeps a scenario’s window stats apart from the runner’s own fields', async () => {
   const root = scratch();
   scenarios.counts = {
