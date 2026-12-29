@@ -1135,3 +1135,14 @@ it('checks a rolling log on the first sync after a rebase', () => {
   });
   expect(problems).toEqual([expect.stringMatching(/^after a rebase .* at frame 7,/)]);
 });
+
+it('preserves sharing and cycles through an error cause beside a callable', () => {
+  const detail: { error?: Error } = {};
+  const error = new Error('detail', { cause: detail });
+  detail.error = error;
+  const output = { callback: () => {}, detail, error };
+  const held = snapshot(output) as typeof output;
+  expect(held.error).not.toBe(error);
+  expect(held.error.cause).toBe(held.detail);
+  expect(held.detail.error).toBe(held.error);
+});

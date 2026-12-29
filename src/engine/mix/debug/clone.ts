@@ -158,6 +158,20 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
     for (const item of Set.prototype.values.call(v)) out.add(copied(item, depth - 1, s));
     return out;
   }
+  if (v instanceof Error && s.loose && s.isolate && !s.keeps) {
+    const out = new Error(v.message);
+    Object.setPrototypeOf(out, Object.getPrototypeOf(v));
+    out.name = v.name;
+    if (v.stack !== undefined) out.stack = v.stack;
+    meet(s, v, out);
+    if (Object.hasOwn(v, 'cause'))
+      Object.defineProperty(out, 'cause', {
+        value: copied(v.cause, depth - 1, s),
+        configurable: true,
+        writable: true,
+      });
+    return out;
+  }
   // An output snapshot flattens user classes even when a member is callable.
   if (s.loose && s.isolate && !s.keeps && !builtIn(v)) return properties(v, {}, depth, s);
   return copiedNative(v, s);
