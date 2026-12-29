@@ -1,13 +1,17 @@
 import {
+  discreteLerp,
   inheritedKey,
   type LerpInto,
   lerpInto,
+  lerpIsDiscrete,
   lerpNumber,
   numericOf,
+  ownChannel,
+  stableLerpResult,
 } from '../../engine/fold/channels.js';
 import { membersOf, memberTurns, rotationsOf } from '../../engine/fold/vec/members.js';
 import { stockPointwise } from '../../engine/fold/vec/vec.js';
-import { arrayCopy, copyable, copySample } from '../../engine/mix/debug/clone.js';
+import { copy, copySample } from '../../engine/mix/debug/clone.js';
 import { refuse } from '../../refuse.js';
 import type {
   Channel,
@@ -87,7 +91,7 @@ export function patch<I, O, S = void, H = unknown>(
     duration,
     writes: [...writes],
     kit,
-    reads: opts.reads,
+    reads: opts.reads === undefined ? undefined : [...opts.reads],
     at,
     ...settings(opts, ['state', 'step', 'velocity', 'clone', 'pack', 'unpack']),
   };
@@ -103,7 +107,7 @@ export function keptKit<O>(kit: PatchKit<O> | undefined): PatchKit<O> | undefine
   const inherited = inheritedKey(kit);
   if (inherited !== undefined)
     throw new TypeError(`blits: kit channel "${String(inherited)}" must be an own property`);
-  return Object.freeze(ownNamed(kit));
+  return Object.freeze(ownNamed(kit, undefined, Object.create(null)));
 }
 
 /** Read documented fields by name, retaining the receiver of any method. */
@@ -133,8 +137,11 @@ function handleSnapshot(handle: unknown): unknown {
 }
 
 /** A copy of a map keyed by channel, with every name it holds, one not enumerable too, and each value as `value` gives it. */
-export function ownNamed<T extends object>(map: T, value?: (v: unknown) => unknown): T {
-  const out: Record<string, unknown> = {};
+export function ownNamed<T extends object>(
+  map: T,
+  value?: (v: unknown) => unknown,
+  out: Record<string, unknown> = {},
+): T {
   for (const name of Object.getOwnPropertyNames(map)) {
     const v: unknown = map[name as keyof T];
     put(out, name, value === undefined ? v : value(v));
@@ -222,8 +229,10 @@ export interface Track {
   tailAts: number[] | null;
   delay: number;
   lerp: Lerp | undefined;
+  lerpCall: Lerp | undefined;
   /** The patch kit's lerp for standalone samples. */
   standaloneLerp: Lerp | undefined;
+  standaloneCall: Lerp | undefined;
   /** Where the stops travel a path, curved by their handles or paced: see `KeysOptions.pace`. */
   path: KeyPath | null;
   /** Where every stop is a plain number lerped straight across: the stops flat, for `readNumber`. */
@@ -250,7 +259,7 @@ function build<O>(
   for (let i = 0; i < stops.length; i++) {
     const { delta, handles } = stops[i] as Keyframe<O>;
     if (handles === undefined) continue;
-    for (const name of Object.keys(handles) as (keyof O)[]) {
+    for (const name of Object.getOwnPropertyNames(handles) as (keyof O)[]) {
       if (handles[name] !== undefined && (!Object.hasOwn(delta, name) || delta[name] === undefined))
         throw new Error(
           `blits: keys() stops[${i}] gives handles for ${String(name)} without a value`,
@@ -303,7 +312,7 @@ function build<O>(
       all.every((pt) => typeof pt.value === 'number');
     const ch =
       channelAt === undefined
-        ? (opts.kit?.[channel] as Channel<unknown> | undefined)
+        ? (ownChannel(opts.kit, channel) as Channel<unknown> | undefined)
         : channelAt(name);
     let path =
       lerp === undefined
@@ -314,7 +323,7 @@ function build<O>(
             trackEase,
           )
         : null;
-    if (path !== null && ch !== undefined && !plainPath(ch, all)) {
+    if (path !== null && ch !== undefined && !plainPath(ch, all, handles.size > 0)) {
       if (handles.size > 0)
         throw new Error(
           `blits: keys stops give handles for ${JSON.stringify(name)}, whose channel lerp does not travel a plain path`,
@@ -329,7 +338,9 @@ function build<O>(
       tailAts: null,
       delay: opts.delayBy?.(name) ?? 0,
       lerp,
+      lerpCall: lerp === undefined || lerp === (lerpNumber as Lerp) ? lerp : ownedLerp(lerp),
       standaloneLerp: ch?.lerp as Lerp | undefined,
+      standaloneCall: ch === undefined ? undefined : channelLerpCall(ch),
       path,
       numbers: plain
         ? {
@@ -355,14 +366,14 @@ function build<O>(
     const angleChannel =
       playing !== undefined && numericOf(playing)?.turn !== undefined
         ? playing
-        : authoredKit?.[face.channel];
+        : ownChannel(authoredKit, face.channel);
     tracks[faced] = faceTrack(face, followed.track, followed.at, followed.handles, angleChannel);
   }
   return { tracks, facing: tracks[faced], duration, paths: tracks.some((t) => t.path !== null) };
 }
 
 /** Paths use straight axes. Compare unregistered lerps on each authored span at construction. */
-function plainPath(channel: Channel<unknown>, points: readonly Point[]): boolean {
+function plainPath(channel: Channel<unknown>, points: readonly Point[], handled: boolean): boolean {
   const numeric = numericOf(channel);
   if (
     lerpsCoverage(channel) ||
@@ -375,21 +386,33 @@ function plainPath(channel: Channel<unknown>, points: readonly Point[]): boolean
   const members = membersOf(channel);
   if (numeric?.op === 'last' || (numeric?.op === 'own' && members === undefined)) return false;
   if (stockPointwise(channel) && members?.every(({ of }) => of.lerp === lerpNumber)) return true;
-  if (points.length < 2) return false;
+  let moves = false;
+  const probes = handled ? [-0.5, 0, 0.25, 0.5, 0.75, 1, 1.5] : [0, 0.25, 0.5, 0.75, 1];
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]?.value as number[];
     const b = points[i]?.value as number[];
-    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
-      const got = channel.lerp(a, b, u);
-      if (!Array.isArray(got) || got.length !== a.length) return false;
-      for (let axis = 0; axis < a.length; axis++) {
-        const want = lerpNumber(a[axis] as number, b[axis] as number, u);
-        if (
-          typeof got[axis] !== 'number' ||
-          !(Math.abs(got[axis] - want) <= Number.EPSILON * 8 * Math.max(1, Math.abs(want)))
-        )
-          return false;
-      }
+    moves ||= a.some((value, axis) => value !== b[axis]);
+    if (!plainSpan(channel, a, b, probes)) return false;
+  }
+  if (!moves && handled) {
+    const a = points[0]?.value as number[];
+    const b = a.map((value, axis) => value + (axis + 1) * Math.max(1, Math.abs(value)));
+    return plainSpan(channel, a, b, probes) && plainSpan(channel, b, a, probes);
+  }
+  return points.length > 1;
+}
+
+function plainSpan(channel: Channel<unknown>, a: number[], b: number[], probes: number[]): boolean {
+  for (const u of probes) {
+    const got = channel.lerp(a, b, u);
+    if (!Array.isArray(got) || got.length !== a.length) return false;
+    for (let axis = 0; axis < a.length; axis++) {
+      const want = lerpNumber(a[axis] as number, b[axis] as number, u);
+      if (
+        typeof got[axis] !== 'number' ||
+        !(Math.abs(got[axis] - want) <= Number.EPSILON * 8 * Math.max(1, Math.abs(want)))
+      )
+        return false;
     }
   }
   return true;
@@ -454,14 +477,11 @@ function read(
   turns: readonly number[],
 ): unknown {
   const numbers = track.numbers;
-  const by = track.lerp ?? lerp ?? track.standaloneLerp;
-  if (
-    numbers !== null &&
-    base === undefined &&
-    slope === undefined &&
-    (by === undefined || by === (lerpNumber as Lerp))
-  )
-    return readNumber(numbers, phase);
+  if (numbers !== null && base === undefined && slope === undefined) {
+    const raw = track.lerp ?? lerp ?? track.standaloneLerp;
+    if (raw === undefined || raw === (lerpNumber as Lerp)) return readNumber(numbers, phase);
+  }
+  const by = track.lerpCall ?? lerp ?? track.standaloneCall;
   const own = track.path;
   const path = own === null ? null : pathOn(track, base, leaving, index);
   const found = place(track, path, phase, base);
@@ -489,18 +509,12 @@ function read(
       : undefined;
   let value: unknown;
   let fresh = false;
-  if (path !== null) {
-    value = alongSpan(path, k, aValue as number[], bValue as number[], eased);
+  // Past a base that is no point of the path, the authored segments still follow it.
+  const placed = path ?? (!first ? own : null);
+  const spanAt = path !== null || placed === null ? k : k + authored(track, base);
+  if (placed !== null && (by === undefined || placed.spans[spanAt]?.c1 !== null)) {
+    value = alongSpan(placed, spanAt, aValue as number[], bValue as number[], eased);
     fresh = true;
-  } else if (own !== null && !first) {
-    // Past a base that is no point of the path, the stops' own segments still follow it.
-    value = alongSpan(
-      own,
-      k + authored(track, base),
-      aValue as number[],
-      bValue as number[],
-      eased,
-    );
   } else if (into !== undefined) {
     const owned = into(scratch?.[index], aValue, bValue, eased);
     if (scratch !== undefined) scratch[index] = owned;
@@ -512,6 +526,23 @@ function read(
   return speed === undefined || start === undefined
     ? value
     : bendKey(value, speed, start, e0, span * len, u, fresh, turns, base);
+}
+
+/** Prepare a channel method for invocation, keeping the raw lerp for identity checks. */
+export function channelLerpCall(channel: Channel<unknown>): Channel<unknown>['lerp'] {
+  const lerp = channel.lerp;
+  if (lerp === lerpNumber || stableLerpResult(channel)) return lerp;
+  return ownedLerp(lerp, channel);
+}
+
+/** Own a borrowed result before a different track can call the same lerp. */
+function ownedLerp<T>(lerp: (a: T, b: T, u: number) => unknown, receiver?: Channel<unknown>) {
+  const call = (a: T, b: T, u: number): unknown => {
+    const value = lerp.call(receiver, a, b, u);
+    return value === a || value === b ? value : copySample(value);
+  };
+  discreteLerp(call, (axis) => lerpIsDiscrete(lerp, axis));
+  return call;
 }
 
 const NONE: readonly number[] = [];
@@ -688,34 +719,7 @@ function keyCopy(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) return value;
   // A flat array, as nearly every sample is, takes no map: one a sample cost `keys-` 31 B.
   if (Array.isArray(value) && !nested(value)) return [...value];
-  return deepCopy(value, new Map());
-}
-
-function deepCopy(value: unknown, copies: Map<object, unknown>): unknown {
-  if (typeof value !== 'object' || value === null || !copyable(value)) return value;
-  const prior = copies.get(value);
-  if (prior !== undefined) return prior;
-  if (ArrayBuffer.isView(value)) {
-    const view = arrayCopy(value);
-    copies.set(value, view);
-    return view;
-  }
-  if (Array.isArray(value)) {
-    const out = new Array<unknown>(value.length);
-    copies.set(value, out);
-    for (let i = 0; i < value.length; i++) out[i] = deepCopy(value[i], copies);
-    return out;
-  }
-  const out: Record<string, unknown> =
-    Object.getPrototypeOf(value) === null ? Object.create(null) : {};
-  copies.set(value, out);
-  for (const name of Reflect.ownKeys(value)) {
-    if (!Object.prototype.propertyIsEnumerable.call(value, name)) continue;
-    const field = deepCopy((value as Record<PropertyKey, unknown>)[name], copies);
-    if (typeof name === 'symbol') (out as Record<PropertyKey, unknown>)[name] = field;
-    else put(out, name, field);
-  }
-  return out;
+  return copy(value);
 }
 
 function nested(value: readonly unknown[]): boolean {

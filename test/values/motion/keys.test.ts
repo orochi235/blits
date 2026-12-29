@@ -1204,3 +1204,158 @@ it('keeps rotational departure speed for equivalent keyed angles and quaternions
   expect((q as number[])[2]).toBeCloseTo(0.0025, 5);
   expect(a).toBeCloseTo(0.02, 5);
 });
+
+it('keeps a function patch’s reads when the caller reuses the array', () => {
+  const reads = ['gain'];
+  const p = patch<null, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'], reads });
+  reads[0] = 'pan';
+  expect(p.reads).toEqual(['gain']);
+});
+
+it('samples prototype-named channels omitted by a partial patch kit', () => {
+  type Rig = { __proto__: number[]; other: number; heading: number };
+  const other = sum();
+  const p = keys<object, Rig>(
+    100,
+    [
+      { at: 0, delta: { ['__proto__']: [0, 0] } },
+      { at: 1, delta: { ['__proto__']: [2, 4] } },
+    ],
+    { kit: { other }, pace: 'path', face: { along: '__proto__', channel: 'heading' } },
+  );
+  const replaced = { ...p, kit: { other } };
+  expect(Object.getOwnPropertyDescriptor(p.at(0.5, {}, {} as never), '__proto__')?.value).toEqual([
+    1, 2,
+  ]);
+  expect(replaced.at(0.5, {}, {} as never).heading).toBeCloseTo(63.434949);
+});
+
+it('keeps mutable values nested in authored arrays and records private to keyframes', () => {
+  const date = new Date(0);
+  const map = new Map([['gain', 1]]);
+  const p = keys<
+    null,
+    { x: { date: Date; nested: [Date, Map<string, number>]; map: Map<string, number> } }
+  >(100, [{ at: 0, delta: { x: { date, map, nested: [date, map] } } }]);
+  date.setTime(1000);
+  map.set('gain', 2);
+  for (const value of [p.at(0, null, {} as never).x, p.keys?.[0]?.delta.x]) {
+    value?.date.setTime(2000);
+    value?.nested[1].set('gain', 3);
+  }
+  for (const patch of [p, { ...p }]) {
+    const x = patch.at(0, null, {} as never).x;
+    expect(x?.date.getTime()).toBe(0);
+    expect(x?.nested[0].getTime()).toBe(0);
+    expect(x?.map.get('gain')).toBe(1);
+    expect(x?.nested[1].get('gain')).toBe(1);
+  }
+});
+
+it('paces overshoot along the first and last moving spans past repeated endpoints', () => {
+  for (const curved of [false, true]) {
+    const a = {
+      at: 0,
+      delta: { x: [0, 0] },
+      ...(curved ? { handles: { x: { out: [3, 1] } } } : {}),
+    };
+    const b = { at: 1, delta: { x: [10, 0] } };
+    for (const [ease, phase] of [
+      ['easeInBack', 0.3],
+      ['easeOutBack', 0.7],
+    ] as const) {
+      const opts = { pace: 'path', ease, face: { along: 'x', channel: 'heading' } } as const;
+      const plain = keys<null, { x: number[]; heading: number }>(100, [a, b], opts);
+      const repeated = keys<null, { x: number[]; heading: number }>(
+        100,
+        [{ at: 0, delta: a.delta }, { ...a, at: 0.2 }, { ...b, at: 0.8 }, b],
+        opts,
+      );
+      expect(repeated.at(phase, null, {} as never)).toEqual(plain.at(phase, null, {} as never));
+    }
+  }
+});
+
+it('lets a paced straight span honor its channel’s overshoot clamp', () => {
+  const x: Channel<number[]> = {
+    ...last<number[]>(),
+    lerp: (a, b, u) =>
+      a.map((value, axis) => value + ((b[axis] as number) - value) * Math.max(0, Math.min(1, u))),
+  };
+  const p = keys<null, { x: number[] }>(
+    100,
+    [
+      { at: 0, delta: { x: [0, 0] } },
+      { at: 1, delta: { x: [10, 0] } },
+    ],
+    { pace: 'stop', ease: 'easeOutBack', kit: { x } },
+  );
+  expect(p.at(0.7, null, {} as never).x).toEqual([10, 0]);
+});
+
+it('curves a custom straight channel into one retarget destination', () => {
+  const x: Channel<number[]> = {
+    ...last<number[]>(),
+    lerp: (a, b, u) => a.map((value, axis) => value + ((b[axis] as number) - value) * u),
+  };
+  const stop = { at: 1, delta: { x: [10, 0] }, handles: { x: { in: [0, 4] } } };
+  const opts = { face: { along: 'x', channel: 'heading' } } as const;
+  for (const patchKit of [undefined, { x }]) {
+    const p = keys<object, { x: number[]; heading: number }>(100, [stop], {
+      ...opts,
+      kit: patchKit,
+    });
+    const m = mix<object, { x: number[]; heading: number }>(kit({ x, heading: sum() }));
+    const subject = {};
+    m.cue({ patch: keys(100, [{ at: 0, delta: { x: [0, 0] } }]), start: 0 });
+    m.sync(50);
+    m.probe(subject);
+    m.cue({ patch: p, from: 'current' });
+    m.sync(100);
+    expect(m.probe(subject).x).toEqual([5, 1.5]);
+  }
+});
+
+it('calls a custom channel lerp with its receiver standalone and on a mix', () => {
+  const x = {
+    exponent: 2,
+    merge: (_a: number, b: number) => b,
+    lerp(a: number, b: number, u: number) {
+      return a + (b - a) * u ** this.exponent;
+    },
+  };
+  const stops = [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 100 } },
+  ];
+  expect(keys<null, { x: number }>(100, stops, { kit: { x } }).at(0.5, null, {} as never).x).toBe(
+    25,
+  );
+  const m = mix<object, { x: number }>(kit({ x }));
+  m.cue({ patch: keys(100, stops), start: 0 });
+  m.sync(50);
+  expect(m.probe({}).x).toBe(25);
+});
+
+it('keeps each track’s sample when a lerp returns shared scratch', () => {
+  const scratch = [0, 0];
+  const lerp = (a: number[], b: number[], u: number) => {
+    scratch[0] = (a[0] as number) + ((b[0] as number) - (a[0] as number)) * u;
+    scratch[1] = (a[1] as number) + ((b[1] as number) - (a[1] as number)) * u;
+    return scratch;
+  };
+  const p = keys<object, { x: number[]; y: number[] }>(
+    100,
+    [
+      { at: 0, delta: { x: [0, 0], y: [0, 0] } },
+      { at: 1, delta: { x: [10, 0], y: [0, 20] } },
+    ],
+    { lerpBy: () => lerp },
+  );
+  const expected = { x: [5, 0], y: [0, 10] };
+  expect(p.at(0.5, {}, {} as never)).toEqual(expected);
+  const m = mix<object, { x: number[]; y: number[] }>(kit({ x: vec(2, sum()), y: vec(2, sum()) }));
+  m.cue({ patch: p, start: 0 });
+  m.sync(50);
+  expect(m.probe({})).toMatchObject(expected);
+});

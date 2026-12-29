@@ -195,3 +195,22 @@ it('reports a reversal at a time that has reached its jump', () => {
     }
   }
 });
+
+it('dates a reversal on the far side when its phase rounds down in clock time', () => {
+  for (const length of [7, 96, 137, 1000]) {
+    for (const phase of [0.17, 0.53, 0.7, 0.89]) {
+      const packed: Easing = { linear: [0, [1, phase], [0, phase], 1] };
+      const fn: Easing = (u) => (u < phase ? u / phase : (u - phase) / (1 - phase));
+      for (const curve of [packed, fn]) {
+        const remap = { length, curve };
+        const [before, jump, after] = remapStretches(remap, 1000);
+        const at = jump?.at[0] as number;
+        expect(jump?.at).toEqual([at, at]);
+        expect(before?.at[1]).toBe(at);
+        expect(after?.at[0]).toBe(at);
+        expect(sourceAt(remap, at, 1000)).toBeCloseTo(0);
+        expect(sourceAt(remap, at, 1000)).toBeCloseTo(jump?.source[1] as number);
+      }
+    }
+  }
+});

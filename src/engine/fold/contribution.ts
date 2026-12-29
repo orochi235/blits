@@ -477,7 +477,7 @@ export function keyed<I, O>(
     held.phase,
     nested ? {} : (held.delta ?? {}),
     base,
-    voice.lerps as never,
+    voice.lerpCalls as never,
     // Only its first pass leaves the subject; a loop's later ones start on their own curve.
     slope,
     voice.intos,
@@ -1049,7 +1049,7 @@ function stepBetween(channel: Channel<unknown>, a: number, b: number): number {
   if (turn !== undefined) return shortWay(b - a, turn);
   const lerp = channel.lerp;
   if (lerp === undefined || endsKept(lerp)) return b - a;
-  const far = lerp(a, b, 1);
+  const far = lerp.call(channel, a, b, 1);
   return typeof far === 'number' && Number.isFinite(far) ? far - a : b - a;
 }
 

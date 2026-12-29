@@ -777,6 +777,9 @@ runs at the precision of its runtime.
 - **A keyframe path uses channels that interpolate along plain axes** (scour `core.motion.patch` D54).
   Pace passes over other channels, including rotations and vectors with turning members. Handles there are refused.
   A face follows the same placement as its track and takes the heading from its lerp when it has no path.
+  Straight spans use the channel's lerp at the paced fraction, including overshoot. Handles replace that
+  lerp, so a custom channel must travel straight beyond both ends too. Single and coincident stops
+  are checked on a nonzero span, since a retarget can start elsewhere.
 - **A `face` channel takes no delay of its own** (2026-12-27, the agent's call, scour `core.motion.patch` D36). Its angle is the
   way the followed track moves at each phase, so a separate delay would show a heading the subject is not traveling. An
   equal delay, or 0, passes, so a `delayBy` that answers every channel alike still works.

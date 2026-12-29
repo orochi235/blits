@@ -184,6 +184,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Clarify how gain affects mean channels when their patches read the scaled weight.
 
 - Clarify that unlisted mixes inherit their transport’s history.
+- Children report stillness where their owner remap holds them at a window edge.
+
+- Function remaps recognize resting cosine starts and report no motion along holds near slow releases.
+
+- Backward remap velocity uses the source on the leaving side of a function jump.
+
+- Remap stretches report reversal times at which the playhead has crossed the jump.
+
+- Linear tweens land on the final hold within the pass, including holds that extend beyond its end.
+
+- Keyed channels remain independent when a custom lerp reuses an array, object, or view.
+
+- Custom channel lerp methods keep their receiver for keyframes, retargets, headings, and vector folds.
+
+- Paced straight spans honor channel lerps. Handles accept single-stop straight retargets and reject channels that clamp extrapolation.
+
+- Repeated endpoints preserve paced overshoot and its heading.
+
+- Keyframes snapshot mutable built-ins nested inside authored arrays and records.
+
+- Standalone keyframes and headings can use prototype-named tracks omitted from a partial patch kit.
+
+- Copied keyframe patches reject orphan handles even when the handle property is hidden.
+
+- Function patches keep their declared host reads when the options array is reused.
 
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
 
