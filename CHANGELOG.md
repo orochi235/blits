@@ -6,6 +6,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
+  host type is unknown. Unrestricted patches also reject callbacks that need narrower subjects.
+
 - Spring, glide and tween controls accept widened readings from motions authored with literal endpoints.
 
 - Trace accepts mixed and unknown channels, reporting NaN at nonnumeric readings.

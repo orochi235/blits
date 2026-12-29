@@ -411,6 +411,8 @@ runs at the precision of its runtime.
 - **Types are strict where a kit, a cue, and a blend take a channel or a patch, not on `Channel` and `Patch`** (2026-12-18).
   Making their callbacks function properties was tried first: it refused `vec(3, sum())` for a `number[]` pose and gave 440
   errors here, most of them correct code. `Merges` and `PatchFor` ask only for what would play wrong.
+  `PatchFor` checks the subjects and hosts of all playback callbacks. An explicitly limited arc
+  part leaves the subject to its list or predicate but still checks the host.
 - **A channel with a `scale` and no `rest` is refused when it is cued or folded, not by its type** (2026-12-22). With nothing to
   fade toward, a weight only switches the channel, so the `scale` never ran and a voice at 0.5 contributed in full. A
   union on `Channel` would break callers for a check made once where the kit is first used.
