@@ -1,8 +1,9 @@
 import type { Setting, Signal } from '../../../types.js';
 import { Filled, Store } from '../../history/seek/store.js';
 import type { Subject } from '../../subject/subject.js';
-import { SelectorSetting } from '../../voice/sample-setting.js';
+import { keepAside, SelectorSetting } from '../../voice/sample-setting.js';
 import type { Voice } from '../../voice/voice.js';
+import { cloneApart } from '../debug/clone.js';
 import { stateful } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
 import { watchBalls } from './around.js';
@@ -118,7 +119,13 @@ export function ownBlend<I, O>(
       const { live: frame, copy } = current;
       of.reads = new Filled((subject) => {
         const cell = live.reads.get(subject);
-        return cell?.frame === frame ? { ...cell, frame: copy, keeps: undefined } : undefined;
+        if (cell === undefined) return undefined;
+        const keeps = cell.keeps;
+        return {
+          ...cell,
+          frame: cell.frame === frame ? copy : Number.NaN,
+          keeps: keeps === undefined ? undefined : copySelectorKeeps(keeps),
+        };
       });
     }
     own.set(live, of);
@@ -308,7 +315,13 @@ export function blendedAhead<I, O>(
           ? mix.capped(cell.gap)
           : cell.gap
         : mix.capped(Math.max(0, timestamp - cell.timestamp));
-  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting)), i, of.stops);
+  const keeps = cell?.keeps;
+  let keep = setting.keep;
+  if (keeps !== undefined) {
+    const aside = keepAside(new Map([...keeps].map(([owner, { state }]) => [owner, state])));
+    keep = (owner, init) => (keeps.has(owner) ? aside(owner, init) : setting.keep(owner, init));
+  }
+  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting, keep)), i, of.stops);
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */
@@ -326,6 +339,12 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
 
 function selectorOwner<I, O>(of: Blend<I, O>, owner: object): boolean {
   return of.selectorKeeps.has(owner) || of.inheritedKeeps?.(owner) === true;
+}
+
+function copySelectorKeeps(keeps: SelectorKeeps): SelectorKeeps {
+  const entries = [...keeps];
+  const values = cloneApart(entries.map(([, value]) => value));
+  return new Map(entries.map(([owner], i) => [owner, values[i] as { state: unknown; span: number }]));
 }
 
 function putKeeps(held: Subject<unknown>, entries: SelectorKeeps): void {

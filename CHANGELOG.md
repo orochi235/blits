@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep shared blend selector state in dry reads and current-time projections after a member rebuilds.
+
 - Count a follower wake once across live and projected reads.
 
 - Include subjects at the rounded radius of a hard-edged ball in spatial weights and bounds.

@@ -4,7 +4,7 @@ import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Blend, moveRead, UNREAD } from '../../../../src/engine/mix/signals/blend.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
-import { level } from '../../../../src/engine/mix/signals/signals.js';
+import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Signal } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
@@ -376,6 +376,7 @@ it('keeps the selector state when blend member records rebuild', () => {
   expect(m.probe(a).crawl).toBeCloseTo(2);
   first?.fade({ over: 0 });
   m.sync(32);
+  expect(m.project(m.now).probe(a).crawl).toBeCloseTo(3);
   expect(m.probe(a).crawl).toBeCloseTo(3);
 });
 
@@ -450,7 +451,9 @@ it('reuses a general selector read nested in an active lane fill', () => {
 it('updates read-ahead weight after a selector input reports during an interrupted frame', () => {
   const m = mix<Part, Pose>(K, { lanes: false });
   const subject = { id: 'a' };
-  const by = level<Part>(0.25);
+  const k = level<Part>(0.25);
+  const by = input<Part>((s, setting) =>
+    k(s, setting) + ++setting.keep(by, () => ({ n: 0 })).n / 10, [k]);
   let fail = true;
   const [_, second] = m.blend(
     [
@@ -474,6 +477,7 @@ it('updates read-ahead weight after a selector input reports during an interrupt
   );
   m.sync(0);
   expect(() => m.probe(subject)).toThrow('sample interrupted');
-  by.set(0.75);
-  expect(second?.read(subject, 10)?.value).toBeCloseTo(0.75);
+  k.set(0.75);
+  expect(second?.read(subject, 10)?.value).toBeCloseTo(0.95);
+  expect(m.probe(subject).crawl).toBeCloseTo(0.95 * 0.95);
 });
