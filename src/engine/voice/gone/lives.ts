@@ -310,6 +310,7 @@ export function reclaim<I>(
     | readonly (Run & { early?: boolean; ord?: number; loan?: BorrowedVelocity })[],
   owner: MotionOwner | null = this.owner ?? this.pagedBy,
   voice: number = this.ownerId,
+  clock: object | undefined = owner?.clock(),
 ): void {
   if (
     this.released.some(
@@ -326,7 +327,7 @@ export function reclaim<I>(
       at,
       seq,
       owner,
-      clock: owner?.clock(),
+      clock,
       voice,
       early: r.early === true,
     });

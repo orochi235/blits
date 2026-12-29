@@ -22,6 +22,7 @@ import {
   pagedLives,
   pageOrder,
 } from './page-records.js';
+import { clockOf } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -202,6 +203,8 @@ function unpageVoice(
   }
   const motion = voice.motion;
   if (motion === undefined) return;
+  // A detached copy of a mix has no owner, so the transport names the clock.
+  const clock = clockOf(mix.transport);
   for (const r of of('released'))
     motion.reclaim(
       keys.subject(r.subject),
@@ -210,9 +213,10 @@ function unpageVoice(
       lifeData(r).data as Run,
       mix.owner,
       voice.id,
+      clock,
     );
   for (const [key, list] of bySubject(of('stretch')))
-    motion.restretch(keys.subject(key), list.map(lifeData), mix.owner?.clock());
+    motion.restretch(keys.subject(key), list.map(lifeData), clock);
 }
 
 /**
