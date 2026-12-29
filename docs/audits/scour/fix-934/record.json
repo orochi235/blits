@@ -1,0 +1,505 @@
+{
+ "run": 934,
+ "areas": [
+  {
+   "area": "core.time.transport.transport",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "612cc0028b4d33f0665d79ce404f847516cbe758",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/drive.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/joined.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Nested sync advances an active booking pass (scour) | fixed b5c2fab95",
+       "sha": "b5c2fab95"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Nested sync clears outer wake suppression (scour) | fixed b5c2fab95",
+       "sha": "b5c2fab95"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] A seek interrupts cancellation on a dropped mix (scour) | fixed 5f6ae1631",
+       "sha": "5f6ae1631"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Paused transports retain expired tape entries (scour) | fixed 6d58363cb (zero-history follow-up 96c191002)",
+       "sha": "6d58363cb"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Shorter history leaves expired announcements visible (scour) | fixed b505eca5e",
+       "sha": "b505eca5e"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Shorter history retains parked member history (scour) | fixed b505eca5e",
+       "sha": "b505eca5e"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Replayed jumps inflate played time (scour) | fixed ce58d9b30. Can we accept recording skipped intervals during replay and checking them when crediting each mix?",
+       "sha": "ce58d9b30"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] A paging failure credits playback twice (scour) | fixed e07ae2f05",
+       "sha": "e07ae2f05"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Playback accrues before a mix joins (scour) | fixed ce58d9b30. Can we accept a recorded-join lookup and tape-position check when crediting mixes on a taped transport?",
+       "sha": "ce58d9b30"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour934-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7011356225806452,
+     "minutes": 6.735498387096774
+    }
+   ]
+  },
+  {
+   "area": "core.time.transport.book",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "612cc0028b4d33f0665d79ce404f847516cbe758",
+     "defects": [
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts",
+        "src/engine/time/transport/book-items.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book-items.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts",
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/announce.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Instant reversal hides a crossed hit (scour) | fixed 4ea3c7a36. Can we accept enumerating historical clock changes on the turning scan path?",
+       "sha": "4ea3c7a36"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Replacing a ramp hides its trough (scour) | fixed 4ea3c7a36",
+       "sha": "4ea3c7a36"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Seeking into a reversal forgets a prior hit (scour) | fixed 4ea3c7a36",
+       "sha": "4ea3c7a36"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] A pre-seek peak suppresses a new crossing (scour) | fixed 4ea3c7a36",
+       "sha": "4ea3c7a36"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] The first scan misses a late hit before a turn (scour) | fixed 4ea3c7a36",
+       "sha": "4ea3c7a36"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Retimed takes arrive out of order (scour) | fixed 904158a6f. Can we accept rescanning and sorting the remaining queue after a callback edits the timeline?",
+       "sha": "904158a6f"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] A nested sync leaves the outer batch on stale time (scour) | fixed b5c2fab95",
+       "sha": "b5c2fab95"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] A take invalidates a same-frame hit (scour) | fixed 904158a6f",
+       "sha": "904158a6f"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] A retraction invalidates the first queued take (scour) | fixed 904158a6f",
+       "sha": "904158a6f"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] A take moves a hit due at the current sync (scour) | fixed 904158a6f",
+       "sha": "904158a6f"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] A hit retimed after a seek plays twice (scour) | fixed 1c5de7e6e",
+       "sha": "1c5de7e6e"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Late bookings cannot be canceled at the time handed to take (scour) | fixed a25ed5a4f",
+       "sha": "a25ed5a4f"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] A queued mark survives a seek beyond the window (scour) | fixed 44259e236",
+       "sha": "44259e236"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] A forward voice seek cancels an unchanged hit (scour) | fixed 44259e236",
+       "sha": "44259e236"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] A reverse drive books unreachable future hits (scour) | fixed 79b0cacd1",
+       "sha": "79b0cacd1"
+      },
+      {
+       "id": "D108",
+       "verdict": "not a defect",
+       "line": "[D108] A stalled frame loses announcements with unlimited lateness (scour) | not a defect (no longer applies). The frozen tree retains announcements until unlimited-lateness bookers scan them, and the existing stalled-frame regression passes.",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour934-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2464633290322582,
+     "minutes": 11.974219354838711
+    }
+   ]
+  },
+  {
+   "area": "core.time.transport.drive",
+   "ledgerCommit": "93931e9d648b436b5814ad88f623fb719bea478e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "612cc0028b4d33f0665d79ce404f847516cbe758",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/transport/drive.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/drive.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Due placement can overwrite a listener’s seek (scour) | fixed 4e3af8608",
+       "sha": "4e3af8608"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A held drive overlooks numeric start anchors (scour) | fixed 4e3af8608. Can we accept inspecting pending anchors during held syncs?",
+       "sha": "4e3af8608"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Drive handoff misses due host-time starts (scour) | fixed 4e3af8608",
+       "sha": "4e3af8608"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A cue made under a held drive starts early (scour) | fixed 7fd95956d",
+       "sha": "7fd95956d"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Forward drive playback records a synthetic jump (scour) | fixed 0c760c836",
+       "sha": "0c760c836"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Pausing strands recorded calls at the current position (scour) | fixed 8519c95e1",
+       "sha": "8519c95e1"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour934-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4674237483870968,
+     "minutes": 4.490332258064517
+    }
+   ]
+  }
+ ],
+ "commit": "612cc0028b4d33f0665d79ce404f847516cbe758",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:03:18.404Z"
+}
