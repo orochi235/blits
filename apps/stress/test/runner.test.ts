@@ -209,18 +209,18 @@ test('pruning counts both runs when two starts claim before pruning', () => {
 
 test('names a run by size and lanes, so variants run at once land apart', async () => {
   const root = scratch();
-  const on = await run({ name: 'timeline', size: 2, frames: 2, seed: 3, root, quiet: true });
+  const on = await run({ name: 'timeline', size: 0.1, frames: 2, seed: 3, root, quiet: true });
   const off = await run({
     name: 'timeline',
-    size: 2,
+    size: 0.1,
     frames: 2,
     seed: 3,
     root,
     lanes: false,
     quiet: true,
   });
-  expect(on).toMatch(/-timeline-s2-3$/);
-  expect(off).toMatch(/-timeline-s2-off-3$/);
+  expect(on).toMatch(/-timeline-s0\.1-3$/);
+  expect(off).toMatch(/-timeline-s0\.1-off-3$/);
 });
 
 test('gives runs of one name started in one second directories of their own', async () => {

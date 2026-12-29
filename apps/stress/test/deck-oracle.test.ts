@@ -1,4 +1,4 @@
-import { build, FRAME_MS, readInto } from '@stress/scenarios/deck/build';
+import { build, FRAME_MS, readInto, SLIDE_MS } from '@stress/scenarios/deck/build';
 import { deck } from '@stress/scenarios/deck/scenario';
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -241,17 +241,23 @@ test('a completion still pending when the frames stop is judged before the check
   const real = vi.mocked(build).getMockImplementation();
   if (!real) throw new Error('missing deck builder');
   let state = 'live';
+  let seekToEnd = () => {};
   vi.mocked(build).mockImplementationOnce((...args) => {
     const d = real(...args);
+    seekToEnd = () => d.m.seek(SLIDE_MS);
     const stuck = { id: -1, done: new Promise<void>(() => {}) };
     Object.defineProperty(stuck, 'state', { get: () => state });
-    return { ...d, handles: [...d.handles, stuck as unknown as (typeof d.handles)[number]] };
+    return {
+      ...d,
+      handles: [stuck as unknown as (typeof d.handles)[number], ...d.handles.slice(1)],
+    };
   });
   const live = make();
   try {
     play(live, 20);
-    state = 'done';
     live.step(20);
+    seekToEnd();
+    state = 'done';
     live.verify?.(20);
     const found = await live.check();
     expect(found).toEqual([

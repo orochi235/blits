@@ -120,10 +120,10 @@ export function editor(seed: number, t: Timeline) {
       if (--scrub.left === 0) scrub = undefined;
       return true;
     }
-    if (reel.rate < 0 && at < HEAD_MS) {
+    if (rate < 0 && at < HEAD_MS) {
       log(f, `head at ${at.toFixed(1)}: forward`);
       reel.rate = 1;
-    } else if (reel.rate > 0 && at > END + 1000) {
+    } else if (rate > 0 && at > END + 1000) {
       apply(f, { kind: 'jump', to: r.next() * END * 0.5 });
     }
     if (op) apply(f, op);
@@ -132,7 +132,9 @@ export function editor(seed: number, t: Timeline) {
 
   /** Counts a reversal where the frame just synced turned the reel backward. */
   function played(): void {
-    if (rate >= 0 && t.reel.rate < 0) reversals++;
+    const was = rate;
+    rate = t.reel.rate;
+    if (was >= 0 && rate < 0) reversals++;
   }
 
   return {

@@ -427,7 +427,7 @@ test('closes every opened reference when initial sync fails', () => {
 
 test('a scrub across the reel head preserves the recorded correction and later edits', () => {
   const t = timelineBuild.build(1, 0.1, false);
-  const restore = scriptedEditor(1, [0.3, 0.6 - 200 / 6000, 0.3, 0.6 + 300 / 6000], [0]);
+  const restore = scriptedEditor(1, [0.3, 0.6 - 210 / 6000, 0.3, 0.6 + 310 / 6000], [0]);
   const ed = editor(1, t);
   restore();
   try {
@@ -439,9 +439,11 @@ test('a scrub across the reel head preserves the recorded correction and later e
     t.m.sync(300);
     t.reel.seek(1000);
     t.m.sync(400);
-    for (let f = 30; f < 40; f++) expect(ed.act(f, t.reel.elapsed)).toBe(true);
-    expect(t.m.now).toBeCloseTo(200);
-    for (let f = 60; f < 70; f++) expect(ed.act(f, t.reel.elapsed)).toBe(true);
+    for (let f = 30; f < 50; f++) expect(ed.act(f, t.reel.elapsed)).toBe(true);
+    expect(t.m.now).toBeCloseTo(190);
+    expect(t.reel.rate).toBe(-1);
+    expect(t.reel.elapsed).toBeLessThan(400);
+    for (let f = 60; f < 80; f++) expect(ed.act(f, t.reel.elapsed)).toBe(true);
     expect(t.m.now).toBeCloseTo(500);
     expect(t.reel.rate).toBe(1);
     expect(t.reel.elapsed).toBeCloseTo(1200);
@@ -487,10 +489,10 @@ test('another clip moving below zero does not shift a fixed bar', () => {
       fillRect(x: number) {
         if (this.globalAlpha === 0.5) fixed.push(x);
       },
-    } as unknown as CanvasRenderingContext2D;
-    draw(t, canvas, 1200, 400, 0);
+    };
+    draw(t, canvas as unknown as CanvasRenderingContext2D, 1200, 400, 0);
     t.x[1] = -100;
-    draw(t, canvas, 1200, 400, 0);
+    draw(t, canvas as unknown as CanvasRenderingContext2D, 1200, 400, 0);
     expect(fixed).toHaveLength(2);
     expect(fixed[1]).toBe(fixed[0]);
   } finally {

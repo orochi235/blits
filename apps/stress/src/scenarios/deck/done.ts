@@ -184,13 +184,13 @@ export function doneWatch<I>(handles: readonly Handle<I>[], ends: readonly numbe
   /** Looks at every handle after frame `f`'s sync, which left the mix at `now`. */
   function scan(f: number, now: number): void {
     frame = f;
+    const high = Math.max(beforeBack, lastNow);
     for (const v of voices) {
       const h = v.handle;
       const { state, done: promise } = h;
       const before = v.hooked;
       const changed = promise !== v.promise;
       const rewound = low < v.end || v.revivedAtEnd || (now < v.end && now < lastNow);
-      const reachedEnd = Math.max(beforeBack, lastNow) >= v.end;
       if (rewound && v.ending) revive(v, v.ending);
       v.revivedAtEnd = false;
       if (low <= v.end || now <= v.end) v.overdue = undefined;
@@ -211,7 +211,7 @@ export function doneWatch<I>(handles: readonly Handle<I>[], ends: readonly numbe
       if (changed) {
         renewed++;
         if (!before.ending) {
-          if (rewound && reachedEnd) {
+          if (rewound && high >= v.end) {
             const e = opened(before, f);
             if (e.open) v.owed.push(e);
           } else if (state === 'done') {
