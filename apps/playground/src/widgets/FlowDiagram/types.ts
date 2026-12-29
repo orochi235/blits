@@ -68,7 +68,7 @@ export interface Flow {
   edges: FlowEdge[];
   boxes?: FlowBox[];
 }
-/** A port of a node: the node's id and the port's compass name, `n`, `e`, `s` or `w`. */
+/** A port of a node: the node's id and the port's ID, such as `n`, `e`, `s`, `w` or `input:amount`. */
 export interface FlowEnd {
   node: string;
   port: string;
