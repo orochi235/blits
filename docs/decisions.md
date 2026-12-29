@@ -793,6 +793,9 @@ runs at the precision of its runtime.
 - **Signals are read at the frame that reads, under `catchUp: 'frames'` too** (2026-12-27, the agent's call), as steps on a `stepMs`
   grid read them: what an input or a host field held in a frame nobody read in is not known. So a weight that keeps state is
   not carried through the frames, and a read back over one still says `'stepped'`.
+- **A frame passed inside one sync is not one `catchUp: 'frames'` steps in** (2026-12-28, the agent's call; weasel's clock met it). The tape
+  plays a recorded call or jump again in a frame of its own, but the sync goes on before the host can read there, so a subject read
+  at every sync never stepped in it. A seek still lands on it.
 - **`remapStretches` gives a hold to the stretch before it** (2026-12-27, the agent's call), so a curve that never turns back has one
   stretch, and gives a jump against its way a stretch of no length, so every source time between is passed by one of them.
   A hold right after such a jump goes to the stretch after it (2026-12-28, scour `core.motion.easing.easing` D65): the source took

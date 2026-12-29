@@ -253,7 +253,7 @@ export function pageTransport(transport: Transport): void {
       stream: 'frame',
       at: f.at,
       seq: f.seq,
-      data: { u: f.u, k: f.k, end: f.end },
+      data: { u: f.u, k: f.k, end: f.end, ...(f.passed === true && { passed: true }) },
     });
   const pace = transport.pace;
   const timeOf = (a: Announced) => markAt(pace, a, transport.u);

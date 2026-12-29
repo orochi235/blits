@@ -235,7 +235,7 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
     .filter((r) => r.stream === 'frame')
     .map((r) => {
       // A frame paged as its host time alone predates `k`, and a seek back finds it by host time.
-      const d = r.data as number | Pick<Frame, 'u' | 'k' | 'end'>;
+      const d = r.data as number | Pick<Frame, 'u' | 'k' | 'end' | 'passed'>;
       return typeof d === 'number'
         ? { seq: r.seq, at: r.at, u: d, k: Number.NaN }
         : { seq: r.seq, at: r.at, ...d };
