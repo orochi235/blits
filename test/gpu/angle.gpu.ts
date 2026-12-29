@@ -98,10 +98,11 @@ for (const [a, b] of [
 
 test('angle: partial weights keep smoothly interpolated keys on their side of the cut', async (device) => {
   for (const turn of [360, 1.000000013]) {
-    type Pose = { scalar: number; vector: number[] };
+    type Pose = { scalar: number; vector: number[]; overshoot: number };
     const channels = kit<Pose>({
       scalar: angle({ turn }),
       vector: vec([angle({ turn }), angle({ turn })]),
+      overshoot: angle({ turn }),
     });
     const cut = turn / 2;
     const gap = turn / 2880;
@@ -117,10 +118,25 @@ test('angle: partial weights keep smoothly interpolated keys on their side of th
         },
       })),
     );
+    const overshoot = keys<C, Pose>(1000, [
+      { at: 0, delta: { overshoot: 0.1 * turn } },
+      {
+        at: 1,
+        delta: { overshoot: 0.3 * turn },
+        ease: {
+          linear: [
+            [0, 0],
+            [10, 0.5],
+            [1, 1],
+          ],
+        },
+      },
+    ]);
     const make = (engine: typeof mixer) => {
       const m = mix<C, Pose>(channels, { engine });
       m.sync(0);
       m.cue({ patch, weight: 0.5, subjects: cells });
+      m.cue({ patch: overshoot, weight: 0.5, subjects: cells });
       return m;
     };
     const cpu = make(mixer);
@@ -133,7 +149,7 @@ test('angle: partial weights keep smoothly interpolated keys on their side of th
       cpu.sync(now);
       gpuMix.sync(now);
       const expected = cpu.probe(cells[0] as C);
-      for (const name of ['scalar', 'vector'] as const) {
+      for (const name of ['scalar', 'vector', 'overshoot'] as const) {
         const ch = side.channel(name);
         if (ch === null) throw new Error(`${name} is not on the GPU`);
         const want = Array.isArray(expected[name])
