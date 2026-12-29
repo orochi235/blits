@@ -392,17 +392,13 @@ export class GpuSide<I> {
     for (const name of mix.names)
       if (e.channels.has(name)) channels.set(name, codes.get(name) as ChannelCode);
     const over = overBinding(channels, runners.layout, n, limit);
-    if (over !== null) {
-      this.kernels.unselect();
-      this.why.all([...channels.keys()], over);
-      return;
-    }
     const selection = this.kernels.choose(
       e.voices as Voice<I, unknown>[],
       runners,
       channels,
       codes,
       (v) => !this.unhostable.has(v) && hostable(v, this.answers),
+      over === null,
     );
     let picked:
       | {
@@ -415,7 +411,7 @@ export class GpuSide<I> {
       const bindingRefusal = overKernel(choice.kernel, n, limit);
       if (bindingRefusal !== null) {
         if (choice.gives === null) {
-          this.why.all([...channels.keys()], bindingRefusal);
+          this.why.all([...channels.keys()], `${bindingRefusal}, so every channel stays on the CPU`);
           return;
         }
         continue;
@@ -463,6 +459,10 @@ export class GpuSide<I> {
       break;
     }
     if (picked === undefined) {
+      if (over !== null) {
+        this.why.all([...channels.keys()], `${over}, so every channel stays on the CPU`);
+        return;
+      }
       if (tableRefusal !== null) {
         this.stale = true;
         this.why.all([...channels.keys()], tableRefusal);
@@ -553,9 +553,10 @@ export class GpuSide<I> {
       if (missing.length > 0)
         this.why.unavailable(
           missing,
-          selection.status === 'failed'
-            ? 'the GPU kernel did not compile and no stand-in can fold these channels'
-            : 'the GPU kernel is compiling and no stand-in can fold these channels',
+          over ??
+            (selection.status === 'failed'
+              ? 'the GPU kernel did not compile and no stand-in can fold these channels'
+              : 'the GPU kernel is compiling and no stand-in can fold these channels'),
         );
     }
     const { frame, seq, now, timestamp } = mix;

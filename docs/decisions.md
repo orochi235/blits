@@ -1269,6 +1269,9 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 
 Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps only the newest waiting shape. Readiness already handed out for a superseded waiting shape follows its replacement. Closing a side or losing its device settles readiness for work still waiting to start.
 
+A compiled GPU stand-in can fold the channels it supports when the requested kernel exceeds
+the device’s binding limits. The oversized kernel is not queued for compilation.
+
 ### Subject registration during a GPU fold
 
 A query on the same GPU side from a callback inside its fold answers null.
