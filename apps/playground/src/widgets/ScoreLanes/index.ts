@@ -43,6 +43,7 @@ export interface Clip {
   tickFrom?: number; // opening of the clock that books hits, in score ms
   tickStart?: number; // phase zero for hit ticks, in ms relative to the visible start
   ticks?: readonly number[]; // ms into each pass where a notch sits
+  stopEnds?: readonly number[]; // pass end for each stop where its own entry sets the edge
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
   marks?: BuiltIn; // where blits put its in, coast and out

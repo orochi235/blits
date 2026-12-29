@@ -131,8 +131,7 @@ function firstIn(p: Played, at = p.t) {
  * The passes from where a voice first shows to its last one's end, whatever cuts them; under a
  * group running back, to the end of the first subject's.
  */
-function passesIn(p: Played, at = p.t): number {
-  const from = enters(p, at);
+function passesIn(p: Played, at = p.t, from = enters(p, at)): number {
   if (from === undefined || at.plays === undefined) return 0;
   if (at.pass === undefined || at.pass === Number.POSITIVE_INFINITY) return Infinity;
   const to = clockOf(p.h.owner) < 0 ? firstIn(p, at)?.to : undefined;
@@ -180,46 +179,57 @@ function deciding(p: Played, one: VoiceTiming<Subject>, most: VoiceTiming<Subjec
  * give one stop. Undefined where every whole number of passes is a stop. Under a span the stops
  * use the current fit; releasing the edit redraws the clip with its new fit.
  */
-export function stopsOf(p: Played, cue: number): { loop: number; passes: number }[] | undefined {
+export function stopsOf(p: Played, cue: number) {
   const { v, t } = p;
   if (!(t.pass !== undefined && t.pass > 0 && Number.isFinite(t.pass))) return undefined;
   // A target alone delays nobody, so it changes the stops only where it takes nobody.
   const spread = v.stagger !== undefined || (p.each && t.subjects.length === 0);
   if (!startsPartway(v) && !spread && !ownerPlaces(p, cue)) return undefined;
-  const out: { loop: number; passes: number }[] = [];
+  const out: { loop: number; passes: number; end: number }[] = [];
+  const pass = t.pass;
   const delays = new Map<number, Subject>();
   for (const s of t.subjects) if (!delays.has(s.delay)) delays.set(s.delay, s.subject);
   const apart = [...delays.values()];
   const one = p.again(1, apart);
   const most = p.again(MAX_PASSES, apart);
   let of: readonly Subject[] | undefined;
+  const measure = (timing: VoiceTiming<Subject>) => {
+    const from = enters(p, timing);
+    return { from, passes: passesIn(p, timing, from) };
+  };
   const at = (loop: number) => {
     of ??= p.each ? deciding(p, one, most) : [];
-    return passesIn(p, p.again(loop, of));
+    return measure(p.again(loop, of));
   };
-  const stop = (loop: number, passes: number) => {
-    if (passes > (even ? (out.at(-1)?.passes ?? 0) : 0) + 1e-9) out.push({ loop, passes });
+  const stop = (loop: number, passes: number, from: number | undefined) => {
+    if (from !== undefined && passes > (even ? (out.at(-1)?.passes ?? 0) : 0) + 1e-9)
+      out.push({ loop, passes, end: from + pass * passes });
   };
-  // Adding a loop adds a pass, or none where something else ends it, so only the loops where one
-  // turns into the other are asked about. Not so where a clip follows whichever subject is first.
+  // Where the entry is fixed, adding a loop adds either one pass or none across the interval.
+  // Under a reverse owner even the first subject can change, so ask about each candidate there.
   const even = !(p.each && clockOf(p.h.owner) < 0);
-  const between = (a: number, left: number, b: number, right: number): void => {
-    if (b - a < 2 || (even && Math.abs(right - left) < 1e-9)) return;
-    if (even && left > 0 && Math.abs(right - left - (b - a)) < 1e-9) {
-      for (let loop = a + 1; loop < b; loop++) stop(loop, left + loop - a);
-      return;
+  type Measure = ReturnType<typeof measure>;
+  const between = (a: number, left: Measure, b: number, right: Measure): void => {
+    if (b - a < 2) return;
+    if (even && left.from === right.from) {
+      const added = right.passes - left.passes;
+      if (Math.abs(added) < 1e-9) return;
+      if (left.passes > 0 && Math.abs(added - (b - a)) < 1e-9) {
+        for (let loop = a + 1; loop < b; loop++) stop(loop, left.passes + loop - a, left.from);
+        return;
+      }
     }
     const mid = (a + b) >> 1;
-    const passes = at(mid);
-    between(a, left, mid, passes);
-    stop(mid, passes);
-    between(mid, passes, b, right);
+    const measured = at(mid);
+    between(a, left, mid, measured);
+    stop(mid, measured.passes, measured.from);
+    between(mid, measured, b, right);
   };
-  const first = passesIn(p, one);
-  const last = passesIn(p, most);
-  stop(1, first);
+  const first = measure(one);
+  const last = measure(most);
+  stop(1, first.passes, first.from);
   between(1, first, MAX_PASSES, last);
-  stop(MAX_PASSES, last);
+  stop(MAX_PASSES, last.passes, last.from);
   if (even) return out;
   out.sort((a, b) => a.passes - b.passes);
   const distinct: typeof out = [];
@@ -351,7 +361,12 @@ export function clipOf(
   clip.fadeFrom = fadeFrom;
   hitsOn(clip, v, t.rate, t.shows?.from ?? t.plays.from, t.elapsed, hitFrom);
   const stops = stopsOf(p, cue);
-  if (stops !== undefined) clip.stops = stops.map((s) => s.passes);
+  if (stops !== undefined) {
+    clip.stops = stops.map((s) => s.passes);
+    // A backward resize can extend only the left edge. Keep the pass-based control there.
+    if (!back && ownerClock >= 0 && p.each)
+      clip.stopEnds = stops.map((s) => s.end);
+  }
   if (from === undefined) {
     // One over as it starts still fades out from there.
     if (p.each || clip.fadeOut === 0 || ownerPlaces(p, cue)) clip.empty = true;

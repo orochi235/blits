@@ -1041,6 +1041,9 @@ so a diagonal scrub can follow the finger through release. The open playground s
 
 ## Playground score
 
+- Each forward staggered resize stop uses the last pass end measured from that loop’s own entry.
+  A backward resize can still step by passes where adding loops leaves its right edge fixed.
+
 - Arrangement and Groups compile editable compositions through the playground’s score adapter, so the stories follow the engine’s placement and editing rules.
 
 - A link drop hits the target’s drawn bar, including its fade slopes. Blank space leaves the anchor alone.
