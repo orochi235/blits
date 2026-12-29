@@ -354,6 +354,7 @@ it('starts a sleeping retarget at the unseen staggered subject’s wake time', (
   m.sync(100);
   expect(m.inert).toBe(true);
   h.to(part, 10);
+  expect(m.project(225).probe(part).x).toBeCloseTo(2.5);
   expect(m.project(200).probe(part).x).toBe(0);
   expect(at(200)).toBe(0);
   expect(at(225)).toBeCloseTo(2.5);

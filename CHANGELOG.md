@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Projected sleeping edits keep the unread subject’s stagger offset until wake.
+
 - Solved damped springs find their first settling window even after many swings.
 
 - Clarified when solved and cued springs land between sampled frames.
