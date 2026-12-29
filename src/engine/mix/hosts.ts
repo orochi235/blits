@@ -11,10 +11,11 @@ import { Arg, Per } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
 import { release } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
-import { hostOf, listedMarkOf, markOf, readingAt } from '../marks/marks.js';
+import { listedMarkOf, markOf, readingAt } from '../marks/marks.js';
 import { stampOf } from '../marks/stamp.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
+import { rampTurn } from '../time/clock.js';
 import { nowFor } from '../time/now.js';
 import {
   descendants,
@@ -78,8 +79,20 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get nextId() {
       return mix.nextId;
     },
-    hostOf: (t) => hostOf(mix.clock, t),
+    hostOf: (t) => stampOf(mix, t),
     readingAt: (timestamp) => readingAt(mix, mix.clock.hostAt(timestamp)),
+    reachesThrough: (timestamp) => {
+      const clock = mix.clock;
+      const drive = clock.drive;
+      if (drive === null) return readingAt(mix, clock.hostAt(timestamp));
+      let furthest = Math.max(clock.now, clock.time(timestamp));
+      const ramp = drive.clock.ramp;
+      if (ramp !== null && ramp.from > 0 && ramp.to < 0) {
+        const turn = clock.last + (rampTurn(drive.clock, ramp) - drive.wall);
+        if (turn > clock.last && turn < timestamp) furthest = Math.max(furthest, clock.time(turn));
+      }
+      return furthest;
+    },
     endOf: (voice) => markOf(mix, voice, 'end'),
     refuseCancel: () => refuseInRead(mix, 'cancel a booker'),
     marks: (from, to) => listed(mix, from, to),

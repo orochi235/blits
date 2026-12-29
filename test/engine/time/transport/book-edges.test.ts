@@ -811,3 +811,25 @@ it('cancels a late mark before the outside clock passes the time given to take',
   booker.cancel();
   expect(canceled).toBe(1);
 });
+
+it('leaves a future hit available when a reverse drive turns forward', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  m.cue({ patch: still, hits: [{ at: 200, event: 'future' }] });
+  m.sync(100);
+  const taken: number[] = [];
+  m.book({
+    clock: () => 100,
+    ahead: 150,
+    late: 0,
+    take(item) {
+      taken.push(item.timestamp);
+    },
+  });
+  m.rate = -1;
+  m.sync(100);
+  expect(taken).toEqual([]);
+  m.rate = 1;
+  m.sync(100);
+  expect(taken).toEqual([200]);
+});

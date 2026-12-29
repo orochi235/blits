@@ -55,6 +55,7 @@ export interface BookHost<I, O> {
   readonly nextId: number;
   /** What the mix clock reads at host timestamp `timestamp`. */
   readingAt(timestamp: number): number;
+  reachesThrough(timestamp: number): number;
   /** Mix time a voice is gone at, where something has fixed it. */
   endOf(voice: Voice<I, O>): number | undefined;
   marks(from: number, to: number): Listed[];
@@ -510,7 +511,7 @@ export class Book<I, O> implements Booker {
     const host = this.host;
     const round = this.round;
     const { ahead, late } = this.opts;
-    const hiAt = host.readingAt(now + ahead);
+    const hiAt = host.reachesThrough(now + ahead);
     const loAt = Number.isFinite(late) ? host.readingAt(now - late) : Number.NEGATIVE_INFINITY;
     this.loAt = loAt;
     for (const voice of host.voices) {
