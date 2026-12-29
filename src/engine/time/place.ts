@@ -124,11 +124,11 @@ export function outTarget<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, anchor: Pl
   if (length !== undefined)
     return {
       time: voice.start === Infinity ? undefined : voice.start + length,
-      floor: undefined,
+      at: undefined,
     };
   const by = anchor.out ?? anchor.end;
   return by === undefined
-    ? { time: null, floor: undefined }
+    ? { time: null, at: undefined }
     : resolve(mix, by, voice, undefined, 'out', keep);
 }
 
@@ -139,7 +139,7 @@ export function outTarget<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, anchor: Pl
 const spot = { start: Number.NaN, floor: 0, out: 0, over: 0, early: false };
 
 /** The mix time an owner's clock reads `t`: by the clocks it ran on where that has passed at `now`, else as it runs now. */
-function readsAt<I, O>(owner: Voice<I, O>, t: number, now: number): number {
+export function readsAt<I, O>(owner: Voice<I, O>, t: number, now: number): number {
   const at = mixTime(owner, t);
   return at <= now ? firstUnder(owner, t) : at;
 }
@@ -192,7 +192,10 @@ function startNext<I, O>(
     if (Number.isFinite(floor)) floor -= fade;
     if (o === null) start = t - Math.max(fade, enter);
     else {
-      const fadeStart = fade === 0 ? t : fadeFrom(o, t, result.floor, fade, mix.sampled);
+      const fadeStart =
+        fade === 0
+          ? t
+          : fadeFrom(o, t, typeof by === 'number' ? undefined : result.at, fade, mix.sampled);
       const arcStart = t - enter;
       start =
         enter === 0 || readsAt(o, fadeStart, mix.sampled) <= readsAt(o, arcStart, mix.sampled)
@@ -217,14 +220,16 @@ function outNext<I, O>(
   keep: boolean,
 ): boolean {
   if (voice.state === 'fading' || voice.outSet) return false;
-  const { time: t, floor } = outTarget(mix, voice, anchor, keep);
+  const { time: t, at: date } = outTarget(mix, voice, anchor, keep);
   if (t === null) return false;
   let at = Number.POSITIVE_INFINITY;
   let over = Number.NaN;
   let early = false;
-  const start = t === undefined ? Infinity : startOf(voice);
+  let start = t === undefined ? Infinity : startOf(voice);
+  // A clock that turns can project the start onto a future return after the voice already opened.
+  if (voice.state === 'live' && voice.opened < start) start = voice.opened;
   if (t !== undefined && (anchor.end === undefined || start !== Infinity)) {
-    const m = floor ?? (voice.owner === null ? t : mixTime(voice.owner, t));
+    const m = date ?? (voice.owner === null ? t : mixTime(voice.owner, t));
     at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);
     // A fade out begins no earlier than its voice starts, and one that has to end by `m`
     // is shortened to; an end before the start leaves the voice an instant at its start.

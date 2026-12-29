@@ -9,11 +9,12 @@ import { none, type Voice } from '../voice/voice.js';
 import { writesChannel } from '../voice/writes.js';
 import type { Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
+import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { localAt, ownerAnchor, ownerReadingAt } from './origin.js';
-import { heading, ownerReading } from './owner.js';
+import { ownerReading } from './owner.js';
 import { type MarkClock, Pick } from './pick.js';
-import { startOf } from './place.js';
+import { readsAt, startOf } from './place.js';
 import type { Announced } from './transport/announce.js';
 import { heldHost } from './transport/drive-host.js';
 import { markAt } from './transport/pace.js';
@@ -34,10 +35,11 @@ export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
   return mix.pace === null ? u : mix.pace.at(u, mix.u);
 }
 
-/** The local reading and the absolute mix time it cannot distinguish on a stationary owner. */
+/** A join member’s last local reading and its chronological date. */
 export interface ResolvedTime {
   readonly time: number;
-  readonly floor: number;
+  readonly at?: number;
+  readonly floor?: number;
 }
 
 /** The last picked announcement, which can age out while its offset start still waits. */
@@ -49,6 +51,7 @@ export interface NextAnnouncement {
 
 export interface Answer {
   time: number | undefined | null;
+  at?: number;
   floor?: number;
   lower?: number;
 }
@@ -69,7 +72,11 @@ export function resolve<I, O>(
   keep = true,
 ): Answer {
   const o = self.owner;
-  if (typeof a === 'number') return { time: o === null ? mixAt(mix, a - self.offset) : a };
+  if (typeof a === 'number') {
+    if (o !== null) return { time: a, at: mixTime(o, a) };
+    const time = mixAt(mix, a - self.offset);
+    return { time, at: time };
+  }
   if (a.form === 'all' || a.form === 'any') {
     const all = a.form === 'all';
     let known: Answer | undefined;
@@ -78,26 +85,21 @@ export function resolve<I, O>(
     let gone = false;
     for (const [i, m] of a.members.entries()) {
       const result = member(mix, m, self, before, `${path}.${i}`, keep);
-      const t = result.time;
-      const bound = result.lower ?? t ?? -Infinity;
+      const { time, at } = result;
+      const bound = result.lower ?? at ?? -Infinity;
       lower = all ? Math.max(lower, bound) : Math.min(lower, bound);
-      if (t === undefined) unknown = true;
-      else if (t === null) gone = true;
+      if (time === undefined) unknown = true;
+      else if (time === null) gone = true;
       else if (
-        (all || t !== Infinity) &&
-        (known === undefined ||
-          (all ? t > (known.time as number) : t < (known.time as number)) ||
-          (t === known.time &&
-            (all
-              ? (result.floor ?? -Infinity) > (known.floor ?? -Infinity)
-              : (result.floor ?? -Infinity) < (known.floor ?? -Infinity))))
+        at !== undefined &&
+        (all || at !== Infinity) &&
+        (known?.at === undefined || (all ? at > known.at : at < known.at))
       )
         known = result;
     }
     if (all && gone && !unknown) return { time: null, lower };
-    if (known === undefined || (all ? unknown : (known.time as number) > lower))
+    if (known?.at === undefined || (all ? unknown : known.at > lower))
       return { time: undefined, lower };
-    if (all) known.lower = lower;
     return known;
   }
   const { query, mark, shift: by } = a;
@@ -134,25 +136,34 @@ export function resolve<I, O>(
     noteControls(mix, self);
   }
   if (t === undefined || t === null || t === Infinity) {
-    const now = Number.isNaN(mix.sampled) ? -Infinity : localNow(mix, self);
-    const lower = o !== null && heading(o, mix.sampled, true) < 0 ? -Infinity : now + by;
-    return { time: t, lower };
+    const now = Number.isNaN(mix.sampled) ? -Infinity : mix.sampled;
+    const lower =
+      o === null
+        ? now + by
+        : by === 0 || now === -Infinity
+          ? now
+          : mixTime(o, localNow(mix, self) + by);
+    return { time: t, at: t === Infinity ? t : undefined, lower };
   }
-  if (o === null) return { time: t + by };
+  if (o === null) return { time: t + by, at: t + by };
   // A sibling's mark was projected through our owner's current clock. Invert on that same clock.
   let local = !picked.sibling && t < mix.sampled ? ownerReadingAt(o, t) : ownerReading(o, t);
   if (local === Number.NEGATIVE_INFINITY) {
-    if (mark !== 'start' || !picked.sibling) return { time: before };
+    if (mark !== 'start' || !picked.sibling)
+      return { time: before, at: before === undefined ? undefined : t };
     local = ownerAnchor(o, t);
   }
   if (!Number.isFinite(local)) return { time: undefined };
-  const floor =
-    picked.clock !== 'sibling' &&
-    heading(o, mix.sampled, true) === 0 &&
-    local + by === ownerReading(o, mix.sampled)
-      ? t
-      : undefined;
-  return { time: local + by, ...(floor === undefined ? {} : { floor }) };
+  const time = local + by;
+  const projected = mixTime(o, time);
+  const at =
+    by !== 0
+      ? projected
+      : picked.clock === 'sibling' && mark === 'start' && t <= mix.sampled
+        ? readsAt(o, time, mix.sampled)
+        : t;
+  const floor = at > projected ? at : undefined;
+  return { time, at, floor };
 }
 
 /**
@@ -170,24 +181,22 @@ function member<I, O>(
   const result = resolve(mix, a, self, before, path, keep);
   const t = result.time;
   if (t === undefined) return result;
+  const previous = self.answers?.get(path);
   if (t === null) {
-    const previous = self.answers?.get(path);
-    return previous === undefined
-      ? result
-      : typeof previous === 'number'
-        ? { time: previous }
-        : {
-            time: previous.time,
-            ...('floor' in previous ? { floor: previous.floor } : {}),
-          };
+    if (previous === undefined) return result;
+    const time = typeof previous === 'number' ? previous : previous.time;
+    const floor = typeof previous === 'object' && 'floor' in previous ? previous.floor : undefined;
+    const at = typeof previous === 'object' && 'at' in previous ? previous.at : undefined;
+    const owner = self.owner;
+    return { time, at: at ?? floor ?? (owner === null ? time : mixTime(owner, time)), floor };
   }
   // A read that only asks keeps nothing.
-  const previous = self.answers?.get(path);
   const time = typeof previous === 'object' ? previous.time : previous;
   const floor = typeof previous === 'object' && 'floor' in previous ? previous.floor : undefined;
-  if (keep && (!Object.is(time, t) || floor !== result.floor)) {
+  const at = typeof previous === 'object' && 'at' in previous ? previous.at : undefined;
+  if (keep && (!Object.is(time, t) || floor !== result.floor || at !== result.at)) {
     self.answers ??= new Map();
-    self.answers.set(path, result.floor === undefined ? t : { time: t, floor: result.floor });
+    self.answers.set(path, result as ResolvedTime);
     noteControls(mix, self);
   }
   return result;

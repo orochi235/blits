@@ -1366,6 +1366,13 @@ record at an earlier time. A numbered preparation passes the frame to the store 
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
 
+### Anchor joins order marks by mix time
+
+A mark carries its mix time alongside its reading on the owner’s clock. Apply an offset on
+the owner’s clock before dating and ordering the result. An unshifted mark keeps its date
+across changes in the owner’s rate and while that clock holds a reading. Unknown members
+supply lower bounds in mix time so an `any` can wait for a potentially earlier mark.
+
 ### Pending `next` anchors keep their selected mark
 
 An anchor's offset is measured on the owner's clock and a join can carry a different offset for

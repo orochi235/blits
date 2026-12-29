@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Order anchor joins in mix time while an owner is stopped or reversing, and keep the dates of backdated outs and marks on stationary owner clocks.
+
 - Release superseded grid writes once the paused frames that used them expire.
 
 - Preserve voice options supplied by prototype getters when capturing a cue spec.
