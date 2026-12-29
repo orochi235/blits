@@ -5,7 +5,7 @@ import type { Mixer } from '../src/engine/mix/mixer.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { MAX_ROLES } from '../src/gpu/kernel.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { kit, level, mix, patch, slew, spring, sum } from '../src/index.js';
+import { input, kit, level, mix, patch, slew, spring, sum } from '../src/index.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -640,3 +640,41 @@ it('keeps the last completed fold reasons if replacement fields throw', async ()
   expect(() => side.channel('y')).toThrow('fields unavailable');
   expect(side.reasons()).toBe(previous);
 });
+
+it.each([false, true])(
+  'reads after a same-frame failure with a successful retry %s',
+  async (retry) => {
+    const fake = fakeDevice();
+    fake.onDispatch((out, serial) => out.fill(serial));
+    const m = mix<C, P>(kit<P>({ y: sum(), z: sum() }), { engine: gpu(fake) });
+    const side = gpuOf(m);
+    let fails = false;
+    const changed = input(() => 1);
+    side.subjects([{ x: 0 }], () => ({}));
+    m.sync(0);
+    m.cue({
+      patch: wave,
+      loop: true,
+      weight: input(() => {
+        if (fails) throw new Error('weight unavailable');
+        return 1;
+      }),
+    });
+    try {
+      side.channel('y');
+      await side.ready;
+      expect(side.channel('y')).not.toBeNull();
+      fails = true;
+      changed.touch();
+      expect(await side.read('y')).toBeNull();
+      fails = false;
+      if (retry) expect(side.channel('y')).not.toBeNull();
+      m.sync(16);
+      const pending = side.read('y');
+      await fake.settle();
+      expect((await pending)?.values).toEqual(new Float32Array([2]));
+    } finally {
+      m.close();
+    }
+  },
+);

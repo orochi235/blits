@@ -7,6 +7,7 @@ import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Usage } from '../src/gpu/webgpu.js';
 import {
   color,
+  input,
   keys,
   kit,
   mix,
@@ -845,5 +846,109 @@ it('handles a mapped range failure while reading GPU stack flags', async () => {
   } finally {
     m.close();
     report.mockRestore();
+  }
+});
+
+it.each([false, true])('handles a field error with registration replacement %s', async (relist) => {
+  const fake = fakeDevice();
+  const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+      fields: { x: 'f32' },
+      wgsl: 'out.x = subject.x;',
+      at: (_, subject) => subject,
+      writes: ['x'],
+    }),
+  });
+  try {
+    side.subjects([{ x: 1 }], () => {
+      if (relist) side.subjects([{ x: 2 }], (subject) => subject);
+      throw new Error('field failed');
+    });
+    side.channel('x');
+    await side.ready;
+    if (relist) {
+      expect(side.channel('x')).not.toBeNull();
+      expect(fake.written('subjects')).toEqual(new Float32Array([2]));
+    } else {
+      expect(() => side.channel('x')).toThrow('field failed');
+    }
+  } finally {
+    m.close();
+  }
+});
+
+it.each(['relist', 'close', 'throw'] as const)(
+  'releases a motion initializer’s abandoned subject after %s',
+  async (action) => {
+    const m = mix<string, { x: number }>(K, { engine: gpu(fakeDevice()) });
+    const side = gpuOf(m);
+    const fields = () => ({});
+    let asked = 0;
+    const motion = spring<string, { x: number }>('x', {
+      from: (subject) => {
+        if (subject === 'a' && ++asked === 1) {
+          side.subjects(['b'], fields);
+          if (action === 'close') side.close();
+        }
+        if (subject === 'b' && action === 'throw') throw new Error('replacement is unavailable');
+        return 0;
+      },
+      to: 10,
+    });
+    try {
+      side.subjects(['a'], fields);
+      m.sync(0);
+      m.cue({ patch: motion });
+      side.channel('x');
+      await side.ready;
+      if (action === 'throw') expect(() => side.channel('x')).toThrow('replacement is unavailable');
+      else side.channel('x');
+      expect(motionOf(motion)?.firsts?.has('a')).not.toBe(true);
+      if (action !== 'close') {
+        side.subjects(['a'], fields);
+        expect(side.channel('x')).not.toBeNull();
+        expect(asked).toBe(2);
+      }
+    } finally {
+      m.close();
+    }
+  },
+);
+
+it('bounds a nested query after a field callback reports an input change', async () => {
+  const fake = fakeDevice();
+  const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const changed = input(() => 1);
+  let nested: ReturnType<typeof side.read> | undefined;
+  side.subjects([{ x: 1 }], (subject) => {
+    changed.touch();
+    expect(side.channel('x')).toBeNull();
+    nested = side.read('x');
+    return subject;
+  });
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+      fields: { x: 'f32' },
+      wgsl: 'out.x = subject.x;',
+      at: (_, subject) => subject,
+      writes: ['x'],
+    }),
+  });
+  try {
+    side.channel('x');
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+    expect(nested).toBeDefined();
+    await expect(nested).resolves.toBeNull();
+    expect(fake.log.filter((line) => line === 'dispatch')).toHaveLength(1);
+    expect(side.channel('x')).not.toBeNull();
+    expect(fake.log.filter((line) => line === 'dispatch')).toHaveLength(2);
+  } finally {
+    m.close();
   }
 });
