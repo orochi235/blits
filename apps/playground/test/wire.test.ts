@@ -511,7 +511,7 @@ it.each([undefined, 'song'])('wires tagged time extremes on score %s', (score) =
       name: 'beat',
       at,
       ...scope,
-      ...([300, 100, 500].includes(at) ? { tags: ['accent'] } : {}),
+      ...([300, 100, 500, 400].includes(at) ? { tags: ['accent'] } : {}),
     })),
   };
   for (const [rank, resolver] of [[2, 'earliest'], [3, 'latest']] as const) {
