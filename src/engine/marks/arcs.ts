@@ -277,7 +277,8 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     const arc = voice.arc;
     if (arc === null || voice.state === 'done') continue;
     if (arc.blend > 0 && ((voice.stilled?.n ?? 0) % 2 === 1) !== mix.reducedNow) {
-      voice.stilled = switchedAt(voice.stilled, mix.movedTo);
+      const at = mix.movedTo;
+      voice.stilled = switchedAt(voice.stilled, at === now ? { at } : at);
       noteControls(mix, voice);
     }
     if (voice.state === 'pending') continue;
@@ -367,7 +368,8 @@ function reducedSince<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): nu
   const n = switches === null ? 0 : ahead ? switches.n : switchesBefore(switches, t);
   const recorded = n % 2 === 1;
   if (!(ahead ? mix.reduced : recorded)) return undefined;
-  return recorded ? (switches?.list[n - 1] as number) : mix.movedTo;
+  const change = switches?.list[n - 1];
+  return recorded ? (typeof change === 'number' ? change : change?.at) : mix.movedTo;
 }
 
 /** Retires an arc at mix time `at`, played: its clock took it to one of its ends then. */

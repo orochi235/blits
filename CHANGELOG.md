@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A fade at a paused arc’s mix time uses the reduced-motion preference sampled there.
+
 - An immediate arc enter can replace before the first sync. Skipped parts leave donors playing, and an open arc refuses a delayed exit replacement.
 
 - A cue canceled before opening has no start mark for listings or anchors, even when its fade ends exactly at the opening.

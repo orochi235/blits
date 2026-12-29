@@ -1,4 +1,4 @@
-import { packedSwitches, unpackedSwitches } from '../../time/reduced.js';
+import { packedSwitches, type ReducedSwitch, unpackedSwitches } from '../../time/reduced.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
 import type { Controls } from '../voice.js';
 
@@ -8,7 +8,7 @@ import type { Controls } from '../voice.js';
  */
 export type PackedControls = Omit<Controls, 'stalls' | 'stilled'> & {
   stalls?: readonly number[] | number | null;
-  stilled?: readonly number[] | number | null;
+  stilled?: readonly ReducedSwitch[] | number | null;
 };
 
 type Logs = Pick<Controls, 'stalls' | 'stilled'>;

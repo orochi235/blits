@@ -22,7 +22,7 @@ import { checkWithin, confine } from '../../mix/signals/bound.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
-import { packedSwitches, unpackedSwitches } from '../../time/reduced.js';
+import { packedSwitches, type ReducedSwitch, unpackedSwitches } from '../../time/reduced.js';
 import type { Bounds } from '../../time/span-staggers.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
 import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
@@ -72,7 +72,7 @@ interface PackedVoice {
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
-  stilled?: readonly number[] | null;
+  stilled?: readonly ReducedSwitch[] | null;
   /** Absent from a store 2.0.0 or before wrote, which has the three after them in their place. */
   stints?: Stint[] | null;
   given?: number;

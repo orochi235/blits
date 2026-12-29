@@ -546,3 +546,22 @@ it.each([0, 200])('leaves at the natural end when a fade of %s starts there', as
   expect(voice.state).toBe('done');
   await expect(voice.played).resolves.toBe(true);
 });
+
+it('uses the reduced-motion sample made at the paused time for a backdated fade', () => {
+  let reduced = false;
+  const m = make({ history, reduce: () => reduced }) as Mixer<Row, Pose>;
+  const h = m.arc({
+    enter: { patch: part('a', 100) },
+    active: { patch: part('b', 300) },
+    blend: 40,
+  });
+  at(m, 90);
+  m.rate = 0;
+  reduced = true;
+  at(m, 110);
+  m.rate = 1;
+  at(m, 130);
+  h.fade({ at: 110, over: 200 });
+  const arc = m.cued.find((voice) => voice.arc !== null);
+  expect(arc?.out?.arcPart).toBe(0);
+});
