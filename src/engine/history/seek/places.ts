@@ -368,10 +368,11 @@ export class Places<I> extends Grid {
       let k = free.lastIndexOf(i);
       if (k < 0) {
         // Still held for a drop out of reach, which no sync has let go of yet.
-        parked.splice(
+        const [expired] = parked.splice(
           parked.findIndex((p) => p.i === i),
           1,
         );
+        if (expired?.origin !== undefined) expired.origin.released = true;
         this.release(i);
         k = free.length - 1;
       }
@@ -475,23 +476,25 @@ export class Places<I> extends Grid {
 
   prune(reach: number, frames: Frames, paused?: { at: number; seq: number }): void {
     this.prunedAt = paused?.seq;
-    const oldest = frames.first;
-    const edge =
-      paused !== undefined && oldest !== undefined && oldest.at < reach ? frames.at(reach) : oldest;
-    const first =
-      edge === undefined ? Number.POSITIVE_INFINITY : edge.seq + (edge.at < reach ? 1 : 0);
+    let first: number | undefined;
+    const firstInReach = (): number => {
+      if (first !== undefined) return first;
+      const oldest = frames.first;
+      const edge = oldest !== undefined && oldest.at < reach ? frames.at(reach) : oldest;
+      first = edge === undefined ? Number.POSITIVE_INFINITY : edge.seq + (edge.at < reach ? 1 : 0);
+      return first;
+    };
     const pastPause = (p: Parked<I>): boolean =>
       paused !== undefined && p.t === paused.at && p.seq < paused.seq;
     if (this.parked.length > 0)
       this.parked = this.parked.filter((p) => {
-        const from = Math.max(first, p.origin?.seq ?? first);
-        const to = p.seq + (p.early ? 0 : 1);
-        if (
-          p.t >= reach &&
-          subjectOf(p) !== collected &&
-          (!pastPause(p) || (from < to && frames.landsBetween(from, to)))
-        )
-          return true;
+        if (p.t >= reach && subjectOf(p) !== collected) {
+          if (!pastPause(p)) return true;
+          const first = firstInReach();
+          const from = Math.max(first, p.origin?.seq ?? first);
+          const to = p.seq + (p.early ? 0 : 1);
+          if (from < to && frames.landsBetween(from, to)) return true;
+        }
         if (p.origin !== undefined) p.origin.released = true;
         this.release(p.i);
         this.viewed = null;
@@ -499,7 +502,10 @@ export class Places<I> extends Grid {
       });
     if (this.placed.length > 0)
       this.placed = this.placed.filter(
-        (p) => !p.released && p.t >= reach && (!pastPause(p) || first < p.seq + (p.early ? 0 : 1)),
+        (p) =>
+          !p.released &&
+          p.t >= reach &&
+          (!pastPause(p) || firstInReach() < p.seq + (p.early ? 0 : 1)),
       );
     this.lapse(reach);
   }
@@ -523,7 +529,7 @@ export class Places<I> extends Grid {
       if (p.seq <= seq) break;
       const subject = subjectOf(p);
       this.placed.pop();
-      if (subject === collected) continue;
+      if (subject === collected || p.released) continue;
       if (this.at.get(subject) === p.i) {
         this.at.delete(subject);
         const token = this.tokens[p.i];
@@ -560,7 +566,7 @@ export class Places<I> extends Grid {
     if (this.parked.length === 0 && this.placed.length === 0) return this;
     if (this.viewed?.cut === cut) return this.viewed.view;
     const after = this.parked.filter((p) => !within(cut, p.seq, p.early));
-    const late = this.placed.filter((p) => !within(cut, p.seq, p.early));
+    const late = this.placed.filter((p) => !p.released && !within(cut, p.seq, p.early));
     const view = after.length === 0 && late.length === 0 ? this : this.viewWith(after, late);
     this.viewed = { cut, view };
     return view;
