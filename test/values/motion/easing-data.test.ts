@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData, slopeAt, startSlope } from '../../../src/values/motion/easing/easing.js';
+import { curve, curveData, slopeAt, startSlope, valueBelow } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -260,4 +260,13 @@ describe('a function easing’s slope', () => {
     expect(slopeAt(hump, 0.5)).toBeCloseTo(0, 3);
     expect(slopeAt(hump, 0.5 - 1e-5)).toBeCloseTo(Math.PI ** 2 * 1e-5, 6);
   });
+});
+
+it('uses the departing source below a function remap jump', () => {
+  const jump = (u: number) => u < 0.5 ? u / 2 : (1 + u) / 2;
+  const packed = curve({ linear: [0, [0.25, 0.5], [0.75, 0.5], 1] });
+  expect(valueBelow(jump, 0.5)).toBeCloseTo(valueBelow(packed, 0.5), 12);
+  expect(valueBelow((u) => u < 1 ? u / 2 : 1, 1)).toBeCloseTo(0.5, 12);
+  const continuous = (u: number) => u * u;
+  expect(valueBelow(continuous, 0.7)).toBe(continuous(0.7));
 });

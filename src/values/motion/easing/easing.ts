@@ -202,7 +202,19 @@ export function valueBelow(c: Curve, u: number): number {
     const k = Math.round(u * n);
     if (k / n === u) return (k - 1 + (data[2] as number)) / (n + (data[3] as number));
   }
-  return c(u);
+  const value = c(u);
+  if (data === undefined && u > 0) return functionSideValue(c, u, -1, value);
+  return value;
+}
+
+/** Estimate a one-sided limit only when displacement persists as the probe approaches the edge. */
+function functionSideValue(c: Curve, u: number, way: number, value: number): number {
+  const span = Math.min(NEAREST, (way < 0 ? u : 1 - u) / 4);
+  const near = c(u + way * span);
+  const change = near - value;
+  if (Math.abs(change) <= NOISE * Math.max(1, Math.abs(value))) return value;
+  const far = c(u + way * 4 * span);
+  return Math.abs(near - far) <= 0.25 * Math.abs(change) ? near + (near - far) / 3 : value;
 }
 
 /**
