@@ -772,6 +772,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   recorded whole where a follower such as `slew` is over the ball, or an input is flagged by hand, not made by `input()`. Pass
   `input(read, of)` everything `read` reads as a signal: a plain variable beside the signals in `of` is read as it is now.
 
+- **Recording a weight's inputs costs less with no `store`.** A weight that is a `level`, under `history.inputs`, took 12% off its
+  frame at 10,000 subjects: what history let go of was copied out for a store the mix did not have.
+
 - **`inert` stays false until a span whose children have all played reaches its coast.** A `ticker` slept as the last child came to
   rest, so where the span's budget ran on past it, or its coast fell in that same frame, `played` never settled, nor `done` for a
   span that does not freeze.

@@ -17,28 +17,29 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-27, latest — the fourth filed to-do is built, on branch `weight-inputs`
+## 2026-12-28, latest — `weight-inputs` is rebased, made faster, and waits on Mike to merge
 
-**Mike asked** (2026-12-27, about 20:10): "actually let's do some of the todos you filed", then "resume" (about 22:00). The number it
-moves is the entries dated 2026-12-27 in `docs/TODO.md`: `grep -c '2026-12-27' docs/TODO.md`. This one took an entry out and
-filed another, so it reads the same as before.
+**Mike asked** (2026-12-27): "actually let's do some of the todos you filed"; then (2026-12-28), of what this one costs, "can we fix the
+slowdown?". The number the to-dos move is `grep -c '2026-12-27' docs/TODO.md`; this one took an entry out and filed another.
 
 **Built:** `apps.playground.blits.expr` D53, on `weight-inputs` in the worktree `.worktrees/filed-todos` (its name is from the last branch).
 A weight over an input and an `around` ball has each input recorded apart. Why it splits where it does is in `docs/decisions.md`.
+Rebased on `ea8ecdf6b`, where five engine files conflicted.
 
-**Gate:** lint, typecheck, bundles, and the suite with and without lanes passed before `main` moved on with scour fix 755. Hardening was not run.
-An agent reviewed it; six of its seven findings are fixed with tests, and the seventh, a plain variable read beside
-the listed signals, blits cannot see and `input()` documents.
+**The slowdown is fixed:** a recorded level times a ball costs 1.06x `main`, from 1.6x, and a recorded level alone 0.88x (`bench/README.md`).
+
+**Gate:** rerun on the final code on 2026-12-28; its result is not in yet as this is written. `BLITS_HARDENING=1` runs only the hardening
+files, so the plain suite is a run of its own.
 
 **For Mike to know at the merge,** none ruled on by him:
 - `input(read)` returns a new signal and no longer marks `read` itself (`CHANGELOG.md`, Changed).
-- A recorded weight over a ball costs about 1.6x a frame; every other weight is within noise
-  (`bench/runs/2026-12-27-weight-inputs-ab.txt`). That run may predate the review's fixes.
 - A `seek` still leaves a level where the host set it; only `project` replays one. The to-do's wording could be read as asking for both.
 - Filed, not fixed: a bounded weight that keeps state takes too long a step on the way back inside (`docs/TODO.md`).
 
+**Scour fix 754 is landed by hand** in local `main` and recorded, on his word (2026-12-28).
+
 **Next:**
-1. Rebase `weight-inputs` on `main`, run hardening and the suite, and merge once Mike says so. Then rule D53 fixed (skill `skulkr-rule`).
+1. Read the gate, rebase if skulkr has moved the engine in `main`, and merge once Mike says so: he has not yet. Then rule D53 fixed (skill `skulkr-rule`).
    Merging is not pushing: ask for each.
 2. Still to build, roughly in order: an idle subject's chain (`chain` D23), `muted` on a voice (`kit` D102), the exact step for
    quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
