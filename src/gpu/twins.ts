@@ -5,7 +5,7 @@ import type { Projection } from '../types.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
 import { type Answers, varies } from './answers.js';
 import { type Kernel, type Output, offsetOf, sizeOf } from './kernel.js';
-import { mapCopy, staging } from './readback.js';
+import { mapCopy, SLOTS, staging } from './readback.js';
 import type { Runner } from './runner.js';
 import { elapsedOf } from './table.js';
 import { reaches } from './unread.js';
@@ -333,7 +333,8 @@ export class Twins {
     project: () => Projection<I, unknown>,
     voices: readonly { readonly patch: object }[],
   ): Sample | null {
-    if (this.closed || production() || !Number.isFinite(mix.sampled)) return null;
+    if (this.closed || production() || this.buffers.size >= SLOTS || !Number.isFinite(mix.sampled))
+      return null;
     const picks = picksOf(list.length);
     const asked = new Map<number, (Take | null)[] | null>();
     const of = (i: number) => {

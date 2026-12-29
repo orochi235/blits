@@ -467,3 +467,34 @@ it('checks a rebound shader after its earlier parameters matched', async () => {
   );
   m.close();
 });
+
+it('defers fresh twin checks while the side has three pending readbacks', async () => {
+  const d = fakeDevice();
+  d.onDispatch((out) => out.fill(1));
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  const shader = shaderPatch<C, P, { k: number }>(1000, {
+    wgsl: 'out.y = 1.0;',
+    params: { k: 'f32' },
+    at: () => ({ y: 1 }),
+    writes: ['y'],
+  });
+  m.sync(0);
+  side.subjects([{ x: 0 }], () => ({}));
+  let voice = m.cue({ patch: shader.with({ k: 0 }) });
+  side.channel('y');
+  await side.ready;
+  for (let i = 1; i <= 5; i++) {
+    voice.fade({ over: 0 });
+    m.sync(i * 16);
+    voice = m.cue({ patch: shader.with({ k: i }) });
+    expect(side.channel('y')).not.toBeNull();
+  }
+  expect(d.made('twins')).toBe(3);
+  await d.settle();
+  m.sync(96);
+  expect(side.channel('y')).not.toBeNull();
+  expect(d.made('twins')).toBe(4);
+  await d.settle();
+  m.close();
+});
