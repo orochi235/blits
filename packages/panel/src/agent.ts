@@ -384,6 +384,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   /** Sends the subject list where it changed, and notes which mix lists each subject. */
+  const revalidateRows = () => {
+    try {
+      page.revalidateRows();
+    } catch (err) {
+      throwLater(err);
+    }
+  };
+
   const sendSubjects = (prepared?: SubjectInfo[]) => {
     if (disposed) return;
     const e = current();
@@ -399,6 +407,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (text === lastList) return;
     lastList = text;
     emit({ kind: 'subjects', subjects: list });
+    revalidateRows();
   };
 
   const onFrame = delivery.unit((frame: WatchedFrame<unknown, unknown>) => {
@@ -563,16 +572,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     try {
       // The app can have changed the subjects as the clock was let go.
       sendSubjects(freed ? undefined : labeled);
+    } catch (err) {
+      if (!disposed) revalidateRows();
+      throw err;
     } finally {
       if (!disposed) {
         sendVoices();
         sendHold();
-        try {
-          page.reselected();
-        } catch (err) {
-          // The app's `outline` can throw, which is no failure of the pick.
-          throwLater(err);
-        }
       }
     }
   };

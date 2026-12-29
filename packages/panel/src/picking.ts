@@ -99,10 +99,9 @@ export function picking(
     hooks.follow();
     redraw();
   };
-  /** Another mix is picked: lets go of each row hovered whose subject it does not know. */
-  const reselected = () => {
-    for (const [viewer, hovered] of [...rows])
-      if (!hooks.lists(hovered.subject)) rows.delete(viewer);
+  /** Lets go of row hovers whose subjects the selected mix no longer knows. */
+  const revalidateRows = () => {
+    for (const [viewer, hovered] of rows) if (!hooks.lists(hovered.subject)) rows.delete(viewer);
     const left = newest();
     if (left === row) return;
     row = left;
@@ -216,7 +215,7 @@ export function picking(
   return {
     arm,
     outline,
-    reselected,
+    revalidateRows,
     armed: () => armed,
     renewArm: () => {
       arms++;

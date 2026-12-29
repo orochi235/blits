@@ -213,3 +213,21 @@ it('finishes a poll before handling the selected mix closing from its label', ()
   ).toEqual([null, left]);
   expect(last('subjects')?.subjects.map((s) => s.label)).toEqual(['two']);
 });
+
+it('drops a retired row outline and falls back to the latest surviving hover', () => {
+  const m = made('outlined-retire', ['staying']);
+  const voice = m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['retiring'],
+  });
+  const { a, idOf } = setup({
+    outline: (s) => new DOMRect(s === 'staying' ? 10 : 20, 0, 5, 5),
+  });
+  const box = () => document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+  a.send({ kind: 'outline', subject: idOf('staying'), viewer: 'one' });
+  a.send({ kind: 'outline', subject: idOf('retiring'), viewer: 'two' });
+  expect(box()?.style.left).toBe('20px');
+  voice.fade({ over: 0 });
+  vi.advanceTimersByTime(500);
+  expect(box()?.style.left).toBe('10px');
+});

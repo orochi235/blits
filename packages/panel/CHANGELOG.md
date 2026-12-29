@@ -49,6 +49,8 @@ section here.
 
 ### Fixed
 
+- Drop outlines for subjects that leave the selected mix, falling back to another hovered row.
+
 - Finish publishing each pick, sample, snapshot and circle update before applying changes requested by app callbacks.
 
 - Omit subjects removed by a label callback and release subject IDs when the agent is disposed.
