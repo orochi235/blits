@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Deliver sibling reads created by opening-flush watchers after the outer transport move.
+
 - Play held steps through forward drives and recorded rebase gaps, preserving normal playback accounting.
 
 - Guard channel callbacks against changing a mix during initial watched inspection or trace sampling.

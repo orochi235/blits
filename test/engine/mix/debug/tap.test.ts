@@ -1350,3 +1350,26 @@ it('guards channel copies during inspection before the first sync', () => {
   expect(m.probe(a).x).toBe(0);
   m.close();
 });
+
+it.each([false, true])(
+  'delivers a sibling frame opened during the opening flush after the move, sibling first %s',
+  (first) => {
+    const t = transport();
+    const make = () => mix<Part, Pose>(K, { transport: t });
+    const earlier = make();
+    const later = make();
+    const [source, sibling] = first ? [later, earlier] : [earlier, later];
+    const received: number[] = [];
+    entryOf(source).watch(() => {
+      t.sync(10);
+      sibling.probe(b);
+    });
+    entryOf(sibling).watch(() => received.push(t.now));
+    t.sync(0);
+    source.probe(a);
+    t.sync(30);
+    expect(received).toEqual([30]);
+    source.close();
+    sibling.close();
+  },
+);

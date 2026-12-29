@@ -42,7 +42,7 @@ class Ctl implements Debugging {
   }
 
   frame(move: () => void): void {
-    flushEach(this.transport);
+    flushEach(this.transport, this.visit + 1);
     const was = this.began;
     this.began = Number.NaN;
     try {
