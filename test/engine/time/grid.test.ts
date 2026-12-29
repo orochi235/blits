@@ -518,7 +518,7 @@ it.each([false, true])('projects a paused frame with its own grid writes (shared
   const m = made(shared ? { transport: t } : { history });
   const line = m;
   const driver = shared ? t : m;
-  const clock = shared ? t : mixerOf(m).transport;
+  const clock = mixerOf(m).transport;
   driver.sync(0);
   driver.sync(130);
   driver.rate = 0;
