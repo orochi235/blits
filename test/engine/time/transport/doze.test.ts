@@ -4,6 +4,7 @@ import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { originOf } from '../../../../src/engine/time/map.js';
 import { elapsedAt } from '../../../../src/engine/time/origin.js';
+import { motionWakeAt } from '../../../../src/engine/time/transport/doze.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys } from '../../../../src/values/motion/patch.js';
@@ -354,6 +355,13 @@ it('starts a sleeping retarget at the unseen staggered subject’s wake time', (
   m.sync(100);
   expect(m.inert).toBe(true);
   h.to(part, 10);
+  const internal = m as unknown as Mixer<Part, Pose>;
+  const [waiting] = internal.dozed ?? [];
+  const voice = internal.cued[0] as Voice<Part, Pose>;
+  if (waiting?.change.taped === undefined) throw new Error('expected a sleeping taped change');
+  expect(motionWakeAt({ ...waiting, change: waiting.change.taped }, voice, 200)).toBe(
+    motionWakeAt(waiting, voice, 200),
+  );
   expect(m.project(200).probe(part).x).toBe(0);
   expect(at(200)).toBe(0);
   expect(at(225)).toBeCloseTo(2.5);
@@ -580,3 +588,45 @@ it('dates a sleeping child write at wake even when its owner sought behind it', 
   expect(child.rate).toBe(2);
   expect(child.elapsed).toBeCloseTo(120);
 });
+
+it.each([
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+])(
+  'orders a wake and later set across clocks (higher wake frame: %s, writing mix cued first: %s)',
+  (higher, reversed) => {
+    const options = { lanes: false, history: { ms: 100_000, tape } };
+    const a = mix<Part, Pose>(KIT, options);
+    const b = mix<Part, Pose>(KIT, options);
+    a.sync(0);
+    b.sync(0);
+    const patch = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const keeper = { id: 'keeper' };
+    const cueB = () => b.cue({ patch, subjects: [part] });
+    if (reversed) cueB();
+    if (!higher) {
+      for (let t = 1; t <= 30; t++) b.sync(t);
+    }
+    const h = a.cue({ patch, subjects: reversed ? [part, keeper] : [part] });
+    const seen = reversed ? keeper : part;
+    a.probe(seen);
+    if (higher) {
+      for (let t = 1; t <= 30; t++) {
+        a.sync(t);
+        a.probe(seen);
+      }
+    }
+    a.sync(100);
+    a.probe(seen);
+    expect(a.inert).toBe(true);
+    h.set(part, 10);
+    a.sync(2000);
+    if (!reversed) cueB();
+    b.probe(part);
+    patch.set(part, 20, 2000);
+    expect(patch.read(part, 2000)?.value).toBe(20);
+    expect(b.project(reversed || higher ? 2000 : 2030).probe(part).x).toBe(20);
+  },
+);

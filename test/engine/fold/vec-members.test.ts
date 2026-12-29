@@ -851,6 +851,24 @@ it('keeps a packed ordered ink spring continuous through a retarget and seek', (
   close(m.probe(p).v, after, 6);
 });
 
+it('keeps packed ordered color velocity when set to the channel rest', () => {
+  const member = color(overlay({ layers: 2 })) as unknown as Required<Channel<number[]>>;
+  const channel = vec([member, sum()]) as unknown as Required<Channel<number[]>>;
+  const from = [...member.scale(oklab(0xff0000), 1), 0];
+  const to = [...member.scale(oklab(0x0000ff), 1), 0];
+  const m = mix<Part, Wide>(kit({ v: channel }));
+  const p = { id: 0 };
+  const motion = spring<Part, Wide, number[]>('v', { from, to });
+  m.cue({ patch: motion, subjects: [p] });
+  m.sync(0);
+  m.probe(p);
+  m.sync(50);
+  const before = motion.read(p, 50)?.velocity as number[];
+  expect(before.some((v) => v !== 0)).toBe(true);
+  motion.set(p, channel.rest, 50);
+  close(motion.read(p, 50)?.velocity as number[], before, 6);
+});
+
 it('shares a motion between vecs built apart over stacks of one width and way, and no others', () => {
   const packed = (hue: boolean, layers: number) =>
     vec([sum(), (hue ? ink : color)(overlay({ layers }))]) as unknown as Channel<number[]>;

@@ -296,7 +296,8 @@ runs at the precision of its runtime.
 - **A motion patch keeps a stretch until every voice that may read it is past it** (2026-12-28, scour `core.motion.motions` D37): those
   playing it on any mix, and those a mix's history still holds. Each mix's frames and times count only for changes made on its own
   clock; a change from another is placed by voice time alone, in a projection and a seek back too. A patch two mixes play keeps
-  what the slower of them has yet to reach, however long the other runs ahead.
+  what the slower of them has yet to reach, however long the other runs ahead. At the same voice
+  time, the last write or wake wins across clocks. Replay keeps the order of recorded events.
 - **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
   `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
   earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused
@@ -808,9 +809,10 @@ runs at the precision of its runtime.
   cued backward, the one voice whose clock plays there. One pass or a count of them starts at 0, as in the mix.
 - **A solved spring lands at its first still time, not the first one sampled** (2026-12-27, scour
   `core.motion.laws.changes` D34): a stiff, lightly damped spring is within `settle` for less than a
-  ms at a time, and stepping by a ms passed over it. Past its energy bound the search goes from one
-  turning point of its distances and speeds to the next, where each can enter `settle` only once, so
-  no window is missed until 100,000 reads are spent; a spring still moving then is stepped on.
+  ms at a time, and stepping by a ms passed over it. Each distance and speed can enter `settle`
+  only once between turning points. In an underdamped spring, their magnitudes decay by the same
+  factor each half-period, so the solver searches for the first half-period with a window by index
+  and then finds the first still time between its turns.
 
 - **A voice with a fade in keeps every stretch its fade in stood still through** (2026-12-27): three numbers for each fade out turned
   around, for the voice's life. A fade out can be backdated to any time since the voice started, and it holds the fade in at what it had
@@ -1337,7 +1339,7 @@ A paced Bézier extends along its endpoint tangent by the remaining eased distan
 
 ### A release callback reads the stretch that precedes its change
 
-While a motion is working out a change, a nested read can see earlier changes. The in-progress change and any queued changes after it wait until the callback returns.
+While a motion is working out a change, a nested read can see earlier changes. The in-progress change and all later changes wait until the callback returns, including stretches already committed.
 
 ### Penner bounce fits preserve intermediate contacts
 

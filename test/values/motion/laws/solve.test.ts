@@ -345,3 +345,53 @@ describe('the first still time of a damped spring', () => {
     expect(short).toBeGreaterThan(0);
   });
 });
+
+it.each(['axis', 'length'] as const)('lands coasts at their exact %s cutoff', (settleBy) => {
+  for (const settleOn of ['speed', 'reach'] as const) {
+    const speed = settleOn === 'speed';
+    const initial = speed ? 1 : Math.E;
+    const run = solveSpring({
+      to: [0],
+      velocity: [initial],
+      stiffness: 0,
+      damping: 1,
+      settleBy,
+      settleOn,
+      settle: speed ? Math.exp(-1) : 1,
+    });
+    const x = new Float64Array(1);
+    const v = new Float64Array(1);
+    expect(run.at(1000, x, v), settleOn).toBe(true);
+    expect(x[0]).toBe(speed ? 1 - Math.exp(-1) : initial);
+    expect(v[0]).toBe(0);
+    expect(run.landsIn(1000)).toBe(0);
+  }
+});
+
+it('finds a settling window after many weakly damped swings', () => {
+  const run = solveSpring({
+    from: [1, 0],
+    to: [0, 0],
+    velocity: [0, 50],
+    stiffness: 10000,
+    damping: 0.000001,
+    settle: 0.1,
+    settleBy: 'length',
+  });
+  // At the first window the speed at its minimum is about 50 times the decay.
+  const first = 2e9 * Math.log(500);
+  expect(run.landsIn(0)).toBeGreaterThan(first - 100);
+  expect(run.landsIn(0)).toBeLessThan(first + 100);
+});
+
+it('finds the first settling window when a turn rounds below its cycle boundary', () => {
+  const run = solveSpring({
+    from: [1],
+    to: [0],
+    stiffness: 1,
+    damping: 0.001,
+    settle: 0.49972,
+  });
+  expect(run.at(695077.57, new Float64Array(1), new Float64Array(1))).toBe(true);
+  expect(run.landsIn(0)).toBeGreaterThan(695077);
+});

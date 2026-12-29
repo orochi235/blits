@@ -109,6 +109,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Transport preparation documents when a later load replaces the pending page.
 
 - The transport seek options describe the jump when a ramp stops short of the target.
+- Equal-time motion writes and wakes follow event order across independent mixes.
+
+- Nested motion reads see the releases before the callback’s change, even with later edits already committed.
+
+- A mix’s history preserves subject releases recorded on an independent clock.
+
+- Retried motion releases use the callback answers from the attempt that commits.
+
+- Setting a packed ordered color preserves its inherited spring velocity.
+
+- Projected sleeping edits keep the unread subject’s stagger offset until wake.
+
+- Solved damped springs find their first settling window even after many swings.
+
+- Clarified when solved and cued springs land between sampled frames.
+
+- Solved coasts land at the first representable time that satisfies their settling threshold.
 
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
 

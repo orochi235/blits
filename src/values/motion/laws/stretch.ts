@@ -14,6 +14,8 @@ export interface Segment {
   to: number[];
   /** A bounded glide's edges: every axis's least, then every axis's greatest. */
   edges?: number[];
+  /** A bounds answer awaiting acceptance of this release. */
+  askedBox?: Bounds;
   /**
    * The form it starts in where its numbers cannot say, a bit for each `affine` it moves: set for a
    * matrix whose x scale had overshot past 0 as it was released, by {@link Space.form}.
@@ -69,16 +71,30 @@ export interface Change {
 }
 
 /**
- * The clock a change's `made` and `seq` are on, by `MotionOwner.clock`, where it is not the first its
- * patch was played on: another mix's times and frames do not compare. Kept off the change, whose copy
- * a store holds past the clock.
+ * The clock a change's `made` and `seq` are on, by `MotionOwner.clock`. Kept off the change,
+ * whose copy a store may hold past the clock.
  */
 export const madeOnClock = new WeakMap<Change, object>();
+
+/** In-process authorship and wake order, independent of any one transport's frames. */
+const eventOrders = new WeakMap<object, number>();
+let nextEvent = 0;
+
+export function stampEvent(event: Change | Slept): void {
+  if (!eventOrders.has(event)) eventOrders.set(event, ++nextEvent);
+}
+
+export function eventOrder(change: Change): number {
+  const wake = change.wokeSeq === undefined ? undefined : change.slept;
+  return (wake === undefined ? undefined : eventOrders.get(wake)) ?? eventOrders.get(change) ?? 0;
+}
 
 /** `copy` of `change`, made on the same clock. */
 export function sameClock(change: Change, copy: Change): Change {
   const on = madeOnClock.get(change);
   if (on !== undefined) madeOnClock.set(copy, on);
+  const order = eventOrders.get(change);
+  if (order !== undefined) eventOrders.set(copy, order);
   return copy;
 }
 

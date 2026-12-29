@@ -3,6 +3,7 @@ import { checkedCatchUp } from '../../fold/catch-up.js';
 import { Frames } from '../../history/frames.js';
 import { hasLeavings } from '../../history/leave-expiry.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
+import { clockOf } from '../../history/seek/cut.js';
 import type { SeekEffects } from '../../history/seek/effects.js';
 import { seek } from '../../history/seek/entry.js';
 import type { PlaceGroup } from '../../history/seek/places.js';
@@ -1189,7 +1190,8 @@ export class Transport implements TransportApi {
             m.endRead();
           }
         }
-        for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
+        for (const motion of m.playing.keys())
+          expireReleased(motion, now - ms, this.frames, clockOf(this));
       }
     if (announcements) landAnnounced(this, now, asking);
     this.shedHistory(now);

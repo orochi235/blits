@@ -28,7 +28,7 @@ import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
 import type { Curve } from './easing/easing.js';
 import { backward, slope } from './easing/tweened.js';
-import { releasing } from './laws/chain.js';
+import { releaseCutoff, releasing } from './laws/chain.js';
 import {
   applied,
   change,
@@ -304,7 +304,7 @@ export class Motions<I> {
     if (past?.length === 0) this.past = null;
   }
 
-  /** The clock `change` was made on, as `MotionOwner.clock` gives it; one not marked was made on `home`. */
+  /** The clock `change` was made on, as `MotionOwner.clock` gives it; older unmarked changes use `home`. */
   clockFor(change: Change): object | undefined {
     return madeOnClock.get(change) ?? this.home;
   }
@@ -932,6 +932,11 @@ export class Motions<I> {
     coverage: Coverage | null = null,
   ): void {
     if (reading.live) {
+      if (releasing !== undefined && releaseCutoff(this, this.numbers.subject(s)) !== undefined) {
+        if ((this.runs[this.base(s) + RunField.FLAGS] as number) & PENDING) this.commit(s, t);
+        this.contributeSegment(peekStretch(this, s, t), t, xo, vo, coverage);
+        return;
+      }
       this.advance(s, t);
       const runs = this.runs;
       const b = this.base(s);
@@ -1292,6 +1297,8 @@ export class Motions<I> {
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
     if (s === undefined) return this.freshRun(subject, false).stretches[0];
+    if (releasing !== undefined && releaseCutoff(this, subject) !== undefined)
+      return peekStretch(this, s, t);
     const b = this.base(s);
     if (
       ((this.runs[b + RunField.FLAGS] as number) & OLDER) !== 0 &&
@@ -1306,7 +1313,6 @@ export class Motions<I> {
       const a = change.at ?? change.firstAt;
       if (a === undefined || Number.isNaN(a)) continue;
       // One landing before the stretch it plays reshapes the run, which takes `peekStretch` to read.
-      if (releasing.has(change)) break;
       if (!(a <= t) || a < seg.at) return undefined;
       seg = this.applied(subject, seg, change, a);
     }
