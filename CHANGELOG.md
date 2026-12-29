@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Compiled stand-ins reconsider hosted shaders when the subject registration changes.
+
 - Packed ordered color motions preserve the launch tangent near full opacity.
 
 - Identical additive keys preserve exact linear channels through interpolation.

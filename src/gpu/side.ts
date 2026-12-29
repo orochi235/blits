@@ -64,7 +64,7 @@ export class GpuSide<I> {
   private rested = false;
   private readonly kernels: Kernels;
   private readonly hosted = new Hosted<I>();
-  private readonly unhostable = new WeakSet<Voice<I, unknown>>();
+  private unhostable = new WeakSet<Voice<I, unknown>>();
   private readonly twins = new Twins();
   private readonly stackWarnings = new StackWarnings();
   private readonly regions = new Regions();
@@ -200,6 +200,7 @@ export class GpuSide<I> {
     const was = this.list;
     this.list = Object.freeze(list.slice());
     if (this.list.length === 0) this.kernels.unselect();
+    this.unhostable = new WeakSet();
     this.buffers.forgetSubjects();
     this.reads.relist(was, this.list);
     this.fieldsOf = fieldsOf;
