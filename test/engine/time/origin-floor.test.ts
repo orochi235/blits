@@ -75,9 +75,10 @@ describe.each(Object.entries(stops))(
       m.sync(at + 1);
       expect(child.state).toBe('fading');
       m.seek(250);
+      const hostOffset = at + 1 - 250;
       expect(
         m.marks(0, 500).find((mark) => mark.voice === child.id && mark.mark === 'out')?.timestamp,
-      ).toBe(at);
+      ).toBe(at + hostOffset);
     });
 
     it('keeps the absolute time of a sibling’s anchored start', () => {
