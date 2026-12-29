@@ -77,10 +77,28 @@ export interface Change {
  */
 export const madeOnClock = new WeakMap<Change, object>();
 
+/** In-process authorship and wake order, independent of any one transport's frames. */
+const eventOrders = new WeakMap<object, number>();
+let nextEvent = 0;
+
+export function stampEvent(event: Change | Slept): void {
+  if (!eventOrders.has(event)) eventOrders.set(event, ++nextEvent);
+}
+
+export function eventOrder(change: Change): number {
+  return (
+    (change.wokeSeq === undefined ? undefined : eventOrders.get(change.slept as Slept)) ??
+    eventOrders.get(change) ??
+    0
+  );
+}
+
 /** `copy` of `change`, made on the same clock. */
 export function sameClock(change: Change, copy: Change): Change {
   const on = madeOnClock.get(change);
   if (on !== undefined) madeOnClock.set(copy, on);
+  const order = eventOrders.get(change);
+  if (order !== undefined) eventOrders.set(copy, order);
   return copy;
 }
 

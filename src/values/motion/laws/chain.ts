@@ -1,6 +1,6 @@
 import { absent } from '../../../engine/subject/numbers.js';
 import type { Motions } from '../motions.js';
-import type { Change, Segment } from './stretch.js';
+import { type Change, eventOrder, type Segment } from './stretch.js';
 
 interface Release extends Due {
   motion: object;
@@ -31,7 +31,7 @@ export function releaseCutoff<I>(motions: Motions<I>, subject: I | typeof absent
   for (let active = releasing; active !== undefined; active = active.previous)
     if (
       active.motion === motions &&
-      Object.is(active.subject, subject) &&
+      (active.subject === subject || Object.is(active.subject, subject)) &&
       (first === undefined || afterRelease(first.a, first.change, active))
     )
       first = active;
@@ -39,12 +39,7 @@ export function releaseCutoff<I>(motions: Motions<I>, subject: I | typeof absent
 }
 
 export function afterRelease(a: number, change: Change, cutoff: Due): boolean {
-  return (
-    change === cutoff.change ||
-    (releaseOrder(a, change, cutoff.a, cutoff.change) ||
-      (change.seq || 0) - (cutoff.change.seq || 0) ||
-      (change.ord ?? 0) - (cutoff.change.ord ?? 0)) >= 0
-  );
+  return change === cutoff.change || releaseOrder(a, change, cutoff.a, cutoff.change) >= 0;
 }
 
 export function limitChain(chain: Segment[], cutoff: Due): void {
@@ -67,7 +62,7 @@ export function insertStretch<I>(
   // The initial pose stands outside the editable timeline and supplies its first predecessor.
   const first = chain[0]?.change === undefined ? 1 : 0;
   let i = chain.length;
-  while (i > first && (chain[i - 1] as Segment).at > segment.at) i--;
+  while (i > first && stretchOrder(chain[i - 1] as Segment, segment.at, segment.change) > 0) i--;
   const by = remember ? segment.change : undefined;
   chain.splice(i, 0, segment);
   for (let j = i + 1; j < chain.length; j++) {
@@ -127,10 +122,16 @@ export function chainThen<I>(
 }
 
 /** The stretch of `chain`, in time order, playing at `t`: the latest released by then, else the first. */
-export function playingIn(chain: readonly Segment[], t: number): Segment {
+export function playingIn(chain: readonly Segment[], t: number, before?: Change): Segment {
   let i = chain.length - 1;
-  while (i > 0 && (chain[i] as Segment).at > t) i--;
+  while (i > 0 && stretchOrder(chain[i] as Segment, t, before) > 0) i--;
   return chain[i] as Segment;
+}
+
+export function stretchOrder(seg: Segment, at: number, change: Change | undefined): number {
+  return seg.change === undefined || change === undefined
+    ? seg.at - at
+    : releaseOrder(seg.at, seg.change, at, change);
 }
 
 /** A change due by a read's time, at the time it takes effect then. */
@@ -149,7 +150,7 @@ export function wakeOrder(a: Change, b: Change): number {
 
 /** Orders releases by time and then by the wake that placed a tied change. */
 export function releaseOrder(a: number, p: Change, b: number, q: Change): number {
-  return a - b || wakeOrder(p, q);
+  return a - b || eventOrder(p) - eventOrder(q) || wakeOrder(p, q);
 }
 
 export function dueOrder(p: Due, q: Due): number {
@@ -183,8 +184,10 @@ export function dueBy(
       p.a - q.a ||
       Number(heldP) - Number(heldQ) ||
       (heldP && heldQ
-        ? (p.change.seq ?? 0) - (q.change.seq ?? 0) || (p.change.ord ?? 0) - (q.change.ord ?? 0)
-        : wakeOrder(p.change, q.change))
+        ? eventOrder(p.change) - eventOrder(q.change) ||
+          (p.change.seq ?? 0) - (q.change.seq ?? 0) ||
+          (p.change.ord ?? 0) - (q.change.ord ?? 0)
+        : releaseOrder(p.a, p.change, q.a, q.change))
     );
   });
 }
@@ -213,7 +216,7 @@ export function land<I>(
   for (let k = from; k < due.length; k++) {
     const { a, change } = due[k] as Due;
     if (cutoff !== undefined && afterRelease(a, change, cutoff)) break;
-    const seg = motions.applied(subject, playingIn(chain, a), change, a);
+    const seg = motions.applied(subject, playingIn(chain, a, change), change, a);
     if (!insertStretch(motions, subject, chain, seg)) break;
   }
   return playingIn(chain, t);

@@ -2,9 +2,9 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
-import { motionWakeAt } from '../../../../src/engine/time/transport/doze.js';
 import { originOf } from '../../../../src/engine/time/map.js';
 import { elapsedAt } from '../../../../src/engine/time/origin.js';
+import { motionWakeAt } from '../../../../src/engine/time/transport/doze.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys } from '../../../../src/values/motion/patch.js';
@@ -588,3 +588,34 @@ it('dates a sleeping child write at wake even when its owner sought behind it', 
   expect(child.rate).toBe(2);
   expect(child.elapsed).toBeCloseTo(120);
 });
+
+it.each([false, true])(
+  'orders a wake and a later set on independent clocks (higher wake frame: %s)',
+  (higher) => {
+    const a = rig(true).m;
+    const b = rig(true).m;
+    const patch = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const cue = (m: typeof a) => m.cue({ patch, subjects: [part] });
+    if (!higher) {
+      for (let t = 1; t <= 30; t++) b.sync(t);
+    }
+    const h = cue(a);
+    a.probe(part);
+    if (higher) {
+      for (let t = 1; t <= 30; t++) {
+        a.sync(t);
+        a.probe(part);
+      }
+    }
+    a.sync(100);
+    a.probe(part);
+    expect(a.inert).toBe(true);
+    h.set(part, 10);
+    a.sync(2000);
+    cue(b);
+    b.probe(part);
+    patch.set(part, 20, 2000);
+    expect(patch.read(part, 2000)?.value).toBe(20);
+    expect(b.project(higher ? 2000 : 2030).probe(part).x).toBe(20);
+  },
+);

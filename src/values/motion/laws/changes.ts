@@ -12,12 +12,22 @@ import {
   endRelease,
   insertStretch,
   land,
+  playingIn,
   releaseCutoff,
   releaseOrder,
   releasing,
   retimedOf,
+  stretchOrder,
 } from './chain.js';
-import { type Change, madeOnClock, numbers, RunFlag, type Segment, sameClock } from './stretch.js';
+import {
+  type Change,
+  madeOnClock,
+  numbers,
+  RunFlag,
+  type Segment,
+  sameClock,
+  stampEvent,
+} from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
 const OLDER = RunFlag.OLDER;
@@ -69,9 +79,10 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   c.made = owner === null ? Number.NaN : owner.now();
   c.seq = owner === null ? Number.NaN : owner.seq();
   const on = owner?.clock();
-  if (on !== undefined && on !== this.home) madeOnClock.set(c, on);
+  if (on !== undefined && !madeOnClock.has(c)) madeOnClock.set(c, on);
   c.early = owner?.early() === true;
   c.ord = ordOf(this, c.seq);
+  stampEvent(c);
   if (this.shape.calls) c.asked ??= {};
   const timeless = c.at === undefined;
   if (c.at === undefined) {
@@ -95,7 +106,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   else this.queue(list, c, c.at);
   this.listener?.(s);
   reading.moved++;
-  const made: Change = {
+  const made = sameClock(c, {
     at: c.at,
     firstAt: c.firstAt,
     firstUnclamped: c.firstUnclamped,
@@ -104,7 +115,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
     v: c.v,
     seq: c.seq,
     ord: c.ord,
-  };
+  });
   if (c.asked !== undefined) made.asked = c.asked;
   if (c.at === undefined) c.taped ??= made;
   if (timeless && owner?.doze(id, this, subject, c)) {
@@ -166,8 +177,9 @@ export function peekStretch<I>(
     const subject = motions.numbers.subject(s);
     const due = dueBy(list, t, retimed, unstamped);
     let k = 0;
-    for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
+    for (; k < due.length; k++) {
       const { a, change } = due[k] as Due;
+      if (stretchOrder(seg, a, change) > 0) break;
       seg = motions.applied(subject, seg, change, a);
     }
     // One landing before the stretch playing at `t` reshapes the run from there on.
@@ -192,8 +204,7 @@ export function dueTo<I>(this: Motions<I>, s: number): readonly Change[] | undef
   const made = subject === absent ? undefined : (ahead.get(subject) as Change[] | undefined);
   if (made === undefined) return own;
   if (own === undefined) return made;
-  // The patch's own were made first, and a stable sort keeps them first at one time; those no
-  // read has stamped yet wait after every one with a time, as in the queue.
+  // Changes no read has stamped yet wait after every one with a time, as in the queue.
   const all = [...own, ...made];
   return [
     ...all
@@ -420,12 +431,17 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
       continue;
     }
     const revision = this.revisions[s];
+    const currentAt = this.runs[this.base(s) + RunField.AT] as number;
+    const cause = this.causes?.[s];
+    const older = this.older?.[s];
     const latest =
-      this.older?.[s] === undefined || a >= (this.runs[this.base(s) + RunField.AT] as number);
+      older === undefined ||
+      a > currentAt ||
+      (a === currentAt && (cause === undefined || releaseOrder(currentAt, cause, a, change) <= 0));
     // Released before it leaves the queue, so a callback that throws leaves it waiting.
     const seg = latest
       ? appliedLatest(this, subject, s, change, a)
-      : this.applied(subject, this.playing(s, a), change, a, true);
+      : this.applied(subject, playingIn(older, a, change), change, a, true);
     start = 0;
     // A nested sample may have landed an earlier change while the host supplied parameters.
     if (this.revisions[s] !== revision || !list.includes(change)) continue;
@@ -458,7 +474,14 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
 
 export function insert<I>(this: Motions<I>, s: number, seg: Segment): boolean {
   const list = this.older?.[s];
-  const after = seg.at >= (this.runs[this.base(s) + RunField.AT] as number);
+  const currentAt = this.runs[this.base(s) + RunField.AT] as number;
+  const cause = this.causes?.[s];
+  const after =
+    seg.at > currentAt ||
+    (seg.at === currentAt &&
+      (cause === undefined ||
+        seg.change === undefined ||
+        releaseOrder(currentAt, cause, seg.at, seg.change) <= 0));
   // With nothing older kept and no horizon, `advance`'s prune would let the stretch this replaces
   // go straight after. A release that calls the host may have queued a change landing on that one.
   if (

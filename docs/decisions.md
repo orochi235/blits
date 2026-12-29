@@ -292,7 +292,8 @@ runs at the precision of its runtime.
 - **A motion patch keeps a stretch until every voice that may read it is past it** (2026-12-28, scour `core.motion.motions` D37): those
   playing it on any mix, and those a mix's history still holds. Each mix's frames and times count only for changes made on its own
   clock; a change from another is placed by voice time alone, in a projection and a seek back too. A patch two mixes play keeps
-  what the slower of them has yet to reach, however long the other runs ahead.
+  what the slower of them has yet to reach, however long the other runs ahead. At the same voice
+  time, the last write or wake wins across clocks. Replay keeps the order of recorded events.
 - **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
   `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
   earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused

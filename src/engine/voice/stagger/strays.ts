@@ -1,5 +1,10 @@
 import { insertByAt } from '../../../values/motion/laws/changes.js';
-import type { Change, MotionOwner } from '../../../values/motion/laws/stretch.js';
+import {
+  type Change,
+  type MotionOwner,
+  sameClock,
+  stampEvent,
+} from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import type { releasing } from '../../history/history.js';
 import { pageOut } from '../../history/paging.js';
@@ -287,8 +292,10 @@ function recordChange<I, O, S>(
     if (to !== m) return changeAhead(to, id, motion, subject, change);
     const v = cuedById(m, id) ?? m.gone.find((g) => g.id === id);
     const sleep = change.sleep ?? change.slept;
-    const again: Change =
-      change.at === undefined || sleep !== undefined ? { ...change, taped: change } : { ...change };
+    const again = sameClock(
+      change,
+      change.at === undefined || sleep !== undefined ? { ...change, taped: change } : { ...change },
+    );
     const own = (v?.motion as typeof motion | undefined) ?? motion;
     if (sleep === undefined) {
       again.wokeSeq = wakeFrame(change, m.seq);
@@ -329,12 +336,20 @@ function changeAhead<I, O>(
   if (slept === undefined && sleep !== undefined) {
     awaitProjectedWake(to, (mix, now) => {
       const voice = cuedById(mix, id);
-      const pending = { ...change, sleep: undefined, slept: undefined, at: sleep.at };
+      const pending = {
+        ...change,
+        sleep: undefined,
+        slept: undefined,
+        wokeSeq: undefined,
+        at: sleep.at,
+      };
       const at =
         voice === undefined
           ? pending.at
           : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
-      changeAhead(mix, id, motion, subject, { ...pending, at });
+      const woke = { ...pending, at };
+      stampEvent(woke);
+      changeAhead(mix, id, motion, subject, woke);
     });
     return;
   }
@@ -369,7 +384,7 @@ function changeAhead<I, O>(
   if (at === undefined || Number.isNaN(at))
     unplayable('a change to a motion made before its voice met the subject');
   const stamped = at;
-  const c: Change = {
+  const c = sameClock(change, {
     at,
     to: change.to,
     x: change.x,
@@ -379,7 +394,7 @@ function changeAhead<I, O>(
     wokeSeq: wakeFrame(change, to.seq),
     slept,
     asked: change.asked,
-  };
+  });
   const transport = to.transport;
   const fresh = transport.aheadRuns?.get(motion);
   const previous = fresh?.get(subject);
