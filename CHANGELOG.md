@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Correct the patch duration documentation for ordinary loop pass numbers.
+
 - Clarify when a custom fold requires a copy function.
 
 - Clarify around easing at the center and when the signal supplies an implicit bound.
