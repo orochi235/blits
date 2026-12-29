@@ -224,14 +224,7 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
   if (c === null || data?.[0] === CURVES.straight) return 1;
   if (data?.[0] === CURVES.steps) return 0;
   if (data?.[0] === CURVES.points) return pointsSlope(data, u, u >= 1 || (back && u > 0));
-  if (data === undefined) {
-    if (u <= 0 && c(0) === 0) {
-      const start = startSlope(c);
-      if (start === 0) return resting(sideSlope(c, u, back)) + 0;
-      if (Number.isFinite(start)) return start;
-    }
-    return sideSlope(c, u, back);
-  }
+  if (data === undefined) return sideSlope(c, u, back);
   return bezierSlope(c, data, u, back);
 }
 
@@ -273,6 +266,11 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
   const start = c(u);
   const beside = u + way * Math.min(NEAREST, room);
   const near = (c(beside) - start) / (beside - u);
+  if (u === 0 && start === 0 && near !== 0) {
+    const initial = startSlope(c);
+    if (Number.isFinite(initial)) return initial === 0 ? resting(near) : initial;
+  }
+  const rounding = Number.EPSILON * Math.max(1, Math.abs(start));
   const noise = NOISE * Math.max(1, Math.abs(start));
   let whole = Number.NaN;
   let last = Number.NaN;
@@ -298,9 +296,10 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
       first !== 0 &&
       second !== 0 &&
       (slope * first > 0 || slope * second > 0) &&
-      near !== 0 &&
+      (near !== 0 ||
+        (Math.abs(slope * (beside - u)) <= noise && Math.abs(end - start) > rounding)) &&
       Math.abs(near - slope) <= 0.01 * Math.abs(slope) + noise / Math.abs(beside - u) &&
-      Math.abs(first - second) <= 0.01 * Math.abs(first)
+      Math.abs(first - second) <= 0.01 * Math.abs(first) + noise / Math.abs(mid - u)
     )
       return slope;
     const over = (end - start) / (far - u);
@@ -450,9 +449,7 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
     const hi = i === n - 1 ? 1 : Math.min(1, xs[i + 1] as number);
     if (lo >= hi) continue;
     const a = Math.min(Math.max(i, 0), n - 2);
-    const flat = xs[a] === xs[a + 1]
-      ? ys[i < 0 ? a : a + 1] === 1
-      : ys[a] === 1 && ys[a + 1] === 1;
+    const flat = xs[a] === xs[a + 1] ? ys[i < 0 ? a : a + 1] === 1 : ys[a] === 1 && ys[a + 1] === 1;
     if (!flat) break;
     first = lo;
   }

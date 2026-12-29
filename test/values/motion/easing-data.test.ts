@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData, lastStepOf, slopeAt, startSlope, valueBelow } from '../../../src/values/motion/easing/easing.js';
+import {
+  curve,
+  curveData,
+  lastStepOf,
+  slopeAt,
+  startSlope,
+  valueBelow,
+} from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -273,16 +280,24 @@ it.each([
   expect(lastStepOf(curve({ linear }))).toBe(first);
 });
 
-
 it('takes the backward limit of a function jump but keeps the value on continuous curves', () => {
-  const jump = (u: number) => u < 0.5 ? u / 2 : (1 + u) / 2;
+  const jump = (u: number) => (u < 0.5 ? u / 2 : (1 + u) / 2);
   expect(valueBelow(jump, 0.5)).toBeCloseTo(0.25, 14);
-  expect(valueBelow((u) => u < 1 ? u / 2 : 1, 1)).toBeCloseTo(0.5, 14);
+  expect(valueBelow((u) => (u < 1 ? u / 2 : 1), 1)).toBeCloseTo(0.5, 14);
   expect(valueBelow((u) => u ** 2, 0.5)).toBe(0.25);
 });
 
-it('distinguishes a rounded cosine release from a true hold near a slow corner', () => {
-  expect(slopeAt((u) => 1 - Math.cos(u * Math.PI / 2), 0)).toBeGreaterThan(0);
-  const release = (u: number) => 0.02 * Math.max(0, u - 0.5) + 3.96 * Math.max(0, u - 0.75);
-  expect(slopeAt(release, 0.49999)).toBe(0);
+it('distinguishes a rounded cosine release from holds near slow and fast corners', () => {
+  expect(slopeAt((u) => 1 - Math.cos((u * Math.PI) / 2), 0)).toBeGreaterThan(0);
+  expect(slopeAt((u) => Math.cos(((1 - u) * Math.PI) / 2), 1, true)).toBeGreaterThan(0);
+  for (const speed of [0.02, 2]) {
+    const release = (u: number) => speed * Math.max(0, u - 0.5);
+    const reverse = (u: number) => -release(1 - u);
+    for (const distance of [1e-5, 1e-7, 1e-8]) {
+      expect(slopeAt(release, 0.5 - distance)).toBe(0);
+      expect(slopeAt(reverse, 0.5 + distance, true)).toBe(0);
+    }
+    expect(slopeAt(release, 0)).toBe(0);
+    expect(slopeAt(release, 0.5)).toBeCloseTo(speed);
+  }
 });
