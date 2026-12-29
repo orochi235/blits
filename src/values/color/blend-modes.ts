@@ -303,7 +303,15 @@ export function blending(
     rest: doubles(4, 0),
     merge: (a, b) => foldInto(m, foldInto(m, doubles(4, 0), a, 1), b, 1),
     scale: (v, w) => foldInto(m, doubles(4, 0), v, w),
-    fold: (into, v, w) => foldInto(m, into, v, w),
+    fold: (into, v, w) => {
+      const tag = into[3] as number;
+      if (tag !== m.tag && (m !== MODES.add || !partialAdd(tag))) {
+        const base = foldInto(m, doubles(4, 0), into, 1);
+        into.length = 4;
+        for (let i = 0; i < 4; i++) into[i] = base[i] as number;
+      } else if (m === MODES.add) into[3] = m.tag;
+      return foldInto(m, into, v, w);
+    },
     lerp: (a, b, u) => {
       const v = travelColor(lerp, a, b, u);
       return u !== 0 && u !== 1 && m === MODES.add && (hasHeadroom(a) || hasHeadroom(b))

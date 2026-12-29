@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Free and ordered blend folds accept raw colors and foreign folded poses as accumulators.
+
 - Packed ordered color tweens with nonpositive coverage contribute nothing while their reads retain the signed sample.
 
 - Hue and affine tweens retain their incoming velocity when read backward at the exact target.

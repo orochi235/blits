@@ -621,3 +621,18 @@ it('keeps additive headroom and coverage when a traveled layer is reused', () =>
     expect(layer(near)).toBe(layer(half));
   }
 });
+
+it('folds in place like merging a scaled contribution', () => {
+  const value = oklab(0x808080);
+  const black = oklab(0);
+  for (const channel of [color(add()), color(difference())]) {
+    for (const acc of [value, ink().merge(value, black), channel.scale?.(value, 1), color(screen()).scale?.(value, 1)]) {
+      for (const weight of [0, 1]) {
+        const into = (acc as number[]).slice();
+        const expected = channel.merge(into, channel.scale?.(black, weight) as number[]);
+        expect(channel.fold?.(into, black, weight)).toBe(into);
+        expect(into).toEqual(expected);
+      }
+    }
+  }
+});
