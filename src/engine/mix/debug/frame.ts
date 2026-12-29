@@ -42,6 +42,9 @@ type Watcher = (frame: Frame) => void;
  */
 export type Begun = 'host' | 'watcher' | 'echo';
 
+/** Origin of the frame received by the current callback, even across transports. */
+let sending: Begun | null = null;
+
 interface Queued {
   frame: Frame;
   begun: Begun;
@@ -54,15 +57,13 @@ interface Queued {
  * same one however its watchers come and go, as a watcher may replace the last of them mid-delivery.
  */
 export class FrameDelivery {
-  /** Who began the frame being handed over; null with none. */
-  private sending: Begun | null = null;
   /** The visit last handed over, which no later read of that frame reopens. */
   handed = Number.NaN;
   private backlog: Queued[] = [];
 
   /** Who begins a frame read now. */
   get begins(): Begun {
-    return this.sending === null ? 'host' : this.sending === 'host' ? 'watcher' : 'echo';
+    return sending === null ? 'host' : sending === 'host' ? 'watcher' : 'echo';
   }
 
   /** Whether frames wait for the next `drain`. */
@@ -95,9 +96,10 @@ export class FrameDelivery {
   }
 
   deliver(now: readonly Queued[]): void {
+    const previous = sending;
     try {
       for (const { frame, begun, active, queued } of now) {
-        this.sending = begun;
+        sending = begun;
         for (const [i, [id, fn]] of queued.entries())
           try {
             if (active.has(id)) fn(i + 1 === queued.length ? frame : copyFrame(frame));
@@ -106,7 +108,7 @@ export class FrameDelivery {
           }
       }
     } finally {
-      this.sending = null;
+      sending = previous;
     }
   }
 }

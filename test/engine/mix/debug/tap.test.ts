@@ -1213,7 +1213,7 @@ describe('a watcher that syncs and reads twice each time it is called', () => {
       n.probe(a);
       counts.push(one.seen.length + two.seen.length - was);
     }
-    expect(Math.max(...counts.slice(10))).toBeLessThanOrEqual(Math.max(...counts.slice(0, 10)));
+    expect(Math.max(...counts.slice(2))).toBeLessThanOrEqual(10);
     m.close();
     n.close();
   });

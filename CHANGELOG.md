@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Apply the watcher echo limit to frames a callback starts on other mixes and transports.
+
 - Keep a dropped mix’s watched visit closed while sibling mixes continue syncing.
 
 - Restore recorded forward playback when driver checks end their initial run in reverse.

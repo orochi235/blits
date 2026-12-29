@@ -655,7 +655,8 @@ runs at the precision of its runtime.
   threw. What a watcher read in a frame of its own is handed over once after the outer move, and what is read during that waits for the
   next, or a watcher that syncs and reads each time would never let the sync end. That holds for every frame it completes, not only
   the last (2026-12-28, scour `core.mix.debug.clone` D96), across all mixes on the transport. Of the frames begun while a watcher-begun one is handed over, only the newest
-  waits, or a watcher that begins two each time would double them at every move. One the host began or read in is never left out,
+  waits, or a watcher that begins two each time would double them at every move. The running callback
+  determines the origin of a read across mixes and transports. One the host began or read in is never left out,
   nor one begun while the host's is handed over. The transport counts visits even when unwatched, and subscribers cannot reopen a visit already handed over.
 
 - **A host callback under a debugger's hold makes host calls** (2026-12-23, scour `core.mix.debug.watch` D131). The transport marks a
