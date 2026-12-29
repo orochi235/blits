@@ -71,16 +71,17 @@ export const reading = {
  * how to put it back.
  */
 export function readLive(): () => void {
-  const { live, copies, ahead, aheadRuns, traceRuns, back, retimed } = reading;
+  const { live, copies, roleCopies, ahead, aheadRuns, traceRuns, back, retimed } = reading;
   reading.live = true;
   reading.copies = null;
+  reading.roleCopies = null;
   reading.ahead = null;
   reading.aheadRuns = null;
   reading.traceRuns = null;
   reading.back = null;
   reading.retimed = null;
   return () => {
-    Object.assign(reading, { live, copies, ahead, aheadRuns, traceRuns, back, retimed });
+    Object.assign(reading, { live, copies, roleCopies, ahead, aheadRuns, traceRuns, back, retimed });
   };
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
+import { reading } from '../../../../src/engine/mix/signals/reading.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
@@ -103,4 +104,35 @@ it('leaves a settled follower still after an isolated handle read', () => {
   m.probe(a);
   h.read(b, 10);
   expect(m.inert).toBe(true);
+});
+
+it('suspends role routing across a callback into another live mix', () => {
+  const a = mix<Part, Pose>(K, { lanes: false });
+  const b = mix<Part, Pose>(K, { lanes: false });
+  const outer = { id: 'outer' };
+  const inner = { id: 'inner' };
+  const routes: boolean[] = [];
+  b.cue({
+    patch: patch<Part, Pose>(0, () => {
+      a.probe(inner);
+      a.pull([inner], { crawl: new Float64Array(1) });
+      a.atRest(inner);
+      throw new Error('nested read');
+    }, { writes: ['crawl'] }),
+  });
+  a.cue({
+    role: 'role',
+    patch: patch<Part, Pose>(0, (_phase, subject) => {
+      if (subject === outer) {
+        expect(() => b.probe(inner)).toThrow('nested read');
+        a.probe(inner);
+      } else routes.push(reading.mix === a);
+      return { crawl: 10 };
+    }, { writes: ['crawl'] }),
+  });
+  a.sync(0);
+  b.sync(0);
+  expect(a.probe(outer, undefined, { role: 'role' }).crawl).toBe(10);
+  expect(routes).toContain(true);
+  expect(routes.at(-1)).toBe(false);
 });

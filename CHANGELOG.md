@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Callbacks into a live mix on another transport resume live routing until the role read continues.
+
 - Reading an unprobed subject through a handle leaves a settled mix at rest.
 
 - A blend selector and its member patches keep independent state when they reuse an owner, including in isolated reads.
