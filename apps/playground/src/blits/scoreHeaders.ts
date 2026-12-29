@@ -56,12 +56,13 @@ export function headerOf(
   const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
   if (fadeIn && !o.reduce) h.fadeIn = fadeIn;
   if (fadeOut && !o.reduce) h.fadeOut = fadeOut;
-  if (!o.reduce && Number.isFinite(h.end) && p?.out !== undefined && g.fade.out) {
-    const at = p.out + g.fade.out;
-    h.ownFade = { at, fade: g.fade.out };
-  } else if (h.fadeOut && Number.isFinite(h.end)) {
-    h.ownFade = { at: h.end, fade: h.fadeOut };
+  // Capture the owner's own fall before the header is clipped to its ancestor.
+  let ownFade: Pick<NonNullable<Clip['cut']>, 'at' | 'fade'> | undefined;
+  if (!o.reduce && Number.isFinite(h.end)) {
+    if (p?.out !== undefined && g.fade.out) ownFade = { at: p.out + g.fade.out, fade: g.fade.out };
+    else if (h.fadeOut) ownFade = { at: h.end, fade: h.fadeOut };
   }
+  h.memberFades = ownFade ? [...(owner?.memberFades ?? []), ownFade] : owner?.memberFades;
   if (!o.reduce && p?.start !== undefined) {
     const peak = fadePeakOf(p, start, fadeIn ?? 0, fadeOut ?? 0, g.fade.ease);
     if (peak !== undefined) {

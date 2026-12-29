@@ -106,15 +106,19 @@ const ASYNC: unknown = Object.getPrototypeOf(async () => {});
 const GENERATOR: unknown = Object.getPrototypeOf(function* () {});
 const ASYNC_GENERATOR: unknown = Object.getPrototypeOf(async function* () {});
 
+const SYNC_FUNCTION = 'must not be async or a generator';
+
+function isDeferredFunction(fn: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(fn);
+  return proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR;
+}
+
 function syncFunction(value: unknown): void {
-  if (typeof value !== 'function') return;
-  const proto: unknown = Object.getPrototypeOf(value);
-  if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
-    throw new Error('must not be async or a generator');
+  if (typeof value === 'function' && isDeferredFunction(value)) throw new Error(SYNC_FUNCTION);
 }
 
 /** Check raw functions at signal construction without replacing the signals they pass in. */
-function signalMaker<Args extends unknown[], Out>(make: (...args: Args) => Out) {
+function signalMaker<Args extends readonly unknown[], Out>(make: (...args: Args) => Out) {
   return (...args: Args): Out => {
     for (const arg of args) {
       syncFunction(arg);
@@ -159,9 +163,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
     captured = capture?.(make);
     made = synchronous(captured ? captured.result : make(), 'must be a function');
     if (typeof made !== 'function') return { error: 'must be a function', line: null };
-    const proto: unknown = Object.getPrototypeOf(made);
-    if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
-      return { error: 'must not be async or a generator', line: null };
+    if (isDeferredFunction(made)) return { error: SYNC_FUNCTION, line: null };
   } catch (err) {
     return { error: message(err), line: lineOf(err) };
   }

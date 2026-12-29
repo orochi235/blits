@@ -425,3 +425,26 @@ it('pads only valid header bars and keeps a short fade anchored to its actual en
   const short = headerExtent(header({ start: 0, end: 30, fadeOut: 30 }), s);
   expect(slopePolygon(short, s, 0, 8, 12000)).toBe('0,8 0,0 2.5,7 4,7 4,8');
 });
+
+it('deduplicates announcements before any label flips to its other side', () => {
+  const s = scaleOf(1000, 1000, 140);
+  const beat = { at: 0, label: 'beat' };
+  const long = { at: 0, label: 'W'.repeat(25) };
+  expect(rulerMarkLabels([beat, long, beat], s, 1000).map((l) => l.text)).toEqual([
+    'beat',
+    long.label,
+  ]);
+});
+
+it('merges a new intersection created by repositioning a joined label', () => {
+  const s = scaleOf(1000, 1000, 0);
+  const marks = [
+    { at: 40, label: 'a' },
+    { at: 60, label: 'b' },
+    { at: 65, label: 'c' },
+  ];
+  const width = (text: string) => (text === ' · ' ? 3 : 10);
+  expect(markLabels(marks, s, 'before', 0, { from: 0, to: 1000 }, width)).toMatchObject([
+    { text: 'a · b · c', from: 4, to: 40 },
+  ]);
+});
