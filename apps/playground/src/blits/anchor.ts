@@ -174,7 +174,7 @@ function anchorFault(a: unknown, depth = 0): string | null {
   if (a.of !== undefined) {
     const odd = extra(a, ['of', 'mark', 'by']);
     if (odd !== undefined) return `an anchor has no "${odd}"`;
-    if (!str(a.mark) || a.mark === '')
+    if (!str(a.mark))
       return `mark is one of ${MARKS.join(', ')}, or a mark placed inside the voice`;
     return queryFault(a.of);
   }

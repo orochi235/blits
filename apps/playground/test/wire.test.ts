@@ -1,6 +1,6 @@
 import { parsePlacement } from '@pg/blits/anchor';
 import { waitsOnSelf } from '@pg/blits/anchorFaults';
-import { compile } from '@pg/blits/compile';
+import { close, compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
 import { markId } from '@pg/blits/markNode';
 import blend from '@pg/blits/presets/blend';
@@ -486,4 +486,18 @@ it("draws a wire's anchor as one link to the voice it came from", () => {
   const rival = { ...next, announced: [{ name: 'a', at: 100 }] };
   expect(timingOf(rival).nodes.some((n) => n.kind === 'query')).toBe(true);
   expect(linksOf(rival)).toEqual([{ ...link, join: 'any' }]);
+});
+
+it('references a blank custom mark but still requires a mark field', () => {
+  const placement = { start: { of: 'intro', mark: '' } };
+  expect(parsePlacement(JSON.stringify(placement))).toEqual({ placement });
+  expect(parsePlacement('{"start":{"of":"intro"}}')).toHaveProperty('error');
+  const c = comp([
+    voice({ id: 'intro', patch: keys, marks: { '': 250 } }),
+    voice({ id: 'follower', patch: keys, anchor: placement }),
+  ]);
+  const built = compile(c, subjects);
+  built.transport.sync(0);
+  expect(built.mix.timing(built.handles.get('follower')!).plays?.from).toBe(250);
+  close(built);
 });
