@@ -20,6 +20,18 @@ describe("a motion's types", () => {
     expectTypeOf(g.read).returns.toEqualTypeOf<Motion<readonly [number, number]> | undefined>();
     const t = tween<Part, Pose, readonly [0 | 100, 0]>('p', { from: [0, 0], to: [100, 0], ms: 1 });
     expectTypeOf(t.read).returns.toEqualTypeOf<Motion<readonly [number, number]> | undefined>();
+    expectTypeOf<NonNullable<ReturnType<typeof s.read>>['value']>().toExtend<
+      Parameters<typeof s.to>[1]
+    >();
+    expectTypeOf<NonNullable<ReturnType<typeof g.read>>['velocity']>().toExtend<
+      Parameters<typeof g.push>[1]
+    >();
+    expectTypeOf<NonNullable<ReturnType<typeof g.read>>['value']>().toExtend<
+      Parameters<typeof g.set>[1]
+    >();
+    expectTypeOf<NonNullable<ReturnType<typeof t.read>>['value']>().toExtend<
+      Parameters<typeof t.to>[1]
+    >();
   });
 });
 

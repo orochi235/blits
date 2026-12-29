@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Motion controls accept the widened values returned by read, even when the authored endpoints are literals.
+
 - Clarify when a released arc without an exit leaves during forward or reverse playback.
 
 - Clarify that either kind of explicit arc hold loops active voices by default.
