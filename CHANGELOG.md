@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep the mark selected by a pending `next` anchor when an offset delays its start past that mark.
+
 - Let score-qualified anchors follow a sibling’s start before their owner opens.
 
 - Capture anchor queries at cue time so edits to a reused query no longer change existing cues.

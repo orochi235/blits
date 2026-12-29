@@ -1350,3 +1350,11 @@ A paused clock can write several snapshots at the same time, and a late fade can
 record at an earlier time. A numbered preparation passes the frame to the store so its lower
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
+
+
+### Pending `next` anchors keep their selected mark
+
+An anchor's offset is measured on the owner's clock and a join can carry a different offset for
+each member. Until the voice starts, each `next` query looks from the earlier of now and the
+unshifted mix time of its last pick. That keeps a coarse frame from skipping a mark a finer frame
+would have used. History restores those picks, and paging keeps the announcements they can use.

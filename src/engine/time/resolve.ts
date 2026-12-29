@@ -112,8 +112,22 @@ function answer<I, O>(
   const { query, mark, shift: by } = a;
   // A span's fit reads `earliest`, so it asks for no mark that fit decides.
   const uncut = path.startsWith('earliest') && o !== null ? o : false;
-  const picked = pickMark(mix, query, mark, self, uncut);
+  const next = typeof query !== 'string' && query.resolver === 'next' ? `next:${path}` : undefined;
+  const previous = next === undefined ? undefined : self.answers?.get(next);
+  const picked = pickMark(mix, query, mark, self, uncut, previous);
   const t = picked.answer();
+  if (
+    keep &&
+    next !== undefined &&
+    self.state === 'pending' &&
+    t != null &&
+    Number.isFinite(t) &&
+    previous !== t
+  ) {
+    self.answers ??= new Map();
+    self.answers.set(next, t);
+    noteControls(mix, self);
+  }
   if (t === undefined || t === null || t === Infinity) {
     const now = Number.isNaN(mix.sampled) ? -Infinity : localNow(mix, self);
     const lower = o !== null && heading(o, mix.sampled, true) < 0 ? -Infinity : now + by;
@@ -203,13 +217,17 @@ function pickMark<I, O>(
   mark: MarkName,
   self: Voice<I, O>,
   uncut: Voice<I, O> | false,
+  previous: number | undefined,
 ): Pick {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
   const resolver = q.resolver ?? 'last';
   // A pending voice placed at a mark the frame just passed still starts from it, partway in.
-  const now = resolver === 'next' ? nextFrom(self, nowSoFar(mix)) : nowSoFar(mix);
+  const now =
+    self.state === 'pending' && previous !== undefined
+      ? Math.min(nowSoFar(mix), previous)
+      : nowSoFar(mix);
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
@@ -303,11 +321,6 @@ function pickMark<I, O>(
   return picked.any ? picked : forgotten;
 }
 
-/** From when a pending voice's `next` looks: now, or its start where the frame just passed it. */
-function nextFrom<I, O>(self: Voice<I, O>, now: number): number {
-  return self.state === 'pending' ? Math.min(now, startOf(self)) : now;
-}
-
 /**
  * Adds to `out` the announced marks that `next` can still pick from before mix time `reach`, dated by
  * `timeOf`: for each such anchor of a voice pending now, or at frame `firstSeq` or later, which a seek
@@ -323,16 +336,16 @@ export function nextPicks<I, O>(
 ): void {
   const anchor = voice.spec.anchor;
   if (anchor === undefined || (voice.state !== 'pending' && voice.begunSeq < firstSeq)) return;
-  const from = startOf(voice);
-  if (!(from < reach)) return;
-  const visit = (side: number | Target | undefined): void => {
+  const visit = (side: number | Target | undefined, path: string): void => {
     if (side === undefined || typeof side === 'number') return;
     if (side.form === 'all' || side.form === 'any') {
-      side.members.forEach(visit);
+      side.members.forEach((member, i) => visit(member, `${path}.${i}`));
       return;
     }
     const q = typeof side.query === 'string' ? { name: side.query } : side.query;
     if (q.resolver !== 'next') return;
+    const from = voice.answers?.get(`next:${path}`) ?? startOf(voice);
+    if (!(from < reach)) return;
     const score = q.score ?? voice.spec.score;
     // A later drop or rewind can change which announcing slots the voice hears.
     const picks = new Map<number, { mark: Announced; time: number }>();
@@ -346,7 +359,8 @@ export function nextPicks<I, O>(
     }
     for (const { mark } of picks.values()) out.add(mark);
   };
-  for (const side of Object.values(anchor)) visit(side);
+  visit(anchor.start ?? anchor.in, 'start');
+  visit(anchor.out ?? anchor.end, 'out');
 }
 
 /**

@@ -161,6 +161,20 @@ describe('a query naming a score across mixes', () => {
 
 // types/place.ts, Query: `next` picks "the earliest whose mark is still to come".
 describe('a next anchor', () => {
+  it('keeps a picked beat when its offset start is still ahead', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.announce('beat', { at: 100 });
+    m.announce('beat', { at: 400 });
+    const v = m.cue({
+      patch: hold(1000),
+      anchor: { start: { with: { name: 'beat', resolver: 'next' }, by: 100 } },
+    });
+    m.sync(150);
+    m.sync(201);
+    expect([v.state, startOf(m, v.id)]).toEqual(['live', 200]);
+  });
+
   it('starts from the mark it waited for when a frame passes it', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);
