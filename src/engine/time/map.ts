@@ -101,8 +101,8 @@ function through<I, O>(
     (next || marked || owner.remap !== null)
   ) {
     const opening = ramp === owner ? own : ownTimeFor(owner, t, backsWith(ramp) !== flipped);
-    const at = mappedTurn(ramp, owner.stopsAt, above, opening, turned);
-    if (Number.isFinite(at)) return floor === undefined ? at : Math.max(at, floor, floorOf(above));
+    const at = mappedTurn(ramp, owner.stopsAt, above, opening, turned, floor);
+    if (Number.isFinite(at)) return at;
   }
   const up = next
     ? readsAt(owner, own, owner.backs, turned, true)
@@ -133,31 +133,33 @@ function mappedTurn<I, O>(
   above: Voice<I, O>,
   own: number,
   turned: number,
+  floor?: number,
 ): number {
   const first = crossingWith(clock, own, 1);
   const second = crossingWith(clock, turned, -1);
   return Math.min(
-    first <= stopsAt ? reachableThrough(above, first) : Infinity,
-    second <= stopsAt ? reachableThrough(above, second) : Infinity,
+    first <= stopsAt ? reachableThrough(above, first, floor) : Infinity,
+    second <= stopsAt ? reachableThrough(above, second, floor) : Infinity,
   );
 }
 
 /** A crossing that every clock above reaches after its own anchor. */
-function reachableThrough<I, O>(owner: Voice<I, O>, t: number): number {
+function reachableThrough<I, O>(owner: Voice<I, O>, t: number, floor?: number): number {
   if (t === Infinity) return t;
   const above = owner.owner;
+  if (floor !== undefined) floor = Math.max(floor, owner.startFloor);
   const flipped = owner.remap !== null && turnedBack(owner);
   const clock = rampForProjection(owner);
   const own = ownTimeFor(owner, t, (clock === owner ? owner.backs : backsWith(clock)) !== flipped);
   if (clock.ramp !== null && turnsAround(clock.ramp)) {
     const turned = ownTimeFor(owner, t, !flipped);
-    if (above !== null) return mappedTurn(clock, owner.stopsAt, above, own, turned);
+    if (above !== null) return mappedTurn(clock, owner.stopsAt, above, own, turned, floor);
     const at = Math.min(crossingWith(clock, own, 1), crossingWith(clock, turned, -1));
-    return at <= owner.stopsAt ? at : Infinity;
+    return at <= owner.stopsAt ? Math.max(at, floor ?? -Infinity) : Infinity;
   }
   const at = crossingWith(owner, own, owner.backs ? -1 : 1);
   if (at > owner.stopsAt) return Infinity;
-  return above === null ? at : reachableThrough(above, at);
+  return above === null ? Math.max(at, floor ?? -Infinity) : reachableThrough(above, at, floor);
 }
 
 /**
