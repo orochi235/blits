@@ -122,7 +122,7 @@
 .result {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9ch), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10ch), 1fr));
   justify-content: start;
   gap: var(--wzl-space-xs) var(--wzl-space-md);
   font-family: var(--wzl-font-ui);
