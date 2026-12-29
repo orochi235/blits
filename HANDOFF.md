@@ -32,19 +32,14 @@ Rebased on `ea8ecdf6b`, where five engine files conflicted.
 `BLITS_LANES=off` on `main` too; the branch fixes them. **Hardening fails 20 tests, and plain `main` fails the same 20 on the same scenes**,
 so the branch is not the cause; see below. `BLITS_HARDENING=1` runs only the hardening files, so the plain suite is a run of its own.
 
-**`main` answers wrongly after some seeks back, since skulkr's landings of 2026-12-28.** Hardening passed at `a5ed87253`. `origin/main` is
-`866227c75`, from before them, so nothing broken is published: Mike was told not to push `main` until this is fixed. Bisected over
-first-parent landings that touch `src`, by hardening file:
+**`main`'s seek bugs are fixed (2026-12-28, merge `358856179` in local `main`, not pushed).** `origin/main` was pushed at 23:11 that night
+with the bugs in, and has them until the next push. Two causes: a `rate` write on a pending voice left the frame's earlier read standing
+(scour 794, `7462c52fa`), and a probe after a pull cost a retarget its speed (scour 822, `348b9d9c7`). Scour 791 broke nothing: it fixed
+callback seed 2297. Hardening, the suite, lint, typecheck, and bundles passed on `86b1bb65c`; with lanes off, two tests failed until this
+branch's `7f3312da0` was picked over.
 
-| File | First bad landing | Example |
-|---|---|---|
-| `back.test.ts`, `determinism.test.ts` (`seek-again`) | `8447ab566`, scour 794 | scene 176: played 1, back reads 2 |
-| `callbacks.test.ts` | `42b62eea8`, scour 791 | seed 2297; more fail by `446e0263d`, scour 821 |
-| `unmeddled.test.ts` | `eafab2a6a`, scour 822 | a read by the host changes what a patch reads |
-
-Each is the first landing to fail its file, not proof that no later one adds a failure. The commit inside each merge is not found yet.
-The bisect script is `/private/tmp/claude-501/s/619073821609/scratchpad/bis/bisect.sh` (a reboot clears it): file, good, bad, and
-`--first-parent` or nothing, sent through `onto do --ref <bad> -- bash -c "$(cat …)" bisect …`.
+**skulkr's blits fix runs are paused, on Mike's word (2026-12-28).** `skulkr fix resume` lifts it: his to say. The pause does not hold a run
+already landing (842 with 854, 852, 858), so run hardening again after any of them lands.
 
 **For Mike to know at the merge,** none ruled on by him:
 - `input(read)` returns a new signal and no longer marks `read` itself (`CHANGELOG.md`, Changed).
@@ -54,11 +49,10 @@ The bisect script is `/private/tmp/claude-501/s/619073821609/scratchpad/bis/bise
 **Scour fix 754 is landed by hand** in local `main` and recorded, on his word (2026-12-28).
 
 **Next:**
-1. Find the commit in each of the three landings (bisect inside the merge), and fix it in `main`'s line with hardening green. Mike was asked
-   whether to pause skulkr's blits landings meanwhile and has not answered: do not pause them, or revert a landing, without his word.
-   The ordinary suite passes with these bugs in, so tell him skulkr's gate needs hardening for engine landings.
-2. Rebase `weight-inputs`, run the whole gate, hardening included, and merge once Mike says so: he has been asked and has not answered.
-   Then rule D53 fixed (skill `skulkr-rule`). Merging is not pushing: ask for each.
+1. Ask Mike to push `main`, and whether skulkr's gate should run hardening for engine landings: the ordinary suite passed with these bugs in.
+2. Rebase `weight-inputs` (`weigh.ts`, `around.ts`, and `blend.ts` conflict; drop `7f3312da0`, which `main` has), run the whole gate, hardening
+   included, and merge once Mike says so: he has been asked and has not answered. Then rule D53 fixed (skill `skulkr-rule`). Merging is not
+   pushing: ask for each.
 3. Still to build, roughly in order: an idle subject's chain (`chain` D23), `muted` on a voice (`kit` D102), the exact step for
    quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
 
