@@ -186,6 +186,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   outSet: { back: 'logged', copy: 'share' },
   // The host time its start was given at, which a seek pins it to again.
   pinned: { back: 'host', copy: 'share' },
+  hostStart: { back: 'fixed', copy: 'share' },
+  hostOut: { back: 'fixed', copy: 'share' },
   offset: { back: 'fixed', copy: 'share' },
   // A sleep ends once: the cue made in it starts where the sleep ended, as `first` says.
   waking: { back: 'host', copy: 'share' },

@@ -74,7 +74,8 @@ export function resolve<I, O>(
   const o = self.owner;
   if (typeof a === 'number') {
     if (o !== null) return { time: a, at: mixTime(o, a) };
-    const time = mixAt(mix, a - self.offset);
+    const host = (path === 'out' ? self.hostOut : self.hostStart) ?? a - self.offset;
+    const time = mixAt(mix, host);
     return { time, at: time };
   }
   if (a.form === 'all' || a.form === 'any') {

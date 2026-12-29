@@ -39,13 +39,14 @@ import { rampTime } from '../time/clock.js';
 import { defaultFit } from '../time/fit.js';
 import { hasStarted } from '../time/origin.js';
 import { adopt, Holding, heading, ownerPatch, ownerReading, startsOn } from '../time/owner.js';
-import { pin, place } from '../time/place.js';
+import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
 import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozes, sleepOf } from '../time/transport/doze.js';
+import { hostTime } from '../time/transport/drive.js';
 import { schedule } from './due.js';
 import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
@@ -204,8 +205,15 @@ function make<I, O>(
     if (mix.reduced) voice.stilled = [Number.NEGATIVE_INFINITY];
   }
   if (owner?.fitting) checkChild(spec, voice);
-  if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')
-    voice.pinned = spec.start - mix.offset;
+  if (owner === null) {
+    const anchor = spec.anchor;
+    const start = anchor?.start ?? anchor?.in;
+    const out = anchor?.out ?? anchor?.end;
+    if (typeof start === 'number') voice.hostStart = hostTime(mix.clock, start);
+    if (typeof out === 'number') voice.hostOut = hostTime(mix.clock, out);
+    if (spec.start !== undefined && voice.state === 'pending')
+      voice.pinned = hostTime(mix.clock, spec.start);
+  }
   confine(mix, voice);
   return voice;
 }
@@ -360,7 +368,7 @@ export function cueStart<I, O>(
     : owner !== null
       ? (spec.start ?? (local > 0 ? local : 0))
       : spec.start !== undefined
-        ? mixAt(mix, spec.start - mix.offset)
+        ? mixAt(mix, hostTime(mix.clock, spec.start))
         : Number.isNaN(mix.sampled)
           ? 0
           : dozes(mix)
@@ -758,7 +766,7 @@ function join<I, O>(
   }
   voice.placing = anchored;
   // A start the host gave by its own clock, where the mix's rate puts it.
-  if (!Number.isNaN(voice.pinned) && voice.state === 'pending') pin(mix, voice, voice.pinned);
+  pinVoice(mix, voice);
   if (voice.freezesBefore && !Number.isNaN(voice.opened)) openWaiting(mix, voice);
   // A read ahead's copy leaves the patch asking the live mix for its time.
   if (motion !== undefined && !mix.projecting) {

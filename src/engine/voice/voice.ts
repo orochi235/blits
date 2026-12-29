@@ -485,6 +485,9 @@ export class Voice<I, O> {
   pinned = Number.NaN;
   /** The mix's offset when it was cued: a timestamp in its anchor converts at this one. */
   offset = 0;
+  /** Numeric anchor edges, converted once from timestamps at the cue. */
+  hostStart?: number;
+  hostOut?: number;
   /** Cued with no start while its mix slept, so the next sync sets its start. */
   waking = false;
   /** The recorded sleep a cue without an explicit start waits for. */

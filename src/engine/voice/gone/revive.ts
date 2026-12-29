@@ -96,6 +96,8 @@ interface PackedVoice {
   /** Absent from a store written before a voice kept it. */
   waitedShown?: boolean;
   pinned: number;
+  hostStart?: number;
+  hostOut?: number;
   /** Absent from a store written before a voice kept it. */
   offset?: number;
   latest: number;
@@ -341,6 +343,8 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     opened: voice.opened,
     waitedShown: voice.waitedShown,
     pinned: voice.pinned,
+    ...(voice.hostStart !== undefined && { hostStart: voice.hostStart }),
+    ...(voice.hostOut !== undefined && { hostOut: voice.hostOut }),
     offset: voice.offset,
     latest: voice.latest,
     soonest: voice.soonest,
@@ -437,6 +441,8 @@ export function reviveVoice<I, O>(
   voice.opened = d.opened;
   voice.waitedShown = d.waitedShown ?? false;
   voice.pinned = d.pinned;
+  voice.hostStart = d.hostStart;
+  voice.hostOut = d.hostOut;
   const anchor = spec.anchor;
   voice.placing = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   voice.offset = d.offset ?? 0;

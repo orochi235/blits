@@ -16,7 +16,7 @@ import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
-import { place } from '../../time/place.js';
+import { pinVoice, place } from '../../time/place.js';
 import { unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
 import { dropRemade, restoreJoinOrder } from '../../time/transport/joined.js';
@@ -839,11 +839,7 @@ function back<I, O>(
   mix.heldTo = t;
   mix.movedTo = t;
   mix.pins = null;
-  for (const voice of kept)
-    if (voice.state === 'pending' && !Number.isNaN(voice.pinned)) {
-      mix.pins ??= new Map();
-      mix.pins.set(voice, voice.pinned);
-    }
+  for (const voice of kept) pinVoice(mix, voice);
   mix.due.clear();
   for (const voice of kept) schedule(mix, voice);
   mix.stir();

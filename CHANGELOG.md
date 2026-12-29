@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Land numeric placement edges at their host timestamps while a reverse drive holds the mix clock still.
+
 - Refuse member grids that conflict with a transport grid preserved ahead of a rewound clock.
 
 - Apply debugger grid edits immediately while preserving pending host grids and checking taped writes against replayable settings.

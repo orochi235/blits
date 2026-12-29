@@ -40,7 +40,15 @@ export function startOf<I, O>(voice: Voice<I, O>, marked = false): number {
 export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void {
   mix.pins ??= new Map();
   mix.pins.set(voice, u);
-  voice.pinned = u;
+}
+
+/** Register open timestamp edges for repinning and held-drive wakes. */
+export function pinVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const start = voice.state === 'pending' ? (voice.hostStart ?? voice.pinned) : NaN;
+  const out =
+    voice.state !== 'fading' && voice.state !== 'done' && !voice.outSet ? voice.hostOut : undefined;
+  if (!Number.isNaN(start)) pin(mix, voice, start);
+  else if (out !== undefined) pin(mix, voice, out);
 }
 
 /**
@@ -49,9 +57,17 @@ export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void
  */
 export function repin<I, O>(mix: Mixer<I, O>, now = mix.sampled): void {
   const pins = mix.pins as Map<Voice<I, O>, number>;
-  for (const [voice, u] of pins) {
-    if (voice.state !== 'pending') pins.delete(voice);
-    else startAt(mix, voice, mixAt(mix, u), now);
+  for (const voice of pins.keys()) {
+    if (voice.state === 'pending' && !Number.isNaN(voice.pinned))
+      startAt(mix, voice, mixAt(mix, voice.pinned), now);
+    else if (
+      !(voice.state === 'pending' && voice.hostStart !== undefined) &&
+      (voice.hostOut === undefined ||
+        voice.outSet ||
+        voice.state === 'done' ||
+        voice.state === 'fading')
+    )
+      pins.delete(voice);
   }
 }
 
@@ -297,8 +313,13 @@ function settle<I, O>(mix: Mixer<I, O>): boolean {
  */
 export function misplaced<I, O>(mix: Mixer<I, O>): boolean {
   if (mix.pins !== null)
-    for (const [voice, u] of mix.pins)
-      if (voice.state === 'pending' && mixAt(mix, u) !== voice.start) return true;
+    for (const voice of mix.pins.keys())
+      if (
+        voice.state === 'pending' &&
+        !Number.isNaN(voice.pinned) &&
+        mixAt(mix, voice.pinned) !== voice.start
+      )
+        return true;
   if (mix.anchored === 0) return false;
   for (const voice of mix.cued) {
     const anchor = voice.spec.anchor;

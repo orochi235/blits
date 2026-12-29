@@ -43,6 +43,11 @@ export function begunOffset({ drive, last, offset }: Transport): number {
   return drive === null ? offset : last - drive.wall - drive.u;
 }
 
+/** Fix a host timestamp on the host clock that will reach it. */
+export function hostTime(t: Transport, timestamp: number): number {
+  return timestamp - (timestamp > t.last ? begunOffset(t) : t.offset);
+}
+
 /** What `drive` read at `wall`: by the clock it ran on then. */
 export function readDriven({ ran, clock }: Drive, wall: number): number {
   let c = clock;
@@ -116,7 +121,7 @@ export function driven(
     // so a seek back finds the frame before it as it showed, and so does a start host time reached.
     // Ticking every sync would grow the frame records without end while it stays held.
     const host = heldHost(drive);
-    if (heldNeedsFrame(transport, host)) land(transport, t);
+    if (heldNeedsFrame(transport, host, drive.u + from)) land(transport, t);
     for (const m of transport.members) {
       m.frame = nextFrame();
       m.lanes?.refill();
@@ -149,14 +154,29 @@ function land(transport: Transport, t: number): void {
 }
 
 /** Whether a sync at a held time has something to land. */
-export function heldNeedsFrame(transport: Transport, host: number): boolean {
-  return transport.members.some((m) => m.stirred || pinReached(m, host));
+export function heldNeedsFrame(transport: Transport, host: number, from = -Infinity): boolean {
+  return transport.members.some((m) => m.stirred || pinReached(m, host, from));
 }
 
 /** Whether a pending voice of `mix` waits on a host time `host` has reached. */
-function pinReached<I, O>(mix: Mixer<I, O>, host: number): boolean {
+function pinReached<I, O>(mix: Mixer<I, O>, host: number, from = -Infinity): boolean {
   if (mix.pins === null) return false;
-  for (const [voice, u] of mix.pins) if (voice.state === 'pending' && u <= host) return true;
+  for (const voice of mix.pins.keys()) {
+    if (voice.state === 'pending') {
+      const start = voice.hostStart ?? voice.pinned;
+      if (start <= host && (voice.hostStart === undefined || start > from)) return true;
+    }
+    const out = voice.hostOut;
+    if (
+      out !== undefined &&
+      out > from &&
+      out <= host &&
+      !voice.outSet &&
+      voice.state !== 'fading' &&
+      voice.state !== 'done'
+    )
+      return true;
+  }
   return false;
 }
 

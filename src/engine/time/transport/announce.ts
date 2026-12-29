@@ -1,7 +1,7 @@
 import { record } from '../../history/tape/tape.js';
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import { startOf } from '../place.js';
-import { begunOffset } from './drive.js';
+import { hostTime } from './drive.js';
 import { markAt } from './pace.js';
 import type { Transport } from './transport.js';
 
@@ -38,10 +38,7 @@ export function announce(
   mix: string | undefined,
 ): void {
   const { at: given, score, tags = [] } = opts;
-  // One still to come goes by the offset a drive ends on, which is also how it is dated: see `announcedAt`.
-  const off =
-    given !== undefined && given > transport.last ? begunOffset(transport) : transport.offset;
-  const at = given !== undefined ? given - off : transport.u;
+  const at = given !== undefined ? hostTime(transport, given) : transport.u;
   const mark: Announced = {
     name,
     score,

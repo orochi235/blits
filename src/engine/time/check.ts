@@ -11,6 +11,7 @@ import { nowSoFar } from './now.js';
 import { meetsNext } from './pick.js';
 import { startOf } from './place.js';
 import { hears, mixAt, nextCutoff, priorNext } from './resolve.js';
+import { hostTime } from './transport/drive.js';
 import { markAt } from './transport/pace.js';
 
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
@@ -103,7 +104,7 @@ export function checkPlacement<I, O>(
     if (p.voice !== null) return p.voice.state === 'pending' ? startOf(p.voice) : undefined;
     const at = p.spec.start ?? p.spec.anchor?.start;
     if (typeof at !== 'number') return undefined;
-    return p.owner === null ? mixAt(p.mix, at - p.mix.offset) : mixTime(p.owner, at);
+    return p.owner === null ? mixAt(p.mix, hostTime(p.mix.clock, at)) : mixTime(p.owner, at);
   };
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
