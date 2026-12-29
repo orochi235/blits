@@ -8,7 +8,7 @@ import {
 } from '../../engine/fold/channels.js';
 import { membersOf, memberTurns, rotationsOf } from '../../engine/fold/vec/members.js';
 import { stockPointwise } from '../../engine/fold/vec/vec.js';
-import { arrayCopy, copyable, copySample } from '../../engine/mix/debug/clone.js';
+import { copy, copySample } from '../../engine/mix/debug/clone.js';
 import { refuse } from '../../refuse.js';
 import type {
   Channel,
@@ -679,34 +679,7 @@ function keyCopy(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) return value;
   // A flat array, as nearly every sample is, takes no map: one a sample cost `keys-` 31 B.
   if (Array.isArray(value) && !nested(value)) return [...value];
-  return deepCopy(value, new Map());
-}
-
-function deepCopy(value: unknown, copies: Map<object, unknown>): unknown {
-  if (typeof value !== 'object' || value === null || !copyable(value)) return value;
-  const prior = copies.get(value);
-  if (prior !== undefined) return prior;
-  if (ArrayBuffer.isView(value)) {
-    const view = arrayCopy(value);
-    copies.set(value, view);
-    return view;
-  }
-  if (Array.isArray(value)) {
-    const out = new Array<unknown>(value.length);
-    copies.set(value, out);
-    for (let i = 0; i < value.length; i++) out[i] = deepCopy(value[i], copies);
-    return out;
-  }
-  const out: Record<string, unknown> =
-    Object.getPrototypeOf(value) === null ? Object.create(null) : {};
-  copies.set(value, out);
-  for (const name of Reflect.ownKeys(value)) {
-    if (!Object.prototype.propertyIsEnumerable.call(value, name)) continue;
-    const field = deepCopy((value as Record<PropertyKey, unknown>)[name], copies);
-    if (typeof name === 'symbol') (out as Record<PropertyKey, unknown>)[name] = field;
-    else put(out, name, field);
-  }
-  return out;
+  return copy(value);
 }
 
 function nested(value: readonly unknown[]): boolean {

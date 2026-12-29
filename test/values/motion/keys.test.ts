@@ -1188,3 +1188,24 @@ it('samples prototype-named channels omitted by a partial patch kit', () => {
   m.sync(50);
   expect(m.probe({}).__proto__).toEqual([1, 2]);
 });
+
+it('keeps mutable values nested in authored arrays and records private to keyframes', () => {
+  const date = new Date(0);
+  const map = new Map([['gain', 1]]);
+  const p = keys<null, { x: { date: Date; nested: [Date, Map<string, number>]; map: Map<string, number> } }>(
+    100, [{ at: 0, delta: { x: { date, map, nested: [date, map] } } }],
+  );
+  date.setTime(1000);
+  map.set('gain', 2);
+  for (const value of [p.at(0, null, {} as never).x, p.keys?.[0]?.delta.x]) {
+    value?.date.setTime(2000);
+    value?.nested[1].set('gain', 3);
+  }
+  for (const patch of [p, { ...p }]) {
+    const x = patch.at(0, null, {} as never).x;
+    expect(x?.date.getTime()).toBe(0);
+    expect(x?.nested[0].getTime()).toBe(0);
+    expect(x?.map.get('gain')).toBe(1);
+    expect(x?.nested[1].get('gain')).toBe(1);
+  }
+});
