@@ -1,6 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import { roleKey } from '../engine/mix/signals/blend.js';
-import { reading } from '../engine/mix/signals/reading.js';
+import { reading, readLive } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
 import { overBinding, overKernel, overTable } from './bounds.js';
@@ -224,8 +224,13 @@ export class GpuSide<I> {
    */
   channel(name: string): GpuChannel | null {
     if (this.off) return null;
-    if (!this.standing()) this.refresh();
-    return this.outputs.get(name) ?? null;
+    const resume = reading.copies !== null && !this.mix.projecting ? readLive() : null;
+    try {
+      if (!this.standing()) this.refresh();
+      return this.outputs.get(name) ?? null;
+    } finally {
+      resume?.();
+    }
   }
 
   /**
@@ -246,6 +251,7 @@ export class GpuSide<I> {
    */
   read(name: string, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.off) return Promise.resolve(null);
+    const resume = reading.copies !== null && !this.mix.projecting ? readLive() : null;
     try {
       // Copy this channel at the turn if the last fold had it. Only keep asking for it if
       // the refresh still folds it.
@@ -256,6 +262,8 @@ export class GpuSide<I> {
       return this.readback.read(name, this.mix.frame, into);
     } catch {
       return Promise.resolve(null);
+    } finally {
+      resume?.();
     }
   }
 
