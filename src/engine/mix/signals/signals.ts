@@ -101,7 +101,7 @@ export function steadyAt(signal: object, frame: number, mix: object, since: numb
 function checkSteady(signal: object, frame: number, mix: object, since: number): Visit {
   if (reports.has(signal)) return changedSince(signal, since) ? 'stop' : 'skip';
   const byMix = follows.get(signal);
-  if (byMix === undefined) return pure.has(signal) ? 'descend' : 'stop';
+  if (byMix === undefined) return pure.has(signal) || reportedDerived.has(signal) ? 'descend' : 'stop';
   const f = byMix.get(mix);
   return f !== undefined && f.readAt === frame && f.movedAt !== frame ? 'descend' : 'stop';
 }
@@ -149,7 +149,10 @@ export function collectReporters(signal: object, inputs: Set<object>): void {
 }
 
 function addReporter(signal: object, inputs: Set<object>, register?: boolean): Visit {
-  if (register && sources.has(signal)) reports.add(signal);
+  if (register) {
+    if (sources.has(signal)) reports.add(signal);
+    if (derived.has(signal)) reportedDerived.add(signal);
+  }
   if (!reports.has(signal)) return 'descend';
   inputs.add(signal);
   return 'skip';
@@ -204,6 +207,8 @@ const inputOf = (signals: readonly { readonly input?: boolean }[]): boolean =>
 
 /** The signals a combinator reads, for whatever has to see through it to theirs. */
 const parts = new WeakMap<object, readonly object[]>();
+const derived = new WeakSet<object>();
+const reportedDerived = new WeakSet<object>();
 
 /** The signals `signal` is built on, where a combinator or `input(read, of)` made it. */
 export const partsOf = (signal: object): readonly object[] | undefined => parts.get(signal);
@@ -289,6 +294,7 @@ export function input<I, H = unknown>(
   const forward = (subject: I, setting: Setting<unknown, H>) => read(subject, setting);
   if (of !== undefined) {
     const signal = marked(forward, of);
+    derived.add(signal);
     return Object.assign(signal, {
       touch() {
         const inputs = new Set<object>();

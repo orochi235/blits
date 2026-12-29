@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Derived inputs can let the mix rest once they report and their dependencies settle.
+
 - Packed ordered color motions preserve the launch tangent near full opacity.
 
 - Identical additive keys preserve exact linear channels through interpolation.

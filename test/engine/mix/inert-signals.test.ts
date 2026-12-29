@@ -122,6 +122,18 @@ describe('inert under a signal weight', () => {
     expect(m.inert).toBe(true);
   });
 
+  it('rests on a derived input after it reports and wakes on its source', () => {
+    const source = level<Part>(0.5);
+    const clamp = input<Part>((s, x) => Math.min(0.8, source(s, x)), [source]);
+    const { m, frame } = rig(clamp);
+    clamp.touch();
+    expect(frame(200)).toBe(5);
+    expect(m.inert).toBe(true);
+    source.set(1);
+    expect(m.inert).toBe(false);
+    expect(frame(216)).toBe(8);
+  });
+
   it('sees through peak, share and scale, and not through a plain function or a wrapper', () => {
     const k = level<Part>(0.5);
     const asleep = (w: Signal<Part>) => {
