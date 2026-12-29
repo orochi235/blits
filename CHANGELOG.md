@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Channel documentation clarifies which fold rests require a custom copy.
+
 - Trace grid documentation covers exact single-time windows.
 
 - History stores are told to use the transport archive key for marks announced through a mix.
