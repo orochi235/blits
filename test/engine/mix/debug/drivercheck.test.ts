@@ -1111,3 +1111,27 @@ it('snapshots enumerable class fields next to a callable in driver output', () =
   });
   expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
 });
+
+it('checks a rolling log on the first sync after a rebase', () => {
+  const problems = checkDriver({
+    tape,
+    frames: 12,
+    restores: false,
+    output: 'log',
+    make(opts) {
+      const m = mixFor(opts);
+      let event = 0;
+      let time = Number.NaN;
+      return {
+        mix: m,
+        frame() {
+          if (m.now !== time) event = m.now;
+          else if (m.rate !== 0) event = -1;
+          time = m.now;
+        },
+        output: () => [event],
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^after a rebase .* at frame 7,/)]);
+});

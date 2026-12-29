@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Check rolling driver logs for extra output on the first sync after a rebase.
+
 - Wake transport schedulers and mix tickers when a debugger hold changes or releases their clock.
 
 - Use host deadlines for callbacks that run while a debugger hold is being released.

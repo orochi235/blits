@@ -233,12 +233,13 @@ function checks(scene: DriverScene): string[] {
     hidden.skip(5000);
     hidden.rebase();
     // The sync after a rebase moves the mix clock nothing, so it plays a frame behind from there,
-    // to the last frame played straight. That sync itself is not compared: what a frame puts out
+    // to the last frame played straight. That sync itself is only compared for logs: what a frame puts out
     // may differ in one that moved the clock nothing.
-    hidden.frame(half + 1);
+    const from = scene.output === 'log' ? half + 1 : half + 2;
+    if (from === half + 2) hidden.frame(half + 1);
     const off = first(
       (f) => hidden.frame(f),
-      every.slice(half + 2),
+      every.slice(from),
       (f) => want.at(f - 1),
     );
     if (off !== undefined)
