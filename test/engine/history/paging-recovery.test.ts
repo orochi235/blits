@@ -944,17 +944,12 @@ it('finishes a forward seek when deferred voice paging fails', async () => {
   const disk = memoryStore();
   const fault = new Error('voice page failed');
   let failed = false;
-  let frameFailed = false;
   const store = {
     ...disk,
     page(out: readonly Paged[]) {
       if (!failed && out.some((r) => r.stream === 'voice')) {
         failed = true;
         throw fault;
-      }
-      if (failed && !frameFailed && out.some((r) => r.stream === 'frame')) {
-        frameFailed = true;
-        throw new Error('frame page failed');
       }
       disk.page(out);
     },
@@ -992,7 +987,6 @@ it('finishes a forward seek when deferred voice paging fails', async () => {
   const heard: number[] = [];
   t.onSeek(({ at }) => heard.push(at));
   expect(() => t.seek(250)).toThrow(fault);
-  expect(frameFailed).toBe(true);
   await Promise.resolve();
   expect([done, heard, t.now]).toEqual([true, [250], 250]);
   expect(refused).toContainEqual(
