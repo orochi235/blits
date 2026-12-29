@@ -348,3 +348,71 @@ it.each(['voice', 'group'])('lets a loaded %s clear its start under a span', (ki
   const { host } = column(c, 'a');
   expect(host.textContent).toContain('the span places it; set start to 0');
 });
+
+it('uses a numeric out example for the only child of a span', () => {
+  const c = comp([v('a', { owner: 's' })], [group({ id: 's', kind: 'span', span: {} })]);
+  const { host, now } = column(c, 'a');
+  const anchor = field(host, 'anchor');
+  expect(anchor.placeholder()).toBe('{"out":1000}');
+  anchor.enter(anchor.placeholder());
+  expect(now().voices[0]?.anchor).toEqual({ out: 1000 });
+});
+
+it('refuses a preset that keeps an imported start under a span and allows clearing it', () => {
+  const c = comp(
+    [v('a', { owner: 's', anchor: { start: 0 } }), v('b', { owner: 's' })],
+    [group({ id: 's', kind: 'span', span: {} })],
+  );
+  const { host, now } = column(c, 'a');
+  const clear = [...host.querySelectorAll('button')].find((b) => b.textContent === 'clear');
+  expect(clear?.disabled).toBe(false);
+  // No preset can keep that placement, so the menu itself is disabled.
+  expect(host.querySelector<HTMLButtonElement>('[aria-label="insert an anchor"]')?.disabled).toBe(
+    true,
+  );
+  field(host, 'anchor').enter('{"start":0,"out":{"with":"b"}}');
+  expect(host.textContent).toContain('a span places it, so it takes no start anchor');
+  act(() => clear?.click());
+  expect(now().voices[0]?.anchor).toBeUndefined();
+});
+
+it('shows the refusal for clearing a loop end its dependent anchor needs', () => {
+  const c = comp([
+    v('a', { loop: true, anchor: { end: 1000 } }),
+    v('b', { anchor: { start: { after: 'a' } } }),
+  ]);
+  const { host, now } = column(c, 'a');
+  const clear = [...host.querySelectorAll('button')].find((b) => b.textContent === 'clear');
+  expect(clear?.disabled).toBe(true);
+  expect(clear?.parentElement?.textContent).toContain('“b” would lose what its anchor waits on');
+  field(host, 'anchor').enter('');
+  expect(field(host, 'anchor').invalid()).toBe(true);
+  expect(now()).toBe(c);
+});
+
+it('offers motion freeze only to clear it or share it with a non-motion blend member', () => {
+  const spring = (freeze?: Voice['freeze']) =>
+    v('a', { freeze, patch: { kind: 'spring', channel: 'scale', opts: { to: 2 } } });
+  for (const [composition, hint] of [
+    [comp([spring()]), 'Motion already holds its target'],
+    [comp([spring('both')]), 'Motion already holds its target'],
+    [{ ...comp([{ ...spring(), role: 'tone' }, tone('b')]), blends: byX }, 'Applies to b'],
+  ] as const) {
+    const { host } = column(composition, 'a');
+    expect(host.textContent).toContain(hint);
+    const select = host.querySelector<HTMLSelectElement>('select[aria-label="freeze"]');
+    expect(select).not.toBeNull();
+    expect(select?.disabled).toBe(
+      composition.voices.length === 1 && !composition.voices[0]?.freeze,
+    );
+    if (composition.voices[0]?.freeze) {
+      expect(
+        [...(select?.options ?? [])]
+          .filter((option) => !option.disabled)
+          .map((option) => option.value),
+      ).toEqual(['none']);
+    }
+    done();
+  }
+  done = () => {};
+});
