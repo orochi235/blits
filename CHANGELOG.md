@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep a mix awake while a held subject last read by a follower is still easing.
+
 - Measure blend selector dt from the last probe, skipping speculative lane fills.
 
 - Preserve coverage when an additive layer with headroom fades or is reused in another blend mode.

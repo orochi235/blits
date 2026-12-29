@@ -9,6 +9,7 @@ interface Slewed {
   seen: number;
   starting?: boolean;
   wake?: number | undefined;
+  moving?: boolean;
 }
 
 /**
@@ -35,6 +36,34 @@ function note(f: Followed | undefined, value: number, target: number): void {
   const frame = reading.mix.frame;
   f.readAt = frame;
   if (!Object.is(value, target)) f.movedAt = frame;
+}
+
+/** Records a change in an easing weight on the record that owns the follower. */
+function noteFollower(
+  f: Followed | undefined,
+  held: Slewed,
+  target: number,
+  setting: Setting<unknown, unknown>,
+): void {
+  note(f, held.value, target);
+  const voice = reading.weight;
+  if (voice === null || !reading.live || setting.keep !== voice.setting.keep) return;
+  const moving = !Object.is(held.value, target);
+  if (moving === (held.moving === true)) return;
+  held.moving = moving;
+  const change = moving ? 1 : -1;
+  if (voice.blend !== null) {
+    voice.blend.of.readMoving += change;
+    return;
+  }
+  const rec = voice.keepOn;
+  if (rec === null) return;
+  if (voice.followersRebuilt !== voice.rebuilds) {
+    voice.followersRebuilt = voice.rebuilds;
+    voice.followersMoving = 0;
+  }
+  rec.followersMoving = (rec.followersMoving ?? 0) + change;
+  voice.followersMoving += change;
 }
 
 /** Ms since a follower last moved on, less any its mix slept through. */
@@ -126,7 +155,7 @@ export function slew<I, H = unknown>(
     if (atStart(held, setting) || (!at && setting.timestamp === held.seen)) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
       held.wake = f?.wake;
-      note(f, held.value, target);
+      noteFollower(f, held, target, setting);
       return held.value;
     }
     // No longer than `dt`, which `maxDt` caps, as every step is.
@@ -143,7 +172,7 @@ export function slew<I, H = unknown>(
     held.wake = f?.wake;
     held.value = next;
     held.seen = setting.timestamp;
-    note(f, next, target);
+    noteFollower(f, held, target, setting);
     return next;
   };
   return following(read, of);
@@ -189,7 +218,7 @@ export function lag<I, H = unknown>(
     const at = snaps(held, target, riseMs, fallMs, setting);
     if (atStart(held, setting)) {
       held.wake = f?.wake;
-      note(f, held.value, target);
+      noteFollower(f, held, target, setting);
       return held.value;
     }
     let next = target;
@@ -204,7 +233,7 @@ export function lag<I, H = unknown>(
     held.wake = f?.wake;
     held.value = next;
     held.seen = setting.timestamp;
-    note(f, next, target);
+    noteFollower(f, held, target, setting);
     return next;
   };
   return following(read, of);

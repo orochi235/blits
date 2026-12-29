@@ -1338,3 +1338,10 @@ for the timestamp boundary and keeps subsequent frame records as well.
   coverage in four axes. The fourth axis from -3.5 up to -3 carries fractional coverage,
   while the exact add tag -3 still means opaque. Reusing the layer in another mode uses
   its unweighted color and coverage, and laying it directly as add uses its stored intensity.
+
+## Easing weights keep a mix awake across omitted probes
+
+A live follower that last returned short of its target stays unsettled even if the
+host skips that subject for a frame. It settles on a later read that reaches its target.
+Dropping the subject or retiring the voice ends that obligation. A host that permanently
+stops reading an easing subject can drop it so the mix can sleep.

@@ -140,7 +140,10 @@ export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolea
   const w = voice.spec.weight;
   return (
     typeof w !== 'function' ||
-    (steadyAt(w, mix.frame, mix, mix.inputs) && (mix.opts.history === undefined || !followed(w)))
+    ((voice.followersRebuilt !== voice.rebuilds || voice.followersMoving === 0) &&
+      (voice.blend?.of.followersMoving ?? 0) === 0 &&
+      steadyAt(w, mix.frame, mix, mix.inputs) &&
+      (mix.opts.history === undefined || !followed(w)))
   );
 }
 

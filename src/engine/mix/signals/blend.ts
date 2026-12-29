@@ -27,6 +27,8 @@ export interface Blend<I, O> {
   inheritedKeeps?: (owner: object) => boolean;
   hasKeeps: boolean;
   restoring: boolean;
+  followersMoving: number;
+  readMoving: number;
   members: Voice<I, O>[];
   /** The general path's last read: its frame, selector revision then, its subject, and the value. */
   frame: number;
@@ -48,6 +50,7 @@ interface Read {
   timestamp: number;
   confirmed: number;
   provisional: boolean;
+  moving: number;
   /** The selector's `dt`, or with `capping` the time since the read before, capped if asked. */
   gap: number;
   capping: boolean;
@@ -78,6 +81,8 @@ export function blendOf<I, O>(
     selectorKeeps: new WeakSet(),
     hasKeeps: false,
     restoring: false,
+    followersMoving: 0,
+    readMoving: 0,
     members: [],
     frame: 0,
     heard: 0,
@@ -147,6 +152,7 @@ function clearReads<I, O>(of: Blend<I, O>): void {
   of.frame = Number.NaN;
   of.subject = undefined;
   of.reads = new Store();
+  of.followersMoving = 0;
   of.frames = new Float64Array(0);
   of.inputs = new Float64Array(0);
   of.values = new Float64Array(0);
@@ -181,6 +187,7 @@ export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
 
 /** Forgets a dropped subject's reads, the last one's included, so the blend holds it no longer. */
 export function unread<I, O>(of: Blend<I, O>, subject: I): void {
+  of.followersMoving -= of.reads.get(subject)?.moving ?? 0;
   of.reads.delete(subject);
   if (of.subject !== subject) return;
   of.subject = undefined;
@@ -282,9 +289,15 @@ export function blended<I, O>(
   let keeps = cell?.keeps;
   if (keeps !== undefined) putKeeps(held, keeps);
   let k: number;
+  const outerMoving = of.readMoving;
+  const previousMoving = cell?.moving ?? 0;
+  of.readMoving = previousMoving;
+  let moving: number;
   try {
     k = of.by(subject, new SelectorSetting(timestamp, dt, from));
   } finally {
+    moving = of.readMoving;
+    of.readMoving = outerMoving;
     const added = reading.kept - kept;
     if (added !== 0 || of.hasKeeps) keeps = this.shareKept(of, voice, subject, held, added, keeps);
   }
@@ -298,8 +311,9 @@ export function blended<I, O>(
     of.inputs[slot] = heard;
     of.values[slot] = k;
   }
+  of.followersMoving += moving - previousMoving;
   if (cell === undefined)
-    of.reads.set(subject, { frame, heard, value: k, timestamp, confirmed, provisional, gap, capping, keeps });
+    of.reads.set(subject, { frame, heard, value: k, timestamp, confirmed, provisional, moving, gap, capping, keeps });
   else {
     cell.frame = frame;
     cell.heard = heard;
@@ -307,6 +321,7 @@ export function blended<I, O>(
     cell.timestamp = timestamp;
     cell.confirmed = confirmed;
     cell.provisional = provisional;
+    cell.moving = moving;
     cell.gap = gap;
     cell.capping = capping;
     cell.keeps = keeps;

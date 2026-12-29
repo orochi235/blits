@@ -181,6 +181,8 @@ export interface Subject<S> {
   keyLeaving?: KeyLeaving & { base: Record<string, unknown> };
   /** What `setting.keep` holds for this voice and subject, by owner; null until it holds any. */
   kept: Map<object, unknown> | null;
+  /** How many kept easing weights last left this record short of their targets. */
+  followersMoving?: number;
   /** Kept state a history store gave back, which each owner takes in turn on its first keep. */
   unkept?: unknown[];
   /** Counts of new entries made inside each initializer, live and then still waiting for a keep. */

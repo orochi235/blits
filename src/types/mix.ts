@@ -659,7 +659,7 @@ export interface Mix<I, O, H = unknown> {
    * its target. A span whose children have all played keeps it false until the span's own `coast`, where
    * its `played` settles. A steady weight is a number, a `level`, an `input` that has reported a change by
    * {@link Input.touch | `touch`}, a `peak`, `share` or {@link scale | `scale`} of those, or, in a mix with no
-   * `history`, a `slew`, `lag` or `gate` over them that every subject read this frame has landed on;
+   * `history`, a `slew`, `lag` or `gate` over them that was read this frame and whose held subjects have all landed;
    * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice
    * not done has started, at a steady weight, with no anchor. On the `gpu` engine, a voice under an
    * owner or a staggered motion keeps it false until the voice is done, as the CPU cannot see where

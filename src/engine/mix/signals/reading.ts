@@ -2,6 +2,7 @@ import type { Run } from '../../../values/motion/laws/stretch.js';
 import type { Cut } from '../../history/seek/cut.js';
 import type { Store } from '../../history/seek/store.js';
 import type { AheadRuns } from '../../history/then.js';
+import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
 
 /**
@@ -28,6 +29,8 @@ export const reading = {
    * without looking into the record it was made on.
    */
   kept: 0,
+  /** The voice whose weight is being evaluated, for live follower marks. */
+  weight: null as Voice<unknown, unknown> | null,
   /**
    * How many retargets and pushes any motion patch has taken, so a mix can tell one came mid-frame.
    * One count for every mix: a change to a spring in one mix refills the lanes of all of them.

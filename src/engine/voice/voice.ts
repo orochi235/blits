@@ -429,6 +429,8 @@ export class Voice<I, O> {
   /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
   fitStaggers: Bounds | null = null;
   restedCount = 0;
+  followersMoving = 0;
+  followersRebuilt = 0;
   /** Counts resets of rest flags within a read ahead, including when no record has been filled yet. */
   restEpoch = 0;
   restedRecords: Set<Subject<unknown>> | null = null;
@@ -788,6 +790,8 @@ export class Voice<I, O> {
     this.made = 0;
     // `latest` and `soonest` stay: the staggers it met live end it on replay, read or not.
     this.restedCount = 0;
+    this.followersMoving = 0;
+    this.followersRebuilt = this.rebuilds;
     this.restedRecords = null;
     this.cuedAt = Number.NEGATIVE_INFINITY;
     this.cueOwnerTime = undefined;
