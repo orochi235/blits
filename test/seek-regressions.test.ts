@@ -365,16 +365,23 @@ it('keeps the inner seek as the landing when a booker seeks again', () => {
   const t = transport({ history: H });
   const m = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
   for (const at of [0, 100, 200, 300]) t.sync(at);
+  t.rate = -1;
   const heard: number[] = [];
   t.onSeek(({ at }) => heard.push(at));
   let nested = false;
-  m.bookers = [{ sought: () => {
-    if (nested) return;
-    nested = true;
-    t.seek(100);
-  } }] as unknown as typeof m.bookers;
+  m.bookers = [
+    {
+      sought: () => {
+        if (nested) return;
+        nested = true;
+        t.seek(100);
+      },
+    },
+  ] as unknown as typeof m.bookers;
   t.seek(200);
   expect(heard).toEqual([100]);
+  t.sync(310);
+  expect(t.now).toBe(90);
 });
 
 it('visits the next booker when a cancellation drops its mix', () => {
@@ -383,10 +390,20 @@ it('visits the next booker when a cancellation drops its mix', () => {
   const b = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
   for (const at of [0, 100, 200]) t.sync(at);
   let heard = 0;
-  a.bookers = [{ sought: () => {
-    if (!a.dropped) t.drop(a);
-  } }] as unknown as typeof a.bookers;
-  b.bookers = [{ sought: () => { heard++; } }] as unknown as typeof b.bookers;
+  a.bookers = [
+    {
+      sought: () => {
+        if (!a.dropped) t.drop(a);
+      },
+    },
+  ] as unknown as typeof a.bookers;
+  b.bookers = [
+    {
+      sought: () => {
+        heard++;
+      },
+    },
+  ] as unknown as typeof b.bookers;
   t.seek(100);
   expect(heard).toBe(1);
 });

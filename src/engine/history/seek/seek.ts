@@ -572,8 +572,22 @@ function hostBack(transport: Transport, t: number, frame: Frame): number {
 
 /** The transport state an attempted replay can change before it lands. */
 function checkpoint(transport: Transport) {
-  const { seq, now, u, left, lag, ticked, pacedSeq, gridsHeld, pausedReplay, nextId,
-    traceStaggers, offset, replayRebaseGap, replayRebaseSeq } = transport;
+  const {
+    seq,
+    now,
+    u,
+    left,
+    lag,
+    ticked,
+    pacedSeq,
+    gridsHeld,
+    pausedReplay,
+    nextId,
+    traceStaggers,
+    offset,
+    replayRebaseGap,
+    replayRebaseSeq,
+  } = transport;
   const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
   const frames = transport.frames.all();
   const current = transport.frames.numbered(seq) as Frame;
@@ -590,11 +604,29 @@ function checkpoint(transport: Transport) {
   const reduced = new Map(mixes.map((mix) => [mix, mix.reducedNow]));
   const restoreStamps = transport.stamps.checkpoint();
   return {
-    seq, left, reduced, dropped,
+    seq,
+    left,
+    reduced,
+    dropped,
     restore() {
       Object.assign(transport, {
-        seq, now, u, left, lag, ticked, pace, pacedSeq, gridsHeld, grids,
-        pausedReplay, nextId, traceStaggers, offset, replayRebaseGap, replayRebaseSeq, announced,
+        seq,
+        now,
+        u,
+        left,
+        lag,
+        ticked,
+        pace,
+        pacedSeq,
+        gridsHeld,
+        grids,
+        pausedReplay,
+        nextId,
+        traceStaggers,
+        offset,
+        replayRebaseGap,
+        replayRebaseSeq,
+        announced,
       });
       transport.frames.set(frames);
       if (end === undefined) delete current.end;
@@ -803,7 +835,8 @@ function back<I, O>(
   mix.gpuBack?.(t, seq);
   // On the frame's own time its move is behind it: a second would land what the next frame does.
   // The move takes the exact clock, and rounds it onto the grid itself.
-  if (frame.at < mix.now && advances(mix, frame.at, mix.now, false)) moveRestored(mix, mix.now, reduced);
+  if (frame.at < mix.now && advances(mix, frame.at, mix.now, false))
+    moveRestored(mix, mix.now, reduced);
   else {
     mix.frame = nextFrame();
     mix.reducedNow = reduced;

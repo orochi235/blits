@@ -179,14 +179,15 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   }
   const effects = mix.transport.seekEffects;
   if (effects === null) forget(mix);
-  else effects.defer(() => {
-    mix.readDepth++;
-    try {
-      forget(mix);
-    } finally {
-      mix.endRead();
-    }
-  });
+  else
+    effects.defer(() => {
+      mix.readDepth++;
+      try {
+        forget(mix);
+      } finally {
+        mix.endRead();
+      }
+    });
   mix.named.sweep();
   mix.goneIx.named.sweep();
 }

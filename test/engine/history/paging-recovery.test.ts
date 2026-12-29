@@ -968,7 +968,10 @@ it('finishes a forward seek when deferred voice paging fails', async () => {
     },
     unpack: (state) => state as number,
   });
-  const t = transport({ history: { ms: 100, every: 0, tape, store, revive: () => ({ patch: finite }) }, seek: 'jump' });
+  const t = transport({
+    history: { ms: 100, every: 0, tape, store, revive: () => ({ patch: finite }) },
+    seek: 'jump',
+  });
   const a = mix<string, { x: number }>(K, { name: 'a', transport: t });
   const b = mix<string, { x: number }>(K, { name: 'b', transport: t });
   t.sync(0);
@@ -978,13 +981,17 @@ it('finishes a forward seek when deferred voice paging fails', async () => {
   const live = b.cue({ patch: patch(150, () => ({ x: 1 }), { writes: ['x'] }) });
   t.sync(40);
   let done = false;
-  void live.done.then(() => { done = true; });
+  void live.done.then(() => {
+    done = true;
+  });
   const heard: number[] = [];
   t.onSeek(({ at }) => heard.push(at));
   expect(() => t.seek(250)).toThrow(fault);
   await Promise.resolve();
   expect([done, heard, t.now]).toEqual([true, [250], 250]);
-  expect(refused).toContainEqual(expect.objectContaining({ message: expect.stringMatching(/cannot cue/) }));
+  expect(refused).toContainEqual(
+    expect.objectContaining({ message: expect.stringMatching(/cannot cue/) }),
+  );
   t.sync(50);
   expect(t.now).toBe(260);
   expect([...disk.held.values()].some((r) => r.stream === 'voice' && r.mix === 'a')).toBe(true);

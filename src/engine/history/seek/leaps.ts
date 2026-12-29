@@ -59,7 +59,8 @@ export function carryLeaps<I, O>(mix: Mixer<I, O>, from: number): void {
     const leap = owner.leaps?.at(-1);
     if (leap?.seq === from) {
       const leaps = surviving(mix, owner);
-      leaps.push({ ...leap, seq: mix.transport.seq, at: mix.transport.now });
+      const { seq, frames, now } = mix.transport;
+      leaps.push({ ...leap, seq, at: frames.numbered(seq)?.at ?? now });
       owner.leaps = leaps;
     }
   }

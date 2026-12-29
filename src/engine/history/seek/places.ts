@@ -222,8 +222,7 @@ export class Places<I> extends Grid {
     this.unpositioned.clear();
     this.gaps.clear();
     this.parked = [];
-    for (const placement of this.placed)
-      placement.by.replaced = placement.i;
+    for (const placement of this.placed) placement.by.replaced = placement.i;
     this.placed = [];
     this.unplaced.clear();
     this.viewed = null;
@@ -278,7 +277,8 @@ export class Places<I> extends Grid {
     // As `take` leaves it: a reserved one keeps its position, and one handed out again reads what
     // the host's own array holds there, or nothing in the mix's.
     const reserved = this.unplaced.has(i) && this.changed(i) === undefined;
-    const fresh = this.changed(i)?.fresh === true || this.gaps.has(i);
+    const changed = this.changed(i);
+    const fresh = changed === undefined ? this.gaps.has(i) : changed.fresh === true;
     const positioned = reserved ? this.positioned(i) : !fresh && !this.owned && i < this.n;
     return this.viewChange(subject, i, { held: true, positioned, t: 0 });
   }
@@ -476,26 +476,30 @@ export class Places<I> extends Grid {
   prune(reach: number, frames: Frames, paused?: { at: number; seq: number }): void {
     this.prunedAt = paused?.seq;
     const oldest = frames.first;
-    const edge = paused !== undefined && oldest !== undefined && oldest.at < reach
-      ? frames.at(reach)
-      : oldest;
-    const first = edge === undefined ? Number.POSITIVE_INFINITY : edge.seq + (edge.at < reach ? 1 : 0);
+    const edge =
+      paused !== undefined && oldest !== undefined && oldest.at < reach ? frames.at(reach) : oldest;
+    const first =
+      edge === undefined ? Number.POSITIVE_INFINITY : edge.seq + (edge.at < reach ? 1 : 0);
     const pastPause = (p: Parked<I>): boolean =>
       paused !== undefined && p.t === paused.at && p.seq < paused.seq;
     if (this.parked.length > 0)
       this.parked = this.parked.filter((p) => {
         const from = Math.max(first, p.origin?.seq ?? first);
         const to = p.seq + (p.early ? 0 : 1);
-        if (p.t >= reach && subjectOf(p) !== collected &&
-            (!pastPause(p) || (from < to && frames.landsBetween(from, to)))) return true;
+        if (
+          p.t >= reach &&
+          subjectOf(p) !== collected &&
+          (!pastPause(p) || (from < to && frames.landsBetween(from, to)))
+        )
+          return true;
         if (p.origin !== undefined) p.origin.released = true;
         this.release(p.i);
         this.viewed = null;
         return false;
       });
     if (this.placed.length > 0)
-      this.placed = this.placed.filter((p) =>
-        !p.released && p.t >= reach && (!pastPause(p) || first < p.seq + (p.early ? 0 : 1)),
+      this.placed = this.placed.filter(
+        (p) => !p.released && p.t >= reach && (!pastPause(p) || first < p.seq + (p.early ? 0 : 1)),
       );
     this.lapse(reach);
   }

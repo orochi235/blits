@@ -4,7 +4,14 @@ import { beforeRead } from '../history/seek/cut.js';
 import { Masked } from '../history/seek/masked.js';
 import { matchesPlace, type PlacementDrop, placementCall } from '../history/seek/places.js';
 import { settleOutstanding } from '../history/tape/outstanding.js';
-import { calling, forkStaggers, record, stampEntry, taping, unplayable } from '../history/tape/tape.js';
+import {
+  calling,
+  forkStaggers,
+  record,
+  stampEntry,
+  taping,
+  unplayable,
+} from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { prunePlaces } from '../mix/plot.js';
@@ -77,10 +84,12 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
     const index = group.dropCursor ?? 0;
     group.dropCursor = index + 1;
     const previous = group.drops?.[index];
-    if (previous !== undefined && matchesPlace(previous.call, this.slot, subject)) recorded = previous;
+    if (previous !== undefined && matchesPlace(previous.call, this.slot, subject))
+      recorded = previous;
     else if (!this.replaying) {
       recorded = { call: placementCall(this.slot, subject, group) };
-      (group.drops ??= [])[index] = recorded;
+      group.drops ??= [];
+      group.drops[index] = recorded;
       rememberDrop(this, recorded);
     }
   }
@@ -110,7 +119,8 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
         this.placeRevision++;
         if (superseded) {
           if (slot >= 0) places.forgot(slot);
-        } else if (this.opts.history === undefined || Number.isNaN(transport.now)) places.drop(subject);
+        } else if (this.opts.history === undefined || Number.isNaN(transport.now))
+          places.drop(subject);
         else {
           prunePlaces(this);
           places.drop(subject, {

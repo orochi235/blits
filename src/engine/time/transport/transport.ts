@@ -745,12 +745,13 @@ export class Transport implements TransportApi {
   unbook(mix: Member): void {
     const { bookers, dropped } = mix;
     if (bookers === null) return;
+    const generation = this.seeks;
     const was = this.hosting;
     this.hosting = true;
     try {
       // Never changed in place, so one a cancel makes or takes off leaves this list as it was.
       for (const b of bookers) {
-        if (mix.dropped !== dropped) break;
+        if (mix.dropped !== dropped || this.seeks !== generation) break;
         b.sought();
       }
     } finally {

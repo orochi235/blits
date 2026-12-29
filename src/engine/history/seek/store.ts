@@ -235,9 +235,9 @@ function passed<V>(e: Stand<V>, at: number): void {
   // One deleted at every copy keeps one run, not one a copy.
   if (gaps[gaps.length - 1] === e.at - 1) {
     gaps[gaps.length - 1] = at - 1;
-    (e.deletions ??= []).push(e.at);
-  }
-  else gaps.push(e.at, at - 1);
+    e.deletions ??= [];
+    e.deletions.push(e.at);
+  } else gaps.push(e.at, at - 1);
 }
 
 /** A write replaces the absent run from its copy up to the next explicit deletion. */
@@ -249,10 +249,17 @@ function interrupt<V>(e: Stand<V>, at: number): void {
     const to = gaps[i + 1] as number;
     if (at < from) return;
     if (at > to) continue;
-    const next = deletions?.find((point) => point > at && point <= to);
+    let next: number | undefined;
+    if (deletions !== undefined) {
+      const index = deletions.findIndex((point) => point >= at);
+      if (index >= 0) {
+        if (deletions[index] === at) deletions.splice(index, 1);
+        next = deletions[index];
+      }
+    }
     const ends: number[] = [];
     if (at > from) ends.push(from, at - 1);
-    if (next !== undefined) ends.push(next, to);
+    if (next !== undefined && next <= to) ends.push(next, to);
     gaps.splice(i, 2, ...ends);
     return;
   }

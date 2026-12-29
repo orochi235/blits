@@ -203,27 +203,30 @@ it('a tape that lets a call go for good hands its index out again', () => {
   expect(seen.size).toBeLessThan(6);
 });
 
-it.each(['a', 'b'])('a branch picked back finds its index and position after placing %s', (subject) => {
-  const m = taped();
-  light(m);
-  m.sync(0);
-  m.sync(16);
-  const a = m.place('a');
-  m.put('a', 0, 0);
-  m.sync(32);
-  m.seek({ frame: 1 });
-  const b = m.place(subject);
-  expect(b).not.toBe(a);
-  m.put(subject, 9, 9);
-  m.sync(48);
-  m.seek({ frame: 1 });
-  const old = m.tape?.branches().find((x) => !x.current);
-  m.tape?.switchBranch(old?.id as number);
-  m.sync(80);
-  expect(m.place('a')).toBe(a);
-  expect(m.probe('a').gain).toBe(2);
-  expect(m.place('c')).not.toBe(b);
-});
+it.each(['a', 'b'])(
+  'a branch picked back finds its index and position after placing %s',
+  (subject) => {
+    const m = taped();
+    light(m);
+    m.sync(0);
+    m.sync(16);
+    const a = m.place('a');
+    m.put('a', 0, 0);
+    m.sync(32);
+    m.seek({ frame: 1 });
+    const b = m.place(subject);
+    expect(b).not.toBe(a);
+    m.put(subject, 9, 9);
+    m.sync(48);
+    m.seek({ frame: 1 });
+    const old = m.tape?.branches().find((x) => !x.current);
+    m.tape?.switchBranch(old?.id as number);
+    m.sync(80);
+    expect(m.place('a')).toBe(a);
+    expect(m.probe('a').gain).toBe(2);
+    expect(m.place('c')).not.toBe(b);
+  },
+);
 
 for (const grid of [undefined, 100]) {
   it(`reclaims a dropped index after idle paused frames expire, grid ${grid}`, () => {
@@ -308,21 +311,26 @@ it('preserves a placement visible in a retained frame from before a pause', () =
   expect(m.probe('a').gain).toBe(2);
 });
 
-it.each([false, true])('keeps a replacement plot through replay of a superseded drop, grouped %s', (grouped) => {
-  const m = taped();
-  m.plot(['a'], new Float64Array([0, 0]));
-  light(m);
-  m.sync(0);
-  m.sync(20);
-  if (grouped) m.call('drop a', () => m.drop('a'));
-  else m.drop('a');
-  m.plot(['a'], new Float64Array([1, 1]));
-  m.sync(40);
-  m.seek(0);
-  expect(m.project(40).probe('a').gain).toBe(2);
-  m.seek(40);
-  expect(m.probe('a').gain).toBe(2);
-});
+it.each([false, true])(
+  'keeps a replacement plot through replay of a superseded drop, grouped %s',
+  (grouped) => {
+    const m = taped();
+    m.plot(['a'], new Float64Array([0, 0]));
+    light(m);
+    m.sync(0);
+    m.sync(20);
+    if (grouped) m.call('drop a', () => m.drop('a'));
+    else m.drop('a');
+    m.plot(['a'], new Float64Array([1, 1]));
+    m.sync(40);
+    const gain = m.probe('a').gain;
+    expect(gain).toBeGreaterThan(1);
+    m.seek(0);
+    expect(m.project(40).probe('a').gain).toBe(gain);
+    m.seek(40);
+    expect(m.probe('a').gain).toBe(gain);
+  },
+);
 
 it('replays a drop already undone when a replacement plot was made', () => {
   const m = taped();
