@@ -558,13 +558,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const pickMix = (id: number | null) => {
     const e = id === null ? undefined : byId(id);
-    // First, so a `labelOf` that throws leaves the selection as it was.
+    // Prepare a live target before replacing the current selection.
+    if (id !== null && e === undefined) return;
     const labeled = e === undefined ? undefined : subjectList(e);
-    if (disposed) return;
-    if (e !== undefined && byId(e.id) === undefined) {
-      pickMix(null);
-      return;
-    }
+    if (disposed || (e !== undefined && byId(e.id) === undefined)) return;
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
@@ -813,6 +810,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         if (!disposed)
           try {
             pickMix(replacement?.id ?? null);
+            if (!disposed && curId === change.id) pickMix(null);
           } catch (err) {
             // The app's `labelOf` can throw, and the closed mix is no longer there to stay on.
             if (!disposed) pickMix(null);

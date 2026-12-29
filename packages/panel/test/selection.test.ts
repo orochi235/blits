@@ -258,3 +258,22 @@ it('lets an unselected mix and its self-referencing subject be collected', async
   expect(ref.deref()).toBeUndefined();
   expect(last('mixes')?.mixes.map((m) => m.name)).toEqual(['selected']);
 });
+
+it('keeps the selected subject and hold when the target closes during labeling', () => {
+  made('staying', ['keep']);
+  const m = made('closing-target', ['gone'], undefined, (subject) => {
+    m.close();
+    return subject;
+  });
+  const { a, events, last, select, idOf } = setup();
+  select('staying');
+  a.send({ kind: 'subject', id: idOf('keep') });
+  a.send({ kind: 'hold', on: true });
+  const picked = last('picked');
+  events.length = 0;
+  select('closing-target');
+  expect(events.filter((e) => e.kind === 'picked' || e.kind === 'samples')).toEqual([]);
+  a.send({ kind: 'rate', rate: 0.5 });
+  expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0.5 });
+  expect(picked?.subject).toBe(idOf('keep'));
+});

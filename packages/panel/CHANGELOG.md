@@ -49,6 +49,8 @@ section here.
 
 ### Fixed
 
+- Preserve the current selection and hold when the target mix closes during labeling.
+
 - Release a held clock after a read even when its remaining mixes are unlisted.
 
 - Let an unselected mix be collected when its subjects refer back to it.
