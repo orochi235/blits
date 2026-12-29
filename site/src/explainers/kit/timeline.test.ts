@@ -110,7 +110,7 @@ it('reduces long numeric traces without spreading arguments and keeps the final 
   expect(scaled[0]).toBe(0);
   expect(scaled.at(-1)).toBe(1);
   const colors = Array.from({ length: 122 }, (_, i) => (i === 121 ? 'red' : 'blue'));
-  expect(stops(colors, values.slice(0, 122), 121).at(-1)).toEqual({ at: 1, color: 'red' });
+  expect(stops(colors, values.slice(0, 122), 121).at(-1)).toEqual({ at: 1, color: 'red', opacity: 1 });
 });
 
 it('passes non-slot colors through even if they name an inherited property', () => {
@@ -192,11 +192,11 @@ it('keeps a one-frame color change between the surrounding flat runs', () => {
   const at = Array.from({ length: 121 }, (_, i) => i);
   const colors = at.map((i) => (i === 31 ? 'blue' : 'red'));
   expect(stops(colors, at, 120)).toEqual([
-    { at: 0, color: 'red' },
-    { at: 30 / 120, color: 'red' },
-    { at: 31 / 120, color: 'blue' },
-    { at: 32 / 120, color: 'red' },
-    { at: 1, color: 'red' },
+    { at: 0, color: 'red', opacity: 1 },
+    { at: 30 / 120, color: 'red', opacity: 1 },
+    { at: 31 / 120, color: 'blue', opacity: 1 },
+    { at: 32 / 120, color: 'red', opacity: 1 },
+    { at: 1, color: 'red', opacity: 1 },
   ]);
 });
 

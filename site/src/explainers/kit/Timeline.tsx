@@ -207,8 +207,9 @@ export function Timeline({
                 {band && tr.colors && (
                   <defs>
                     <linearGradient id={band}>
-                      {paths[i]?.colors?.map((s) => (
-                        <stop key={s.at} offset={s.at} stopColor={s.color} />
+                      {paths[i]?.colors?.map((s, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional and may share a time
+                        <stop key={i} offset={s.at} stopColor={s.color} stopOpacity={s.opacity} />
                       ))}
                     </linearGradient>
                   </defs>

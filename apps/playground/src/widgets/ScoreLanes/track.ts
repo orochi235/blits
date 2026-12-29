@@ -13,14 +13,24 @@ export function stops(
   colors: readonly string[],
   at: readonly number[],
   length: number,
-): { at: number; color: string }[] {
+): { at: number; color: string; opacity: number }[] {
   const n = colors.length;
   const out = [];
   for (let k = 0; k < n; k++) {
     const color = colors[k] as string;
     if (k > 0 && k + 1 < n && colors[k - 1] === color && colors[k + 1] === color)
       continue;
-    out.push({ at: xOf(at, length, k), color });
+    const offset = xOf(at, length, k);
+    if (color !== 'transparent') {
+      out.push({ at: offset, color, opacity: 1 });
+      continue;
+    }
+    const before = colors[k - 1];
+    const after = colors[k + 1];
+    // A clear sample borrows its written neighbor's hue so only opacity changes.
+    if (before && before !== 'transparent') out.push({ at: offset, color: before, opacity: 0 });
+    if (after && after !== 'transparent' && after !== before)
+      out.push({ at: offset, color: after, opacity: 0 });
   }
   return out;
 }

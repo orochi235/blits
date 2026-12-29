@@ -84,7 +84,7 @@ describe('track paths', () => {
   it('keeps the final gradient color and computes ranges on long tracks', () => {
     const at = Array.from({ length: 120 }, (_, i) => i);
     const colors = at.map((i) => (i === 119 ? 'red' : 'blue'));
-    expect(stops(colors, at, 119).at(-1)).toEqual({ at: 1, color: 'red' });
+    expect(stops(colors, at, 119).at(-1)).toEqual({ at: 1, color: 'red', opacity: 1 });
     const values = Array.from({ length: 200_000 }, (_, i) => i);
     expect(spread(values).at(-1)).toBe(1);
   });
@@ -113,15 +113,27 @@ describe('track paths', () => {
     for (const [x, y] of xs) expect((x ?? 0) + (y ?? 0)).toBeCloseTo(1, 5);
   });
 
+  it('fades through clear samples using the adjacent written colors', () => {
+    expect(stops(['transparent', 'red', 'transparent', 'blue', 'transparent'], [0, 1, 2, 3, 4], 4)).toEqual([
+      { at: 0, color: 'red', opacity: 0 },
+      { at: 0.25, color: 'red', opacity: 1 },
+      { at: 0.5, color: 'red', opacity: 0 },
+      { at: 0.5, color: 'blue', opacity: 0 },
+      { at: 0.75, color: 'blue', opacity: 1 },
+      { at: 1, color: 'blue', opacity: 0 },
+    ]);
+    expect(stops(['transparent', 'transparent'], [0, 1], 1)).toEqual([]);
+  });
+
   it('keeps a brief flash between two flat runs', () => {
     const at = Array.from({ length: 241 }, (_, k) => k * 10);
     const colors = at.map((t) => t === 310 ? 'red' : 'blue');
     expect(stops(colors, at, 2400)).toEqual([
-      { at: 0, color: 'blue' },
-      { at: 300 / 2400, color: 'blue' },
-      { at: 310 / 2400, color: 'red' },
-      { at: 320 / 2400, color: 'blue' },
-      { at: 1, color: 'blue' },
+      { at: 0, color: 'blue', opacity: 1 },
+      { at: 300 / 2400, color: 'blue', opacity: 1 },
+      { at: 310 / 2400, color: 'red', opacity: 1 },
+      { at: 320 / 2400, color: 'blue', opacity: 1 },
+      { at: 1, color: 'blue', opacity: 1 },
     ]);
   });
 });

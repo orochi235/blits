@@ -85,7 +85,7 @@ export function TrackLayers(p: TrackLayersProps) {
           <linearGradient id={grad}>
             {paths?.colors?.map((x, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional, and two can share a time
-              <stop key={i} offset={x.at} stopColor={x.color} />
+              <stop key={i} offset={x.at} stopColor={x.color} stopOpacity={x.opacity} />
             ))}
           </linearGradient>
         </defs>
