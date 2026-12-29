@@ -6,6 +6,7 @@ import { crossingWith } from '../../../src/engine/time/clock.js';
 import { endReached } from '../../../src/engine/time/map.js';
 import { clockAt } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Handle, MixOptions, OwnerHandle } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { a, b, clock, drift, K, type Part, type Pose, ramp, ten, x } from '../../owner-fixtures.js';
@@ -613,6 +614,28 @@ it('starts a child on a backward owner remap plateau after its sibling leaves', 
   m.sync(300);
   expect(first.state).toBe('done');
   expect(owner.state).toBe('live');
+  expect(child.state).toBe('live');
+});
+
+it.each([false, true])('keeps an unresolved child on a backward clock (history: %s)', (history) => {
+  const t = transport(history ? { history: { ms: 1000, tape } } : {});
+  const m = mix<Part, Pose>(K, { transport: t });
+  const other = mix<Part, Pose>(K, { transport: t });
+  t.sync(0);
+  const owner = m.owns({});
+  const sibling = m.cue({ owner, patch: clock });
+  const child = m.cue({
+    owner,
+    patch: clock,
+    anchor: { start: { with: { name: 'go', score: 's' } } },
+  });
+  t.sync(200);
+  owner.rate = -1;
+  sibling.fade({ over: 0 });
+  t.sync(210);
+  expect(child.state).toBe('pending');
+  other.announce('go', { at: 280, score: 's' });
+  t.sync(260);
   expect(child.state).toBe('live');
 });
 

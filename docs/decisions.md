@@ -1358,3 +1358,6 @@ An anchor's offset is measured on the owner's clock and a join can carry a diffe
 each member. Until the voice starts, each `next` query looks from the earlier of now and the
 unshifted mix time of its last pick. That keeps a coarse frame from skipping a mark a finer frame
 would have used. History restores those picks, and paging keeps the announcements they can use.
+
+A child whose anchored start has no answer can still start while its owner runs backward. It keeps
+the owner before the owner reaches its opening, and can wait through a scheduled forward return.

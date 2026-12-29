@@ -2,7 +2,7 @@ import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
-import { comesTo, mixTime } from './map.js';
+import { comesTo, mixTime, nextForward } from './map.js';
 import { hasStarted, heldAt, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
@@ -134,6 +134,10 @@ export function plays<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O
       // Ahead of a clock running on, however long it waits: one on an anchor with no answer yet has
       // no start to compare.
       if (back === Infinity || !(back <= child.start)) return true;
+      if (child.placing && child.start === Infinity) {
+        if (owner.elapsedAt(now) > 0 || nextForward(owner, 0, now) < Infinity) return true;
+        continue;
+      }
       // Held at its start by the owner's remap, it can start there: the clock it sees stands still.
       if (startsOn(owner, child.start, back, now) || comesTo(owner, child.start, now)) return true;
     } else if (!child.quietAt(now)) return true;

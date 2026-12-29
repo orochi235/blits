@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep a reversing owner alive for a child whose anchored start can still arrive before the owner closes.
+
 - Preserve absolute anchor times on stationary owner clocks for outs, ends, sibling starts, remembered join members, and span floors.
 
 - Retain announcements that a pending span child can still select through an `earliest` query when paging history.
