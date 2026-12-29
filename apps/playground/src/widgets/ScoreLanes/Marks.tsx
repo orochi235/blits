@@ -5,6 +5,7 @@ import {
   JOIN,
   labelPrefixes,
   type MarkLabel,
+  markKey,
   markLabels,
   marksIn,
   passEnd,
@@ -18,7 +19,7 @@ import s from './ScoreLanes.module.css';
 import { useWidths } from './widths';
 
 function visibleMarks(marks: readonly ScoreMark[], duration: number): Map<string, ScoreMark> {
-  return new Map(marksIn(marks, duration).map((m) => [JSON.stringify([m.label, m.at]), m]));
+  return new Map(marksIn(marks, duration).map((m) => [markKey(m), m]));
 }
 
 function MarkLabels(p: { labels: readonly MarkLabel[]; y: number }) {

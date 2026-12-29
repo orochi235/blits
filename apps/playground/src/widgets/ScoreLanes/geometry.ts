@@ -143,14 +143,24 @@ export function markLabels(
     return { text, x: from, anchor: 'start', from, to: from + w };
   };
   const out: { of: ScoreMark[]; label: MarkLabel }[] = [];
-  for (const m of [...marks].sort((a, b) => a.at - b.at)) {
-    if (out.at(-1)?.of.some((o) => o.at === m.at && o.label === m.label)) continue;
+  const unique = new Map(marks.map((m) => [markKey(m), m]));
+  const ordered = [...unique.values()].sort((a, b) => a.at - b.at);
+  const order = new Map(ordered.map((m, index) => [m, index]));
+  for (const m of ordered) {
     let of = [m];
     let label = place(of);
     for (;;) {
-      const over = out.findIndex((o) => label.from < o.label.to && o.label.from < label.to);
-      if (over < 0) break;
-      of = [...out.splice(over).flatMap((o) => o.of), ...of];
+      let merged = false;
+      for (let i = out.length - 1; i >= 0; i--) {
+        const cluster = out[i];
+        if (cluster && label.from < cluster.label.to && cluster.label.from < label.to) {
+          of.push(...cluster.of);
+          out.splice(i, 1);
+          merged = true;
+        }
+      }
+      if (!merged) break;
+      of.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
       label = place(of);
     }
     out.push({ of, label });
