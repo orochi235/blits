@@ -65,9 +65,10 @@ export function readAnchor(a: Anchor, side: string): Target {
     throw new Error(`blits: an anchor with ${form} takes no mark; use of to name one`);
   if (by !== undefined && !Number.isFinite(by))
     throw new RangeError(`blits: a placement's ${side} is offset by a finite ms, not ${by}`);
+  const query = a[form] as string | Query;
   return {
     form,
-    query: a[form] as string | Query,
+    query: typeof query === 'string' ? query : { ...query },
     mark: form === 'of' ? (mark as MarkName) : form === 'after' ? 'end' : 'start',
     by,
     shift: form === 'before' ? -(by ?? 0) : (by ?? 0),
@@ -87,7 +88,7 @@ export function anchorOf(t: Target): Anchor {
     return { [t.form]: t.members.map(anchorOf) } as unknown as Anchor;
   const { form, by } = t;
   return {
-    [form]: t.query,
+    [form]: typeof t.query === 'string' ? t.query : { ...t.query },
     ...(form === 'of' && { mark: t.mark }),
     ...(by !== undefined && { by }),
   } as unknown as Anchor;

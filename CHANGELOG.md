@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Capture anchor queries at cue time so edits to a reused query no longer change existing cues.
+
 - Use the latest lower bound for an `all` nested inside `any`, including while the mix is paused.
 
 - Preserve small GPU norm contributions when stronger ones cancel, for numeric channels and vector axes.

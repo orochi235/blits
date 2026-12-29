@@ -194,3 +194,21 @@ describe('joins', () => {
     ).toThrow(/waits on itself/);
   });
 });
+
+it.each([undefined, 's'])('captures anchor queries at cue time on score %s', (score) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const query = { name: 'intro' };
+  const direct = m.cue({ patch: hold(100), score, anchor: { start: { with: query } } });
+  const joined = m.cue({
+    patch: hold(100),
+    score,
+    anchor: { start: { all: [{ with: query }] } },
+  });
+  query.name = 'verse';
+  const later = m.cue({ patch: hold(100), score, anchor: { start: { with: query } } });
+  m.cue({ name: 'intro', patch: hold(100), score, start: 50 });
+  m.cue({ name: 'verse', patch: hold(100), score, start: 100 });
+  m.sync(75);
+  expect([direct.state, joined.state, later.state]).toEqual(['live', 'live', 'pending']);
+});
