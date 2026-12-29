@@ -270,6 +270,12 @@ export function hasStockLerp(channel: Channel<unknown>): boolean {
 }
 
 const widths = shared<object, number>('width@1');
+const widthKey = Symbol.for('blits.channel-width@1');
+type WithWidth = { [widthKey]?: number };
+
+function storedWidth(channel: Channel<unknown> & WithWidth): number | undefined {
+  return channel[widthKey] ?? widths.get(channel);
+}
 
 /** Validates a channel's declared array length where it is constructed. */
 export function checkArrayWidth(name: string, n: number): void {
@@ -278,18 +284,19 @@ export function checkArrayWidth(name: string, n: number): void {
 }
 
 export function hasStoredWidth(channel: Channel<unknown>): boolean {
-  return widths.has(channel);
+  return storedWidth(channel) !== undefined;
 }
 
 /** Records how many numbers a rest-less array channel holds a subject, which its rest cannot say. */
 export function widen(channel: Channel<unknown>, axes: number): void {
+  (channel as WithWidth)[widthKey] = axes;
   widths.set(channel, axes);
 }
 
 /** How many numbers a channel holds a subject: its rest's length, a recorded width, or one. */
 export function axesOf(channel: Channel<unknown>): number {
   const rest = channel.rest;
-  return Array.isArray(rest) ? rest.length : (widths.get(channel) ?? 1);
+  return Array.isArray(rest) ? rest.length : (storedWidth(channel) ?? 1);
 }
 
 /**

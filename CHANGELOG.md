@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Spread copies of array channels keep their declared width when pulling columns.
+
 - Cue compatibility catches altered stock rests and rest comparisons, including vector members.
 
 - Bounds preserve text and other nonnumeric elements of mixed arrays.
