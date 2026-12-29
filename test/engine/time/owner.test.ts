@@ -639,6 +639,55 @@ it.each([false, true])('keeps an unresolved child on a backward clock (history: 
   expect(child.state).toBe('live');
 });
 
+it.each([410, 450])(
+  'dates an unstarted child’s exit at a remapped opening, read at %i',
+  (frame) => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({ remap: { window: [100, 500], length: 400 } });
+    m.cue({ patch: clock, owner, start: 100, freeze: 'before' });
+    const child = m.cue({ patch: clock, owner, start: 400 });
+    const voice = m.cued.find((v) => v.id === child.id);
+    m.sync(200);
+    owner.rate = -1;
+    m.sync(frame);
+    expect(voice?.doneAt).toBe(400);
+  },
+);
+
+it('keeps a waiting child during a backward remap plateau at zero', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({
+    remap: { window: [0, 400], length: 400, curve: (u) => Math.max(0, (4 * u - 1) / 3) },
+  });
+  m.cue({ patch: clock, owner, loop: true });
+  const child = m.cue({ patch: clock, owner, start: 50 });
+  m.sync(60);
+  owner.rate = -1;
+  m.sync(70);
+  expect(child.state).toBe('pending');
+  owner.rate = 1;
+  m.sync(220);
+  expect(child.state).toBe('live');
+});
+
+it('keeps a child cued below remapped zero until its owner actually closes', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({ remap: { window: [-100, 300], length: 400 } });
+  m.cue({ patch: clock, owner, start: -100, freeze: 'before' });
+  m.sync(200);
+  owner.rate = -1;
+  m.sync(350);
+  const child = m.cue({ patch: clock, owner, start: 100 });
+  const voice = m.cued.find((v) => v.id === child.id);
+  m.sync(375);
+  expect(child.state).toBe('pending');
+  m.sync(450);
+  expect(voice?.doneAt).toBe(400);
+});
+
 it('replaces a later rate after writing at a restored owner anchor', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);

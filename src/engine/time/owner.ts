@@ -2,7 +2,7 @@ import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
-import { comesTo, mixTime, nextForward } from './map.js';
+import { comesTo, lastRunBack, nextForward } from './map.js';
 import { hasStarted, heldAt, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
@@ -172,8 +172,8 @@ function behind<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): bo
 }
 
 /**
- * The mix time a child still to start leaves at, where its owner's clock runs back and reads
- * `t`, at or before 0, by `now`: nothing ahead of it starts again. NaN where it still waits, as it
+ * The mix time a child still to start leaves at, where its owner runs back to its own opening
+ * by `now`. NaN where it still waits, as it
  * does while a ramp has yet to turn that clock toward its start.
  */
 export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number): number {
@@ -182,14 +182,14 @@ export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number):
     owner === null ||
     owner.state === 'pending' ||
     child.state !== 'pending' ||
-    t > 0 ||
+    owner.elapsedAt(now) > 0 ||
     heading(owner, now) >= 0 ||
     startsOn(owner, child.start, t, now) ||
     comesTo(owner, child.start, now)
   )
     return Number.NaN;
-  const at = mixTime(owner, 0);
-  return at < now ? at : now;
+  const at = lastRunBack(owner, 0, child.cuedAt, now);
+  return Math.max(child.cuedAt, Number.isNaN(at) ? now : at);
 }
 
 /**
