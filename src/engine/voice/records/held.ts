@@ -4,6 +4,7 @@ import { pageOut } from '../../history/paging.js';
 import { beforeRead, noteBegun } from '../../history/seek/cut.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
 import { originOf } from '../../time/map.js';
@@ -118,6 +119,7 @@ export function held<I, O>(
   if (spec.target !== undefined) held = standing(voice, subject, slot);
   if (held !== undefined) return held;
   if (!reaches) {
+    reading.meetings++;
     // Nothing is kept for a subject the voice does not reach, so one record stands for them all:
     // a voice per subject reached by `target` held one per subject it was asked about. Where lanes
     // number the subject, a bit by its number says so, where a map entry each grew with voices
@@ -146,6 +148,7 @@ export function held<I, O>(
   const key = keys?.key(subject);
   if (keys !== null) held = standing(voice, subject, slot);
   if (held !== undefined) return held;
+  reading.meetings++;
   held = made;
   staggerMet(this, voice, subject, delay);
   held.metSeq = this.transport.seq;

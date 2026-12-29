@@ -292,6 +292,27 @@ export class Answers<I> {
     return withPreviewAnswers(by, read);
   }
 
+  /** Invalidates the rows superseded by CPU meetings during this fold. */
+  reconcile(voices: readonly Voice<I, unknown>[]): boolean {
+    let changed = false;
+    for (const voice of voices) {
+      if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) continue;
+      const answer = this.made.get(voice) ?? this.candidate.get(voice)?.answer;
+      if (answer === undefined) continue;
+      for (let row = 0; row < this.list.length; row++) {
+        const met = this.metAs(voice, this.list[row] as I);
+        if (met === undefined) continue;
+        const given = reached(answer.reach, row) ? (answer.delays?.[row] ?? 0) : null;
+        if (met === given || (Number.isNaN(met) && Number.isNaN(given))) continue;
+        this.made.delete(voice);
+        this.candidate.set(voice, { answer, checked: -1, frame: this.mix.frame });
+        changed = true;
+        break;
+      }
+    }
+    return changed;
+  }
+
   /** Saves the answers and installs the CPU hook only once the GPU has actually folded. */
   install(voice: Voice<I, unknown>): void {
     if (this.made.has(voice)) return;

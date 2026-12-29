@@ -309,11 +309,17 @@ export class GpuSide<I> {
       this.waiting = false;
       this.answers.checkCandidates();
       this.why.begin();
-      for (let rebuilds = 0; this.attempt() === 'relist'; rebuilds++) {
-        if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
+      for (let rebuilds = 0; ; rebuilds++) {
+        const retry = this.attempt();
+        if (retry === undefined) break;
+        if (rebuilds === 7)
+          throw new Error(
+            `blits: GPU ${retry === 'relist' ? 'subjects' : 'meetings'} kept changing during the fold`,
+          );
         this.frame = this.mix.frame;
         this.clearFold();
-        this.why.clear();
+        this.why.finish(false);
+        this.why.begin();
       }
       this.why.finish(!this.off);
     } catch (error) {
@@ -339,7 +345,7 @@ export class GpuSide<I> {
     this.rested = this.mix.restful(false);
   }
 
-  private attempt(): 'relist' | undefined {
+  private attempt(): 'relist' | 'meetings' | undefined {
     const list = this.list;
     try {
       return this.dispatch();
@@ -360,7 +366,10 @@ export class GpuSide<I> {
     this.stale = true;
   }
 
-  private dispatch(repacked = false): 'relist' | undefined {
+  private dispatch(
+    repacked = false,
+    meetings = reading.meetings,
+  ): 'relist' | 'meetings' | undefined {
     if (this.off) return;
     const mix = this.mix;
     const list = this.list;
@@ -381,7 +390,7 @@ export class GpuSide<I> {
     const read = this.reads.read(mix, e.voices as Voice<I, unknown>[], list, this.answers);
     if (this.off) return;
     if (list !== this.list) return 'relist';
-    if (!read) return this.dispatch(repacked);
+    if (!read) return this.dispatch(repacked, meetings);
     this.why.note(e.reasons);
     if (e.channels.size === 0) {
       this.kernels.unselect();
@@ -449,14 +458,14 @@ export class GpuSide<I> {
       if (this.off) return;
       if (list !== this.list) return 'relist';
       if (prepared === 'unfit') {
-        if (!repacked) return this.dispatch(true);
+        if (!repacked) return this.dispatch(true, meetings);
         tableRefusal ??= 'the motion rows do not match their GPU runners';
         continue;
       }
       if (prepared === 'unhosted') continue;
       if ('refused' in prepared) {
         for (const v of prepared.refused) this.unhostable.add(v);
-        return this.dispatch(repacked);
+        return this.dispatch(repacked, meetings);
       }
       picked = { choice, prepared };
       break;
@@ -531,6 +540,9 @@ export class GpuSide<I> {
     const placed = place();
     if (this.off) return;
     if (list !== this.list) return 'relist';
+    const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
+    const met = silent.length === 0 ? folded : [...folded, ...silent];
+    if (meetings !== reading.meetings && this.answers.reconcile(met)) return 'meetings';
     const out = submit(
       {
         device: this.device,
@@ -564,8 +576,6 @@ export class GpuSide<I> {
     }
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list });
-    const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
-    const met = silent.length === 0 ? folded : [...folded, ...silent];
     this.reads.commit(met, mix, this.answers);
     for (const voice of met) this.answers.install(voice);
     this.met.mark(met);
