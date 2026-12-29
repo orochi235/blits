@@ -318,7 +318,8 @@ function foldedTime<I, O>(
 export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): number {
   const motion = voice.motion;
   if (motion === undefined || voice.state === 'done') return Number.POSITIVE_INFINITY;
-  if (landed(mix, voice, now) || voice.state === 'pending') return 0;
+  if (voice.state === 'pending' || Number.isNaN(now)) return 0;
+  unearly(voice, now);
   let most = 0;
   // A subject met and not read since counts by the stretch its first read starts.
   const met = voice.met;

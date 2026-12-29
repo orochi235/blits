@@ -1290,3 +1290,24 @@ it('stays awake as an owner rewinds toward a landed child’s ramp', () => {
   m.sync(860);
   expect(m.probe(a).x).toBeLessThan(10);
 });
+
+it('asks for an unread staggered tween’s duration once per landsIn read', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  let reads = 0;
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 10,
+    ms: () => {
+      reads++;
+      return 100;
+    },
+  });
+  const h = m.cue({ patch: p, stagger: 50 });
+  m.sync(0);
+  m.probe(a);
+  m.sync(70);
+  reads = 0;
+  expect(h.landsIn).toBeCloseTo(80);
+  expect(reads).toBe(1);
+});
