@@ -108,20 +108,25 @@ export function editor(seed: number, t: Timeline) {
   /** Makes frame `f`'s calls and reports whether it scrubbed the mix. */
   function act(f: number, at: number): boolean {
     const { reel } = t;
+    let op: Op | undefined;
+    if (f === next) {
+      op = draw();
+      next = f + 30 + r.int(61);
+      if (op.kind === 'scrub') apply(f, op);
+    }
+    if (scrub) {
+      seek(f, t.m.now + scrub.per, 'a scrub');
+      if (--scrub.left === 0) scrub = undefined;
+      return true;
+    }
     if (reel.rate < 0 && at < HEAD_MS) {
       log(f, `head at ${at.toFixed(1)}: forward`);
       reel.rate = 1;
     } else if (reel.rate > 0 && at > END + 1000) {
       apply(f, { kind: 'jump', to: r.next() * END * 0.5 });
     }
-    if (f === next) {
-      apply(f, draw());
-      next = f + 30 + r.int(61);
-    }
-    if (!scrub) return false;
-    seek(f, t.m.now + scrub.per, 'a scrub');
-    if (--scrub.left === 0) scrub = undefined;
-    return true;
+    if (op) apply(f, op);
+    return false;
   }
 
   /** Counts a reversal where the frame just synced turned the reel backward. */

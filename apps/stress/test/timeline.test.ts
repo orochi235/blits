@@ -424,3 +424,29 @@ test('closes every opened reference when initial sync fails', () => {
     s.close();
   }
 });
+
+test('a scrub across the reel head preserves the recorded correction and later edits', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const restore = scriptedEditor(1, [0.3, 0.6 - 200 / 6000, 0.3, 0.6 + 300 / 6000], [0]);
+  const ed = editor(1, t);
+  restore();
+  try {
+    t.m.sync(0);
+    t.reel.seek(500);
+    t.reel.rate = -1;
+    t.m.sync(200);
+    t.reel.rate = 1;
+    t.m.sync(300);
+    t.reel.seek(1000);
+    t.m.sync(400);
+    for (let f = 30; f < 40; f++) expect(ed.act(f, t.reel.elapsed)).toBe(true);
+    expect(t.m.now).toBeCloseTo(200);
+    for (let f = 60; f < 70; f++) expect(ed.act(f, t.reel.elapsed)).toBe(true);
+    expect(t.m.now).toBeCloseTo(500);
+    expect(t.reel.rate).toBe(1);
+    expect(t.reel.elapsed).toBeCloseTo(1200);
+    expect(ed.recent().every((line) => !line.includes('head at'))).toBe(true);
+  } finally {
+    t.m.close();
+  }
+});
