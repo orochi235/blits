@@ -179,13 +179,18 @@ const freezeRow: LeafRenderer = (row) => <FreezeRow row={row} />;
 function FreezeRow({ row }: { row: LeafContext }) {
   const { x, placed, comp } = useSpec();
   const motion = 'patch' in x && isMotion(x.patch);
-  const members = motion ? blendOf(comp, x)?.members : undefined;
-  const applicable = members?.filter((v) => !isMotion(v.patch)) ?? [];
-  const onlyClear = motion && applicable.length === 0;
+  const applicable = useMemo(() => {
+    const members = motion ? blendOf(comp, x)?.members : undefined;
+    return members
+      ?.filter((v) => !isMotion(v.patch))
+      .map((v) => v.name)
+      .join(', ');
+  }, [motion, comp, x]);
+  const onlyClear = motion && !applicable;
   const hint = onlyClear
     ? 'Motion already holds its target'
-    : motion
-      ? `Applies to ${applicable.map((v) => v.name).join(', ')}`
+    : applicable
+      ? `Applies to ${applicable}`
       : undefined;
   const ownersFreeze = useMemo(() => {
     const cued = placed.handles.get(x.id) ?? placed.groupHandles.get(x.id);

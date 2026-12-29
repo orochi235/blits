@@ -1,18 +1,18 @@
 import { hueColor } from '@msb235/blits-panel';
 import { Glyph } from '@pg/widgets/Glyph';
 import { MenuButton, type MenuButtonItem } from '@weasel-js/ui';
-import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId, useMemo } from 'react';
 import { ClipHandles } from './ClipHandles';
 import { canGroup, type Handle, hatchOf } from './drag';
 import {
   barHeight,
   barTop,
   bodyStart,
+  clipPolygon,
   cutOf,
   factorText,
   INDENT,
   passLines,
-  rowPolygon,
   type Scale,
   shownEnd,
   WIDTH,
@@ -104,7 +104,10 @@ export function ClipLane(p: ClipLaneProps) {
   const end = Math.min(shownEnd(c), duration);
   const fill = hueColor(c.hue);
   const factor = factorText(c.factor);
-  const points = c.pending ? undefined : rowPolygon(c, scale, p.laneTop, p.laneH, duration);
+  const points = useMemo(
+    () => (c.pending ? undefined : clipPolygon(c, scale, top, h, duration)),
+    [c, scale, top, h, duration],
+  );
   // Over its own track the body's outline only repeats the track's edges: it shows on hover,
   // focus or selection, and the passes shrink to ticks along the top.
   const track = c.skipped ? undefined : p.track;

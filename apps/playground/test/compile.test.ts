@@ -1073,8 +1073,7 @@ it.each([true, false])(
       expect(read()).toBeCloseTo(0.75);
       built.transport.sync(300);
       expect(read()).toBeCloseTo(0.75);
-      built.transport.seek(100);
-      expect(read()).toBeCloseTo(0.5);
+      expect(built.mix.project(100).probe(dot).glow).toBeCloseTo(0.5);
     } finally {
       close(built);
     }
