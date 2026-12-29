@@ -939,3 +939,53 @@ it('prepares scoped input changes since a checkpoint with a minimal store', asyn
   expect(await run(minimum)).toBe('stepped');
   expect(await run(minimum, true)).toBe('stepped');
 });
+
+it('finishes a forward seek when deferred voice paging fails', async () => {
+  const disk = memoryStore();
+  const fault = new Error('voice page failed');
+  let failed = false;
+  const store = {
+    ...disk,
+    page(out: readonly Paged[]) {
+      if (!failed && out.some((r) => r.stream === 'voice')) {
+        failed = true;
+        throw fault;
+      }
+      disk.page(out);
+    },
+  };
+  const t = transport({ history: { ms: 100, every: 0, tape, store }, seek: 'jump' });
+  const a = mix<string, { x: number }>(K, { name: 'a', transport: t });
+  const b = mix<string, { x: number }>(K, { name: 'b', transport: t });
+  const refused: unknown[] = [];
+  const finite = patch<string, { x: number }, number>(20, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => 1,
+    pack: (state) => {
+      try {
+        a.cue({ patch: finite });
+      } catch (error) {
+        refused.push(error);
+      }
+      return state;
+    },
+    unpack: (state) => state as number,
+  });
+  t.sync(0);
+  a.cue({ patch: finite, as: 'finite', subjects: ['s'] });
+  a.probe('s');
+  t.sync(30);
+  const live = b.cue({ patch: patch(150, () => ({ x: 1 }), { writes: ['x'] }) });
+  t.sync(40);
+  let done = false;
+  void live.done.then(() => { done = true; });
+  const heard: number[] = [];
+  t.onSeek(({ at }) => heard.push(at));
+  expect(() => t.seek(250)).toThrow(fault);
+  await Promise.resolve();
+  expect([done, heard, t.now]).toEqual([true, [250], 250]);
+  expect(refused).toContainEqual(expect.objectContaining({ message: expect.stringMatching(/cannot cue/) }));
+  t.sync(50);
+  expect(t.now).toBe(260);
+  expect([...disk.held.values()].some((r) => r.stream === 'voice' && r.mix === 'a')).toBe(true);
+});

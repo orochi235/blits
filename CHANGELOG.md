@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Finish the seek and settle voice promises before reporting a deferred paging error, and protect patch packing from mutations during the seek.
+
 - Carry projected subject state through intermediate stages until the next recorded deletion.
 
 - Keep seek notifications and reverse playback anchored to the latest landing when a booking cancellation seeks again, and notify remaining mixes when one is dropped.

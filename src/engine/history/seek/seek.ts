@@ -371,6 +371,7 @@ interface Landing {
   sought: Sought;
   bookers?: readonly Mixer<unknown, unknown>[];
   remade?: readonly Mixer<unknown, unknown>[];
+  failure?: { error: unknown } | undefined;
 }
 
 /** Moves every mix to `to`. The caller tells bookers and listeners once the landing is complete. */
@@ -403,6 +404,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   let jumped = false;
   let remade: readonly Mixer<unknown, unknown>[] = [];
   let drives = false;
+  let failure: Landing['failure'];
   if (frame === undefined) {
     // Ahead, under the rate the recorded calls up to `t` set, past any frames rate 0 held at `t`.
     // Which rate that is shows only once the calls are played; one that never reaches `t`, paused or
@@ -418,7 +420,6 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     transport.seekEffects = effects;
     let u: number;
     let last = Number.NaN;
-    let succeeded = false;
     try {
       last = replay(transport, (s) => s.at <= t);
       transport.lag = 0;
@@ -465,7 +466,6 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       else for (const mix of transport.members) carryLeaps(mix, replayed);
       // With no mix on it, its clock still moves, as a sync's does.
       transport.now = t;
-      succeeded = true;
     } catch (e) {
       transport.lag = lag;
       transport.ticked = ticked;
@@ -481,12 +481,13 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         transport.left = left;
         for (const m of transport.members) m.stir();
       }
+      effects.rollback();
+      for (const m of remade) transport.unbook(m);
       throw e;
     } finally {
       transport.seekEffects = null;
-      effects.finish(succeeded);
-      for (const m of remade) transport.unbook(m);
     }
+    failure = effects.finish();
   } else {
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
@@ -528,6 +529,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     sought: { at: t, frame: frame?.seq ?? transport.seq, back: frame !== undefined },
     bookers: [...transport.members, ...remade],
     remade,
+    failure,
   };
 }
 

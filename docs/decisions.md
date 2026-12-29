@@ -1354,3 +1354,6 @@ for the timestamp boundary and keeps subsequent frame records as well.
 - **A seek finishes its landing before notifying bookers.** The debugger counts the visit and the
   reverse drive takes its anchor before a cancellation or listener can seek again. A nested seek
   supersedes the earlier seek's remaining notifications.
+- **A store paging failure after successful seek moves is reported after the seek lands.** The store
+  may already have accepted records. The seek settles its remaining effects, pins and rebases the
+  clock, and delivers the landing before throwing the first paging error.
