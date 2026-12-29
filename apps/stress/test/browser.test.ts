@@ -91,10 +91,16 @@ it.each([false, true])('runs catch-up and restarts with panel=%s', async (panel)
       'done 2',
       'frame 3',
       'done 3',
-      'start 7/5',
     ]);
+    await paint(35);
+    expect(heard.at(-1)).toBe('done 3');
     await paint(40);
-    expect(heard.at(-1)).toBe('done 0');
+    expect(heard.slice(-3)).toEqual(['start 7/5', 'frame 0', 'done 0']);
+    await paint(65);
+    await paint(95);
+    expect(heard.slice(-7)).toEqual([
+      'frame 3', 'done 3', 'start 7/5', 'frame 0', 'done 0', 'frame 1', 'done 1',
+    ]);
   } finally {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
