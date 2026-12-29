@@ -1,11 +1,11 @@
 # core.gpu.runners: saturation
 
-Repeated blind reviews of the area `core.gpu.runners` (4 files, 270 lines) at the frozen commit
+Repeated blind reviews of the area `core.gpu.runners` (5 files, 270 lines) at the frozen commit
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: the next defect would cost about $0.50, over the limit of $0.41 (4× the $0.10 going rate). The next defect should cost about $0.50. `skulkr ledger report core.gpu.runners` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: the next defect would cost about $0.64, over the limit of $0.44 (4× the $0.11 going rate). The next defect should cost about $0.64. `skulkr ledger report core.gpu.runners` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,6 +29,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  12 | codex  |        3 |   1 |       22 |  15 |   3 |       56.4 |   34.4 |    42.6% | $0.37 |    $0.21 |     2.8 |
 |  13 | codex  |        2 |   0 |       22 |  15 |   2 |       73.9 |   51.9 |    41.9% | $0.32 |    $0.23 |     2.3 |
 |  14 | codex  |        2 |   0 |       22 |  15 |   2 |       74.2 |   52.2 |    40.8% | $0.35 |    $0.24 |     2.3 |
+|  15 | codex  |        6 |   5 |       27 |  20 |   2 |      120.3 |   93.3 |    48.1% | $0.33 |    $0.21 |     2.3 |
+|  16 | codex  |        3 |   0 |       27 |  17 |   5 |       54.1 |   27.1 |    37.2% | $0.26 |    $0.22 |     1.4 |
+|  17 | codex  |        3 |   0 |       27 |  17 |   2 |       95.0 |   68.0 |    35.6% | $0.30 |    $0.23 |     1.8 |
+|  18 | codex  |        4 |   0 |       27 |  17 |   2 |       95.2 |   68.2 |    33.5% | $0.28 |    $0.24 |     1.8 |
 
 ## Estimates
 
@@ -37,8 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |        6 |       14.3 |    8.3 |    50.5% |       – |
-| all sources | Chao2     |        14 |       22 |       14.0 |   52.2 |    40.8% |       – |
+| codex       | Chao2     |         4 |        5 |        5.8 |    0.8 |     8.6% |       – |
+| all sources | Chao2     |        18 |       27 |       18.0 |   68.2 |    33.5% |       – |
 
 ## Defects
 
@@ -59,7 +63,7 @@ Each source's column counts the occasions that found the defect.
 | D11 | Packing can overflow finite values before a weight scales them down                                                                                   | src/gpu/runners/keys-pack.ts:60 (keysPack)    |     2 |     1 | low      |
 | D12 | Rounding a stop phase during packing can make a sharp keyframe transition occur early on the GPU.                                                     | src/gpu/runners/keys-pack.ts:60 (keysPack)    |     3 |     1 | low      |
 | D13 | Keyframe eligibility accepts a channel with a custom lerp, but the GPU shader always runs stock interpolation, so the custom lerp is silently ignored | src/gpu/runners/keys-pack.ts:28 (sameLerp)    |     4 |     4 | medium   |
-| D14 | Square and saw waves with fractional cycle counts can evaluate on the wrong side of a discontinuity on the GPU                                        | src/gpu/runners/wave.ts:20 (runnerFor)        |     4 |    10 | medium   |
+| D14 | Square and saw waves with fractional cycle counts can evaluate on the wrong side of a discontinuity on the GPU                                        | src/gpu/runners/wave.ts:20 (runnerFor)        |     4 |    12 | medium   |
 | D15 | Rounding knots while packing a piecewise-linear easing can merge distinct knots and move a sharp transition                                           | src/gpu/runners/keys-pack.ts:84 (keysPack)    |     4 |     1 | low      |
 | D16 | The GPU track's angle interpolation can flip the direction of a weighted contribution before the segment reaches a half-turn                          | src/gpu/runners/keys.ts:44 (track)            |     5 |     3 | medium   |
 | D17 | The motion runner cache keeps a generated entry for every distinct linear easing length it sees and never evicts them                                 | src/gpu/runners/motion.ts:27 (motionRunner)   |     6 |     3 | low      |
@@ -70,3 +74,8 @@ Each source's column counts the occasions that found the defect.
 | D22 | A track delayed until the last millisecond can start at the wrong value on the GPU                                                                    | src/gpu/runners/keys.ts:11 (blits_keys_shift) |    11 |     4 | low      |
 | D23 | GPU ink interpolation can give a nearly neutral stop the wrong hue                                                                                    | src/gpu/runners/keys-pack.ts:138 (keysPack)   |    11 |     1 | low      |
 | D24 | A motion held at an odd half-turn can fade toward the wrong side                                                                                      | src/gpu/runners/motion.ts:54 (motionPack)     |    12 |     1 | medium   |
+| D25 | GPU square and saw waves can start on the wrong side of their discontinuity                                                                           | src/gpu/runners/wave.ts:49 (wavePack)         |    15 |     4 | medium   |
+| D26 | A delayed Bézier keys segment can pass the precision check and visibly miss the CPU value                                                             | src/gpu/runners/key-clock.ts:87 (keyClock)    |    15 |     4 | medium   |
+| D27 | The keys clock check misses errors on the extrapolated part of a linear easing                                                                        | src/gpu/runners/key-clock.ts:78 (keyClock)    |    15 |     4 | medium   |
+| D28 | A continuous linear easing can be rejected because its header is mistaken for a jump                                                                  | src/gpu/runners/key-clock.ts:76 (keyClock)    |    15 |     1 | low      |
+| D29 | Tween packing accepts continuous easing ramps whose clock rounding visibly changes the result                                                         | src/gpu/runners/motion.ts:89 (motionPack)     |    15 |     1 | low      |

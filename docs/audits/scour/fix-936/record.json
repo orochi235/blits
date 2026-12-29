@@ -1,0 +1,517 @@
+{
+ "run": 936,
+ "areas": [
+  {
+   "area": "core.gpu.twins",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "src/gpu/strays.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/gpu/strays.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "src/gpu/turns.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/gpu/turns.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/gpu/turns.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/wgsl/timing.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/gpu/twins.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/gpu/twins.ts",
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/gpu/facing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Steep keys crossing zero (scour) | fixed 17c4240ba",
+       "sha": "17c4240ba"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Unreachable easing ramp blocks GPU packing (scour) | fixed de9376253",
+       "sha": "de9376253"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Held angle after a closing jump (scour) | fixed de9376253",
+       "sha": "de9376253"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Held angle before an opening jump (scour) | fixed de9376253",
+       "sha": "de9376253"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Unreachable angle plateau blocks GPU packing (scour) | fixed de9376253",
+       "sha": "de9376253"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Staggered twin samples share one GPU phase (scour) | fixed 2ef250a09",
+       "sha": "2ef250a09"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Rounded partial weight counts as full weight (scour) | fixed 776388c63",
+       "sha": "776388c63"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Unbounded pending twin readbacks (scour) | fixed 255703cca",
+       "sha": "255703cca"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Clamped agreement hides a runner mismatch (scour) | fixed f951e5f9c",
+       "sha": "f951e5f9c"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Angle-pair cache ignores channel width (scour) | fixed 5f24b8306",
+       "sha": "5f24b8306"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour936-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7464340370370371,
+     "minutes": 7.5291296296296295
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.answers",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/gpu/eligible.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Re-registration loses a dropped subject’s target history (scour) | fixed 11754889d",
+       "sha": "11754889d"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Seek retains a future first target answer (scour) | fixed 11754889d",
+       "sha": "11754889d"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Dropped primitive IDs accumulate in answer history (scour) | fixed 11754889d",
+       "sha": "11754889d"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] A later CPU meeting replaces a historical GPU answer (scour) | fixed 11754889d",
+       "sha": "11754889d"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] A later voice’s callback invalidates an earlier answer (scour) | fixed e7afae78c. Is one revision comparison per fold acceptable? The row scan runs only when a callback creates a CPU meeting.",
+       "sha": "e7afae78c"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A preparation callback leaves the submitted reach mask stale (scour) | fixed e7afae78c",
+       "sha": "e7afae78c"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A target answer survives from an earlier compilation frame (scour) | fixed 0e332be19",
+       "sha": "0e332be19"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Zero-duration stagger rejects a valid pass index (scour) | fixed 9a9f82b99",
+       "sha": "9a9f82b99"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour936-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5971472296296297,
+     "minutes": 6.023303703703704
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.mirror",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/gpu/met.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Same-frame refold erases earlier paged meetings (scour) | fixed de54a7015",
+       "sha": "de54a7015"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour936-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.07464340370370372,
+     "minutes": 0.752912962962963
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.reads",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/prepare.ts",
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] An abandoned registration’s callback error escapes (scour) | fixed 401069794",
+       "sha": "401069794"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A second same-frame drop leaves the old reuse stamp (scour) | fixed 44ff46e98",
+       "sha": "44ff46e98"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Seek calls stagger for newly registered subjects (scour) | fixed 5730d5fdb",
+       "sha": "5730d5fdb"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour936-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.22393021111111117,
+     "minutes": 2.258738888888889
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.runners",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/key-clock.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/gpu/strays.ts",
+        "src/gpu/runners/key-clock.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/gpu/strays.ts",
+        "src/gpu/runners/key-clock.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts",
+        "src/gpu/wgsl/easing.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/wave.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Key easing header is mistaken for a jump (scour) | fixed e28122805",
+       "sha": "e28122805"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Mapped keys miss extrapolated easing ramps (scour) | fixed e28122805",
+       "sha": "e28122805"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Delayed Bézier keys miss voice-clock rounding (scour) | fixed e28122805",
+       "sha": "e28122805"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Tween interpolation discards clock residuals (scour) | fixed 2580b47e4. Is the added split-clock arithmetic per eased sample acceptable?",
+       "sha": "2580b47e4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Wave startup snap crosses a discontinuity (scour) | fixed fe6eca00c",
+       "sha": "fe6eca00c"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour936-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3732170185185186,
+     "minutes": 3.7645648148148148
+    }
+   ]
+  }
+ ],
+ "commit": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:27:18.012Z"
+}

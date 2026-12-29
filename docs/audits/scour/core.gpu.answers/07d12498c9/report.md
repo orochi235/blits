@@ -1,11 +1,11 @@
 # core.gpu.answers: saturation
 
-Repeated blind reviews of the area `core.gpu.answers` (4 files, 549 lines) at the frozen commit
+Repeated blind reviews of the area `core.gpu.answers` (2 files, 549 lines) at the frozen commit
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.24. `skulkr ledger report core.gpu.answers` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.17. `skulkr ledger report core.gpu.answers` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        5 |   0 |       20 |  10 |   6 |       26.7 |    6.7 |    22.6% | $0.49 |    $0.10 |     2.1 |
 |   6 | codex  |        7 |   1 |       21 |   9 |   5 |       27.8 |    6.8 |    18.4% | $0.54 |    $0.12 |     3.8 |
 |   7 | codex  |        7 |   6 |       27 |  15 |   5 |       46.3 |   19.3 |    29.3% | $0.58 |    $0.11 |     3.1 |
+|   8 | codex  |        5 |   5 |       32 |  20 |   5 |       67.0 |   35.0 |    36.6% | $0.43 |    $0.11 |     3.0 |
+|   9 | codex  |        5 |   2 |       34 |  19 |   8 |       54.1 |   20.1 |    30.7% | $0.45 |    $0.12 |     4.5 |
+|  10 | codex  |        5 |   2 |       36 |  19 |   9 |       54.0 |   18.1 |    28.2% | $0.48 |    $0.12 |     3.6 |
 
 ## Estimates
 
@@ -30,60 +33,69 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         1 |        6 |          – |      – |        – |       – |
-| all sources | Chao2     |         7 |       27 |        7.0 |   19.3 |    29.3% |       – |
+| codex       | Chao2     |         3 |        9 |       10.3 |    1.3 |    13.3% |       – |
+| all sources | Chao2     |        10 |       36 |       10.0 |   18.1 |    28.2% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                                             | where                                             | first | codex | severity |
-|-----|--------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|------:|------:|----------|
-| D1  | A CPU probe after a drop can restore the GPU's discarded target answer                                             | src/gpu/answers.ts:73 (Answers.forget)            |     1 |     3 | medium   |
-| D2  | Re-registering subjects makes an old fold count as a meeting for new or dropped subjects                           | src/gpu/met.ts:60 (Met.clear)                     |     1 |     3 | medium   |
-| D3  | A fully faded-out subject still has a motion clock from its old GPU fold                                           | src/gpu/met.ts:32 (Met constructor)               |     1 |     2 | medium   |
-| D4  | Fade-to-rest voices can remain active indefinitely on a GPU-only read path                                         | src/gpu/eligible.ts:73 (why)                      |     1 |     2 | medium   |
-| D5  | A role with two opposite angles can fold 180 degrees away from the CPU result                                      | src/gpu/eligible.ts:180 (meanTurns)               |     1 |     3 | medium   |
-| D6  | A role can fold at the wrong position when its first member writes another channel                                 | src/gpu/eligible.ts:146 (eligibility)             |     1 |     2 | medium   |
-| D7  | GPU device loss leaves CPU target and stagger hooks attached                                                       | src/gpu/answers.ts:88 (Answers.of)                |     1 |     3 | medium   |
-| D8  | A subject's positive weight can keep a motion change pending on the GPU.                                           | src/gpu/unread.ts:38 (unreadOf)                   |     2 |     1 | low      |
-| D9  | Seeking backward can leave the GPU using target membership from after a drop.                                      | src/gpu/answers.ts:157 (Answers.unnamed)          |     2 |     1 | medium   |
-| D10 | Seeking backward can retain GPU-only subject meetings and drops from the future.                                   | src/gpu/met.ts:33 (Met constructor unheld hook)   |     2 |     1 | medium   |
-| D11 | Inspecting GPU channels can lock in target answers for a voice that stays on the CPU.                              | src/gpu/eligible.ts:100 (why)                     |     2 |     1 | medium   |
-| D12 | Filtering out a CPU-only role member can reorder GPU layers                                                        | src/gpu/eligible.ts:150 (eligibility)             |     3 |     1 | medium   |
-| D13 | Buffer accounting rejects unrelated channels using space already freed                                             | src/gpu/eligible.ts:208 (within)                  |     3 |     1 | low      |
-| D14 | Finite JavaScript delays can become infinite GPU delays                                                            | src/gpu/eligible.ts:101 (why)                     |     3 |     1 | low      |
-| D15 | Motion changes can commit at a weight that the GPU rounds to zero                                                  | src/gpu/unread.ts:38 (unreadOf)                   |     3 |     1 | low      |
-| D16 | An uncommitted GPU answer survives a CPU meeting that contradicts it                                               | src/gpu/answers.ts:95 (Answers.of)                |     4 |     3 | medium   |
-| D17 | A seek landing between two folds erases the earlier GPU meeting                                                    | src/gpu/met.ts:64 (Met constructor seek listener) |     4 |     3 | medium   |
-| D18 | Registering one subject repeatedly can give its rows different stagger delays                                      | src/gpu/answers.ts:174 (Answers.answer)           |     4 |     4 | medium   |
-| D19 | A seek landing between two drops brings back a subject the earlier drop released                                   | src/gpu/met.ts:61 (Met constructor seek listener) |     4 |     2 | medium   |
-| D20 | GPU subject rows leave a zero-weight spring's clock unstarted                                                      | src/gpu/eligible.ts:53 (idle)                     |     4 |     3 | medium   |
-| D21 | Dropping one subject makes a CPU probe forget a different subject's GPU answer                                     | src/gpu/answers.ts:81 (Answers.forget)            |     4 |     2 | medium   |
-| D22 | Unregistering the last subjects leaves their old row map referenced by live voices, so it is never released        | src/gpu/answers.ts:53 (Answers.register)          |     6 |     1 | medium   |
-| D23 | Small subject lists leave most subjects out of the twin check                                                      | src/gpu/twins.ts:28 (sample)                      |     – |     0 | medium   |
-| D24 | The twin check misses non-finite disagreements                                                                     | src/gpu/twins.ts:53 (compare)                     |     – |     0 | medium   |
-| D25 | Twin checks conflate discrepancies from different runners                                                          | src/gpu/twins.ts:41 (compare)                     |     – |     0 | medium   |
-| D26 | A refused twin map permanently consumes the runner's check                                                         | src/gpu/twins.ts:87 (Twins.after)                 |     – |     0 | low      |
-| D27 | Development twin sampling runs unrelated CPU patch side effects.                                                   | src/gpu/twins.ts:35 (sample)                      |     – |     0 | medium   |
-| D28 | Twin checks leave their staging buffers alive after close                                                          | src/gpu/twins.ts:78 (compare)                     |     – |     0 | medium   |
-| D29 | The twin check keeps a key for every shader it has ever checked, so its memory grows without bound                 | src/gpu/twins.ts:128 (Twins.after)                |     – |     0 | low      |
-| D30 | A runner's twin check can run and pass before the runner has contributed any values, so it is never really checked | src/gpu/twins.ts:126 (Twins.after)                |     – |     0 | medium   |
-| D31 | The twin check falsely warns when f32 timing crosses a supported discontinuity.                                    | src/gpu/twins.ts:60 (differs)                     |     – |     0 | low      |
-| D32 | Once one output of a runner has been twin-checked, later checks of that runner's other outputs are skipped         | src/gpu/twins.ts:173 (Twins.after)                |     – |     0 | low      |
-| D33 | Re-registering subjects makes an old fold count as a meeting for new or dropped subjects                           | src/gpu/met.ts:60 (Met.clear)                     |     – |     0 | medium   |
-| D34 | A fully faded-out subject still has a motion clock from its old GPU fold                                           | src/gpu/met.ts:32 (Met constructor)               |     – |     0 | medium   |
-| D35 | A subject's positive weight can keep a motion change pending on the GPU.                                           | src/gpu/unread.ts:38 (unreadOf)                   |     – |     0 | low      |
-| D36 | Seeking backward can retain GPU-only subject meetings and drops from the future.                                   | src/gpu/met.ts:33 (Met constructor unheld hook)   |     – |     0 | medium   |
-| D37 | Motion changes can commit at a weight that the GPU rounds to zero                                                  | src/gpu/unread.ts:38 (unreadOf)                   |     – |     0 | low      |
-| D38 | A seek landing between two folds erases the earlier GPU meeting                                                    | src/gpu/met.ts:64 (Met constructor seek listener) |     – |     0 | medium   |
-| D39 | A seek landing between two drops brings back a subject the earlier drop released                                   | src/gpu/met.ts:61 (Met constructor seek listener) |     – |     0 | medium   |
-| D40 | Paged histories retain a meeting in memory for every fold.                                                         | src/gpu/met.ts:119 (Met.mark)                     |     – |     0 | medium   |
-| D41 | An existing CPU record misses later GPU samples when a channel falls back.                                         | src/gpu/met.ts:73 (Met.sample hook)               |     – |     0 | medium   |
-| D42 | Closing the GPU side leaves meeting histories attached to live voices.                                             | src/gpu/met.ts:141 (Met.close)                    |     – |     0 | low      |
-| D43 | A first GPU fold can override a CPU meeting made inside its callback                                               | src/gpu/answers.ts:289 (Answers.unnamed)          |     7 |     1 | medium   |
-| D44 | Seeking back before a drop can keep the replacement GPU target answer                                              | src/gpu/answers.ts:287 (Answers.unnamed)          |     7 |     1 | medium   |
-| D45 | Re-registering a subject can override its CPU meeting with an old GPU answer                                       | src/gpu/answers.ts:280 (Answers.unnamed)          |     7 |     1 | medium   |
-| D46 | Seeking past a cue leaves a parked voice's GPU answer hook attached                                                | src/gpu/answers.ts:139 (Answers.detach)           |     7 |     1 | medium   |
-| D47 | Zero weight bypasses the GPU refusal for a finite unnamed stagger                                                  | src/gpu/eligible.ts:55 (idle)                     |     7 |     1 | medium   |
-| D48 | Paged history leaves GPU drop and meeting history in memory                                                        | src/gpu/met.ts:139 (Met.first)                    |     7 |     1 | medium   |
+| id  | defect                                                                                                             | where                                                                           | first | codex | severity |
+|-----|--------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|------:|------:|----------|
+| D1  | A CPU probe after a drop can restore the GPU's discarded target answer                                             | src/gpu/answers.ts:73 (Answers.forget)                                          |     1 |     3 | medium   |
+| D2  | Re-registering subjects makes an old fold count as a meeting for new or dropped subjects                           | src/gpu/met.ts:60 (Met.clear)                                                   |     1 |     3 | medium   |
+| D3  | A fully faded-out subject still has a motion clock from its old GPU fold                                           | src/gpu/met.ts:32 (Met constructor)                                             |     1 |     2 | medium   |
+| D4  | Fade-to-rest voices can remain active indefinitely on a GPU-only read path                                         | src/gpu/eligible.ts:73 (why)                                                    |     1 |     2 | medium   |
+| D5  | A role with two opposite angles can fold 180 degrees away from the CPU result                                      | src/gpu/eligible.ts:180 (meanTurns)                                             |     1 |     3 | medium   |
+| D6  | A role can fold at the wrong position when its first member writes another channel                                 | src/gpu/eligible.ts:146 (eligibility)                                           |     1 |     2 | medium   |
+| D7  | GPU device loss leaves CPU target and stagger hooks attached                                                       | src/gpu/answers.ts:88 (Answers.of)                                              |     1 |     3 | medium   |
+| D8  | A subject's positive weight can keep a motion change pending on the GPU.                                           | src/gpu/unread.ts:38 (unreadOf)                                                 |     2 |     1 | low      |
+| D9  | Seeking backward can leave the GPU using target membership from after a drop.                                      | src/gpu/answers.ts:157 (Answers.unnamed)                                        |     2 |     1 | medium   |
+| D10 | Seeking backward can retain GPU-only subject meetings and drops from the future.                                   | src/gpu/met.ts:33 (Met constructor unheld hook)                                 |     2 |     1 | medium   |
+| D11 | Inspecting GPU channels can lock in target answers for a voice that stays on the CPU.                              | src/gpu/eligible.ts:100 (why)                                                   |     2 |     1 | medium   |
+| D12 | Filtering out a CPU-only role member can reorder GPU layers                                                        | src/gpu/eligible.ts:150 (eligibility)                                           |     3 |     1 | medium   |
+| D13 | Buffer accounting rejects unrelated channels using space already freed                                             | src/gpu/eligible.ts:208 (within)                                                |     3 |     1 | low      |
+| D14 | Finite JavaScript delays can become infinite GPU delays                                                            | src/gpu/eligible.ts:101 (why)                                                   |     3 |     1 | low      |
+| D15 | Motion changes can commit at a weight that the GPU rounds to zero                                                  | src/gpu/unread.ts:38 (unreadOf)                                                 |     3 |     1 | low      |
+| D16 | An uncommitted GPU answer survives a CPU meeting that contradicts it                                               | src/gpu/answers.ts:95 (Answers.of)                                              |     4 |     3 | medium   |
+| D17 | A seek landing between two folds erases the earlier GPU meeting                                                    | src/gpu/met.ts:64 (Met constructor seek listener)                               |     4 |     3 | medium   |
+| D18 | Registering one subject repeatedly can give its rows different stagger delays                                      | src/gpu/answers.ts:174 (Answers.answer)                                         |     4 |     4 | medium   |
+| D19 | A seek landing between two drops brings back a subject the earlier drop released                                   | src/gpu/met.ts:61 (Met constructor seek listener)                               |     4 |     2 | medium   |
+| D20 | GPU subject rows leave a zero-weight spring's clock unstarted                                                      | src/gpu/eligible.ts:53 (idle)                                                   |     4 |     3 | medium   |
+| D21 | Dropping one subject makes a CPU probe forget a different subject's GPU answer                                     | src/gpu/answers.ts:81 (Answers.forget)                                          |     4 |     2 | medium   |
+| D22 | Unregistering the last subjects leaves their old row map referenced by live voices, so it is never released        | src/gpu/answers.ts:53 (Answers.register)                                        |     6 |     1 | medium   |
+| D23 | Small subject lists leave most subjects out of the twin check                                                      | src/gpu/twins.ts:28 (sample)                                                    |     – |     0 | medium   |
+| D24 | The twin check misses non-finite disagreements                                                                     | src/gpu/twins.ts:53 (compare)                                                   |     – |     0 | medium   |
+| D25 | Twin checks conflate discrepancies from different runners                                                          | src/gpu/twins.ts:41 (compare)                                                   |     – |     0 | medium   |
+| D26 | A refused twin map permanently consumes the runner's check                                                         | src/gpu/twins.ts:87 (Twins.after)                                               |     – |     0 | low      |
+| D27 | Development twin sampling runs unrelated CPU patch side effects.                                                   | src/gpu/twins.ts:35 (sample)                                                    |     – |     0 | medium   |
+| D28 | Twin checks leave their staging buffers alive after close                                                          | src/gpu/twins.ts:78 (compare)                                                   |     – |     0 | medium   |
+| D29 | The twin check keeps a key for every shader it has ever checked, so its memory grows without bound                 | src/gpu/twins.ts:128 (Twins.after)                                              |     – |     0 | low      |
+| D30 | A runner's twin check can run and pass before the runner has contributed any values, so it is never really checked | src/gpu/twins.ts:126 (Twins.after)                                              |     – |     0 | medium   |
+| D31 | The twin check falsely warns when f32 timing crosses a supported discontinuity.                                    | src/gpu/twins.ts:60 (differs)                                                   |     – |     0 | low      |
+| D32 | Once one output of a runner has been twin-checked, later checks of that runner's other outputs are skipped         | src/gpu/twins.ts:173 (Twins.after)                                              |     – |     0 | low      |
+| D33 | Re-registering subjects makes an old fold count as a meeting for new or dropped subjects                           | src/gpu/met.ts:60 (Met.clear)                                                   |     – |     0 | medium   |
+| D34 | A fully faded-out subject still has a motion clock from its old GPU fold                                           | src/gpu/met.ts:32 (Met constructor)                                             |     – |     0 | medium   |
+| D35 | A subject's positive weight can keep a motion change pending on the GPU.                                           | src/gpu/unread.ts:38 (unreadOf)                                                 |     – |     0 | low      |
+| D36 | Seeking backward can retain GPU-only subject meetings and drops from the future.                                   | src/gpu/met.ts:33 (Met constructor unheld hook)                                 |     – |     0 | medium   |
+| D37 | Motion changes can commit at a weight that the GPU rounds to zero                                                  | src/gpu/unread.ts:38 (unreadOf)                                                 |     – |     0 | low      |
+| D38 | A seek landing between two folds erases the earlier GPU meeting                                                    | src/gpu/met.ts:64 (Met constructor seek listener)                               |     – |     0 | medium   |
+| D39 | A seek landing between two drops brings back a subject the earlier drop released                                   | src/gpu/met.ts:61 (Met constructor seek listener)                               |     – |     0 | medium   |
+| D40 | Paged histories retain a meeting in memory for every fold.                                                         | src/gpu/met.ts:119 (Met.mark)                                                   |     – |     0 | medium   |
+| D41 | An existing CPU record misses later GPU samples when a channel falls back.                                         | src/gpu/met.ts:73 (Met.sample hook)                                             |     – |     0 | medium   |
+| D42 | Closing the GPU side leaves meeting histories attached to live voices.                                             | src/gpu/met.ts:141 (Met.close)                                                  |     – |     0 | low      |
+| D43 | A first GPU fold can override a CPU meeting made inside its callback                                               | src/gpu/answers.ts:289 (Answers.unnamed)                                        |     7 |     1 | medium   |
+| D44 | Seeking back before a drop can keep the replacement GPU target answer                                              | src/gpu/answers.ts:287 (Answers.unnamed)                                        |     7 |     1 | medium   |
+| D45 | Re-registering a subject can override its CPU meeting with an old GPU answer                                       | src/gpu/answers.ts:280 (Answers.unnamed)                                        |     7 |     1 | medium   |
+| D46 | Seeking past a cue leaves a parked voice's GPU answer hook attached                                                | src/gpu/answers.ts:139 (Answers.detach)                                         |     7 |     1 | medium   |
+| D47 | Zero weight bypasses the GPU refusal for a finite unnamed stagger                                                  | src/gpu/eligible.ts:55 (idle)                                                   |     7 |     1 | medium   |
+| D48 | Paged history leaves GPU drop and meeting history in memory                                                        | src/gpu/met.ts:139 (Met.first)                                                  |     7 |     1 | medium   |
+| D49 | Re-registering a dropped subject loses the target answer that a seek should restore                                | src/gpu/answers.ts:169 (Answers.register)                                       |     8 |     3 | medium   |
+| D50 | A long-lived GPU voice retains every dropped primitive subject ID in its answer metadata                           | src/gpu/answers.ts:232 (Answers.keepPast)                                       |     8 |     2 | medium   |
+| D51 | A later voice's callback can invalidate an earlier voice's answer for the current fold                             | src/gpu/answers.ts:270 (Answers.of)                                             |     8 |     2 | medium   |
+| D52 | A CPU meeting can overwrite a GPU target answer that an older frame still needs                                    | src/gpu/answers.ts:325 (Answers.install)                                        |     8 |     1 | medium   |
+| D53 | A zero-duration staggered shader can be refused for a pass index that is always zero                               | src/gpu/eligible.ts:174 (why)                                                   |     8 |     2 | low      |
+| D54 | Opposite angles from shader patches bypass the role's weight-tie check                                             | src/gpu/eligible.ts:337 (meetingsOf)                                            |     9 |     1 | medium   |
+| D55 | Seeking back before a voice's first GPU target answer keeps that future answer                                     | src/gpu/answers.ts:186 (Answers.back), src/gpu/answers.ts:445 (Answers.unnamed) |     9 |     2 | medium   |
+| D56 | The first successful GPU fold can use a target answer from before compilation                                      | src/gpu/answers.ts:271 (Answers.of)                                             |    10 |     1 | medium   |
+| D57 | A CPU meeting during GPU preparation can leave the submitted reach mask stale                                      | src/gpu/answers.ts:328 (Answers.install)                                        |    10 |     1 | medium   |

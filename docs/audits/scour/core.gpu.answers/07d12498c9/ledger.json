@@ -3,9 +3,7 @@
  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
  "files": [
   "src/gpu/answers.ts",
-  "src/gpu/eligible.ts",
-  "src/gpu/met.ts",
-  "src/gpu/unread.ts"
+  "src/gpu/eligible.ts"
  ],
  "occasions": [
   {
@@ -84,6 +82,42 @@
    "at": "2026-12-27T11:45:00.814Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4318763,
+   "minutes": 2.9541666666666666,
+   "at": "2026-12-29T05:21:15.057Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4511793,
+   "minutes": 4.48055,
+   "at": "2026-12-29T05:26:33.371Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4800611,
+   "minutes": 3.5761666666666665,
+   "at": "2026-12-29T05:30:57.040Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -995,6 +1029,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D1"
    }
   },
   {
@@ -1025,6 +1063,10 @@
       4
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D2"
    }
   },
   {
@@ -1055,6 +1097,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D3"
    }
   },
   {
@@ -1084,6 +1130,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D4"
    }
   },
   {
@@ -1114,6 +1164,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D5"
    }
   },
   {
@@ -1142,6 +1196,10 @@
       6
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D6"
    }
   },
   {
@@ -1169,6 +1227,10 @@
       6
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D7"
    }
   },
   {
@@ -1195,6 +1257,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D8"
    }
   },
   {
@@ -1221,6 +1287,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D9"
    }
   },
   {
@@ -1241,6 +1311,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.twins",
+    "id": "D10"
    }
   },
   {
@@ -1371,10 +1445,207 @@
      7
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "Re-registering a dropped subject loses the target answer that a seek should restore",
+   "where": "src/gpu/answers.ts:169 (Answers.register)",
+   "severity": "medium",
+   "scenario": "Extend the acceptance-before-drop case in test/gpu-answers.test.ts. Fold a cell whose target accepts, drop it, let the next fold reject it, then remove and re-add the cell through side.subjects while leaving the other cell registered. Seek to the saved frame before the drop and fold. Removing the cell deleted its saved acceptance, so the restored fold still rejects it instead of restoring the earlier acceptance.",
+   "size": "design",
+   "cause": "registration changes delete answers still reachable through history",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A long-lived GPU voice retains every dropped primitive subject ID in its answer metadata",
+   "where": "src/gpu/answers.ts:232 (Answers.keepPast)",
+   "severity": "medium",
+   "scenario": "On a mix with a rolling in-memory history, register string IDs for a changing set of rows and fold a looping target voice. Drop each departing ID with Mix.drop and replace it in side.subjects. The drop deletes the current answer and removing the ID prunes its past array, but known.later retains the string key with an infinite from frame. Repeating this with new IDs grows the store for the lifetime of the voice even after the history window has passed every relevant frame.",
+   "size": "design",
+   "cause": "strong per-ID metadata has no expiration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A later voice's callback can invalidate an earlier voice's answer for the current fold",
+   "where": "src/gpu/answers.ts:270 (Answers.of)",
+   "severity": "medium",
+   "scenario": "Extend the nested-probe case in test/gpu-answers.test.ts to two looping shader voices. The first voice's target rejects a cell during eligibility. The second voice's target changes the flag read by the first target, then probes that cell, so the CPU records the first voice as reaching it. Table preparation still gets the first voice's cached rejection because the candidate check number has not changed. The submitted fold leaves out the first voice even though the nested probe established its acceptance before submission.",
+   "size": "design",
+   "cause": "candidate reuse misses meetings made by another voice's callback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "A CPU meeting can overwrite a GPU target answer that an older frame still needs",
+   "where": "src/gpu/answers.ts:325 (Answers.install)",
+   "severity": "medium",
+   "scenario": "Extend the off-list CPU meeting test in test/gpu-answers.test.ts. Save a frame after the GPU rejects a cell, unregister the cell, advance, and let a CPU probe accept it after the target flag changes. Register it again and fold, then seek to the saved frame. The seek removes the later CPU record, but the GPU has already overwritten its earlier rejection in known.by without preserving it, so it still accepts the cell.",
+   "size": "design",
+   "cause": "replacing a known answer with a CPU meeting overwrites the earlier history",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A zero-duration staggered shader can be refused for a pass index that is always zero",
+   "where": "src/gpu/eligible.ts:174 (why)",
+   "severity": "low",
+   "scenario": "Use the zero-duration shaderPatch form exercised in test/gpu-patch.test.ts, have WGSL read pass_index, and cue it with loop: true and a named stagger of 10 ms. Once the anchor's raw time is positive, eligibility divides it by the zero duration and reports an out-of-range pass, making side.channel return null when this is its only writer. CPU passAt returns 0 for zero duration and GPU rowClock leaves the base at 0 for the same case, so the shader can fold on the GPU.",
+   "size": "line",
+   "cause": "pass-base validation divides by a duration the row clock does not divide by",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Opposite angles from shader patches bypass the role's weight-tie check",
+   "where": "src/gpu/eligible.ts:337 (meetingsOf)",
+   "severity": "medium",
+   "scenario": "Use the held shader from test/gpu/angle.gpu.ts twice in one role, at 0 and 180 degrees, with weights 0.5 and 0.50000001 respectively. These are the weights already tested for opposite keys in test/gpu-eligible.test.ts. The CPU treats the weights as unequal and travels from the heavier -180-degree member toward 0 along the negative arc, giving about +90 degrees after wrapping. The GPU rounds both weights to 0.5, takes the cancellation branch, and gives -90 degrees. facing only checks keys stops, so eligibility skips the guard it applies to the same angles and weights from keys.",
+   "fix": [
+    "src/gpu/facing.ts"
+   ],
+   "size": "design",
+   "cause": "role arc checks have no coverage for authored shader values",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Seeking back before a voice's first GPU target answer keeps that future answer",
+   "where": "src/gpu/answers.ts:186 (Answers.back), src/gpu/answers.ts:445 (Answers.unnamed)",
+   "severity": "medium",
+   "scenario": "Cue a target-only shader on a mix with history, save a frame after the cue without probing or folding, then advance and let the first GPU fold reject the cell. Seek to the saved frame with the target now accepting. The voice's cue survives the seek, but back only examines subjects with past answers from drops. The future rejection stays in known.by, and unnamed returns it without asking the target. The rule in docs/decisions.md says to let go of a target answer made after the sought frame.",
+   "size": "function",
+   "cause": "first target meetings are missing from seek invalidation",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The first successful GPU fold can use a target answer from before compilation",
+   "where": "src/gpu/answers.ts:271 (Answers.of)",
+   "severity": "medium",
+   "scenario": "Request a new shader's output on a fresh GPU side while its target excludes a registered subject. The eligibility pass caches the rejection but no kernel is ready to fold it. Include the subject before compilation finishes, without probing or re-registering it. The next eligibility pass reuses the cached rejection even though the subject was never met. The first successful fold commits the old rejection and future CPU reads inherit it. The documented first-fold target read would include the subject.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "speculative answers survive across fold attempts",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A CPU meeting during GPU preparation can leave the submitted reach mask stale",
+   "where": "src/gpu/answers.ts:328 (Answers.install)",
+   "severity": "medium",
+   "scenario": "On the first fold of a targeted shader, let the target initially reject a registered subject. Have the supported subjects field callback enable the subject and call mix.probe for it. Fields are uploaded after the timing block has been prepared, and the CPU probe takes the now-true target because the hook has not been installed. The GPU submits the old exclusion mask. Install sees the CPU record and corrects its own cache, but the returned GPU channel already omits the shader contribution the CPU included.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "meeting reconciliation runs after dispatch",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 549,
- "reviewAt": "f888b4e5f26d3653568cda13343e016e53985507",
+ "reviewAt": "8b547b47a79247008c98d9cb50056e56ddbb5807",
  "fixMoves": [
   {
    "run": 87,
@@ -1403,6 +1674,22 @@
    "from": "8cb827404459236f2aab751685883e41bb6d6d19",
    "to": "f888b4e5f26d3653568cda13343e016e53985507",
    "changed": true
+  },
+  {
+   "run": 774,
+   "after": 7,
+   "from": "f888b4e5f26d3653568cda13343e016e53985507",
+   "to": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+   "to": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+   "kept": 0.879,
+   "lost": 1
   }
  ]
 }

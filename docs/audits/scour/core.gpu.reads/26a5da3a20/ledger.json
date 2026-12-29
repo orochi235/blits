@@ -55,6 +55,42 @@
    "at": "2026-12-28T15:24:31.495Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6870282,
+   "minutes": 3.9747166666666667,
+   "at": "2026-12-29T07:37:36.495Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.710358,
+   "minutes": 3.7617333333333334,
+   "at": "2026-12-29T07:41:23.596Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4229673,
+   "minutes": 2.2342166666666667,
+   "at": "2026-12-29T07:43:40.760Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -612,7 +648,9 @@
     "src/engine/history/paging.ts",
     "src/types/history.ts",
     "src/engine/history/unpage.ts",
-    "src/engine/history/seek/store.ts"
+    "src/engine/history/seek/store.ts",
+    "src/engine/history/frames.ts",
+    "src/gpu/side.ts"
    ],
    "size": "design",
    "cause": "drop history is retained in a GPU side table outside paging",
@@ -620,13 +658,17 @@
    "sightings": [
     1,
     2,
-    4
+    4,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
-     4
+     4,
+     6,
+     7
     ]
    },
    "carried": {
@@ -1504,6 +1546,71 @@
      4
     ]
    }
+  },
+  {
+   "id": "D50",
+   "claim": "A second drop of a subject in the same tape frame keeps the first drop's reuse stamp instead of updating it",
+   "where": "src/gpu/reads.ts:234 (Reads.drop)",
+   "severity": "medium",
+   "scenario": "Drop a registered subject, fold it again, then drop it again before the transport advances to its next tape frame. The first fold sets the drop's `resumed` to that frame. The second drop clears the live clock but leaves `resumed` set. Fold the subject in a later frame and seek to a frame between the second drop and that fold. The seek takes the post-drop clock from the later life and can count from the seek time. The subject was still fresh at the seek target and should count from its origin.",
+   "size": "line",
+   "cause": "same-frame deduplication also skips invalidating the reuse stamp",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A hosted shader can throw after replacing its subject registration",
+   "where": "src/gpu/hosted.ts:175 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "While a new shader compiles, let its JS at callback replace a two-subject registration with a new list on its first invocation, then return a value. Give the mix a host object and have the callback read a property from setting.host. GpuSide.subjects clears the hosted rows and sets the in-flight setting's host to undefined. Hosted.values still invokes at for the second old subject, so the property read throws before dispatch can retry the new list. The same registration change can leave Reads invoking weight callbacks for subjects the host just removed. The fold should stop invoking callbacks for the abandoned registration and retry with the new one.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts",
+    "src/gpu/reads.ts"
+   ],
+   "size": "design",
+   "cause": "registration validity is checked after the whole callback loop",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A seek calls stagger for newly registered subjects before any fold",
+   "where": "src/gpu/reads.ts:174 (Reads.back)",
+   "severity": "medium",
+   "scenario": "Fold a looping voice with a stagger callback and no fixed subject list for subject A, then register A and a new subject B. Seek back without requesting a GPU channel. Relist has materialized per-row clocks, so back calls Answers.of and invokes stagger for B even though B has no clock to restore. If B's stagger data is populated by the host after the seek, the callback can throw during restoration. Seeking should restore existing clocks and leave the first lookup for B to the first fold that needs it.",
+   "fix": [
+    "src/gpu/answers.ts"
+   ],
+   "size": "function",
+   "cause": "clock restoration uses the live answer-building path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -1734,5 +1841,34 @@
   ],
   "kept": 0.903
  },
- "lines": 916
+ "lines": 916,
+ "reviewAt": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
+ "fixMoves": [
+  {
+   "run": 825,
+   "after": 4,
+   "from": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "to": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "to": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
+   "to": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
+   "changed": false
+  }
+ ]
 }
