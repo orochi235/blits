@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Refolding in the same frame preserves earlier GPU meetings in paged history.
+
 - GPU target answers rewind across first folds, subject registration changes, and CPU meetings.
 
 - The first GPU fold refreshes target answers that were asked in an earlier compilation frame.
