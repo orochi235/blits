@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { transport } from '../src/engine/time/transport/transport.js';
-import type { MixOptions } from '../src/types.js';
+import type { Mix, MixOptions, Transport } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 
 interface Pose {
@@ -442,6 +442,44 @@ describe("catchUp: 'frames'", () => {
       ref.probe(late);
     }
     expect(m.probe(late).x).toBe(ref.probe(late).x);
+  });
+
+  it.each([
+    ['a jump', (t: Transport) => t.seek(15)],
+    [
+      'a cue',
+      (t: Transport, m: Mix<Part, Pose>) => {
+        t.sync(15);
+        m.cue({ patch: drift('y') });
+      },
+    ],
+  ])('steps over the frame of %s the tape plays again inside one sync', (_, ahead) => {
+    const run = (every: boolean) => {
+      const t = transport({ ...keeps(), seek: 'jump' });
+      const m = mix<Part, Pose>(K, { transport: t });
+      const log: number[][] = [];
+      m.cue({ patch: traced(log) });
+      t.sync(0);
+      ahead(t, m);
+      t.seek(0);
+      t.ramp(1, 0);
+      const start = t.now;
+      const host = 15;
+      for (const step of [10, 20, 30]) {
+        t.sync(host + step);
+        if (every) m.probe(late);
+      }
+      m.probe(late);
+      return { start, now: t.now, dts: log.map((l) => l[2]) };
+    };
+    for (const every of [true, false]) {
+      const { start, now, dts } = run(every);
+      expect(start).toBe(0);
+      const total = dts.reduce<number>((a, b) => a + (b as number), 0);
+      expect(total).toBeCloseTo(now);
+      expect(dts).toHaveLength(3);
+    }
+    expect(run(false)).toEqual(run(true));
   });
 
   it('sends in each frame it steps, stamped by it, and again after a seek back only what was sent since', () => {

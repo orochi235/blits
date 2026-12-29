@@ -382,7 +382,7 @@ export interface BlendMember<I, O, H = unknown> {
  * `exact` for one read before. `frames` steps once in each frame between, by that frame's gap, with
  * `setting.timestamp`, `elapsed` and `pass` as they were in it: for a patch whose state turns on the
  * gaps it was stepped by, read only now and then. It needs `history`, whose frames it takes; mix time
- * older than those is one step. Signals and host fields are read at the frame that reads, as
+ * older than those is one step. A frame the tape plays again partway through a sync is not one of them. Signals and host fields are read at the frame that reads, as
  * `stepMs` steps read them, so a weight that follows its input is not carried through the frames.
  *
  * @category voice
