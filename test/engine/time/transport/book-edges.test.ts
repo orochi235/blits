@@ -833,3 +833,24 @@ it('leaves a future hit available when a reverse drive turns forward', () => {
   m.sync(100);
   expect(taken).toEqual([200]);
 });
+
+it.each([0, 80, 150])('keeps a due mark and hit only if the seek to %i leaves them behind', (elapsed) => {
+  let outside = 0;
+  const { m, took, sync } = booked({ ahead: 40, clock: () => outside });
+  sync(0);
+  const h = m.cue({
+    patch: still,
+    hits: [{ at: 100, event: 'mid' }],
+    marks: { mid: 100 },
+  });
+  outside = 80;
+  sync(80);
+  outside = 90;
+  sync(105);
+  sync(110);
+  h.seek(elapsed);
+  sync(115);
+  const original = took.filter((item) => item.when === 100 && ['mid', 'mid#0'].includes(item.name));
+  expect(original).toHaveLength(2);
+  expect(original.map((item) => item.canceled)).toEqual([elapsed < 100, elapsed < 100]);
+});

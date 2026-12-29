@@ -413,6 +413,14 @@ export class Book<I, O> implements Booker {
     return true;
   }
 
+  /** Records the latest voice jump and reports a seek that could move a queued crossing. */
+  private afterSeek(b: Booking<I, O>): boolean {
+    const { voice } = b;
+    if (voice === null || b.jumps === voice.jumps) return false;
+    b.jumps = voice.jumps;
+    return voice.state !== 'pending';
+  }
+
   /**
    * Whether a seek of its voice has it reach a played mark again, now at host time `at`: a mark the seek
    * did not move, or put behind the last sync, is not reached again, nor is one of a voice yet to start,
@@ -450,7 +458,9 @@ export class Book<I, O> implements Booker {
       const b = marked.get(key);
       if (b !== undefined) {
         const played = playedBy(b, this.reads);
-        if (!played || !this.comesAgain(b, m.timestamp)) {
+        const moved = !played && b.past && this.afterSeek(b);
+        if (moved && m.timestamp <= this.was) continue;
+        if (!moved && (!played || !this.comesAgain(b, m.timestamp))) {
           if (played || this.stands(b, m.timestamp)) {
             b.time = m.timestamp;
             b.past = b.time <= now;
@@ -484,7 +494,14 @@ export class Book<I, O> implements Booker {
       const played = playedBy(b, this.reads);
       if (b.past) {
         if (played) marked.delete(key);
-        else this.retake(due, marked, key, b);
+        else if (
+          b.voice !== null &&
+          this.afterSeek(b) &&
+          host.markAt(b.voice, (b.item as Marked).mark as MarkName) > this.was
+        ) {
+          marked.delete(key);
+          retract(b);
+        } else this.retake(due, marked, key, b);
       } else {
         const { voice } = b;
         const at =
@@ -594,7 +611,11 @@ export class Book<I, O> implements Booker {
       if (b.failed !== null) {
         // Behind the voice, the next pass over it is another to take.
         if (at <= voice.elapsedAt(this.host.now)) b.failed = null;
-      } else if (jumped && voice.state !== 'pending' && (played || b.past)) {
+      } else if (
+        (played || b.past) &&
+        this.afterSeek(b) &&
+        (played || at > voice.elapsedAt(prev))
+      ) {
         // The voice can come to it again from where the seek put it. One yet to start jumps only as its
         // start moves.
         t.booked.delete(key);

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Queued marks and hits survive a voice seek when their due crossing still stands.
+
 - Hit booking uses the drive’s clock to find and date future hits.
 
 - Driven syncs place due host-time starts at the current landing, including on handoff and after a seek listener seeks again.
