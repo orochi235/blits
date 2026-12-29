@@ -221,6 +221,17 @@ it('leaves a two-finger gesture to the browser', () => {
   expect(sought).toEqual([]);
 });
 
+it.each([false, true])('cancels a touch scrub outside the slider after dragging: %s', (drag) => {
+  const { el, sought } = mount();
+  touch(el, 'pointerdown', 20, 40);
+  if (drag) touch(el, 'pointermove', 40, 40);
+  touch(document.body, 'pointerdown', 60, 40, 2);
+  touch(el, 'pointermove', 70, 40);
+  touch(el, 'pointerup', 80, 40);
+  touch(document.body, 'pointerup', 60, 40, 2);
+  expect(sought).toEqual(drag ? [400] : []);
+});
+
 it('stops scrubbing when the primary button is released during a chord', () => {
   const { el, sought } = mount();
   pointer(el, 'pointerdown', 1, 10);
