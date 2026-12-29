@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Playback time excludes replayed jumps and time before a mix’s recorded join.
+
 - A hit retimed by an earlier take’s voice seek is booked once for its new crossing.
 
 - A forward drive credits playback once when a deferred paging error is thrown.

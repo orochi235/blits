@@ -4,6 +4,11 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Playback measures time spent running
+
+A sync credits each mix only for the time it runs on its transport after joining. A recorded jump
+skips time just as the original seek did. The mix's `maxDt` caps the resulting total once per sync.
+
 ## A booking pass uses one sync time
 
 A booking callback cannot sync its transport. A seek listener may sync, and that nested sync

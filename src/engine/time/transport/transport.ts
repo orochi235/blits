@@ -70,7 +70,7 @@ import {
   steer,
   steerable,
 } from './drive.js';
-import { joinedHere, latestOf, noteJoin, takeOff } from './joined.js';
+import { joinedHere, latestOf, noteJoin, playingFrom, takeOff } from './joined.js';
 import { Pace } from './pace.js';
 import { above, held, jumpFrom, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -327,8 +327,8 @@ export class Transport implements TransportApi {
     }
     if (slot === undefined && this.history !== undefined) joinedIn.set(mix, this.seq);
     if (slot === undefined && this.syncing && this.replaying) {
-      this.replayJoins ??= new Map();
-      this.replayJoins.set(mix, this.now);
+      this.replayJoins ??= new Set();
+      this.replayJoins.add(mix);
     }
     mix.slot = slot ?? noteJoin(this, mix) ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
@@ -593,7 +593,8 @@ export class Transport implements TransportApi {
    */
   syncChecked(timestamp: number, host = timestamp): void {
     const members = [...this.members];
-    const { syncing, replayJoins, syncedFrom, countedPlayback } = this;
+    const { syncing, replayJoins, syncedFrom, countedPlayback, skippedPlayback } = this;
+    this.skippedPlayback = null;
     this.countedPlayback = false;
     const memberSyncing = syncing ? new Map(members.map((m) => [m, m.syncing])) : null;
     this.replayJoins = null;
@@ -675,6 +676,7 @@ export class Transport implements TransportApi {
       this.syncing = syncing;
       this.replayJoins = replayJoins;
       this.countedPlayback = countedPlayback;
+      this.skippedPlayback = skippedPlayback;
       // A replay may have dropped some of them, or put others back.
       for (const m of members) m.syncing = memberSyncing?.get(m) ?? false;
       for (const m of this.members) m.syncing = memberSyncing?.get(m) ?? false;
@@ -713,24 +715,36 @@ export class Transport implements TransportApi {
   played(before: number, members: readonly Member[]): void {
     if (this.countedPlayback) return;
     this.countedPlayback = true;
-    const joins = this.replayJoins;
-    if (joins === null) {
-      for (const m of this.members) countPlayed(m, this.now - before);
-    } else {
-      for (const m of this.members) if (!joins.has(m)) countPlayed(m, this.now - before);
-      for (const [m, joined] of joins) {
-        const dt = m.now - Math.max(before, joined);
-        if (dt > 0) countPlayed(m, dt);
-      }
-    }
-    for (const m of members) if (m.dropped && m.now > before) countPlayed(m, m.now - before);
+    for (const m of this.members) this.creditPlayback(m, before, this.now);
+    for (const m of members) if (m.dropped) this.creditPlayback(m, before, m.now);
+    if (this.replayJoins !== null)
+      for (const m of this.replayJoins) if (m.dropped) this.creditPlayback(m, before, m.now);
   }
+
+  private creditPlayback(mix: Member, before: number, to: number): void {
+    const from = playingFrom(this, mix, before);
+    let dt = to - from;
+    if (!(dt > 0)) return;
+    if (this.skippedPlayback !== null)
+      for (const skip of this.skippedPlayback)
+        dt -= Math.max(0, Math.min(to, skip.to) - Math.max(from, skip.from));
+    if (dt > 0) countPlayed(mix, dt);
+  }
+
+  /** Records a discontinuity made by a call during a sync's replay. */
+  skipPlayback(from: number, to: number): void {
+    if (!(to > from)) return;
+    this.skippedPlayback ??= [];
+    this.skippedPlayback.push({ from, to });
+  }
+
+  private skippedPlayback: { from: number; to: number }[] | null = null;
 
   /** Whether this sync has already credited its committed playback. */
   private countedPlayback = false;
 
-  /** Mixes made by calls replayed during this sync, including any since dropped. */
-  private replayJoins: Map<Member, number> | null = null;
+  /** Mixes made by calls replayed during this sync, kept here in case one drops before its end. */
+  private replayJoins: Set<Member> | null = null;
 
   /** True while a sync runs, whose changes are its frame's and wake no one. */
   syncing = false;

@@ -478,6 +478,7 @@ export function replay(
         ) {
           // A jump or a rebase on the recorded run held the clock, any ramp with it, for a step
           // before the frame.
+          if (syncing) onto.skipPlayback(s.jump ? onto.now : Math.max(onto.now, now), s.at);
           onto.fix(s.at, stepped && !off && transport.drive === null ? from : at);
           now = s.at;
         }
