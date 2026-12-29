@@ -68,6 +68,8 @@ export function traceMix<I, O>(
   };
   refresh();
 
+  const readers = [mix];
+  const blank = () => mix.pose();
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
     if (mine === undefined) {
@@ -76,10 +78,7 @@ export function traceMix<I, O>(
     }
     let pose = mine.get(t);
     if (pose === undefined) {
-      pose = mix.project(t).probe(
-        subject,
-        readingEach([mix], () => mix.pose()),
-      );
+      pose = mix.project(t).probe(subject, readingEach(readers, blank));
       mine.set(t, pose);
     }
     return pose;
