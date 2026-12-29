@@ -348,7 +348,7 @@ export class Twins {
       const keys = [...new Set(by.map((g) => g.key))].sort((a, b) => this.idOf(a) - this.idOf(b));
       const check = alone ? first.own : this.checkOf(keys, output.name, false);
       if (check.complete || check.pending) continue;
-      const places = by.map((g): PlaceOfRunner => [this.idOf(g.key), (g.takes?.[j] as Take).place]);
+      const places = by.map((g): PlaceOfRunner => [this.idOf(g.key), g.takes?.[j]?.place as Place]);
       const e = found.get(check);
       if (e === undefined)
         found.set(check, {
