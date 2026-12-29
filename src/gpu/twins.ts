@@ -92,7 +92,7 @@ export function takesOf<I>(
   picks: readonly number[],
   weighs: Weighs,
   answers: Answers<I>,
-  reads: Float32Array | null,
+  reads: Float64Array | null,
 ): (Take | null)[] {
   const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
   const delays = answer?.delays ?? null;

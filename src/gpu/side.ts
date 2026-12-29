@@ -495,7 +495,7 @@ export class GpuSide<I> {
                 table.rows[i * ROW + Col.SHADER] !== c.index.get(runner.key)
               )
                 return null;
-              return takesOf(mix, voice, picks, weigh, this.answers, this.reads.of(voice));
+              return takesOf(mix, voice, picks, weigh, this.answers, this.reads.preciseOf(voice));
             },
             () => this.answers.preview(voices, () => mix.project(mix.now)),
             voices,

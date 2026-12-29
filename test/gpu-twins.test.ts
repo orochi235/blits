@@ -498,3 +498,38 @@ it('defers fresh twin checks while the side has three pending readbacks', async 
   await d.settle();
   m.close();
 });
+
+it('keeps a twin check open when a partial subject weight rounds to one', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  let value = 1;
+  let weight = 0.99999999;
+  d.onDispatch((out) => out.fill(value));
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    }),
+    weight: input(() => weight),
+  });
+  side.subjects([{ x: 0 }], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  await d.settle();
+  expect(d.made('twins')).toBe(1);
+  value = 2;
+  weight = 1;
+  for (const now of [32, 48]) {
+    m.sync(now);
+    side.channel('y');
+    await d.settle();
+  }
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/runner and the patch's JS disagree/));
+  m.close();
+});

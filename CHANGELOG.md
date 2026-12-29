@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Twin checks use the exact subject weight to identify full-weight evidence.
+
 - GPU twin diagnostics defer sampling when all readback slots are in use.
 
 - GPU folds retry with the current subject registration when an abandoned fold throws.
