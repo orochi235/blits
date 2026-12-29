@@ -1,0 +1,338 @@
+{
+ "run": 843,
+ "areas": [
+  {
+   "area": "core.mix.signals.reading",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/blend.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts",
+        "src/engine/voice/drop.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts",
+        "src/engine/mix/signals/signals.ts",
+        "src/engine/mix/move.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/follow.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/follow.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/grid.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Projection resets a rebuilt member’s selector (scour) — fixed 975343566",
+       "sha": "975343566"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Dry read restarts a sibling’s selector (scour) — fixed 975343566",
+       "sha": "975343566"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Mix sleeps while an omitted subject eases (scour) — fixed 60fcd83ea",
+       "sha": "60fcd83ea"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Projection counts sleep as follower movement (scour) — fixed 625df0e86",
+       "sha": "625df0e86"
+      },
+      {
+       "id": "D43",
+       "verdict": "not a defect",
+       "line": "[D43] Earlier wake freezes forward playback (scour) — not a defect (no longer applies). A negative mix rate requires history with a tape, so the reported no-history reversal is refused.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Speculative lane fill advances selector time (scour) — fixed 6a2ecf60b. Accept one subject-slot lookup when a general read follows a provisional lane fill?",
+       "sha": "6a2ecf60b"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Live handle reads historical spatial inputs (scour) — fixed b65caccf4",
+       "sha": "b65caccf4"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Public slew step returns NaN under reduced motion (scour) — fixed 378542c90. NaN recovery was verified with a throwaway check.",
+       "sha": "378542c90"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Follower jumps on a repeated starting timestamp (scour) — fixed 5fbc9f44f",
+       "sha": "5fbc9f44f"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Signed zero advances a spatial selector (scour) — fixed d887b3e5c",
+       "sha": "d887b3e5c"
+      },
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "[D44] Numeric bounded lane uses another subject’s position (scour) — not a defect (no longer applies). Cue construction rejects `within` with a numeric weight.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Hard-edged ball excludes its rounded radius (scour) — fixed 6a7ecd53a. Negative-radius handling was verified with a throwaway check. Accept computing a square root for rejected candidates in standalone `around` reads?",
+       "sha": "6a7ecd53a"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour843-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.8372444599999997,
+     "minutes": 19.022789999999997
+    }
+   ]
+  },
+  {
+   "area": "core.color.blend-modes",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts",
+        "src/gpu/wgsl/over.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/values/color/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts",
+        "src/values/color/stacked-modes.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts",
+        "src/engine/fold/channels.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/values/color/color.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/values/color/color.ts",
+        "src/engine/fold/channels.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "docs/schema.html"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/first.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] White screen falls below the hard-mix threshold (scour) — fixed 8eb559720",
+       "sha": "8eb559720"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Additive fade becomes opaque when reused in multiply (scour) — fixed 57e2edbd4",
+       "sha": "57e2edbd4"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Additive interpolation loses endpoint coverage (scour) — fixed 57e2edbd4",
+       "sha": "57e2edbd4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Norm docs overstate the power needed for cancellation loss (scour) — fixed 1b555b4ac",
+       "sha": "1b555b4ac"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Ordered capacity docs undercount reused poses (scour) — fixed d476ff6ff",
+       "sha": "d476ff6ff"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Spreading an ordered rule throws (scour) — fixed d2af5cfad",
+       "sha": "d2af5cfad"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Minimum channel docs omit the default ceiling (scour) — fixed 1c7518494",
+       "sha": "1c7518494"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Custom interpolation disables ordered role collapse (scour) — fixed 0e0e95afe",
+       "sha": "0e0e95afe"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour843-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2248296399999998,
+     "minutes": 12.68186
+    }
+   ]
+  }
+ ],
+ "commit": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T02:31:57.919Z"
+}
