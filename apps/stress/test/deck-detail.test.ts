@@ -186,6 +186,14 @@ test.each<[string, string, (seek: Seek, at: number) => void]>([
       throw new Error('no seek');
     },
   ],
+  [
+    'throws after landing',
+    'threw Error: committed seek',
+    (seek, at) => {
+      seek(at);
+      throw new Error('committed seek');
+    },
+  ],
   ['lands a frame off', 'landed at mix', (seek, at) => seek(Math.abs(at - FRAME_MS))],
 ])('a press whose seek %s counts as no action and is reported', (_name, what, press) => {
   const d = build(0, 0.05, undefined);
@@ -199,7 +207,7 @@ test.each<[string, string, (seek: Seek, at: number) => void]>([
     for (let frame = 42; frame < 5000; frame++) p.act(frame);
     expect(p.stats()).toMatchObject({ seeks: 1, backs: 0, jumps: 0, mids: 0 });
     expect(p.errors()[0]).toContain(what);
-    expect(p.latest()).toBe(what.startsWith('threw') ? before : undefined);
+    expect(p.latest()).toBe(what === 'threw Error: no seek' ? before : undefined);
   } finally {
     d.m.close();
   }
