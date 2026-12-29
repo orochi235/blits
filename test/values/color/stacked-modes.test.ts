@@ -636,3 +636,32 @@ it('folds in place like merging a scaled contribution', () => {
     }
   }
 });
+
+it.each([true, false])('uses current role interpolation and holds one layer, lanes %s', (lanes) => {
+  for (const grouped of [false, true]) {
+    for (const before of [false, true]) {
+      for (const step of [false, true]) {
+        const tint = color(difference({ layers: 2 }));
+        const lerp = tint.lerp;
+        const customize = () => {
+          tint.lerp = step ? (a, b, u) => u < 0.5 ? a : b : (a, b, u) => lerp(a, b, u * u);
+        };
+        if (before) customize();
+        const channel = grouped ? vec([tint, sum()]) : tint;
+        const m = mix<Part, Pose>(kit({ tint: channel }), { lanes });
+        if (!before) customize();
+        const white = oklab(0xffffff);
+        const black = oklab(0);
+        const stack = tint.merge(white, white);
+        const packed = (value: number[]) => grouped ? [...value, ...new Array<number>(10 - value.length).fill(0), 0] : value;
+        m.cue({ patch: holds(packed(black)), weight: 0.5, role: 'swap' });
+        m.cue({ patch: holds(packed(stack)), weight: 0.5, role: 'swap' });
+        m.sync(0);
+        const value = m.probe(part).tint;
+        expect(value[1]).toBe(1);
+        expect(value[2]).toBeCloseTo(step ? 1 : 0.25 ** 3, 5);
+        m.close();
+      }
+    }
+  }
+});

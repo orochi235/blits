@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Ordered roles honor lerp edits after capture and collapse custom interpolation results to one layer.
+
 - Free and ordered blend folds accept raw colors and foreign folded poses as accumulators.
 
 - Packed ordered color tweens with nonpositive coverage contribute nothing while their reads retain the signed sample.

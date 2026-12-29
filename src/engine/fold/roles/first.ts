@@ -34,9 +34,7 @@ export function roleTravelOf(channel: Channel<unknown>): RoleTravel | undefined 
       return out;
     },
     // The `vec`'s own `lerp` would lay an ordered member's layer at every step, clipping each one.
-    travel: held.every((m) => m.role?.travel === undefined)
-      ? undefined
-      : (a, b, u) => {
+    travel: (a, b, u) => {
           const out: number[] = [];
           for (const m of members) {
             const { of } = m;

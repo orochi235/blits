@@ -194,8 +194,14 @@ export function orderedRole(channel: Channel<unknown>):
   | undefined {
   const rule = blends.get(channel);
   if (rule?.kind !== 'stack') return undefined;
-  const travel = channel.lerp === rule.arithmetic?.lerp ? roleTravel.get(channel) : undefined;
-  return { first: oneColor, travel };
+  const stock = roleTravel.get(channel);
+  return {
+    first: oneColor,
+    travel: (a, b, u) =>
+      stock !== undefined && channel.lerp === rule.arithmetic?.lerp
+        ? stock(a, b, u)
+        : (oneColor((channel as Channel<number[]>).lerp(a, b, u)) as number[]),
+  };
 }
 
 /**
