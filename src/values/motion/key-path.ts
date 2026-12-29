@@ -105,11 +105,10 @@ export function pathFrom(
 ): KeyPath | null {
   if (!numbers(base, path.axes)) return null;
   const spans: (Span | null)[] = [null];
-  if (next < values.length)
-    spans.push(
-      spanOf(base, values[next] as readonly number[], undefined, path.handles[next]?.in),
-      ...path.spans.slice(next + 1),
-    );
+  if (next < values.length) {
+    spans.push(spanOf(base, values[next] as readonly number[], undefined, path.handles[next]?.in));
+    for (let k = next + 1; k < path.spans.length; k++) spans.push(path.spans[k] as Span);
+  }
   return { ...path, spans, to: lengthsTo(spans) };
 }
 
