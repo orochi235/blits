@@ -151,6 +151,7 @@ export class GridLine {
 
   /** Lets go of the settings made after frame `seq`, which a seek back to it takes back. */
   cut(seq: number): void {
+    if (this.over !== null && this.over.seq > seq) this.release();
     let n = this.marks.length;
     while (n > 1 && (this.marks[n - 1] as GridMark).seq > seq) n--;
     if (n === this.marks.length) return;

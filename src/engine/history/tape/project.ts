@@ -149,6 +149,7 @@ export function projectAll(
   c.now = ahead ? transport.now : t;
   if (ahead) c.branch = projectionBranch(transport);
   c.grids = transport.grids?.copy() ?? null;
+  if (!ahead && kept) c.grids?.cut(cut.seq);
   c.past = transport.past ?? transport.frames;
   c.pace =
     pace === null || !within(cut, transport.pacedSeq)
@@ -168,7 +169,10 @@ export function projectAll(
     ].sort((a, b) => a.slot - b.slot);
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
     const copy = copyMix(mix, c, undefined, stopped !== undefined);
-    if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
+    if (!ahead && kept) {
+      copy.places = mix.places?.backTo(cut) ?? null;
+      copy.grids?.cut(cut.seq);
+    }
     copies.set(mix, copy);
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
     const sampled = sampleOf(copy, t);

@@ -510,3 +510,25 @@ it('schedules a gridless transport only while its clock moves', () => {
   expect(m.next(100)).toBe(Infinity);
   expect(t.next(100)).toBe(Infinity);
 });
+
+it.each([false, true])('projects a paused frame with its own grid writes (shared %s)', (shared) => {
+  const history = { ms: 5000, tape };
+  const t = transport({ history });
+  const m = made(shared ? { transport: t } : { history });
+  const line = m;
+  const driver = shared ? t : m;
+  const clock = shared ? t : m.transport;
+  driver.sync(0);
+  driver.sync(130);
+  driver.rate = 0;
+  driver.sync(140);
+  const before = clock.frames.all().at(-1)?.seq ?? -1;
+  driver.sync(150);
+  line.grid = 25;
+  driver.sync(160);
+  const after = clock.frames.all().at(-1)?.seq ?? -1;
+  expect(m.project({ frame: before }).probe(dot).x).toBe(100);
+  expect(m.project({ frame: after }).probe(dot).x).toBe(130);
+  driver.seek({ frame: before });
+  expect(m.probe(dot).x).toBe(100);
+});
