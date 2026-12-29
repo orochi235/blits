@@ -32,6 +32,7 @@ import { leftAt, lingers, refit } from '../time/spans.js';
 import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
+import { drivePoint } from '../time/transport/drive.js';
 import { paceUpTo } from '../time/transport/pace.js';
 import { refile, schedule } from './due.js';
 import type { Fade } from './fade-options.js';
@@ -52,6 +53,10 @@ export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade
     return;
   }
   if (voice.outSet) return;
+  if (voice.state !== 'done' && voice.state !== 'fading') {
+    if (fade.onDrive === undefined) fade.onDrive = drivePoint(mix.clock.drive) ?? null;
+    voice.outOnDrive = fade.onDrive ?? undefined;
+  }
   forkStaggers(mix);
   if (fade.kind === 'rest') beginFade(mix, voice, { ...fade, at: 'rest' });
   else if (fade.at !== undefined) fadeAt(mix, voice, fade.at, fade.over);

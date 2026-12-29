@@ -335,3 +335,35 @@ it('uses the forward pace at an opening reached after a reversing ramp', () => {
   clock.ramp(2, 100);
   expect(m.timing(voice)).toMatchObject({ rate: 2, pass: 50 });
 });
+
+it('does not date a cue on a run from before it was made', () => {
+  const clock = transport({ history: { ms: 20_000, tape } });
+  const m = mix<string, Pose>(K, { transport: clock });
+  clock.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: line(50), loop: true });
+  clock.sync(300);
+  clock.rate = -1;
+  clock.sync(500);
+  m.cue({ owner, patch: line(50), name: 'new', start: 150 });
+  expect(list(m, 150, 150)).not.toContainEqual(['new.start', 150]);
+  clock.rate = 1;
+  expect(list(m, 550, 550)).toContainEqual(['new.start', 550]);
+});
+
+it('does not use a past run to date a fade scheduled while rewinding', () => {
+  const clock = transport({ history: { ms: 20_000, tape } });
+  const m = mix<string, Pose>(K, { transport: clock });
+  clock.sync(0);
+  const voice = m.cue({ patch: line(250), name: 'faded' });
+  clock.sync(300);
+  clock.rate = -1;
+  clock.sync(500);
+  voice.fade({ at: 150, over: 50 });
+  expect(list(m, 150, 200)).toEqual([]);
+  clock.rate = 1;
+  expect(list(m, 550, 600)).toEqual([
+    ['faded.out', 550],
+    ['faded.end', 600],
+  ]);
+});

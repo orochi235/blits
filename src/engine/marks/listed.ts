@@ -9,7 +9,7 @@ import type { Transport } from '../time/transport/transport.js';
 import { timeRounding } from '../trace/trace-time.js';
 import type { Voice } from '../voice/voice.js';
 import { customMarksOf, listedVoice, markOf, voiceMarks } from './marks.js';
-import { announcedAt, type Reach, reachOf, stampOf } from './stamp.js';
+import { announcedAt, markDrivePoint, type Reach, reachOf, stampOf } from './stamp.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(
@@ -195,7 +195,7 @@ function listOne<I, O>(
   const m = markOf(mix, voice, mark);
   if (m === undefined) return;
   // The window is held to the very timestamp given out: less the offset, it could round out of one that ends at it.
-  const timestamp = stampOf(mix, m, reach);
+  const timestamp = stampOf(mix, m, reach, markDrivePoint(voice, mark));
   if (timestamp < from || timestamp > to || timestamp === Number.POSITIVE_INFINITY) return;
   out.push(listedVoice(mix, voice, mark, timestamp));
 }

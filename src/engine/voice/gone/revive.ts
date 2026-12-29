@@ -26,6 +26,7 @@ import { packedSwitches, type ReducedSwitch, unpackedSwitches } from '../../time
 import type { Bounds } from '../../time/span-staggers.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
 import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
+import type { DrivePoint } from '../../time/transport/drive.js';
 import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
 import { PartedSubjects } from '../parted.js';
@@ -63,6 +64,7 @@ interface PackedVoice {
   outAt: number;
   outOver: number;
   outSet: boolean;
+  outOnDrive?: DrivePoint;
   rebuilds: number;
   /** Absent with no rebuild, and from a store written before it was kept. */
   rebuiltAt?: number;
@@ -81,6 +83,7 @@ interface PackedVoice {
   clocks?: Past[] | null;
   originPrefix?: Past[] | null;
   cuedAt: number;
+  cuedOnDrive?: DrivePoint;
   cueOwnerTime?: number;
   cuedSeq: number;
   /** Absent from a store written before a voice kept it. */
@@ -321,6 +324,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     outAt: voice.outAt,
     outOver: voice.outOver,
     outSet: voice.outSet,
+    ...(voice.outOnDrive === undefined ? {} : { outOnDrive: voice.outOnDrive }),
     rebuilds: voice.rebuilds,
     ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
@@ -331,6 +335,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     given: stintCount(voice.stints),
     stint: voice.stint,
     cuedAt: voice.cuedAt,
+    ...(voice.cuedOnDrive === undefined ? {} : { cuedOnDrive: voice.cuedOnDrive }),
     cueOwnerTime: voice.cueOwnerTime,
     cuedSeq: voice.cuedSeq,
     cuedEarly: cuedEarly(voice),
@@ -428,6 +433,7 @@ export function reviveVoice<I, O>(
   voice.take({ ...d, ...own }, log);
   voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;
+  voice.cuedOnDrive = d.cuedOnDrive;
   voice.cueOwnerTime = d.cueOwnerTime;
   voice.cuedSeq = d.cuedSeq;
   noteCue(voice, d.cuedEarly ?? true);

@@ -170,6 +170,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   restedRecords: { back: 'derived', copy: 'blank' },
   parked: { back: 'clock', copy: 'share' },
   cuedAt: { back: 'clock', copy: 'share' },
+  cuedOnDrive: { back: 'fixed', copy: 'share' },
   cueOwnerTime: { back: 'clock', copy: 'share' },
   cuedSeq: { back: 'clock', copy: 'share' },
   begunSeq: { back: 'clock', copy: 'share' },
@@ -184,6 +185,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   outAt: { back: 'logged', copy: 'share' },
   outOver: { back: 'logged', copy: 'share' },
   outSet: { back: 'logged', copy: 'share' },
+  outOnDrive: { back: 'logged', copy: 'share' },
   // The host time its start was given at, which a seek pins it to again.
   pinned: { back: 'host', copy: 'share' },
   offset: { back: 'fixed', copy: 'share' },

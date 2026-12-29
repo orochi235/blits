@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A mark set by a cue or fade during rewind cannot borrow a date from before that cue or fade.
+
 - Announcements keep their host timestamps and debugger positions through a reversing mix clock and its return to forward playback.
 
 - A plain owner’s marks keep its natural departure when a fade is scheduled after its last child ends.

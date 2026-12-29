@@ -7,7 +7,7 @@ import type { Pace } from '../time/transport/pace.js';
 import { timeRounding } from '../trace/trace-time.js';
 import { listedAnnounced, sees, withLoaded } from './listed.js';
 import { listedVoice } from './marks.js';
-import { announcedAt, playedStamp, reachOf, stampOf } from './stamp.js';
+import { announcedAt, markDrivePoint, playedStamp, reachOf, stampOf } from './stamp.js';
 
 /**
  * Every mark of `mix` from mix time `from` to `to`, earliest first, for a debugger that plots them
@@ -22,9 +22,10 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
   const reach = reachOf(mix);
 
   mix.markIx.within(mix, from, to, (voice, mark, at) => {
-    let timestamp = stampOf(mix, at, reach);
+    const since = markDrivePoint(voice, mark);
+    let timestamp = stampOf(mix, at, reach, since);
     // A dropped mix comes to nothing more.
-    if (mix.dropped && at > now && timestamp > last) timestamp = playedStamp(mix, at, reach);
+    if (mix.dropped && at > now && timestamp > last) timestamp = playedStamp(mix, at, reach, since);
     if (timestamp !== Number.POSITIVE_INFINITY)
       out.push({ ...listedVoice(mix, voice, mark, timestamp), at });
   });

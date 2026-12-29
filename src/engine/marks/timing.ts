@@ -97,11 +97,11 @@ function work<I, O>(
   const begun = Number.isFinite(marked) ? marked : opens;
   const reach = reachOf(live.mix);
   const stamp = (at: number): number =>
-    reach === null ? hostOf(mix.clock, at) : stampOf(live.mix, at, reach);
+    reach === null ? hostOf(mix.clock, at) : stampOf(live.mix, at, reach, voice.cuedOnDrive);
   const stretch = (from: number, to: number): Stretch =>
     reach === null
       ? { from: stamp(from), to: stamp(to) }
-      : stretchStamps(live.mix, from, to, reach);
+      : stretchStamps(live.mix, from, to, reach, voice);
   const start = stamp(begun);
   // One that has left plays at the rate it left at, whatever its clocks have done since.
   const left = voice.state === 'done';

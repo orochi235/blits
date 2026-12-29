@@ -46,7 +46,7 @@ import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from 
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozes, sleepOf } from '../time/transport/doze.js';
-import { begunOffset } from '../time/transport/drive.js';
+import { begunOffset, drivePoint } from '../time/transport/drive.js';
 import { schedule } from './due.js';
 import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
@@ -194,6 +194,7 @@ function make<I, O>(
   );
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = begunOffset(mix.clock);
+  voice.cuedOnDrive = drivePoint(mix.clock.drive);
   if (setup.fitting !== undefined) voice.fitting = setup.fitting;
   if (setup.part !== undefined) {
     voice.part = setup.part;

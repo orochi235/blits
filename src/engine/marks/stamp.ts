@@ -1,7 +1,15 @@
+import type { MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { begunOffset, driveFloor, drivenWhen, firstDriven } from '../time/transport/drive.js';
+import {
+  begunOffset,
+  type DrivePoint,
+  driveFloor,
+  drivenWhen,
+  firstDriven,
+} from '../time/transport/drive.js';
 import type { Pace } from '../time/transport/pace.js';
 import type { Transport } from '../time/transport/transport.js';
+import type { Voice } from '../voice/voice.js';
 import { hostOf } from './marks.js';
 
 /** What a voice's marks are dated by while a drive runs the mix clock, whose pace alone cannot tell. */
@@ -24,6 +32,13 @@ export function reachOf<I, O>(mix: Mixer<I, O>): Reach | null {
   return { pace, turned: pace?.reading(drive.u) ?? drive.u, floor: driveFloor(clock) };
 }
 
+/** The host action whose mark cannot have been played before it. */
+export function markDrivePoint<I, O>(voice: Voice<I, O>, mark: MarkName): DrivePoint | undefined {
+  if ((mark === 'out' || mark === 'end') && (voice.outSet || voice.out?.authored))
+    return voice.outOnDrive ?? voice.cuedOnDrive;
+  return voice.cuedOnDrive;
+}
+
 /**
  * The host timestamp of a voice's mark at mix time `t`: for one ahead, when the clock as it now runs
  * comes to it; for one the clock turned back from and does not come to again, when it was played.
@@ -33,12 +48,13 @@ export function stampOf<I, O>(
   mix: Mixer<I, O>,
   t: number,
   reach: Reach | null = reachOf(mix),
+  since?: DrivePoint,
 ): number {
   const { clock } = mix;
   const { drive } = clock;
   if (drive === null || reach === null || t <= clock.now) return hostOf(mix.clock, t);
   const at = drivenWhen(clock, drive, t, reach.floor);
-  return at === Number.POSITIVE_INFINITY ? playedStamp(mix, t, reach) : at;
+  return at === Number.POSITIVE_INFINITY ? playedStamp(mix, t, reach, since) : at;
 }
 
 /** Date both ends by the played clock when the drive cannot return to the end. */
@@ -47,25 +63,36 @@ export function stretchStamps<I, O>(
   from: number,
   to: number,
   reach: Reach | null,
+  voice: Voice<I, O>,
 ): { from: number; to: number } {
   const { clock } = mix;
   if (reach !== null && clock.drive !== null && to > clock.now) {
     const next = drivenWhen(clock, clock.drive, to, reach.floor);
-    if (next !== Infinity) return { from: stampOf(mix, from, reach), to: next };
-    const played = playedStamp(mix, to, reach);
-    if (played !== Infinity) return { from: playedStamp(mix, from, reach), to: played };
-    return { from: stampOf(mix, from, reach), to: Infinity };
+    if (next !== Infinity) return { from: stampOf(mix, from, reach, voice.cuedOnDrive), to: next };
+    const played = playedStamp(mix, to, reach, markDrivePoint(voice, 'end'));
+    if (played !== Infinity)
+      return { from: playedStamp(mix, from, reach, voice.cuedOnDrive), to: played };
+    return { from: stampOf(mix, from, reach, voice.cuedOnDrive), to: Infinity };
   }
-  return { from: stampOf(mix, from, reach), to: stampOf(mix, to, reach) };
+  return {
+    from: stampOf(mix, from, reach, voice.cuedOnDrive),
+    to: stampOf(mix, to, reach, voice.cuedOnDrive),
+  };
 }
 
 /** When a mix played a mark its drive turned back from, at mix time `t`; Infinity where it never did. */
-export function playedStamp<I, O>(mix: Mixer<I, O>, t: number, reach: Reach | null): number {
+export function playedStamp<I, O>(
+  mix: Mixer<I, O>,
+  t: number,
+  reach: Reach | null,
+  since?: DrivePoint,
+): number {
   const { clock } = mix;
   const { drive } = clock;
   if (drive === null || reach === null) return Number.POSITIVE_INFINITY;
   // The seeks under the drive move the offset on and cut the pace back, so it goes by neither.
   const began = clock.last - drive.wall;
+  if (since?.origin === drive.u) return began + firstDriven(drive, t, since.wall);
   if (t > reach.turned) return began + firstDriven(drive, t);
   return (reach.pace?.timeOf(t) ?? t) + begunOffset(clock);
 }
