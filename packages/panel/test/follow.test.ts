@@ -257,6 +257,11 @@ it('drops a click whose own `pick` disarmed picking, or armed it again', () => {
     throw new Error('pick');
   };
   expect(click(throwing)).toEqual([false, [false, true]]);
+  expect(click(() => a.send({ kind: 'arm', on: true, viewer: 'other', seq: 1 }))).toEqual([
+    false,
+    [true],
+  ]);
+  expect(lastOf(events, 'arming')).toMatchObject({ on: true, viewer: 'other', seq: 1 });
 });
 
 it('says picking ended, and makes the pick, where the outline of a hovered row throws', () => {
@@ -474,4 +479,114 @@ it('draws the circle of a ball over two axes, by the axes the mix has now', () =
   expect(plotted(1)).toEqual([]);
   expect(plotted(3)).toEqual([]);
   expect(plotted(2)).toEqual(['M5 0', 'M15 0', 'M15 0']);
+});
+
+it('waits for two-dimensional positions before drawing an around voice', () => {
+  const m = mix<unknown, { x: number }>(K);
+  disposers.push(() => m.close());
+  const v = m.cue({ patch: still, weight: m.around({ x: 20, y: 20, r: 10 }) });
+  const { a, events } = watching();
+  a.send({ kind: 'circles', on: true });
+  const circled = () =>
+    lastOf(events, 'voices')?.voices.find((voice) => voice.id === v.id)?.circled;
+  expect(circled()).toBe(false);
+  expect(circles()).toBeNull();
+  m.plot([{}], new Float64Array([20, 20]));
+  a.send({ kind: 'circles', on: true });
+  expect(circled()).toBe(true);
+  expect(circles()).not.toBeNull();
+});
+
+it('publishes a circle toggle before a screen callback’s toggle', () => {
+  let during = () => {};
+  const { a, events } = setup([], {
+    screen: (x, y) => {
+      during();
+      return { x, y };
+    },
+  });
+  during = () => {
+    during = () => {};
+    a.send({ kind: 'circles', on: false });
+  };
+  events.length = 0;
+  a.send({ kind: 'circles', on: true });
+  expect(events.filter((e) => e.kind === 'circles').map((e) => e.on)).toEqual([true, false]);
+  expect(circles()).toBeNull();
+});
+
+it.each([false, true])(
+  'keeps the replacement circles when the old screen mapping throws: %s',
+  (bad) => {
+    let during = () => {};
+    const { a, m, events } = setup([], {
+      screen: (x, y) => {
+        during();
+        return { x, y };
+      },
+    });
+    m.cue({ patch: still, weight: () => 1, within: { x: 20, y: 0, r: 5 } });
+    const other = mix<unknown, { x: number }>(K, { name: 'replacement' });
+    disposers.push(() => other.close());
+    other.plot([{}], new Float64Array([0, 0]));
+    for (const x of [100, 200])
+      other.cue({ patch: still, weight: () => 1, within: { x, y: 0, r: 5 } });
+    const id = lastOf(events, 'mixes')?.mixes.find((mix) => mix.name === 'replacement')
+      ?.id as number;
+    a.send({ kind: 'circles', on: true });
+    during = () => {
+      during = () => {};
+      a.send({ kind: 'mix', id });
+      if (bad) throw new Error('screen');
+    };
+    expect(messages(frame())).toEqual(bad ? ['screen'] : []);
+    expect(
+      [...(circles()?.querySelectorAll('path') ?? [])].map(
+        (p) => p.getAttribute('d')?.split(' ')[0],
+      ),
+    ).toEqual(['M105', 'M205']);
+  },
+);
+
+it('picks the clicked subject before a label callback’s newer pick', () => {
+  const el = document.body.appendChild(document.createElement('i'));
+  let during = () => {};
+  const { a, events } = setup([el, 'other'], {}, () => {
+    during();
+    return 'subject';
+  });
+  const [clicked, other] = lastOf(events, 'subjects')?.subjects ?? [];
+  under(() => el);
+  a.send({ kind: 'arm', on: true });
+  events.length = 0;
+  during = () => {
+    during = () => {};
+    a.send({ kind: 'subject', id: other?.id as number });
+  };
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  expect(events.filter((e) => e.kind === 'picked').map((e) => e.subject)).toEqual([
+    clicked?.id,
+    other?.id,
+  ]);
+});
+
+it('clears the overlay when the selected mix closes from its screen mapping', () => {
+  let during = () => {};
+  const { a, m, events } = setup([], {
+    screen: (x, y) => {
+      during();
+      return { x, y };
+    },
+  });
+  during = () => {
+    during = () => {};
+    m.close();
+  };
+  events.length = 0;
+  a.send({ kind: 'circles', on: true });
+  expect(events.filter((e) => e.kind === 'circles' || e.kind === 'picked')).toEqual([
+    { kind: 'circles', on: true },
+    { kind: 'picked', mix: null, subject: null },
+  ]);
+  expect(circles()).toBeNull();
 });

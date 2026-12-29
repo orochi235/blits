@@ -988,6 +988,11 @@ runs at the precision of its runtime.
   arm stands. `outline` names its `viewer`, and the page keeps each viewer's hover: the latest shows, and one that ends
   falls back to the latest left whose subject the mix still has. A null with no viewer, from an older panel, clears them
   all. Each panel sends a separate hover for each pointer, and the page orders all of them.
+- **Commands and registry changes from the app run after the agent’s current operation** (2026-12-29,
+  scour `panel.agent~b1` D90, D93, D94, D97, D100, D103). A label, screen mapper, patch, weight or
+  wake callback can ask for a change while the agent is reading or publishing state. The agent
+  handles those requests in order before delivering events. Disposal acts immediately and drops
+  the queue. Arming also acts immediately so a picker can disarm or renew the arm for its click.
 - **A `dispose` made from inside a subscriber returns before its own events go out** (2026-12-23, scour
   `panel.protocol~b1` D30), as any command sent there does. An event reaches every subscriber before the next one,
   so the one being heard goes to the rest first, then `arming` off, and then the subscribers are let go. Sending the

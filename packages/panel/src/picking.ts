@@ -99,10 +99,9 @@ export function picking(
     hooks.follow();
     redraw();
   };
-  /** Another mix is picked: lets go of each row hovered whose subject it does not know. */
-  const reselected = () => {
-    for (const [viewer, hovered] of [...rows])
-      if (!hooks.lists(hovered.subject)) rows.delete(viewer);
+  /** Lets go of row hovers whose subjects the selected mix no longer knows. */
+  const revalidateRows = () => {
+    for (const [viewer, hovered] of rows) if (!hooks.lists(hovered.subject)) rows.delete(viewer);
     const left = newest();
     if (left === row) return;
     row = left;
@@ -152,14 +151,14 @@ export function picking(
     hoveredPage(null);
   };
   // By the point, not the event's own path, which under pointer capture is the element capturing.
-  const onMove = (ev: PointerEvent) => {
+  const onMove = hooks.unit((ev: PointerEvent) => {
     pointer = { x: ev.clientX, y: ev.clientY };
     hooks.follow();
     hover(pointer, pathAt(pointer));
-  };
-  const onExit = (ev: PointerEvent) => {
+  });
+  const onExit = hooks.unit((ev: PointerEvent) => {
     if (ev.relatedTarget === null) leave();
-  };
+  });
   const onClick = hooks.unit((ev: MouseEvent) => {
     const own = ev.composedPath();
     if (inPanel(own)) return;
@@ -216,8 +215,11 @@ export function picking(
   return {
     arm,
     outline,
-    reselected,
+    revalidateRows,
     armed: () => armed,
+    renewArm: () => {
+      arms++;
+    },
     /** Whether what is outlined can move with nothing to tell of it. */
     following: () => row !== null || pointer !== null,
     /** Finds the hover again and draws the outline where its subject is now. */

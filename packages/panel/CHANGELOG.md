@@ -49,6 +49,32 @@ section here.
 
 ### Fixed
 
+- Restore the hold and playback rate when a wake callback rebuilds a mix during close.
+
+- Keep the subject and plot already selected on a rebuilt mix when restoring its hold.
+
+- Keep the last reached clock position available when scrubbing back between panel updates.
+
+- Complete a page pick on the current mix even if refreshing another subject’s label fails.
+
+- Preserve the current selection and hold when the target mix closes during labeling.
+
+- Release a held clock after a read even when its remaining mixes are unlisted.
+
+- Let an unselected mix be collected when its subjects refer back to it.
+
+- Drop outlines for subjects that leave the selected mix, falling back to another hovered row.
+
+- Finish publishing each pick, sample, snapshot and circle update before applying changes requested by app callbacks.
+
+- Omit subjects removed by a label callback and release subject IDs when the agent is disposed.
+
+- Keep a newer page-picking arm when it is claimed during a click.
+
+- Disable held grid editing on older blits releases when the hold cannot write the mix’s grid.
+
+- Draw bounded voices as circles only after the mix has two-dimensional positions.
+
 - Adjacent color-strip swatches meet without seams at fractional browser zoom.
 
 - The mounted debugger shows why its controls are unavailable while a native modal dialog blocks them.
