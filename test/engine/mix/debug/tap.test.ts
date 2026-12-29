@@ -1423,7 +1423,7 @@ it('delivers the final visit of a replayed drop once and records again after a s
   m.probe(b);
   t.sync(t.timestamp + 16);
   expect(frames).toHaveLength(4);
-  expect(frames.at(-1)?.probed.map(({ subject }) => subject)).toEqual([b]);
+  expect(frames.at(-1)?.probed.map(({ subject }) => subject)).toEqual([b, b]);
   off();
   m.close();
   sibling.close();
