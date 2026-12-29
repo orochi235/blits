@@ -84,7 +84,7 @@ export class Pointer {
    */
   aroundIn(m: Mix<Subject, Mixed>): Around {
     const rings = new Map<number, Ring>();
-    let captured: Map<object, { r: number; ease: Curve }> | undefined;
+    let captured: Map<object, { circle: Circle; ease: Curve }> | undefined;
     let kept = 0;
     let reads = 0;
     const dropOldest = () => {
@@ -112,11 +112,11 @@ export class Pointer {
       const key = custom ? FUNCTIONS : typeof ease === 'object' ? JSON.stringify(ease) : ease;
       const ring = rings.get(r);
       const known = ring?.curves.get(key);
-      if (known !== undefined) {
+      if (ring && known !== undefined) {
         known.used = ++reads;
         const signal = custom ? known.functions?.get(ease) : known.signal;
         if (signal !== undefined) {
-          if (custom) captured?.set(signal, { r, ease });
+          if (custom) captured?.set(signal, { circle: ring.circle, ease });
           return signal;
         }
       }
@@ -126,7 +126,7 @@ export class Pointer {
         circle,
         custom ? { ease: (u) => curveValue(ease, u) } : ease === undefined ? {} : { ease },
       );
-      if (custom) captured?.set(signal, { r, ease });
+      if (custom) captured?.set(signal, { circle, ease });
       else bare.add(signal);
       if (custom && known?.functions !== undefined) {
         known.functions.set(ease, signal);
@@ -146,7 +146,7 @@ export class Pointer {
     };
     around.capture = (make) => {
       const previous = captured;
-      const curves = new Map<object, { r: number; ease: Curve }>();
+      const curves = new Map<object, { circle: Circle; ease: Curve }>();
       captured = curves;
       try {
         return { result: make(), guarded };
@@ -157,7 +157,7 @@ export class Pointer {
       function guarded(signal: object, faults: Faults) {
         const curve = curves.get(signal);
         if (!curve) return undefined;
-        const guarded = around(curve.r, {
+        const guarded = m.around(curve.circle, {
           ease: (u) => {
             try {
               return curveValue(curve.ease, u);
