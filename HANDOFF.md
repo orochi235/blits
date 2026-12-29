@@ -17,7 +17,46 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-28, latest — a five-item list; the first is done
+## 2026-12-29, latest — landing the stranded scour runs by hand, then the drain again
+
+**Mike asked** (2026-12-29, about 17:35): "push. stop the landings and do them all here, then start the drain again".
+The number it moves is the stranded runs, 9 when he asked: `skulkr fix ls --json | jq -c '[.stranded[].run]'`, down to `[]`.
+
+- **Done:** `main` was pushed before any of this landed (that go is spent; the landings since are not pushed, and need their own).
+  The fix queue is paused and its drain stopped, with fix runs 956 and 958, which had no commits and were largely fixing again
+  what 922 and 933 already hold. 938, 943 and 945 are in `main` and recorded.
+- **Merged on branch `land-stranded`** (`.worktrees/land-stranded`), waiting on gates: 928, 933, 937, then 940.
+- **Left to merge there: 922, then 916.** Neither is started.
+  - 922 (`src/gpu`): later runs in `main` fixed most of the same `core.gpu.answers`, `reads` and `mirror` defects. Compare the
+    `Defect:` trailers since the merge base and keep `main`'s code for a defect both fixed. What only 922 has is mostly
+    `core.gpu.side` D67 to D74 and `answers` D56's planner part. Its verify failed two `test/gpu-timings.test.ts` tests (uploads
+    written with no fade active) as well as the census; the first may be a real bug.
+  - 916 (`time.resolve`, `time.check`): its verify timed out, so nobody has seen its tests pass. It fixes `core.time.check` D30, D37
+    and D38, which overlap the placement cycle check, item 2 of the list below: read it before designing that.
+- **Then:** gate, merge into `main`, `skulkr fix record`, and start the drain: `skulkr fix resume`, then `skulkr fix drain` detached
+  if `skulkr fix ls --json | jq .drain` is null. Tell Mike the landings are unpushed.
+
+**How each landing goes.** `S=/private/tmp/claude-501/s/353991715637/scratchpad`. `$S/gate.sh <ref> <name>` runs the suite, types and
+lint on the fleet from a worktree of its own (`.worktrees/gate-<name>`) and prints a verdict; run it detached into `$S/<name>.out`.
+`w2` gates `72aace6dc` (928, 933, 937) and `w3` gates `0a36a7a80` (adds 940). When `w3` is green it covers both. Merge that ref into
+`main` from the main checkout with `--no-ff`, then `skulkr fix record`, which takes over two minutes.
+
+**Most of these runs failed on an inventory test,** which the repair job never edits: a new field goes in `src/engine/history/census.ts`,
+a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `test/demos.test.ts`.
+
+**Calls made while merging,** which no doc holds:
+- A motion release or rewind goes by the clock it was made on, not its owner (938 over 945). A seek skips a patch only when another
+  mix on the same clock plays it now.
+- The debugger's detached transport shares the live one's clock (`shareClock`).
+- An enter an arc holds where it has no active stays held through a fade begun in the hold (a fix to 937).
+- `main`'s easing, remap, stretch and path code stands over 940's, which fixed the same defects.
+
+**Clean up at the end:** the `gate-w1`, `gate-w2` and `gate-w3` worktrees and `land-stranded` are this work's. Mike's Mac was at load
+280: run one test file at a time here, and everything larger on the fleet.
+
+**Also found, not fixed:** `skulkr fix ls` says a queue is paused only on its last line, under the whole queue, so the drain looked broken.
+
+## 2026-12-28 — a five-item list; the first is done
 
 **Mike asked** (2026-12-28, about 23:15), of the list below: "yes. work your way down that list". It is kouhai `t-1614`. The number it
 moves is the open scour questions: `node ~/src/skulkr/bin/skulkr.mjs question ls | grep -cE '^  D[0-9]'`, 7 when the list was made.
