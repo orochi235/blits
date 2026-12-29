@@ -100,3 +100,30 @@ it('takes out what it added on stopping, and leaves what was there', () => {
   run(root)();
   expect([...root.childNodes]).toEqual([kept]);
 });
+
+it('repaints each mount through its own loop', () => {
+  const undo = fakeClock();
+  const painted = vi.fn();
+  const run = demo((d) => {
+    const m = mix(kit({}));
+    d.closes(m);
+    d.on(d.root, 'input', () => {});
+    d.frame(m, (now) => m.sync(now), () => painted(d.root));
+  });
+  const first = document.createElement('div');
+  const second = document.createElement('div');
+  const stopFirst = run(first);
+  const stopSecond = run(second);
+  try {
+    painted.mockClear();
+    first.dispatchEvent(new Event('input'));
+    expect(painted.mock.calls).toEqual([[first]]);
+    stopSecond();
+    first.dispatchEvent(new Event('input'));
+    expect(painted.mock.calls).toEqual([[first], [first]]);
+  } finally {
+    stopSecond();
+    stopFirst();
+    undo();
+  }
+});

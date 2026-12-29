@@ -60,9 +60,10 @@ export interface Stage {
 export function demo(
   setup: (d: Demo) => void | PromiseLike<void>,
   report = failDemo,
-  stage: Stage = {},
+  sharedStage?: Stage,
 ): (root: HTMLElement) => () => void {
   return (root) => {
+    const stage = sharedStage ?? {};
     const existing = new Set(root.childNodes);
     const undo: (() => void)[] = [];
     let stopped = false;
