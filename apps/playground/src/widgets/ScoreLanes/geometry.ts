@@ -238,14 +238,16 @@ export interface Extent {
   fadeFrom?: number;
   /** Where the fade out is over, when the bar stops elsewhere. */
   fadeTo?: number;
+  padded?: boolean;
   /** A fade out of the group around it, over at `at`, which multiplies the height of its own. */
   under?: { at: number; fade: number };
 }
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
-export function headerExtent(h: Header, scale: Scale): Extent {
+export function headerExtent(h: Header, scale: Scale): Extent | undefined {
   const entry = h.entry ?? h.start;
   const start = Math.max(0, entry);
+  if (h.end < start) return undefined;
   return {
     start,
     end: Math.max(h.end, scale.t(scale.x(start) + 4)),
@@ -253,6 +255,8 @@ export function headerExtent(h: Header, scale: Scale): Extent {
     fadeOut: h.fadeOut ?? 0,
     fadePeak: h.fadePeak,
     fadeFrom: Math.min(h.start, entry),
+    fadeTo: h.end,
+    padded: true,
   };
 }
 
@@ -264,11 +268,12 @@ export function barOf(
   duration: number,
 ): { start: number; end: number } | undefined {
   if (row.pending) return undefined;
-  let bar: { start: number; end: number };
+  let bar: { start: number; end: number } | undefined;
   if ('pass' in row) {
     if (row.empty) return undefined;
     bar = { start: bodyStart(row), end: shownEnd(row) };
   } else bar = headerExtent(row, scale);
+  if (!bar) return undefined;
   const start = Math.max(0, bar.start);
   const end = Math.min(bar.end, duration);
   return end >= start && start < duration ? { start, end } : undefined;
@@ -324,9 +329,10 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
     });
   const round = (n: number) => Math.round(n * 100) / 100;
   const fmt = (t: number, y: number) => `${round(s.x(t))},${round(y)}`;
+  const padded = e.padded && e.fadeTo !== undefined && e.fadeTo < hi && e.end > e.fadeTo;
   const points = [
     fmt(lo, top + h),
-    ...times.map((t) => fmt(t, top + h * (1 - level(t)))),
+    ...times.map((t) => fmt(t, top + h * (1 - (padded ? Math.max(0.125, level(t)) : level(t))))),
     fmt(hi, top + h),
   ];
   return points.filter((x, i) => x !== points[i - 1]).join(' ');
@@ -372,9 +378,9 @@ export function rowPolygon(
 ) {
   const top = barTop(row, laneTop, laneH);
   const h = barHeight(row, laneH);
-  return 'pass' in row
-    ? clipPolygon(row, scale, top, h, duration)
-    : slopePolygon(headerExtent(row, scale), scale, top, h, duration);
+  if ('pass' in row) return clipPolygon(row, scale, top, h, duration);
+  const extent = headerExtent(row, scale);
+  return extent ? slopePolygon(extent, scale, top, h, duration) : '';
 }
 
 /** Hit the same polygon as SVG, including its edges. */

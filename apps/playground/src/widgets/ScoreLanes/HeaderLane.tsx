@@ -5,7 +5,6 @@ import {
   barHeight,
   barOf,
   barTop,
-  headerExtent,
   INDENT,
   rowPolygon,
   type Scale,
@@ -52,11 +51,11 @@ export function HeaderLane(p: HeaderLaneProps) {
   const h = barHeight(hd, laneH);
   const foldX = 6 + INDENT * hd.depth;
   const labelClip = `score-heading-${useId().replace(/[^\w-]/g, '')}`;
-  const bar = headerExtent(hd, scale);
+  const start = Math.max(0, hd.entry ?? hd.start);
   const visible = barOf(hd, scale, duration) !== undefined;
   const label = hd.pending
     ? `${hd.label}, waiting`
-    : `${hd.label}, starts ${seconds(bar.start)}${hd.fell ? ', fell' : ''}`;
+    : `${hd.label}, starts ${seconds(start)}${hd.fell ? ', fell' : ''}`;
   const selected = p.selected ? 'true' : undefined;
   // A click selects, whether a pointer or assistive technology made it: a press must only not reach
   // the score, which would deselect.
