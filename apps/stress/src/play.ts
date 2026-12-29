@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { setImmediate } from 'node:timers/promises';
 import { HEARTBEAT_MS, touch } from '@stress/dirs';
 import type { Recorder } from '@stress/records';
 import type { Scenario } from '@stress/scenario';
@@ -34,6 +35,9 @@ export async function play(
   let reads: number[] = [];
   let from = 0;
   const recent: number[] = [];
+  // Give the capture stream a turn to open and start flushing the header.
+  await setImmediate();
+  await records.drain();
   let touched = performance.now();
   for (let f = 0; f < o.frames; f++) {
     const a = performance.now();
@@ -80,8 +84,10 @@ export async function play(
     if (report || now - touched >= HEARTBEAT_MS) {
       touch(dir);
       touched = now;
+      await setImmediate();
+      await records.drain();
     }
-    if (report && !o.quiet) {
+    if (report && !o.quiet && !process.stderr.writableNeedDrain) {
       const p50 = quantile([...recent], 0.5);
       console.error(`frame ${f + 1}/${o.frames}  step p50 ${p50.toFixed(2)} ms`);
     }

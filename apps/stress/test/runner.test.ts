@@ -52,6 +52,54 @@ test('windows aggregate frames', async () => {
   expect(JSON.parse(lines[1] as string)).toMatchObject({ from: 0, to: 9 });
 });
 
+test.each([false, true])('services the capture before the first window ends (blocked path: %s)', async (blocked) => {
+  const root = scratch();
+  const frames = 100_000;
+  let stepped = 0;
+  let header = '';
+  scenarios.live = {
+    size: 1,
+    frames,
+    blurb: '',
+    make: () => {
+      const [dir] = readdirSync(root);
+      const path = join(root, dir as string, 'frames.jsonl');
+      if (blocked) mkdirSync(path);
+      return {
+        name: 'live',
+        frameMs: 1,
+        width: 0,
+        step(f) {
+          stepped++;
+          if (!blocked && f === frames - 2) {
+            try {
+              header = readFileSync(path, 'utf8');
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+            }
+          }
+        },
+        read() {},
+        stats: () => ({}),
+        check: () => [],
+        close() {},
+      };
+    },
+  };
+  try {
+    const runCapture = run({ name: 'live', size: 1, frames, seed: 1, root, window: frames, quiet: true });
+    if (blocked) {
+      await expect(runCapture).rejects.toMatchObject({ code: 'EISDIR' });
+      expect(stepped).toBeLessThan(frames);
+    } else {
+      await runCapture;
+      expect(JSON.parse(header).header.name).toBe('live');
+    }
+  } finally {
+    delete scenarios.live;
+  }
+});
+
 test('keeps the newest five runs of a scenario, and any still in flight', async () => {
   const root = scratch();
   const dirs: string[] = [];
