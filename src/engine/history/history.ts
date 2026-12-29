@@ -4,7 +4,7 @@ import { scoreTouched } from '../marks/scored.js';
 import { clone, cloneApart, copySample } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Reads } from '../mix/signals/taps.js';
-import type { BandMark, Snap, Subject } from '../subject/subject.js';
+import type { BandMark, InputEntry, Snap, Subject } from '../subject/subject.js';
 import { elapsedWith } from '../time/clock.js';
 import { nowSoFar } from '../time/now.js';
 import { schedule } from '../voice/due.js';
@@ -433,14 +433,11 @@ function sameRead(a: number | Reads, b: number | Reads): boolean {
   return true;
 }
 
-type InputEntry = NonNullable<Subject<unknown>['inputs']>[number];
-
 /** The last entry each mix made for a weight split into its inputs, which the next subject takes if it read the same. */
 const lastSplit = new WeakMap<object, InputEntry>();
 
 /**
- * An entry for a list of inputs' reads: a `level` reads alike for every subject, so one serves them all.
- * It may lie on many records, so an entry is replaced, never written.
+ * An entry for a list of inputs' reads, one for every subject in a row that read the same.
  */
 function splitEntry(mix: object, at: number, seq: number, reads: Reads): InputEntry {
   const e = lastSplit.get(mix);
@@ -471,21 +468,57 @@ export function recordInput<I, O>(
     if (again) inputs[inputs.length - 1] = entry;
     else inputs.push(entry);
   }
-  const frames = mix.transport.frames;
-  if (journalChanged(inputs, frames))
-    trimJournal(inputs, frames, (from, to) =>
-      pageOut(
-        mix,
-        'input',
-        voice.id,
-        mix.keys?.key(subject),
-        inputs.slice(from, to),
-        (e) => e.value,
-        mix.transport.memoryFrom(),
-        held.lifeOrder,
-      ),
-    );
+  trimInputs(mix, voice, subject, held, inputs);
 }
+
+/** `recordInput` for an entry made already, which other records may hold. */
+export function recordEntry<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  entry: InputEntry,
+): void {
+  const inputs = held.inputs ?? [];
+  held.inputs = inputs;
+  const prev = inputs[inputs.length - 1];
+  if (prev === undefined || !sameRead(prev.value, entry.value)) {
+    if (prev === undefined || prev.seq !== entry.seq) inputs.push(entry);
+    else inputs[inputs.length - 1] = prev.at === entry.at ? entry : { ...entry, at: prev.at };
+  }
+  trimInputs(mix, voice, subject, held, inputs);
+}
+
+function trimInputs<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  inputs: InputEntry[],
+): void {
+  const { frames, pager } = mix.transport;
+  if (!journalChanged(inputs, frames)) return;
+  // With no store, copying out what is let go cost a tenth of the frame (bench/inputs.mjs `level+rec`).
+  trimJournal(
+    inputs,
+    frames,
+    pager === null
+      ? letGo
+      : (from, to) =>
+          pageOut(
+            mix,
+            'input',
+            voice.id,
+            mix.keys?.key(subject),
+            inputs.slice(from, to),
+            (e) => e.value,
+            mix.transport.memoryFrom(),
+            held.lifeOrder,
+          ),
+  );
+}
+
+const letGo = (): void => {};
 
 /**
  * Under `history`, keeps a record's band state as this frame leaves it, once it has changed: its

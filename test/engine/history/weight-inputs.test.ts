@@ -347,6 +347,25 @@ it("leaves a host's own input unread where the weight does, since asking it may 
   expect(run(true)).toEqual(run(false));
 });
 
+it('records a weight whole where reading it sets a level under it', () => {
+  const s = scene();
+  const weight = input<Dot>(
+    (d, st) => {
+      const w = s.knob(d, st) * s.near(d, st);
+      s.knob.set(0.8);
+      return w;
+    },
+    [s.knob, s.near],
+  );
+  s.m.cue({ patch: flat(), weight });
+  s.m.sync(0);
+  expect(x(s.m)).toBeCloseTo(0.1);
+  s.m.sync(20);
+  s.m.probe(dot);
+  s.ball.x = 1;
+  expect(x(s.m.project(0))).toBeCloseTo(0.1);
+});
+
 it('records a weight whole where it reads an input for another subject', () => {
   const s = scene();
   let pressed = 0.6;

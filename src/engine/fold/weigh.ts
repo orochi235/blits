@@ -1,9 +1,9 @@
 import type { Setting, Signal } from '../../types.js';
-import { copyState, recordInput, remember } from '../history/history.js';
+import { copyState, recordEntry, recordInput, remember } from '../history/history.js';
 import { last } from '../history/sorted.js';
 import { Arg, Per } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
-import { inputsUnder } from '../mix/signals/around.js';
+import { inputsUnder, type Split } from '../mix/signals/around.js';
 import { blendedAhead, selectorAside } from '../mix/signals/blend.js';
 import { inBound } from '../mix/signals/bound.js';
 import { reading } from '../mix/signals/reading.js';
@@ -18,7 +18,7 @@ import {
   takeTaps,
   tapping,
 } from '../mix/signals/taps.js';
-import type { Subject } from '../subject/subject.js';
+import type { InputEntry, Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { leastRead } from '../time/history-range.js';
 import { nowFor } from '../time/now.js';
@@ -376,9 +376,9 @@ export function base<I, O>(
   if (was && typeof was.value === 'number') return was.value;
   const records = this.keepsInputs && !was && signal.input === true;
   if (was || records) {
-    const inputs = inputsUnder(signal);
-    if (inputs !== null)
-      return splitBase(this, voice, subject, held, slot, inputs, was?.value as Reads | undefined);
+    const split = inputsUnder(signal);
+    if (split !== null)
+      return splitBase(this, voice, subject, held, slot, split, was?.value as Reads | undefined);
   }
   const base =
     voice.blend === null
@@ -401,16 +401,32 @@ function splitBase<I, O>(
   subject: I,
   held: Subject<unknown>,
   slot: number,
-  inputs: readonly object[],
+  split: Split,
   was: Reads | undefined,
 ): number {
   const signal = voice.spec.weight as Signal<I>;
+  const { inputs } = split;
   if (was !== undefined)
     return tapping(replaying(inputs, subject, was), () =>
       voice.blend === null
         ? signal(subject, voice.setting as Setting)
         : mix.blended(voice, subject, held, slot),
     );
+  if (split.levels && voice.blend === null) {
+    const { inputs: heard } = reading;
+    const outer = enterTaps(null);
+    let base: number;
+    try {
+      base = signal(subject, voice.setting as Setting);
+    } finally {
+      leaveTaps(outer);
+    }
+    if (mix.projecting) return base;
+    // The host's code set a level as it was read, so what the weight took of it is not known.
+    if (reading.inputs !== heard) recordInput(mix, voice, subject, held, base);
+    else recordEntry(mix, voice, subject, held, levelsNow(mix, split));
+    return base;
+  }
   const taps = takeTaps(inputs, subject);
   try {
     let base: number;
@@ -443,6 +459,24 @@ function splitBase<I, O>(
   }
 }
 
+/** What the levels under a weight read this frame, one entry for every subject until one is set. */
+function levelsNow<I, O>(mix: Mixer<I, O>, split: Split): InputEntry {
+  const at = mix.sampled;
+  const { seq } = mix.transport;
+  const e = split.entry;
+  if (e !== undefined && split.heard === reading.inputs && e.seq === seq && e.at === at) return e;
+  const outer = enterTaps(null);
+  try {
+    const value = split.inputs.map((level) => (level as () => number)());
+    const made = { at, seq, value };
+    split.entry = made;
+    split.heard = reading.inputs;
+    return made;
+  } finally {
+    leaveTaps(outer);
+  }
+}
+
 /** Reads the inputs a weight left unread, where asking them runs none of the host's code. */
 function readUnread<I, O>(
   mix: Mixer<I, O>,
@@ -472,11 +506,16 @@ export function recordOutside<I, O>(
   held: Subject<unknown>,
 ): void {
   if (mix.projecting) return;
-  const inputs = inputsUnder(voice.spec.weight);
-  if (inputs === null) {
+  const split = inputsUnder(voice.spec.weight);
+  if (split === null) {
     recordInput(mix, voice, subject, held, 0);
     return;
   }
+  if (split.levels) {
+    recordEntry(mix, voice, subject, held, levelsNow(mix, split));
+    return;
+  }
+  const { inputs } = split;
   const taps = takeTaps(inputs, subject);
   try {
     readUnread(mix, voice, subject, held, inputs, taps.reads);
@@ -630,6 +669,8 @@ function baseAhead<I, O>(
     voice.blend === null
       ? signal(subject, setting as never)
       : blendedAhead(mix, voice, subject, setting);
-  const inputs = was ? inputsUnder(signal) : null;
-  return inputs === null ? read() : tapping(replaying(inputs, subject, was?.value as Reads), read);
+  const split = was ? inputsUnder(signal) : null;
+  return split === null
+    ? read()
+    : tapping(replaying(split.inputs, subject, was?.value as Reads), read);
 }

@@ -1,11 +1,12 @@
 import type { Ball, Easing, Signal } from '../../../types.js';
 import { curve } from '../../../values/motion/easing/easing.js';
 import type { Lanes } from '../../lanes/lanes.js';
+import type { InputEntry } from '../../subject/subject.js';
 import { clampWeight, same } from '../../time/clock.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
 import { follows, partsOf, spatial } from './signals.js';
-import { isTapped } from './taps.js';
+import { alike, isTapped } from './taps.js';
 
 /** Each `around` signal's ball, which a voice it weighs is bounded to as if cued `within` it. */
 export interface SpatialInput {
@@ -49,7 +50,17 @@ function overBall(weight: unknown): boolean {
   return found;
 }
 
-const under = new WeakMap<object, readonly object[] | null>();
+/** The inputs under one weight, recorded apart from it. */
+export interface Split {
+  readonly inputs: readonly object[];
+  /** Whether each is a `level`, which reads alike for every subject. */
+  readonly levels: boolean;
+  /** What the levels read last, for every subject read before one reports a change, and `reading.inputs` then. */
+  entry: InputEntry | undefined;
+  heard: number;
+}
+
+const under = new WeakMap<object, Split | null>();
 
 /**
  * The inputs under a weight that also reads an `around` ball, each the largest signal there with no
@@ -58,11 +69,15 @@ const under = new WeakMap<object, readonly object[] | null>();
  * with a follower over the ball, whose state came of where the ball was, or one with an input whose
  * reads blits cannot see, as one flagged by hand.
  */
-export function inputsUnder(weight: unknown): readonly object[] | null {
+export function inputsUnder(weight: unknown): Split | null {
   if (typeof weight !== 'function' || (weight as { input?: boolean }).input !== true) return null;
   let found = under.get(weight);
   if (found === undefined) {
-    found = overBall(weight) ? gather(weight) : null;
+    const inputs = overBall(weight) ? gather(weight) : null;
+    found =
+      inputs === null
+        ? null
+        : { inputs, levels: inputs.every((s) => alike.has(s)), entry: undefined, heard: 0 };
     under.set(weight, found);
   }
   return found;

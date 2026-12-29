@@ -114,6 +114,13 @@ export interface Snap<S> {
   shared?: true;
 }
 
+/** What an input weight read at a frame. It may lie on many records, so it is replaced, never written. */
+export interface InputEntry {
+  readonly at: number;
+  readonly seq: number;
+  readonly value: number | Reads;
+}
+
 /** Everything one voice holds for one subject, chained through the next voice that reaches it. */
 export interface Subject<S> {
   /** The voice's `target` answer, fixed on first sight. */
@@ -198,7 +205,7 @@ export interface Subject<S> {
    * Under `history` with `inputs`, what an input weight signal read for this subject, when it changed:
    * its own read, or where `inputsUnder` splits it, each input's under it.
    */
-  inputs?: { at: number; seq: number; value: number | Reads }[];
+  inputs?: InputEntry[];
   /** In a projection reading back: that record, to read in place of the signal. */
   replay?: { at: number; value: number | Reads }[];
   /** The voice this is the record of; null on a subject's stub. */
