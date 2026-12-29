@@ -1,4 +1,4 @@
-import { Ambient } from '../../../nest.js';
+import { Ambient, Loans } from '../../../nest.js';
 import type { Setting, Signal } from '../../../types.js';
 import { reading } from './reading.js';
 
@@ -7,9 +7,9 @@ export type Reads = (number | null)[];
 
 /** One weight's read, whose inputs are being recorded or answered from a recording. */
 export interface Taps {
-  readonly mix: object | null;
-  readonly subject: unknown;
-  readonly inputs: readonly object[];
+  mix: object | null;
+  subject: unknown;
+  inputs: readonly object[];
   readonly reads: Reads;
   readonly replays: boolean;
   /** Whether it read one of them for another subject, which `reads` has no place for. */
@@ -57,18 +57,60 @@ function through<I, H>(
   return v;
 }
 
-/** Taps for a read of a weight for `subject` in the mix reading now: answered from `was`, or recorded without it. */
-export const tapsFor = (inputs: readonly object[], subject: unknown, was?: Reads): Taps => ({
+/** Taps answering a read back of a weight for `subject` in the mix reading now from `was`. */
+export const replaying = (inputs: readonly object[], subject: unknown, was: Reads): Taps => ({
   mix: reading.mix,
   subject,
   inputs,
-  reads: was ?? inputs.map(() => null),
-  replays: was !== undefined,
+  reads: was,
+  replays: true,
   foreign: false,
 });
 
 /** Runs `f`, a weight's read, through `t`. */
 export const tapping = (t: Taps, f: () => number): number => taps.within(t, f);
+
+const none: readonly object[] = [];
+
+const lent = new Loans<Taps>(() => ({
+  mix: null,
+  subject: undefined,
+  inputs: none,
+  reads: [],
+  replays: false,
+  foreign: false,
+}));
+
+/**
+ * Taps recording a read of a weight for `subject` in the mix reading now, lent until `giveTaps`: one made
+ * for each read is garbage for every subject every frame. `recordInput` copies its `reads`.
+ */
+export function takeTaps(inputs: readonly object[], subject: unknown): Taps {
+  const t = lent.take();
+  t.mix = reading.mix;
+  t.subject = subject;
+  t.inputs = inputs;
+  t.foreign = false;
+  const { reads } = t;
+  reads.length = inputs.length;
+  for (let i = 0; i < reads.length; i++) reads[i] = null;
+  return t;
+}
+
+export function giveTaps(t: Taps): void {
+  // Lent again it may wait a long time, and would keep them alive.
+  t.mix = null;
+  t.subject = undefined;
+  t.inputs = none;
+  lent.give();
+}
+
+/** Has reads go through `t`, or none for null, and gives what they went through, for `leaveTaps`. */
+export const enterTaps = (t: Taps | null): Taps | null => taps.enter(t);
+
+export const leaveTaps = (outer: Taps | null): void => {
+  taps.now = outer;
+};
 
 /**
  * Reads the inputs a weight left unread that `asks` allows, through a setting that keeps nothing: a
@@ -81,14 +123,21 @@ export function readRest(
   asks: (input: object) => boolean,
   setting: () => Setting<unknown>,
 ): void {
-  if (!inputs.some((input, i) => reads[i] === null && asks(input))) return;
   const { live } = reading;
   const outer = taps.enter(null);
   reading.live = false;
   try {
-    const aside = setting();
-    for (const [i, input] of inputs.entries())
-      if (reads[i] === null && asks(input)) reads[i] = (input as Signal<unknown>)(subject, aside);
+    let aside: Setting<unknown> | undefined;
+    for (let i = 0; i < inputs.length; i++) {
+      const input = inputs[i] as Signal<unknown>;
+      if (reads[i] !== null) continue;
+      // A `level` takes no notice of what it is called with.
+      if (alike.has(input)) reads[i] = (input as () => number)();
+      else if (asks(input)) {
+        aside ??= setting();
+        reads[i] = input(subject, aside);
+      }
+    }
   } finally {
     taps.now = outer;
     reading.live = live;

@@ -192,6 +192,25 @@ describe.each([true, false])('a weight of level * around read back, lanes %s', (
     expect(x(s.m.project({ frame: frames[1] as number }))).toBeCloseTo(0.6);
   });
 
+  it('keeps what one subject read as another is read again in the same frame', () => {
+    const s = scene({ lanes });
+    const other: Dot = { id: 'other' };
+    s.m.plot([dot, other], Float64Array.of(1, 0, 1, 0));
+    s.ball.x = 1;
+    s.m.cue({ patch: flat(), weight: times(s.knob, s.near) });
+    s.m.sync(0);
+    s.m.probe(dot);
+    s.m.probe(other);
+    s.knob.set(0.8);
+    s.m.probe(dot);
+    s.m.sync(20);
+    s.m.probe(dot);
+    s.m.probe(other);
+    const then = s.m.project(0);
+    expect(x(then)).toBeCloseTo(0.8);
+    expect(x(then, other)).toBeCloseTo(0.2);
+  });
+
   it('reads the level a dropped subject had', () => {
     const s = scene({ lanes });
     s.m.cue({ patch: flat(), weight: times(s.knob, s.near) });

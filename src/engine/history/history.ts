@@ -426,12 +426,31 @@ function hostFields<I, O>(mix: Mixer<I, O>): Record<string, unknown> {
   return Object.assign(Object.create(null), cloneApart(fields));
 }
 
-const sameRead = (a: number | Reads, b: number | Reads): boolean =>
-  typeof a === 'number' || typeof b === 'number'
-    ? a === b
-    : a.length === b.length && a.every((v, i) => v === b[i]);
+function sameRead(a: number | Reads, b: number | Reads): boolean {
+  if (a === b) return true;
+  if (typeof a === 'number' || typeof b === 'number' || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
 
-/** Under `history` with `inputs`, keeps what an input signal read, each time it changes. */
+type InputEntry = NonNullable<Subject<unknown>['inputs']>[number];
+
+/** The last entry each mix made for a weight split into its inputs, which the next subject takes if it read the same. */
+const lastSplit = new WeakMap<object, InputEntry>();
+
+/**
+ * An entry for a list of inputs' reads: a `level` reads alike for every subject, so one serves them all.
+ * It may lie on many records, so an entry is replaced, never written.
+ */
+function splitEntry(mix: object, at: number, seq: number, reads: Reads): InputEntry {
+  const e = lastSplit.get(mix);
+  if (e !== undefined && e.seq === seq && e.at === at && sameRead(e.value, reads)) return e;
+  const made = { at, seq, value: reads.slice() };
+  lastSplit.set(mix, made);
+  return made;
+}
+
+/** Under `history` with `inputs`, keeps what an input signal read, each time it changes; copies a list of reads. */
 export function recordInput<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -445,9 +464,13 @@ export function recordInput<I, O>(
   held.inputs = inputs;
   const prev = inputs[inputs.length - 1];
   const seq = mix.transport.seq;
-  if (prev?.seq === seq) prev.value = value;
-  else if (prev === undefined || !sameRead(prev.value, value))
-    inputs.push({ at: mix.sampled, seq, value });
+  if (prev === undefined || !sameRead(prev.value, value)) {
+    const again = prev !== undefined && prev.seq === seq;
+    const at = again ? prev.at : mix.sampled;
+    const entry = typeof value === 'number' ? { at, seq, value } : splitEntry(mix, at, seq, value);
+    if (again) inputs[inputs.length - 1] = entry;
+    else inputs.push(entry);
+  }
   const frames = mix.transport.frames;
   if (journalChanged(inputs, frames))
     trimJournal(inputs, frames, (from, to) =>

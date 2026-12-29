@@ -8,7 +8,16 @@ import { blendedAhead, selectorAside } from '../mix/signals/blend.js';
 import { inBound } from '../mix/signals/bound.js';
 import { reading } from '../mix/signals/reading.js';
 import { heard, inputChangedSince, quiet } from '../mix/signals/signals.js';
-import { type Reads, readRest, tapping, tapsFor } from '../mix/signals/taps.js';
+import {
+  enterTaps,
+  giveTaps,
+  leaveTaps,
+  type Reads,
+  readRest,
+  replaying,
+  takeTaps,
+  tapping,
+} from '../mix/signals/taps.js';
 import type { Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { leastRead } from '../time/history-range.js';
@@ -396,23 +405,42 @@ function splitBase<I, O>(
   was: Reads | undefined,
 ): number {
   const signal = voice.spec.weight as Signal<I>;
-  const taps = tapsFor(inputs, subject, was);
-  const base = tapping(taps, () =>
-    voice.blend === null
-      ? signal(subject, voice.setting as Setting)
-      : mix.blended(voice, subject, held, slot),
-  );
-  if (was !== undefined || mix.projecting) return base;
-  // A blend's selector is read once for every member, and each records what that read took.
-  const cell = voice.blend?.of.reads.get(subject);
-  let taken = cell?.taken;
-  if (taken === undefined) {
-    if (!taps.foreign) readUnread(mix, voice, subject, held, inputs, taps.reads);
-    taken = taps.foreign ? 'whole' : taps.reads;
-    if (cell !== undefined) cell.taken = taken;
+  if (was !== undefined)
+    return tapping(replaying(inputs, subject, was), () =>
+      voice.blend === null
+        ? signal(subject, voice.setting as Setting)
+        : mix.blended(voice, subject, held, slot),
+    );
+  const taps = takeTaps(inputs, subject);
+  try {
+    let base: number;
+    const outer = enterTaps(taps);
+    try {
+      base =
+        voice.blend === null
+          ? signal(subject, voice.setting as Setting)
+          : mix.blended(voice, subject, held, slot);
+    } finally {
+      leaveTaps(outer);
+    }
+    if (mix.projecting) return base;
+    // A blend's selector is read once for every member, and each records what that read took.
+    const cell = voice.blend?.of.reads.get(subject);
+    const taken = cell?.taken;
+    if (taken !== undefined)
+      recordInput(mix, voice, subject, held, taken === 'whole' ? base : taken);
+    else if (taps.foreign) {
+      if (cell !== undefined) cell.taken = 'whole';
+      recordInput(mix, voice, subject, held, base);
+    } else {
+      readUnread(mix, voice, subject, held, inputs, taps.reads);
+      if (cell !== undefined) cell.taken = taps.reads.slice();
+      recordInput(mix, voice, subject, held, taps.reads);
+    }
+    return base;
+  } finally {
+    giveTaps(taps);
   }
-  recordInput(mix, voice, subject, held, taken === 'whole' ? base : taken);
-  return base;
 }
 
 /** Reads the inputs a weight left unread, where asking them runs none of the host's code. */
@@ -424,6 +452,7 @@ function readUnread<I, O>(
   inputs: readonly object[],
   reads: Reads,
 ): void {
+  if (!reads.includes(null)) return;
   readRest(inputs, reads, subject, quiet, () => {
     const from = voice.setting;
     const setting = new SampleSetting(from.host, keepAside(held.kept), unsent);
@@ -444,12 +473,17 @@ export function recordOutside<I, O>(
 ): void {
   if (mix.projecting) return;
   const inputs = inputsUnder(voice.spec.weight);
-  let value: number | Reads = 0;
-  if (inputs !== null) {
-    value = inputs.map(() => null);
-    readUnread(mix, voice, subject, held, inputs, value);
+  if (inputs === null) {
+    recordInput(mix, voice, subject, held, 0);
+    return;
   }
-  recordInput(mix, voice, subject, held, value);
+  const taps = takeTaps(inputs, subject);
+  try {
+    readUnread(mix, voice, subject, held, inputs, taps.reads);
+    recordInput(mix, voice, subject, held, taps.reads);
+  } finally {
+    giveTaps(taps);
+  }
 }
 
 /**
@@ -597,5 +631,5 @@ function baseAhead<I, O>(
       ? signal(subject, setting as never)
       : blendedAhead(mix, voice, subject, setting);
   const inputs = was ? inputsUnder(signal) : null;
-  return inputs === null ? read() : tapping(tapsFor(inputs, subject, was?.value as Reads), read);
+  return inputs === null ? read() : tapping(replaying(inputs, subject, was?.value as Reads), read);
 }
