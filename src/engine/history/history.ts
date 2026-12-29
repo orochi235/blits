@@ -17,7 +17,7 @@ import { logHost, packLogged, pruneHostTouches, recordHostTouch } from './host-t
 import { watchLeavings } from './leave-expiry.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
-import { beforeRead, type Cut, within } from './seek/cut.js';
+import { beforeRead, type Cut, clockOf, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
 import { sampledIndex } from './sorted.js';
 import { placeOn } from './tape/stagger-branches.js';
@@ -741,7 +741,7 @@ export function leave<I, O>(
  */
 export function releasing<I, O>(
   mix: Mixer<I, O>,
-): [at?: number, reach?: number, seq?: number, early?: boolean, frames?: Frames] {
+): [at?: number, reach?: number, seq?: number, early?: boolean, frames?: Frames, clock?: object] {
   const history = mix.opts.history;
   if (history === undefined || Number.isNaN(mix.sampled)) return [];
   return [
@@ -750,5 +750,6 @@ export function releasing<I, O>(
     mix.transport.seq,
     beforeRead(mix),
     mix.transport.frames,
+    clockOf(mix.transport),
   ];
 }

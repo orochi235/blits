@@ -212,7 +212,7 @@ function unpageVoice(
       voice.id,
     );
   for (const [key, list] of bySubject(of('stretch')))
-    motion.restretch(keys.subject(key), list.map(lifeData));
+    motion.restretch(keys.subject(key), list.map(lifeData), mix.owner?.clock());
 }
 
 /**

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A mix’s history preserves subject releases recorded on an independent clock.
+
 - Retried motion releases use the callback answers from the attempt that commits.
 
 - Setting a packed ordered color preserves its inherited spring velocity.

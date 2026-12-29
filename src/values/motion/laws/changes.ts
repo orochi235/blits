@@ -197,7 +197,7 @@ export function rewind<I>(
   const asleep: { subject: I; change: Change }[] = [];
   // The store forgets what came after the frame, and what is paged next is from a new future.
   this.paged = null;
-  this.unrelease(seq);
+  this.unrelease(seq, clock);
   for (let s = 0; s < this.numbers.size; s++) {
     const subject = this.numbers.subject(s);
     if (subject === absent) continue;
