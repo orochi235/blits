@@ -18,7 +18,10 @@ export interface Scenario {
   step(f: number): void;
   /** Reads every subject into `out`, `width` numbers. */
   read(out: Float64Array): void;
-  /** Checks a just-read frame outside the step and read measurements. */
+  /**
+   * Checks a just-read frame outside the step and read measurements. After step, read, and
+   * optional verify, runners must yield for queued promise handlers before stepping again.
+   */
   verify?(f: number): void;
   /** Counts worth recording each window: voices, subjects, anything the demo cares about. */
   stats(): Record<string, number>;
