@@ -88,6 +88,8 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
       if (blendOf(c, v)) clip.label += ' · blend';
       if (clip.cut && endMoves(c, v)) clip.cut.moves = { until: heldUnder(above) };
       const cut = cutUnder(above);
+      const ownerFades = above.flatMap((h) => (h.ownFade ? [h.ownFade] : []));
+      if (cut || ownerFades.length) clip.ownerFades = ownerFades;
       if (cut && (!clip.cut || cut.at < clip.cut.at)) clip.cut = cut;
       else if (cut && cut.at === clip.cut?.at) {
         clip.cut.fade = Math.max(cut.fade, clip.cut.fade);

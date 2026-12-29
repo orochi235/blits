@@ -240,7 +240,7 @@ export interface Extent {
   fadeTo?: number;
   padded?: boolean;
   /** A fade out of the group around it, over at `at`, which multiplies the height of its own. */
-  under?: { at: number; fade: number };
+  under?: Clip['ownerFades'];
 }
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
@@ -286,7 +286,14 @@ const CURVE_STEPS = 8;
  *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
  *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view, as
  *  where it starts just as the view ends. */
-export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEnd: number): string {
+export function slopePolygon(
+  e: Extent | undefined,
+  s: Scale,
+  top: number,
+  h: number,
+  viewEnd: number,
+): string {
+  if (!e) return '';
   const lo = Math.max(0, e.start);
   const hi = Math.min(e.end, viewEnd);
   if (!(hi >= lo) || lo >= viewEnd) return '';
@@ -307,10 +314,10 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
       Math.min(1, fadeIn > 0 ? (t - from) / fadeIn : 1, fadeOut > 0 ? (to - t) / fadeOut : 1),
     );
   };
-  const under = e.under !== undefined && e.under.fade > 0 ? e.under : undefined;
-  const falls = under ? under.at - under.fade : Number.POSITIVE_INFINITY;
-  const level = (t: number) =>
-    under ? own(t) * Math.max(0, Math.min(1, (under.at - t) / under.fade)) : own(t);
+  const under = e.under ?? [];
+  const envelope = (fall: (typeof under)[number], t: number) =>
+    Math.max(0, Math.min(1, (fall.at - t) / fall.fade));
+  const level = (t: number) => under.reduce((y, fall) => y * envelope(fall, t), own(t));
   const overlap = from + fadeIn > to - fadeOut;
   const meet = (from * fadeOut + to * fadeIn) / (fadeIn + fadeOut);
   const turns = peak
@@ -318,13 +325,19 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
     : overlap
       ? [lo, meet, hi]
       : [lo, from + fadeIn, to - fadeOut, hi];
-  if (under) turns.push(falls);
+  for (const fall of under) turns.push(fall.at - fall.fade, fall.at);
   const times = turns
     .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
     .sort((a, b) => a - b)
     .flatMap((t, i, all) => {
       const next = all[i + 1];
-      if (next === undefined || t < falls || next === t || own(t) === own(next)) return [t];
+      if (next === undefined || next === t) return [t];
+      let changing = Number(own(t) !== own(next));
+      for (const fall of under) {
+        if (envelope(fall, t) !== envelope(fall, next)) changing++;
+        if (changing > 1) break;
+      }
+      if (changing < 2) return [t];
       return Array.from({ length: CURVE_STEPS }, (_, k) => t + ((next - t) * k) / CURVE_STEPS);
     });
   const round = (n: number) => Math.round(n * 100) / 100;
@@ -343,7 +356,8 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
   if (c.empty) return '';
   const { cut, ends } = c;
   // A cut at the clip's own end is its own, but for a longer fade there, which is its group's.
-  const under = cut && (!ends || cut.at < ends.at || cut.fade > ends.fade) ? cut : undefined;
+  const under = c.ownerFades ??
+    (cut && cut.fade > 0 && (!ends || cut.at < ends.at || cut.fade > ends.fade) ? [cut] : undefined);
   return slopePolygon(
     {
       start: bodyStart(c),
@@ -379,8 +393,7 @@ export function rowPolygon(
   const top = barTop(row, laneTop, laneH);
   const h = barHeight(row, laneH);
   if ('pass' in row) return clipPolygon(row, scale, top, h, duration);
-  const extent = headerExtent(row, scale);
-  return extent ? slopePolygon(extent, scale, top, h, duration) : '';
+  return slopePolygon(headerExtent(row, scale), scale, top, h, duration);
 }
 
 /** Hit the same polygon as SVG, including its edges. */

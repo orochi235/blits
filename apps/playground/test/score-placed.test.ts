@@ -581,7 +581,7 @@ it('draws a reverse-owned header from its chronological entry, preserving the cu
   const h = clipsOf(c, subjects, { built: compile(c, subjects) }).headers[1];
   if (!h) throw new Error('missing inner header');
   expect(h).toMatchObject({ start: 500, entry: 100 });
-  expect(headerExtent(h, scaleOf(1000, 1000, 0)).start).toBe(100);
+  expect(headerExtent(h, scaleOf(1000, 1000, 0))?.start).toBe(100);
 });
 
 it.each([

@@ -1034,9 +1034,8 @@ so a diagonal scrub can follow the finger through release. The open playground s
   call, scour `apps.playground.widgets.ScoreLanes.index` D74). An out or a group's end can stop it before it is over, and
   its handle sits at that stop. Dragging right, over lengthening the part nobody can see, does nothing: an edit never
   goes against the drag, as with passes.
-- **A clip's bar is its own fades times its group's, stopped where it is cut** (2026-12-27, the agent's call, scour
-  `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights, over one slope squeezed to end at
-  the cut. A clip that enters during its group's fade starts partway down it, and one cut with no fade stops at the height
+- **A clip's bar is its own fades times every owner's fade-out, stopped where it is cut** (2026-12-27, the agent's call, scour
+  `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights. A clip that enters during an owner's fade starts partway down it, and one cut with no fade stops at the height
   it has reached. Where a link meets the bar's out is still held to the bar.
 - **A drag on the score previews its release's own result** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D56, D57, D59, D63, D64, D71, D72): the edit is applied, compiled, and drawn
