@@ -48,7 +48,8 @@ describe('watching', () => {
     expect(taps.get(m)?.was.size).toBe(0);
     m.probe(b);
     t.sync(48);
-    expect(frames[1]?.seq).toBe(stopped);
+    expect(m.seq).toBe(stopped);
+    expect(frames).toHaveLength(1);
 
     stop();
     m.close();

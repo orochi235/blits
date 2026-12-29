@@ -338,7 +338,7 @@ function recordFrame(
   const t = taps.get(mix);
   if (t === undefined) return;
   const ctl = ctlOf(mix.transport);
-  const { visit } = ctl;
+  const { visit } = mix.clock;
   if (t.delivery.handed === visit) return;
   const sampled = mix.sampled;
   const previous = t.visit === visit ? null : t.frame;

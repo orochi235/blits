@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep a dropped mix’s watched visit closed while sibling mixes continue syncing.
+
 - Restore recorded forward playback when driver checks end their initial run in reverse.
 
 - Keep the driver checker’s replay line in step with explicit backward seeks as well as reversals.
