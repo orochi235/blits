@@ -280,3 +280,15 @@ describe('an announced mark under a clock running back', () => {
     expect(m.marks(150, 150)).toHaveLength(1);
   });
 });
+
+it('dates a stretch across the reversing playhead by the run that played it', () => {
+  const { clock, m } = made();
+  const voice = m.cue({ patch: line(100), start: 250 });
+  clock.sync(400);
+  clock.rate = -1;
+  clock.sync(500);
+  const stretch = { from: 250, to: 350 };
+  expect(m.timing(voice)).toMatchObject({ plays: stretch, shows: stretch });
+  clock.drop(m);
+  expect(m.timing(voice)).toMatchObject({ plays: stretch, shows: stretch });
+});

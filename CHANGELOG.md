@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Timing uses consistent host dates for stretches across a reversing mix clock.
+
 - Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
   host type is unknown. Unrestricted patches also reject callbacks that need narrower subjects.
 

@@ -1478,3 +1478,9 @@ A grid write can lower the sampled time while frame numbers continue to rise.
 A read from a sampled journal takes the newest entry in frame order that fits
 the frame cut and the sampled time. A coalesced entry keeps the time of its
 latest sample.
+
+### Timing stretches on a reversing clock use the run that played them
+
+When a reversing mix clock will not return to the end of a timing stretch,
+both ends use the dates from the run that played it. Its opening can have
+a different host date from the corresponding start in `marks`.

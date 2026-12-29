@@ -41,6 +41,24 @@ export function stampOf<I, O>(
   return at === Number.POSITIVE_INFINITY ? playedStamp(mix, t, reach) : at;
 }
 
+/** Date both ends by the played clock when the drive cannot return to the end. */
+export function stretchStamps<I, O>(
+  mix: Mixer<I, O>,
+  from: number,
+  to: number,
+  reach: Reach | null,
+): { from: number; to: number } {
+  const { clock } = mix;
+  if (reach !== null && clock.drive !== null && to > clock.now) {
+    const next = drivenWhen(clock, clock.drive, to, reach.floor);
+    if (next !== Infinity) return { from: stampOf(mix, from, reach), to: next };
+    const played = playedStamp(mix, to, reach);
+    if (played !== Infinity) return { from: playedStamp(mix, from, reach), to: played };
+    return { from: stampOf(mix, from, reach), to: Infinity };
+  }
+  return { from: stampOf(mix, from, reach), to: stampOf(mix, to, reach) };
+}
+
 /** When a mix played a mark its drive turned back from, at mix time `t`; Infinity where it never did. */
 export function playedStamp<I, O>(mix: Mixer<I, O>, t: number, reach: Reach | null): number {
   const { clock } = mix;
