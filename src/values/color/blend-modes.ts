@@ -77,7 +77,7 @@ function renamed(base: Channel<number>, kind: string, op: 'sum' | 'mul' | 'max')
   return channel;
 }
 
-const screened = (a: number, b: number): number => a + b - a * b;
+const screened = (a: number, b: number): number => (a === 1 || b === 1 ? 1 : a + b - a * b);
 
 /**
  * A number laid over another by multiply: contributions multiply, resting at 1, and a weight is a

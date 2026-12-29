@@ -6,7 +6,7 @@ import { LAB_WGSL } from './lab.js';
 /** Each commuting mode's layer `p` laid over `under`, before it is clipped. */
 const FREE: Record<FreeMode, string> = {
   multiply: 'under * (vec3f(1.0) - p)',
-  screen: 'under + p - under * p',
+  screen: 'select(select(under + p - under * p, vec3f(1.0), under == vec3f(1.0)), vec3f(1.0), p == vec3f(1.0))',
   add: 'under + p',
   lighten: 'max(under, p)',
   darken: 'min(under, vec3f(1.0) - p)',

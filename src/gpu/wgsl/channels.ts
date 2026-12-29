@@ -248,7 +248,7 @@ const EXTREMES: {
 } = {
   min: ({ top }, acc, value) =>
     `if (w >= 1.0) { ${acc} = min(${acc}, ${value}); } else { ${acc} = min(${acc}, ${literal(top)} * (1.0 - w) + ${value} * w); }`,
-  screen: (_, acc, value) => `let s = ${value} * w; ${acc} = ${acc} + s - ${acc} * s;`,
+  screen: (_, acc, value) => `let s = ${value} * w; ${acc} = select(${acc} + s - ${acc} * s, 1.0, ${acc} == 1.0 || s == 1.0);`,
   norm: ({ power }, acc, value) => {
     if (power === 1) return `${acc} += ${value} * w;`;
     const p = literal(power);
@@ -421,7 +421,7 @@ function travel(
 
 /** How each free mode's op folds a layer's `x` into the pose. */
 const FREE_OPS: Record<Extract<BlendRule, { kind: 'free' }>['op'], string> = {
-  screen: 'acc[a] = acc[a] + x[a] - acc[a] * x[a];',
+  screen: 'acc[a] = select(acc[a] + x[a] - acc[a] * x[a], 1.0, acc[a] == 1.0 || x[a] == 1.0);',
   sum: 'acc[a] = acc[a] + x[a];',
   max: 'acc[a] = max(acc[a], x[a]);',
 };

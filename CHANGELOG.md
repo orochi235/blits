@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep an opaque white screen exactly white for subsequent threshold blends on CPU and GPU.
+
 - Keep the explicit slew or lag starting value on repeated finite reads at the starting timestamp.
 
 - Prevent NaN from the public slew step under reduced motion with an infinite rate.

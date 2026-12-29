@@ -574,3 +574,9 @@ it('does not flash green when vivid light burns blue over nearly white', () => {
   expect(pose[7]).toBe(0);
   expect(((toHex(pose, 0x00fe00) as number) >> 8) & 0xff).toBe(0);
 });
+
+it('preserves exact white when a screen is followed by hard mix with black', () => {
+  const off = pose(color(hardMix()), [[0, 1]]);
+  const white = pose(color(screen()), [[0xffffff, 1]]);
+  expect(layHex([white, off], 0x010101)).toBe(0xffffff);
+});
