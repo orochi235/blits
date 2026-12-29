@@ -3,7 +3,7 @@ import { CURVES } from '../../values/motion/easing/easing.js';
 /** Each kind of curve at `u`, its pack at `values[at]`. */
 const KINDS: Record<keyof typeof CURVES, string> = {
   straight: 'u',
-  bezier: 'blits_bezier(at, u)',
+  bezier: 'blits_bezier(at, u, 0.0)',
   steps: 'blits_ease_steps(at, u)',
   points: 'blits_ease_points(at, u)',
 };
@@ -15,9 +15,9 @@ const KINDS: Record<keyof typeof CURVES, string> = {
  * (parameter error of 1e-7, at most 24 bisection steps) suit f32.
  */
 export const EASING_WGSL = /* wgsl */ `
-fn blits_bezier(at: u32, u: f32) -> f32 {
-  if (u <= 0.0) { return 0.0; }
-  if (u >= 1.0) { return 1.0; }
+fn blits_bezier(at: u32, u: f32, u_low: f32) -> f32 {
+  if (u < 0.0 || (u == 0.0 && u_low <= 0.0)) { return 0.0; }
+  if (u > 1.0 || (u == 1.0 && u_low >= 0.0)) { return 1.0; }
   let x1 = values[at + 1u];
   let y1 = values[at + 2u];
   let x2 = values[at + 3u];
@@ -35,15 +35,15 @@ fn blits_bezier(at: u32, u: f32) -> f32 {
   if (ax > 0.0) { c = round(2.0 * clamp((2.0 * x1 - x2) / ax, 0.0, 1.0)) * 0.5; }
   let far1 = 1.0 - x1;
   let far2 = 1.0 - x2;
-  var c0 = -u;
+  var c0 = -u - u_low;
   var c1 = cx;
   var c2 = bx;
   if (c == 0.5) {
-    c0 = (0.5 - u) - 0.375 * (far1 - x2);
+    c0 = ((0.5 - u) - u_low) - 0.375 * (far1 - x2);
     c1 = 0.75 * (far1 + x2);
     c2 = 1.5 * (far1 - x2);
   } else if (c == 1.0) {
-    c0 = 1.0 - u;
+    c0 = (1.0 - u) - u_low;
     c1 = 3.0 * far2;
     c2 = 3.0 * (2.0 * far2 - far1);
   }
@@ -111,7 +111,7 @@ fn blits_ease(at: u32, u: f32) -> f32 {
 }
 `;
 
-/** The same curves on a motion's clock, keeping the residual when deciding which edge it reached. */
+/** Easing on the motion's split clock, for edge selection and interpolation. */
 export const MOTION_EASING_WGSL = /* wgsl */ `
 fn blits_scale_time(a: vec2f, b: vec2f, flags: u32) -> vec2f {
   let high = blits_keep(a.x * b.x, flags);
@@ -139,19 +139,30 @@ fn blits_motion_ease(at: u32, u: f32, elapsed: vec2f, ms: vec2f, flags: u32) -> 
     let p = at + u32(values[at + 1u]) + (u32(values[at + 3u]) << 16u);
     let n = u32(values[at + 2u]);
     var below = -1;
+    var left = vec2f(0.0);
+    var right = vec2f(0.0);
     for (var i = 0u; i < n; i++) {
       let x = vec2f(values[p + 2u * i], values[p + 2u * n + i]);
-      let edge = blits_scale_time(ms, x, flags);
-      if (blits_apart(elapsed.x, elapsed.y, edge.x, edge.y, flags) >= 0.0) { below = i32(i); }
+      left = right;
+      right = blits_scale_time(ms, x, flags);
+      if (blits_apart(elapsed.x, elapsed.y, right.x, right.y, flags) >= 0.0) {
+        below = i32(i);
+      } else if (i > 0u) {
+        break;
+      }
     }
     let a = u32(min(max(below, 0), i32(n) - 2));
-    let ax = values[p + 2u * a];
     let ay = values[p + 2u * a + 1u];
-    let bx = values[p + 2u * a + 2u];
     let by = values[p + 2u * a + 3u];
-    if (ax == bx) { return select(ay, by, below > i32(a)); }
-    return ay + (by - ay) * ((u - ax) / (bx - ax));
+    let span = blits_apart(right.x, right.y, left.x, left.y, flags);
+    if (span == 0.0) { return select(ay, by, below > i32(a)); }
+    let into = blits_apart(elapsed.x, elapsed.y, left.x, left.y, flags);
+    return ay + (by - ay) * (into / span);
   }
-  return blits_ease(at, u);
+  // Recover the quotient remainder before the division can erase the clock's low part.
+  let remainder = fma(-u, ms.x, elapsed.x) + blits_keep(elapsed.y - u * ms.y, flags);
+  let u_low = remainder / ms.x;
+  if (kind == ${CURVES.bezier}u) { return blits_bezier(at, u, u_low); }
+  return u + u_low;
 }
 `;

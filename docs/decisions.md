@@ -1179,7 +1179,8 @@ Two f32s hold about 48 bits, so a clock closer to an edge than that counts as on
 Motion rows also carry a release residual, plus a duration residual for tweens or one
 crossing residual per axis for bounded glides. Both anchor clocks and held-clock offsets
 retain their residuals. The shader subtracts the release as a pair and uses both parts
-at a tween jump or glide crossing before rounding the time used to evaluate its shape.
+to classify a tween jump or glide crossing. Tween ramps interpolate relative to split point times,
+and a Bézier tween carries the quotient residual into its solve.
 
 ## Capped fixed steps on seek
 
