@@ -521,3 +521,15 @@ it.each([undefined, 'song'])('wires tagged time extremes on score %s', (score) =
     });
   }
 });
+
+it('wires the latest authored beat when a same-named voice starts earlier', () => {
+  const c = {
+    ...comp([
+      voice({ id: 'beat', patch: keys, start: 100 }),
+      voice({ id: 'reply', patch: keys }),
+    ]),
+    announced: [{ name: 'beat', at: 200 }, { name: 'beat', at: 300 }],
+  };
+  const next = wired(c, new Map(), end(markId(undefined, 'beat', 1), 's'), end('voice:reply', 'w'));
+  expect(next?.voices[1]?.anchor).toEqual({ start: { with: { name: 'beat', resolver: 'latest' } } });
+});

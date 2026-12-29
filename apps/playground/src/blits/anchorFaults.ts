@@ -46,6 +46,9 @@ function settle(c: Composition): Settled {
 /** The voices and groups blits cues for `c`, in cue order. */
 export const cuedIn = (c: Composition): readonly Item[] => settle(c).items;
 
+/** Marks the engine reached while settling an edit. */
+export const settledMarks = (c: Composition): Settled['marks'] => settle(c).marks;
+
 /** Play through known answers while either edge can still be placed. */
 function marksIn(built: Built, items: readonly Item[], announcements: readonly Announced[]): Settled['marks'] {
   const marks = new Map<string, Placed>();
