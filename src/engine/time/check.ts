@@ -1,11 +1,15 @@
 import type { MarkName, Query } from '../../types.js';
+import { markOf } from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
-import { departedMatches } from '../voice/gone/departed.js';
+import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import { writesChannel } from '../voice/writes.js';
 import type { Cued, Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
-import { hears } from './resolve.js';
+import { nowSoFar } from './now.js';
+import { meetsNext } from './pick.js';
+import { hears, nextCutoff, priorNext } from './resolve.js';
+import { markAt } from './transport/pace.js';
 
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
 type Side = 'start' | 'out';
@@ -17,7 +21,7 @@ interface Waiting<I, O> {
   voice: Voice<I, O> | null;
   spec: Cued<I, O>;
   owner: Voice<I, O> | null;
-  slot: number;
+  mix: Mixer<I, O>;
   writes: readonly unknown[];
   /** Whether no anchor moves its start any more, or its out. */
   startFixed: boolean;
@@ -39,7 +43,7 @@ export function checkPlacement<I, O>(
     voice: null,
     spec: s,
     owner,
-    slot: mix.slot,
+    mix,
     writes: s.patch?.writes ?? none,
     startFixed: false,
     outFixed: false,
@@ -54,20 +58,31 @@ export function checkPlacement<I, O>(
           voice: v,
           spec: v.spec,
           owner: v.owner,
-          slot: m.slot,
+          mix: m,
           writes: v.patch.writes,
           startFixed: v.state !== 'pending' || !v.placing,
           outFixed: v.state === 'fading' || v.state === 'done' || v.outSet,
         });
   // As `timeOf` reads them: a query naming no score looks only in the asker's own mix.
-  const forgotten = (q: Query, score: string | undefined, anywhere: boolean) => {
+  const forgotten = (
+    q: Query,
+    score: string | undefined,
+    anywhere: boolean,
+    mark: MarkName,
+    cutoff: number | undefined,
+  ) => {
     for (const m of anywhere ? mix.transport.members : [mix])
-      for (const d of m.departed.all)
-        if (departedMatches(d, q, score, anywhere, owner?.id ?? -1)) return true;
+      for (const d of m.departed.all) {
+        if (!departedMatches(d, q, score, anywhere, owner?.id ?? -1)) continue;
+        if (cutoff === undefined) return true;
+        const at = departedMark(d, mark);
+        if (at !== undefined && meetsNext(at, Math.max(cutoff, m.departed.nextFrom))) return true;
+      }
     return false;
   };
-  const announcesTo = (asker: Waiting<I, O>, q: Query) =>
-    mix.announced.filter(
+  const announcesTo = (asker: Waiting<I, O>, q: Query, cutoff: number | undefined) => {
+    const m = asker.mix;
+    return m.announced.filter(
       (a) =>
         hears(
           a,
@@ -75,9 +90,12 @@ export function checkPlacement<I, O>(
           q.score ?? asker.spec.score,
           q.score !== undefined,
           asker.owner === null,
-          asker.slot,
-        ) && mix.clock.keeps(a),
+          m.slot,
+        ) &&
+        m.clock.keeps(a) &&
+        (cutoff === undefined || Number.isNaN(a.at) || meetsNext(markAt(m.pace, a, m.u), cutoff)),
     );
+  };
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
   };
@@ -102,7 +120,7 @@ export function checkPlacement<I, O>(
     const by = side === 'start' ? [a?.start, a?.in] : [a?.out, a?.end];
     if (side === 'out' && waits(p, 'start')) return true;
     for (const b of by)
-      if (b !== undefined && typeof b !== 'number' && anchorWaits(p, b)) return true;
+      if (b !== undefined && typeof b !== 'number' && anchorWaits(p, b, side)) return true;
     // A plain owner with no out of its own ends with its last child.
     if (side === 'out' && by.every((b) => b === undefined) && holds(p))
       for (const c of voices)
@@ -116,24 +134,34 @@ export function checkPlacement<I, O>(
   // plain owner's by its children's.
   const sideOf = (v: Waiting<I, O>, mark: MarkName): Side =>
     mark === 'out' || mark === 'end' || (mark === 'coast' && holds(v)) ? 'out' : 'start';
-  const anchorWaits = (asker: Waiting<I, O>, a: Target): boolean => {
-    if (a.form === 'all') return a.members.some((m) => anchorWaits(asker, m));
-    if (a.form === 'any')
-      return a.members.length > 0 && a.members.every((m) => anchorWaits(asker, m));
+  const anchorWaits = (asker: Waiting<I, O>, a: Target, path: string): boolean => {
+    if (a.form === 'all') return a.members.some((m, i) => anchorWaits(asker, m, `${path}.${i}`));
+    if (a.form === 'any') return a.members.every((m, i) => anchorWaits(asker, m, `${path}.${i}`));
     const { mark, query } = a;
     const q = typeof query === 'string' ? { name: query } : query;
     const score = q.score ?? asker.spec.score;
     const anywhere = q.score !== undefined;
-    const met = voices.filter(
-      (v) =>
-        v !== asker &&
-        matchesCueLayer(q, v.spec) &&
-        v.spec.score === score &&
-        (anywhere || (v.owner === asker.owner && v.slot === asker.slot)) &&
-        (q.name === undefined || v.spec.name === q.name) &&
-        (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
-        (q.writes === undefined || writesChannel(v.writes, q.writes)),
-    );
+    const resolver = q.resolver ?? 'last';
+    const cutoff =
+      resolver === 'next'
+        ? nextCutoff(nowSoFar(asker.mix), priorNext(asker.voice, path))
+        : undefined;
+    const met = voices
+      .filter(
+        (v) =>
+          v !== asker &&
+          matchesCueLayer(q, v.spec) &&
+          v.spec.score === score &&
+          (anywhere || (v.owner === asker.owner && v.mix === asker.mix)) &&
+          (q.name === undefined || v.spec.name === q.name) &&
+          (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
+          (q.writes === undefined || writesChannel(v.writes, q.writes)),
+      )
+      .filter((v) => {
+        if (cutoff === undefined || v.voice === null) return true;
+        const at = markOf(v.mix, v.voice, mark);
+        return at === undefined ? v.voice.state !== 'done' : meetsNext(at, cutoff);
+      });
     // Only a query it would answer itself, with no other voice or mark under it to follow, is a
     // voice waiting on itself. One that left and was forgotten still answers, as `timeOf` reads it.
     if (
@@ -144,21 +172,20 @@ export function checkPlacement<I, O>(
       (q.tag === undefined || (spec.tags ?? none).includes(q.tag)) &&
       (q.writes === undefined || writesChannel(self.writes, q.writes)) &&
       score === spec.score &&
-      !forgotten(q, score, anywhere) &&
-      announcesTo(asker, q).length === 0
+      !forgotten(q, score, anywhere, mark, cutoff) &&
+      announcesTo(asker, q, cutoff).length === 0
     )
       return true;
     if (met.length === 0) return false;
-    const resolver = q.resolver ?? 'last';
     if (resolver === 'first' || resolver === 'last') {
       const v = met.reduce((p, v) => ((resolver === 'last' ? v.id > p.id : v.id < p.id) ? v : p));
-      const hostWins = announcesTo(asker, q).some((a) =>
+      const hostWins = announcesTo(asker, q, cutoff).some((a) =>
         resolver === 'last' ? a.order > v.id : a.order < v.id,
       );
       return !hostWins && waits(v, sideOf(v, mark));
     }
     // A resolver picking by time takes whichever is known, so one candidate free of the cue frees it.
-    if (announcesTo(asker, q).length > 0) return false;
+    if (announcesTo(asker, q, cutoff).length > 0) return false;
     return met.every((v) => waits(v, sideOf(v, mark)));
   };
   for (const side of ['start', 'out'] as const) {

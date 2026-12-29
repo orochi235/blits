@@ -5,6 +5,11 @@ type AnnouncementSource = { readonly order: Announced['order']; readonly slot: A
 
 export type MarkClock = 'mix' | 'sibling' | 'floor';
 
+/** Whether a known next candidate has yet to reach the query's cutoff. */
+export function meetsNext(mark: number, cutoff: number): boolean {
+  return mark >= cutoff;
+}
+
 /**
  * Picks among the times a query meets, as its resolver says, in the order they are met. A time not
  * yet known from a voice that has left will never be: `left` tells it apart from one still to come.
@@ -77,7 +82,7 @@ export class Pick {
         ? p === undefined || t < p
         : this.resolver === 'latest'
           ? p === undefined || t > p
-          : this.resolver === 'next' && t >= this.now && (p === undefined || t < p)
+          : this.resolver === 'next' && meetsNext(t, this.now) && (p === undefined || t < p)
     ) {
       this.pick = t;
       this.announcement = announcement;

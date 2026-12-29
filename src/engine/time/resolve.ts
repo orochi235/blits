@@ -103,7 +103,7 @@ export function resolve<I, O>(
   const { query, mark, shift: by } = a;
   // A span's fit reads `earliest`, so it asks for no mark that fit decides.
   const uncut = path.startsWith('earliest') && o !== null ? o : false;
-  const next = typeof query !== 'string' && query.resolver === 'next' ? `next:${path}` : undefined;
+  const next = typeof query !== 'string' && query.resolver === 'next' ? nextKey(path) : undefined;
   const previous = next === undefined ? undefined : self.answers?.get(next);
   const remembered = typeof previous === 'object' && 'order' in previous ? previous : undefined;
   const picked = pickMark(
@@ -218,6 +218,19 @@ interface Fold<I, O> {
   liveReduced: boolean;
 }
 
+const nextKey = (path: string): string => `next:${path}`;
+
+/** The mark already picked can still answer while the voice waits to start. */
+export function nextCutoff(now: number, previous?: number): number {
+  return previous === undefined ? now : Math.min(now, previous);
+}
+
+export function priorNext<I, O>(voice: Voice<I, O> | null, path: string): number | undefined {
+  if (voice?.state !== 'pending') return undefined;
+  const pick = voice.answers?.get(nextKey(path));
+  return typeof pick === 'number' ? pick : pick?.time;
+}
+
 /**
  * A query's pick of `mark` from the voices it matches, among those cued and those that have
  * left, never the asker; or a mark the host announced on the score, which is the same time for
@@ -239,8 +252,7 @@ function pickMark<I, O>(
   const resolver = q.resolver ?? 'last';
   // A pending voice placed at a mark the frame just passed still starts from it, partway in.
   const from = typeof previous === 'number' ? previous : previous?.time;
-  const now =
-    self.state === 'pending' && from !== undefined ? Math.min(nowSoFar(mix), from) : nowSoFar(mix);
+  const now = nextCutoff(nowSoFar(mix), self.state === 'pending' ? from : undefined);
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
@@ -379,7 +391,7 @@ export function nextPicks<I, O>(
     }
     const q = typeof side.query === 'string' ? { name: side.query } : side.query;
     if (q.resolver !== 'next') return;
-    const pickTime = voice.answers?.get(`next:${path}`);
+    const pickTime = voice.answers?.get(nextKey(path));
     const from = typeof pickTime === 'number' ? pickTime : (pickTime?.time ?? startOf(voice));
     if (!(from < reach)) return;
     const score = q.score ?? voice.spec.score;

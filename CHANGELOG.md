@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Refuse placement cycles that only a past, ineligible `next` mark would appear to break.
+
 - Keep quiet children for clocked returns, including returns through remap plateaus and scheduled reversals, and release owners when a clock write cancels the return.
 
 - Preserve the clock that dates a child’s closing edge or the actual arrival before a keep-state seek when compacting old clocks.

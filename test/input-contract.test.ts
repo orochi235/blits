@@ -690,3 +690,25 @@ it('refuses a direct read of a subject field outside a shader patch’s declarat
     }),
   ).toThrow(/subject field y is not declared/);
 });
+
+it.each([100, 200])('uses the next cutoff when checking an anchor cycle (mark at %i)', (at) => {
+  const m = mix<object, { x: number }>(kit({ x: sum() }), {
+    history: { ms: 1000, tape: createHistory },
+  });
+  const hold = patch<object, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.announce('beat', { at });
+  m.sync(150);
+  const lead = m.cue({
+    patch: hold,
+    name: 'lead',
+    anchor: { start: { with: { name: 'beat', resolver: 'next' } } },
+  });
+  const cue = () => m.cue({ patch: hold, name: 'beat', anchor: { start: { with: 'lead' } } });
+  if (at < 150) expect(cue).toThrow(/placement waits on itself/);
+  else {
+    const follower = cue();
+    m.sync(210);
+    expect([lead.state, follower.state]).toEqual(['live', 'live']);
+  }
+});
