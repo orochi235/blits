@@ -1,7 +1,7 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextPicks } from '../time/resolve.js';
-import type { Announced } from '../time/transport/announce.js';
+import { type Announced, bookedFrom, unscanned } from '../time/transport/announce.js';
 import { markAt } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
 import { SUBJECT_HOST } from './host-touches.js';
@@ -266,12 +266,7 @@ export function pageTransport(transport: Transport): void {
   const marked: Announced[] = [];
   const pruned: { a: Announced; time: number }[] = [];
   if (transport.announced.some((a) => old(a) && (frames.length > 0 || !isPaged(a)))) {
-    let late = 0;
-    for (const m of transport.members) {
-      if (m.bookers === null) continue;
-      for (const booker of m.bookers) if (booker.late > late) late = booker.late;
-    }
-    const bookFrom = transport.u - late;
+    const bookFrom = bookedFrom(transport);
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const firstSeq = first?.seq ?? transport.seq;
     const ends = endMarks(transport.announced, timeOf, firstSeq);
@@ -298,7 +293,7 @@ export function pageTransport(transport: Transport): void {
           seq: a.seq,
           data: { ...saved, tags: [...saved.tags] },
         });
-      if (ends.has(a) || a.at >= bookFrom) {
+      if (ends.has(a) || a.at >= bookFrom || unscanned(transport, a)) {
         marked.push(saved);
         kept.push(saved);
       } else {

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Store-backed history releases old announcements once unlimited-late bookers have scanned them.
+
 - Keep scoped host reads while their frame can still seed a projection in memory.
 
 - Clarify how history copies patch state and values held by `setting.keep`.

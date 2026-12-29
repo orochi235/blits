@@ -84,7 +84,7 @@ export function stampAnnounced(transport: Transport): void {
 }
 
 /** The earliest host time a booker with a finite `late` still takes an item from: now, with none. */
-function bookedFrom(transport: Transport): number {
+export function bookedFrom(transport: Transport): number {
   let late = 0;
   for (const m of transport.members)
     if (m.bookers !== null)
@@ -96,7 +96,7 @@ function bookedFrom(transport: Transport): number {
  * Whether a booker with an unlimited `late` has yet to scan a mark: such a window has no earliest time,
  * so the mark waits for each to see it once.
  */
-function unscanned(transport: Transport, a: Announced): boolean {
+export function unscanned(transport: Transport, a: Announced): boolean {
   for (const m of transport.members)
     if (m.bookers !== null)
       for (const b of m.bookers)

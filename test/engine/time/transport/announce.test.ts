@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum } from '../../../../src/index.js';
+import { memoryStore } from '../../../store.js';
 
 describe('a mark announced on a transport with no mix', () => {
   it('lands at the first sync when announced before it', () => {
@@ -103,6 +104,7 @@ it('releases paused announcements after the largest finite booking window', () =
 it.each([
   ['no history', undefined],
   ['history', { ms: 5, tape }],
+  ['a store', { ms: 5, tape, store: memoryStore() }],
 ])('takes a mark once however late, under an unlimited window, with %s', (_, history) => {
   const m = mix<string, { x: number }>(kit({ x: sum() }), { history });
   let host = 80;
