@@ -246,9 +246,7 @@ describe('an announced mark under a clock running back', () => {
     const at = 100 + 15 - (15 * 15) / 200;
     for (const t of [200, 295]) {
       clock.sync(t);
-      expect(plotted(m)).toEqual([
-        ['on the way', expect.closeTo(at, 6), t === 200 ? expect.any(Number) : 115],
-      ]);
+      expect(plotted(m)).toEqual([['on the way', expect.closeTo(at, 6), 115]]);
     }
   });
 

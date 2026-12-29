@@ -52,7 +52,7 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
       (a.seq > clock.seq && a.playedAt === undefined && !announcedOnDrive(a, drive))
     )
       continue;
-    const timestamp = announcedAt(clock, a.at);
+    const timestamp = announcedAt(clock, a);
     const ahead = timestamp > last + timeRounding(timestamp, last);
     if (ahead && (mix.dropped || clock.restsBefore(timestamp))) continue;
     const at = ahead ? mix.time(timestamp) : playedAt(a);

@@ -77,11 +77,12 @@ export function announce(
   try {
     // Only a booker, or a voice yet to be placed, does anything at a mark.
     for (const m of transport.members) if (m.bookers !== null || m.anchored > 0) m.stir();
+    const recorded = { ...mark };
     record(transport, 'announce', (stage) => {
       const to = stage.transport(transport);
       if (to.pager?.withdrawn.get(mark.order) === to.seq) to.pager.withdrawn.delete(mark.order);
       if (mark.driveStart === undefined || !to.announced.some((a) => a.order === mark.order))
-        to.announced.push({ ...mark, seq: to.seq });
+        to.announced.push({ ...recorded, seq: to.seq });
     });
   } finally {
     transport.unhush();

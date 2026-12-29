@@ -1501,4 +1501,5 @@ An arc without a blend has no boundary that such a switch can change.
 
 An announcement uses one host coordinate for its timestamp on either side
 of a reversal. Once a drive passes that timestamp, the debugger keeps the
-mix reading from the drive, including after the pace resumes.
+mix reading from the drive, including after the pace resumes. Marks already
+behind the clock on the pre-drive pace still follow its moved dates.

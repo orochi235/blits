@@ -1,5 +1,6 @@
 import type { MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import type { Announced } from '../time/transport/announce.js';
 import {
   begunOffset,
   type DrivePoint,
@@ -97,7 +98,17 @@ export function playedStamp<I, O>(
   return (reach.pace?.timeOf(t) ?? t) + begunOffset(clock);
 }
 
-/** An announcement's host coordinate is relative to the offset the pace resumes on. */
-export function announcedAt(clock: Transport, at: number): number {
-  return at + begunOffset(clock);
+/** Drive-dated marks keep their timestamp; older marks on the past pace keep its moved dates. */
+export function announcedAt(
+  clock: Transport,
+  { at, driveStart, playedAt }: Pick<Announced, 'at' | 'driveStart' | 'playedAt'>,
+): number {
+  const drive = clock.drive;
+  const onPastPace =
+    drive !== null &&
+    at < drive.u &&
+    at <= clock.u &&
+    driveStart === undefined &&
+    playedAt === undefined;
+  return at + (onPastPace ? clock.offset : begunOffset(clock));
 }

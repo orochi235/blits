@@ -58,7 +58,7 @@ function announcedMarks(
   // history queries, whose requested window can require loading it back.
   const marks = booking ? transport.announced : announcements(transport, live, from, to, slot);
   for (const a of marks) {
-    const timestamp = announcedAt(transport, a.at);
+    const timestamp = announcedAt(transport, a);
     if (timestamp >= from && timestamp <= to)
       out.push({ score: a.score, slot: a.slot, listed: listedAnnounced(a, timestamp) });
   }
@@ -89,9 +89,12 @@ function announcements(
 ): readonly Announced[] {
   const { pager } = live;
   if (pager === null || to < from) return transport.announced;
-  const offset = begunOffset(transport);
-  const lo = from - offset - timeRounding(from, offset);
-  const hi = to - offset + timeRounding(to, offset);
+  const { offset } = transport;
+  const begun = begunOffset(transport);
+  const most = Math.max(offset, begun);
+  const least = Math.min(offset, begun);
+  const lo = from - most - timeRounding(from, most);
+  const hi = to - least + timeRounding(to, least);
   let missing = Number.POSITIVE_INFINITY;
   for (const [scope, bySlot] of Object.entries(pager.markGaps)) {
     for (const [origin, gone] of bySlot) {
@@ -101,9 +104,10 @@ function announcements(
           : origin < 0 || transport.holds(origin);
       if (!visible) continue;
       for (let i = lastIndex(gone, lo, false) + 1; i < gone.length; i++) {
-        const { at, time, order } = gone[i] as (typeof gone)[number];
+        const mark = gone[i] as (typeof gone)[number];
+        const { at, time, order } = mark;
         if (at > hi) break;
-        const timestamp = announcedAt(transport, at);
+        const timestamp = announcedAt(transport, mark);
         if (timestamp < from || timestamp > to) continue;
         if (time < missing && transport.lacks(order)) missing = time;
       }

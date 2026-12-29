@@ -53,6 +53,8 @@ export class HistoryMiss extends Error {
  * and the number that tells it apart.
  */
 interface GoneMark {
+  driveStart?: Announced['driveStart'];
+  playedAt?: Announced['playedAt'];
   at: number;
   time: number;
   seq: number;
@@ -227,11 +229,16 @@ function loadedExpired(transport: Transport, loaded: NonNullable<Pager['loaded']
   return Math.max(transport.now - loaded.now, transport.u - loaded.u) > ms;
 }
 
-function noteGone(pager: Pager, { score, slot, at, seq, order }: Announced, time: number): void {
+function noteGone(
+  pager: Pager,
+  { score, slot, at, seq, order, driveStart, playedAt }: Announced,
+  time: number,
+): void {
   const bySlot = score === undefined ? pager.markGaps.own : pager.markGaps.scored;
   const list = bySlot.get(slot);
-  if (list === undefined) bySlot.set(slot, [{ at, time, seq, order }]);
-  else list.splice(lastIndex(list, at, true) + 1, 0, { at, time, seq, order });
+  const mark = { at, time, seq, order, driveStart, playedAt };
+  if (list === undefined) bySlot.set(slot, [mark]);
+  else list.splice(lastIndex(list, at, true) + 1, 0, mark);
 }
 
 /**
