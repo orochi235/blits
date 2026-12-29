@@ -14,7 +14,7 @@ import { awaitsArc } from '../../marks/arcs.js';
 import type { Subject } from '../../subject/subject.js';
 import { envelopeClimbs } from '../../time/clock.js';
 import { localAt } from '../../time/origin.js';
-import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
+import { isUnread, metLeft, unearly, unmeet } from '../../voice/records/held.js';
 import { frameOf, timeIn, unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave, saveRead } from '../aside.js';
@@ -170,8 +170,14 @@ export function still<I, O>(
   if (voice.holding !== null)
     return voice.arc === null ? !awaitsCoast(voice, now) : !awaitsArc(this, voice, now);
   if (voice.state === 'frozen') return !leavesEdge(voice, now);
-  if (voice.motion === undefined || !(voice.elapsedAt(now) >= voice.latest)) return false;
-  return !runs(voice, now, -1) && landed(this, voice, now, true, forecastGpu);
+  if (voice.motion === undefined) return false;
+  const ways = clockWays(voice, now);
+  return (
+    ways === 0 ||
+    (ways === FORWARD &&
+      voice.elapsedAt(now) >= voice.latest &&
+      landed(this, voice, now, true, forecastGpu))
+  );
 }
 
 /**
@@ -205,16 +211,21 @@ function directions(rate: number, to: number): number {
 
 /** Whether the voice's chain of clocks can move it in the given direction. */
 function runs<I, O>(voice: Voice<I, O>, now: number, dir: 1 | -1): boolean {
-  let ways = FORWARD;
-  for (let v: Voice<I, O> | null = voice; v !== null && ways !== 0; v = v.owner) {
-    const rate = v.rateAt(localAt(v, now));
-    const own = directions(rate, v.ramp?.to ?? rate);
-    // Each ramp's signs are possible independently. When turning ramps overlap, that can keep a
-    // clock awake until one ends, including where their endpoint products would both be zero.
-    const reversed = ((ways & FORWARD) << 1) | ((ways & BACKWARD) >> 1);
-    ways = (own & FORWARD ? ways : 0) | (own & BACKWARD ? reversed : 0);
-  }
-  return (ways & (dir === 1 ? FORWARD : BACKWARD)) !== 0;
+  return (clockWays(voice, now) & (dir === 1 ? FORWARD : BACKWARD)) !== 0;
+}
+
+/** All directions reachable along the chain of clocks as mix time advances. */
+function clockWays<I, O>(voice: Voice<I, O>, now: number): number {
+  const { owner, ramp } = voice;
+  const parent = owner === null ? FORWARD : clockWays(owner, now);
+  if (parent === 0) return 0;
+  const rate = voice.rateAt(localAt(voice, now));
+  // Each ramp's signs are possible independently. When turning ramps overlap, that can keep a
+  // clock awake until one ends, including where their endpoint products would both be zero.
+  const forward = parent & FORWARD ? directions(rate, ramp?.to ?? rate) : 0;
+  if (!(parent & BACKWARD)) return forward;
+  const back = directions(rate, ramp?.opening?.ramp?.from ?? ramp?.from ?? rate);
+  return forward | ((back & FORWARD) << 1) | ((back & BACKWARD) >> 1);
 }
 
 /**
@@ -263,7 +274,7 @@ export function landed<I, O>(
   return (
     motionLanded(
       motion,
-      (subject) => frameOf(mix, voice, subject),
+      (subject) => motionTime(mix, voice, subject, forecastGpu),
       (subject) => mix.aims(voice, subject),
       permanent,
     ) && foldedLanded(mix, voice, motion, permanent, forecastGpu)
@@ -288,6 +299,19 @@ function foldedLanded<I, O>(
   return true;
 }
 
+/** Confirmed time if available, otherwise the time a registered GPU subject would fold at. */
+function motionTime<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  forecastGpu = true,
+): number {
+  const t = frameOf(mix, voice, subject);
+  if (!Number.isNaN(t) || !forecastGpu) return t;
+  const delay = mix.foldDelay?.(voice, subject);
+  return delay === undefined ? t : timeIn(mix, voice, delay);
+}
+
 function foldedTime<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -308,7 +332,8 @@ function foldedTime<I, O>(
 export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): number {
   const motion = voice.motion;
   if (motion === undefined || voice.state === 'done') return Number.POSITIVE_INFINITY;
-  if (landed(mix, voice, now) || voice.state === 'pending') return 0;
+  if (voice.state === 'pending' || Number.isNaN(now)) return 0;
+  unearly(voice, now);
   let most = 0;
   // A subject met and not read since counts by the stretch its first read starts.
   const met = voice.met;
@@ -317,7 +342,11 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
       const h = voice.subjects.get(subject);
       if (!h?.reaches || unmet(h)) continue;
       if (h.since > now) return 0;
-      if (!isUnread(h) || motion.known(subject) !== undefined) continue;
+      if (!isUnread(h)) {
+        unmeet(mix, voice, subject, h);
+        continue;
+      }
+      if (motion.known(subject) !== undefined) continue;
       const left = freshLandsIn(motion, subject, frameOf(mix, voice, subject));
       if (Number.isNaN(left)) return 0;
       most = Math.max(most, left);
@@ -331,7 +360,7 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
   }
   const rest = motionLandsIn(
     motion,
-    (subject) => frameOf(mix, voice, subject),
+    (subject) => motionTime(mix, voice, subject),
     (subject) => mix.aims(voice, subject),
   );
   return Number.isNaN(rest) ? 0 : Math.max(most, rest);

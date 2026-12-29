@@ -5,10 +5,10 @@ export interface Sleeper {
   nudge(): void;
 }
 
-/** The sleepers waiting on one input, and their count after the last sweep for collected ones. */
+/** The sleepers waiting on one input, and the joins remaining until the next sweep. */
 interface Waiting {
   refs: Set<WeakRef<Sleeper>>;
-  swept: number;
+  joinsUntilSweep: number;
 }
 
 /** Sleepers by the reporting input whose change wakes them. */
@@ -25,15 +25,15 @@ export function awaitInputs(ref: WeakRef<Sleeper>, inputs: Iterable<object>): vo
   for (const input of inputs) {
     let w = waiting.get(input);
     if (w === undefined) {
-      w = { refs: new Set(), swept: 0 };
+      w = { refs: new Set(), joinsUntilSweep: 64 };
       waiting.set(input, w);
     }
     if (w.refs.has(ref)) continue;
     w.refs.add(ref);
     sets.push(w);
-    if (w.refs.size < 2 * w.swept + 64) continue;
-    for (const r of w.refs) if (r.deref() === undefined) w.refs.delete(r);
-    w.swept = w.refs.size;
+    if (--w.joinsUntilSweep > 0) continue;
+    for (const r of w.refs) if (r.deref() === undefined) stopWaiting(r);
+    w.joinsUntilSweep = w.refs.size + 64;
   }
   joined.set(ref, sets);
 }

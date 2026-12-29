@@ -136,7 +136,10 @@ const kept: Record<string, string[]> = {
     'values/motion/laws/closed.ts: ys',
     'values/motion/motions.ts: shared',
   ],
-  'a stack each caller puts back in a finally': ['values/motion/laws/chain.ts: releasing'],
+  'a stack each caller puts back in a finally': [
+    'engine/mix/signals/signals.ts: peakRead',
+    'values/motion/laws/chain.ts: releasing',
+  ],
   'trials a fit takes only where they ask just what it would': ['engine/time/span-plan.ts: tried'],
 };
 

@@ -252,6 +252,41 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Watched mixes report whether their transport clock can be held.
 - An input that forwards an around signal carries its spatial bound and ball.
+- A solo share presents the mix clock and blend selector fields even when its voice runs on a different clock.
+
+- Shared peak graphs reuse node values within a read, avoiding exponential evaluation.
+
+- Long-lived inputs release collected sleeper subscriptions even when their subscriber count stays flat.
+
+- A subject already read on CPU retains its GPU landing estimate before the first dispatch.
+
+- A landsIn read calls an unread staggered tween’s duration once.
+
+- A landed child keeps the mix awake when its owner can rewind into the child’s ramp.
+
+- A motion voice with a stopped clock can let its mix sleep before reaching the target.
+
+- Seeking a voice before a committed retarget keeps its mix awake to play the later stretch.
+
+- Development cutoff diagnostics read at most four subjects per sample.
+
+- A subject that leaves a bound at zero provisional weight must cross the on threshold again on reentry.
+
+- Probing from a finder leaves steps, replacement bands, and recorded weights for the resolved read.
+
+- Role and time projections inside a finder see unresolved membership without invoking it again.
+
+- Callbacks into a live mix on another transport resume live routing until the role read continues.
+
+- Reading an unprobed subject through a handle leaves a settled mix at rest.
+
+- A blend selector and its member patches keep independent state when they reuse an owner, including in isolated reads.
+
+- Blend followers can settle after an interrupted selector read.
+
+- Reusing a dependency array leaves existing inputs subscribed to their original sources.
+
+- Derived inputs can let the mix rest once they report and their dependencies settle.
 
 - Packed ordered color motions preserve the launch tangent near full opacity.
 

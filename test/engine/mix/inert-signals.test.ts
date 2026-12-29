@@ -12,6 +12,7 @@ import {
   scale,
   share,
 } from '../../../src/engine/mix/signals/signals.js';
+import { awaitInputs, report, type Sleeper } from '../../../src/engine/mix/signals/sleepers.js';
 import { ticker } from '../../../src/engine/time/transport/ticker.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Signal } from '../../../src/types.js';
@@ -120,6 +121,29 @@ describe('inert under a signal weight', () => {
     k.touch();
     expect(frame(216)).toBeCloseTo(7, 9);
     expect(m.inert).toBe(true);
+  });
+
+  it('keeps the dependencies declared when a derived input is created', () => {
+    const first = level<Part>(0.5);
+    const dependencies = [first];
+    const wrapper = input<Part>((s, x) => first(s, x), dependencies);
+    dependencies[0] = level(1);
+    wrapper.touch();
+    const stamp = reading.inputs;
+    wrapper.touch();
+    expect(inputChangedSince(first, stamp)).toBe(true);
+  });
+
+  it('rests on a derived input after it reports and wakes on its source', () => {
+    const source = level<Part>(0.5);
+    const clamp = input<Part>((s, x) => Math.min(0.8, source(s, x)), [source]);
+    const { m, frame } = rig(clamp);
+    clamp.touch();
+    expect(frame(200)).toBe(5);
+    expect(m.inert).toBe(true);
+    source.set(1);
+    expect(m.inert).toBe(false);
+    expect(frame(216)).toBe(8);
   });
 
   it('sees through peak, share and scale, and not through a plain function or a wrapper', () => {
@@ -448,3 +472,59 @@ describe('shared signal dependencies', () => {
     expect(wakes).toBe(1);
   });
 });
+
+it('sweeps collected sleepers while live subscriptions are only replaced', () => {
+  const a = {};
+  const b = {};
+  const sleeper = { nudge() {} };
+  let collected = false;
+  let deadReads = 0;
+  const crowd = Array.from(
+    { length: 64 },
+    () =>
+      ({
+        deref() {
+          if (!collected) return sleeper;
+          deadReads++;
+          return undefined;
+        },
+      }) as WeakRef<Sleeper>,
+  );
+  for (const ref of crowd) awaitInputs(ref, [a, b]);
+  collected = true;
+  const live = new WeakRef(sleeper);
+  for (let i = 0; i < 130; i++) awaitInputs(live, [a]);
+  expect(deadReads).toBe(crowd.length);
+  report([b]);
+  expect(deadReads).toBe(crowd.length);
+});
+
+it.each([true, false])(
+  'evaluates a shared peak graph once per read, through shares %s',
+  (shares) => {
+    const first = level<Part>(0.25);
+    let reads = 0;
+    let a: Signal<Part> = input(
+      (subject, setting) => {
+        if (++reads > 8) throw new Error('shared leaf was repeatedly evaluated');
+        return first(subject, setting);
+      },
+      [first],
+    );
+    let b: Signal<Part> = level(0.5);
+    for (let i = 0; i < 30; i++) {
+      const [left, right] = [a, b];
+      a = peak(left, right);
+      b = peak(right, left);
+    }
+    const signal = shares ? peak(share(a, 0, 2), share(a, 1, 2)) : a;
+    const { m, frame } = rig(signal, true);
+    expect(frame(50)).toBe(5);
+    expect(reads).toBe(1);
+    expect(m.project(60).probe(part).crawl).toBe(5);
+    expect(reads).toBe(2);
+    first.set(1);
+    expect(m.probe(part).crawl).toBe(10);
+    expect(reads).toBe(3);
+  },
+);

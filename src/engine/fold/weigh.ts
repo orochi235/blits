@@ -520,7 +520,15 @@ function baseAhead<I, O>(
   const was = held?.replay?.[sampledIndex(held.replay, now)];
   if (was) return was.value;
   setting.dt = mix.capped(Math.max(0, now - from));
-  return voice.blend === null
-    ? signal(subject, setting as never)
-    : blendedAhead(mix, voice, subject, setting);
+  const { quietMix, quietDepth } = reading;
+  reading.quietMix = reading.mix;
+  reading.quietDepth = reading.mix?.readDepth ?? 0;
+  try {
+    return voice.blend === null
+      ? signal(subject, setting as never)
+      : blendedAhead(mix, voice, subject, setting);
+  } finally {
+    reading.quietMix = quietMix;
+    reading.quietDepth = quietDepth;
+  }
 }

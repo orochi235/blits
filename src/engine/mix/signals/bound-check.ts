@@ -30,7 +30,7 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
   const mix = b.mix;
   const places = mix.places as Places<I>;
   const voice = b.voice;
-  const step = Math.max(1, Math.floor(n / checkSubjects));
+  const step = Math.max(1, Math.ceil(n / checkSubjects));
   const from = (b.frames / checkEvery) % step;
   const found = list.slice(0, n);
   for (let k = from; k < n; k += step) {

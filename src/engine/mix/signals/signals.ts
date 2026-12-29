@@ -2,6 +2,7 @@ import { refuse } from '../../../refuse.js';
 import type { Easing, Setting, Signal } from '../../../types.js';
 import { curve as curveOf } from '../../../values/motion/easing/easing.js';
 import { clampWeight } from '../../time/clock.js';
+import { SelectorSetting } from '../../voice/sample-setting.js';
 import { reading } from './reading.js';
 import { changedSince, report } from './sleepers.js';
 
@@ -101,7 +102,8 @@ export function steadyAt(signal: object, frame: number, mix: object, since: numb
 function checkSteady(signal: object, frame: number, mix: object, since: number): Visit {
   if (reports.has(signal)) return changedSince(signal, since) ? 'stop' : 'skip';
   const byMix = follows.get(signal);
-  if (byMix === undefined) return pure.has(signal) ? 'descend' : 'stop';
+  if (byMix === undefined)
+    return pure.has(signal) || reportedDerived.has(signal) ? 'descend' : 'stop';
   const f = byMix.get(mix);
   return f !== undefined && f.readAt === frame && f.movedAt !== frame ? 'descend' : 'stop';
 }
@@ -149,7 +151,10 @@ export function collectReporters(signal: object, inputs: Set<object>): void {
 }
 
 function addReporter(signal: object, inputs: Set<object>, register?: boolean): Visit {
-  if (register && sources.has(signal)) reports.add(signal);
+  if (register) {
+    if (sources.has(signal)) reports.add(signal);
+    if (derived.has(signal)) reportedDerived.add(signal);
+  }
   if (!reports.has(signal)) return 'descend';
   inputs.add(signal);
   return 'skip';
@@ -204,6 +209,8 @@ const inputOf = (signals: readonly { readonly input?: boolean }[]): boolean =>
 
 /** The signals a combinator reads, for whatever has to see through it to theirs. */
 const parts = new WeakMap<object, readonly object[]>();
+const derived = new WeakSet<object>();
+const reportedDerived = new WeakSet<object>();
 
 /** The signals `signal` is built on, where a combinator or `input(read, of)` made it. */
 export const partsOf = (signal: object): readonly object[] | undefined => parts.get(signal);
@@ -223,22 +230,109 @@ const inputReads = new WeakMap<object, object>();
 /** The original reader of a transparent input forward. */
 export const inputRead = (signal: object): object | undefined => inputReads.get(signal);
 
+interface PeakRead {
+  subject: unknown;
+  setting: object;
+  mix: typeof reading.mix;
+  depth: number | undefined;
+  live: boolean;
+  inputs: number;
+  values: Map<object, number>;
+  adapted?: SelectorSetting;
+  adaptedValues?: Map<object, number>;
+}
+
+let peakRead: PeakRead | undefined;
+
+/** A repeated node needs a read-local cache. Check the graph only when building the peak. */
+function sharesNode(signals: readonly object[]): boolean {
+  const seen = new Set<object>();
+  function repeated(signal: object): boolean {
+    if (seen.has(signal)) return true;
+    seen.add(signal);
+    return parts.get(signal)?.some(repeated) === true;
+  }
+  return signals.some(repeated);
+}
+
+function samePeakRead(read: PeakRead, subject: unknown): boolean {
+  return (
+    Object.is(read.subject, subject) &&
+    read.mix === reading.mix &&
+    read.depth === reading.mix?.readDepth &&
+    read.live === reading.live
+  );
+}
+
+function peakValue<I, H>(
+  read: PeakRead,
+  key: object,
+  evaluate: (subject: I, setting: Setting<unknown, H>, memo: PeakRead) => number,
+  subject: I,
+  setting: Setting<unknown, H>,
+): number {
+  const stamp = reading.inputs;
+  if (read.inputs !== stamp) {
+    read.values.clear();
+    read.adaptedValues?.clear();
+    read.inputs = stamp;
+  }
+  let values = read.values;
+  if (setting !== read.setting) {
+    read.adaptedValues ??= new Map();
+    values = read.adaptedValues;
+  }
+  const cached = values.get(key);
+  if (cached !== undefined) return cached;
+  const value = evaluate(subject, setting, read);
+  if (stamp === reading.inputs) values.set(key, value);
+  return value;
+}
+
 /**
  * The largest of several signals, for each subject.
  *
  * @category signal
  */
 export function peak<I, H = unknown>(...signals: readonly Signal<I, H>[]): Signal<I, H> {
-  return asPure(
-    marked<I, H>((subject, setting) => {
-      let out: number | undefined;
-      for (const s of signals) {
-        const v = s(subject, setting);
-        if (out === undefined ? v >= Number.NEGATIVE_INFINITY : v > out) out = v;
-      }
-      return out || 0;
-    }, signals),
-  );
+  const shared = sharesNode(signals);
+  function largest(subject: I, setting: Setting<unknown, H>, memo?: PeakRead): number {
+    let out: number | undefined;
+    for (const signal of signals) {
+      const value =
+        memo === undefined
+          ? signal(subject, setting)
+          : peakValue(memo, signal, signal, subject, setting);
+      if (out === undefined ? value >= Number.NEGATIVE_INFINITY : value > out) out = value;
+    }
+    return out || 0;
+  }
+  function read(subject: I, setting: Setting<unknown, H>): number {
+    const outer = peakRead;
+    if (
+      outer !== undefined &&
+      (outer.setting === setting || outer.adapted === setting) &&
+      samePeakRead(outer, subject)
+    )
+      return peakValue(outer, read, largest, subject, setting);
+    if (!shared) return largest(subject, setting);
+    const memo: PeakRead = {
+      subject,
+      setting,
+      mix: reading.mix,
+      depth: reading.mix?.readDepth,
+      live: reading.live,
+      inputs: reading.inputs,
+      values: new Map(),
+    };
+    peakRead = memo;
+    try {
+      return largest(subject, setting, memo);
+    } finally {
+      peakRead = outer;
+    }
+  }
+  return asPure(marked<I, H>(read, signals));
 }
 
 /** A blend member's share of its signal's read `k`: the members' stops sit evenly along 0..1. */
@@ -258,7 +352,48 @@ export function shareOf(k: number, i: number, stops: number): number {
 export function share<I, H = unknown>(by: Signal<I, H>, i: number, n: number): Signal<I, H> {
   if (!Number.isInteger(n) || n < 1 || !Number.isInteger(i) || i < 0 || i >= n)
     throw new Error(`blits: share wants a member 0 to ${n - 1}, not ${i}`);
-  return asPure(marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]));
+  const read = alike.has(by)
+    ? by
+    : (subject: I, setting: Setting<unknown, H>) => readSelector(by, subject, setting);
+  return asPure(
+    marked<I, H>((subject, setting) => shareOf(read(subject, setting), i, n - 1), [by]),
+  );
+}
+
+interface Adapters {
+  settings: SelectorSetting[];
+  depth: number;
+}
+
+/** Reuse the blend-shaped setting across shares of one caller, including within a peak read. */
+const selectors = new WeakMap<object, Adapters>();
+
+function readSelector<I, H>(by: Signal<I, H>, subject: I, from: Setting<unknown, H>): number {
+  if (from instanceof SelectorSetting) return by(subject, from as Setting<unknown, H>);
+  let adapters = selectors.get(from);
+  if (adapters === undefined) {
+    adapters = { settings: [], depth: 0 };
+    selectors.set(from, adapters);
+  }
+  const depth = adapters.depth;
+  let setting = adapters.settings[depth];
+  if (setting === undefined) {
+    setting = new SelectorSetting(from.timestamp, from.dt, from);
+    adapters.settings[depth] = setting;
+  } else setting.refresh(from);
+  const memo = peakRead;
+  if (memo !== undefined && memo.setting === from && samePeakRead(memo, subject)) {
+    if (memo.adapted !== setting) {
+      memo.adapted = setting;
+      memo.adaptedValues?.clear();
+    }
+  }
+  adapters.depth++;
+  try {
+    return by(subject, setting as Setting<unknown, H>);
+  } finally {
+    adapters.depth--;
+  }
 }
 
 /**
@@ -294,7 +429,8 @@ export function input<I, H = unknown>(
   const forward = (subject: I, setting: Setting<unknown, H>) => read(subject, setting);
   inputReads.set(forward, read);
   if (of !== undefined) {
-    const signal = marked(forward, of);
+    const signal = marked(forward, of.slice());
+    derived.add(signal);
     return Object.assign(signal, {
       touch() {
         const inputs = new Set<object>();
