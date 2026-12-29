@@ -59,3 +59,22 @@ describe.each([
     expect(at(m, 1050)).toBe(0.25);
   });
 });
+
+it.each([false, true])(
+  'waits for an anchored start canceled before opening (owner fade %s)',
+  (own) => {
+    const m = mix<string, { x: number }>({ x: sum() });
+    m.sync(0);
+    const owner = m.owns({});
+    const voice = m.cue({ name: 'pending', score: 'scene', owner, patch: patch(), start: 100 });
+    m.cue({
+      name: 'follows',
+      patch: patch(),
+      anchor: { start: { with: { name: 'pending', score: 'scene' } } },
+    });
+    (own ? owner : voice).fade({ at: 50, over: own ? 40 : 50 });
+    const starts = m.marks(0, 200).filter((mark) => mark.mark === 'start');
+    expect(starts.map((mark) => mark.name)).not.toContain('pending');
+    expect(starts.map((mark) => mark.name)).not.toContain('follows');
+  },
+);

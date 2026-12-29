@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A cue canceled before opening has no start mark for listings or anchors, even when its fade ends exactly at the opening.
+
 - Releasing a reversing arc ends it at release if it has no exit. With an exit, its start mark waits for a forward crossing.
 
 - An arc leaves at its natural end when a fade is scheduled to begin at the same time.

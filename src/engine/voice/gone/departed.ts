@@ -109,10 +109,11 @@ export class DepartedIndex {
       const marks = new Marks();
       for (let i = 0; i < voiceMarks.length; i++) {
         const mark = voiceMarks[i] as Mark;
+        const at = markOf(mix, voice, mark);
         marks[mark] =
-          mark === 'start' && clock !== null && Number.isFinite(voice.start)
+          mark === 'start' && at !== undefined && clock !== null && Number.isFinite(voice.start)
             ? voice.start
-            : onClock(clock, markOf(mix, voice, mark));
+            : onClock(clock, at);
       }
       for (const mark of customMarksOf(voice))
         marks[mark] = onClock(clock, markOf(mix, voice, mark));

@@ -56,26 +56,6 @@ export function readingAt(clock: Clocked, u: number): number {
   return clock.pace === null ? u : clock.pace.reading(u);
 }
 
-/** The published mark list omits cues canceled before they could start. */
-export function listedMarkOf<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  mark: MarkName,
-): number | undefined {
-  if (mark === 'start' && voice.state === 'done' && !Number.isFinite(voice.begunSeq))
-    return undefined;
-  const at = markOf(mix, voice, mark);
-  // A fade can cancel a cue before its own start, including while the fade is under way.
-  if (
-    mark === 'start' &&
-    !Number.isFinite(voice.begunSeq) &&
-    at !== undefined &&
-    at > (markOf(mix, voice, 'end') ?? Infinity)
-  )
-    return undefined;
-  return at;
-}
-
 /** A voice's mark at a host timestamp, as `marks` lists it. */
 export function listedVoice<I, O>(
   mix: Mixer<I, O>,
@@ -130,7 +110,7 @@ export function markOf<I, O>(
     const opened = mark === 'start' ? start : Math.min(start, openedAt(voice));
     if (opened > partEnd(mix, voice)) return undefined;
   }
-  if (mark === 'start') return start;
+  if (mark === 'start') return canceledStart(mix, voice, start, uncut) ? undefined : start;
   if (voice.state === 'done' && mark === 'end')
     return Math.min(voice.doneAt, limitOf(mix, voice, uncut));
   if (
@@ -175,6 +155,25 @@ export function markOf<I, O>(
     return limit(out.rest ? out.at + (out.deadline ?? Infinity) : out.at + out.over);
   if (leaves) return limit(outAt);
   return limit(outAt === undefined ? undefined : outAt + fadeOutMs(mix, voice, set));
+}
+
+/** Whether a fade or a departure takes a voice out before it can begin. */
+function canceledStart<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  start: number,
+  uncut: Uncut<I, O>,
+): boolean {
+  if (Number.isFinite(voice.begunSeq)) return false;
+  if (voice.state === 'done') return true;
+  const { out, outAt } = voice;
+  const at = out?.at ?? outAt;
+  if (at < start) {
+    const over =
+      out === null ? fadeOutMs(mix, voice, true) : out.rest ? (out.deadline ?? Infinity) : out.over;
+    if (at + over <= start) return true;
+  }
+  return voice.owner !== null && limitOf(mix, voice, uncut, Infinity) < start;
 }
 
 /**

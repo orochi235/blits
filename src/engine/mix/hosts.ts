@@ -11,7 +11,7 @@ import { Arg, Per } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
 import { release } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
-import { listedMarkOf, markOf, readingAt } from '../marks/marks.js';
+import { markOf, readingAt } from '../marks/marks.js';
 import { stampOf } from '../marks/stamp.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
@@ -101,7 +101,7 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     marks: (from, to) => listed(mix, from, to, true),
     voiceOf: (id) => cuedById(mix, id) ?? mix.unbooked.find((v) => v.id === id) ?? null,
     markAt: (voice, mark) => {
-      const t = listedMarkOf(mix, voice, mark);
+      const t = markOf(mix, voice, mark);
       return t === undefined ? Number.POSITIVE_INFINITY : stampOf(mix, t);
     },
     unhook: (b) => {

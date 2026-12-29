@@ -5,7 +5,7 @@ import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
 import type { Ref } from '../voice/ref.js';
 import type { Voice } from '../voice/voice.js';
-import { customMarksOf, hostOf, listedMarkOf, listedVoice, voiceMarks } from './marks.js';
+import { customMarksOf, hostOf, listedVoice, markOf, voiceMarks } from './marks.js';
 
 /** One mark as the index keeps it: where it falls on the mix clock, and whose it is. */
 interface Entry<I, O> {
@@ -169,7 +169,7 @@ export class MarkIndex<I, O> {
       for (const list of [mix.cued, mix.gone])
         for (const voice of list) {
           const visit = (mark: MarkName): void => {
-            const t = listedMarkOf(mix, voice, mark);
+            const t = markOf(mix, voice, mark);
             if (t !== undefined && t >= from && t <= to) take(voice, mark, t);
           };
           for (const mark of voiceMarks) visit(mark);
@@ -321,7 +321,7 @@ function one<I, O>(
   rank: number,
   out: Entry<I, O>[],
 ): void {
-  const t = listedMarkOf(mix, voice, mark);
+  const t = markOf(mix, voice, mark);
   if (t === undefined || Number.isNaN(t)) return;
   out.push({ t, ref: voice.ref, id: voice.id, mark, rank, token: voice.markToken });
   voice.markCount++;
