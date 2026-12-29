@@ -327,6 +327,37 @@ describe('gpu eligibility', () => {
     expect(moved.on()).toBe('gpu');
     moved.first.weight = 0.50000001;
     expect(moved.on()).toMatch(turns);
+    const across = mix<C, H>({ h: angle() } as unknown as Kit<H>);
+    const lead = across.cue({ patch: held(170), role: 'r', subjects: cells });
+    across.cue({ patch: held(-170), role: 'r', subjects: cells, weight: 0.9999999 });
+    across.sync(0);
+    expect(elig(across).reasons[0]?.why).toMatch(turns);
+    lead.weight = 0.5;
+    expect(elig(across).channels.has('h')).toBe(true);
+
+    const staggered = mix<C, H>({ h: angle() } as unknown as Kit<H>);
+    staggered.cue({
+      patch: held(180),
+      role: 'r',
+      subjects: cells,
+      loop: true,
+      stagger: () => 260,
+      fade: { in: 1000 },
+    });
+    staggered.cue({
+      patch: held(0),
+      role: 'r',
+      subjects: cells,
+      loop: true,
+      stagger: () => 10,
+      fade: { in: 2000 },
+    });
+    staggered.sync(0);
+    staggered.sync(510.000005);
+    expect(elig(staggered).reasons[0]?.why).toMatch(turns);
+    staggered.sync(3000);
+    expect(elig(staggered).channels.has('h')).toBe(true);
+
     const hues = /blends h between hues facing each other/;
     for (const h of [ink(screen()), ink(overlay())])
       for (const off of [1e-10, -1e-10]) {
@@ -347,6 +378,12 @@ describe('gpu eligibility', () => {
       expect(folds(ink(add()), across, pose)).toMatch(hues);
     }
     expect(folds(ink(add()), pose, [L, A, -B, 1])).toBe('gpu');
+    for (const rule of [ink(screen()), ink(overlay())]) {
+      const gray = [0.65, 0.000099999999, 0, 1];
+      const chromatic = [0.65, 0, 0.1, 1];
+      expect(folds(rule, gray, chromatic)).toMatch(hues);
+      expect(folds(rule, chromatic, gray)).toMatch(hues);
+    }
     // Gray has no hue to face.
     expect(folds(ink(screen()), [0.65, 0.1, 0.1, 1], [0.65, 0, 0, 1])).toBe('gpu');
   });

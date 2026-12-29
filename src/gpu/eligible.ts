@@ -13,11 +13,12 @@ import {
   varies,
 } from './answers.js';
 import { overRoom } from './bounds.js';
-import { facing, misordered } from './facing.js';
+import { facing } from './facing.js';
 import { IDENT } from './kernel.js';
 import { type ChannelLookup, gpuCurve, packOf } from './runner.js';
 import { gpuDescriptor } from './shader-patch.js';
 import { elapsedOf } from './table.js';
+import { fadeEnd } from './timings.js';
 import { baseOf, ownedOf, perSubject, weightWhy } from './weight.js';
 import { type ChannelCode, codeFor } from './wgsl/channels.js';
 
@@ -266,35 +267,36 @@ interface Meeting {
   readonly members: readonly Voice<unknown, unknown>[];
   readonly why: string;
   /** Set where they meet otherwise only at some weights: asked of the pair each fold. */
-  readonly tied?: true;
+  readonly parts?: (wx: number, wy: number) => boolean;
 }
 
-/**
- * Whether f32 puts two members' weights now in another order than the CPU. A weight read per subject
- * has no one order to ask about, so it counts as one.
- */
+/** Whether this fold lacks a common pair of weights or those weights make its arcs diverge. */
 function outOfOrder<I, O>(
   mix: Mixer<I, O>,
   answers: Answers<I>,
   a: Voice<I, O>,
   b: Voice<I, O>,
+  parts: (wx: number, wy: number) => boolean,
 ): boolean {
   if (perSubject(a) || perSubject(b)) return true;
-  let multiplied = false;
   const weigh = (v: Voice<I, O>) => {
     const owned = ownedOf(mix, v);
-    const staggers =
-      varies(v as Voice<unknown, unknown>) && answers.of(v as Voice<I, unknown>).delays !== null;
+    const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v as Voice<I, unknown>) : null;
+    const staggers = answer !== null && answer.delays !== null;
     const fadeIn = v.fade.in ?? 0;
-    // The kernel multiplies each subject's fade in, and the mix's gain after it.
-    if (staggers && fadeIn > 0 && !mix.reducedNow && mix.gained !== 1) multiplied = true;
+    if (staggers && fadeIn > 0 && !mix.reducedNow) {
+      const { max } = delayWindow(answer);
+      const shown = mix.shownOf(v, mix.sinceOf(v, max));
+      if (!(fadeEnd(v, mix.sampled) - shown >= fadeIn)) return -1;
+    }
     const fade = staggers
       ? envelope(0, v.out, v.ease, mix.reducedNow, mix.sampled, 0, v.back, v.stalls)
       : mix.envelope(v, mix.sampled, mix.shownOf(v, mix.sinceOf(v, 0)));
     return weighed(baseOf(v), fade * owned, 1) * mix.gained;
   };
-  const [x, y] = [weigh(a), weigh(b)];
-  return misordered(x, y, multiplied);
+  const x = weigh(a);
+  const y = weigh(b);
+  return x < 0 || y < 0 || parts(x, y);
 }
 
 /** Each mix's playing role members when last asked, and what `meetingsOf` found among them. */
@@ -341,13 +343,16 @@ function meetingsOf<I, O>(
             members: at,
             why: `its role blends ${name} between ${angles ? 'angles' : 'hues'} facing each other, which f32 rounding can turn the other way round`,
           });
-        else if (ways.includes('tied'))
-          found.push({
-            name,
-            members: at,
-            why: `its role blends ${name} between angles facing each other, whose weights f32 may not put in the CPU's order`,
-            tied: true,
-          });
+        else {
+          const parts = ways.find((way) => typeof way === 'function');
+          if (parts !== undefined)
+            found.push({
+              name,
+              members: at,
+              why: `its role blends ${name} between angles facing each other, whose weights can move the fold to another arc in f32`,
+              parts,
+            });
+        }
       }
     }
   });
@@ -387,11 +392,11 @@ function keepMeetings<I, O>(
     met.set(mix, last);
   }
   const found = last.found.filter(({ name }) => !kept.has(name));
-  for (const { name, members, why, tied } of found) {
-    if (tied) {
+  for (const { name, members, why, parts } of found) {
+    if (parts !== undefined) {
       // Only two angles tie: three or more meet at their mean direction, found above.
       const [a, b] = members as unknown as [Voice<I, O>, Voice<I, O>];
-      if (!outOfOrder(mix, answers, a, b)) continue;
+      if (!outOfOrder(mix, answers, a, b, parts)) continue;
     }
     kept.add(name);
     for (const voice of members as unknown as readonly Voice<I, O>[])

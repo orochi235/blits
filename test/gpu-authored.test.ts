@@ -71,13 +71,13 @@ it('keeps the reading of authored WGSL in one module', () => {
 });
 
 it('refuses params read as a value, which it binds one name at a time', () => {
-  const body = (wgsl: string, helpers = '') => authored(wgsl, helpers, ['g'], []);
+  const body = (wgsl: string, helpers = '') => authored(wgsl, helpers, ['g'], [], [], ['v']);
   expect(() => body('let p = params; out.v = p.g;')).toThrow('reads params as a value');
   expect(() => body('let p = params; out.v = p + params.g;', 'const params = 1.0;')).not.toThrow();
 });
 
 it('binds a grouped member without joining it to the keyword before it', () => {
-  const body = (wgsl: string) => authored(wgsl, '', ['g'], []).scoped('').body;
+  const body = (wgsl: string) => authored(wgsl, '', ['g'], [], ['x'], ['v']).scoped('').body;
   expect(body('if(subject).x > 0.0 { out.v = 1.0; }')).toContain('if(subject.x) > 0.0');
   expect(body('return(params).g;')).toContain('return(params_g);');
   expect(body('while(out).v < 1.0 { out.v += 1.0; }')).toContain('while(out.v) < 1.0');
@@ -85,7 +85,8 @@ it('binds a grouped member without joining it to the keyword before it', () => {
 });
 
 it('pairs angles as WGSL does, so a comparison never hides a grouped binding', () => {
-  const body = (wgsl: string) => authored(wgsl, '', ['threshold'], []).scoped('').body;
+  const body = (wgsl: string) =>
+    authored(wgsl, '', ['threshold'], [], ['x'], ['x']).scoped('').body;
   expect(
     body('let array = 0.0; if array < phase && phase > (params).threshold { out.x = 1.0; }'),
   ).toContain('phase > (params_threshold)');

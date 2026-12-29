@@ -431,7 +431,17 @@ runs at the precision of its runtime.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.authored` D50), so a copy of either works as WGSL says it does. They had prefixes, which only a member
   read straight from `subject` or `out` was given. Following aliases through the source would have been a second type
-  checker, and refusing a copy would have refused valid WGSL. A name WGSL reserves keeps a prefix, and works read directly.
+  checker, and refusing a copy would have refused valid WGSL. Each runner receives its own projection of the storage
+  row, with only the fields it declared. Direct reads of undeclared fields are refused at construction. A name WGSL
+  reserves gets an escape prefix absent from the shader and its declarations, and works read directly.
+- **Whole-color GPU extrema compare the difference in lightness directly.** The GPU transforms the
+  difference in linear RGB and divides each cone difference by the corresponding cube-root factor
+  before applying the OKLab lightness weights. Equal colors keep the base. RGB packing can still
+  change the ordering before the comparison sees it.
+- **GPU norms keep a scaled two-part sum of signed powers until the last contribution.** Each norm
+  axis takes its root once before bounds. Integer powers can rescale by an exact binary shift at
+  ordinary powers. Fractional powers still use WGSL's rounded `pow`, and very high powers use
+  the largest magnitude as their scale so normalization cannot overflow the power.
 - **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
   0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5
@@ -443,11 +453,15 @@ runs at the precision of its runtime.
   and a third color folded with what two before it made are not asked about, and stay on the GPU: the CPU cannot know them
   without folding the channel itself.
   A stepped or flat linear angle key also stays on the CPU where f32 moves a held level across the half-turn cut.
-  A smooth angle can still move through the cut on the GPU.
+  Smooth angle keys interpolate a signed offset from the cut, so the partial-weight fold sees
+  the same side even when the angle itself would round across the cut. Each vector axis carries its own offset.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
-  so such a pair stays on the CPU whatever it reads. Equal weights, and any plainly apart, fold on the GPU.
+  so such a pair stays on the CPU whatever it reads. A staggered fade still advancing for any subject counts
+  as a per-subject weight. A held arc near the half-turn cut is also checked at the fold's actual weights.
+  If several distinct held arcs need this check, the pair stays on the CPU so eligibility need not scan the stops
+  every frame.
 - **A voice at weight 0 keeps its channel on the CPU where the subjects it meets decide its end** (2026-12-28, scour
   `core.gpu.answers` D47): an unnamed stagger on a voice that ends, or one that gives a negative delay. The CPU meets a
   subject at any weight and moves the end by its delay, which a GPU fold does not. Moving it from the fold would have made
@@ -457,6 +471,9 @@ runs at the precision of its runtime.
   cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
   runners as one of theirs. Voices that always overlap, or never reach weight 1, are sampled every fold, which costs only
   development builds.
+- A matching authored shader is checked again for each bound patch. A confirmed lone mismatch is
+  reported once per runner and output. Composite evidence is weakly held by every contributor, so
+  an overlapping patch's departure can release its check once the patch is collected.
 - **A twin mismatch is confirmed only once every voice it took from is evaluated somewhere else** (2026-12-28, scour
   `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. The mix's time said nothing of
   it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
