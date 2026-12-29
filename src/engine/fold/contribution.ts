@@ -878,14 +878,14 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
   if (host.pullTrail !== null)
     for (const f of host.pullTrail.frames(subject, true)) all.push({ ...f, whole: false });
   if (speed) {
-    // Filter pull channels before combining a frame, so a separate whole probe can still supply
-    // speed when that frame's pull is ineligible. Neither source changes the retarget's base.
+    // What only a pull read gives a speed where the subject was read in both of the latest pull
+    // frames, by a pull or a probe. What a probe read stands whichever of the two came last.
+    // Neither changes the retarget's base.
     for (const key of mix.names) {
-      const pulled = (sample: Sample): boolean =>
-        Object.hasOwn(sample.pose, key) && (!sample.whole || sample.orders?.has(key) === true);
+      const pulled = (sample: Sample): boolean => !sample.whole && Object.hasOwn(sample.pose, key);
       const hasValue = (at: number) =>
         all.some((sample) => {
-          if (sample.at !== at || !pulled(sample)) return false;
+          if (sample.at !== at) return false;
           const value = sample.pose[key];
           return typeof value === 'number' || Array.isArray(value);
         });
@@ -917,11 +917,7 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     for (const key of mix.names) {
       let order = -Infinity;
       for (const sample of samples) {
-        if (
-          (!sample.whole || (speed && sample.orders?.has(key))) &&
-          !Object.hasOwn(sample.pose, key)
-        )
-          continue;
+        if (!sample.whole && !Object.hasOwn(sample.pose, key)) continue;
         whole ||= sample.whole;
         const read = sample.orders?.get(key) ?? sample.order ?? 0;
         if (read <= order) continue;
