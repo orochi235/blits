@@ -165,6 +165,11 @@ export class GridLine {
     if (drop > 0) this.marks.splice(0, drop);
   }
 
+  /** A live snapshot for putting a failed seek back. */
+  checkpoint(): GridLine {
+    return new GridLine(0, [...this.marks], this.over);
+  }
+
   /** A copy that a projection reads by, which later settings on this one leave alone. */
   copy(): GridLine {
     return new KeptLine(0, [...this.marks], this.over);

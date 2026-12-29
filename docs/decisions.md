@@ -359,7 +359,7 @@ runs at the precision of its runtime.
   equal one was written. A mix's held 0 only turns its own off. Past the last recorded call a recorded grid wins a conflict.
 - **An index a seek back takes from a subject is held while the tape can make its `place` again** (2026-12-23, the
   agent's call, scour `core.history.seek.store` D36): on the branch it stands on or any `switchBranch` can pick, and no
-  longer. Freed as soon as a new branch starts, it could go to another subject, whose `put` would move the first one's
+  longer. Freed as soon as a new branch starts, it could go to another placement, even of the same subject, whose `put` would move the first one's
   position before the host picked its branch back. Held for as long as history reaches, a host that keeps seeking back and
   placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
@@ -516,7 +516,7 @@ runs at the precision of its runtime.
   played past. For a clock that opened backward, the first forward run fixes the mark's pass and its first crossing fixes
   the date, even if later reversals cross the mark again. Trimming keeps those readings. One still ahead is listed only
   where the controls in force bring the clock forward through it.
-- **A replacement plot supersedes the placements it finds in force.** The plot stays off the tape. A placement already undone by a seek remains available to replay.
+- **A replacement plot supersedes the placements and placement effects of drops it finds in force.** The plot stays off the tape. A placement or drop already undone by a seek remains available to replay.
 - **Pass exhaustion and fade completion settle in clock order.** A turn or pause in an owner’s clock still counts edges crossed earlier in the frame. A frozen edge settles the pass without starting a fade.
 - **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):
   the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
@@ -1393,3 +1393,9 @@ A handle reports whether the latest sample landed. Mix stillness requires the
 remaining motion to stay inside tolerance, because a sample that snaps to its
 target can be followed by one that moves again. The spring's remaining energy
 bounds both its distance from the target and its speed without changing samples.
+- **A seek finishes its landing before notifying bookers.** The debugger counts the visit and the
+  reverse drive takes its anchor before a cancellation or listener can seek again. A nested seek
+  supersedes the earlier seek's remaining notifications.
+- **A store paging failure after successful seek moves is reported after the seek lands.** The store
+  may already have accepted records. The seek settles its remaining effects, pins and rebases the
+  clock, and delivers the landing before throwing the first paging error.

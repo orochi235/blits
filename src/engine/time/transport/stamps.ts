@@ -111,6 +111,14 @@ export class Stamps {
   private rebaseGap: number | undefined;
   private beforeJump: number | undefined;
 
+  checkpoint(): () => void {
+    const { heldSeq, step, rebaseGap, beforeJump, frameCall } = this;
+    return () => {
+      this.hold(heldSeq, step, rebaseGap, beforeJump);
+      this.frameCall = frameCall;
+    };
+  }
+
   /** Records which mixes completed a read after the last call of this frame. */
   finishFrame(seq: number, mixes: readonly { slot: number; looked: boolean }[]): void {
     const call = this.frameCall;

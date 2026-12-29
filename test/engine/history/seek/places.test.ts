@@ -110,13 +110,15 @@ it('does not read a spare plotted position when replay appends an index', () => 
   expect(p.positioned(p.replayPlace('b', 1, when, FOREVER))).toBe(false);
 });
 
-it('clears an owned position when a new placement takes a rewound reservation', () => {
+it('keeps the position reserved for a rewound call when the same subject is placed again', () => {
   const p = places<string>();
   const i = p.place('a', { seq: 2, t: 20, early: false, by: taped() });
   p.put(i, 4, 5, 0);
   p.back(1);
-  expect(p.place('a')).toBe(i);
-  expect(p.xy[i * p.axes]).toBeNaN();
+  const next = p.place('a');
+  expect(next).not.toBe(i);
+  expect(p.xy[next * p.axes]).toBeNaN();
+  expect(p.xy[i * p.axes]).toBe(4);
 });
 
 it('keeps a replayed late drop after the position read at its frame', () => {
@@ -141,4 +143,19 @@ it('keeps a replayed late drop after the position read at its frame', () => {
   }
   expect(engine.places?.at.get('a')).toBeUndefined();
   expect(engine.places?.backTo({ seq, strict: true }).at.get('a')).toBe(slot);
+});
+
+it('fills skipped replay indices without reading spare plotted positions', () => {
+  const live = places<string>();
+  live.set(['x'], new Float64Array([0, 0, 1, 1, 2, 2, 3, 3]), 1, 2);
+  const high = taped();
+  const low = taped();
+  const view = live.withPlace('high', 3, high, FOREVER).withPlace('low', 1, low, FOREVER);
+  expect(view.at.get('low')).toBe(1);
+  expect(view.positioned(1)).toBe(false);
+  expect(live.replayPlace('high', 3, { seq: 2, t: 20, early: false, by: high }, FOREVER)).toBe(3);
+  expect(live.replayPlace('low', 1, { seq: 3, t: 30, early: false, by: low }, FOREVER)).toBe(1);
+  expect(live.positioned(1)).toBe(false);
+  expect(live.place('new')).toBe(2);
+  expect(live.positioned(2)).toBe(false);
 });

@@ -939,3 +939,83 @@ it('prepares scoped input changes since a checkpoint with a minimal store', asyn
   expect(await run(minimum)).toBe('stepped');
   expect(await run(minimum, true)).toBe('stepped');
 });
+
+it('finishes a forward seek when deferred voice paging fails', async () => {
+  const disk = memoryStore();
+  const fault = new Error('voice page failed');
+  let failed = false;
+  const store = {
+    ...disk,
+    page(out: readonly Paged[]) {
+      if (!failed && out.some((r) => r.stream === 'voice')) {
+        failed = true;
+        throw fault;
+      }
+      disk.page(out);
+    },
+  };
+  const refused: unknown[] = [];
+  const finite = patch<string, { x: number }, number>(20, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => 1,
+    pack: (state) => {
+      try {
+        a.cue({ patch: finite });
+      } catch (error) {
+        refused.push(error);
+      }
+      return state;
+    },
+    unpack: (state) => state as number,
+  });
+  const t = transport({
+    history: { ms: 100, every: 0, tape, store, revive: () => ({ patch: finite }) },
+    seek: 'jump',
+  });
+  const a = mix<string, { x: number }>(K, { name: 'a', transport: t });
+  const b = mix<string, { x: number }>(K, { name: 'b', transport: t });
+  t.sync(0);
+  a.cue({ patch: finite, as: { kind: 'finite', data: null }, subjects: ['s'] });
+  a.probe('s');
+  t.sync(30);
+  const live = b.cue({ patch: patch(150, () => ({ x: 1 }), { writes: ['x'] }) });
+  t.sync(40);
+  let done = false;
+  void live.done.then(() => {
+    done = true;
+  });
+  const heard: number[] = [];
+  t.onSeek(({ at }) => heard.push(at));
+  expect(() => t.seek(250)).toThrow(fault);
+  await Promise.resolve();
+  expect([done, heard, t.now]).toEqual([true, [250], 250]);
+  expect(refused).toContainEqual(
+    expect.objectContaining({ message: expect.stringMatching(/cannot cue/) }),
+  );
+  t.sync(50);
+  expect(t.now).toBe(260);
+  expect([...disk.held.values()].some((r) => r.stream === 'voice' && r.mix === 'a')).toBe(true);
+});
+
+it('keeps the current frame when the store rejects a rewind cut', () => {
+  const disk = memoryStore();
+  let fail = false;
+  const fault = new Error('cut failed');
+  const store = {
+    ...disk,
+    cut(seq: number) {
+      if (fail) throw fault;
+      disk.cut(seq);
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  const frame = m.seq;
+  fail = true;
+  expect(() => m.seek(0)).toThrow(fault);
+  fail = false;
+  expect([m.seq, m.now]).toEqual([frame, 100]);
+  m.seek(200);
+  expect(m.now).toBe(200);
+});

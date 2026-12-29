@@ -139,6 +139,7 @@ function recordCall<I, O>(
       transport.idsTo = to;
       transport.idsTop = top;
       by.placeCursor = 0;
+      by.dropCursor = 0;
       calling.set(transport, by);
       try {
         fn();

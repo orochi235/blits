@@ -3,6 +3,7 @@ import { production } from '../../warn.js';
 import { beforeRead } from '../history/seek/cut.js';
 import { matchesPlace, type PlacedIn, Places, placementCall } from '../history/seek/places.js';
 import { calling, record } from '../history/tape/tape.js';
+import { replaceDrops } from '../voice/drop.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
@@ -34,6 +35,7 @@ export function plot<I, O>(
     );
   if (cell !== undefined && !(cell > 0 && cell < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: plot's cell is a size above 0, not ${cell}`);
+  replaceDrops(this);
   placesOf(this).set(subjects, xy, cell ?? Number.NaN, axes);
   this.moved();
 }
@@ -88,8 +90,8 @@ export function prunePlaces<I, O>(mix: Mixer<I, O>, idle = false): void {
   const { transport, places } = mix;
   if (places === null || transport.pager !== null) return;
   const paused = transport.pausedFrame();
-  if (idle) places.pruneHeld(transport.keepsFrom(), paused);
-  else places.prune(transport.keepsFrom(), paused);
+  if (idle) places.pruneHeld(transport.keepsFrom(), transport.frames, paused);
+  else places.prune(transport.keepsFrom(), transport.frames, paused);
 }
 
 /** A placement made on `mix` now, in the call `by`, by the frame and clock its history is kept by. */

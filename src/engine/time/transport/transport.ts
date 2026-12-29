@@ -433,6 +433,18 @@ export class Transport implements TransportApi {
     const back = this.dropped.filter((d) => d.seq >= first);
     if (back.length === 0) return;
     this.dropped = this.dropped.filter((d) => d.seq < first);
+    this.reattach(back);
+  }
+
+  /** Puts back only the drops a failed seek introduced, including drops in the starting frame. */
+  restoreDrops(before: Transport['dropped']): void {
+    const kept = new Set(before);
+    const back = this.dropped.filter((drop) => !kept.has(drop));
+    this.dropped = before;
+    this.reattach(back);
+  }
+
+  private reattach(back: Transport['dropped']): void {
     for (const d of back) {
       d.mix.attach();
       this.join(d.mix, d.mix.slot);
@@ -738,12 +750,13 @@ export class Transport implements TransportApi {
   unbook(mix: Member): void {
     const { bookers, dropped } = mix;
     if (bookers === null) return;
+    const generation = this.seeks;
     const was = this.hosting;
     this.hosting = true;
     try {
       // Never changed in place, so one a cancel makes or takes off leaves this list as it was.
       for (const b of bookers) {
-        if (mix.dropped !== dropped) break;
+        if (mix.dropped !== dropped || this.seeks !== generation) break;
         b.sought();
       }
     } finally {

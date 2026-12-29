@@ -129,6 +129,8 @@ export interface Stand<V> {
   gone: boolean;
   /** The copies before `at` that had the key deleted, as first and last copy pairs. */
   gaps?: number[];
+  /** Explicit deletions inside a merged gap, kept so a write can split it. */
+  deletions?: number[];
 }
 
 /**
@@ -178,7 +180,10 @@ export class Along<K, V> extends Store<K, V> {
     if (e === undefined)
       this.line.set(key, { value, at: this.at, since: this.at, until: this.at, gone: false });
     else if (e.at <= this.at) take(e, value, this.at);
-    else this.own().set(key, value);
+    else {
+      this.own().set(key, value);
+      interrupt(e, this.at);
+    }
   }
 
   override delete(key: K): void {
@@ -228,8 +233,36 @@ function passed<V>(e: Stand<V>, at: number): void {
   e.gaps ??= [];
   const { gaps } = e;
   // One deleted at every copy keeps one run, not one a copy.
-  if (gaps[gaps.length - 1] === e.at - 1) gaps[gaps.length - 1] = at - 1;
-  else gaps.push(e.at, at - 1);
+  if (gaps[gaps.length - 1] === e.at - 1) {
+    gaps[gaps.length - 1] = at - 1;
+    e.deletions ??= [];
+    e.deletions.push(e.at);
+  } else gaps.push(e.at, at - 1);
+}
+
+/** A write replaces the absent run from its copy up to the next explicit deletion. */
+function interrupt<V>(e: Stand<V>, at: number): void {
+  const { gaps, deletions } = e;
+  if (gaps === undefined) return;
+  for (let i = 0; i < gaps.length; i += 2) {
+    const from = gaps[i] as number;
+    const to = gaps[i + 1] as number;
+    if (at < from) return;
+    if (at > to) continue;
+    let next: number | undefined;
+    if (deletions !== undefined) {
+      const index = deletions.findIndex((point) => point >= at);
+      if (index >= 0) {
+        if (deletions[index] === at) deletions.splice(index, 1);
+        next = deletions[index];
+      }
+    }
+    const ends: number[] = [];
+    if (at > from) ends.push(from, at - 1);
+    if (next !== undefined && next <= to) ends.push(next, to);
+    gaps.splice(i, 2, ...ends);
+    return;
+  }
 }
 
 function take<V>(e: Stand<V>, value: V, at: number): void {

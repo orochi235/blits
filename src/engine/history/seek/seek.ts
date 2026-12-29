@@ -7,10 +7,10 @@ import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
-import { moveEach, passDepartures } from '../../mix/each.js';
+import { advances, landsWaiting, moveEach, passDepartures } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { move, nextFrame } from '../../mix/move.js';
+import { moveRestored, nextFrame } from '../../mix/move.js';
 import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
@@ -367,9 +367,16 @@ export function checkSeek(transport: Transport, to: number | { readonly frame: n
   return false;
 }
 
-/** Moves every mix to `to`, telling no listener: see `seek`. */
-export function seekTo(transport: Transport, to: number | { readonly frame: number }): Sought {
-  if (checkSeek(transport, to)) return seekClock(transport, to as number);
+interface Landing {
+  sought: Sought;
+  bookers?: readonly Mixer<unknown, unknown>[];
+  remade?: readonly Mixer<unknown, unknown>[];
+  failure?: { error: unknown } | undefined;
+}
+
+/** Moves every mix to `to`. The caller tells bookers and listeners once the landing is complete. */
+export function seekTo(transport: Transport, to: number | { readonly frame: number }): Landing {
+  if (checkSeek(transport, to)) return { sought: seekClock(transport, to as number) };
   const tape = transport.tape as NonNullable<Transport['tape']>;
   let t: number;
   let frame: Frame | undefined;
@@ -386,43 +393,40 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const f = coverFrame(transport, to.frame);
     t = f.at;
     // The frame being played is where the mix stands; any other is behind it, whatever its time.
-    if (f.seq === transport.seq) return { at: t, frame: f.seq, back: false };
+    if (f.seq === transport.seq) return { sought: { at: t, frame: f.seq, back: false } };
     frame = f;
   }
-  // A grid the host set over the tape's gives way to the one recorded where it lands.
-  if (transport.gridsHeld && !transport.driving) dropGrids(transport);
   // The clock the host gave it, which a seek that leaves the recorded run drives on at.
   const rate = transport.rate;
   const ramping = transport.ramping;
   let jumped = false;
   let remade: readonly Mixer<unknown, unknown>[] = [];
   let drives = false;
+  let failure: Landing['failure'];
   if (frame === undefined) {
     // Ahead, under the rate the recorded calls up to `t` set, past any frames rate 0 held at `t`.
     // Which rate that is shows only once the calls are played; one that never reaches `t`, paused or
     // slowing to rest short of it, jumps there. A seek that throws puts the mix back where it stood.
-    const { seq, ticked, lag, pacedSeq } = transport;
-    const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
+    const saved = checkpoint(transport);
     const depth = tape.undoDepth();
-    const left = transport.left;
-    const frames = transport.frames.all();
-    const before = transport.frames.numbered(seq) as Frame;
-    const end = before.end;
+    const before = transport.frames.numbered(saved.seq) as Frame;
     const effects = new SeekEffects();
     transport.seekEffects = effects;
     let u: number;
     let last = Number.NaN;
-    let succeeded = false;
     try {
+      if (transport.gridsHeld && !transport.driving) dropGrids(transport);
       last = replay(transport, (s) => s.at <= t);
+      const ticked = transport.ticked;
+      const paced = transport.pace !== null;
       transport.lag = 0;
       // Inverting the rate can land an ulp from where the host stood, which every later sync would carry.
       const at =
-        left !== null &&
-        left.t === t &&
-        left.u >= transport.u &&
-        (transport.pace === null ? left.u : transport.pace.reading(left.u)) === t
-          ? left.u
+        saved.left !== null &&
+        saved.left.t === t &&
+        saved.left.u >= transport.u &&
+        (transport.pace === null ? saved.left.u : transport.pace.reading(saved.left.u)) === t
+          ? saved.left.u
           : hostAhead(transport, t);
       u = Number.isNaN(last) ? at : Math.max(last, at);
       if (!Number.isNaN(last) && last > transport.u) transport.u = last;
@@ -447,34 +451,44 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
       // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
       const replayed = transport.seq;
+      const was = transport.now;
       transport.tick(t);
-      if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
+      const waiting = landsWaiting(u !== ticked, paced, false);
+      if (Number.isNaN(last) || was !== t)
+        moveEach(transport.members, t, (mix) => {
+          if (advances(mix, was, t, waiting)) return true;
+          carryLeaps(mix, replayed);
+          return false;
+        });
       else for (const mix of transport.members) carryLeaps(mix, replayed);
       // With no mix on it, its clock still moves, as a sync's does.
       transport.now = t;
-      succeeded = true;
     } catch (e) {
-      transport.lag = lag;
-      transport.ticked = ticked;
-      if (transport.seq !== seq || tape.undoDepth() !== depth) {
-        tape.goto(depth);
-        transport.pace = pace;
-        transport.pacedSeq = pacedSeq;
-        transport.frames.set(frames);
-        if (end === undefined) delete before.end;
-        else before.end = end;
-        remade = backTo(transport, before.at, before);
-        transport.seq = seq;
-        transport.left = left;
-        for (const m of transport.members) m.stir();
+      try {
+        if (transport.seq !== saved.seq || tape.undoDepth() !== depth) {
+          tape.goto(depth);
+          remade = backTo(transport, before.at, before, saved.reduced, saved);
+        }
+      } finally {
+        saved.restore();
+        transport.seekEffects = null;
+        effects.rollback();
       }
+      for (const m of remade) transport.unbook(m);
       throw e;
     } finally {
       transport.seekEffects = null;
-      effects.finish(succeeded);
-      for (const m of remade) transport.unbook(m);
     }
+    failure = effects.finish();
   } else {
+    const exact = t === frame.at;
+    const reduced = new Map<Mixer<unknown, unknown>, boolean>();
+    for (const mix of transport.members) reduced.set(mix, mix.reduced);
+    for (const drop of transport.dropped)
+      if (drop.seq >= frame.seq) reduced.set(drop.mix, drop.mix.reduced);
+    const pager = transport.pager;
+    if (pager !== null) pager.store.cut(frame.seq);
+    if (transport.gridsHeld && !transport.driving) dropGrids(transport);
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
     const stamp = Number.isNaN(end) ? hostBack(transport, t, frame) : end;
@@ -485,15 +499,15 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         tape.depthAt(dropped === undefined ? endStamp : Math.min(endStamp, dropped.before)),
       );
     };
-    if (t === frame.at) atEnd();
+    if (exact) atEnd();
     else tape.goto(tape.depthAt(stamp));
     try {
-      remade = backTo(transport, t, frame);
+      remade = backTo(transport, t, frame, reduced);
       transport.tick(t);
       for (const mix of transport.members) carryLeaps(mix, frame.seq);
     } catch (e) {
       atEnd();
-      backTo(transport, frame.at, frame);
+      backTo(transport, frame.at, frame, reduced, 'frame');
       transport.tick(frame.at);
       for (const mix of transport.members) carryLeaps(mix, frame.seq);
       transport.pin(frame.at);
@@ -509,13 +523,14 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   transport.kept();
   transport.parked.settle(transport);
   transport.begins(frame?.seq);
-  for (const m of transport.members) {
-    m.stir();
-    transport.unbook(m);
-  }
-  if (frame !== undefined) for (const m of remade) transport.unbook(m);
+  for (const m of transport.members) m.stir();
   transport.sought(t);
-  return { at: t, frame: frame?.seq ?? transport.seq, back: frame !== undefined };
+  return {
+    sought: { at: t, frame: frame?.seq ?? transport.seq, back: frame !== undefined },
+    bookers: [...transport.members, ...remade],
+    remade,
+    failure,
+  };
 }
 
 /**
@@ -557,49 +572,150 @@ function hostBack(transport: Transport, t: number, frame: Frame): number {
   return u > transport.u ? transport.u : u < frame.u ? frame.u : u;
 }
 
+/** The transport state an attempted replay can change before it lands. */
+function checkpoint(transport: Transport) {
+  const {
+    seq,
+    now,
+    u,
+    left,
+    lag,
+    ticked,
+    pacedSeq,
+    gridsHeld,
+    pausedReplay,
+    nextId,
+    traceStaggers,
+    offset,
+    replayRebaseGap,
+    replayRebaseSeq,
+  } = transport;
+  const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
+  const frames = transport.frames.all();
+  const current = transport.frames.numbered(seq) as Frame;
+  const end = current.end;
+  const grids = transport.grids?.checkpoint() ?? null;
+  const dropped = transport.dropped.slice();
+  const announced = transport.announced.map((mark) => ({ ...mark }));
+  const mixes = [...transport.members, ...dropped.map((drop) => drop.mix)];
+  const mixGrids = mixes.map((mix) => ({
+    mix,
+    grid: mix.grids?.checkpoint() ?? null,
+    returning: mix.returnGrids?.checkpoint() ?? null,
+  }));
+  const reduced = new Map(mixes.map((mix) => [mix, mix.reducedNow]));
+  const restoreStamps = transport.stamps.checkpoint();
+  return {
+    seq,
+    left,
+    reduced,
+    dropped,
+    restore() {
+      Object.assign(transport, {
+        seq,
+        now,
+        u,
+        left,
+        lag,
+        ticked,
+        pace,
+        pacedSeq,
+        gridsHeld,
+        grids,
+        pausedReplay,
+        nextId,
+        traceStaggers,
+        offset,
+        replayRebaseGap,
+        replayRebaseSeq,
+        announced,
+      });
+      transport.frames.set(frames);
+      if (end === undefined) delete current.end;
+      else current.end = end;
+      for (const { mix, grid, returning } of mixGrids) {
+        mix.grids = grid;
+        mix.returnGrids = returning;
+      }
+      restoreStamps();
+    },
+  };
+}
+
 /** Puts every mix back; answers those it let go of, as `dropRemade` does. */
-function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, unknown>[] {
+function backTo(
+  transport: Transport,
+  t: number,
+  frame: Frame,
+  reduced: ReadonlyMap<Mixer<unknown, unknown>, boolean>,
+  recovering?: ReturnType<typeof checkpoint> | 'frame',
+): Mixer<unknown, unknown>[] {
+  const rollback = typeof recovering === 'object' ? recovering : undefined;
   const remade = dropRemade(transport, frame.seq);
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
   const seq = frame.seq;
-  restoreJoinOrder(transport, u, seq);
+  if (rollback === undefined) restoreJoinOrder(transport, u, seq);
   // On the frame itself, the tape goes back to before the first drop in it, and makes again what was
   // announced from there on. The dropped mix's stopped clock tells which marks came before.
   const drop = t === frame.at ? transport.dropped.find((d) => d.seq === seq) : undefined;
   const stopped = drop?.mix.clock;
   const stays = (a: { seq: number; order: number }) =>
     a.seq < seq || (a.seq === seq && (stopped === undefined || stopped.knew(a.order)));
-  transport.undrop(seq, t === frame.at);
-  // What history kept after the frame is let go; the tape holds the calls that made it.
-  transport.announced = transport.announced.filter((mark) => {
-    const kept = stays(mark);
-    if (!kept && mark.seq === seq) transport.pager?.withdrawn.set(mark.order, seq);
-    return kept;
-  });
-  unfixAhead(transport.announced, u);
-  transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
-  if (transport.pacedSeq > seq) {
-    transport.pace = null;
-    transport.pacedSeq = Number.POSITIVE_INFINITY;
-  } else transport.pace?.cut(u, seq);
-  // The tape makes a grid set after the frame again, as it does a rate.
-  transport.grids?.cut(seq);
-  for (const m of transport.members) m.grids?.cut(seq);
-  transport.u = u;
-  transport.now = t;
+  if (rollback !== undefined) {
+    transport.restoreDrops(rollback.dropped);
+    rollback.restore();
+  } else {
+    transport.undrop(seq, t === frame.at);
+    // What history kept after the frame is let go; the tape holds the calls that made it.
+    transport.announced = transport.announced.filter((mark) => {
+      const kept = stays(mark);
+      if (!kept && mark.seq === seq) transport.pager?.withdrawn.set(mark.order, seq);
+      return kept;
+    });
+    unfixAhead(transport.announced, u);
+    transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
+    if (transport.pacedSeq > seq) {
+      transport.pace = null;
+      transport.pacedSeq = Number.POSITIVE_INFINITY;
+    } else transport.pace?.cut(u, seq);
+    // The tape makes a grid set after the frame again, as it does a rate.
+    transport.grids?.cut(seq);
+    for (const m of transport.members) m.grids?.cut(seq);
+    transport.u = u;
+    transport.now = t;
+  }
   const asking = earliestSample(transport.members, t);
-  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t, asking);
+  const waiting = landsWaiting(u !== frame.u, transport.pace !== null, false);
+  for (const m of transport.members)
+    back(
+      m,
+      sampleOf(m, t),
+      frame,
+      asking,
+      reduced.get(m) ?? m.reducedNow,
+      waiting,
+      recovering !== undefined,
+    );
   passDepartures(transport.members, asking);
-  cut(transport, seq, stays);
+  if (rollback === undefined) cut(transport, seq, stays);
   return remade;
 }
 
 /**
  * Puts one mix back as it stood at `t`, the time it samples at the end of frame `seq`, its
- * transport's clock already there; `on` past that frame's own time, where it moves on to `t`.
+ * transport's clock already there. Any further move follows the same sampling rule as sync.
  */
-function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, asking: number): void {
+function back<I, O>(
+  mix: Mixer<I, O>,
+  t: number,
+  frame: Frame,
+  asking: number,
+  reduced: boolean,
+  waiting: boolean,
+  recovering: boolean,
+): void {
+  const { seq } = frame;
   mix.places?.back(seq);
   mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
@@ -733,12 +849,13 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, askin
   mix.gpuBack?.(t, seq);
   // On the frame's own time its move is behind it: a second would land what the next frame does.
   // The move takes the exact clock, and rounds it onto the grid itself.
-  if (on) move(mix, mix.now);
+  if (frame.at < mix.now && advances(mix, frame.at, mix.now, waiting))
+    moveRestored(mix, mix.now, reduced);
   else {
     mix.frame = nextFrame();
-    mix.reducedNow = mix.reduced;
+    mix.reducedNow = reduced;
     // A voice history let go of may have placed an anchor then: placed again from what it holds.
     const ms = (mix.opts.history as { ms: number }).ms;
-    if (mix.anchored > 0 && mix.transport.forgotTo >= t - ms) place(mix);
+    if (!recovering && mix.anchored > 0 && mix.transport.forgotTo >= t - ms) place(mix);
   }
 }

@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
-import { transport } from '../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { TapeMaker } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
@@ -95,7 +95,7 @@ describe('numbered seeks with held timestamps', () => {
   });
 
   it('keeps future cue calls when seeking the current numbered frame in jump mode', () => {
-    const t = transport({ history: H, seek: 'jump' });
+    const t = transport({ history: H, seek: 'jump' }) as Transport;
     const m = mix<string, Pose>(K, { transport: t });
     t.sync(0);
     const saved = t.seq;
@@ -329,4 +329,156 @@ describe.each([
     m.seek(125);
     expect(m.voices()).toHaveLength(2);
   });
+});
+
+it('retains a leap by its exact frame time on a coarse grid', () => {
+  const m = mix<string, Pose>(K, { grid: 100, history: { ms: 100, tape } });
+  m.sync(0);
+  const span = m.span({ duration: 1000 });
+  const child = m.cue({ patch: run(100), owner: span, earliest: 300 });
+  m.sync(99);
+  span.rate = 0;
+  span.seek(350);
+  const frame = m.seq;
+  m.sync(100);
+  expect(child.state).toBe('live');
+  m.sync(150);
+  span.seek(360);
+  m.seek({ frame });
+  expect(child.state).toBe('pending');
+});
+
+it.each([0, 100])('seeks within a sampling interval as playback does, grid %s', (grid) => {
+  const m = mix<string, Pose>(K, { grid, history: H });
+  m.sync(0);
+  const span = m.span({ duration: 1000 });
+  const child = m.cue({ patch: run(100), owner: span, earliest: 300 });
+  span.rate = 0;
+  span.seek(350);
+  m.sync(100);
+  expect(child.state).toBe('live');
+  m.seek(50);
+  expect(child.state).toBe(grid === 0 ? 'live' : 'pending');
+});
+
+it('keeps the inner seek as the landing when a booker seeks again', () => {
+  const t = transport({ history: H });
+  const m = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
+  for (const at of [0, 100, 200, 300]) t.sync(at);
+  t.rate = -1;
+  const heard: number[] = [];
+  t.onSeek(({ at }) => heard.push(at));
+  let nested = false;
+  m.bookers = [
+    {
+      sync: () => {},
+      sought: () => {
+        if (nested) return;
+        nested = true;
+        t.seek(100);
+      },
+    },
+  ] as unknown as typeof m.bookers;
+  t.seek(200);
+  expect(heard).toEqual([100]);
+  t.sync(310);
+  expect(t.now).toBe(90);
+});
+
+it('visits the next booker when a cancellation drops its mix', () => {
+  const t = transport({ history: H });
+  const a = mix<string, Pose>(K, { transport: t });
+  const first = a as Mixer<string, Pose>;
+  const b = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
+  for (const at of [0, 100, 200]) t.sync(at);
+  let heard = 0;
+  first.bookers = [
+    {
+      sought: () => {
+        if (!first.dropped) t.drop(a);
+      },
+    },
+  ] as unknown as typeof first.bookers;
+  b.bookers = [
+    {
+      sought: () => {
+        heard++;
+      },
+    },
+  ] as unknown as typeof b.bookers;
+  t.seek(100);
+  expect(heard).toBe(1);
+});
+
+it('leaves the current frame in place when reduce rejects a rewind', () => {
+  let fail = false;
+  const fault = new Error('reduce failed');
+  const m = mix<string, Pose>(K, {
+    history: H,
+    reduce: () => {
+      if (fail) throw fault;
+      return false;
+    },
+  });
+  for (const at of [0, 100, 200]) m.sync(at);
+  const frame = m.seq;
+  fail = true;
+  expect(() => m.seek(100)).toThrow(fault);
+  fail = false;
+  expect([m.seq, m.now]).toEqual([frame, 200]);
+  m.seek(300);
+  expect(m.now).toBe(300);
+});
+
+it('keeps a mix already dropped in the frame of a failed seek', () => {
+  const t = transport({ history: H, seek: 'jump' }) as Transport;
+  const a = mix<string, Pose>(K, { transport: t });
+  const b = mix<string, Pose>(K, { transport: t });
+  let fail = false;
+  const fault = new Error('fit failed');
+  t.sync(0);
+  const span = b.span({
+    duration: 1000,
+    fit: (_span, _kids, plan) => {
+      if (fail) throw fault;
+      return plan;
+    },
+  });
+  b.cue({ patch: run(100), owner: span });
+  b.cue({ patch: run(100), owner: span, earliest: 300 });
+  t.sync(50);
+  t.drop(a);
+  fail = true;
+  expect(() => t.seek(150)).toThrow(fault);
+  fail = false;
+  expect(t.members).not.toContain(a);
+  t.sync(60);
+  b.cue({ patch: hold });
+  expect(t.stamps.frameCall?.held).toBeUndefined();
+});
+
+it('puts back a held grid over recorded calls after a forward seek fails', () => {
+  const t = transport({ history: H }) as Transport;
+  const m = mix<string, Pose>(K, { transport: t });
+  let fail = false;
+  const fault = new Error('fit failed');
+  t.sync(0);
+  const span = m.span({
+    duration: 1000,
+    fit: (_span, _kids, plan) => {
+      if (fail) throw fault;
+      return plan;
+    },
+  });
+  m.cue({ patch: run(100), owner: span });
+  m.cue({ patch: run(100), owner: span, earliest: 300 });
+  t.sync(50);
+  t.sync(150);
+  m.cue({ patch: hold });
+  t.seek(50);
+  t.grid = 25;
+  expect(t.gridsHeld).toBe(true);
+  fail = true;
+  expect(() => t.seek(175)).toThrow(fault);
+  expect([t.grid, t.gridsHeld, t.now]).toEqual([25, true, 50]);
 });

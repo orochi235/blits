@@ -133,7 +133,7 @@ import {
   ownerOf,
   ownerVoice,
 } from '../voice/cue.js';
-import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
+import { drop, dropIn, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
 import { muteFade } from '../voice/fade-options.js';
@@ -1390,7 +1390,6 @@ const methods = {
   drop,
   dropIn,
   releaseIn,
-  recordDrop,
   onSeek,
   call,
 };

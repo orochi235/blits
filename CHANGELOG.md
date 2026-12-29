@@ -34,6 +34,30 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Keep rest stamps tied to poses delivered by host reads, including when callbacks probe another mix.
 
 - Keep pending changes and landed subjects distinct when estimating a voice's landing time.
+- Keep replacement plots in force when seeking or projecting past drops they superseded.
+
+- Keep parked positions visible to retained frames from before a pause while reclaiming indices whose placements are no longer visible.
+
+- Keep skipped placement indices available when replay or projection restores a higher recorded index first.
+
+- Match grouped placement subjects using the same key equality as the subject store.
+
+- Restore held grids, jump stamps, and prior mix drops after an unsuccessful forward seek.
+
+- Keep the current history frame when reduced-motion lookup or a store cut rejects a rewind.
+
+- Finish the seek and settle voice promises before reporting a deferred paging error, and protect patch packing from mutations during the seek.
+
+- Carry projected subject state through intermediate stages until the next recorded deletion.
+
+- Keep seek notifications and reverse playback anchored to the latest landing when a booking cancellation seeks again, and notify remaining mixes when one is dropped.
+
+- Leave waiting children pending when a seek stays inside the current grid cell.
+
+- Keep owner leaps for the full lifetime of their history frames on gridded mixes.
+
+- Keep the index and position of a placement reserved for its original tape branch when another branch places the same subject.
+
 - Preserve small GPU norm contributions when stronger ones cancel, for numeric channels and vector axes.
 
 - Compare nearby GPU colors directly for `darkerColor` and `lighterColor` so rounded lightness can no longer hide the difference between them.

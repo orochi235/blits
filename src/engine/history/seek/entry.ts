@@ -126,13 +126,23 @@ export function seekUntold(
     transport.unheld();
     const frameCall = transport.stamps.frameCall;
     transport.stamps.finishFrame(transport.seq, transport.members);
-    const sought = seekTo(transport, to);
+    const { sought, bookers, remade, failure } = seekTo(transport, to);
     if (transport.stamps.frameCall === frameCall && frameCall?.seq !== sought.frame)
       transport.stamps.frameCall = undefined;
     transport.replayRebaseGap = 0;
     transport.replayRebaseSeq = Number.NaN;
-    transport.seeks++;
-    return seekListeners(transport, sought);
+    const generation = ++transport.seeks;
+    const tell = seekListeners(transport, sought);
+    if (bookers !== undefined)
+      for (const mix of bookers) {
+        if (transport.seeks !== generation) break;
+        if (!mix.dropped || remade?.includes(mix)) transport.unbook(mix);
+      }
+    if (failure === undefined) return tell;
+    return () => {
+      tell();
+      throw failure.error;
+    };
   } finally {
     transport.unhush();
   }
