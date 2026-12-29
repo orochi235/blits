@@ -293,3 +293,38 @@ test('a failed replay does not hide nonfinite values in the live pose', async ()
     live.close();
   }
 });
+
+test.each([
+  [60, 'throws'],
+  [45, 'throws'],
+  [60, 'NaN'],
+  [45, 'NaN'],
+])('compares live with the surviving cadence when %i fps returns %s', async (fps, fault) => {
+  const real = vi.mocked(build).getMockImplementation();
+  const read = vi.mocked(readInto).getMockImplementation();
+  if (!real || !read) throw new Error('missing deck builder');
+  const live = make();
+  const fast = real(0, 0.05, undefined);
+  const slow = real(0, 0.05, undefined);
+  const bad = fps === 60 ? fast : slow;
+  vi.mocked(build).mockReturnValueOnce(fast).mockReturnValueOnce(slow);
+  if (fault === 'throws')
+    vi.spyOn(bad.m, 'seek').mockImplementation(() => {
+      throw new Error('bad seek');
+    });
+  vi.mocked(readInto).mockImplementation((d, out) => {
+    read(d, out);
+    out[0] = d === bad ? Number.NaN : d === fast ? 20 : d === slow ? 30 : 10;
+  });
+  try {
+    play(live, 1);
+    const found = await live.check();
+    expect(found).toHaveLength(2);
+    expect(found[1]?.what).toContain(
+      fps === 60 ? 'live 10 fresh 30 at 45 fps' : 'live 10 fresh 20 at 60 fps',
+    );
+    expect(live.stats()).toMatchObject({ checked: 0, checkedMid: 0 });
+  } finally {
+    live.close();
+  }
+});

@@ -185,33 +185,37 @@ export const deck: Make = ({ seed, size, lanes }) => {
           what: `nonfinite pose at ${cp.label} at mix ${cp.now.toFixed(3)}: ${invalid.join(', ')}`,
         });
       }
-      // A pose is finite or not by itself; comparing it needs every replay. A nonfinite number is
-      // reported above, and only the comparisons it is part of are skipped.
-      const [base] = runs;
-      if (!base || runs.length !== STEPS.length) continue;
-      const unstable = new Set<number>();
-      for (const run of runs.slice(1)) {
-        for (let k = 0; k < width; k++) {
-          if (agree(base.got[k] as number, run.got[k] as number)) continue;
+      // Compare each channel using the available finite values, in cadence order.
+      const [fast, slow] = runs;
+      if (!fast) continue;
+      let unstable = false;
+      let first = -1;
+      let reference = fast;
+      let differ = 0;
+      for (let k = 0; k < width; k++) {
+        const a = fast.got[k] as number;
+        const b = slow?.got[k];
+        if (slow && b !== undefined && !agree(a, b)) {
           framed ??= {
             kind: 'fail',
             at: cp.frame,
             what:
               `a fresh deck sought to ${cp.label} reads differently by frame rate alone: ${where(d, k)} is ` +
-              `${base.got[k]} at ${(1000 / base.ms).toFixed(0)} fps and ${run.got[k]} at ${(1000 / run.ms).toFixed(0)} fps`,
+              `${a} at ${(1000 / fast.ms).toFixed(0)} fps and ${b} at ${(1000 / slow.ms).toFixed(0)} fps`,
           };
-          unstable.add(k);
+          unstable = true;
+          continue;
+        }
+        const run = !Number.isFinite(a) && slow ? slow : fast;
+        if (agree(cp.values[k] as number, run.got[k] as number)) continue;
+        differ++;
+        if (first < 0) {
+          first = k;
+          reference = run;
         }
       }
-      if (unstable.size > 0) framedAt++;
-      let first = -1;
-      let differ = 0;
-      for (let k = 0; k < width; k++) {
-        if (unstable.has(k) || agree(cp.values[k] as number, base.got[k] as number)) continue;
-        differ++;
-        if (first < 0) first = k;
-      }
-      if (invalid.length === 0) {
+      if (unstable) framedAt++;
+      if (invalid.length === 0 && runs.length === STEPS.length) {
         checked++;
         if (cp.mid) checkedMid++;
       }
@@ -221,7 +225,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
         at: cp.frame,
         what:
           `frame ${cp.frame}, ${cp.mid ? 'mid-build in' : 'settled on'} ${cp.label} at mix ${cp.now.toFixed(3)}: ${where(d, first)} live ` +
-          `${cp.values[first]} fresh ${base.got[first]}, ${differ} of ${width} numbers differ; recent: ${cp.recent.join('; ')}`,
+          `${cp.values[first]} fresh ${reference.got[first]} at ${(1000 / reference.ms).toFixed(0)} fps, ${differ} of ${width} numbers differ; recent: ${cp.recent.join('; ')}`,
       });
     }
     if (framed) found.push(framed);
