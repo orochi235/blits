@@ -82,36 +82,25 @@ export function oldestFrame<I>(mix: Mixer<I, unknown>): number {
   return t.pager === null ? (t.frames.first?.seq ?? mix.seq) : 0;
 }
 
-/** When a subject's answer was first folded by, and whether a drop had let go of one before it. */
-interface Since {
+/** One answer's lifetime, ending at the first frame where it no longer stood. */
+interface DatedAnswer {
+  readonly delay: number | null;
   readonly from: number;
-  readonly again: boolean;
+  to: number;
 }
 
-/** An answer a drop or a bringing back let go of, which stood from frame `from` until `to`. */
-interface Past extends Since {
-  readonly delay: number | null;
-  readonly to: number;
+interface AnswerHistory<I> {
+  readonly runs: Map<I, DatedAnswer[]>;
+  untilSweep: number;
 }
 
 /** One voice's answers, for the subjects it was asked about since its cue. */
 interface Known<I> {
-  /** Its delay where reached, else null. */
   readonly by: Store<I, number | null>;
-  /** The cue they are for: one a replay makes again meets its subjects afresh. */
   readonly cuedSeq: number;
-  /** Seeks back the mix had made when these were last known to stand. */
   backs: number;
-  /** Set by a seek back until the voice's next fold. */
-  sought: boolean;
-  /** Under history, the frame its first answers were folded in, and each later one's. */
-  readonly first: number;
-  readonly later: Store<I, Since>;
-  /** Under history, the answers each registered subject had before its last, oldest first. */
-  readonly past: Map<I, Past[]>;
+  readonly history: AnswerHistory<I> | null;
 }
-
-const nextSweep = new WeakMap<Past[], number>();
 
 /** What a hook reads through, let go of when the side's hooks lapse, wherever their voices are. */
 interface Life<I> {
@@ -173,8 +162,6 @@ export class Answers<I> {
       if (!this.installed.has(voice)) continue;
       const known = this.known.get(voice);
       if (!list.some((subject) => known?.by.has(subject))) this.unhook(voice);
-      if (known !== undefined)
-        for (const subject of known.past.keys()) if (!at.has(subject)) known.past.delete(subject);
     }
   }
 
@@ -190,19 +177,19 @@ export class Answers<I> {
       const known = this.knownOf(voice, this.backs - 1);
       if (known === undefined) continue;
       known.backs = this.backs;
-      known.sought = true;
-      for (const [subject, past] of known.past) {
-        const at = past.findIndex((e) => e.to > frame);
-        if (at >= 0) {
-          const e = past[at] as Past;
-          past.length = at;
-          known.by.set(subject, e.delay);
-          known.later.set(subject, e);
+      if (known.history === null) continue;
+      for (const [subject, run] of known.history.runs) {
+        while ((run.at(-1)?.from ?? -Infinity) > frame) run.pop();
+        const last = run.at(-1);
+        if (last === undefined || last.to <= frame) {
+          known.by.delete(subject);
+          if (last === undefined) known.history.runs.delete(subject);
+        } else {
+          last.to = Infinity;
+          known.by.set(subject, last.delay);
         }
-        // One made after `frame` is given again, unless a drop before it had the subject asked afresh.
-        const since = known.later.get(subject);
-        if (since?.again && since.from > frame) known.by.delete(subject);
       }
+      if (this.list.some((subject) => known.by.has(subject))) this.hook(voice);
     }
     this.made = new WeakMap();
     this.candidate = new WeakMap();
@@ -217,36 +204,48 @@ export class Answers<I> {
   /** Forgets `voice`'s answer for `subject`, so its next `of` asks for it afresh. */
   forget(voice: Voice<I, unknown>, subject: I): void {
     const known = this.knownOf(voice);
-    if (known !== undefined) {
-      this.keepPast(known, subject);
-      known.by.delete(subject);
-    }
+    if (known !== undefined) this.write(known, subject, undefined);
     this.made.delete(voice);
     this.candidate.delete(voice);
   }
 
-  /** Keeps, under history, the answer a subject is about to lose, for a seek back to before it does. */
-  private keepPast(known: Known<I>, subject: I): void {
-    const { transport, seq } = this.mix;
-    const delay = known.by.get(subject);
-    if (delay === undefined || transport.history === undefined || !this.at.has(subject)) return;
-    const { from, again } = known.later.get(subject) ?? { from: known.first, again: false };
-    let past = known.past.get(subject);
-    if (past === undefined) {
-      past = [];
-      known.past.set(subject, past);
+  /** Writes a meeting or ends it, keeping all answers a seek can still reach. */
+  private write(known: Known<I>, subject: I, delay: number | null | undefined): void {
+    if (Object.is(known.by.get(subject), delay)) return;
+    if (delay === undefined) known.by.delete(subject);
+    else known.by.set(subject, delay);
+    const history = known.history;
+    if (history === null) return;
+    const { seq } = this.mix;
+    const { runs } = history;
+    let run = runs.get(subject);
+    if (run === undefined) {
+      run = [];
+      runs.set(subject, run);
     }
-    past.push({ delay, from, again, to: seq });
-    known.later.set(subject, { from: Number.POSITIVE_INFINITY, again: true });
+    const last = run.at(-1);
+    if (last?.to === Infinity) {
+      if (last.from === seq) run.pop();
+      else last.to = seq;
+    }
+    if (delay !== undefined) run.push({ delay, from: seq, to: Infinity });
+    if (run.length === 0) runs.delete(subject);
+    if (--history.untilSweep > 0) return;
     const first = oldestFrame(this.mix);
-    let gone = 0;
-    while (gone < past.length && (past[gone] as Past).to <= first) gone++;
-    if (gone > 0) past.splice(0, gone);
-    // Dropped over and over while the clock holds, it leaves answers no seek can land on.
-    if (past.length < (nextSweep.get(past) ?? 64)) return;
-    const kept = past.filter((e) => transport.frames.landsBetween(e.from, e.to));
-    past.splice(0, past.length, ...kept);
-    nextSweep.set(past, Math.max(64, past.length * 2));
+    const { frames } = this.mix.transport;
+    let retained = 0;
+    for (const [key, entries] of runs) {
+      const kept = entries.filter(
+        (e) =>
+          e.to === Infinity || (e.to > first && frames.landsBetween(Math.max(first, e.from), e.to)),
+      );
+      if (kept.length === 0) runs.delete(key);
+      else {
+        runs.set(key, kept);
+        retained += kept.length;
+      }
+    }
+    history.untilSweep = Math.max(64, retained);
   }
 
   private unhook(voice: Voice<I, unknown>): void {
@@ -300,21 +299,14 @@ export class Answers<I> {
     this.made.set(voice, answer);
     this.candidate.delete(voice);
     if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) return;
-    const { seq } = this.mix;
-    const before = this.knownOf(voice);
-    const known: Known<I> = before ?? {
+    const known: Known<I> = this.knownOf(voice) ?? {
       by: new Store(),
       cuedSeq: voice.cuedSeq,
       backs: this.backs,
-      sought: false,
-      first: seq,
-      later: new Store(),
-      past: new Map(),
+      history:
+        this.mix.transport.history === undefined ? null : { runs: new Map(), untilSweep: 64 },
     };
-    if (before === undefined) this.known.set(voice, known);
-    const dated = before !== undefined && this.mix.transport.history !== undefined;
-    const { by, sought } = known;
-    known.sought = false;
+    this.known.set(voice, known);
     let stood = true;
     for (let i = 0; i < this.list.length; i++) {
       const s = this.list[i] as I;
@@ -327,15 +319,17 @@ export class Answers<I> {
         delay !== null &&
         met === undefined &&
         answer.delays !== null &&
-        (sought || by.get(s) === undefined)
+        known.by.get(s) === undefined
       )
         staggerMet(this.mix, voice, s, staggerKept(this.mix, voice, s) ?? delay);
-      if (dated && by.get(s) === undefined)
-        known.later.set(s, { from: seq, again: known.later.get(s)?.again === true });
-      by.set(s, delay);
+      this.write(known, s, delay);
     }
     // Answered again for the next fold, by the meetings that stand.
     if (!stood) this.made.delete(voice);
+    this.hook(voice);
+  }
+
+  private hook(voice: Voice<I, unknown>): void {
     const life = this.life;
     const read = (subject: I) => {
       const { answers } = life;
@@ -403,7 +397,6 @@ export class Answers<I> {
       if (delays !== null) delays[i] = delay ?? 0;
     };
     const known = this.knownOf(voice);
-    const sought = known?.sought === true;
     if (named === null) journalOf(this.mix, voice);
     const asks = this.asks;
     for (let i = 0; i < n; i++) {
@@ -417,7 +410,7 @@ export class Answers<I> {
             : reached(candidate.reach, i)
               ? (candidate.delays?.[i] ?? 0)
               : null;
-        delay = this.unnamed(voice, s, known?.by.get(s), sought, before);
+        delay = this.unnamed(voice, s, known?.by.get(s), before);
       }
       put(i, delay);
     }
@@ -443,6 +436,7 @@ export class Answers<I> {
   private metAs(voice: Voice<I, unknown>, s: I): number | null | undefined {
     const parted = voice.parted?.has(s) === true;
     const held = voice.subjects.get(s);
+    if (held?.metSeq === Infinity) return undefined;
     if (held?.reaches) return held.delay;
     if (parted) return undefined;
     return held !== undefined || unreached(voice, headOf(this.mix, s)?.slot ?? -1)
@@ -458,16 +452,14 @@ export class Answers<I> {
     voice: Voice<I, unknown>,
     s: I,
     had: number | null | undefined,
-    sought: boolean,
     candidate: number | null | undefined,
   ): number | null {
     let met = this.metAs(voice, s);
     if (met !== undefined) return met;
-    if (!sought && had !== undefined) return had;
+    if (had !== undefined) return had;
     if (candidate !== undefined) return candidate;
-    if (had === null) return null;
     const { target, stagger } = voice.spec;
-    if (had === undefined && target !== undefined) {
+    if (target !== undefined) {
       this.asks++;
       const reaches = askIn(this.mix, target, s);
       met = this.metAs(voice, s);
@@ -475,7 +467,7 @@ export class Answers<I> {
       if (reaches === false) return null;
     }
     if (stagger === undefined) return 0;
-    const kept = voice.staggers?.next(s) ?? had;
+    const kept = voice.staggers?.next(s);
     if (kept !== undefined) return kept;
     this.asks++;
     const delay =

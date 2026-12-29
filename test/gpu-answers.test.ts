@@ -189,3 +189,40 @@ it('gives back the answer that stood before a subject faded out and was brought 
   expect(answered(m)).toEqual([0]);
   m.close();
 });
+
+it('restores the GPU target answer across re-registration and a later CPU meeting', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, side, fold } = made([cell, other]);
+  let reaches = false;
+  m.cue({ patch: one(), loop: true, target: (c) => c === other || reaches });
+  await fold();
+  const stood = m.seq;
+  await fold();
+  side.subjects([other], () => ({}));
+  reaches = true;
+  expect(m.probe(cell).y).toBe(1);
+  side.subjects([cell, other], () => ({}));
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: stood });
+  await fold(0);
+  expect(answered(m)).toEqual([null, 0]);
+  expect(m.probe(cell).y).toBe(0);
+  m.close();
+});
+
+it('forgets a first GPU target answer made after the sought frame', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, side, fold } = made([cell, other]);
+  let reaches = false;
+  m.cue({ patch: one(), loop: true, target: (c) => c === other || reaches });
+  m.sync(8);
+  const stood = m.seq;
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.seek({ frame: stood });
+  reaches = true;
+  side.channel('y');
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- GPU seeks restore the target answers that stood then, including across registration changes and later CPU meetings.
+
 - The first compiled GPU fold rechecks target answers from older frames.
 
 - Fitting GPU stand-ins can fold channels even when the requested layout exceeds binding limits.
