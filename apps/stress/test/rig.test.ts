@@ -144,14 +144,15 @@ test('checking a finished rig again returns the same findings and plays no furth
     columns,
   ) {
     pull.call(this, subjects, columns);
-    (columns as { pos?: Float64Array }).pos?.fill(9);
+    // One bad bone at each checkpoint produces many failed readings.
+    (columns as { pos?: Float64Array }).pos?.fill(9, 0, 3);
   });
   const { s } = play('rig', 0.1, 1);
   try {
     const first = await s.check();
     const kept = structuredClone(first);
     const { checked } = s.stats();
-    expect(first.at(-1)?.what).toContain('more bones read a pos');
+    expect(first.at(-1)?.what).toContain('21 more pos readings');
     expect(await s.check()).toEqual(kept);
     expect(first).toEqual(kept);
     expect(s.stats().checked).toBe(checked);

@@ -249,6 +249,14 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600, browser }) => {
     fresh = true;
   }
 
+  function reportOmitted(count: number, column: 'rot' | 'pos'): void {
+    if (count > MAX_FAILS)
+      found.push({
+        kind: 'fail',
+        what: `${count - MAX_FAILS} more ${column} readings are off their role's blend (one bone at one checkpoint per reading)`,
+      });
+  }
+
   /** Plays on through the last checkpoints, then sums up the findings past the cap. */
   function finish(): void {
     for (let k = 0; k < CHECKS; k++) {
@@ -257,16 +265,8 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600, browser }) => {
       pulled();
       checkpoint(last);
     }
-    if (fails > MAX_FAILS)
-      found.push({
-        kind: 'fail',
-        what: `${fails - MAX_FAILS} more bones read a rot off their role's blend`,
-      });
-    if (posFails > MAX_FAILS)
-      found.push({
-        kind: 'fail',
-        what: `${posFails - MAX_FAILS} more bones read a pos off their role's blend`,
-      });
+    reportOmitted(fails, 'rot');
+    reportOmitted(posFails, 'pos');
   }
 
   const scenario: Scenario = {
