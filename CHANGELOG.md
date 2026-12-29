@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Include subjects at the rounded radius of a hard-edged ball in spatial weights and bounds.
+
 - Avoid rerunning spatial selectors when a ball coordinate changes only the sign of zero.
 - Keep a live handle read inside a historical projection on live spatial inputs.
 

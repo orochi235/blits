@@ -1,4 +1,5 @@
 import type { Ball, Easing, Signal } from '../../../types.js';
+import { withinDistance } from '../../../values/geometry/grid.js';
 import { curve } from '../../../values/motion/easing/easing.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import { clampWeight } from '../../time/clock.js';
@@ -162,11 +163,8 @@ export function around<I, O>(
       const dy = (places.xy[2 * i + 1] as number) - y;
       d2 = dx * dx + dy * dy;
     } else d2 = places.d2(i, ball.x, y, z);
-    const r2 = r >= 0 ? r * r : Number.NaN;
-    if (!(d2 <= r2)) return 0;
-    if (r > 0 && d2 < Number.POSITIVE_INFINITY) return shape(1 - Math.sqrt(d2) / r);
-    const distance = places.distance(i, ball.x, y, z);
-    return distance <= r ? shape(r === 0 ? 1 : 1 - distance / r) : 0;
+    const distance = places.radiusDistance(i, ball.x, y, z, d2, r * r);
+    return withinDistance(distance, r) ? shape(r === 0 ? 1 : 1 - distance / r) : 0;
   };
   balls.set(read, { ball, mix: this });
   return read as Signal<I>;

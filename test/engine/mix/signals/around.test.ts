@@ -632,3 +632,15 @@ it.each([true, false])('ignores signed zero changes in ball geometry, lanes %s',
   expect(m.probe(dot).x).toBe(10);
   expect(reads).toBe(before);
 });
+
+it.each([true, false])('includes the rounded radius at a hard edge, lanes %s', (lanes) => {
+  const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+  const dot = { x: 1, y: 1, seed: 0 };
+  m.plot([dot], Float64Array.of(1, 1, 1), { axes: 3 });
+  m.cue({
+    patch: keys(1000, [{ at: 0, delta: { x: 1 } }]),
+    weight: m.around({ x: 0, r: Math.sqrt(3) }, { ease: { steps: 1, jump: 'start' } }),
+  });
+  m.sync(0);
+  expect(m.probe(dot).x).toBe(1);
+});

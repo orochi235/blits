@@ -1,5 +1,8 @@
 import { cellOf, edgeOf, units } from './grid-geometry.js';
 
+/** A rounded distance on its inclusive boundary is within the ball. */
+export const withinDistance = (distance: number, r: number): boolean => distance <= r;
+
 /**
  * Positions side by side, `axes` numbers a place, `x`, then `y` and `z` where there are, and a
  * uniform grid over `x` and `y` built again at the first query after they move, so a ball finds the
@@ -200,6 +203,11 @@ export class Grid {
     return axes === 2 ? Math.hypot(dx, dy) : Math.hypot(dx, dy, (xy[k + 2] as number) - z);
   }
 
+  /** Distance for a radius test, with an overflow-safe fallback for large coordinates. */
+  radiusDistance(i: number, x: number, y: number, z: number, d2: number, r2: number): number {
+    return d2 === Infinity && r2 === Infinity ? this.distance(i, x, y, z) : Math.sqrt(d2);
+  }
+
   protected withinRadius(
     i: number,
     x: number,
@@ -210,8 +218,8 @@ export class Grid {
   ): boolean {
     if (!(r >= 0)) return false;
     const d2 = this.d2(i, x, y, z);
-    if (r2 !== Number.POSITIVE_INFINITY) return d2 <= r2;
-    return this.finite(i) && (d2 < r2 || this.distance(i, x, y, z) <= r);
+    if (r === Infinity) return this.finite(i);
+    return withinDistance(this.radiusDistance(i, x, y, z, d2, r2), r);
   }
 
   /**
@@ -244,7 +252,7 @@ export class Grid {
         if (flat) {
           const dx = (xy[2 * i] as number) - x;
           const dy = (xy[2 * i + 1] as number) - cy;
-          if (dx * dx + dy * dy <= r2) count = this.push(i, count);
+          if (withinDistance(Math.sqrt(dx * dx + dy * dy), r)) count = this.push(i, count);
         } else if (this.withinRadius(i, x, cy, z, r, r2)) count = this.push(i, count);
       }
     }
@@ -274,11 +282,9 @@ export class Grid {
     const r1 = Math.min(this.rows - 1, edgeOf(cy, out, this.y0, size, 1));
     const inRing = (i: number): boolean => {
       const d2 = this.d2(i, x, cy, z);
-      if (out2 < Number.POSITIVE_INFINITY || d2 < Number.POSITIVE_INFINITY)
-        return d2 > r2 && d2 <= out2;
-      if (!this.finite(i)) return false;
-      const d = this.distance(i, x, cy, z);
-      return d > r && d <= out;
+      if (r === Infinity || (out === Infinity && !this.finite(i))) return false;
+      const d = this.radiusDistance(i, x, cy, z, d2, out2);
+      return d > r && withinDistance(d, out);
     };
     let count = 0;
     for (let row = r0; row <= r1; row++)
@@ -288,7 +294,8 @@ export class Grid {
           const ax = this.x0 + col * size - x;
           const ay = this.y0 + row * size - cy;
           const farY = a === 1 ? 0 : Math.max(ay * ay, (ay + size) ** 2);
-          if (Math.max(ax * ax, (ax + size) ** 2) + farY <= r2) continue;
+          if (withinDistance(Math.sqrt(Math.max(ax * ax, (ax + size) ** 2) + farY), r))
+            continue;
         }
         const c = row * this.cols + col;
         for (let k = this.starts[c] as number; k < (this.starts[c + 1] as number); k++) {
