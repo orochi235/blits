@@ -69,7 +69,7 @@ const WHOLE_TAGS = (Object.keys(WHOLES) as WholeMode[])
  * - `blits_over_free(pose: vec4f, under: vec3f) -> vec3f` for `multiply`, `screen`, `add`,
  *   `lighten`, and `darken`, the pose `[x, y, z, tag]`.
  * - `blits_lay(tag: f32, base: vec3f, layer: vec4f) -> vec3f` lays one layer `(r, g, b, α)` of an
- *   ordered mode's stack `[tag, n, r, g, b, α, …]` over `base`; lay layers `0..n` in order over the
+ *   ordered mode's stack `[tag, n, r, g, b, α, …]` over `base`; lay the `n` layers in index order, starting at 0, over the
  *   decoded base, then `clamp` to 0..1.
  *
  * @category gpu
