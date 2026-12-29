@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Clarify how gain affects mean channels when their patches read the scaled weight.
+
 - Clarify that unlisted mixes inherit their transport’s history.
 
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.

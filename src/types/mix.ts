@@ -399,8 +399,8 @@ export interface Mix<I, O, H = unknown> {
    * back leaves the recorded calls ahead in place. So a seek back into a stretch played at a lower
    * gain shows it at the gain standing now. It takes effect at the next read, on every path, and a
    * patch's {@link Setting.weight | `weight`} includes it. A `mean` channel's voices all scale
-   * alike, so it holds its value until the gain reaches 0; a `last` channel switches off where its
-   * band says. Throws for a gain outside 0 to 1, and inside a patch, easing or signal.
+   * alike, so if their contributions stay the same, the mean holds until gain reaches 0. A patch
+   * reading the scaled weight can change its contribution. A `last` channel switches off where its band says. Throws for a gain outside 0 to 1, and inside a patch, easing or signal.
    */
   gain: number;
   /**
