@@ -588,6 +588,12 @@ it('keeps a nested live handle read out of a historical spatial view', () => {
   const m = plain<Dot, XY>(kit({ x: sum() }), { lanes: false, history: { ms: 100, tape } });
   const dot = { seed: 0, x: 0, y: 0 };
   const observer = { seed: 1, x: 0, y: 0 };
+  const moving = { seed: 2, x: 0, y: 0 };
+  const motion = m.cue({
+    patch: tween<Dot, XY>('x', { from: 0, to: 10, ms: 100 }),
+    subjects: [moving],
+  });
+  let landing: [boolean, number] | undefined;
   m.plot([dot], Float64Array.of(0, 0));
   const handle = m.cue({
     patch: patch<Dot, XY>(1000, (_, _subject, setting) => ({ x: setting.weight }), {
@@ -598,16 +604,28 @@ it('keeps a nested live handle read out of a historical spatial view', () => {
     subjects: [dot],
   });
   m.cue({
-    patch: patch<Dot, XY>(0, () => ({ x: Number(handle.read(dot, 10)?.value) }), { writes: ['x'] }),
+    patch: patch<Dot, XY>(
+      0,
+      () => {
+        landing = [motion.landed, motion.landsIn];
+        return { x: Number(handle.read(dot, 10)?.value) };
+      },
+      { writes: ['x'] },
+    ),
     subjects: [observer],
   });
   m.sync(0);
   expect(m.probe(dot).x).toBe(1);
+  m.probe(moving);
   m.sync(16);
   m.drop(dot);
   m.sync(32);
   expect(handle.read(dot, 10)?.value).toBe(0);
+  const liveLanding = [motion.landed, motion.landsIn];
+  expect(liveLanding[0]).toBe(false);
+  expect(liveLanding[1]).toBeGreaterThan(0);
   expect(m.project(0).probe(observer).x).toBe(0);
+  expect(landing).toEqual(liveLanding);
 });
 
 it.each([true, false])('ignores signed zero changes in ball geometry, lanes %s', (lanes) => {

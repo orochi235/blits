@@ -183,17 +183,20 @@ describe('ordered blend modes on a color channel', () => {
   });
 
   it.each([true, false])('collapses a lone ordered role with a custom lerp, lanes %s', (lanes) => {
-    const tint = color(difference());
-    const lerp = tint.lerp;
-    tint.lerp = (a, b, u) => lerp(a, b, u * u);
-    const held = pose(tint, [
-      [0xffffff, 1],
-      [0xffffff, 1],
-    ]);
-    const m = mix<Part, Pose>(kit({ tint }), { lanes });
-    m.cue({ patch: holds(held), role: 'one' });
-    m.sync(0);
-    expect(m.probe(part).tint?.[1]).toBe(1);
+    for (const grouped of [false, true]) {
+      const tint = color(difference());
+      const lerp = tint.lerp;
+      tint.lerp = (a, b, u) => lerp(a, b, u * u);
+      const held = pose(tint, [
+        [0xffffff, 1],
+        [0xffffff, 1],
+      ]);
+      const channel = grouped ? vec([tint, sum()]) : tint;
+      const m = mix<Part, Pose>(kit({ tint: channel }), { lanes });
+      m.cue({ patch: holds(grouped ? [...held, 2] : held), role: 'one' });
+      m.sync(0);
+      expect(m.probe(part).tint?.[1]).toBe(1);
+    }
   });
 
   it('gives css one layer at its opacity, for opacity and mix-blend-mode to lay on', () => {

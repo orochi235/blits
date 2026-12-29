@@ -361,8 +361,8 @@ it('carries the live frame selector read into a current-time projection', () => 
   expect(m.probe(a).crawl).toBe(live);
 });
 
-it('keeps the selector state when blend member records rebuild', () => {
-  const m = mix<Part, Pose>(K, { lanes: false });
+it.each([true, false])('keeps selector state when blend members rebuild, lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes });
   const a = { id: 'a' };
   const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
   const finite = (v: number) =>
