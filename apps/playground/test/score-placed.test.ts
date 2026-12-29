@@ -902,3 +902,17 @@ it('keeps overlapping fades from owners with different anchored ends', () => {
   if (!a) throw new Error('missing clip');
   expect(clipPolygon(a, scaleOf(1000, 1000, 0), 0, 12, 1000).split(' ')).toContain('800,9');
 });
+
+it.each([0, 100])('books hits with %s ms of delay on every subject', (delay) => {
+  const hits = [{ at: 50, event: 'hit' }];
+  const stagger = { code: `() => ${delay}` };
+  const stopped = drawn(comp([once('a', { start: 500, rate: 0, seek: 100, hits, stagger })])).clip('a');
+  expect(stopped && tickTimes(stopped, 2000)).toEqual([500]);
+  const forward = drawn(comp([once('a', { start: 500, hits, stagger })])).clip('a');
+  expect(forward && tickTimes(forward, 2000)).toEqual([550]);
+  const reversed = drawn(comp(
+    [once('a', { owner: 'o', start: 100, rate: -1, hits, stagger })],
+    [group({ id: 'o', rate: -1, seek: 1000 })],
+  )).clip('a');
+  expect(reversed && tickTimes(reversed, 2000)).toEqual([550]);
+});

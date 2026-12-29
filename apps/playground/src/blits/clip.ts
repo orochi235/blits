@@ -326,6 +326,7 @@ export function clipOf(
   const ownerClock = clockOf(h.owner);
   const entry = ownerClock > 0 ? Math.max(cue, p.opens ?? cue) : Math.min(drawnFrom(p, cue), cue);
   clip.entry = entry;
+  const hitFrom = ownerClock < 0 ? (p.opens ?? t.plays.from) : Math.max(cue, p.opens ?? cue);
   const inner = innerOf(v.marks, placed);
   if (inner.length > 0) clip.inner = inner;
   const marks = builtInOf(placed);
@@ -338,14 +339,14 @@ export function clipOf(
   if (t.skipped && pass > 0 && t.plays.to > t.plays.from) {
     clip.start = cue;
     clip.passes = (t.plays.to - t.plays.from) / pass;
-    hitsOn(clip, v, t.rate, t.plays.from, t.elapsed);
+    hitsOn(clip, v, t.rate, t.plays.from, t.elapsed, hitFrom);
     return clip;
   }
 
   clip.start = drawnFrom(p, cue);
   clip.passes = passesIn(p);
   const from = enters(p);
-  hitsOn(clip, v, t.rate, t.shows?.from ?? t.plays.from, t.elapsed);
+  hitsOn(clip, v, t.rate, t.shows?.from ?? t.plays.from, t.elapsed, hitFrom);
   const stops = stopsOf(p, cue);
   if (stops !== undefined) clip.stops = stops.map((s) => s.passes);
   if (from === undefined) {

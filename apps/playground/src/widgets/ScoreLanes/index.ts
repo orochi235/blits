@@ -39,6 +39,7 @@ export interface Clip {
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
   tickPasses?: number; // authored passes on the clock that books hits
+  tickFrom?: number; // opening of the clock that books hits, in score ms
   tickStart?: number; // phase zero for hit ticks, in ms relative to the visible start
   ticks?: readonly number[]; // ms into each pass where a notch sits
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
