@@ -49,6 +49,18 @@ export interface NextAnnouncement {
   readonly slot: number;
 }
 
+/** An open next query’s last sample and its selected source, if it has found one. */
+export interface NextReading {
+  readonly from: number;
+  readonly time: number;
+  readonly order?: number;
+  readonly slot?: number;
+  readonly announced?: boolean;
+  readonly clock?: MarkClock;
+}
+
+type PriorNext = number | NextAnnouncement | NextReading;
+
 export interface Answer {
   time: number | undefined | null;
   at?: number;
@@ -106,35 +118,39 @@ export function resolve<I, O>(
   const { query, mark, shift: by } = a;
   // A span's fit reads `earliest`, so it asks for no mark that fit decides.
   const uncut = path.startsWith('earliest') && o !== null ? o : false;
-  const next = typeof query !== 'string' && query.resolver === 'next' ? nextKey(path) : undefined;
-  const previous = next === undefined ? undefined : self.answers?.get(next);
-  const remembered = typeof previous === 'object' && 'order' in previous ? previous : undefined;
-  const picked = pickMark(
-    mix,
-    query,
-    mark,
-    self,
-    uncut,
-    typeof previous === 'number' ? previous : remembered,
-  );
+  const next = typeof query !== 'string' && query.resolver === 'next';
+  const previous = next ? priorNext(self, path) : undefined;
+  const now = nowSoFar(mix);
+  const cutoff = next
+    ? nextCutoff(now, previous, previous === undefined ? nextFrom(self, path) : undefined)
+    : now;
+  const accepts =
+    next && o !== null
+      ? (at: number, clock: MarkClock) => {
+          const local = readMark(o, at, clock, mark, now);
+          return Number.isFinite(local) || (local === -Infinity && before !== undefined);
+        }
+      : undefined;
+  const picked = pickMark(mix, query, mark, self, uncut, cutoff, previous, accepts);
   const t = picked.answer();
-  const announced = picked.announcement;
-  if (
-    keep &&
-    next !== undefined &&
-    self.state === 'pending' &&
-    t != null &&
-    Number.isFinite(t) &&
-    ((typeof previous === 'number' ? previous : remembered?.time) !== t ||
-      remembered?.order !== announced?.order)
-  ) {
-    self.answers ??= new Map();
-    const mark = announced;
-    self.answers.set(
-      next,
-      mark === undefined ? t : { time: t, order: mark.order, slot: mark.slot },
-    );
-    noteControls(mix, self);
+  if (keep && next && nextOpen(self, path)) {
+    const old = typeof previous === 'object' && 'from' in previous ? previous : undefined;
+    const time = t != null && Number.isFinite(t) ? t : Infinity;
+    const order = picked.order;
+    const slot = picked.slot;
+    if (old?.from !== now || old.time !== time || old.order !== order || old.slot !== slot) {
+      self.answers ??= new Map();
+      const reading: NextReading = {
+        from: now,
+        time,
+        order,
+        slot,
+        announced: picked.announced,
+        clock: picked.clock,
+      };
+      self.answers.set(nextKey(path), reading);
+      noteControls(mix, self);
+    }
   }
   if (t === undefined || t === null || t === Infinity) {
     const now = Number.isNaN(mix.sampled) ? -Infinity : mix.sampled;
@@ -147,13 +163,8 @@ export function resolve<I, O>(
     return { time: t, at: t === Infinity ? t : undefined, lower };
   }
   if (o === null) return { time: t + by, at: t + by };
-  // A sibling's mark was projected through our owner's current clock. Invert on that same clock.
-  let local = !picked.sibling && t < mix.sampled ? ownerReadingAt(o, t) : ownerReading(o, t);
-  if (local === Number.NEGATIVE_INFINITY) {
-    if (mark !== 'start' || !picked.sibling)
-      return { time: before, at: before === undefined ? undefined : t };
-    local = ownerAnchor(o, t);
-  }
+  const local = readMark(o, t, picked.clock, mark, now);
+  if (local === -Infinity) return { time: before, at: before === undefined ? undefined : t };
   if (!Number.isFinite(local)) return { time: undefined };
   const time = local + by;
   const projected = mixTime(o, time);
@@ -165,6 +176,18 @@ export function resolve<I, O>(
         : t;
   const floor = at > projected ? at : undefined;
   return { time, at, floor };
+}
+
+/** Read a mark on the owner’s clock, preserving the extension for sibling starts. */
+function readMark<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  clock: MarkClock,
+  mark: MarkName,
+  now: number,
+): number {
+  const local = clock === 'mix' && t < now ? ownerReadingAt(owner, t) : ownerReading(owner, t);
+  return local === -Infinity && mark === 'start' && clock !== 'mix' ? ownerAnchor(owner, t) : local;
 }
 
 /**
@@ -230,18 +253,56 @@ interface Fold<I, O> {
 
 const nextKey = (path: string): string => `next:${path}`;
 
-/** The mark already picked can still answer while the voice waits to start. */
-export function nextCutoff(now: number, previous?: number): number {
-  return previous === undefined ? now : Math.min(now, previous);
+/** The interval a next query has not yet searched, shared by placement, checking and paging. */
+export function nextCutoff(now: number, previous: PriorNext | undefined, first?: number): number {
+  const from =
+    typeof previous === 'number'
+      ? previous
+      : previous === undefined
+        ? first
+        : 'from' in previous
+          ? previous.from
+          : previous.time;
+  return Math.min(now, from ?? now);
 }
 
-export function priorNext<I, O>(
-  voice: Voice<I, O> | null,
-  path: string,
-): number | NextAnnouncement | undefined {
-  if (voice?.state !== 'pending') return undefined;
+export function nextFrom<I, O>(voice: Voice<I, O>, path: string): number {
+  return path.startsWith('out') ? voice.cuedAt : Math.min(voice.cuedAt, startOf(voice));
+}
+
+function nextOpen<I, O>(voice: Voice<I, O>, path: string): boolean {
+  return path.startsWith('out')
+    ? !voice.outSet && voice.state !== 'fading' && voice.state !== 'done'
+    : voice.state === 'pending';
+}
+
+export function priorNext<I, O>(voice: Voice<I, O> | null, path: string): PriorNext | undefined {
+  if (voice === null || !nextOpen(voice, path)) return undefined;
   const pick = voice.answers?.get(nextKey(path));
-  return typeof pick === 'number' || (pick !== undefined && 'order' in pick) ? pick : undefined;
+  return typeof pick === 'number' || (pick !== undefined && ('order' in pick || 'from' in pick))
+    ? pick
+    : undefined;
+}
+
+export function nextSource(
+  previous: PriorNext | undefined,
+  order: number,
+  slot: number,
+  announced: boolean,
+): boolean {
+  return (
+    typeof previous === 'object' &&
+    previous.order === order &&
+    previous.slot === slot &&
+    ('from' in previous ? previous.announced === announced : announced)
+  );
+}
+
+export function nextAnnouncement(previous: PriorNext | undefined): NextAnnouncement | undefined {
+  if (typeof previous !== 'object' || previous.order === undefined || previous.slot === undefined)
+    return undefined;
+  if ('from' in previous && !previous.announced) return undefined;
+  return previous as NextAnnouncement;
 }
 
 /**
@@ -257,20 +318,15 @@ function pickMark<I, O>(
   mark: MarkName,
   self: Voice<I, O>,
   uncut: Voice<I, O> | false,
-  previous: number | NextAnnouncement | undefined,
+  cutoff: number,
+  previous: PriorNext | undefined,
+  accepts?: (t: number, clock: MarkClock) => boolean,
 ): Pick {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
   const resolver = q.resolver ?? 'last';
-  // A pending voice placed at a mark the frame just passed still starts from it, partway in.
-  const from = typeof previous === 'number' ? previous : previous?.time;
-  // Before its first pick it looks from its own start, which a cue can place in the past.
-  const now = nextCutoff(
-    nowSoFar(mix),
-    resolver === 'next' && self.state === 'pending' ? (from ?? startOf(self)) : undefined,
-  );
-  const picked = new Pick(resolver, now);
+  const picked = new Pick(resolver, cutoff, accepts);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
     matchesCueLayer(q, v.spec) &&
@@ -295,7 +351,22 @@ function pickMark<I, O>(
       : mark === 'start' && Number.isFinite(v.startFloor)
         ? 'floor'
         : 'sibling';
-  const forgotten = new Pick(resolver, now);
+  const forgotten = new Pick(resolver, cutoff, accepts);
+  let present = false;
+  const take = (v: Voice<I, O>, m: Mixer<I, O>) => {
+    if (!matches(v)) return;
+    const retained = nextSource(previous, v.id, m.slot, false);
+    if (retained) present = true;
+    picked.take(
+      v.id,
+      markOf(m, v, mark, uncut),
+      v.state === 'done',
+      clock(v),
+      m.slot,
+      false,
+      retained,
+    );
+  };
   for (let i = 0; i < mixes.length; i++) {
     const m = mixes[i] as Mixer<I, O>;
     // Whether it keeps any forgotten voice on the score, matched by this query or not: one it keeps
@@ -304,17 +375,22 @@ function pickMark<I, O>(
     for (const d of m.departed.all) {
       if (!departedMatches(d, q, score, anywhere, owner)) continue;
       const at = departedMark(d, mark);
-      if (resolver !== 'next' || (at !== undefined && at >= m.departed.nextFrom))
-        forgotten.take(
+      const retained = nextSource(previous, d.id, m.slot, false);
+      if (retained) present = true;
+      if (retained || resolver !== 'next' || (at !== undefined && at >= m.departed.nextFrom))
+        (retained ? picked : forgotten).take(
           d.id,
           at,
           true,
           d.clock !== null && d.clock === self.owner ? 'sibling' : 'mix',
+          m.slot,
+          false,
+          retained,
         );
     }
     if (score === undefined || m.projecting || mix.projecting) {
-      for (const v of [...m.gone, ...m.cued])
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), v.state === 'done', clock(v));
+      for (const v of m.gone) take(v, m);
+      for (const v of m.cued) take(v, m);
       continue;
     }
     const cued = scored(m, score);
@@ -328,10 +404,8 @@ function pickMark<I, O>(
     }
     // `next` asks what is still ahead of now, which a running pick cannot keep.
     if (resolver === 'next') {
-      for (const v of cued)
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), false, clock(v));
-      for (const v of list)
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), true, clock(v));
+      for (const v of cued) take(v, m);
+      for (const v of list) take(v, m);
       continue;
     }
     const fold = foldOf(m, list, key, mark, self, resolver);
@@ -366,22 +440,38 @@ function pickMark<I, O>(
     for (const { voice: v } of fold.owned)
       if (v !== null) picked.take(v.id, markOf(m, v, mark, uncut), true, clock(v));
   }
-  const remembered =
-    typeof previous === 'object' && self.state === 'pending' ? previous : undefined;
-  let present = false;
   for (const a of mix.announced) {
-    if (a.order === remembered?.order) present = true;
+    const retained = nextSource(previous, a.order, a.slot, true);
+    if (retained) present = true;
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot) && mix.clock.keeps(a))
       picked.take(
         a.order,
         Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u),
         false,
         'mix',
-        a,
+        a.slot,
+        true,
+        retained,
       );
   }
-  if (remembered !== undefined && !present && mix.clock.keeps(remembered))
-    picked.take(remembered.order, remembered.time, false, 'mix', remembered);
+  if (
+    !present &&
+    typeof previous === 'object' &&
+    previous.order !== undefined &&
+    previous.slot !== undefined
+  ) {
+    const announced = nextAnnouncement(previous);
+    if (announced === undefined || mix.clock.keeps(announced))
+      picked.take(
+        previous.order,
+        previous.time,
+        false,
+        'clock' in previous ? previous.clock : 'mix',
+        previous.slot,
+        announced !== undefined,
+        true,
+      );
+  }
   return picked.any ? picked : forgotten;
 }
 
@@ -395,11 +485,11 @@ export function nextPicks<I, O>(
   voice: Voice<I, O>,
   reach: number,
   firstSeq: number,
+  firstSample: number,
   timeOf: (a: Announced) => number,
   out: Set<Announced>,
 ): void {
   const anchor = voice.spec.anchor;
-  if (voice.state !== 'pending' && voice.begunSeq < firstSeq) return;
   const visit = (side: number | Target | undefined, path: string): void => {
     if (side === undefined || typeof side === 'number') return;
     if (side.form === 'all' || side.form === 'any') {
@@ -408,15 +498,16 @@ export function nextPicks<I, O>(
     }
     const q = typeof side.query === 'string' ? { name: side.query } : side.query;
     if (q.resolver !== 'next') return;
-    const pickTime = voice.answers?.get(nextKey(path));
-    const from = typeof pickTime === 'number' ? pickTime : (pickTime?.time ?? startOf(voice));
-    if (!(from < reach)) return;
+    const prior = priorNext(voice, path);
+    const picked = nextAnnouncement(prior);
+    const from = nextCutoff(firstSample, prior, nextFrom(voice, path));
     const score = q.score ?? voice.spec.score;
     // A later drop or rewind can change which announcing slots the voice hears.
     const picks = new Map<number, { mark: Announced; time: number }>();
     for (const a of mix.announced) {
       const t = timeOf(a);
-      if (!(t >= from)) continue;
+      if (picked !== undefined && nextSource(picked, a.order, a.slot, true)) out.add(a);
+      if (!(t >= from && t < reach)) continue;
       const pick = picks.get(a.slot);
       if (pick !== undefined && t >= pick.time) continue;
       if (hears(a, q, score, q.score !== undefined, voice.owner === null, mix.slot))
@@ -424,9 +515,12 @@ export function nextPicks<I, O>(
     }
     for (const { mark } of picks.values()) out.add(mark);
   };
-  visit(anchor?.start ?? anchor?.in, 'start');
-  visit(anchor?.out ?? anchor?.end, 'out');
-  if (voice.owner?.fitting != null) visit(voice.spec.earliest, 'earliest');
+  if (voice.state === 'pending' || voice.begunSeq >= firstSeq) {
+    visit(anchor?.start ?? anchor?.in, 'start');
+    if (voice.owner?.fitting != null) visit(voice.spec.earliest, 'earliest');
+  }
+  if (nextOpen(voice, 'out') || (voice.outAt >= firstSample && voice.doneSeq >= firstSeq))
+    visit(anchor?.out ?? anchor?.end, 'out');
 }
 
 /**

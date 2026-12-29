@@ -1381,10 +1381,10 @@ supply lower bounds in mix time so an `any` can wait for a potentially earlier m
 
 ### Pending `next` anchors keep their selected mark
 
-An anchor's offset is measured on the owner's clock and a join can carry a different offset for
-each member. Until the voice starts, each `next` query looks from the earlier of now and the
-unshifted mix time of its last pick. That keeps a coarse frame from skipping a mark a finer frame
-would have used. History restores those picks, and paging keeps the announcements they can use.
+While the edge can still move, its `next` query searches from the previous placement sample.
+The first search begins at the cue or its earlier placed start. The last usable pick remains a
+candidate by identity even if the clock moves its date or its voice leaves. History restores the
+search and the selected source, and paging retains the announcements an open edge can still use.
 
 ### Waiting children leave at their owner’s opening
 

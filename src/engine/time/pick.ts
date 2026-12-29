@@ -1,7 +1,4 @@
 import type { Query } from '../../types.js';
-import type { Announced } from './transport/announce.js';
-
-type AnnouncementSource = { readonly order: Announced['order']; readonly slot: Announced['slot'] };
 
 export type MarkClock = 'mix' | 'sibling' | 'floor';
 
@@ -28,17 +25,22 @@ export class Pick {
   /** Whether a time it met is still to be known. */
   open = false;
   pick: number | undefined;
-  announcement: AnnouncementSource | undefined;
+  order: number | undefined;
+  slot: number | undefined;
+  announced = false;
   constructor(
     readonly resolver: NonNullable<Query['resolver']>,
     readonly now: number,
+    private readonly accepts?: (t: number, clock: MarkClock) => boolean,
   ) {}
   take(
     order: number,
     t: number | undefined,
     left = false,
     clock: MarkClock = 'mix',
-    announcement?: AnnouncementSource,
+    slot?: number,
+    announced = false,
+    retained = false,
   ): void {
     this.any = true;
     if (order < this.firstOrder) {
@@ -53,7 +55,7 @@ export class Pick {
       this.lastLeft = left;
       this.lastClock = clock;
     }
-    if (t !== undefined) this.consider(t, clock, announcement);
+    if (t !== undefined) this.consider(t, clock, order, slot, announced, retained);
     else if (!left) this.open = true;
   }
   /** Takes what `o` picked as though its times had been met here. */
@@ -73,19 +75,34 @@ export class Pick {
       this.lastClock = o.lastClock;
     }
     if (o.open) this.open = true;
-    if (o.pick !== undefined) this.consider(o.pick, o.pickedClock);
+    if (o.pick !== undefined) this.consider(o.pick, o.pickedClock, o.order, o.slot, o.announced);
   }
-  private consider(t: number, clock: MarkClock, announcement?: AnnouncementSource): void {
+  private consider(
+    t: number,
+    clock: MarkClock,
+    order?: number,
+    slot?: number,
+    announced = false,
+    retained = false,
+  ): void {
     const p = this.pick;
     if (
       this.resolver === 'earliest'
         ? p === undefined || t < p
         : this.resolver === 'latest'
           ? p === undefined || t > p
-          : this.resolver === 'next' && meetsNext(t, this.now) && (p === undefined || t < p)
+          : this.resolver === 'next' &&
+            (retained || meetsNext(t, this.now)) &&
+            (p === undefined || t < p || (retained && t === p))
     ) {
+      if (this.accepts !== undefined && !this.accepts(t, clock)) {
+        this.open = true;
+        return;
+      }
       this.pick = t;
-      this.announcement = announcement;
+      this.order = order;
+      this.slot = slot;
+      this.announced = announced;
       this.pickedClock = clock;
     }
   }

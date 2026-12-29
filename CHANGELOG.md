@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep next anchors on usable marks across coarse syncs, rate changes, voice departures, and paging of open fade-out edges.
+
 - Land numeric placement edges at their host timestamps while a reverse drive holds the mix clock still.
 
 - Refuse member grids that conflict with a transport grid preserved ahead of a rewound clock.

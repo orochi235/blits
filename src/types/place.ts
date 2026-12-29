@@ -23,9 +23,9 @@ export type MarkName = Mark | (string & {});
  * Naming a score looks across owners and mixes on the transport, even when the named score is
  * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
- * `earliest` or `latest` by the mark's time. `next` counts from the mix time as the asking voice
- * looks, or from its own start where the mix has just passed that while it waited. An earlier mark
- * never answers it, even one history still keeps, as a voice cued now finds. Of departed voices it
+ * `earliest` or `latest` by the mark's time. An open `next` looks from its last placement
+ * sample, or on its first search from the cue or an earlier placed start. The last usable pick
+ * remains a candidate while the edge can move, even when the pick's time changes. Of departed voices it
  * meets those whose mark history still reaches, which a seek back can bring ahead again, and without
  * history those whose mark the mix has yet to pass. Whatever the
  * resolver, a voice that left further back than history reaches, or left at all without history,

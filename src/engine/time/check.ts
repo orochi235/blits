@@ -9,8 +9,15 @@ import { matchesCueLayer } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { meetsNext } from './pick.js';
-import { startOf } from './place.js';
-import { hears, mixAt, nextCutoff, priorNext } from './resolve.js';
+import {
+  hears,
+  mixAt,
+  nextAnnouncement,
+  nextCutoff,
+  nextFrom,
+  nextSource,
+  priorNext,
+} from './resolve.js';
 import { hostTime } from './transport/drive.js';
 import { markAt } from './transport/pace.js';
 
@@ -83,7 +90,12 @@ export function checkPlacement<I, O>(
       }
     return false;
   };
-  const announcesTo = (asker: Waiting<I, O>, q: Query, cutoff: number | undefined) => {
+  const announcesTo = (
+    asker: Waiting<I, O>,
+    q: Query,
+    cutoff: number | undefined,
+    retained?: ReturnType<typeof nextAnnouncement>,
+  ) => {
     const m = asker.mix;
     return m.announced.filter(
       (a) =>
@@ -96,12 +108,15 @@ export function checkPlacement<I, O>(
           m.slot,
         ) &&
         m.clock.keeps(a) &&
-        (cutoff === undefined || Number.isNaN(a.at) || meetsNext(markAt(m.pace, a, m.u), cutoff)),
+        (cutoff === undefined ||
+          nextSource(retained, a.order, a.slot, true) ||
+          Number.isNaN(a.at) ||
+          meetsNext(markAt(m.pace, a, m.u), cutoff)),
     );
   };
   // Where a waiting voice's `next` looks from before it has picked: a start already past.
   const startsAt = (p: Waiting<I, O>): number | undefined => {
-    if (p.voice !== null) return p.voice.state === 'pending' ? startOf(p.voice) : undefined;
+    if (p.voice !== null) return;
     const at = p.spec.start ?? p.spec.anchor?.start;
     if (typeof at !== 'number') return undefined;
     return p.owner === null ? mixAt(p.mix, hostTime(p.mix.clock, at)) : mixTime(p.owner, at);
@@ -157,14 +172,23 @@ export function checkPlacement<I, O>(
       resolver === 'next'
         ? nextCutoff(
             nowSoFar(asker.mix),
-            typeof prior === 'number' ? prior : (prior?.time ?? startsAt(asker)),
+            prior,
+            prior === undefined && asker.voice !== null
+              ? nextFrom(asker.voice, path)
+              : startsAt(asker),
           )
         : undefined;
-    // An aged-out announcement is still a candidate for the pending voice that picked it.
+    const announcement = nextAnnouncement(prior);
     const kept =
+      announcement !== undefined &&
+      asker.mix.clock.keeps(announcement) &&
+      !asker.mix.announced.some((a) => a.order === announcement.order);
+    const gone =
       typeof prior === 'object' &&
-      asker.mix.clock.keeps(prior) &&
-      !asker.mix.announced.some((a) => a.order === prior.order);
+      'from' in prior &&
+      prior.order !== undefined &&
+      !prior.announced &&
+      !voices.some((v) => nextSource(prior, v.id, v.mix.slot, false));
     const met = voices
       .filter(
         (v) =>
@@ -177,7 +201,8 @@ export function checkPlacement<I, O>(
           (q.writes === undefined || writesChannel(v.writes, q.writes)),
       )
       .filter((v) => {
-        if (cutoff === undefined || v.voice === null) return true;
+        if (cutoff === undefined || v.voice === null || nextSource(prior, v.id, v.mix.slot, false))
+          return true;
         const at = markOf(v.mix, v.voice, mark);
         return at === undefined ? v.voice.state !== 'done' : meetsNext(at, cutoff);
       });
@@ -192,8 +217,9 @@ export function checkPlacement<I, O>(
       (q.writes === undefined || writesChannel(self.writes, q.writes)) &&
       score === spec.score &&
       !kept &&
+      !gone &&
       !forgotten(q, score, anywhere, mark, cutoff) &&
-      announcesTo(asker, q, cutoff).length === 0
+      announcesTo(asker, q, cutoff, announcement).length === 0
     )
       return true;
     if (met.length === 0) return false;
@@ -205,7 +231,7 @@ export function checkPlacement<I, O>(
       return !hostWins && waits(v, sideOf(v, mark));
     }
     // A resolver picking by time takes whichever is known, so one candidate free of the cue frees it.
-    if (kept || announcesTo(asker, q, cutoff).length > 0) return false;
+    if (kept || gone || announcesTo(asker, q, cutoff, announcement).length > 0) return false;
     return met.every((v) => waits(v, sideOf(v, mark)));
   };
   for (const side of ['start', 'out'] as const) {
