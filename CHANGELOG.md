@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- GPU angle eligibility respects the channel shape of each mix when reusing keys patches.
+
 - Zero-duration staggered GPU shaders can read pass zero.
 
 - Square and saw waves preserve their initial side of a jump when the GPU snaps a phase.

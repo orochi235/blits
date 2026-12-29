@@ -173,7 +173,7 @@ export function facing(a: object, b: object, name: string, code: ChannelCode): F
     of.set(b, by);
   }
   // Two kits may give one name different rules.
-  const key = `${code.keyTurn ?? code.keyHue}:${name}`;
+  const key = `${widthOf(code)}:${code.keyTurn}:${code.keyHue}:${code.blend}:${code.oneAxisVector}:${name}`;
   let found = by.get(key);
   if (found === undefined) {
     const ys = stopsOf(b, name, code);
