@@ -1272,6 +1272,7 @@ Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps o
 ### Subject registration during a GPU fold
 
 A query on the same GPU side from a callback inside its fold answers null.
+A callback error from a superseded registration is discarded with that fold.
 
 A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
 

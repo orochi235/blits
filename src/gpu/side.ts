@@ -309,7 +309,7 @@ export class GpuSide<I> {
       this.waiting = false;
       this.answers.checkCandidates();
       this.why.begin();
-      for (let rebuilds = 0; this.dispatch() === 'relist'; rebuilds++) {
+      for (let rebuilds = 0; this.attempt() === 'relist'; rebuilds++) {
         if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
         this.frame = this.mix.frame;
         this.clearFold();
@@ -337,6 +337,17 @@ export class GpuSide<I> {
       this.timings.unplace();
     }
     this.rested = this.mix.restful(false);
+  }
+
+  private attempt(): 'relist' | undefined {
+    const list = this.list;
+    try {
+      return this.dispatch();
+    } catch (error) {
+      if (this.off) return;
+      if (list !== this.list) return 'relist';
+      throw error;
+    }
   }
 
   /** Releases the last fold's rows and packed value owners. */
