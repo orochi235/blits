@@ -116,7 +116,7 @@ export function ClipLane(p: ClipLaneProps) {
   const classes = [s.clip, p.selected && s.selected, c.locked && s.locked, tracked && s.tracked];
   const click = (e: MouseEvent) => p.onClick(e, () => p.onSelect(c.id));
   return (
-    <g className={classes.filter(Boolean).join(' ')}>
+    <g className={classes.filter(Boolean).join(' ')} data-skipped={c.skipped || undefined}>
       <defs>
         <clipPath id={labelClip}>
           <rect x={0} y={p.laneTop} width={labelW} height={p.laneH} />
