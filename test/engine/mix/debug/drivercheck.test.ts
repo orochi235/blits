@@ -712,6 +712,11 @@ describe('checkDriver', () => {
     },
   );
 
+  it.each([1, -1])('ends the pause comparison when the scene resumes at rate %s', (rate) => {
+    const problems = checkDriver(turning(200, [[100, 0], [100, rate, 20]]));
+    expect(problems.filter((problem) => problem.startsWith('at rate 0'))).toEqual([]);
+  });
+
   it('still catches a stale output after a seek in a scene that reverses', () => {
     const problems = checkDriver(
       turning(

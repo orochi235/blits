@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Stop the driver pause comparison when the scene resumes its clock.
+
 - Preserve history-free projections across a debugger step.
 
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no

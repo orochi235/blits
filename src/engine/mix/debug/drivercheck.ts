@@ -205,12 +205,14 @@ function checks(scene: DriverScene): string[] {
     const paused = run(scene, false, ms);
     let still: unknown;
     for (let f = 0; f <= half; f++) still = paused.frame(f);
+    const time = paused.r.mix.now;
     paused.rate = 0;
     // A log of all put out so far holds still from the last frame played; what a frame puts out
     // holds still from the first frame paused.
     const from = half + 1;
     for (let f = from; f <= half + 30; f++) {
       const got = paused.frame(f);
+      if (paused.r.mix.rate !== 0 || paused.r.mix.now !== time) break;
       if (f === from && scene.output !== 'log') {
         still = got;
         continue;
