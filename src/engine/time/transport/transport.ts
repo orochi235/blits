@@ -1021,7 +1021,7 @@ export class Transport implements TransportApi {
   }
 
   /** `replaysAt`, as it is once no hold keeps the clock still. */
-  private comesToCallAt(): number {
+  comesToCallAt(): number {
     if (!this.callsAhead) return Number.POSITIVE_INFINITY;
     const next = nextStamp(this);
     if (next === undefined) return this.last;

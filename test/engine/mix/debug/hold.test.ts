@@ -1141,3 +1141,18 @@ it.each([0, 0.5])('renotifies shared and mix wake listeners on release at rate %
   expect(member).toHaveBeenCalledOnce();
   m.close();
 });
+
+it('plays the interval of a step under a forward drive', () => {
+  const { m, e } = setup();
+  m.rate = -1;
+  m.sync(120);
+  m.rate = 2;
+  const h = e.hold();
+  const now = m.now;
+  const played = m.played;
+  h.step(20);
+  expect(m.now).toBe(now + 20);
+  expect(m.played).toBe(played + 20);
+  h.free();
+  m.close();
+});

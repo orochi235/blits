@@ -1,8 +1,8 @@
 import type { Hold } from '../../../types.js';
 import { reachOf, refuseSeek, seekUntold, seekWatched } from '../../history/seek/entry.js';
-import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
+import { deferHeldCall, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { commitGrids, setGrid as writeGrid } from '../../time/grid-set.js';
-import { above, jumpFrom } from '../../time/transport/stamps.js';
+import { above } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -120,26 +120,32 @@ export function hold(t: Transport): Required<Hold> {
   const stepBy = (ms: number) => {
     const target = t.now + ms;
     while (!freed && t.now < target) {
-      const u = t.drive === null ? hostAhead(t, target) : Number.POSITIVE_INFINITY;
-      const next = nextStamp(t);
-      const boundary = next === undefined ? Number.POSITIVE_INFINITY : jumpFrom(next);
-      // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
-      if (next !== undefined && boundary <= u && t.drive === null) {
-        if (next.at > target) {
+      const arrival = t.when(target);
+      const boundary = t.comesToCallAt();
+      // A replayed call may change the clock, so invert it again from that boundary.
+      if (Number.isFinite(boundary) && boundary <= arrival) {
+        const next = nextStamp(t);
+        if (next !== undefined && next.at > target) {
           seekHeld(target);
           break;
         }
         const depth = tape?.undoDepth();
-        at(Math.max(above(t.last), t.hostTimestamp(Math.max(boundary, above(t.u)))));
+        const before = t.now;
+        const gap = t.replayRebaseGap;
+        at(Math.max(above(t.last), boundary));
         if (freed || t.now === target) break;
-        if (t.now > target || tape?.undoDepth() === depth) {
+        if (
+          t.now > target ||
+          (tape?.undoDepth() === depth && t.now === before && t.replayRebaseGap >= gap)
+        ) {
           seekHeld(target);
           break;
         }
         continue;
       }
-      if (Number.isFinite(u)) {
-        at(Math.max(t.last, t.hostTimestamp(u)));
+      if (Number.isFinite(arrival)) {
+        at(Math.max(t.last, arrival));
+        if (!freed && tape !== undefined && t.now !== target) seekHeld(target);
       } else if (tape !== undefined) {
         seekHeld(target);
       } else {
@@ -183,7 +189,7 @@ export function hold(t: Transport): Required<Hold> {
   const stuck = (ms: number): 'unsynced' | 'still' | undefined => {
     if (ms === 0) return undefined;
     if (Number.isNaN(t.last)) return 'unsynced';
-    return t.tape === undefined && !Number.isFinite(hostAhead(t, t.now + ms)) ? 'still' : undefined;
+    return t.tape === undefined && !Number.isFinite(t.when(t.now + ms)) ? 'still' : undefined;
   };
   const live = () => {
     if (freed) throw new Error('blits: that hold was freed');
