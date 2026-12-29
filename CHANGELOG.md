@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Retired voices release their unspent stagger reservations without history.
+
 - Nested stagger reads and the first meeting agree on the first answer kept.
 
 - Replayed and projected wakes preserve the stagger still owed by an unstarted retarget.

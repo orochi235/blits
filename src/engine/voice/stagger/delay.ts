@@ -13,6 +13,11 @@ export function clearReserved(t: Transport, voice: object, subject: unknown): vo
   t.traceStaggers?.get(voice)?.delete(subject);
 }
 
+export function releaseReserved(t: Transport, voice: object): void {
+  reserved.delete(voice);
+  t.traceStaggers?.delete(voice);
+}
+
 export function reservedDelay(t: Transport, voice: object, subject: unknown): number | undefined {
   return reserved.get(voice)?.get(subject) ?? t.traceStaggers?.get(voice)?.get(subject);
 }
