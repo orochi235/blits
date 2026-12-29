@@ -501,3 +501,23 @@ it('references a blank custom mark but still requires a mark field', () => {
   expect(built.mix.timing(built.handles.get('follower')!).plays?.from).toBe(250);
   close(built);
 });
+
+it.each([undefined, 'song'])('wires tagged time extremes on score %s', (score) => {
+  const scope = score === undefined ? {} : { score };
+  const reply = voice({ id: 'reply', patch: keys, ...scope });
+  const c = {
+    ...comp([reply]),
+    announced: [50, 300, 100, 500, 400, 600].map((at) => ({
+      name: 'beat',
+      at,
+      ...scope,
+      ...([300, 100, 500].includes(at) ? { tags: ['accent'] } : {}),
+    })),
+  };
+  for (const [rank, resolver] of [[2, 'earliest'], [3, 'latest']] as const) {
+    const next = wired(c, new Map(), end(markId(score, 'beat', rank), 's'), end('voice:reply', 'w'));
+    expect(next?.voices[0]?.anchor).toEqual({
+      start: { with: { name: 'beat', tag: 'accent', resolver } },
+    });
+  }
+});

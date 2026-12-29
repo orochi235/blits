@@ -34,6 +34,10 @@ function* queriesFor(source: Source): Iterable<Query> {
       for (const writes of writesOf(source.patch)) yield { ...base, writes };
     yield { ...base, resolver: 'earliest' };
     yield { ...base, resolver: 'latest' };
+    for (const tag of source.tags ?? []) {
+      yield { ...base, tag, resolver: 'earliest' };
+      yield { ...base, tag, resolver: 'latest' };
+    }
   }
 }
 
