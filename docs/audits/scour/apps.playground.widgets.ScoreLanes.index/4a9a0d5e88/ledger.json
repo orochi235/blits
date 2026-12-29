@@ -3,7 +3,6 @@
  "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
  "files": [
   "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
-  "apps/playground/src/widgets/ScoreLanes/clip-edit.ts",
   "apps/playground/src/widgets/ScoreLanes/drag.ts",
   "apps/playground/src/widgets/ScoreLanes/geometry.ts",
   "apps/playground/src/widgets/ScoreLanes/index.ts"
@@ -528,6 +527,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D22"
    }
   },
   {
@@ -553,6 +556,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D23"
    }
   },
   {
@@ -572,6 +579,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D24"
    }
   },
   {
@@ -599,6 +610,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D25"
    }
   },
   {
@@ -622,6 +637,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D26"
    }
   },
   {
@@ -701,6 +720,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D27"
    }
   },
   {
@@ -797,6 +820,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D28"
    }
   },
   {
@@ -1327,6 +1354,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D29"
    }
   },
   {
@@ -1689,6 +1720,10 @@
      13,
      14
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D30"
    }
   },
   {
@@ -1708,6 +1743,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D31"
    }
   },
   {
@@ -1796,6 +1835,10 @@
     "codex": [
      12
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D32"
    }
   },
   {
@@ -1882,6 +1925,10 @@
     "codex": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "id": "D33"
    }
   },
   {
@@ -1996,10 +2043,305 @@
      15
     ]
    }
+  },
+  {
+   "id": "D75",
+   "claim": "Link drops can choose a clip end that is outside the viewport",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:129 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag from wave's body to the right half of pulse's open-ended bar. The drop emits an end dependency because the viewport boundary is treated as the target's end. Pulse has no finite end, so its start is the only available edge. The same mismatch occurs for an open header, whose source gesture explicitly excludes its infinite end.",
+   "size": "function",
+   "cause": "clipped hit bounds used to choose the dependency edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D55",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Dragging an open-loop arrow can leave several passes instead of one",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:150 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement at its default six-second duration, drag pulse's arrow left by about 300 ms on the ruler. The viewport is 8⅓ passes past its start, so the edit snaps to eight passes. The playground README promises that dragging the arrow, like pressing Enter, ends the loop at one pass. A stationary click and Enter already take that path.",
+   "size": "function",
+   "cause": "the loop arrow's motion uses viewport-relative pass editing",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D57",
+     "sightings": [
+      10,
+      11,
+      12,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Alt-dragging from an open group's right edge writes its start anchor",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:84 (beginHeaderLink)",
+   "severity": "medium",
+   "scenario": "In the playground, Alt-drag from the right side of a group bar that extends to the viewport edge because the group is still open. Even when the press is right against that edge, the gesture emits `from.edge: 'start'`. Dropping on another bar can reposition the group when the documented nearer-edge gesture calls for ending it there. A drop onto the same right side of an open bar already selects its end.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "line",
+   "cause": "the source-side nearer-edge rule excludes an open header's end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D63",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Releasing an open-loop arrow far above or below its lane can count as a click",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:147 (onUp)",
+   "severity": "low",
+   "scenario": "Press pulse's loop arrow, move vertically onto another lane and release with the same x coordinate. The score captures the pointer, the horizontal-only movement test classifies this as a press without a drag, and pulse becomes finite even though the arrow was released outside its hit area.",
+   "size": "function",
+   "cause": "click detection ignores vertical pointer travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D65",
+     "sightings": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A mouse drag stays active after its initiating button is released during a chord",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:106 (onMove)",
+   "severity": "low",
+   "scenario": "Start moving wave with the left mouse button, press and hold the right button, release the left button, and move again with only the right button held. Pointer Events report button changes during a chord as pointermove, and send pointerup only for the last button. The widget keeps previewing and commits when the right button is released, at a different position from where the left button was released.",
+   "size": "function",
+   "cause": "movement and commit track pointer ID without tracking the initiating button",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D66",
+     "sightings": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Dropping a group link can target an open group header's fabricated right edge, an end the group does not have",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:131 (useGesture)",
+   "severity": "medium",
+   "scenario": "Drag a link from another lane and release in the right half of a group header with end Infinity. barOf clips the open bar to the viewport, and onUp emits a link to the group's end based on that artificial boundary. Starting an Alt-drag in the same half correctly chooses the start because the header has no finite end. Target picking should likewise use the start for an open header.",
+   "size": "line",
+   "cause": "drop picking treats the viewport boundary as a finite end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D67",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Dropping a link on the right half of an open loop anchors to an end that never occurs",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:131 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag wave's body onto the right half of pulse's bar. The hit test uses the visible score boundary as pulse's end and emits a link waiting on pulse.end. Pulse loops forever. The equivalent header gesture already excludes an open end when picking the source edge.",
+   "size": "function",
+   "cause": "clipped bar boundary treated as an available end mark",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D69",
+     "sightings": [
+      14,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A locked score clip captures a touch it cannot use",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:64 (useGesture)",
+   "severity": "low",
+   "scenario": "On a touch device, start scrolling on spin's locked body in Arrangement. The CSS deliberately leaves scrolling enabled on locked bodies, but the press starts a captured body drag until the browser cancels it. During that interval, another touch on the ruler is ignored as an existing drag, even though the first press could only select spin. Locked body presses should leave the gesture available for actual edits and scrubs.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "line",
+   "cause": "start guard covers skipped clips but leaves ordinary locked body drags enabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+     "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+     "id": "D73",
+     "sightings": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "The score retains pointer capture after a chorded gesture ends",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:149 (onMove), apps/playground/src/widgets/ScoreLanes/Strips.tsx:71 (Strips)",
+   "severity": "low",
+   "scenario": "Start a mouse scrub, hold the secondary button too, then let go of the primary button first. The score commits the scrub on the resulting pointermove and clears its own gesture state, but it still owns browser pointer capture. Moving across nearby controls while the secondary button remains down keeps pointer events retargeted to the score until the last button goes up. The score should release capture when it finishes the scrub. Open-score clip edits and link drags follow the same path.",
+   "size": "function",
+   "cause": "gesture cleanup relies on implicit capture release at pointerup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D33",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Releasing a link drag over blank lane space creates a link",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:174 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In the Arrangement story, Alt-drag from Wave's body and release in the bottom margin of the “settle · keys” lane at the 3.5-second position, clear of its handles. The drop writes a link to Settle even though the pointer never landed on its clip. The README describes dropping onto another clip or header, so a release in the margin should leave the anchor alone.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts",
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "link hit testing uses a whole lane's height",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D37",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A finite end beyond the score is offered as a visible link target",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:179 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "Extend a target clip past the score duration, then Alt-drag another clip to the target near the right edge. The drop writes an end dependency on a time beyond the score. The right edge is a viewport cut, so only the start is available there, as for an open-ended target.",
+   "size": "function",
+   "cause": "end eligibility checks finiteness against a viewport-clamped bar",
+   "confidence": "sure",
+   "recurs": "D18",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Strips",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D39",
+    "sightings": [
+     4,
+     5
+    ]
+   }
   }
  ],
  "lines": 777,
- "reviewAt": "b213bdda43c2d7ae80db4a23c077c8127487f626",
+ "reviewAt": "5d894a530626e51076b92dc741c25075af0f39cd",
  "fixMoves": [
   {
    "run": 10,
@@ -2020,6 +2362,13 @@
    "after": 10,
    "from": "959aa8c2363ab846550de4299557c535cc7710d3",
    "to": "c5dbe819abe168bd61786897d53b2a9726529536",
+   "changed": true
+  },
+  {
+   "run": 758,
+   "after": 15,
+   "from": "b213bdda43c2d7ae80db4a23c077c8127487f626",
+   "to": "5d894a530626e51076b92dc741c25075af0f39cd",
    "changed": true
   }
  ],
@@ -2103,6 +2452,15 @@
    "after": 10,
    "from": "c5dbe819abe168bd61786897d53b2a9726529536",
    "to": "c5dbe819abe168bd61786897d53b2a9726529536",
+   "changed": false
+  },
+  {
+   "id": "D56",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "5d894a530626e51076b92dc741c25075af0f39cd",
+   "to": "5d894a530626e51076b92dc741c25075af0f39cd",
    "changed": false
   }
  ],
