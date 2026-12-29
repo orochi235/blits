@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Backward remap velocity uses the source phase on the side it enters at a jump.
+
 - Linear easing landings reflect holds at the goal within the tween’s duration.
 
 - Facing samples preserve the position returned by lerps that reuse their result.

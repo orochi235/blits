@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData, lastStepOf, slopeAt, startSlope } from '../../../src/values/motion/easing/easing.js';
+import { curve, curveData, lastStepOf, slopeAt, startSlope, valueBelow } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -271,5 +271,13 @@ it.each([
   [[0, [1, 0.5], [1, 1], [0.8, 1]], 0.5],
 ] as const)('finds the terminal plateau of %j within one pass', (linear, first) => {
   expect(lastStepOf(curve({ linear }))).toBe(first);
+});
+
+
+it('takes the backward limit of a function jump but keeps the value on continuous curves', () => {
+  const jump = (u: number) => u < 0.5 ? u / 2 : (1 + u) / 2;
+  expect(valueBelow(jump, 0.5)).toBeCloseTo(0.25, 14);
+  expect(valueBelow((u) => u < 1 ? u / 2 : 1, 1)).toBeCloseTo(0.5, 14);
+  expect(valueBelow((u) => u ** 2, 0.5)).toBe(0.25);
 });
 

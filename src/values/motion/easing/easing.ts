@@ -202,7 +202,14 @@ export function valueBelow(c: Curve, u: number): number {
     const k = Math.round(u * n);
     if (k / n === u) return (k - 1 + (data[2] as number)) / (n + (data[3] as number));
   }
-  return c(u);
+  const value = c(u);
+  if (data === undefined && u > 0) {
+    const near = c(u - Math.min(u, 0.6 * Number.EPSILON * u || Number.MIN_VALUE));
+    const far = c(u - Math.min(u, NEAREST));
+    if (Math.abs(near - value) > NOISE && Math.abs(near - value) >= 0.5 * Math.abs(far - value))
+      return near;
+  }
+  return value;
 }
 
 /**
