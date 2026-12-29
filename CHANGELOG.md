@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Measure a show cue’s length from its selected start, even while the cue is pending.
+
 - Project historical frames with the grid settings in force in those frames, including during a pause.
 
 - Keep a pending child’s anchored end open while its owner’s clock cannot reach its start.

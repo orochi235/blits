@@ -19,7 +19,7 @@ import { unlisted } from './stints.js';
 const END_LENGTH: unique symbol = Symbol.for(`@msb235/blits/cue length@${release}`);
 type ShowPlacement = Placement & { [END_LENGTH]?: number };
 
-/** Keeps a show cue's derived end with its start once the start can no longer move. */
+/** Keeps a show cue’s derived end relative to its selected start. */
 export function endLength(anchor: Placement, length: number): Placement {
   const placement: ShowPlacement = { ...anchor, [END_LENGTH]: length };
   return placement;
@@ -121,8 +121,11 @@ export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[]): void {
  */
 export function outTarget<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, anchor: Placed, keep = true) {
   const length = endLengthOf(anchor);
-  if (length !== undefined && voice.state !== 'pending')
-    return { time: voice.start + length, floor: undefined };
+  if (length !== undefined)
+    return {
+      time: voice.start === Infinity ? undefined : voice.start + length,
+      floor: undefined,
+    };
   const by = anchor.out ?? anchor.end;
   return by === undefined
     ? { time: null, floor: undefined }
