@@ -304,7 +304,7 @@ export class Motions<I> {
     if (past?.length === 0) this.past = null;
   }
 
-  /** The clock `change` was made on, as `MotionOwner.clock` gives it; one not marked was made on `home`. */
+  /** The clock `change` was made on, as `MotionOwner.clock` gives it; older unmarked changes use `home`. */
   clockFor(change: Change): object | undefined {
     return madeOnClock.get(change) ?? this.home;
   }

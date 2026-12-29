@@ -41,7 +41,7 @@ export const sameSubject = (x: unknown, y: unknown): boolean => x === y || Objec
 const runOf = (r: Run): Run => ({
   flags: r.flags,
   stretches: r.stretches.map((seg) => ({ ...seg })),
-  pending: r.pending?.map((c) => ({ ...c })),
+  pending: r.pending?.map((c) => sameClock(c, { ...c })),
 });
 
 /** Whether two stretches are one, released at one time by the same change of one frame and moment. */

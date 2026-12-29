@@ -71,9 +71,8 @@ export interface Change {
 }
 
 /**
- * The clock a change's `made` and `seq` are on, by `MotionOwner.clock`, where it is not the first its
- * patch was played on: another mix's times and frames do not compare. Kept off the change, whose copy
- * a store holds past the clock.
+ * The clock a change's `made` and `seq` are on, by `MotionOwner.clock`. Kept off the change,
+ * whose copy a store may hold past the clock.
  */
 export const madeOnClock = new WeakMap<Change, object>();
 
@@ -86,11 +85,8 @@ export function stampEvent(event: Change | Slept): void {
 }
 
 export function eventOrder(change: Change): number {
-  return (
-    (change.wokeSeq === undefined ? undefined : eventOrders.get(change.slept as Slept)) ??
-    eventOrders.get(change) ??
-    0
-  );
+  const wake = change.wokeSeq === undefined ? undefined : change.slept;
+  return (wake === undefined ? undefined : eventOrders.get(wake)) ?? eventOrders.get(change) ?? 0;
 }
 
 /** `copy` of `change`, made on the same clock. */

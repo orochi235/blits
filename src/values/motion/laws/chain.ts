@@ -1,12 +1,22 @@
 import { absent } from '../../../engine/subject/numbers.js';
+import { Loans } from '../../../nest.js';
 import type { Motions } from '../motions.js';
 import { type Change, eventOrder, type Segment } from './stretch.js';
 
 interface Release extends Due {
-  motion: object;
+  motion: object | undefined;
   subject: unknown;
   previous: Release | undefined;
 }
+
+const emptyChange: Change = {};
+const releaseFrames = new Loans<Release>(() => ({
+  motion: undefined,
+  subject: undefined,
+  change: emptyChange,
+  a: 0,
+  previous: undefined,
+}));
 
 /** The stack is present only while a host callback can reenter a release. */
 export let releasing: Release | undefined;
@@ -18,12 +28,27 @@ export function beginRelease<I>(
   a: number,
 ): Release | undefined {
   const previous = releasing;
-  if (motions.shape.calls) releasing = { motion: motions, subject, change, a, previous };
+  if (motions.shape.calls) {
+    const frame = releaseFrames.take();
+    frame.motion = motions;
+    frame.subject = subject;
+    frame.change = change;
+    frame.a = a;
+    frame.previous = previous;
+    releasing = frame;
+  }
   return previous;
 }
 
 export function endRelease(previous: Release | undefined): void {
+  const frame = releasing;
+  if (frame === undefined || frame === previous) return;
   releasing = previous;
+  frame.motion = undefined;
+  frame.subject = undefined;
+  frame.change = emptyChange;
+  frame.previous = undefined;
+  releaseFrames.give();
 }
 
 export function releaseCutoff<I>(motions: Motions<I>, subject: I | typeof absent): Due | undefined {
