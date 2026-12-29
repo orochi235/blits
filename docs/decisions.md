@@ -616,7 +616,8 @@ runs at the precision of its runtime.
   with a grid of its own, `Hold.setGrid` sets that one, for every mix there, so a menu labeled for one mix changed the others,
   and the same choice on a free clock threw. The engine answers whether the write is the mix's alone, through
   `Watched.canSetGrid` and `Hold.canSetGrid(mix)`, and the `grid` command refuses by the same answer. A mix alone on a held clock stays
-  editable, since the write reaches no other. Setting the transport's grid from the panel was not chosen: that needs a control that says so.
+  editable, since the write reaches no other. An older agent that omits the grid capability can edit only
+  a free clock. A clock held elsewhere cannot be edited from this panel.
 - **A debugger asks the engine which marks lie in a window of mix time** (2026-12-23, scour `panel.index~b1`
   D35, D37, D38), through `Watched.marks`. The panel worked host times out from `when`, `rate`, and `ramping`,
   and each fix there covered one more course of the clock. The query leaves out an announced mark only the
@@ -928,8 +929,7 @@ runs at the precision of its runtime.
   call, scour `apps.playground.widgets.CodePane` D11). An uncommitted edit keeps the message and drops the line and its
   gutter mark, rather than follow the line through the edit, which could only guess.
 - **A plot draws no playhead that is outside its span** (2026-12-27, the agent's call, scour `apps.playground.widgets` D8),
-  over pinning it to the nearer edge, where it reads as a time the playhead is not at. The panel's plan still pins its own,
-  since it shades the time ahead from there.
+  over pinning it to the nearer edge, where it reads as a time the playhead is not at. The panel's plan pins its sampled playhead and shades from the raw clock.
 - **The panel's plan gives a cue canceled before it began ticks and no bar** (2026-12-23, scour `panel.ui.Plots~b1`
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
@@ -967,19 +967,23 @@ runs at the precision of its runtime.
   stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
   event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
   sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
+- **The host’s bar content owns its pointer presses.** The rest of the panel bar remains draggable.
 - **The floating panel is a popover in the top layer too** (2026-12-26, scour `panel.ui.Panel~b1` ids D2, D3), rather
   than worked back to the viewport from what its host does to it. Measuring undid a translation alone, and only when the
   page resized or scrolled; undoing any matrix, and polling for one that moves, would cost more and still trail. The
-  overlays enter again as the panel does, since its shadow root keeps the event of it. The docked panel is no popover.
+  panel restacks when fullscreen or modal dialogs change, keeping its manual resize. The overlays enter again
+  above it. The docked panel is no popover.
 - **The page side settles whose arm stands** (2026-12-23, scour `panel.protocol~b1` D36). Two panels on their own
   connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
   `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
   counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
-- **A second press takes back a pick or circles command still on its way to the page.** The button
+- **A second press takes back a pick, circles, or hold command still on its way to the page.** The button
   shows the newest outstanding request across its source's panels. The agent answers every numbered
   toggle, even when the page state stays the same. An older agent can settle only the oldest
   outstanding toggle of that kind, when its event matches. Sending an off leaves picking owned
   until the page confirms it ended or was taken over.
+- **Outlines follow hovers across a connection renewal.** A row that disappears loses its hover,
+  and a row that stays under the pointer is outlined on the replacement page.
 - **The page side settles whose outline shows too** (2026-12-26, scour `panel.ui.Panel~b1` ids D4, D15), as it does whose
   arm stands. `outline` names its `viewer`, and the page keeps each viewer's hover: the latest shows, and one that ends
   falls back to the latest left whose subject the mix still has. A null with no viewer, from an older panel, clears them
@@ -1261,9 +1265,11 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 
 - **The color strip keeps its newest swatch visible.** A playhead over its final color cell moves to
   the pixel immediately after it, including past the right edge when the swatch ends there.
+  It waits there until the shared time axis catches up.
 
 - **The plan shades the time ahead in the mix clock's direction.** An agent reports a backward
-  clock even while the debugger holds it. A clock stopped with no ramp uses the forward interval.
+  clock even while the debugger holds it. Shading starts at the raw clock, and the shared axis leaves
+  room in the playback direction. A clock stopped with no ramp uses the forward interval.
 - **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
   loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
   the voice. History keeps that opening direction when it restores the controls.

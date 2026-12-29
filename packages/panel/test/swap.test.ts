@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from 'react';
+import { act, createElement, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Event, Sample, Source } from '../src/protocol.js';
@@ -184,6 +184,33 @@ it('leaves nothing listening to a source whose subscribe throws', async () => {
     expect(heard).toHaveLength(1);
   } finally {
     spy.mockRestore();
+    await act(async () => root.unmount());
+  }
+});
+
+it('disables the old step control during the commit that changes the source', async () => {
+  const old = source(picked(5));
+  const next = source(picked(5));
+  const send = vi.spyOn(next.source, 'send');
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const step = () => host.querySelector<HTMLButtonElement>('button[title^="step one"]');
+  function Host({ current }: { current: Source }) {
+    useLayoutEffect(() => {
+      if (current === next.source) step()?.click();
+    }, [current]);
+    return createElement(Panel, { source: current, docked: true });
+  }
+  try {
+    await act(async () => root.render(createElement(Host, { current: old.source })));
+    await act(async () => {
+      old.emit({ kind: 'hold', hold: { state: 'held', now: 20, reach: 0, rate: 1, grid: 40 } });
+      await frame();
+    });
+    expect(step()?.disabled).toBe(false);
+    await act(async () => root.render(createElement(Host, { current: next.source })));
+    expect(send).not.toHaveBeenCalled();
+  } finally {
     await act(async () => root.unmount());
   }
 });

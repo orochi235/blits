@@ -1,4 +1,5 @@
 import { Delivery } from './delivery.js';
+import { voicesAfterPick } from './pick-voices.js';
 import type { Command, Event, Source } from './protocol.js';
 import { Samples } from './store.js';
 
@@ -88,9 +89,15 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
       const last = latest.get('picked');
       const was = last?.kind === 'picked' ? last : { mix: null, subject: null };
       if (was.mix !== event.mix || was.subject !== event.subject) plotted.reset();
-      // As the panel does (`reduce` in ui/state.ts): these were of the mix before.
-      if (was.mix !== event.mix)
+      if (was.mix !== event.mix) {
         for (const kind of ['subjects', 'voices', 'marks', 'hold'] as const) latest.delete(kind);
+      } else {
+        const cached = latest.get('voices');
+        if (cached?.kind === 'voices') {
+          const voices = voicesAfterPick(cached.voices, was, event);
+          if (voices !== cached.voices) latest.set('voices', { kind: 'voices', voices });
+        }
+      }
     }
     latest.set(event.kind, event);
   };

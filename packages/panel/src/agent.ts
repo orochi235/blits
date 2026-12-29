@@ -143,7 +143,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const gridSets = (e: Watched, hold: Hold | null): boolean => {
     if (!('grid' in e.mix)) return false;
     // One from a release before `canSetGrid` does not say whose a free mix's grid is, and is tried.
-    if (hold === null) return e.canSetGrid ?? true;
+    if (hold === null) return !e.held && (e.canSetGrid ?? true);
     // A hold's own grid is its transport's, and one from before `setGrid` sets no other.
     return (
       hold.canSetGrid?.(e.mix) ??
@@ -151,12 +151,26 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         (hold.mixes.length === 1 || (hold.setGrid !== undefined && hold.grid === 0)))
     );
   };
-  /** The grid each listed mix was last sent with, so a change resends the list. */
-  let gridsSent = '';
-  const sendMixes = () => {
-    const mixes = entries().map(mixInfo);
-    gridsSent = JSON.stringify(mixes.map((m) => m.grid));
-    emit({ kind: 'mixes', mixes });
+  let mixesSent: MixInfo[] = [];
+  const sendMixes = (list = entries()) => {
+    mixesSent = list.map(mixInfo);
+    emit({ kind: 'mixes', mixes: mixesSent });
+  };
+  /** Compare live metadata against the last list without serializing a fingerprint each frame. */
+  const updateMixes = () => {
+    const list = entries();
+    if (
+      list.length !== mixesSent.length ||
+      list.some((entry, index) => {
+        const previous = mixesSent[index];
+        if (previous?.id !== entry.id || previous.grid !== gridOf(entry)) return true;
+        // Tape and registry ownership are set when the transport is made. Only its retained
+        // duration can change. Older mixes may expose it only through their watch entry.
+        const duration = entry.mix.historyMs ?? entry.history?.ms ?? Number.NaN;
+        return !Object.is(duration, previous.history?.ms ?? Number.NaN);
+      })
+    )
+      sendMixes(list);
   };
 
   const held = (): Hold | null => (wanted?.state === 'held' ? wanted.handle : null);
@@ -171,6 +185,21 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     const canPlay = entry?.canPlay;
     const plays = canPlay === undefined ? {} : { canPlay };
     const canSetGrid = entry !== null && gridSets(entry, hold);
+    const canHold = entry?.canHold;
+    const gridFixed = canSetGrid
+      ? undefined
+      : canHold === false
+        ? 'dropped'
+        : hold === null && entry?.held
+          ? 'elsewhere'
+          : grid > 0
+            ? 'transport'
+            : 'no grid';
+    const controls = {
+      canSetGrid,
+      ...(canHold === undefined ? {} : { canHold }),
+      ...(gridFixed === undefined ? {} : { gridFixed }),
+    } satisfies Partial<HoldInfo>;
     if (hold !== null) {
       const now = hold.now;
       if (now > holdFrontier) holdFrontier = now;
@@ -180,7 +209,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         rate: hold.rate,
         now,
         grid,
-        canSetGrid,
+        ...controls,
         shown: entry?.sampled ?? now,
         // A hold from a release before `canStep` leaves the clock's own state to guess by.
         canStep:
@@ -203,7 +232,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       rate: 1,
       now,
       grid,
-      canSetGrid,
+      ...controls,
       shown: entry?.sampled ?? now,
       ...direction,
       ...plays,
@@ -212,10 +241,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       seekAck,
     };
   };
-  const sendHold = (hold = holdInfo()) => {
-    if (JSON.stringify(entries().map(gridOf)) !== gridsSent) sendMixes();
+  const sendHold = (
+    hold = holdInfo(),
+    answer: Extract<Event, { kind: 'hold' }>['answer'] = null,
+  ) => {
+    updateMixes();
     lastHold = hold;
-    emit({ kind: 'hold', hold });
+    emit({ kind: 'hold', hold, answer });
   };
 
   /** The picked mix's voices; null where a weight, which is the app's, picked again meanwhile. */
@@ -397,8 +429,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         },
         () => {
           const hold = holdInfo();
-          if (!same(hold, lastHold) || JSON.stringify(entries().map(gridOf)) !== gridsSent)
-            sendHold(hold);
+          if (!same(hold, lastHold)) sendHold(hold);
+          else updateMixes();
         },
       ],
       (part) => {
@@ -658,7 +690,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
             const entry = current();
             if (entry !== null) takeHold(entry);
           } catch {}
-        sendHold();
+        sendHold(holdInfo(), c.request);
         return;
       case 'rate':
         try {
@@ -835,7 +867,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           mix: curId,
           subject: picked === null ? null : ids.of(picked.subject),
         });
-        first({ kind: 'hold', hold: holdInfo() });
+        first({ kind: 'hold', hold: holdInfo(), answer: null });
         first({ kind: 'circles', on: circling });
         first(arming(page.armed()));
         const e = current();

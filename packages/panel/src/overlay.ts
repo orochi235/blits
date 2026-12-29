@@ -12,6 +12,14 @@ export function enterTopLayer(el: HTMLElement): boolean | undefined {
   return true;
 }
 
+/** Puts an existing panel above the page, with its overlays above it. */
+export function restackPanel(el: HTMLElement): void {
+  if (typeof el.showPopover !== 'function' || !el.isConnected) return;
+  if (el.matches(':popover-open')) el.hidePopover();
+  el.showPopover();
+  raiseOverlays();
+}
+
 /** Puts the overlays shown back over everything else in the top layer. */
 export function raiseOverlays(): void {
   for (const overlay of shown) overlay.raise();
