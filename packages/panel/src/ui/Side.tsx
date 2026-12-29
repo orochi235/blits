@@ -121,6 +121,7 @@ export function Side({
               type="button"
               className={x.id === s.subject ? 'bp-item bp-on' : 'bp-item'}
               aria-current={x.id === s.subject}
+              title={x.label}
               onClick={() => send({ kind: 'subject', id: x.id })}
               onPointerEnter={(e) => canHover(e) && hover(e.pointerId, x.id)}
               onPointerLeave={(e) => canHover(e) && hover(e.pointerId, null)}
