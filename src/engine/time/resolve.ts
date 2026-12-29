@@ -106,7 +106,8 @@ function answer<I, O>(
     if (all && gone && !unknown) return { time: null, lower };
     if (known === undefined || (all ? unknown : (known.time as number) > lower))
       return { time: undefined, lower };
-    return all && known.floor !== undefined ? { ...known, lower } : known;
+    if (all) known.lower = lower;
+    return known;
   }
   const { query, mark, shift: by } = a;
   // A span's fit reads `earliest`, so it asks for no mark that fit decides.

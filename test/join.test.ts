@@ -166,6 +166,23 @@ describe('joins', () => {
     expect(starts(m, 'c')).toEqual([100]);
   });
 
+  it.each([false, true])('uses the latest bound of a paused all (reverse: %s)', (reverse) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.rate = 0;
+    m.announce('ready');
+    m.announce('beat', { at: 500 });
+    m.announce('later', { at: 600 });
+    const members = [{ before: 'beat', by: 100 }, { with: 'later' }];
+    if (reverse) members.reverse();
+    const c = m.cue({
+      patch: hold(100),
+      anchor: { start: { any: [{ with: 'ready' }, { all: members }] } },
+    });
+    m.sync(10);
+    expect(c.state).toBe('live');
+  });
+
   it('refuses a join that waits on the voice itself', () => {
     const m = mix<Row, Pose>(K);
     expect(() =>
