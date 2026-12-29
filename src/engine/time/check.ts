@@ -142,10 +142,16 @@ export function checkPlacement<I, O>(
     const score = q.score ?? asker.spec.score;
     const anywhere = q.score !== undefined;
     const resolver = q.resolver ?? 'last';
+    const prior = resolver === 'next' ? priorNext(asker.voice, path) : undefined;
     const cutoff =
       resolver === 'next'
-        ? nextCutoff(nowSoFar(asker.mix), priorNext(asker.voice, path))
+        ? nextCutoff(nowSoFar(asker.mix), typeof prior === 'number' ? prior : prior?.time)
         : undefined;
+    // An aged-out announcement is still a candidate for the pending voice that picked it.
+    const kept =
+      typeof prior === 'object' &&
+      asker.mix.clock.keeps(prior) &&
+      !asker.mix.announced.some((a) => a.order === prior.order);
     const met = voices
       .filter(
         (v) =>
@@ -172,6 +178,7 @@ export function checkPlacement<I, O>(
       (q.tag === undefined || (spec.tags ?? none).includes(q.tag)) &&
       (q.writes === undefined || writesChannel(self.writes, q.writes)) &&
       score === spec.score &&
+      !kept &&
       !forgotten(q, score, anywhere, mark, cutoff) &&
       announcesTo(asker, q, cutoff).length === 0
     )
@@ -185,7 +192,7 @@ export function checkPlacement<I, O>(
       return !hostWins && waits(v, sideOf(v, mark));
     }
     // A resolver picking by time takes whichever is known, so one candidate free of the cue frees it.
-    if (announcesTo(asker, q, cutoff).length > 0) return false;
+    if (kept || announcesTo(asker, q, cutoff).length > 0) return false;
     return met.every((v) => waits(v, sideOf(v, mark)));
   };
   for (const side of ['start', 'out'] as const) {

@@ -225,10 +225,13 @@ export function nextCutoff(now: number, previous?: number): number {
   return previous === undefined ? now : Math.min(now, previous);
 }
 
-export function priorNext<I, O>(voice: Voice<I, O> | null, path: string): number | undefined {
+export function priorNext<I, O>(
+  voice: Voice<I, O> | null,
+  path: string,
+): number | NextAnnouncement | undefined {
   if (voice?.state !== 'pending') return undefined;
   const pick = voice.answers?.get(nextKey(path));
-  return typeof pick === 'number' ? pick : pick?.time;
+  return typeof pick === 'number' || (pick !== undefined && 'order' in pick) ? pick : undefined;
 }
 
 /**

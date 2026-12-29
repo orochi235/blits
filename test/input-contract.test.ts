@@ -712,3 +712,19 @@ it.each([100, 200])('uses the next cutoff when checking an anchor cycle (mark at
     expect([lead.state, follower.state]).toEqual(['live', 'live']);
   }
 });
+
+it('accepts a cycle broken by a next announcement its pending anchor still holds', () => {
+  const m = mix<object, { x: number }>(kit({ x: sum() }));
+  const hold = patch<object, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.announce('beat', { at: 100 });
+  const lead = m.cue({
+    patch: hold,
+    name: 'lead',
+    anchor: { start: { with: { name: 'beat', resolver: 'next' }, by: 100 } },
+  });
+  m.sync(150);
+  const follower = m.cue({ patch: hold, name: 'beat', anchor: { start: { with: 'lead' } } });
+  m.sync(210);
+  expect([lead.state, follower.state]).toEqual(['live', 'live']);
+});
