@@ -558,10 +558,11 @@ it('uses the reduced-motion sample made at the paused time for a backdated fade'
   at(m, 90);
   m.rate = 0;
   reduced = true;
+  m.stir();
   at(m, 110);
   m.rate = 1;
   at(m, 130);
-  h.fade({ at: 110, over: 200 });
+  h.fade({ at: 90, over: 200 });
   const arc = m.cued.find((voice) => voice.arc !== null);
   expect(arc?.out?.arcPart).toBe(0);
 });
