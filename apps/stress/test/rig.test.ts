@@ -4,6 +4,7 @@ import { angle, offset } from '@stress/scenarios/rig/expect';
 import { crossfade } from '@stress/scenarios/rig/gait';
 import { draw } from '@stress/scenarios/rig/view';
 import { expect, test, vi } from 'vitest';
+import { watched } from '../../../src/engine/mix/debug/watch.js';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
 
 const play = (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
@@ -32,6 +33,30 @@ test('each bone turns and moves as its role blends the clips and the IK hold', a
   expect(stats.threeWay).toBeGreaterThan(0);
   expect(stats.held).toBeGreaterThan(0);
   s.close();
+});
+
+test('checks clip phase during and after a browser clock hold', async () => {
+  const s = scenarios.rig!.make({ seed: 1, size: 0.1, frames: 30, browser: true });
+  const buf = new Float64Array(s.width);
+  const tick = (f: number) => {
+    s.step(f);
+    s.read(buf);
+    s.verify?.(f);
+  };
+  try {
+    tick(0);
+    const hold = watched().entries().find((e) => e.name === 'rig')!.hold();
+    try {
+      for (let f = 1; f < 20; f++) tick(f);
+    } finally {
+      hold.free();
+    }
+    for (let f = 20; f < 30; f++) tick(f);
+    expect(s.stats().checkedDuring).toBe(30);
+    expect(await s.check()).toEqual([]);
+  } finally {
+    s.close();
+  }
 });
 
 test('a run no longer than the checkpoint count checks every frame', () => {

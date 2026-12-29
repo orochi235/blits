@@ -38,7 +38,7 @@ const TOL = 1e-6;
 const POS_TOL = 1e-9;
 const MAX_FAILS = 10;
 
-export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
+export const rig: Make = ({ seed, size, lanes, frames = 3600, browser }) => {
   const chars = Math.max(1, Math.round(size * PER_SIZE));
   const n = chars * BONES;
   const rand = rng(seed);
@@ -205,7 +205,8 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
   }
 
   function checkpoint(f: number): void {
-    const t = f * FRAME_MS;
+    // The panel can hold or rebase clip time. Headless playback checks the host clock too.
+    const t = browser ? m.now : f * FRAME_MS;
     checked++;
     for (const b of bones) {
       const want = wantPos(b, t);
