@@ -68,9 +68,7 @@ export function Plan({
   });
   const x = (t: number) => ((Math.min(xMax, Math.max(xMin, t)) - xMin) / (xMax - xMin)) * width;
   const widths = usePlanWidths();
-  const tickWidth = (text: string) => widths.width('tick', text);
-  const laneWidth = (text: string) => widths.width('lane', text);
-  const said = ticksFor(announced, x, width, 6, tickWidth);
+  const said = ticksFor(announced, x, width, 6, widths.tickWidth);
   const empty = shown.length === 0 && announced.length === 0;
   const height = Math.max(LANE, bottom + (announced.length > 0 ? LANE : 0));
   const head = Number.isFinite(playhead) ? x(playhead) : null;
@@ -109,8 +107,8 @@ export function Plan({
             x={x}
             xMin={xMin}
             xMax={xMax}
-            tickWidth={tickWidth}
-            laneWidth={laneWidth}
+            tickWidth={widths.tickWidth}
+            laneLabel={widths.laneLabel}
           />
         ))}
         {announced.length > 0 && (
@@ -158,7 +156,7 @@ function LaneRow({
   xMin,
   xMax,
   tickWidth,
-  laneWidth,
+  laneLabel,
 }: {
   lane: Lane;
   bars: readonly { span: Span; row: number }[];
@@ -168,24 +166,13 @@ function LaneRow({
   xMin: number;
   xMax: number;
   tickWidth: (text: string) => number;
-  laneWidth: (text: string) => number;
+  laneLabel: (text: string, segments: readonly string[], room: number) => string;
 }) {
   const x0 = x(lane.from);
   const right = x(xMax);
   const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
   const chars = useMemo(() => labelSegments(lane.label), [lane.label]);
-  const room = right - labelX;
-  let label = lane.label;
-  if (laneWidth(label) > room) {
-    label = '';
-    for (let end = chars.length - 1; end >= 0; end--) {
-      const prefix = `${chars.slice(0, end).join('')}…`;
-      if (laneWidth(prefix) <= room) {
-        label = prefix;
-        break;
-      }
-    }
-  }
+  const label = laneLabel(lane.label, chars, right - labelX);
   const ticks = ticksFor(
     lane.spans.flatMap((s) => s.marks.filter((m) => m.at >= xMin && m.at <= xMax)),
     x,

@@ -9,37 +9,85 @@ export const labelSegments = (text: string) =>
 
 const estimate = (text: string, style: Style) => labelSegments(text).length * pixels[style];
 
+function measure(probe: SVGTextElement, cache: Map<string, number>, text: string) {
+  const cached = cache.get(text);
+  if (cached !== undefined) return cached;
+  probe.textContent = text;
+  const width = probe.getComputedTextLength();
+  if (width > 0) cache.set(text, width);
+  return width;
+}
+
+interface Fit {
+  room: number;
+  label: string;
+  segments: readonly string[];
+}
+
 /** Read SVG advances after the probe is committed, reusing the result across live frames. */
 export function usePlanWidths() {
   const tick = useRef<SVGTextElement>(null);
   const lane = useRef<SVGTextElement>(null);
-  const cache = useRef({ tick: new Map<string, number>(), lane: new Map<string, number>() });
+  const widths = useRef({ tick: new Map<string, number>(), lane: new Map<string, number>() });
+  const fits = useRef(new Map<string, Fit>());
   const [, redraw] = useState(0);
-  const wanted = { tick: new Set<string>(), lane: new Set<string>() };
-  const width = (style: Style, text: string) => {
+  const ticks = new Map<string, number>();
+  const lanes = new Map<string, Fit>();
+
+  const tickWidth = (text: string) => {
     if (text.length === 0) return 0;
-    const measured = cache.current[style].get(text);
-    if (measured !== undefined) return measured;
-    wanted[style].add(text);
-    return estimate(text, style);
+    const cached = widths.current.tick.get(text);
+    if (cached !== undefined) return cached;
+    const width = estimate(text, 'tick');
+    ticks.set(text, width);
+    return width;
+  };
+
+  const laneLabel = (text: string, segments: readonly string[], room: number) => {
+    const cached = fits.current.get(text);
+    if (cached?.room === room) return cached.label;
+    const count = Math.floor(room / pixels.lane);
+    const label =
+      segments.length <= count
+        ? text
+        : count > 0
+          ? `${segments.slice(0, count - 1).join('')}…`
+          : '';
+    lanes.set(text, { room, label, segments });
+    return label;
   };
 
   useLayoutEffect(() => {
     let changed = false;
-    for (const [style, probe] of [
-      ['tick', tick.current],
-      ['lane', lane.current],
-    ] as const) {
-      if (!probe?.getComputedTextLength || wanted[style].size === 0) continue;
-      for (const text of wanted[style]) {
-        probe.textContent = text;
-        const measured = probe.getComputedTextLength();
-        if (measured > 0) {
-          cache.current[style].set(text, measured);
-          if (measured !== estimate(text, style)) changed = true;
-        }
+    const tickProbe = tick.current;
+    if (tickProbe?.getComputedTextLength && ticks.size > 0) {
+      for (const [text, fallback] of ticks) {
+        const width = measure(tickProbe, widths.current.tick, text);
+        if (width > 0 && width !== fallback) changed = true;
       }
-      probe.textContent = '';
+      tickProbe.textContent = '';
+    }
+    const laneProbe = lane.current;
+    if (laneProbe?.getComputedTextLength && lanes.size > 0) {
+      const widthOf = (text: string) => measure(laneProbe, widths.current.lane, text);
+      for (const [text, { room, label, segments }] of lanes) {
+        const full = widthOf(text);
+        if (full <= 0) continue;
+        let fitted = text;
+        if (full > room) {
+          fitted = '';
+          for (let end = segments.length - 1; end >= 0; end--) {
+            const prefix = `${segments.slice(0, end).join('')}…`;
+            if (widthOf(prefix) <= room) {
+              fitted = prefix;
+              break;
+            }
+          }
+        }
+        fits.current.set(text, { room, label: fitted, segments });
+        if (fitted !== label) changed = true;
+      }
+      laneProbe.textContent = '';
     }
     if (changed) redraw((value) => value + 1);
   });
@@ -47,12 +95,13 @@ export function usePlanWidths() {
   useEffect(() => {
     const fonts = tick.current?.ownerDocument.fonts;
     const reload = () => {
-      cache.current.tick.clear();
-      cache.current.lane.clear();
+      widths.current.tick.clear();
+      widths.current.lane.clear();
+      fits.current.clear();
       redraw((value) => value + 1);
     };
     fonts?.addEventListener('loadingdone', reload);
     return () => fonts?.removeEventListener('loadingdone', reload);
   }, []);
-  return { tick, lane, width };
+  return { tick, lane, tickWidth, laneLabel };
 }

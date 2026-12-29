@@ -448,7 +448,9 @@ it('shades and labels the side the mix is running toward', () => {
 
 it('fits lane and tick labels using the actual SVG text advances when available', async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const proto = SVGElement.prototype;
+  const proto = Object.getPrototypeOf(
+    document.createElementNS('http://www.w3.org/2000/svg', 'text'),
+  );
   const old = Object.getOwnPropertyDescriptor(proto, 'getComputedTextLength');
   const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
   let measurements = 0;
