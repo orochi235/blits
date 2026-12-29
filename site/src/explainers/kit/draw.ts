@@ -192,7 +192,7 @@ export function trace(
     /** Draw each new value as a jump at the time it was sampled. */
     step?: boolean;
     /** Times nothing read the series, drawn dotted through the first sample back. */
-    unread?: { from: number; to: number }[];
+    unread?: { from: number; to: number };
   }[],
   opts: { t: number; span: number; min?: number; max?: number; label?: string },
 ): void {
@@ -242,16 +242,26 @@ export function trace(
     };
     s.points.forEach(([t, v], i) => {
       const prev = s.points[i - 1];
-      if (prev === undefined) return;
+      if (prev === undefined || Number.isNaN(prev[1])) return;
+      const window = s.unread;
+      const gap = window && prev[0] < window.to && t > window.from ? window : undefined;
+      if (Number.isNaN(v) && !gap) {
+        stroke();
+        path = undefined;
+        return;
+      }
       const [x0, y0, x1, y1] = [px(prev[0]), py(prev[1]), px(t), py(v)];
-      const gap = s.unread?.find(({ from, to }) => prev[0] < to && (prev[0] >= from || t > from));
       if (s.step || gap) {
         const x = gap ? px(Math.max(prev[0], gap.from)) : x1;
         if (x > x0) segment(x0, y0, x, y0, false);
         if (gap && x1 > x) segment(x, y0, x1, y0, true);
-        if (y0 !== y1) segment(x1, y0, x1, y1, !!gap && t < gap.to);
+        if (!Number.isNaN(v) && y0 !== y1) segment(x1, y0, x1, y1, !!gap && t < gap.to);
       } else {
         segment(x0, y0, x1, y1, false);
+      }
+      if (Number.isNaN(v)) {
+        stroke();
+        path = undefined;
       }
     });
     stroke();

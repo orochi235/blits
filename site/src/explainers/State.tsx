@@ -237,7 +237,7 @@ export default function State() {
           [
             { color: ink.soft, points: points(2), step: true, width: 1, dash: [3, 3] },
             { color: ink.voice('v1'), points: points(0), width: 1.5 },
-            { color: ink.voice('v2'), points: points(1), unread: [span], width: 2.5 },
+            { color: ink.voice('v2'), points: points(1), unread: span, width: 2.5 },
           ],
           { t: DURATION, span: DURATION, min: LO, max: HI, label: 'Position, target dashed' },
         );

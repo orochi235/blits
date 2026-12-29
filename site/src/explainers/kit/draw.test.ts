@@ -99,7 +99,7 @@ describe('a dashed trace', () => {
   const traced = (
     points: [number, number][],
     t: number,
-    more: { step?: boolean; unread?: { from: number; to: number }[] } = {},
+    more: { step?: boolean; unread?: { from: number; to: number } } = {},
   ) => {
     const { ctx, calls } = recorder();
     trace(ctx, box, ink, [{ color: 'red', points, dash: [6, 3], ...more }], { t, span: 400 });
@@ -146,7 +146,7 @@ describe('a dashed trace', () => {
         [100, 1],
       ],
       400,
-      { unread: [{ from: 30, to: 70 }] },
+      { unread: { from: 30, to: 70 } },
     );
     expect(strokes.map((s) => [(s.args[0] as Path).points, s.dash, s.offset])).toEqual([
       [
@@ -176,6 +176,18 @@ describe('a dashed trace', () => {
     ]);
   });
 
+  it('holds a faded-out sweep until the first read after a hidden window', () => {
+    const strokes = traced(
+      [[0, 0.5], [160, 0.5], [320, 0.5], [360, NaN], [368, NaN]],
+      400,
+      { unread: { from: 160, to: 360 } },
+    );
+    expect(strokes.map((s) => [(s.args[0] as Path).points.at(-1), s.dash])).toEqual([
+      [[160, 100], [6, 3]],
+      [[360, 100], [1.5, 3.5]],
+    ]);
+  });
+
   it('holds a step until the time it was sampled', () => {
     const strokes = traced(
       [
@@ -202,7 +214,7 @@ describe('a dashed trace', () => {
       ],
       400,
       {
-        unread: [{ from: 100, to: 200 }],
+        unread: { from: 100, to: 200 },
       },
     );
     expect(strokes.map((s) => [s.dash, s.offset])).toEqual([
