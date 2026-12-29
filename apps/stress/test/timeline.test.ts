@@ -399,3 +399,28 @@ test('keeps a negative-position bar on the canvas and inside its row', () => {
     t.m.close();
   }
 });
+
+test('closes every opened reference when initial sync fails', () => {
+  const s = timeline({ seed: 1, size: 0.1 });
+  const opened: ReturnType<typeof timelineBuild.build>[] = [];
+  const build = timelineBuild.build;
+  const spy = vi.spyOn(timelineBuild, 'build').mockImplementation((...args) => {
+    const t = build(...args);
+    vi.spyOn(t.m, 'close');
+    opened.push(t);
+    if (opened.length === 2)
+      vi.spyOn(t.m, 'sync').mockImplementation(() => {
+        throw new Error('reference sync');
+      });
+    return t;
+  });
+  try {
+    expect(() => s.check()).toThrow('reference sync');
+    expect(opened).toHaveLength(2);
+    for (const t of opened) expect(t.m.close).toHaveBeenCalledOnce();
+  } finally {
+    spy.mockRestore();
+    for (const t of opened) t.m.close();
+    s.close();
+  }
+});

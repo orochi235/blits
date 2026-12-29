@@ -77,6 +77,16 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
     lanes,
     history: { ms: HISTORY_MS, tape },
   });
+  try {
+    return fill(m, seed, perScene, clips);
+  } catch (e) {
+    m.close();
+    throw e;
+  }
+}
+
+function fill(m: Timeline['m'], seed: number, perScene: number, clips: Clip[]): Timeline {
+  const n = clips.length;
   const reel = m.owns({ start: 0, name: 'reel' });
   const voices: Handle<Clip>[] = [];
   const seqOf = new Int32Array(n);

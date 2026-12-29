@@ -72,12 +72,14 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     framedAt = 0;
     const found: Finding[] = [...ed.findings()];
     const order = kept.slice().sort((a, b) => a.at - b.at || a.frame - b.frame);
-    const runs = STEPS.map((ms) => {
-      const fresh = build(seed, size, lanes);
-      fresh.m.sync(0);
-      return { ms, fresh, frame: 0, got: new Float64Array(width) };
-    });
+    const opened: ReturnType<typeof build>[] = [];
     try {
+      const runs = STEPS.map((ms) => {
+        const fresh = build(seed, size, lanes);
+        opened.push(fresh);
+        fresh.m.sync(0);
+        return { ms, fresh, frame: 0, got: new Float64Array(width) };
+      });
       const n0 = t.clips.length;
       let framed: Finding | undefined;
       for (const cp of order) {
@@ -129,7 +131,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
       if (framed) found.push(framed);
       return found;
     } finally {
-      for (const run of runs) run.fresh.m.close();
+      for (const fresh of opened) fresh.m.close();
     }
   }
 
