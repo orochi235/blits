@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { fold } from '../../../src/engine/fold/stack.js';
-import { kit, last, mean, mix, patch } from '../../../src/index.js';
+import { kit, last, mean, mix, patch, vec } from '../../../src/index.js';
 import type { Channel, Kit } from '../../../src/types.js';
 
 /** Folds `deltas` in order, each by a voice of its own. */
@@ -148,4 +148,58 @@ it('compares a bounded rest as the channel’s own copy makes it', () => {
   m.sync(0);
   m.probe(null);
   expect(m.atRest(null)).toBe(true);
+});
+
+describe.each(ways)('mean ownership in %s', (_name, folds) => {
+  it('copies each accumulator once, including stock vector interpolation', () => {
+    const copied = new WeakSet<object>();
+    const point = mean<{ x: number }>({ lerp: (a, b, u) => ({ x: a.x + (b.x - a.x) * u }) });
+    point.copy = (v) => {
+      expect(copied.has(v)).toBe(false);
+      const result = { ...v };
+      copied.add(result);
+      return result;
+    };
+    const vector = vec(2, mean());
+    vector.copy = (v) => {
+      const result: [number, number] = [...v];
+      Object.freeze(result);
+      return result;
+    };
+    const channels = kit<{ point?: { x: number }; vector?: [number, number] }>({ point, vector });
+    const deltas: { point: { x: number }; vector: [number, number] }[] = [2, 6, 10].map((x) => ({
+      point: { x },
+      vector: [x, x],
+    }));
+    for (const n of [1, 2, 3]) {
+      const pose = folds(channels, deltas.slice(0, n));
+      expect(pose.point?.x).toBe(2 * n);
+      expect(pose.vector).toEqual([2 * n, 2 * n]);
+      expect(Object.isFrozen(pose.vector)).toBe(true);
+    }
+  });
+});
+
+it('keeps a mean writer’s value before a later voice overwrites the patch buffer', () => {
+  const channels = kit<{ point?: { x: number } }>({
+    point: mean({
+      lerp: (a: { x: number }, b: { x: number }, u) => ({ x: a.x + (b.x - a.x) * u }),
+    }),
+  });
+  const buffer = { x: 0 };
+  const shared = patch<null, { point?: { x: number } }>(
+    100,
+    (_id, phase) => {
+      buffer.x = phase * 10;
+      return { point: buffer };
+    },
+    { writes: ['point'] },
+  );
+  const m = mix<null, { point?: { x: number } }>(channels, { lanes: false });
+  m.sync(0);
+  m.cue({ patch: shared });
+  m.sync(40);
+  m.cue({ patch: shared });
+  m.sync(60);
+  expect(m.probe(null).point?.x).toBe(4);
 });

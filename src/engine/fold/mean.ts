@@ -10,7 +10,6 @@ import {
   rememberKind,
   widen,
 } from './channels.js';
-import { take } from './take.js';
 
 /**
  * What `mean` takes.
@@ -75,7 +74,7 @@ const taken = new WeakMap<object, Float64Array>();
 /**
  * Folds `value` at weight `w` into the mean `channel` holds at `key` in `pose`: the first writer's
  * value, then each next one lerped toward by its share of the weight so far. `slot` and `slots`
- * number the channel among the pose's channels. Called between `openLent` and `closeLent`.
+ * number the channel among the pose's channels. The pose owns the accumulator before another writer can run.
  */
 export function foldMean(
   pose: Record<string, unknown>,
@@ -94,7 +93,7 @@ export function foldMean(
   const was = pose[key];
   if (was === undefined) {
     weights[slot] = w;
-    pose[key] = take(channel, key, value);
+    pose[key] = owned(channel, value);
     return;
   }
   const total = (weights[slot] as number) + w;
@@ -105,7 +104,7 @@ export function foldMean(
     r === was ||
     (typeof r !== 'object' && typeof r !== 'function') ||
     r === null ||
-    (r !== value && isVec(channel) && lerpInto(channel) !== undefined)
+    (r !== value && channel.copy === undefined && isVec(channel) && lerpInto(channel) !== undefined)
       ? r
       : owned(channel, r);
 }
