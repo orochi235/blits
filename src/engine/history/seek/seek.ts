@@ -520,7 +520,11 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   if (drives) transport.driveFrom(t, rate, transport.jumps ? ramping : transport.ramping);
   // The host's clock reads on from here: its next sync reads `t` plus its time since its last.
   transport.offset = transport.last - transport.u;
-  transport.kept();
+  try {
+    transport.kept();
+  } catch (error) {
+    failure ??= { error };
+  }
   transport.parked.settle(transport);
   transport.begins(frame?.seq);
   for (const m of transport.members) m.stir();
