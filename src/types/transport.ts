@@ -12,9 +12,10 @@ export interface TransportOptions {
   history?: MixOptions['history'];
   /**
    * How a seek ahead moves the clock. `'play'` plays the mixes there under the rate, running out
-   * any ramp on the way, as a sync to there would; `'jump'` moves there at once, the rate and any
-   * ramp standing as they were. A bare clock without mixes or history jumps for either setting.
-   * Recorded calls on the way are
+   * its ramp as far as needed, as a sync to there would. When the clock cannot reach the target
+   * under its current pace, as with a ramp that stops short, it jumps there with the rate and
+   * remaining ramp intact. `'jump'` moves there at once, also preserving the rate and ramp. A
+   * bare clock without mixes or history jumps for either setting. Recorded calls on the way are
    * made either way. With calls still ahead on the tape, after a seek back, one that lands where
    * the recorded run never went plays on by mix time until it has made them, as a rate write there
    * does. Default `'play'`.
