@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, buildEnd, FRAME_MS, readInto, slideEnd, where } from './build';
+import { build, buildEnd, FRAME_MS, inEntrance, readInto, slideEnd, where } from './build';
 import { doneWatch } from './done';
 import { presenter, type Target } from './script';
 import { draw } from './view';
@@ -67,7 +67,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
       now: d.m.now,
       start: t.build.start,
       label: `slide ${t.build.slide} build ${t.build.build}`,
-      mid: d.m.now < buildEnd(t.build),
+      mid: inEntrance(t.build, d.m.now),
       values,
       recent: t.recent,
     };
@@ -78,8 +78,9 @@ export const deck: Make = ({ seed, size, lanes }) => {
     if (t) keep(kept, CHECKPOINTS, ++seen, f, t);
     const l = pres.latest();
     if (!l) return;
-    if (d.m.now < buildEnd(l.build)) keep(midBuild, MID_BUILD, ++seenMid, f, l);
-    else keep(afterBuild, AFTER_BUILD, ++seenAfter, f, l);
+    const now = d.m.now;
+    if (inEntrance(l.build, now)) keep(midBuild, MID_BUILD, ++seenMid, f, l);
+    else if (now >= buildEnd(l.build)) keep(afterBuild, AFTER_BUILD, ++seenAfter, f, l);
   }
 
   function advance(f: number): void {

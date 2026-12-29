@@ -1,6 +1,6 @@
 import { watched } from '@msb235/blits';
 import { rng } from '@stress/rng';
-import { type Build, buildEnd, type Deck } from './build';
+import { type Build, buildEnd, type Deck, inEntrance } from './build';
 
 const RECENT = 5;
 const MAX_ERRORS = 40;
@@ -95,7 +95,7 @@ export function presenter(seed: number, d: Deck) {
       return;
     }
     if (f === second) {
-      if (press(f)) mids++;
+      if (latest && inEntrance(latest.build, d.m.now) && press(f)) mids++;
       second = -1;
     }
     if (f !== next) return;

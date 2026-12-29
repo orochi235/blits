@@ -328,3 +328,21 @@ test.each([
     live.close();
   }
 });
+
+test('a debugger scrub before the target contributes no checkpoint', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const d = real(0, 0.05, undefined);
+  vi.mocked(build).mockReturnValueOnce(d);
+  const live = make();
+  try {
+    for (let f = 0; f <= 41; f++) live.step(f);
+    expect(d.m.now).toBeGreaterThan(0);
+    d.m.seek(0);
+    live.verify?.(42);
+    expect(await live.check()).toEqual([]);
+    expect(vi.mocked(build)).toHaveBeenCalledOnce();
+  } finally {
+    live.close();
+  }
+});

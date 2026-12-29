@@ -1204,7 +1204,8 @@ A sampler that throws after stepping still keeps the state copy due at that fram
   held, nothing arrives or leaves.
 - **The deck's presenter makes no press while a debugger holds the mix** (2026-12-27, the agent's call): a held
   seek waits for `free`, so pressing on would land every press at once there. The script moves on by
-  the frames held, and draws nothing meanwhile, so a run with no hold plays as before.
+  the frames held, and draws nothing meanwhile, so a run with no hold plays as before. A postponed
+  second press is dropped if the debugger has moved the clock outside the entrance it was meant to cut short.
 
 ## Fireworks
 

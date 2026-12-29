@@ -41,6 +41,11 @@ export function buildEnd(b: Build): number {
   return b.start + b.ms;
 }
 
+/** Whether the build is playing its entrance at this mix time. */
+export function inEntrance(b: Build, now: number): boolean {
+  return b.start <= now && now < buildEnd(b);
+}
+
 export interface Deck {
   m: Mix<Elem, Pose>;
   builds: Build[];

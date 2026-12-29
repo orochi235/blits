@@ -470,3 +470,33 @@ test('a seek back onto the end of a voice, which the next sync ends again, is a 
   await null;
   expect(watch.findings()).toHaveLength(1);
 });
+
+test('a postponed second press is dropped when the first entrance has played out', () => {
+  const presses = pressed([], 3000);
+  const k = presses.findIndex((x) => x.mids === 1);
+  const due = presses[k]?.f as number;
+  const d = build(1, 0.25, undefined);
+  const p = presenter(1, d);
+  try {
+    for (let f = 0; f < due; f++) {
+      p.act(f);
+      d.m.sync(f * FRAME_MS);
+    }
+    const target = p.latest()?.build;
+    if (!target) throw new Error('expected an entrance');
+    const entry = registry()
+      .entries()
+      .find((e) => Object.is(e.mix, d.m));
+    if (!entry) throw new Error('expected a watched deck');
+    const hold = entry.hold();
+    p.act(due);
+    hold.seek(target.start + target.ms);
+    expect(p.settled()?.build).toBe(target);
+    hold.free();
+    p.act(due + 1);
+    expect(p.stats().mids).toBe(0);
+    expect(p.latest()?.build).toBe(target);
+  } finally {
+    d.m.close();
+  }
+});
