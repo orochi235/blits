@@ -19,7 +19,7 @@ import { nowFor } from '../time/now.js';
 import {
   descendants,
   heldByInput,
-  keeps,
+  keeps as ownerKeeps,
   ownerReading,
   ownersWeight,
   signalled,
@@ -371,7 +371,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         if (
           owner.state === 'live' &&
           owner.holding?.returning &&
-          !keeps(owner, mix.sampled) &&
+          !ownerKeeps(owner, mix.sampled) &&
           !lingers(owner, mix.sampled)
         )
           releaseOwner(mix, owner, mix.sampled);
