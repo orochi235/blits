@@ -1819,3 +1819,31 @@ it('keeps fixed-step history bounded when the sampler always throws', () => {
   expect(log).toBeDefined();
   expect((log?.rows.length ?? 0) - (log?.head ?? 0)).toBeLessThanOrEqual(8 * BATCH_WIDTH);
 });
+
+it('checkpoints completed ticks when a later tick throws', () => {
+  const m = mix<Part, Pose>(K, {
+    lanes: false,
+    stepMs: 10,
+    maxDt: 20,
+    history: { ms: 50, every: 20, tape },
+  }) as Mixer<Part, Pose>;
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose, { calls: number }>(0, () => ({ x: 0 }), {
+      writes: ['x'],
+      state: () => ({ calls: 0 }),
+      step: (state) => {
+        if (++state.calls % 2 === 0) throw new Error('step');
+      },
+    }),
+  });
+  for (let t = 20; t <= 1000; t += 20) {
+    m.sync(t);
+    expect(() => m.probe(a)).toThrow('step');
+  }
+  const held = m.chains.get(a);
+  expect(held?.snaps?.length).toBeGreaterThan(1);
+  const log = held === undefined ? undefined : m.stepBatches?.get(held)?.at(-1);
+  expect(log).toBeDefined();
+  expect((log?.rows.length ?? 0) - (log?.head ?? 0)).toBeLessThanOrEqual(8 * BATCH_WIDTH);
+});

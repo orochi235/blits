@@ -1174,7 +1174,8 @@ between reads restores the recorded batches first, then takes any remaining due 
 capped batch. With a store, each copy of a record is paged with the reads made up to the next copy.
 Older pages with ending ticks still replay those boundaries. When the reads do not reach the
 restored state, the mix falls back to transport frames and retains the warning for missing times.
-A sampler that throws after stepping still keeps the state copy due at that frame.
+A sampler that throws after stepping, or a step that throws after earlier ticks completed,
+still keeps the state copy due at that frame.
 
 ## Stress demos
 
