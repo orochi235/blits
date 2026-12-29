@@ -807,7 +807,7 @@ describe('a read back and a seek to before a rate change, once a mark after it h
   // What the voice's anchor answers there, which `place` puts its fade out by.
   const outOf = (m: Mixer<string, { x: number }>) => {
     const voice = m.cued.find((v) => v.spec.name === 'until the hit') as (typeof m.cued)[number];
-    return outTarget(m, voice, voice.spec.anchor as Placed, false);
+    return outTarget(m, voice, voice.spec.anchor as Placed, false).time;
   };
 
   it.each(['time', 'frame'])('answers the mark alike, by %s', async (by) => {

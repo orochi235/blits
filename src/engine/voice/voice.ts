@@ -45,6 +45,7 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
+import type { ResolvedTime } from '../time/resolve.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
@@ -88,6 +89,7 @@ export interface Controls extends Clock {
    * Absent without one, and from a store written before a voice kept it.
    */
   floorSeen?: number | null;
+  floorSeenAt?: number;
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -120,7 +122,7 @@ export interface Controls extends Clock {
   /** Its `left` is absent from a store written before a span kept it. */
   fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
-  answers?: ReadonlyMap<string, number> | null;
+  answers?: ReadonlyMap<string, number | ResolvedTime> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
 }
@@ -331,6 +333,7 @@ export class Voice<I, O> {
   skipped = false;
   /** What its `earliest` answered at its span's last fit, span ms; NaN while unknown or absent. */
   floorSeen = Number.NaN;
+  floorSeenAt = -Infinity;
   /** Whether its patch has kept state on a record through `setting.keep`, which makes it stateful. */
   keeping = false;
   /** `calls` for it, which never changes: undefined until first asked. */
@@ -496,7 +499,7 @@ export class Voice<I, O> {
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
-  answers: Map<string, number> | null = null;
+  answers: Map<string, number | ResolvedTime> | null = null;
   /** What each of its anchors' queries has read of each mix's gone voices (`place.ts`'s `Fold`). */
   folds: Map<unknown, WeakMap<object, unknown>> | null = null;
   /** The record `setting.keep` writes to: the one its patch or signal is being called for. */
@@ -715,6 +718,7 @@ export class Voice<I, O> {
     // With none recorded, a child placed by then had the answer it has now, and one waiting had none.
     if (c.floorSeen !== undefined) this.floorSeen = c.floorSeen ?? Number.NaN;
     else if (c.start === Number.POSITIVE_INFINITY) this.floorSeen = Number.NaN;
+    this.floorSeenAt = c.floorSeenAt ?? -Infinity;
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
@@ -781,6 +785,7 @@ export class Voice<I, O> {
     this.opened = Number.NaN;
     this.waitedShown = false;
     this.startFloor = -Infinity;
+    this.floorSeenAt = -Infinity;
     this.dueToken++;
     this.early = null;
     this.met = null;
@@ -1153,6 +1158,7 @@ export class Voice<I, O> {
       ...(anchoredEarliest(this.spec)
         ? { floorSeen: Number.isNaN(this.floorSeen) ? null : this.floorSeen }
         : {}),
+      ...(this.floorSeenAt > -Infinity ? { floorSeenAt: this.floorSeenAt } : {}),
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,

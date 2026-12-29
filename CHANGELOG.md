@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Preserve absolute anchor times on stationary owner clocks for outs, ends, sibling starts, remembered join members, and span floors.
+
 - Retain announcements that a pending span child can still select through an `earliest` query when paging history.
 
 - Wait for every real layer before resolving a named layered show’s `played` promise in reverse.

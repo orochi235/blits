@@ -12,7 +12,7 @@ import { matchesCueLayer } from './cue-layer.js';
 import { nowSoFar } from './now.js';
 import { localAt, ownerAnchor, ownerReadingAt } from './origin.js';
 import { heading, ownerReading } from './owner.js';
-import { Pick } from './pick.js';
+import { type MarkClock, Pick } from './pick.js';
 import { startOf } from './place.js';
 import type { Announced } from './transport/announce.js';
 import { heldHost } from './transport/drive-host.js';
@@ -34,6 +34,18 @@ export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
   return mix.pace === null ? u : mix.pace.at(u, mix.u);
 }
 
+/** The local reading and the absolute mix time it cannot distinguish on a stationary owner. */
+export interface ResolvedTime {
+  readonly time: number;
+  readonly floor: number;
+}
+
+interface Answer {
+  time: number | undefined | null;
+  floor?: number;
+  lower?: number;
+}
+
 /**
  * The time an anchor answers on its voice's owner's clock: undefined while its target has none, so
  * its voice waits, and null where nothing it could follow is left, so its voice keeps where its
@@ -47,34 +59,6 @@ export function resolve<I, O>(
   self: Voice<I, O>,
   before?: number,
   path = 'start',
-  keep = true,
-): number | undefined | null {
-  return answer(mix, a, self, before, path, keep).time;
-}
-
-/** A known local time, or a lower bound an unresolved member cannot beat. */
-interface Answer {
-  time: number | undefined | null;
-  floor?: number;
-  lower?: number;
-}
-
-/** Resolves an anchored start, keeping the absolute time a stationary owner would collapse. */
-export function resolveStart<I, O>(
-  mix: Mixer<I, O>,
-  a: number | Target,
-  self: Voice<I, O>,
-  keep = true,
-): Answer {
-  return answer(mix, a, self, undefined, 'start', keep);
-}
-
-function answer<I, O>(
-  mix: Mixer<I, O>,
-  a: number | Target,
-  self: Voice<I, O>,
-  before: number | undefined,
-  path: string,
   keep = true,
 ): Answer {
   const o = self.owner;
@@ -142,8 +126,7 @@ function answer<I, O>(
   }
   if (!Number.isFinite(local)) return { time: undefined };
   const floor =
-    !picked.sibling &&
-    Number.isFinite(t) &&
+    picked.clock !== 'sibling' &&
     heading(o, mix.sampled, true) === 0 &&
     local + by === ownerReading(o, mix.sampled)
       ? t
@@ -163,17 +146,24 @@ function member<I, O>(
   path: string,
   keep: boolean,
 ): Answer {
-  const result = answer(mix, a, self, before, path, keep);
+  const result = resolve(mix, a, self, before, path, keep);
   const t = result.time;
   if (t === undefined) return result;
   if (t === null) {
     const previous = self.answers?.get(path);
-    return previous === undefined ? result : { time: previous };
+    return previous === undefined
+      ? result
+      : typeof previous === 'number'
+        ? { time: previous }
+        : { ...previous };
   }
   // A read that only asks keeps nothing.
-  if (keep && !Object.is(self.answers?.get(path), t)) {
+  const previous = self.answers?.get(path);
+  const time = typeof previous === 'object' ? previous.time : previous;
+  const floor = typeof previous === 'object' ? previous.floor : undefined;
+  if (keep && (!Object.is(time, t) || floor !== result.floor)) {
     self.answers ??= new Map();
-    self.answers.set(path, t);
+    self.answers.set(path, result.floor === undefined ? t : { time: t, floor: result.floor });
     noteControls(mix, self);
   }
   return result;
@@ -217,7 +207,7 @@ function pickMark<I, O>(
   mark: MarkName,
   self: Voice<I, O>,
   uncut: Voice<I, O> | false,
-  previous: number | undefined,
+  previous: number | ResolvedTime | undefined,
 ): Pick {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
@@ -225,7 +215,7 @@ function pickMark<I, O>(
   const resolver = q.resolver ?? 'last';
   // A pending voice placed at a mark the frame just passed still starts from it, partway in.
   const now =
-    self.state === 'pending' && previous !== undefined
+    self.state === 'pending' && typeof previous === 'number'
       ? Math.min(nowSoFar(mix), previous)
       : nowSoFar(mix);
   const picked = new Pick(resolver, now);
@@ -247,7 +237,12 @@ function pickMark<I, O>(
       : (mix.transport.members as unknown as Mixer<I, O>[]);
   // Voices forgotten on leaving answer only where no voice the mix still knows does.
   const owner = self.owner?.id ?? -1;
-  const sibling = (v: Voice<I, O>) => v.owner !== null && v.owner === self.owner;
+  const clock = (v: Voice<I, O>): MarkClock =>
+    v.owner === null || v.owner !== self.owner
+      ? 'mix'
+      : mark === 'start' && Number.isFinite(v.startFloor)
+        ? 'floor'
+        : 'sibling';
   const forgotten = new Pick(resolver, now);
   for (let i = 0; i < mixes.length; i++) {
     const m = mixes[i] as Mixer<I, O>;
@@ -258,12 +253,16 @@ function pickMark<I, O>(
       if (!departedMatches(d, q, score, anywhere, owner)) continue;
       const at = departedMark(d, mark);
       if (resolver !== 'next' || (at !== undefined && at >= m.departed.nextFrom))
-        forgotten.take(d.id, at, true, d.clock !== null && d.clock === self.owner);
+        forgotten.take(
+          d.id,
+          at,
+          true,
+          d.clock !== null && d.clock === self.owner ? 'sibling' : 'mix',
+        );
     }
     if (score === undefined || m.projecting || mix.projecting) {
       for (const v of [...m.gone, ...m.cued])
-        if (matches(v))
-          picked.take(v.id, markOf(m, v, mark, uncut), v.state === 'done', sibling(v));
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), v.state === 'done', clock(v));
       continue;
     }
     const cued = scored(m, score);
@@ -278,9 +277,9 @@ function pickMark<I, O>(
     // `next` asks what is still ahead of now, which a running pick cannot keep.
     if (resolver === 'next') {
       for (const v of cued)
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), false, sibling(v));
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), false, clock(v));
       for (const v of list)
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), true, sibling(v));
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark, uncut), true, clock(v));
       continue;
     }
     const fold = foldOf(m, list, key, mark, self, resolver);
@@ -297,7 +296,7 @@ function pickMark<I, O>(
       for (const v of cued) {
         if (!matches(v)) continue;
         if (v.owner !== null || v.holding !== null || v.fitting !== null) keeps = false;
-        live.take(v.id, markOf(m, v, mark, uncut), false, sibling(v));
+        live.take(v.id, markOf(m, v, mark, uncut), false, clock(v));
       }
       fold.live = live;
       fold.liveOf = keeps ? m.scored.cuedRevision : -1;
@@ -313,7 +312,7 @@ function pickMark<I, O>(
     }
     picked.merge(fold.pick);
     for (const { voice: v } of fold.owned)
-      if (v !== null) picked.take(v.id, markOf(m, v, mark, uncut), true, sibling(v));
+      if (v !== null) picked.take(v.id, markOf(m, v, mark, uncut), true, clock(v));
   }
   for (const a of mix.announced)
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot) && mix.clock.keeps(a))
@@ -344,7 +343,8 @@ export function nextPicks<I, O>(
     }
     const q = typeof side.query === 'string' ? { name: side.query } : side.query;
     if (q.resolver !== 'next') return;
-    const from = voice.answers?.get(`next:${path}`) ?? startOf(voice);
+    const pickTime = voice.answers?.get(`next:${path}`);
+    const from = typeof pickTime === 'number' ? pickTime : startOf(voice);
     if (!(from < reach)) return;
     const score = q.score ?? voice.spec.score;
     // A later drop or rewind can change which announcing slots the voice hears.

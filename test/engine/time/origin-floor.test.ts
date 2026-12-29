@@ -4,7 +4,7 @@ import { originOf } from '../../../src/engine/time/map.js';
 import { ownerReading, ownerReadingAt } from '../../../src/engine/time/origin.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
-import { kit, type Mix, mix, patch, sum } from '../../../src/index.js';
+import { kit, type Mix, mix, patch, sum, transport } from '../../../src/index.js';
 
 interface Pose {
   x: number;
@@ -26,19 +26,19 @@ const voiceOf = (m: M, name: string) =>
 
 /** An owner whose clock stands at 100 from mix time 100, stopped by its rate or held by its remap. */
 const stops = {
-  'its rate': (m: M) => {
+  'its rate': (m: M, sync = (at: number) => m.sync(at)) => {
     const owner = m.owns({ name: 'outer' });
-    m.sync(0);
-    m.sync(100);
+    sync(0);
+    sync(100);
     owner.rate = 0;
     return owner;
   },
-  'its remap': (m: M) => {
+  'its remap': (m: M, sync = (at: number) => m.sync(at)) => {
     const curve = (u: number) => (u < 0.1 ? u : u < 0.9 ? 0.1 : 9 * u - 8);
     const owner = m.owns({ name: 'outer', remap: { window: [0, 1000], length: 1000, curve } });
-    m.sync(0);
+    sync(0);
     // On past the edge, where its speed is still that of either side.
-    m.sync(110);
+    sync(110);
     return owner;
   },
 };
@@ -52,6 +52,72 @@ describe.each(Object.entries(stops))(
       m.cue({ patch: still(), start: 300, name: 'bell', score: 's' });
       return { m, outer, anchor: { start: { with: { name: 'bell', score: 's' } } } } as const;
     };
+
+    it.each([
+      ['out', 300],
+      ['end', 280],
+    ] as const)('keeps an anchored %s at its absolute time', (edge, at) => {
+      const m: M = mix(K, { history: { ms: 5000, tape } });
+      const outer = stop(m);
+      const announcer = m.owns({ start: 0 });
+      m.cue({ owner: announcer, patch: still(), start: 300, name: 'bell', score: 's' });
+      const child = m.cue({
+        owner: outer,
+        patch: still(),
+        fade: { out: 20 },
+        anchor: { [edge]: { with: { name: 'bell', score: 's' } } },
+      });
+      m.sync(250);
+      expect(child.state).toBe('live');
+      expect(
+        m.marks(0, 500).find((mark) => mark.voice === child.id && mark.mark === 'out')?.timestamp,
+      ).toBe(at);
+      m.sync(at + 1);
+      expect(child.state).toBe('fading');
+      m.seek(250);
+      expect(
+        m.marks(0, 500).find((mark) => mark.voice === child.id && mark.mark === 'out')?.timestamp,
+      ).toBe(at);
+    });
+
+    it('keeps the absolute time of a sibling’s anchored start', () => {
+      const { m, outer, anchor } = scene();
+      m.cue({ owner: outer, patch: still(), name: 'kid', anchor });
+      const follower = m.cue({
+        owner: outer,
+        patch: still(),
+        anchor: { start: { with: 'kid' } },
+      });
+      m.sync(250);
+      expect(follower.state).toBe('pending');
+      m.sync(310);
+      expect(follower.state).toBe('live');
+      m.seek(250);
+      expect(follower.state).toBe('pending');
+    });
+
+    it('remembers a join member’s absolute time after its announcing mix drops', () => {
+      const t = transport({ history: { ms: 5000, tape } });
+      const m = mix<object, Pose>(K, { transport: t });
+      const other = mix<object, Pose>(K, { transport: t });
+      const outer = stop(m, (at) => t.sync(at));
+      other.announce('bell', { at: 300, score: 's' });
+      const child = m.cue({
+        owner: outer,
+        patch: still(),
+        anchor: {
+          start: {
+            all: [{ with: { name: 'bell', score: 's' } }, { with: { name: 'ready', score: 's' } }],
+          },
+        },
+      });
+      t.drop(other);
+      m.announce('ready', { at: 150, score: 's' });
+      t.sync(250);
+      expect(child.state).toBe('pending');
+      t.sync(310);
+      expect(child.state).toBe('live');
+    });
 
     it.each([
       [0, 300],
