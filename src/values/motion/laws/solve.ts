@@ -208,8 +208,7 @@ export function landing(
     while (!Number.isFinite(at)) {
       lo = hi;
       hi *= 2;
-      if (!Number.isFinite((hi + 1) * cycle) || hi + 1 === hi)
-        return Number.POSITIVE_INFINITY;
+      if (!Number.isFinite((hi + 1) * cycle) || hi + 1 === hi) return Number.POSITIVE_INFINITY;
       at = inCycle(hi);
     }
     while (hi - lo > 1) {
