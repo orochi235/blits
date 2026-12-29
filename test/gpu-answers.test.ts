@@ -1,8 +1,10 @@
 import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import type { Answers } from '../src/gpu/answers.js';
+import { Col } from '../src/gpu/columns.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
+import { NONE } from '../src/gpu/wgsl/timing.js';
 import { kit, mix, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -225,4 +227,91 @@ it('forgets a first GPU target answer made after the sought frame', async () => 
   side.channel('y');
   expect(answered(m)).toEqual([0, 0]);
   m.close();
+});
+
+it.each(['target', 'field'] as const)(
+  'submits the reach established by a %s callback',
+  async (when) => {
+    const [cell, other] = [{ id: 0 }, { id: 1 }];
+    const device = fakeDevice();
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(device) });
+    const side = gpuOf(m);
+    let probing = false;
+    let reaches = false;
+    let armed = false;
+    const meet = () => {
+      if (!armed || reaches || probing) return;
+      probing = true;
+      reaches = true;
+      m.probe(cell);
+      probing = false;
+    };
+    const patch = shaderPatch<C, P>(1000, {
+      fields: { id: 'f32' },
+      wgsl: 'out.y = subject.id;',
+      at: (_, subject) => ({ y: subject.id }),
+      writes: ['y'],
+    });
+    side.subjects([cell, other], (s) => {
+      if (when === 'field') meet();
+      return { id: s.id };
+    });
+    m.sync(0);
+    m.cue({ patch, loop: true, target: (s) => s === other || reaches });
+    if (when === 'target')
+      m.cue({
+        patch,
+        loop: true,
+        target: () => {
+          meet();
+          return true;
+        },
+      });
+    try {
+      side.channel('y');
+      await side.ready;
+      m.sync(16);
+      armed = true;
+      expect(side.channel('y')).not.toBeNull();
+      expect(reaches).toBe(true);
+      const table = device.written('table') as Float32Array;
+      expect(new Uint32Array(table.buffer)[Col.MASK]).toBe(NONE);
+      expect(device.log.filter((line) => line === 'dispatch')).toHaveLength(1);
+    } finally {
+      m.close();
+    }
+  },
+);
+
+it('asks target again when a kernel first folds in a later frame', async () => {
+  const cell = { id: 0 };
+  const device = fakeDevice({ compile: 'held' });
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(device) });
+  const side = gpuOf(m);
+  let reaches = false;
+  let asks = 0;
+  side.subjects([cell], () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: one(),
+    loop: true,
+    target: () => {
+      asks++;
+      return reaches;
+    },
+  });
+  try {
+    expect(side.channel('y')).toBeNull();
+    expect(side.channel('y')).toBeNull();
+    expect(asks).toBe(1);
+    m.sync(16);
+    reaches = true;
+    device.compiled();
+    await side.ready;
+    expect(side.channel('y')).not.toBeNull();
+    expect(asks).toBe(2);
+    expect(m.probe(cell).y).toBe(1);
+  } finally {
+    m.close();
+  }
 });

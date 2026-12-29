@@ -5,12 +5,7 @@ import type { Named } from '../engine/subject/named.js';
 import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
 import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js';
-import {
-  delayAhead,
-  delayAheadUnmet,
-  staggerKept,
-  staggerMet,
-} from '../engine/voice/stagger/delay.js';
+import { delayAheadUnmet, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
 import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Voice } from '../engine/voice/voice.js';
 
@@ -115,6 +110,7 @@ export class Answers<I> {
   private list: readonly I[] = [];
   private at = new Map<I, number>();
   private repeats = new Map<I, number[]>();
+  private provisional = new WeakMap<Voice<I, unknown>, number[]>();
   private made = new WeakMap<Voice<I, unknown>, Answer>();
   private candidate = new WeakMap<
     Voice<I, unknown>,
@@ -157,6 +153,7 @@ export class Answers<I> {
     this.repeats = repeats;
     this.made = new WeakMap();
     this.candidate = new WeakMap();
+    this.provisional = new WeakMap();
     this.inOrders = new WeakMap();
     for (const voice of [...this.mix.cued, ...this.mix.gone]) {
       if (!this.installed.has(voice)) continue;
@@ -193,6 +190,7 @@ export class Answers<I> {
     }
     this.made = new WeakMap();
     this.candidate = new WeakMap();
+    this.provisional = new WeakMap();
   }
 
   /** The answers `voice` was given since its cue, which stood through every seek by `backs`. */
@@ -207,6 +205,7 @@ export class Answers<I> {
     if (known !== undefined) this.write(known, subject, undefined);
     this.made.delete(voice);
     this.candidate.delete(voice);
+    this.provisional.delete(voice);
   }
 
   /** Writes a meeting or ends it, keeping all answers a seek can still reach. */
@@ -319,6 +318,7 @@ export class Answers<I> {
     const answer = this.of(voice);
     this.made.set(voice, answer);
     this.candidate.delete(voice);
+    this.provisional.delete(voice);
     if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) return;
     const known: Known<I> = this.knownOf(voice) ?? {
       by: new Store(),
@@ -419,6 +419,15 @@ export class Answers<I> {
     };
     const known = this.knownOf(voice);
     if (named === null) journalOf(this.mix, voice);
+    let provisional = this.provisional.get(voice);
+    if (
+      provisional === undefined &&
+      voice.spec.stagger !== undefined &&
+      this.mix.transport.history !== undefined
+    ) {
+      provisional = [];
+      this.provisional.set(voice, provisional);
+    }
     const asks = this.asks;
     for (let i = 0; i < n; i++) {
       const s = list[i] as I;
@@ -431,7 +440,7 @@ export class Answers<I> {
             : reached(candidate.reach, i)
               ? (candidate.delays?.[i] ?? 0)
               : null;
-        delay = this.unnamed(voice, s, known?.by.get(s), before);
+        delay = this.unnamed(voice, s, known?.by.get(s), before, provisional, i);
       }
       put(i, delay);
     }
@@ -474,6 +483,8 @@ export class Answers<I> {
     s: I,
     had: number | null | undefined,
     candidate: number | null | undefined,
+    provisional: number[] | undefined,
+    row: number,
   ): number | null {
     let met = this.metAs(voice, s);
     if (met !== undefined) return met;
@@ -488,15 +499,14 @@ export class Answers<I> {
       if (reaches === false) return null;
     }
     if (stagger === undefined) return 0;
-    const kept = voice.staggers?.next(s);
+    const kept = voice.staggers?.next(s) ?? provisional?.[row];
     if (kept !== undefined) return kept;
     this.asks++;
-    const delay =
-      this.mix.transport.history === undefined
-        ? delayAheadUnmet(this.mix, voice, s)
-        : delayAhead(this.mix, voice, s, true);
+    const delay = delayAheadUnmet(this.mix, voice, s);
     met = this.metAs(voice, s);
-    return met === undefined ? delay : met;
+    if (met !== undefined) return met;
+    if (provisional !== undefined) provisional[row] = delay;
+    return delay;
   }
 }
 
