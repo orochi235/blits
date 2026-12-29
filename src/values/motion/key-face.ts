@@ -7,6 +7,7 @@ import {
   type KeyHandles,
   type KeyPath,
   pathOf,
+  SAMPLES,
   spot,
   spotAt,
   still,
@@ -276,20 +277,53 @@ function lerpWay(
   by: Lerp,
   into: LerpInto | undefined,
 ): number[] {
-  const behind = back ? u >= 2 * STEP : u + 2 * STEP > 1;
-  const step = behind ? -STEP : STEP;
-  const [x, y, z] = samples.take();
+  const side = back ? (u > 0 ? -1 : 1) : (u < 1 ? 1 : -1);
+  const edge = side < 0 ? 0 : 1;
+  const held = samples.take();
   try {
-    const p = lerpSample(by, into, a, b, u, x) as number[];
-    const q = lerpSample(by, into, a, b, u + step, y) as number[];
-    const r = lerpSample(by, into, a, b, u + 2 * step, z) as number[];
-    for (let i = 0; i < 2; i++) way[i] = change(p, q, r, i, 4) / step;
-    // Standing still there, it heads the way it moves on that side.
-    if (still(way)) for (let i = 0; i < 2; i++) way[i] = change(p, q, r, i, 0) / step;
+    if (sampleWay(a, b, u, edge, by, into, held)) return way;
+    let stillAt = u;
+    for (let i = 1; i <= SAMPLES; i++) {
+      let moving = u + ((edge - u) * i) / SAMPLES;
+      // At the edge use the last stencil that fits on this side.
+      if (i === SAMPLES) moving = edge - side * Math.min(STEP, Math.abs(edge - u) / SAMPLES);
+      if (!sampleWay(a, b, moving, edge, by, into, held)) {
+        stillAt = moving;
+        continue;
+      }
+      while (Math.abs(moving - stillAt) > STEP) {
+        const mid = stillAt + (moving - stillAt) / 2;
+        if (sampleWay(a, b, mid, edge, by, into, held)) moving = mid;
+        else stillAt = mid;
+      }
+      sampleWay(a, b, moving, edge, by, into, held);
+      break;
+    }
     return way;
   } finally {
     samples.give();
   }
+}
+
+function sampleWay(
+  a: number[],
+  b: number[],
+  u: number,
+  edge: number,
+  by: Lerp,
+  into: LerpInto | undefined,
+  [x, y, z]: [number[], number[], number[]],
+): boolean {
+  const step = Math.sign(edge - u) * Math.min(STEP, Math.abs(edge - u) / 2);
+  const p = lerpSample(by, into, a, b, u, x) as number[];
+  const q = lerpSample(by, into, a, b, u + step, y) as number[];
+  const r = lerpSample(by, into, a, b, u + 2 * step, z) as number[];
+  for (let i = 0; i < 2; i++) {
+    const displacement = change(p, q, r, i, 0);
+    const derivative = change(p, q, r, i, 4);
+    way[i] = (derivative * displacement > 0 ? derivative : displacement) / step;
+  }
+  return !still(way);
 }
 
 /** Axis `i`'s change over three samples, the middle one's share taken `weight` times, or 0 where it is only rounding. */

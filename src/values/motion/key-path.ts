@@ -25,7 +25,7 @@ export interface KeyHandles {
 export type KeyPace = 'stop' | 'path';
 
 /** Uniform subdivisions of a paced curve, split further at possible cusps. */
-const SAMPLES = 64;
+export const SAMPLES = 64;
 
 /** One segment of a path track, into the stop at its index: its two control points where it bends. */
 interface Span {

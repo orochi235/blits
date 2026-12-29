@@ -303,3 +303,15 @@ it('takes no heading from a path-paced jump', () => {
   expect([r(p, 0.25), r(p, 0.75)]).toEqual([0, 0]);
 });
 
+
+it.each([
+  ['a hold', 0.75, (u: number) => [0, 10 * Math.min(2 * u, 1)], 90],
+  ['a stationary point', 0.5, (u: number) => [5 + 40 * (u - 0.5) ** 3, 0], 0],
+  ['a reversal near the start', 0.0001, (u: number) => [0, 100 * (u - 0.0001) ** 2], -90],
+])('takes the arriving heading at %s', (_name, phase, at, degrees) => {
+  const p = faced(north.map((stop) => ({ ...stop, delta: { p: at(stop.at) } })), {
+    lerpBy: (channel: string) => channel === 'p' ? (_a: unknown, _b: unknown, u: number) => at(u) : undefined,
+  });
+  expect(r(p, phase)).toBeCloseTo(degrees);
+});
+
