@@ -47,6 +47,8 @@ export function Strips(props: ScoreLanesProps) {
   const release = (e: PointerEvent) => {
     if (held.current !== e.pointerId) return;
     held.current = null;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId))
+      e.currentTarget.releasePointerCapture(e.pointerId);
     onScrubbing?.(false);
   };
   const rows = [...clips, ...headers];

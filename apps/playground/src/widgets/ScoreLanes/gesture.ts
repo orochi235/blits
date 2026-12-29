@@ -203,8 +203,10 @@ export function useGesture(o: GestureOptions) {
   };
   const reset = (e?: PointerEvent) => {
     if (e && stray(e)) return;
-    if (drag && 'scrub' in drag) o.onScrubbing?.(false);
     over.current = drag;
+    const svg = o.svg.current;
+    if (drag && svg?.hasPointerCapture?.(drag.pointerId)) svg.releasePointerCapture(drag.pointerId);
+    if (drag && 'scrub' in drag) o.onScrubbing?.(false);
     setDrag(null);
     setPreview(null);
   };
