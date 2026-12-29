@@ -1,7 +1,7 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { elapsedWith, fadeMsFor, rateWith } from '../time/clock.js';
-import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
+import { type CueLayer, cueLayer, cueLayerMarks, cueLayersOf } from '../time/cue-layer.js';
 import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
 import { clockAt, ownerReadingAt } from '../time/origin.js';
@@ -17,6 +17,14 @@ import { courseOf, readStage } from './course.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
+
+/** The custom marks a voice defines, including those inherited by a layered cue’s boundary. */
+export function customMarksOf<I, O>(voice: Voice<I, O>): readonly string[] {
+  return (
+    (voice.spec as CueLayer)[cueLayerMarks] ??
+    (voice.spec.marks === undefined ? none : Object.keys(voice.spec.marks))
+  );
+}
 
 /** Refuses marks placed inside a voice under one of its own five names, or that it could never reach. */
 export function checkMarks(marks: Readonly<Record<string, number>>, duration: number): void {

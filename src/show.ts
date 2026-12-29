@@ -1,5 +1,5 @@
 import { anchorOf, readAnchor, type Target } from './engine/time/anchor.js';
-import { type CueLayer, cueLayer } from './engine/time/cue-layer.js';
+import { type CueLayer, cueLayer, cueLayerMarks } from './engine/time/cue-layer.js';
 import { endLength } from './engine/time/place.js';
 import type {
   Anchor,
@@ -257,7 +257,7 @@ function playKind<I, O, H>(
   });
   if (namedLayers) {
     // The named boundary follows the real layers, which keep their own placement and clocks.
-    mix.cue({
+    const boundary: VoiceSpec<I, O, H> & CueLayer = {
       name: cue.name,
       ...(score !== undefined && { score }),
       owner,
@@ -265,7 +265,9 @@ function playKind<I, O, H>(
       anchor: { start, end: { all: layers } },
       freeze: 'before',
       subjects: [],
-    });
+      [cueLayerMarks]: [...new Set(voices.flatMap((voice) => Object.keys(voice.marks ?? {})))],
+    };
+    mix.cue(boundary);
   }
   return handles;
 }

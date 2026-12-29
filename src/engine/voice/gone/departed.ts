@@ -1,5 +1,5 @@
 import type { Mark, MarkName, Query } from '../../../types.js';
-import { markOf, voiceMarks } from '../../marks/marks.js';
+import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
 import { earliestSample } from '../../time/grid.js';
@@ -114,10 +114,8 @@ export class DepartedIndex {
             ? voice.start
             : onClock(clock, markOf(mix, voice, mark));
       }
-      const inner = voice.spec.marks;
-      if (inner !== undefined)
-        for (const mark of Object.keys(inner))
-          marks[mark] = onClock(clock, markOf(mix, voice, mark));
+      for (const mark of customMarksOf(voice))
+        marks[mark] = onClock(clock, markOf(mix, voice, mark));
       const d: Departed = {
         id: voice.id,
         cuedSeq: voice.cuedSeq,

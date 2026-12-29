@@ -8,7 +8,7 @@ import { begunOffset } from '../time/transport/drive.js';
 import type { Transport } from '../time/transport/transport.js';
 import { timeRounding } from '../trace/trace-time.js';
 import type { Voice } from '../voice/voice.js';
-import { listedMarkOf, listedVoice, voiceMarks } from './marks.js';
+import { customMarksOf, listedMarkOf, listedVoice, voiceMarks } from './marks.js';
 import { announcedAt, type Reach, reachOf, stampOf } from './stamp.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
@@ -183,9 +183,7 @@ function visited<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const reach = reachOf(mix);
   for (const voice of [...mix.cued, ...mix.gone]) {
     for (const mark of voiceMarks) listOne(mix, voice, mark, reach, from, to, out);
-    const inner = voice.spec.marks;
-    if (inner !== undefined)
-      for (const mark of Object.keys(inner)) listOne(mix, voice, mark, reach, from, to, out);
+    for (const mark of customMarksOf(voice)) listOne(mix, voice, mark, reach, from, to, out);
   }
   return out;
 }

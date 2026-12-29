@@ -1,4 +1,4 @@
-import { markOf, voiceMarks } from '../../marks/marks.js';
+import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { latestFrame } from '../../mix/move.js';
@@ -151,8 +151,7 @@ function nextEvent(transport: Transport, c: Transport, t: number, carrying: bool
     for (const v of m.cued) {
       if (v.state === 'done') continue;
       for (const mark of voiceMarks) sooner(markOf(m, v, mark));
-      const inner = v.spec.marks;
-      if (inner !== undefined) for (const mark of Object.keys(inner)) sooner(markOf(m, v, mark));
+      for (const mark of customMarksOf(v)) sooner(markOf(m, v, mark));
     }
   for (const a of c.announced) if (c.keeps(a)) sooner(markAt(c.pace, a, c.u));
   return e < t ? e : Number.POSITIVE_INFINITY;

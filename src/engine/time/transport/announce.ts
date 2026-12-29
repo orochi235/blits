@@ -1,5 +1,5 @@
 import { record } from '../../history/tape/tape.js';
-import { markOf, voiceMarks } from '../../marks/marks.js';
+import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import { startOf } from '../place.js';
 import { begunOffset } from './drive.js';
 import { markAt } from './pace.js';
@@ -155,9 +155,7 @@ export function keptMarks(transport: Transport): Marked {
     for (const v of m.cued) {
       if (v.state === 'done' || !(startOf(v) <= until)) continue;
       for (const mark of voiceMarks) behind(markOf(m, v, mark), until, times);
-      const inner = v.spec.marks;
-      if (inner !== undefined)
-        for (const mark of Object.keys(inner)) behind(markOf(m, v, mark), until, times);
+      for (const mark of customMarksOf(v)) behind(markOf(m, v, mark), until, times);
     }
   const hosts: number[] = [];
   for (const a of transport.announced) if (a.t === undefined && a.at < from) hosts.push(a.at);
