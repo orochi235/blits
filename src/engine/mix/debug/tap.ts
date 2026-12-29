@@ -43,6 +43,11 @@ class Ctl implements Debugging {
     return this.transport.visit;
   }
 
+  /** A replayed drop may stop its clock before the enclosing move counts its visit. */
+  get stoppingVisit(): number {
+    return this.began !== null && this.began !== this.visit ? this.visit + 1 : this.visit;
+  }
+
   sync(ts: number): void {
     this.frame(() => {
       const { held } = this;

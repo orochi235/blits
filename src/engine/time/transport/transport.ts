@@ -408,7 +408,7 @@ export class Transport implements TransportApi {
     c.last = timestamp;
     c.hostLast = this.hostLast;
     c.seq = this.seq;
-    c.visit = this.visit;
+    c.visit = this.replaying ? (this.debug?.stoppingVisit ?? this.visit) : this.visit;
     c.offset = this.offset;
     c.pace = this.pace?.until(Number.POSITIVE_INFINITY) ?? null;
     c.pacedSeq = this.pacedSeq;
