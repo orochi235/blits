@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Weak subject indexes release peak-sized storage once iteration resumes after large drops.
+
 - Coarse sample grids no longer expire stagger answers before their frames leave history.
 
 - Dropping a motion subject releases its queued sleeping writes when there is no history.
