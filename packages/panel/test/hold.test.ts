@@ -358,3 +358,52 @@ it.each(['dispose', 'hold off', 'mix switch'] as const)(
     expect(m.now).toBe(16);
   },
 );
+
+it('disables the grid control when a legacy hold cannot write the mix grid', () => {
+  const show = transport();
+  const m = mix<unknown, { x: number }>(K, { transport: show, name: 'legacy-grid', grid: 40 });
+  disposers.push(() => m.close());
+  show.sync(0);
+  const entry = watched()
+    .entries()
+    .find((e) => e.mix === m);
+  if (entry === undefined) throw new Error('missing watched mix');
+  const hold = entry.hold;
+  vi.spyOn(entry, 'hold').mockImplementation(() => {
+    const handle = hold();
+    const legacy = {
+      mixes: handle.mixes,
+      get now() {
+        return handle.now;
+      },
+      get reach() {
+        return handle.reach;
+      },
+      get rate() {
+        return handle.rate;
+      },
+      set rate(rate) {
+        handle.rate = rate;
+      },
+      get grid() {
+        return handle.grid ?? 0;
+      },
+      set grid(grid) {
+        handle.grid = grid;
+      },
+      step: handle.step,
+      seek: handle.seek,
+      free: handle.free,
+    };
+    return legacy;
+  });
+  try {
+    const { a, last, holdOn } = setup();
+    holdOn('legacy-grid');
+    expect(last('hold')?.hold).toMatchObject({ grid: 40, canSetGrid: false });
+    a.send({ kind: 'grid', grid: 0 });
+    expect(m.grid).toBe(40);
+  } finally {
+    vi.restoreAllMocks();
+  }
+});

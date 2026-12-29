@@ -151,7 +151,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     return (
       hold.canSetGrid?.(e.mix) ??
       ('grid' in hold &&
-        (hold.mixes.length === 1 || (hold.setGrid !== undefined && hold.grid === 0)))
+        ((hold.setGrid !== undefined && hold.grid === 0) ||
+          (hold.mixes.length === 1 && hold.grid === gridOf(e))))
     );
   };
   /** The grid each listed mix was last sent with, so a change resends the list. */

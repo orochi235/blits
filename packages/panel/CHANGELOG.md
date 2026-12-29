@@ -19,6 +19,8 @@ section here.
 
 ### Fixed
 
+- Disable held grid editing on older blits releases when the hold cannot write the mix’s grid.
+
 - Draw bounded voices as circles only after the mix has two-dimensional positions.
 
 - Adjacent color-strip swatches meet without seams at fractional browser zoom.
