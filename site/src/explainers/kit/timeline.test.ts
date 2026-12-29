@@ -2,7 +2,7 @@
 import { spread, stops } from '@pg/widgets/ScoreLanes/track';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readInk } from './ink';
 import { Timeline, type Track } from './Timeline';
 
@@ -230,6 +230,22 @@ it.each([false, true])('cancels a touch scrub outside the slider after dragging:
   touch(el, 'pointerup', 80, 40);
   touch(document.body, 'pointerup', 60, 40, 2);
   expect(sought).toEqual(drag ? [400] : []);
+});
+
+it('removes the document touch listener when the timeline unmounts', () => {
+  const add = vi.spyOn(document, 'addEventListener');
+  const remove = vi.spyOn(document, 'removeEventListener');
+  try {
+    mount();
+    const listener = add.mock.calls.find(([type, , capture]) => type === 'pointerdown' && capture);
+    expect(listener).toBeDefined();
+    act(() => root?.unmount());
+    root = null;
+    expect(remove).toHaveBeenCalledWith(...(listener ?? []));
+  } finally {
+    add.mockRestore();
+    remove.mockRestore();
+  }
 });
 
 it('stops scrubbing when the primary button is released during a chord', () => {
