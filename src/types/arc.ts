@@ -110,7 +110,10 @@ export interface ArcHandle<I = unknown> extends OwnerHandle<I> {
    * is later. The transition remains where it is if it would begin no earlier than planned,
    * or the arc is already fading. With no exit or under reduced motion there is no blend lead.
    * An arc running back toward its start goes on back, and plays its exit only if its rate turns
-   * forward again; one with no exit leaves at the release.
+   * forward again. With no exit, a forward arc leaves at release or at the enter’s end,
+   * whichever is later. A reversing arc with no exit leaves at release if it is past the
+   * enter. Within the enter it runs back to its start, or leaves at the enter’s end if its
+   * rate turns forward again.
    */
   release(): void;
 }

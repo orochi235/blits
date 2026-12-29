@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Clarify when a released arc without an exit leaves during forward or reverse playback.
+
 - Clarify that either kind of explicit arc hold loops active voices by default.
 
 - Document the history requirement for reversing into retired arc parts.
