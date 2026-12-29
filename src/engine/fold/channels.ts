@@ -174,7 +174,7 @@ export function numericOf(channel: Channel<unknown>): Numeric | undefined {
 /** CPU scalar lanes use the channel's actual lerp and require stock arithmetic only for the fold. */
 export function laneNumericOf(channel: Channel<unknown>): Numeric | undefined {
   const n = stockFold(channel);
-  if (n === undefined) return undefined;
+  if (n === undefined || channel.clamp !== undefined) return undefined;
   if (channel.lerp === n.lerp) return n.numeric;
   const { axes, op, turn } = n.numeric;
   return axes === 1 &&
