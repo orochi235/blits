@@ -42,6 +42,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
   const watch = doneWatch(d.handles, d.builds.map(slideEnd));
   const unwatch = d.m.onSeek(({ at, back }) => {
     if (back) watch.soughtBack(at);
+    else watch.soughtForward(at);
   });
   const width = d.elems.length * 2;
   const pick = rng(seed + 0x2545f491);

@@ -297,7 +297,13 @@ function completion() {
 function watched(state: Handle<never>['state'], done: Promise<void>) {
   const handle = { id: 42, state, done };
   const watch = doneWatch([handle as Handle<never>], [1000]);
-  return { handle, watch: { ...watch, scan: (f: number, now = 0) => watch.scan(f, now) } };
+  return {
+    handle,
+    watch: {
+      ...watch,
+      scan: (f: number, now = handle.state === 'done' ? 1000 : 0) => watch.scan(f, now),
+    },
+  };
 }
 
 test('duplicate done findings identify the frame the duplicate resolved', async () => {
@@ -469,8 +475,10 @@ test('a seek back onto the end of a voice, which the next sync ends again, is a 
   first.resolve();
   await null;
   const again = completion();
+  handle.state = 'live';
   watch.soughtBack(1000);
   handle.done = again.promise;
+  handle.state = 'done';
   watch.scan(2, 1016);
   again.resolve();
   await null;
@@ -534,4 +542,87 @@ test('deck cards fit their own rows on a short canvas', () => {
   } finally {
     d.m.close();
   }
+});
+
+test.each([false, true])(
+  'an ending cannot reuse the previous pass promise (resolved: %s)',
+  async (resolved) => {
+    const c = completion();
+    const { handle, watch } = watched('done', c.promise);
+    watch.scan(1, 1500);
+    if (resolved) {
+      c.resolve();
+      await null;
+    }
+    handle.state = 'live';
+    watch.soughtBack(resolved ? 1000 : 900);
+    if (!resolved) watch.scan(2, 900);
+    handle.state = 'done';
+    watch.scan(3, 1016);
+    c.resolve();
+    await null;
+    expect(watch.findings()).toContainEqual({
+      kind: 'fail',
+      at: 3,
+      what: expect.stringContaining('an earlier ending'),
+    });
+  },
+);
+
+test('a voice first seen done before its scheduled end fails', async () => {
+  const c = completion();
+  const { watch } = watched('done', c.promise);
+  watch.scan(1, 500);
+  c.resolve();
+  await null;
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 1, what: expect.stringContaining('before its scheduled end') },
+  ]);
+});
+
+test('a voice first seen done outside the grace period fails', async () => {
+  const c = completion();
+  const { handle, watch } = watched('live', c.promise);
+  for (let f = 1; f <= 61; f++) watch.scan(f, 1000 + f);
+  handle.state = 'done';
+  watch.scan(62, 1062);
+  c.resolve();
+  await null;
+  expect(watch.findings()).toEqual([
+    { kind: 'fail', at: 62, what: expect.stringContaining('61 frames after') },
+  ]);
+});
+
+test('an early resolution is still early when the live voice replaces its promise', async () => {
+  const c = completion();
+  const { handle, watch } = watched('live', c.promise);
+  watch.scan(1, 100);
+  c.resolve();
+  handle.done = completion().promise;
+  watch.scan(2, 116);
+  await null;
+  expect(
+    watch.findings().some(({ what }) => what.includes('resolved its done while still live')),
+  ).toBe(true);
+});
+
+test('a seek onto the boundary resets overdue grace even when sync passes it again', () => {
+  const { watch } = watched('live', completion().promise);
+  for (let f = 1; f <= 61; f++) watch.scan(f, 1000 + f);
+  watch.soughtBack(1000);
+  watch.scan(62, 1016);
+  expect(watch.findings()).toEqual([]);
+  expect(watch.outstanding()).toBe(true);
+});
+
+test('a boundary seek that keeps the finished voice also keeps its ending', async () => {
+  const c = completion();
+  const { watch } = watched('done', c.promise);
+  watch.scan(1, 1500);
+  c.resolve();
+  await null;
+  watch.soughtBack(1000);
+  watch.scan(2, 1016);
+  expect(watch.findings()).toEqual([]);
+  expect(watch.outstanding()).toBe(false);
 });
