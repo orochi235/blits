@@ -80,22 +80,24 @@ export const steppable = (hold: HoldInfo) => timed(hold) && hold.canStep !== fal
 /** Hold, step, and the scrub bar: the clock of the picked mix. */
 export function Clock({
   hold,
+  asked,
   scrub,
   mix,
   send,
 }: {
   hold: HoldInfo;
   scrub: Scrub;
+  asked: boolean | null;
   /** Whether a mix is picked. */
   mix: boolean;
   send: (c: Command) => void;
 }) {
-  const held = hold.state === 'held';
+  const held = asked ?? hold.state === 'held';
   const scrubs = timed(hold);
   const holds =
     hold.canHold === false
       ? 'this mix was dropped from its transport'
-      : hold.state === 'elsewhere'
+      : hold.state === 'elsewhere' && !held
         ? 'held elsewhere: try again'
         : held
           ? 'free the clock'

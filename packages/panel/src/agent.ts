@@ -227,10 +227,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       seekAck,
     };
   };
-  const sendHold = (hold = holdInfo()) => {
+  const sendHold = (
+    hold = holdInfo(),
+    answer: Extract<Event, { kind: 'hold' }>['answer'] = null,
+  ) => {
     if (JSON.stringify(entries().map(gridOf)) !== gridsSent) sendMixes();
     lastHold = hold;
-    emit({ kind: 'hold', hold });
+    emit({ kind: 'hold', hold, answer });
   };
 
   /** The picked mix's voices; null where a weight, which is the app's, picked again meanwhile. */
@@ -673,7 +676,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
             const entry = current();
             if (entry !== null) takeHold(entry);
           } catch {}
-        sendHold();
+        sendHold(holdInfo(), c.request);
         return;
       case 'rate':
         try {
@@ -850,7 +853,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           mix: curId,
           subject: picked === null ? null : ids.of(picked.subject),
         });
-        first({ kind: 'hold', hold: holdInfo() });
+        first({ kind: 'hold', hold: holdInfo(), answer: null });
         first({ kind: 'circles', on: circling });
         first(arming(page.armed()));
         const e = current();

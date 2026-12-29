@@ -131,7 +131,7 @@ export type Event =
   | { kind: 'voices'; voices: VoiceInfo[] }
   /** `reset`: forget what was kept, as a new pick or a new mix does, before these. */
   | { kind: 'samples'; samples: Sample[]; reset: boolean }
-  | { kind: 'hold'; hold: HoldInfo }
+  | { kind: 'hold'; hold: HoldInfo; answer?: ToggleRequest | null }
   /** Every mark from as far back as the plots reach to `AHEAD_CAP_MS` ahead, earliest first. */
   | { kind: 'marks'; marks: MarkInfo[] }
   /**
@@ -158,7 +158,7 @@ export interface ToggleRequest {
 export type Command =
   | { kind: 'mix'; id: number | null }
   | { kind: 'subject'; id: number | null }
-  | { kind: 'hold'; on: boolean }
+  | { kind: 'hold'; on: boolean; request?: ToggleRequest }
   | { kind: 'rate'; rate: number }
   | { kind: 'step'; ms: number }
   /** Sets the picked mix's grid, ms; 0 turns it off. Does nothing where `canSetGrid` is false. */

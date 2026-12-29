@@ -1,7 +1,7 @@
 import type { Event, Source, ToggleRequest } from '../protocol.js';
 
 interface Pending extends ToggleRequest {
-  readonly kind: 'arm' | 'circles';
+  readonly kind: 'arm' | 'circles' | 'hold';
   readonly on: boolean;
   readonly teardown?: true;
 }
@@ -10,10 +10,11 @@ interface Pending extends ToggleRequest {
 export interface Arm {
   readonly asked: boolean | null;
   readonly circles: boolean | null;
+  readonly hold: boolean | null;
   readonly owners: ReadonlySet<string>;
 }
 
-export const unarmed: Arm = { asked: null, circles: null, owners: new Set() };
+export const unarmed: Arm = { asked: null, circles: null, hold: null, owners: new Set() };
 
 interface Kept {
   arm: Arm;
@@ -23,6 +24,7 @@ interface Kept {
   readonly sentOn: Map<string, number>;
   confirmed: string | undefined;
   on: boolean;
+  mix: number | null;
   readonly seen: WeakSet<Event>;
   readonly hear: Set<(arm: Arm) => void>;
 }
@@ -38,6 +40,7 @@ function of(source: Source): Kept {
       sentOn: new Map(),
       confirmed: undefined,
       on: false,
+      mix: null,
       seen: new WeakSet(),
       hear: new Set(),
     };
@@ -53,6 +56,7 @@ function publish(k: Kept): void {
   let on = k.on;
   let asked: boolean | null = null;
   let circles: boolean | null = null;
+  let hold: boolean | null = null;
   for (const p of k.pending) {
     if (p.kind === 'arm') {
       if (p.on) {
@@ -70,16 +74,18 @@ function publish(k: Kept): void {
         on = false;
       }
       asked = on;
-    } else circles = p.on;
+    } else if (p.kind === 'circles') circles = p.on;
+    else hold = p.on;
   }
   if (
     asked === k.arm.asked &&
     circles === k.arm.circles &&
+    hold === k.arm.hold &&
     owners.size === k.arm.owners.size &&
     [...owners].every((v) => k.arm.owners.has(v))
   )
     return;
-  k.arm = { asked, circles, owners };
+  k.arm = { asked, circles, hold, owners };
   for (const fn of [...k.hear]) fn(k.arm);
 }
 
@@ -153,13 +159,14 @@ export function leave(source: Source, viewer: string): void {
     disarm(source, viewer, true);
   } finally {
     k.sentOn.delete(viewer);
+    k.pending = k.pending.filter((p) => p.kind !== 'hold' || p.viewer !== viewer);
     publish(k);
   }
 }
 
 export function heard(
   source: Source,
-  e: Extract<Event, { kind: 'arming' | 'circles' | 'renewed' }>,
+  e: Extract<Event, { kind: 'arming' | 'circles' | 'renewed' | 'picked' | 'hold' }>,
 ): void {
   const k = of(source);
   // The same event goes to every panel, and a newly attached wire subscriber can get a replay.
@@ -169,19 +176,31 @@ export function heard(
     k.pending = [];
     k.confirmed = undefined;
     k.on = false;
+    k.mix = null;
     publish(k);
     return;
   }
 
-  const kind = e.kind === 'arming' ? 'arm' : 'circles';
+  if (e.kind === 'picked') {
+    if (e.mix !== k.mix) {
+      k.mix = e.mix;
+      k.pending = k.pending.filter((p) => p.kind !== 'hold');
+      publish(k);
+    }
+    return;
+  }
+  if (e.kind === 'hold' && e.answer === null) return;
+  const kind = e.kind === 'arming' ? 'arm' : e.kind;
   const ack = e.answer;
   const first = k.pending.find((p) => p.kind === kind);
   const legacyMatch =
-    first?.on === e.on &&
+    // A legacy hold reading cannot distinguish a refusal from an unchanged clock.
+    e.kind === 'hold' ||
+    (first?.on === e.on &&
     (e.kind !== 'arming' ||
       !e.on ||
       ((e.viewer === undefined || e.viewer === first.viewer) &&
-        (e.seq === undefined || e.seq === first.seq)));
+        (e.seq === undefined || e.seq === first.seq))));
   const matched =
     ack === undefined
       ? legacyMatch

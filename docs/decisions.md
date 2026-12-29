@@ -977,7 +977,7 @@ runs at the precision of its runtime.
   connections each count `seq` from 1, so `arm` names its `viewer`, as `seek` does. The latest arm on wins whatever its
   `seq`, and an off from a panel closing counts only for its own arm; the pick button's off names no viewer and always
   counts. A panel does not give up its arm on hearing another's: that event can be older than an arm still on its way.
-- **A second press takes back a pick or circles command still on its way to the page.** The button
+- **A second press takes back a pick, circles, or hold command still on its way to the page.** The button
   shows the newest outstanding request across its source's panels. The agent answers every numbered
   toggle, even when the page state stays the same. An older agent can settle only the oldest
   outstanding toggle of that kind, when its event matches. Sending an off leaves picking owned

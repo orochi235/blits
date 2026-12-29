@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Let the clock button take back a hold request while its response is in flight.
+
 - Explain disabled clock controls and prevent grid edits while another debugger holds the clock.
 
 - Keep picks, clock controls, and pointer outlines aligned with the current page connection.

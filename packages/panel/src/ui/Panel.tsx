@@ -141,6 +141,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     };
     const hear = (e: Event) => {
       if (e.kind === 'picked') {
+        heard(source, e);
         // The samples of another pick are not this one's, whether or not a reset follows.
         if (e.mix !== mix || e.subject !== subject) samples.current.reset();
         if (e.mix !== mix) {
@@ -157,6 +158,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         for (const x of e.samples) samples.current.push(x);
         later();
       } else if (e.kind === 'hold') {
+        const pendingHold = armNow.hold;
+        if (e.answer !== null) heard(source, e);
         hold = e.hold;
         if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
         else {
@@ -164,7 +167,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           if (hold.now > frontier) frontier = hold.now;
         }
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
-        if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
+        if (observe(hold) || pendingHold !== armNow.hold) dispatch({ kind: 'hold', hold, frontier });
         later();
       } else if (e.kind === 'renewed') {
         // The page may be another now, and a seek still unanswered may have been lost with the connection.
@@ -186,12 +189,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [source, observe, viewer]);
 
   const send = (command: Command) => {
-    if (command.kind === 'arm' || command.kind === 'circles')
+    if (command.kind === 'arm' || command.kind === 'circles' || command.kind === 'hold')
       ask(source, viewer, command.on, command.kind);
     else source.send(command);
   };
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
+  const clock = <Clock hold={s.hold} asked={s.arm.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
   if (modal !== 0)
     return (
