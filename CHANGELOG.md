@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Debugger playback documentation covers replay from a recorded pause.
+
 - Watching documents that seeking to the current frame number leaves its reads pending.
 
 - Transport wake documentation covers debugger hold rate changes between syncs.

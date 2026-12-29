@@ -137,7 +137,8 @@ export interface Watched<I = unknown, O = unknown> {
   readonly canHold?: boolean;
   /**
    * Whether the mix's clock moves, or comes to a call its tape recorded, as frames go by: under a hold, at
-   * a `rate` above 0. False for one stopped at rate 0, and for a dropped mix. One with a rate that has
+   * a `rate` above 0. A clock stopped at rate 0 can still play if it can reach a recorded call.
+   * A dropped mix always reports false. One with a rate that has
    * never synced plays from its first sync. A rate the host sets under a hold counts once the hold is
    * freed. A copy of blits older than this one leaves it out.
    */
