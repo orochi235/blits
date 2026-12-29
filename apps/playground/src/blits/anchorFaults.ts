@@ -80,7 +80,7 @@ function marksIn(built: Built, items: readonly Item[], announcements: readonly A
       last = Math.max(last, t);
     };
     for (const t of times) consider(t);
-    for (const known of marks.values()) for (const t of Object.values(known)) consider(t);
+    for (const known of marks.values()) for (const t of Object.values(known)) if (t !== undefined) consider(t);
     const past = last + maxShift - minShift + Math.max(1, Math.abs(last) * Number.EPSILON);
     if (next === Infinity && !(past > at)) break;
     at = next === Infinity ? past : next;
