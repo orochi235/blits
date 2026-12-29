@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Clarify how history copies patch state and values held by `setting.keep`.
+
 - A mix-wide touch supersedes unread scoped host touches made earlier in its frame.
 
 - Watched mixes report whether their transport clock can be held.

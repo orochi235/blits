@@ -1436,3 +1436,9 @@ bounds both its distance from the target and its speed without changing samples.
 - **A store paging failure after successful seek moves is reported after the seek lands.** The store
   may already have accepted records. The seek settles its remaining effects, pins and rebases the
   clock, and delivers the landing before throwing the first paging error.
+
+### Copying values kept by a patch
+
+History copies values held by `setting.keep` as `structuredClone` would. The
+patch clone hook copies only the state declared by the patch. A kept value
+can belong to a signal with state of its own.
