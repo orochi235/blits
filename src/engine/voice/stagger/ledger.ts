@@ -53,7 +53,7 @@ export function trackStaggers<I, O>(mix: Mixer<I, O>, id: number, journal: Stagg
           frames.set(e.seq, frame);
         }
         const key = keys.key(e.subject);
-        frame.entries.push(Staggers.packEntry(e, [key, isObjectSubject(e.subject)]));
+        frame.entries.push(Staggers.packEntry(e, [key ?? null, isObjectSubject(e.subject)]));
       }
       pageOut(
         owner,
@@ -105,5 +105,5 @@ export function pruneStaggers<I, O>(mix: Mixer<I, O>, reach: number): void {
 }
 
 /** The subject and whether its store key must still refer to a live object. */
-export type StaggerKey = readonly [Key, boolean];
+export type StaggerKey = readonly [Key | null, boolean];
 export type PagedStagger = PackedStaggers<StaggerKey>['entries'][number];

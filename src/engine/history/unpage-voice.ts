@@ -98,16 +98,20 @@ function unpageVoice(
   if (staggerRows.length !== 0) {
     const current = voice.staggers?.pack<StaggerKey>((subject) => {
       const key = keys.key(subject);
-      return [key, keys.weak(key)];
+      return [key ?? null, keys.weak(key)];
     });
     const inMemory = new Set(current?.entries.map((e) => JSON.stringify(e)));
     const entries = staggerRows
       .flatMap((r) => r.data as PagedStagger[])
-      .filter((e) => !inMemory.has(JSON.stringify(e)) && keys.subject(...e.key) !== GONE);
+      .filter(
+        (e) =>
+          !inMemory.has(JSON.stringify(e)) &&
+          keys.subject(e.key[0] ?? undefined, e.key[1]) !== GONE,
+      );
     if (entries.length !== 0) {
       entries.push(...(current?.entries ?? []));
       voice.staggers = Staggers.unpack({ entries, sought: current?.sought }, ([key, weak]) =>
-        keys.subject(key, weak),
+        keys.subject(key ?? undefined, weak),
       );
       trackStaggers(mix, voice.id, voice.staggers);
     }
