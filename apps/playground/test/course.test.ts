@@ -113,16 +113,16 @@ describe('track paths', () => {
     for (const [x, y] of xs) expect((x ?? 0) + (y ?? 0)).toBeCloseTo(1, 5);
   });
 
-  it('thins gradient stops to about 60 across the run, each at its sample', () => {
+  it('keeps a brief flash between two flat runs', () => {
     const at = Array.from({ length: 241 }, (_, k) => k * 10);
-    const s = stops(
-      Array.from({ length: 241 }, (_, k) => `c${k}`),
-      at,
-      2400,
-    );
-    expect(s[0]).toEqual({ at: 0, color: 'c0' });
-    expect(s.at(-1)?.at).toBeLessThanOrEqual(1);
-    expect(s.length).toBeLessThanOrEqual(61);
+    const colors = at.map((t) => t === 310 ? 'red' : 'blue');
+    expect(stops(colors, at, 2400)).toEqual([
+      { at: 0, color: 'blue' },
+      { at: 300 / 2400, color: 'blue' },
+      { at: 310 / 2400, color: 'red' },
+      { at: 320 / 2400, color: 'blue' },
+      { at: 1, color: 'blue' },
+    ]);
   });
 });
 

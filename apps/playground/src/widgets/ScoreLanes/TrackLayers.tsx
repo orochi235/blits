@@ -36,6 +36,7 @@ export function TrackLayers(p: TrackLayersProps) {
     () =>
       track && {
         area: area(track.weights, track.at, track.length),
+        colors: track.colors && stops(track.colors, track.at, track.length),
         line: track.values ? curve(spread(track.values), track.at, track.length) : '',
       },
     [track],
@@ -82,7 +83,7 @@ export function TrackLayers(p: TrackLayersProps) {
       {track?.colors && (
         <defs>
           <linearGradient id={grad}>
-            {stops(track.colors, track.at, track.length).map((x, i) => (
+            {paths?.colors?.map((x, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional, and two can share a time
               <stop key={i} offset={x.at} stopColor={x.color} />
             ))}

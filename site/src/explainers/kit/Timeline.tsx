@@ -54,7 +54,7 @@ export function Timeline({
       tracks.map((tr) => ({
         area: area(tr.weights, tr.at, duration),
         line: tr.values ? curve(spread(tr.values), tr.at, duration) : '',
-        colors: tr.colors && stops(tr.colors, tr.at, duration, 1),
+        colors: tr.colors && stops(tr.colors, tr.at, duration),
       })),
     [tracks, duration],
   );

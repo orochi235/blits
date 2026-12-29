@@ -983,6 +983,8 @@ Timing edges honor named inputs and parameter routing, with an automatic source 
 
 ## Playground score
 
+- Color gradients keep both sides of every recorded color change so short cues stay visible.
+
 - **A clip dragged under a group that ends stops 1 ms short of that end** (2026-12-23, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D48). Past it the clip has no bar left to drag back. The preview, the
   release, and the arrow keys share the limit. An end that moves with the clip does not hold it: its own, where that

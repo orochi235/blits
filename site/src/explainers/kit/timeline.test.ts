@@ -191,7 +191,7 @@ it('blocks native scrolling only after accepting a single-touch scrub', () => {
 it('keeps a one-frame color change between the surrounding flat runs', () => {
   const at = Array.from({ length: 121 }, (_, i) => i);
   const colors = at.map((i) => (i === 31 ? 'blue' : 'red'));
-  expect(stops(colors, at, 120, 1)).toEqual([
+  expect(stops(colors, at, 120)).toEqual([
     { at: 0, color: 'red' },
     { at: 30 / 120, color: 'red' },
     { at: 31 / 120, color: 'blue' },

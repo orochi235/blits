@@ -8,23 +8,20 @@
 const xOf = (at: readonly number[], length: number, k: number) =>
   length > 0 ? (at[k] ?? 0) / length : 0;
 
-/** Gradient stops for `colors`, every few samples, each where its sample was taken. */
+/** Gradient stops for `colors`, retaining both sides of every captured change. */
 export function stops(
   colors: readonly string[],
   at: readonly number[],
   length: number,
-  every = Math.max(1, Math.floor(colors.length / 60)),
 ): { at: number; color: string }[] {
   const n = colors.length;
   const out = [];
-  for (let k = 0; k < n; k += every) {
+  for (let k = 0; k < n; k++) {
     const color = colors[k] as string;
-    if (k > 0 && k + every < n && colors[k - every] === color && colors[k + every] === color)
+    if (k > 0 && k + 1 < n && colors[k - 1] === color && colors[k + 1] === color)
       continue;
     out.push({ at: xOf(at, length, k), color });
   }
-  if (n > 0 && (n - 1) % every !== 0)
-    out.push({ at: xOf(at, length, n - 1), color: colors[n - 1] as string });
   return out;
 }
 
