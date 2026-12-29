@@ -15,6 +15,7 @@ import {
 import { overRoom } from './bounds.js';
 import { facing } from './facing.js';
 import { IDENT } from './kernel.js';
+import { passBase } from './row-clock.js';
 import { type ChannelLookup, gpuCurve, packOf } from './runner.js';
 import { gpuDescriptor } from './shader-patch.js';
 import { elapsedOf } from './table.js';
@@ -169,11 +170,7 @@ function why<I, O>(
   if (readsPass) {
     if (outsideAt(voice, now, min) || outsideAt(voice, now, max)) return PASS_OUT_OF_RANGE;
     // A clipped base also corrupts an otherwise representable pass reached by subtracting a delay.
-    const raw = voice.rawAt(now, anchor);
-    if (!Number.isFinite(raw)) return staggered(voice);
-    const pass = Math.floor(raw / voice.duration);
-    const first = voice.beginless ? pass : Math.max(0, pass);
-    if (outsidePass(Math.min(first, Math.ceil(voice.passes) - 1))) return PASS_OUT_OF_RANGE;
+    if (outsidePass(passBase(voice, voice.rawAt(now, anchor)))) return PASS_OUT_OF_RANGE;
   }
   return staggered(voice);
 }

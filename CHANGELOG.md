@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Zero-duration staggered shaders can fold when they read the pass index.
+
 - Only completed GPU folds publish fallback warnings.
 
 - Dropping a subject twice in one frame restores the right clock when seeking.

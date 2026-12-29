@@ -13,6 +13,15 @@ function lost(x: number): number {
   return Number.isFinite(high) ? x - high : 0;
 }
 
+/** The pass used as the origin for a staggered row's relative clock. */
+export function passBase<I, O>(voice: Voice<I, O>, raw: number): number {
+  const { duration, passes } = voice;
+  if (!Number.isFinite(raw) || !Number.isFinite(duration) || duration <= 0) return 0;
+  const q = Math.floor(raw / duration);
+  const pass = voice.beginless ? q : Math.max(0, q);
+  return Number.isFinite(passes) ? Math.min(pass, passes - 1) : pass;
+}
+
 /**
  * Fills a staggered voice's clock, fade and timing flags into its row at `o`. Its raw time at
  * the delay anchor and its span go in less B, the start of that pass, so f32 keeps whole ms.
@@ -35,13 +44,7 @@ export function rowClock<I, O>(
   const duration = Number.isFinite(voice.duration) ? voice.duration : 0;
   const finite = Number.isFinite(span);
   const raw = voice.rawAt(now, timing.delayAnchor);
-  let first = 0;
-  if (Number.isFinite(raw) && duration > 0) {
-    // A beginless voice runs on below 0 for good, so its B follows it there.
-    const q = Math.floor(raw / duration);
-    const pass = voice.beginless ? q : Math.max(0, q);
-    first = Number.isFinite(passes) ? Math.min(pass, passes - 1) : pass;
-  }
+  const first = passBase(voice, raw);
   const base = duration * first;
   let flags =
     (voice.beginless ? Flag.BEGINLESS : 0) |
