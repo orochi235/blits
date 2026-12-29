@@ -318,7 +318,7 @@ export class GpuSide<I> {
       this.why.finish(!this.off);
     } catch (error) {
       this.why.finish(false);
-      this.readback.discardSource();
+      this.readback.fail();
       this.frame = Number.NaN;
       this.stale = true;
       throw error;

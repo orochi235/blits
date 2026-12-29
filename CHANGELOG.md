@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A failed GPU refold cannot supply the next frame’s readback.
+
 - Abandoned GPU folds release motion starts for subjects removed by their callbacks.
 
 - GPU callbacks that replace their registration can rebuild even if the abandoned fold throws.
