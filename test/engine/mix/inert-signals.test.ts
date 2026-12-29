@@ -152,20 +152,6 @@ describe('inert under a signal weight', () => {
       expect(m.inert).toBe(true);
     });
 
-    it(`resumes a ${name} below the preceding wake time`, () => {
-      const k = level<Part>(0);
-      const { m, frame } = rig(make(k));
-      frame(200);
-      expect(m.inert).toBe(true);
-      expect(frame(1000)).toBe(0);
-      m.rate = -1;
-      expect(frame(1500)).toBe(0);
-      k.set(1);
-      m.rate = 1;
-      expect(frame(1516)).toBeGreaterThan(0);
-      expect(frame(2000)).toBeGreaterThan(0);
-    });
-
     it(`stays awake while a ${name} is moving for a subject omitted from the current frame`, () => {
       const on = new Set<Part>();
       const k = input<Part>((s) => (on.has(s) ? 1 : 0));

@@ -73,6 +73,11 @@ function gapOf(f: Followed | undefined, held: Slewed, setting: Setting<unknown, 
   return Math.max(0, Math.min(setting.timestamp - seen, setting.dt));
 }
 
+/** A projected stop before the pending wake must leave that wake for the next stop. */
+function sawWake(f: Followed | undefined, held: Slewed, timestamp: number): void {
+  if (f === undefined || f.wake >= 0 || timestamp >= f.wokeAt) held.wake = f?.wake;
+}
+
 /** Refuses a follower's times below 0 or NaN, and a start that is not a finite number. */
 function checkFollow(who: string, riseMs: number, fallMs: number, from: number | undefined): void {
   if (!(riseMs >= 0)) refuse(who, 'riseMs', '0 or more', riseMs);
@@ -154,7 +159,7 @@ export function slew<I, H = unknown>(
     const at = snaps(held, target, riseMs, fallMs, setting);
     if (atStart(held, setting) || (!at && setting.timestamp === held.seen)) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
-      held.wake = f?.wake;
+      sawWake(f, held, setting.timestamp);
       noteFollower(f, held, target, setting);
       return held.value;
     }
@@ -169,7 +174,7 @@ export function slew<I, H = unknown>(
             target > held.value ? riseMs : fallMs,
           );
     held.starting = false;
-    held.wake = f?.wake;
+    sawWake(f, held, setting.timestamp);
     held.value = next;
     held.seen = setting.timestamp;
     noteFollower(f, held, target, setting);
@@ -217,7 +222,7 @@ export function lag<I, H = unknown>(
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
     const at = snaps(held, target, riseMs, fallMs, setting);
     if (atStart(held, setting)) {
-      held.wake = f?.wake;
+      sawWake(f, held, setting.timestamp);
       noteFollower(f, held, target, setting);
       return held.value;
     }
@@ -230,7 +235,7 @@ export function lag<I, H = unknown>(
       if (Math.abs(target - next) <= floor) next = target;
     }
     held.starting = false;
-    held.wake = f?.wake;
+    sawWake(f, held, setting.timestamp);
     held.value = next;
     held.seen = setting.timestamp;
     noteFollower(f, held, target, setting);
