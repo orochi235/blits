@@ -36,7 +36,7 @@ export interface MakeOptions {
   seed: number;
   /** Scales the workload; each demo says what 1 unit means. */
   size: number;
-  /** `false` runs the general path, as `BLITS_LANES=off` does. */
+  /** `false` runs the general path. Use `--lanes off` in stress or `BLITS_LANES=off` in tests. */
   lanes?: boolean;
   /** Frames the run will play, for demos that spread checks across it. */
   frames?: number;
