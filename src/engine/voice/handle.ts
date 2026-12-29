@@ -38,7 +38,7 @@ export interface HandleHost<I, O> {
   /** The mix clock; NaN before the first sync. */
   mixNow(): number;
   /** A handle write changed the voice: reschedule it, and refill the lanes. */
-  changed(voice: Voice<I, O>): void;
+  changed(voice: Voice<I, O>, clock?: boolean): void;
   /**
    * The voice's clock jumped: for an owner, so did every clock it holds. With `rebuild`, their
    * state is made again for where they now are. How sure that leaves it.
@@ -310,7 +310,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
         entered(voice, was, appliesFrom(voice, now, mixNow), mixNow);
       }
       if (voice.owner?.fitting) voice.rateWritten = true;
-      this.#host.changed(voice);
+      this.#host.changed(voice, true);
       this.#host.settled(voice);
       if (this.#host.taping()) this.#host.record(this, 'rate', (h) => h.ramp(r, over));
     } finally {
@@ -353,7 +353,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
       }
       voice.seeks++;
       const doubt = this.#host.sought(voice, options?.state !== 'keep', ahead);
-      this.#host.changed(voice);
+      this.#host.changed(voice, true);
       this.#host.settled(voice);
       if (this.#host.taping()) this.#host.record(this, 'seek', (h) => h.seek(elapsed, options));
       return doubt;

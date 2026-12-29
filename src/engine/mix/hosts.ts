@@ -354,19 +354,20 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       if (anchored && !Number.isNaN(mix.wokeTo) && voice.anchorNow !== anchor)
         slept.set(voice, { frame: mix.sampled, wake: mix.wokeTo, anchor, moved: voice.anchorNow });
     },
-    changed: (voice) => {
+    changed: (voice, clock = false) => {
       mix.frame = nextFrame();
-      voice.returnFrom = Infinity;
+      if (clock) voice.returnFrom = Infinity;
       reorigin(mix, voice, mix.sampled);
       // Its children's marks read its clock, so they move with it.
       if (voice.holding !== null)
         descendants(voice, (v) => {
-          v.returnFrom = Infinity;
+          if (clock) v.returnFrom = Infinity;
           reorigin(mix, v, mix.sampled);
         });
       mix.markIx.clockMoved(mix, voice);
       noted(mix, voice);
       mix.lanes?.refill();
+      if (!clock) return;
       for (let owner: Voice<I, O> | null = voice; owner !== null; owner = owner.owner)
         if (
           owner.state === 'live' &&
