@@ -757,3 +757,25 @@ it('accepts a cycle broken by a next announcement its pending anchor still holds
   m.sync(210);
   expect([lead.state, follower.state]).toEqual(['live', 'live']);
 });
+
+it.each(['seek', 'reverse', 'tape'] as const)(
+  'refuses a member grid incompatible with a future transport grid after %s',
+  (move) => {
+    const t = transport(move === 'tape' ? { history: { ms: 10_000, tape: createHistory } } : {});
+    t.sync(0);
+    t.sync(200);
+    t.grid = 100;
+    t.sync(250);
+    if (move === 'reverse') {
+      t.rate = -1;
+      t.sync(400);
+      t.rate = 1;
+    } else t.seek(100);
+    expect(t.grid).toBe(0);
+    expect(() => mix(K, { transport: t, grid: 50 })).toThrow(/asks for a grid/);
+    const member = mix(K, { transport: t, grid: 100 });
+    expect(() => {
+      member.grid = 50;
+    }).toThrow(/asks for a grid/);
+  },
+);

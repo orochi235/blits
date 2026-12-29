@@ -1,7 +1,8 @@
-import { muteHeldTape, record } from '../history/tape/tape.js';
+import { muteHeldTape, record, stampEntry } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
 import { checkGrid, GridLine, type GridMark, nextBoundary } from './grid.js';
+import type { Made } from './transport/stamps.js';
 import type { Transport } from './transport/transport.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -25,6 +26,23 @@ function gridForWrite(line: GridLine | null, at: number, recorded: boolean): num
   return (recorded ? line?.recordedAt(at) : line?.hostAt(at))?.grid ?? 0;
 }
 
+// The tape owns the stamp for each directly recorded transport grid write, including after a seek
+// has cut it from the live grid line.
+const tapedGrid = new WeakMap<Made, number>();
+
+function futureSharedGrid(t: Transport, grid: number): number | undefined {
+  const retained = t.grids?.conflictAfter(t.now, grid);
+  if (retained !== undefined) return retained;
+  const tape = t.tape;
+  if (tape === undefined) return;
+  for (let i = tape.undoDepth(); ; i++) {
+    const entry = stampEntry(t, tape, i);
+    if (entry === undefined) break;
+    const next = tapedGrid.get(entry);
+    if (next !== undefined && next > 0 && next !== grid) return next;
+  }
+}
+
 /** The first incompatible grid at the other level, if any. */
 function gridConflict(
   t: Transport,
@@ -36,6 +54,10 @@ function gridConflict(
 ): Error | undefined {
   if (mix !== null) {
     if (shared > 0 && shared !== grid) return conflict(mix, grid, shared);
+    if (!recorded && !debuggerWrite) {
+      const next = futureSharedGrid(t, grid);
+      if (next !== undefined) return conflict(mix, grid, next);
+    }
   } else if (grid > 0) {
     for (const member of t.members) {
       const own = debuggerWrite
@@ -58,8 +80,9 @@ export function joinGrid(mix: Any, grid: number | undefined): void {
     if (grid > 0) t.grids = new GridLine(grid);
     return;
   }
-  const shared = sharedGrid(t);
-  if (shared > 0 && grid !== shared) throw conflict(mix, grid, shared);
+  const shared = gridForWrite(t.grids, t.now, t.replaying || t.projecting);
+  const incompatible = gridConflict(t, grid, mix, shared, t.replaying || t.projecting);
+  if (incompatible) throw incompatible;
   if (grid > 0) mix.grids = new GridLine(grid);
 }
 
@@ -148,9 +171,10 @@ function writeGrid(
   t.hushed++;
   try {
     for (const m of reached) m.stir();
-    if (changed && !t.projecting && mix === null)
-      record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
-    else if (changed && !t.projecting && mix !== null)
+    if (changed && !t.projecting && mix === null) {
+      const entry = record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
+      if (entry !== undefined) tapedGrid.set(entry, grid);
+    } else if (changed && !t.projecting && mix !== null)
       record(mix, 'grid', (stage) => {
         const on = stage.mix(mix);
         on?.transport.setGrid(grid, on, origin);

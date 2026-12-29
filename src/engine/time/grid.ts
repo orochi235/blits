@@ -130,6 +130,17 @@ export class GridLine {
     return this.recordedAt(t);
   }
 
+  /** A retained host grid that conflicts with a member’s grid after `t`, if one exists. */
+  conflictAfter(t: number, grid: number): number | undefined {
+    const over = this.over;
+    if (over !== null && over.at > t && over.grid > 0 && over.grid !== grid) return over.grid;
+    for (let i = this.marks.length - 1; i >= 0; i--) {
+      const mark = this.marks[i] as GridMark;
+      if (!(mark.at > t)) break;
+      if (mark.grid > 0 && mark.grid !== grid) return mark.grid;
+    }
+  }
+
   /** The setting recorded at mix time `t`, beneath any held setting. */
   recordedAt(t: number): GridMark {
     const marks = this.marks;

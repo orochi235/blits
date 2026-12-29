@@ -365,6 +365,9 @@ runs at the precision of its runtime.
   longer. Freed as soon as a new branch starts, it could go to another placement, even of the same subject, whose `put` would move the first one's
   position before the host picked its branch back. Held for as long as history reaches, a host that keeps seeking back and
   placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
+- **A member grid must agree with preserved transport settings ahead of a rewind.** Joining and
+  writing a member grid check the transport’s retained future grid marks and its future taped grid
+  writes. Turning the transport grid off leaves members free to use their own.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
   anywhere, and which grid it read there turned on when it last synced. A new one replaces those at or after its own time.
