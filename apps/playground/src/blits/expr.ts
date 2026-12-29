@@ -126,6 +126,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   reads?: () => readonly object[],
   capture?: Around['capture'],
   mark: (fn: F, of: readonly unknown[]) => F = markInput,
+  curveReads?: () => readonly object[],
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
@@ -148,7 +149,15 @@ function compileIn<F extends (...args: never[]) => unknown>(
   }
   const faults: Faults = { count: 0, first: null };
   const checked = captured?.guarded(made, faults);
-  if (checked) return { fn: checked as unknown as F, faults };
+  if (checked) {
+    try {
+      const levels = curveReads?.() ?? [];
+      const fn = checked as unknown as F;
+      return { fn: levels.length ? mark(fn, levels) : fn, faults };
+    } catch (err) {
+      return { error: message(err), line: lineOf(err) };
+    }
+  }
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
   const fn = ((...args: Parameters<F>) => {
@@ -209,6 +218,7 @@ export function compileNumberSignal(
     scope.around?.capture,
     // The mix looks through a weight to the signals under it, which only `input` records.
     (fn, of) => input(fn, of as readonly Signal<Subject>[]),
+    () => readsBy(expr.code, scope, false),
   );
   // A pointer signal answers a weight already, and a wrapper would hide the circle that bounds its voice.
   if ('error' in made || bare.has(made.fn)) return made;
@@ -232,13 +242,13 @@ const SOME_LEVEL = level<Subject>(0);
  * The levels and pointer that `code` may read: it can call `level` when it runs, as `s => level("a")(s)` does, which
  * its function's own input mark never shows.
  */
-function readsBy(code: string, scope: Scope): readonly object[] {
+function readsBy(code: string, scope: Scope, watchPointer = true): readonly object[] {
   const parsed = parseExpression(code);
   if (parsed === null) return [];
   const free = freeOf(parsed.root);
   const reads = free.has('level') ? [...(scope.levels?.values() ?? [])] : [];
   if (free.has('level') && reads.length === 0) reads.push(SOME_LEVEL);
-  const pointer = free.has('around') ? scope.around?.watch?.() : undefined;
+  const pointer = watchPointer && free.has('around') ? scope.around?.watch?.() : undefined;
   if (pointer !== undefined) reads.push(pointer);
   return reads;
 }
