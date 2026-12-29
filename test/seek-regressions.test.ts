@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
-import { transport } from '../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { TapeMaker } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
@@ -95,7 +95,7 @@ describe('numbered seeks with held timestamps', () => {
   });
 
   it('keeps future cue calls when seeking the current numbered frame in jump mode', () => {
-    const t = transport({ history: H, seek: 'jump' });
+    const t = transport({ history: H, seek: 'jump' }) as Transport;
     const m = mix<string, Pose>(K, { transport: t });
     t.sync(0);
     const saved = t.seq;
@@ -363,7 +363,7 @@ it.each([0, 100])('seeks within a sampling interval as playback does, grid %s', 
 
 it('keeps the inner seek as the landing when a booker seeks again', () => {
   const t = transport({ history: H });
-  const m = mix<string, Pose>(K, { transport: t });
+  const m = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
   for (const at of [0, 100, 200, 300]) t.sync(at);
   const heard: number[] = [];
   t.onSeek(({ at }) => heard.push(at));
@@ -372,21 +372,21 @@ it('keeps the inner seek as the landing when a booker seeks again', () => {
     if (nested) return;
     nested = true;
     t.seek(100);
-  } }] as typeof m.bookers;
+  } }] as unknown as typeof m.bookers;
   t.seek(200);
   expect(heard).toEqual([100]);
 });
 
 it('visits the next booker when a cancellation drops its mix', () => {
   const t = transport({ history: H });
-  const a = mix<string, Pose>(K, { transport: t });
-  const b = mix<string, Pose>(K, { transport: t });
+  const a = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
+  const b = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
   for (const at of [0, 100, 200]) t.sync(at);
   let heard = 0;
   a.bookers = [{ sought: () => {
     if (!a.dropped) t.drop(a);
-  } }] as typeof a.bookers;
-  b.bookers = [{ sought: () => { heard++; } }] as typeof b.bookers;
+  } }] as unknown as typeof a.bookers;
+  b.bookers = [{ sought: () => { heard++; } }] as unknown as typeof b.bookers;
   t.seek(100);
   expect(heard).toBe(1);
 });
@@ -412,7 +412,7 @@ it('leaves the current frame in place when reduce rejects a rewind', () => {
 });
 
 it('keeps a mix already dropped in the frame of a failed seek', () => {
-  const t = transport({ history: H, seek: 'jump' });
+  const t = transport({ history: H, seek: 'jump' }) as Transport;
   const a = mix<string, Pose>(K, { transport: t });
   const b = mix<string, Pose>(K, { transport: t });
   let fail = false;

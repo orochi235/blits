@@ -468,7 +468,11 @@ export class Places<I> extends Grid {
 
   prune(reach: number, frames: Frames, paused?: { at: number; seq: number }): void {
     this.prunedAt = paused?.seq;
-    const first = frames.first?.seq ?? Number.POSITIVE_INFINITY;
+    const oldest = frames.first;
+    const edge = paused !== undefined && oldest !== undefined && oldest.at < reach
+      ? frames.at(reach)
+      : oldest;
+    const first = edge === undefined ? Number.POSITIVE_INFINITY : edge.seq + (edge.at < reach ? 1 : 0);
     const pastPause = (p: Parked<I>): boolean =>
       paused !== undefined && p.t === paused.at && p.seq < paused.seq;
     if (this.parked.length > 0)

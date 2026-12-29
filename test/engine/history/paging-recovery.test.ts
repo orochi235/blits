@@ -954,9 +954,6 @@ it('finishes a forward seek when deferred voice paging fails', async () => {
       disk.page(out);
     },
   };
-  const t = transport({ history: { ms: 100, every: 0, tape, store }, seek: 'jump' });
-  const a = mix<string, { x: number }>(K, { name: 'a', transport: t });
-  const b = mix<string, { x: number }>(K, { name: 'b', transport: t });
   const refused: unknown[] = [];
   const finite = patch<string, { x: number }, number>(20, () => ({ x: 1 }), {
     writes: ['x'],
@@ -971,8 +968,11 @@ it('finishes a forward seek when deferred voice paging fails', async () => {
     },
     unpack: (state) => state as number,
   });
+  const t = transport({ history: { ms: 100, every: 0, tape, store, revive: () => ({ patch: finite }) }, seek: 'jump' });
+  const a = mix<string, { x: number }>(K, { name: 'a', transport: t });
+  const b = mix<string, { x: number }>(K, { name: 'b', transport: t });
   t.sync(0);
-  a.cue({ patch: finite, as: 'finite', subjects: ['s'] });
+  a.cue({ patch: finite, as: { kind: 'finite', data: null }, subjects: ['s'] });
   a.probe('s');
   t.sync(30);
   const live = b.cue({ patch: patch(150, () => ({ x: 1 }), { writes: ['x'] }) });
