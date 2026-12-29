@@ -454,10 +454,11 @@ it('carries the active pose through a fade when the exit has no playing segment'
     blend: 40,
   });
   at(m, 90);
-  h.fade({ at: 100, over: 100 });
+  // Just before the arc ends: at 100 itself the arc leaves, and the fade never begins.
+  h.fade({ at: 99, over: 100 });
   expect(m.project(120).probe(r).b).toBeGreaterThan(0);
   expect(at(m, 120)[1]).toBeGreaterThan(0);
-  expect(at(m, 201)).toEqual([0, 0, 0]);
+  expect(at(m, 200)).toEqual([0, 0, 0]);
   m.seek(90);
   expect(m.project(120).probe(r).b).toBeGreaterThan(0);
 });
