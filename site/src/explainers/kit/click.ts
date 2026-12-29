@@ -8,12 +8,28 @@ const OWNS_CLICK =
 /** How far a press may travel and still count as a click rather than a drag, px. */
 const SLOP = 5;
 
+const claims = new WeakMap<HTMLElement, number>();
+
 /**
  * Marks `target` as answering a `type` of its own with `data-clicks`, so a click there never
  * pauses the demo. Markup with a click handler of its own carries the attribute itself.
  */
-export function claimClicks(target: EventTarget, type: string): void {
-  if (target instanceof HTMLElement && CLICKS.has(type)) target.dataset.clicks = '';
+export function claimClicks(target: EventTarget, type: string): () => void {
+  if (!(target instanceof HTMLElement) || !CLICKS.has(type)) return () => {};
+  const count = claims.get(target);
+  if (count === undefined && target.hasAttribute('data-clicks')) return () => {};
+  if (count === undefined) target.dataset.clicks = '';
+  claims.set(target, (count ?? 0) + 1);
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    const remaining = (claims.get(target) ?? 1) - 1;
+    if (remaining === 0) {
+      claims.delete(target);
+      delete target.dataset.clicks;
+    } else claims.set(target, remaining);
+  };
 }
 
 /** Whether a click at `at`, inside `stage`, belongs to something other than the demo's pause. */

@@ -127,3 +127,22 @@ it('repaints each mount through its own loop', () => {
     undo();
   }
 });
+
+it('releases only its own click claims on persistent elements', () => {
+  const root = document.createElement('div');
+  const marked = root.appendChild(document.createElement('div'));
+  marked.dataset.clicks = '';
+  const first = demo((d) => {
+    d.on(root, 'click', () => {});
+    d.on(marked, 'pointerdown', () => {});
+  })(root);
+  const second = demo((d) => {
+    d.on(root, 'pointerdown', () => {});
+  })(root);
+  first();
+  first();
+  expect(root.hasAttribute('data-clicks')).toBe(true);
+  second();
+  expect(root.hasAttribute('data-clicks')).toBe(false);
+  expect(marked.hasAttribute('data-clicks')).toBe(true);
+});

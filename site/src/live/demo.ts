@@ -92,14 +92,17 @@ export function demo(
         };
       },
       on: (target, type, fn, { capture = type === 'scroll' } = {}) => {
-        claimClicks(target, type);
+        const release = claimClicks(target, type);
         const take = (e: Event) => {
           const act = () => fn(e as HTMLElementEventMap[typeof type]);
           if (stage.loop === undefined) act();
           else stage.loop.act(act, type === 'pointermove' || type === 'scroll');
         };
         target.addEventListener(type, take, { capture });
-        register(() => target.removeEventListener(type, take, { capture }));
+        register(() => {
+          target.removeEventListener(type, take, { capture });
+          release();
+        });
       },
       frame: (clock, sync, paint, opts) => {
         if (stopped) return;
