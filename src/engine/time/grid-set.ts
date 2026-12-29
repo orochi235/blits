@@ -30,9 +30,9 @@ function gridForWrite(line: GridLine | null, at: number, recorded: boolean): num
 // has cut it from the live grid line.
 const tapedGrid = new WeakMap<Made, number>();
 
-function futureSharedGrid(t: Transport, grid: number): number | undefined {
+function futureSharedGrid(t: Transport, grid: number, joining: boolean): number | undefined {
   const retained = t.grids?.conflictAfter(t.now, grid);
-  if (retained !== undefined) return retained;
+  if (retained !== undefined || !joining) return retained;
   const tape = t.tape;
   if (tape === undefined) return;
   for (let i = tape.undoDepth(); ; i++) {
@@ -51,11 +51,12 @@ function gridConflict(
   shared: number,
   recorded: boolean,
   debuggerWrite = false,
+  joining = false,
 ): Error | undefined {
   if (mix !== null) {
     if (shared > 0 && shared !== grid) return conflict(mix, grid, shared);
     if (!recorded && !debuggerWrite) {
-      const next = futureSharedGrid(t, grid);
+      const next = futureSharedGrid(t, grid, joining);
       if (next !== undefined) return conflict(mix, grid, next);
     }
   } else if (grid > 0) {
@@ -81,7 +82,7 @@ export function joinGrid(mix: Any, grid: number | undefined): void {
     return;
   }
   const shared = gridForWrite(t.grids, t.now, t.replaying || t.projecting);
-  const incompatible = gridConflict(t, grid, mix, shared, t.replaying || t.projecting);
+  const incompatible = gridConflict(t, grid, mix, shared, t.replaying || t.projecting, false, true);
   if (incompatible) throw incompatible;
   if (grid > 0) mix.grids = new GridLine(grid);
 }
