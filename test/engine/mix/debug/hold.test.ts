@@ -1090,3 +1090,17 @@ it('queues just one rebase for each uninterrupted run under a hold', () => {
   expect(t.now).toBe(20);
   m.close();
 });
+
+it('keeps an untaped projection available after a held step', () => {
+  const m = mix<object, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
+  m.sync(0);
+  const h = entryOf(m).hold();
+  try {
+    h.step(100);
+    expect(m.project(50).probe(a).x).toBeCloseTo(50);
+  } finally {
+    h.free();
+    m.close();
+  }
+});

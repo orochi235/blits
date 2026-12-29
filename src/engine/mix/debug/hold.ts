@@ -136,7 +136,7 @@ export function hold(t: Transport): Required<Hold> {
     }
     if (!freed)
       hushed(() => {
-        for (const m of t.members) m.stir();
+        for (const m of t.members) m.stir(false);
       });
   };
 
