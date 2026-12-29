@@ -979,6 +979,8 @@ Once a single touch passes the horizontal drag threshold, the slider cancels nat
 so a diagonal scrub can follow the finger through release. The open playground score uses
 `touch-action: none` on its drag targets (ScoreLanes D42) so they can take over immediately.
 
+Timing edges honor named inputs and parameter routing, with an automatic source port.
+
 ## Playground score
 
 - **A clip dragged under a group that ends stops 1 ms short of that end** (2026-12-23, the agent's call, scour
