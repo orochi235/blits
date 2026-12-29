@@ -6,6 +6,7 @@
   "src/gpu/wgsl/closed.ts",
   "src/gpu/wgsl/directives.ts",
   "src/gpu/wgsl/easing.ts",
+  "src/gpu/wgsl/members.ts",
   "src/gpu/wgsl/source.ts"
  ],
  "occasions": [
@@ -118,6 +119,66 @@
    "at": "2026-12-23T00:31:58.861Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.39194840000000003,
+   "minutes": 2.85005,
+   "at": "2026-12-27T07:11:49.087Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4562943,
+   "minutes": 3.8307333333333333,
+   "at": "2026-12-27T07:15:42.018Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3825242,
+   "minutes": 2.91955,
+   "at": "2026-12-27T07:18:40.334Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.41239879999999995,
+   "minutes": 3.0848666666666666,
+   "at": "2026-12-27T07:21:48.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4041447,
+   "minutes": 3.7895333333333334,
+   "at": "2026-12-27T07:25:38.613Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -155,6 +216,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D1"
    }
   },
   {
@@ -187,6 +252,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D2"
    }
   },
   {
@@ -219,6 +288,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D3"
    }
   },
   {
@@ -271,6 +344,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D4"
    }
   },
   {
@@ -308,6 +385,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D5"
    }
   },
   {
@@ -341,6 +422,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D6"
    }
   },
   {
@@ -385,6 +470,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D7"
    }
   },
   {
@@ -417,6 +506,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D8"
    }
   },
   {
@@ -454,6 +547,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D9"
    }
   },
   {
@@ -579,6 +676,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D10"
    }
   },
   {
@@ -620,7 +721,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D11"
+   }
   },
   {
    "id": "D15",
@@ -649,6 +754,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D12"
    }
   },
   {
@@ -680,6 +789,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D13"
    }
   },
   {
@@ -706,6 +819,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D14"
    }
   },
   {
@@ -914,6 +1031,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D15"
    }
   },
   {
@@ -1305,6 +1426,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D16"
    }
   },
   {
@@ -1324,6 +1449,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D17"
    }
   },
   {
@@ -1407,6 +1536,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D18"
    }
   },
   {
@@ -1456,6 +1589,10 @@
      4,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D19"
    }
   },
   {
@@ -1499,6 +1636,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D20"
    }
   },
   {
@@ -1521,6 +1662,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D21"
    }
   },
   {
@@ -1534,13 +1679,18 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    12
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     12
     ]
-   }
+   },
+   "fix": [
+    "src/gpu/wgsl/authored.ts"
+   ]
   },
   {
    "id": "D54",
@@ -1565,6 +1715,10 @@
      6,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D22"
    }
   },
   {
@@ -1587,6 +1741,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D23"
    }
   },
   {
@@ -1613,6 +1771,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D24"
    }
   },
   {
@@ -1657,6 +1819,444 @@
    "sources": {
     "codex": [
      9
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Length-settled drift can stay frozen on the GPU while it moves on the CPU",
+   "where": "src/gpu/wgsl/closed.ts:211 (solved)",
+   "severity": "medium",
+   "scenario": "Release a two-axis spring with zero stiffness and damping, settleBy 'length', settle 1, and velocity [1, 0.0001] from [0, 0]. The CPU release keeps the velocity because its length exceeds 1, and after 500 ms the CPU reports [0.5, 0.00005]. The shader's sum of squared speeds rounds to 1 in f32, the displacement is still inside the settle radius, and the shader snaps both axes back to their origin. The moving drift should retain its displacement.",
+   "fix": [
+    "src/gpu/run-row.ts",
+    "src/gpu/runners/motion.ts",
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "a rounded length test reverses the CPU's drift release decision",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Copying a subject loses access to fields with valid blits_ names",
+   "where": "src/gpu/wgsl/members.ts:25 (memberOf)",
+   "severity": "medium",
+   "scenario": "Declare a subject field named blits_gain and return it from a shaderPatch as `let sample = subject; out.v = sample.blits_gain;`. The generated Subject declares blits_blits_gain, and only subject.blits_gain would be rewritten. The valid field name fails to resolve on the copy, though the two reads should yield the same field.",
+   "fix": [
+    "src/gpu/wgsl/authored.ts",
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "members with the escape prefix are renamed even when their names are valid WGSL",
+   "confidence": "sure",
+   "recurs": "D50",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Bézier inversion can erase early progress by solving from the far endpoint",
+   "where": "src/gpu/wgsl/easing.ts:38 (blits_bezier)",
+   "severity": "medium",
+   "scenario": "Seek to 0.001 ms in a 10,000 ms tween from 0 to 10,000 with bezier: [0.2, 1, 1, 1]. At progress 1e-7, the shader picks c = 1 and subtracts near-unit terms in the residual. Evaluating the operations in f32 gives zero at the initial parameter 1e-7, so the shader returns a position near 0.003. The root is near 1.667e-7 and the CPU position is near 0.005. This is a continuous curve and the progress discrepancy spans many f32 time steps.",
+   "fix": [
+    "src/gpu/wgsl/easing.ts"
+   ],
+   "size": "function",
+   "cause": "the residual's fixed center discards significant digits near the opposite endpoint",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A shader can read a subject field declared only by another patch",
+   "where": "src/gpu/wgsl/authored.ts:201 (boundMembers)",
+   "severity": "medium",
+   "scenario": "Make a shader patch that declares fields: { x: 'f32' } and accidentally uses subject.y in its WGSL, with an otherwise valid JS at that reads the subject's y. Cue it alongside a second shader patch that declares y. The kernel's shared Subject type then makes the first shader's undeclared read compile. With the first shader alone, the same read fails compilation. The first shader's documented field set should give the same answer in both kernels.",
+   "fix": [
+    "src/gpu/shader-patch.ts",
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "member binding uses the union of runner fields in place of the patch's declarations",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A rounded subject coordinate can make a table read the next cell",
+   "where": "src/gpu/wgsl/authored.ts:269 (tableHelper)",
+   "severity": "medium",
+   "scenario": "Give a shader patch a 4×1 table [10, 20, 30, 40] and a subject whose x is computed as 0.3 / 0.1. Read table_grid(subject.x, 0) in WGSL and params.grid(subject.x, 0) in at. The CPU floors 2.9999999999999996 to 2 and returns 30, while the uploaded field is 3 in f32 and the GPU returns 40. The table contract says both lookups floor the coordinate, but they floor different representations of the same subject data. This happens at a small cell boundary with a fractional coordinate, independently of time.",
+   "fix": [
+    "src/gpu/shader-patch.ts",
+    "docs/schema.html"
+   ],
+   "size": "design",
+   "cause": "CPU lookup and GPU lookup floor coordinates at different precision",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A tween can lose its remaining travel before its Bézier finishes",
+   "where": "src/gpu/wgsl/closed.ts:172 (easedLaw)",
+   "severity": "low",
+   "scenario": "Tween a position from 2000 to 0 over 16384 ms with ease { bezier: [0, 0, 0, 1] } and sample at 16381 ms. Progress is exactly representable in f32. The Bézier's parameter is near 1 - 2^-14 and its remaining share is about 1.12e-8, so the CPU position is about 2.24e-5. That share is smaller than half an f32 step below 1. The shader returns the eased fraction near 1 and loses the remaining share before interpolation. An eased fraction of 1 yields 0 and the next f32 below it gives about 1.19e-4. The curve is smooth here, with no jump or rounded sample time.",
+   "fix": [
+    "src/gpu/wgsl/easing.ts"
+   ],
+   "size": "design",
+   "cause": "eased progress near one rounds away its complement",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.closed",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A channel named binding_array is emitted as a reserved WGSL member",
+   "where": "src/gpu/wgsl/members.ts:2 (memberOf)",
+   "severity": "low",
+   "scenario": "Use a numeric channel named binding_array and a shaderPatch with writes: ['binding_array'] and body out.binding_array = phase;. The name passes the identifier check and memberOf leaves it unchanged in both the output struct and the assignment. WGSL reserves binding_array, so the generated module fails validation. The member needs the same escaping as the other reserved names.",
+   "fix": [
+    "src/gpu/wgsl/members.ts"
+   ],
+   "size": "line",
+   "cause": "missing reserved word in TAKEN",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Staggered shaders with an infinite duration receive an invalid phase",
+   "where": "src/gpu/wgsl/timing.ts:50 (blits_clock)",
+   "severity": "medium",
+   "scenario": "Run shaderPatch(Infinity, ...) with a named stagger and write phase or pass_index to a channel → CPU returns phase and pass zero at a positive elapsed time. GPU rowClock forms its base as Infinity times zero and blits_clock also lets the infinite duration enter its modulo calculation, so the shader cannot rely on the CPU clock result.",
+   "fix": [
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "function",
+   "cause": "infinite duration treated as an ordinary positive pass length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.wgsl",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A staggered subject can switch passes before its clock reaches the seam",
+   "where": "src/gpu/wgsl/timing.ts:57 (blits_clock)",
+   "severity": "low",
+   "scenario": "A looping 100 ms keys ramp runs at raw time 100 ms for a subject delayed by 0.000001 ms. Relative to the second pass, e is -0.000001 and q is -1. The computed remainder rounds to 100, so the correction moves to the second pass at phase 0. The CPU is still at the end of the first pass. The ramp can jump from almost 100 to 0 a sample early.",
+   "size": "design",
+   "cause": "rounded remainder changes the pass",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/timings.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D8",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.gpu.wgsl",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D11",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A delayed subject can start on the last key instead of the first",
+   "where": "src/gpu/wgsl/timing.ts:55 (blits_clock)",
+   "severity": "medium",
+   "scenario": "Cue a looping keys patch with duration `1000 / 60` ms and give one of its explicitly listed subjects a stagger of five frame durations. At raw voice time equal to that delay, the row is rebased to pass 5. The shader gets elapsed and start both equal to -83.33333587646484 and a duration of 16.66666603088379. The quotient floors to -6, leaving a remainder just below one duration. It reads phase near 1 and pass -1, while the CPU reads the subject's exact start at phase 0 and pass 0.",
+   "size": "function",
+   "cause": "exact start falls through to rebased f32 remainder calculation",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/row-clock.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.wgsl",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D18",
+     "sightings": [
+      4,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A staggered subject can show a frame before its delay expires",
+   "where": "src/gpu/wgsl/timing.ts:129 (blits_take)",
+   "severity": "low",
+   "scenario": "Cue an endless, non-beginless voice with a constant nonzero contribution and a stagger callback returning subject index times 0.1 ms, without a before fill. At elapsed 0.3 ms, subject 3's delay is 0.30000000000000004 ms, so the CPU still hides it. Both times pack to the same f32 and blits_clock receives zero, so the GPU shows the contribution.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "stagger delay and clock round independently before the visibility comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.wgsl",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D23",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A staggered subject can still show the previous pass at an exact loop seam",
+   "where": "src/gpu/wgsl/timing.ts:60 (blits_clock)",
+   "severity": "medium",
+   "scenario": "Loop a keys patch whose duration is `1000 / 120` ms and whose first and last stops differ. Give two registered subjects delays of 0 and 8000 ms and sample at 9000 ms. The delayed subject's CPU elapsed is exactly 1000 ms, the start of pass 120. The GPU row is anchored at 9000 ms and computes local elapsed -8000. With the rounded f32 duration, the shader chooses offset -961 and a phase just below 1, displaying the end of pass 119 instead of the start of pass 120.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "pass boundaries for delayed subjects are reconstructed from a rounded period",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D19",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "core.gpu.wgsl",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D27",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Large stagger offsets can erase the pass correction and leave the phase at zero",
+   "where": "src/gpu/wgsl/timing.ts:93 (blits_clock)",
+   "severity": "low",
+   "scenario": "Run a beginless reverse loop of a 0.25 ms linear keys patch with registered stagger delays of 0 and 10,000,000.5 ms, within the supported delay spread. When the leading subject's raw time is -0.125 ms, the row base is -0.25 ms and the delayed subject's rebased time is -10,000,000.375 ms. The GPU retains -0.375 in the low part and detects that its quotient of -40,000,000 is too high, but subtracting 1 from that f32 leaves it unchanged. The remainder clamps to zero instead of giving phase 0.5, even though the CPU time is halfway through the pass and lies far outside the documented seam tolerance.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "design",
+   "cause": "pass offset correction uses a float too coarse to represent adjacent passes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D35",
+    "sightings": [
+     5,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A frozen staggered subject reports clock hold time as its shader lag",
+   "where": "src/gpu/wgsl/timing.ts:196 (blits_take)",
+   "severity": "medium",
+   "scenario": "Use shaderPatch with a read callback and WGSL that each output lag, a subject staggered by 200 ms, and freeze before the voice starts. At voice time 100 ms the CPU supplies the subject's configured 200 ms delay, while the GPU subtracts the held clock at voice time zero and reports 100 ms. The GPU lag changes frame by frame while the configured stagger stays fixed. The motion runner separately uses clock_lag and needs the hold correction there.",
+   "size": "line",
+   "cause": "configured delay reconstructed from the frozen clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D37",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Rebasing a large stagger can give a shader the wrong lag even when that lag fits exactly",
+   "where": "src/gpu/wgsl/timing.ts:196 (blits_take)",
+   "severity": "low",
+   "scenario": "Use a 1 ms looping shaderPatch with named stagger delays of 16,777,217 and 16,777,218 ms and seek past both delays. The anchor is 16,777,217 and the second subject's offset is 1. The shader computes lag by adding 1 to the rounded anchor 16,777,216, which rounds back to 16,777,216. The intended lag of 16,777,218 is exactly representable, and a shader testing lag >= 16,777,218 takes the wrong branch for that subject.",
+   "fix": [
+    "src/gpu/columns.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "the delay anchor and relative offset are rounded before reconstructing lag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D41",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A beginless staggered child can still contribute before its owner opens",
+   "where": "src/gpu/wgsl/timing.ts:72 (blits_clock)",
+   "severity": "medium",
+   "scenario": "Nest an owner starting at 100 ms inside a forward-running owner. Let a named, staggered child run under the inner owner with `rate: -1` and `loop: true`, then seek the outer owner back to 50 ms while keeping its forward rate. The started child can still have a live row. Its clock is now the engine's `-Infinity` sentinel because the inner owner has yet to open at that position. CPU `shownAt` hides a beginless child on that sentinel. The stagger row only sets `NO_CLOCK` on NaN, and the shader's before-start path exempts beginless clocks, so it sends the sentinel into pass arithmetic and returns a visible take. A shader patch writing a constant 1 to a sum channel can therefore contribute while the CPU returns the rest.",
+   "fix": [
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "line",
+   "cause": "missing negative-infinity clock classification for beginless voices",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.wgsl.channels",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D45",
+    "sightings": [
+     12
     ]
    }
   }
@@ -1734,10 +2334,52 @@
    }
   ],
   "after": 6,
-  "lines": 568
+  "lines": 568,
+  "earlier": [
+   {
+    "area": "core.gpu.wgsl.closed",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.2211092,
+      "minutes": 2.7163333333333335,
+      "at": "2026-12-10T01:32:40.850Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 8
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2230244,
+      "minutes": 2.5196,
+      "at": "2026-12-10T01:35:12.904Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.233908,
+      "minutes": 1.9610333333333334,
+      "at": "2026-12-10T01:37:11.463Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 4
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
  "lines": 830,
- "reviewAt": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+ "reviewAt": "460504bd0897a0ac6794460678edc7da33ea4d11",
  "fixMoves": [
   {
    "run": 393,
@@ -1752,6 +2394,13 @@
    "from": "0515116f3bcb2b0a203dc5a3cbe553d1dc1d01c4",
    "to": "e1ce45041a4951c19aa5393a0caa08734055b911",
    "changed": false
+  },
+  {
+   "run": 462,
+   "after": 10,
+   "from": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
+   "to": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1760,6 +2409,23 @@
    "from": "e1ce45041a4951c19aa5393a0caa08734055b911",
    "to": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
    "kept": 1
+  },
+  {
+   "after": 10,
+   "from": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "to": "460504bd0897a0ac6794460678edc7da33ea4d11",
+   "kept": 0.997
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D59",
+   "run": null,
+   "verdict": "moved",
+   "after": 15,
+   "from": "460504bd0897a0ac6794460678edc7da33ea4d11",
+   "to": "460504bd0897a0ac6794460678edc7da33ea4d11",
+   "changed": false
   }
  ]
 }

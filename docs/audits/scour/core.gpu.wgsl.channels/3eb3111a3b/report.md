@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.gpu.wgsl.channels` (6 files, 966 lines)
 `3eb3111a3b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: the next defect would cost about $0.41, over the limit of $0.36 (4× the $0.09 going rate). The next defect should cost about $0.41. `skulkr scour report core.gpu.wgsl.channels` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.42, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.40. `skulkr ledger report core.gpu.wgsl.channels` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,13 +16,20 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        6 |   4 |        5 |   5 |   0 |          – |      – |        – | $0.44 |    $0.09 |     3.5 |
-|   2 | codex  |        6 |   4 |       11 |  11 |   0 |       38.5 |   27.5 |    83.3% | $0.37 |    $0.07 |     4.0 |
-|   3 | codex  |        8 |   4 |       16 |  14 |   2 |       48.7 |   32.7 |    68.1% | $0.64 |    $0.09 |     5.6 |
-|   4 | codex  |        2 |   2 |       18 |  16 |   2 |       66.0 |   48.0 |    73.8% | $0.36 |    $0.10 |     2.2 |
-|   5 | codex  |        3 |   2 |       20 |  17 |   3 |       58.5 |   38.5 |    67.9% | $0.39 |    $0.11 |     2.1 |
-|   6 | codex  |        3 |   2 |       22 |  18 |   4 |       55.8 |   33.8 |    63.6% | $0.38 |    $0.12 |     2.0 |
-|   7 | codex  |        3 |   0 |       22 |  17 |   3 |       63.3 |   41.3 |    55.4% | $0.37 |    $0.13 |     2.3 |
-|   8 | codex  |        3 |   0 |       22 |  16 |   4 |       50.0 |   28.0 |    46.7% | $0.46 |    $0.16 |     2.5 |
+|   2 | codex  |        6 |   4 |       10 |  10 |   0 |       32.5 |   22.5 |    81.8% | $0.37 |    $0.08 |     4.0 |
+|   3 | codex  |        8 |   4 |       15 |  13 |   2 |       43.2 |   28.2 |    66.3% | $0.64 |    $0.10 |     5.6 |
+|   4 | codex  |        2 |   2 |       17 |  15 |   2 |       59.2 |   42.2 |    72.5% | $0.36 |    $0.11 |     2.2 |
+|   5 | codex  |        3 |   2 |       18 |  15 |   3 |       48.0 |   30.0 |    64.9% | $0.39 |    $0.12 |     2.1 |
+|   6 | codex  |        3 |   2 |       20 |  16 |   4 |       46.7 |   26.7 |    60.6% | $0.38 |    $0.13 |     2.0 |
+|   7 | codex  |        3 |   0 |       20 |  15 |   3 |       52.1 |   32.1 |    52.1% | $0.37 |    $0.15 |     2.3 |
+|   8 | codex  |        3 |   0 |       20 |  15 |   3 |       52.8 |   32.8 |    48.9% | $0.46 |    $0.17 |     2.5 |
+|   9 | codex  |        3 |   2 |       22 |  17 |   3 |       64.8 |   42.8 |    52.5% | $0.62 |    $0.18 |     3.9 |
+|  10 | codex  |        3 |   2 |       24 |  18 |   4 |       60.4 |   36.4 |    50.4% | $0.50 |    $0.19 |     2.5 |
+|  11 | codex  |        2 |   2 |       26 |  20 |   4 |       71.5 |   45.5 |    53.4% | $0.54 |    $0.20 |     3.5 |
+|  12 | codex  |        2 |   2 |       28 |  22 |   4 |       83.5 |   55.5 |    56.0% | $0.57 |    $0.20 |     2.8 |
+|  13 | codex  |        1 |   1 |       29 |  23 |   4 |       90.0 |   61.0 |    57.3% | $0.50 |    $0.21 |     2.4 |
+|  14 | codex  |        2 |   1 |       30 |  24 |   4 |       96.9 |   66.9 |    58.5% | $0.48 |    $0.22 |     2.2 |
+|  15 | codex  |        3 |   1 |       31 |  23 |   6 |       72.1 |   41.1 |    51.6% | $0.47 |    $0.23 |     2.5 |
 
 ## Estimates
 
@@ -31,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        6 |        6.8 |    0.8 |     9.5% |       – |
-| all sources | Chao2     |        16 |       36 |        8.0 |   34.5 |    29.7% |       – |
+| codex       | Chao2     |         7 |       11 |       20.1 |    9.1 |    50.8% |       – |
+| all sources | Chao2     |        23 |       45 |       15.0 |   46.9 |    34.5% |       – |
 
 ## Defects
 
@@ -63,7 +70,7 @@ Each source's column counts the occasions that found the defect.
 | D21 | A helper named like a table lookup is rejected even when it never reads the table.                    | src/gpu/wgsl/shader-bindings.ts:54 (shaderBindings) |     1 |     1 | low      |
 | D22 | Ordered hue keys enter a role before their interpolated color is clipped.                             | src/gpu/wgsl/channels.ts:341 (travel)               |     1 |     1 | medium   |
 | D23 | GPU color roles ignore a channel's replacement lerp.                                                  | src/gpu/wgsl/channels.ts:72 (roleLerpWgsl)          |     1 |     1 | medium   |
-| D24 | GPU OKLCH travel holds the starting chroma when fading to transparency.                               | src/gpu/wgsl/lch.ts:37 (blits_lerp_lch)             |     2 |     1 | medium   |
+| D24 | GPU OKLCH travel holds the starting chroma when fading to transparency.                               | src/gpu/wgsl/lch.ts:37 (blits_lerp_lch)             |     2 |     2 | medium   |
 | D25 | Ordered color roles interpolate tagged layers as negative coverage.                                   | src/gpu/wgsl/channels.ts:74 (roleLerpWgsl)          |     2 |     2 | medium   |
 | D26 | Table calls reject a comparison against a texture-prefixed variable.                                  | src/gpu/wgsl/source.ts:44 (callArgs)                |     2 |     2 | medium   |
 | D27 | Shader helpers reject reads from their own params argument.                                           | src/gpu/wgsl/shader-bindings.ts:53 (shaderBindings) |     2 |     1 | medium   |
@@ -74,6 +81,17 @@ Each source's column counts the occasions that found the defect.
 | D32 | GPU ink roles can take the opposite hue arc for nearly complementary colors                           | src/gpu/wgsl/channels.ts:73 (roleLerpWgsl)          |     4 |     4 | medium   |
 | D33 | Ordered GPU layers skip the white snap for folded free colors                                         | src/gpu/wgsl/channels.ts:442 (blended)              |     4 |     1 | medium   |
 | D34 | Rounding near-opposite headings can reverse a role's visible direction                                | src/gpu/wgsl/channels.ts:152 (blits_role_turn)      |     5 |     4 | medium   |
-| D35 | Large stagger offsets can erase the pass correction and leave the phase at zero                       | src/gpu/wgsl/timing.ts:93 (blits_clock)             |     5 |     2 | low      |
+| D35 | Large stagger offsets can erase the pass correction and leave the phase at zero                       | src/gpu/wgsl/timing.ts:93 (blits_clock)             |     5 |     3 | low      |
 | D36 | Hard mix turns ordinary complementary inputs black on the GPU                                         | src/gpu/wgsl/over.ts:30 (AXES.hardMix)              |     6 |     2 | medium   |
 | D37 | A frozen staggered subject reports clock hold time as its shader lag                                  | src/gpu/wgsl/timing.ts:196 (blits_take)             |     6 |     1 | medium   |
+| D38 | A role can blend opposite angles to a result 180 degrees off when close weights pack to a tie         | src/gpu/wgsl/channels.ts:153 (blits_role_turn)      |     9 |     2 | medium   |
+| D39 | Folded color stops bypass the antipode protection for ink roles                                       | src/gpu/wgsl/channels.ts:335 (freeTravel)           |     9 |     1 | medium   |
+| D40 | A nearly neutral ink key can send the GPU's OKLCH interpolation through a different hue               | src/gpu/wgsl/lch.ts:41 (blits_lerp_lch)             |    10 |     1 | low      |
+| D41 | Rebasing a large stagger can give a shader the wrong lag even when that lag fits exactly              | src/gpu/wgsl/timing.ts:196 (blits_take)             |    10 |     1 | low      |
+| D42 | A slowly interpolated angle flips sides early when folded at partial weight                           | src/gpu/wgsl/channels.ts:175 (ruleOf)               |    11 |     1 | medium   |
+| D43 | Whole-color lightness comparisons can select the opposite hue for nearly equal-lightness colors       | src/gpu/wgsl/over.ts:43 (WHOLES)                    |    11 |     1 | low      |
+| D44 | The ordered compositing instructions include a layer past the stack's used entries                    | src/gpu/wgsl/over.ts:72 (OVER_WGSL)                 |    12 |     2 | low      |
+| D45 | A beginless staggered child can still contribute before its owner opens                               | src/gpu/wgsl/timing.ts:72 (blits_clock)             |    12 |     1 | medium   |
+| D46 | A norm channel can lose a contribution when two stronger voices cancel                                | src/gpu/wgsl/channels.ts:251 (EXTREMES.norm)        |    13 |     1 | medium   |
+| D47 | Hard mix turns a component on when the sum is strictly below the threshold                            | src/gpu/wgsl/over.ts:32 (AXES.hardMix)              |    14 |     2 | low      |
+| D48 | A moving angle in a role can blend through the opposite side of the circle                            | src/gpu/wgsl/channels.ts:147 (blits_role_turn)      |    15 |     1 | medium   |
