@@ -126,16 +126,22 @@ const hasMark = (y: Pick<Item, 'marks'>, mark: string): boolean =>
  * blits looks among for a name, whose name finds no other. Never one of `x`'s own blend, which takes
  * the anchor too and would wait on itself. Undefined when there is none.
  */
-export const waitableOf = (
+export const waitableVoices = (
   c: Composition,
   x: Item,
   cued: (id: string) => boolean = () => true,
-): Voice | undefined => {
+): Voice[] => {
   const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
-  return c.voices.find(
+  return c.voices.filter(
     (v) => v.id !== x.id && (role === undefined || v.role !== role) && findsOnly(c, x, v, cued),
   );
 };
+
+export const waitableOf = (
+  c: Composition,
+  x: Item,
+  cued?: (id: string) => boolean,
+): Voice | undefined => waitableVoices(c, x, cued)[0];
 
 /** A voice's own five marks, which a mark placed inside it cannot be named. */
 export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] satisfies Mark[];
