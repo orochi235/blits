@@ -467,3 +467,132 @@ it('checks a rebound shader after its earlier parameters matched', async () => {
   );
   m.close();
 });
+
+it('defers fresh twin checks while the side has three pending readbacks', async () => {
+  const d = fakeDevice();
+  d.onDispatch((out) => out.fill(1));
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  const shader = shaderPatch<C, P, { k: number }>(1000, {
+    wgsl: 'out.y = 1.0;',
+    params: { k: 'f32' },
+    at: () => ({ y: 1 }),
+    writes: ['y'],
+  });
+  m.sync(0);
+  side.subjects([{ x: 0 }], () => ({}));
+  let voice = m.cue({ patch: shader.with({ k: 0 }) });
+  side.channel('y');
+  await side.ready;
+  for (let i = 1; i <= 5; i++) {
+    voice.fade({ over: 0 });
+    m.sync(i * 16);
+    voice = m.cue({ patch: shader.with({ k: i }) });
+    expect(side.channel('y')).not.toBeNull();
+  }
+  expect(d.made('twins')).toBe(3);
+  await d.settle();
+  m.sync(96);
+  expect(side.channel('y')).not.toBeNull();
+  expect(d.made('twins')).toBe(4);
+  await d.settle();
+  m.close();
+});
+
+it('keeps a twin check open when a partial subject weight rounds to one', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  let value = 1;
+  let weight = 0.99999999;
+  d.onDispatch((out) => out.fill(value));
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    }),
+    weight: input(() => weight),
+  });
+  side.subjects([{ x: 0 }], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  await d.settle();
+  expect(d.made('twins')).toBe(1);
+  value = 2;
+  weight = 1;
+  for (const now of [32, 48]) {
+    m.sync(now);
+    side.channel('y');
+    await d.settle();
+  }
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/runner and the patch's JS disagree/));
+  m.close();
+});
+
+it('keeps a twin check open when a bound masks different runner values', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  let value = 1;
+  d.onDispatch((out) => out.fill(value));
+  const m = mix<C, P>(kit<P>({ y: sum({ bounds: [0, 1] }) }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  const voice = m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 2.0;',
+      at: () => ({ y: 3 }),
+      writes: ['y'],
+    }),
+  });
+  side.subjects([{ x: 0 }], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  await d.settle();
+  expect(d.made('twins')).toBe(1);
+  value = 0.8;
+  voice.weight = 0.4;
+  for (const now of [32, 48]) {
+    m.sync(now);
+    side.channel('y');
+    await d.settle();
+  }
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/GPU folds y .* JS disagree/));
+  m.close();
+});
+
+it('does not confirm a staggered twin mismatch at the same packed phase', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  d.onDispatch((out) => out.fill(1));
+  const cell = { x: 0 };
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = select(-1.0, 1.0, phase >= 0.5000000596046448);',
+      at: (phase) => ({ y: phase >= 0.5000000596046448 ? 1 : -1 }),
+      writes: ['y'],
+    }),
+    subjects: [cell],
+    stagger: () => 100,
+  });
+  side.subjects([cell], () => ({}));
+  side.channel('y');
+  await side.ready;
+  for (const now of [600.00002, 600.00003]) {
+    m.sync(now);
+    expect(side.channel('y')).not.toBeNull();
+    await d.settle();
+  }
+  expect(d.made('twins')).toBe(1);
+  expect(warn).not.toHaveBeenCalled();
+  m.close();
+});

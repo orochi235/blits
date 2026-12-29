@@ -189,11 +189,15 @@ runs at the precision of its runtime.
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
   keep an entry for every subject ever dropped. Without history, an answer a `trace` or `timing`
   asked for lasts only its frame (2026-12-28, scour `core.voice.stagger` D25), so a subject met in a
-  later frame is asked again.
+  later frame is asked again. Before a GPU fold first meets a subject, a provisional target
+  answer lasts only its frame. Under history the GPU planner can retain a provisional delay between
+  attempts. A CPU meeting still decides.
 - **A GPU voice keeps its `target` answers over a drop for as long as history reaches** (2026-12-28, scour
   `core.gpu.answers` D44). A seek back gives each registered subject the answer that stood at the frame sought, and lets go
-  of any made after it. One dropped before that frame and not met again by then is asked afresh. A record the CPU holds
-  still decides, and delays still come from the voice's kept `stagger` answers.
+  of any made after it, including the voice's first answer. Registration changes leave those answers
+  in history. A record from a CPU meeting decides from the frame it replaces an answer. One dropped
+  before the sought frame and still unmet then is asked afresh, with delays from the voice's kept
+  `stagger` answers.
 - **What a seek back keeps of a subject that left after its moment goes by what the subject had then** (2026-12-22, the
   agent's call, scour `core.history.seek.restored` D24 and D26). A record it had stays until it is read or dropped, however long
   that is: the seek undid the drop, so it is the subject's record now, and letting it expire would start the subject afresh.
@@ -487,12 +491,15 @@ runs at the precision of its runtime.
   scour `core.gpu.timings` D41, D43 and D45). A fold several runners share says nothing certain of any one: errors can
   cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
   runners as one of theirs. Voices that always overlap, or never reach weight 1, are sampled every fold, which costs only
-  development builds.
+  development builds. Agreement at a bound or an extremum's rest also leaves the check open,
+  since the fold can mask a difference in the runner value.
 - A matching authored shader is checked again for each bound patch. A confirmed lone mismatch is
   reported once per runner and output. Composite evidence is weakly held by every contributor, so
   an overlapping patch's departure can release its check once the patch is collected.
 - **A twin mismatch is confirmed only once every voice it took from is evaluated somewhere else** (2026-12-28, scour
-  `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. The mix's time said nothing of
+  `core.gpu.timings` D40): at another phase and pass in f32, or another time for a motion. For
+  a staggered voice, samples must be separated by more than the shader's clock uncertainty,
+  including an edge snap. The mix's time said nothing of
   it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
   moves, the check stays open and says nothing, since what looks like a wrong shader may be one rounding across a jump.
 - **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
@@ -1184,7 +1191,8 @@ Two f32s hold about 48 bits, so a clock closer to an edge than that counts as on
 Motion rows also carry a release residual, plus a duration residual for tweens or one
 crossing residual per axis for bounded glides. Both anchor clocks and held-clock offsets
 retain their residuals. The shader subtracts the release as a pair and uses both parts
-at a tween jump or glide crossing before rounding the time used to evaluate its shape.
+to classify a tween jump or glide crossing. Tween ramps interpolate relative to split point times,
+and a Bézier tween carries the quotient residual into its solve.
 
 ## Capped fixed steps on seek
 
@@ -1306,7 +1314,7 @@ Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps o
 
 ### Subject registration during a GPU fold
 
-A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
+A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Any exception from the abandoned fold is discarded with it. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
 
 ### Held function-patch frames lend zero velocity
 

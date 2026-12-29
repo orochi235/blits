@@ -171,11 +171,11 @@ export class Reads<I> {
       held.probed = Number.NaN;
       const { steps, probes } = held;
       if (steps === null || probes === null) continue;
-      const delays = varies(voice as Voice<unknown, unknown>) ? answers.of(voice).delays : null;
       for (let i = 0; i < steps.length; i++) {
         if ((steps[i] as number) > t) {
-          const since = mix.sinceOf(voice, delays === null ? 0 : (delays[i] as number));
-          steps[i] = waits && since > t ? Number.NaN : t;
+          const delay = answers.keptDelay(voice, i);
+          steps[i] =
+            delay === undefined || (waits && mix.sinceOf(voice, delay) > t) ? Number.NaN : t;
         }
         probes[i] = Number.NaN;
       }
@@ -231,7 +231,9 @@ export class Reads<I> {
           drops.set(subject, history);
         }
         const seq = transport.seq;
-        if (history.at(-1)?.seq !== seq) {
+        const last = history.at(-1);
+        if (last?.seq === seq) last.resumed = Infinity;
+        else {
           history.push({ ...sample, seq, resumed: Infinity });
           if (history.length >= (nextDropSweep.get(history) ?? 64)) sweepDrops(history, transport);
         }

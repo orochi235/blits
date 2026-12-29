@@ -1,5 +1,6 @@
 import { shortWay } from '../values/geometry/turns.js';
 import { CURVE_WIDTH, CURVES } from '../values/motion/easing/easing.js';
+import { pointPieces } from './point-pieces.js';
 import { differs } from './twins.js';
 
 const f32 = Math.fround;
@@ -60,10 +61,8 @@ export function heldAngleStrays(
     return differs(shortWay32(gpu, packedTurn), cpu);
   };
   if (kind === CURVES.points) {
-    for (let i = CURVE_WIDTH; i + 3 < curve.length; i += 2) {
-      const u = curve[i + 1] as number;
-      if (curve[i] !== curve[i + 2] && u === curve[i + 3] && apart(u)) return true;
-    }
+    for (const { ya, yb } of pointPieces(curve.slice(CURVE_WIDTH), 0, 1))
+      if (ya === yb && apart(ya)) return true;
     return false;
   }
   const n = curve[1] as number;

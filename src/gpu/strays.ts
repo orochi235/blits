@@ -1,4 +1,5 @@
 import { CURVE_WIDTH, CURVES, type Curve, curve } from '../values/motion/easing/easing.js';
+import { pointPieces } from './point-pieces.js';
 import { differs } from './twins.js';
 
 /** Even steps along a curve to compare it at. */
@@ -25,18 +26,31 @@ function halfStep(x: number, way: -1 | 1): number {
  * The kernel is given its input in f32 too, so the packed curve at each one is held to the exact
  * curve over all the inputs that round to it: where x stands still, those are far apart in y.
  */
-function bezierStrays(exact: Curve, points: readonly [number, number, number, number]): boolean {
+function bezierStrays(
+  exact: Curve,
+  points: readonly [number, number, number, number],
+  a = 0,
+  b = 1,
+  scale: Curve = (u) => u,
+): boolean {
   const rounded = points.map(Math.fround) as [number, number, number, number];
   if (!rounded.every(Number.isFinite)) return true;
   const packed = curve({ bezier: rounded });
   const [x1, , x2] = points;
+  const pa = Math.fround(a);
+  const pb = Math.fround(b);
+  const span = b - a;
+  const packedSpan = Math.fround(pb - pa);
+  const clamp = (u: number) => Math.max(0, Math.min(1, u));
+  const exactAt = (phase: number) => scale(exact(clamp((phase - a) / span)));
   const apart = (t: number) => {
     const u = ((1 + 3 * x1 - 3 * x2) * t + 3 * (x2 - 2 * x1)) * t * t + 3 * x1 * t;
-    const given = Math.fround(u);
-    const y = packed(given);
+    const given = Math.fround(a + span * u);
+    const p = Math.fround(Math.fround(given - pa) / packedSpan);
+    const y = scale(packed(clamp(p)));
     return (
-      differs(y, exact(Math.max(0, given - halfStep(given, -1)))) ||
-      differs(y, exact(Math.min(1, given + halfStep(given, 1))))
+      differs(y, exactAt(given - halfStep(given, -1))) ||
+      differs(y, exactAt(given + halfStep(given, 1)))
     );
   };
   for (let i = 1; i < EVEN; i++) if (apart(i / EVEN)) return true;
@@ -54,21 +68,29 @@ function bezierStrays(exact: Curve, points: readonly [number, number, number, nu
  * from `from` to `to`. The kernel gives the first output packed there below that input, and the
  * last at it and above.
  */
-function mergedStrays(points: readonly number[], i: number, from: number, to: number): boolean {
+function mergedStrays(
+  points: readonly number[],
+  i: number,
+  from: number,
+  to: number,
+  scale: Curve,
+): boolean {
   const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
   const at = Math.fround(a);
   let first = i;
   let last = i + 2;
   while (first > 0 && Math.fround(points[first - 2] as number) === at) first -= 2;
   while (last + 2 < points.length && Math.fround(points[last + 2] as number) === at) last += 2;
-  const below = Math.fround(points[first + 1] as number);
-  const above = Math.fround(points[last + 1] as number);
-  return [from, a, b, to].some((u) =>
-    differs(Math.fround(u) < at ? below : above, ya + (yb - ya) * ((u - a) / (b - a))),
+  const below = Math.fround(scale(Math.fround(points[first + 1] as number)));
+  const above = Math.fround(scale(Math.fround(points[last + 1] as number)));
+  const inset = (u: number) => Math.max(from, Math.min(to, u));
+  const shift = 2 * halfStep(at, -1);
+  return [from, to, inset(a), inset(b), inset(at - shift)].some((u) =>
+    differs(Math.fround(u) < at ? below : above, scale(ya + (yb - ya) * ((u - a) / (b - a)))),
   );
 }
 
-/** Two lines are furthest apart at their ends. A packed input can also stand for a bin of f64 inputs. */
+/** Compare at the ends and where the exact value crosses zero, since tolerance shrinks there. */
 export function lineStrays(
   a: number,
   ya: number,
@@ -86,22 +108,30 @@ export function lineStrays(
   if (pa === pb) return false;
   const exact = (u: number) => ya + (yb - ya) * ((u - a) / (b - a));
   const packed = (u: number) => pya + (pyb - pya) * ((u - pa) / (pb - pa));
-  for (const u of [from, to]) {
-    if (!roundedInput) {
-      if (differs(packed(u), exact(u))) return true;
-      continue;
-    }
-    const q = Math.fround(u);
-    // The first whole bin inside the line also sees the full error caused by input rounding.
-    const way = u === from ? 1 : -1;
-    const inner = q + way * 2 * halfStep(Math.abs(q), q < 0 ? (-way as -1 | 1) : way);
-    for (const sample of [q, Math.fround(inner)]) {
-      const at = extrapolate ? sample : Math.min(pb, Math.max(pa, sample));
-      const low = Math.max(from, sample - halfStep(Math.abs(sample), sample < 0 ? 1 : -1));
-      const high = Math.min(to, sample + halfStep(Math.abs(sample), sample < 0 ? -1 : 1));
-      if (low <= high && (differs(packed(at), exact(low)) || differs(packed(at), exact(high))))
-        return true;
-    }
+  const crossing = a - (ya * (b - a)) / (yb - ya);
+  const checkCrossing = crossing > from && crossing < to;
+  if (!roundedInput) {
+    return (
+      differs(packed(from), exact(from)) ||
+      differs(packed(to), exact(to)) ||
+      (checkCrossing && differs(packed(crossing), 0))
+    );
+  }
+  const neighbor = (q: number, way: -1 | 1) =>
+    Math.fround(q + way * 2 * halfStep(Math.abs(q), q < 0 ? (way === 1 ? -1 : 1) : way));
+  const first = Math.fround(from);
+  const last = Math.fround(to);
+  const bins = [first, neighbor(first, 1), last, neighbor(last, -1)];
+  if (checkCrossing) {
+    const q = Math.fround(crossing);
+    bins.push(neighbor(q, -1), q, neighbor(q, 1));
+  }
+  for (const sample of bins) {
+    const at = extrapolate ? sample : Math.min(pb, Math.max(pa, sample));
+    const low = Math.max(from, sample - halfStep(Math.abs(sample), sample < 0 ? 1 : -1));
+    const high = Math.min(to, sample + halfStep(Math.abs(sample), sample < 0 ? -1 : 1));
+    if (low <= high && (differs(packed(at), exact(low)) || differs(packed(at), exact(high))))
+      return true;
   }
   return false;
 }
@@ -112,22 +142,35 @@ export function lineStrays(
  * input is a jump, which stays one, so it is no segment. One whose ends round together is held to
  * what the kernel gives there, so a plateau stays and a steep ramp made a jump does not.
  */
-function pointsStray(points: readonly number[]): boolean {
-  const last = points.length - 4;
-  for (let i = 0; i <= last; i += 2) {
-    const [a, ya, b, yb] = points.slice(i, i + 4) as [number, number, number, number];
-    if (a === b) continue;
-    const pa = Math.fround(a);
-    const pb = Math.fround(b);
-    const from = i === 0 ? Math.min(a, 0) : a;
-    const to = i === last ? Math.max(b, 1) : b;
-    if (pa === pb) {
-      if (mergedStrays(points, i, from, to)) return true;
+function pointsStray(points: readonly number[], start: number, end: number, scale: Curve): boolean {
+  for (const { i, a, ya, b, yb, from, to } of pointPieces(points, start, end)) {
+    if (a === b) {
+      if (differs(scale(Math.fround(ya)), scale(ya))) return true;
       continue;
     }
-    if (lineStrays(a, ya, b, yb, from, to, true, true)) return true;
+    if (Math.fround(a) === Math.fround(b)) {
+      if (mergedStrays(points, i, from, to, scale)) return true;
+      continue;
+    }
+    if (lineStrays(a, scale(ya), b, scale(yb), from, to, true, true)) return true;
   }
   return false;
+}
+
+/** Compare the easing in the voice's clock, scaled to the value interpolated on one axis. */
+export function curveClockStrays(
+  data: readonly number[],
+  points: readonly number[] | undefined,
+  a: number,
+  b: number,
+  scale: Curve,
+): boolean {
+  if (points !== undefined) return pointsStray(points, a, b, scale);
+  if (data[0] === CURVES.bezier) {
+    const bezier = data.slice(1, 5) as [number, number, number, number];
+    return bezierStrays(curve({ bezier }), bezier, a, b, scale);
+  }
+  return lineStrays(a, scale(0), b, scale(1), a, b, true);
 }
 
 const measured = new WeakMap<Curve, boolean>();
@@ -143,7 +186,7 @@ export function straysInF32(c: Curve, data: readonly number[]): boolean {
     strays =
       data[0] === CURVES.bezier
         ? bezierStrays(c, data.slice(1, 5) as [number, number, number, number])
-        : data[0] === CURVES.points && pointsStray(data.slice(CURVE_WIDTH));
+        : data[0] === CURVES.points && pointsStray(data.slice(CURVE_WIDTH), 0, 1, (u) => u);
     measured.set(c, strays);
   }
   return strays;

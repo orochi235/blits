@@ -525,3 +525,122 @@ it('packs a step edge in the voice phase so its exact midpoint takes the jump', 
   expect(got.values.at(-1)).toBe(0.5);
   expect(got.runner.wgsl).toContain('blits_keys_ease');
 });
+
+it('checks a steep keys segment where its value crosses zero', () => {
+  const p = keys<unknown, O>(1000, [
+    { at: 0.75, delta: { v: -1000 } },
+    { at: 0.7578125, delta: { v: 1000 } },
+  ]);
+  expect(pack(p)).toEqual({ why: 'a keys segment rounds to a different line in f32' });
+});
+
+it.each([
+  ['square', 0.4999999],
+  ['saw', 0.4999999],
+  ['square', 0.9999999],
+] as const)('checks the initial %s after the GPU snaps phase %s', (shape, phase) => {
+  const p = wave<unknown, O>(1000, { shape, phase, depth: { v: 1 } });
+  expect(pack(p)).toEqual({ why: 'its initial phase rounds across a wave discontinuity' });
+});
+
+it.each([0, 0.5, 1])('packs an exactly scheduled square wave at phase %s', (phase) => {
+  expect(pack(wave<unknown, O>(1000, { shape: 'square', phase, depth: { v: 1 } }))).toHaveProperty(
+    'values',
+  );
+});
+
+it.each([
+  {
+    to: -170,
+    linear: [
+      [0, 0.25],
+      [0.49999999, 0.25],
+    ],
+  },
+  {
+    to: -160,
+    linear: [
+      [1 / 3 - 1e-9, 0.5],
+      [0.7, 0.5],
+      [1, 1],
+    ],
+  },
+] as const)('checks an angle held outside the authored easing points ($to)', ({ to, linear }) => {
+  const code = codeOf(angle() as Channel<unknown>);
+  const p = keys<unknown, { a: number }>(1000, [
+    { at: 0, delta: { a: 170 } },
+    { at: 1, delta: { a: to }, ease: { linear } },
+  ]);
+  expect(packOf(p, new Map([['a', code]]))).toHaveProperty('why');
+});
+
+it('ignores a held angle past the end of easing progress', () => {
+  const code = codeOf(angle() as Channel<unknown>);
+  const p = keys<unknown, { a: number }>(1000, [
+    { at: 0, delta: { a: 170 } },
+    {
+      at: 1,
+      delta: { a: 190 },
+      ease: {
+        linear: [
+          [0, 0],
+          [0, 1],
+          [0.49999999, 2, 3],
+        ],
+      },
+    },
+  ]);
+  expect(packOf(p, new Map([['a', code]]))).toHaveProperty('values');
+});
+
+it('ignores a rounded-away ramp before the start of easing progress', () => {
+  const p = keys<unknown, O>(1000, [
+    { at: 0, delta: { v: 0 } },
+    {
+      at: 1,
+      delta: { v: 1 },
+      ease: {
+        linear: [
+          [0, -0.500000001],
+          [1, -0.5],
+          [1, 0],
+          [1, 1],
+        ],
+      },
+    },
+  ]);
+  expect(pack(p)).toHaveProperty('values');
+});
+
+it.each([
+  {
+    ease: {
+      linear: [
+        [0, 0.5],
+        [0.01, 0.51],
+      ],
+    },
+    packs: false,
+  },
+  {
+    ease: {
+      linear: [
+        [0, 0],
+        [0, 0.0001],
+        [1, 1],
+      ],
+    },
+    packs: true,
+  },
+  { ease: { bezier: [0.96875, 0, 0.03125, 1] }, packs: false },
+] as const)('measures $ease in the delayed key clock', ({ ease, packs }) => {
+  const p = keys<unknown, O>(
+    1000,
+    [
+      { at: 0, delta: { v: 0 } },
+      { at: 1, delta: { v: 1 }, ease },
+    ],
+    { delayBy: () => 999.9 },
+  );
+  expect(pack(p)).toHaveProperty(packs ? 'values' : 'why');
+});

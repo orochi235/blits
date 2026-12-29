@@ -62,6 +62,41 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Clarify how history copies patch state and values held by `setting.keep`.
 
 - A mix-wide touch supersedes unread scoped host touches made earlier in its frame.
+- GPU folds honor CPU subject meetings made inside target, weight, and field callbacks before submission.
+
+- GPU tweens preserve sub-f32 clock progress within linear ramps and Bézier easing.
+
+- Twin checks account for staggered GPU clock rounding before confirming a mismatch.
+
+- Refolding in the same frame preserves earlier GPU meetings in paged history.
+
+- GPU target answers rewind across first folds, subject registration changes, and CPU meetings.
+
+- The first GPU fold refreshes target answers that were asked in an earlier compilation frame.
+
+- Twin checks keep sampling when channel bounds or an extremum hide a runner value.
+
+- Delayed GPU keys check eased interpolation in the voice clock, including Béziers and extrapolated ramps.
+
+- GPU easing eligibility checks reachable ramps and held angles, including extrapolation beside a jump.
+
+- GPU clocks preserve the fresh subject life after repeated drops in one frame.
+
+- Seeking restores GPU clocks without calling stagger or target for newly registered subjects.
+
+- Twin checks use the exact subject weight to identify full-weight evidence.
+
+- GPU twin diagnostics defer sampling when all readback slots are in use.
+
+- GPU folds retry with the current subject registration when an abandoned fold throws.
+
+- GPU angle eligibility respects the channel shape of each mix when reusing keys patches.
+
+- Zero-duration staggered GPU shaders can read pass zero.
+
+- Square and saw waves preserve their initial side of a jump when the GPU snaps a phase.
+
+- GPU eligibility checks key segments where steep ramps cross zero.
 
 - Watched mixes report whether their transport clock can be held.
 - An input that forwards an around signal carries its spatial bound and ball.

@@ -847,3 +847,37 @@ it('handles a mapped range failure while reading GPU stack flags', async () => {
     report.mockRestore();
   }
 });
+
+it.each([true, false])(
+  'keeps only errors from the current field registration (%s)',
+  async (replace) => {
+    const fake = fakeDevice();
+    const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+    const side = gpuOf(m);
+    m.sync(0);
+    m.cue({
+      patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+        fields: { x: 'f32' },
+        wgsl: 'out.x = subject.x;',
+        at: (_, subject) => subject,
+        writes: ['x'],
+      }),
+    });
+    side.subjects([{ x: 1 }], () => {
+      if (replace) side.subjects([{ x: 2 }], (s) => s);
+      throw new Error('reading old fields');
+    });
+    try {
+      side.channel('x');
+      await side.ready;
+      if (replace) {
+        expect(side.channel('x')).not.toBeNull();
+        expect(fake.written('subjects')).toEqual(Float32Array.of(2));
+      } else {
+        expect(() => side.channel('x')).toThrow('reading old fields');
+      }
+    } finally {
+      m.close();
+    }
+  },
+);

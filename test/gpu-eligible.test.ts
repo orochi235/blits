@@ -535,3 +535,34 @@ it.each([
   voice.seek(0);
   expect(elig(m).channels.has('y')).toBe(true);
 });
+
+it('allows a zero-duration staggered shader to read its pass index', () => {
+  const m = mix<C, P>(K);
+  const shader = shaderPatch<C, P>(0, {
+    wgsl: 'out.y = f32(pass_index);',
+    at: (_u, _cell, s) => ({ y: s.pass }),
+    writes: ['y'],
+  });
+  m.sync(0);
+  m.cue({ patch: shader, subjects: cells, stagger: () => 10, loop: true });
+  m.sync(32);
+  expect(elig(m).channels.has('y')).toBe(true);
+});
+
+it('checks facing keys again when another kit reads a different width', () => {
+  type H = { h: number[] };
+  const patches = [10, 189.999999].map((h) =>
+    keys<C, H>(1000, [
+      { at: 0, delta: { h: [h, 0] } },
+      { at: 1, delta: { h: [h, 0] } },
+    ]),
+  );
+  const eligible = (width: number) => {
+    const m = mix<C, H>({ h: vec(Array.from({ length: width }, () => angle())) } as Kit<H>);
+    for (const patch of patches) m.cue({ patch, role: 'r', subjects: cells });
+    m.sync(0);
+    return elig(m);
+  };
+  eligible(3);
+  expect(eligible(2).reasons.some(({ why }) => /angles facing each other/.test(why))).toBe(true);
+});

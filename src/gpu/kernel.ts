@@ -33,6 +33,8 @@ export interface Output {
   readonly axes: number;
   /** The axes of the channels before it: its values start at `start × n` f32s over `n` subjects. */
   readonly start: number;
+  readonly bounds?: ChannelCode['bounds'];
+  readonly maskingRest?: ChannelCode['maskingRest'];
 }
 
 export interface Overflow {
@@ -84,7 +86,13 @@ export function kernel(
   const outputs: Output[] = [];
   let size = 0;
   for (const [name, c] of channels) {
-    outputs.push({ name, axes: c.axes, start: size });
+    outputs.push({
+      name,
+      axes: c.axes,
+      start: size,
+      ...(c.bounds === undefined ? {} : { bounds: c.bounds }),
+      ...(c.maskingRest === undefined ? {} : { maskingRest: c.maskingRest }),
+    });
     size += c.axes;
   }
   const overflow = production()
