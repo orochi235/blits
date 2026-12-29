@@ -1,5 +1,5 @@
 import { leave, noteControls, noted, releasing } from '../history/history.js';
-import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
+import { beforeRead, type Cut, doneEarly, noteDone, within } from '../history/seek/cut.js';
 import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
@@ -562,7 +562,7 @@ function cameBack<I, O>(voice: Voice<I, O>, now: number): number {
 function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
   if (!child.cueBoundary)
-    h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
+    h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq, doneEarly(child));
   // Without history nothing seeks back; with it, nothing seeks behind the oldest frame it keeps.
   const t = mix.transport;
   h.trim(

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Restore owner child counts and coast marks as they stood in a historical frame.
+
 - Start a pending child’s fade at its first eligible opening after the cue, even after an owner reverses.
 
 - Retire waiting children when their reversing owner reaches its own opening, including under offset and plateau remaps.

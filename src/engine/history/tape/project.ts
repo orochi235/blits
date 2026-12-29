@@ -395,10 +395,23 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       return view;
     };
   }
+  // Children adopted after the cut contribute neither an adoption nor a completion.
+  const unadopted = new Map<number, { kids: number; played: number }>();
   const voices = byId(
-    [...mix.cued, ...mix.gone].filter(
-      (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, doneEarly(v)),
-    ),
+    [...mix.cued, ...mix.gone].filter((v) => {
+      if (within(cut, v.cuedSeq, cuedEarly(v))) return !within(cut, v.doneSeq, doneEarly(v));
+      if (v.owner !== null && !v.cueBoundary) {
+        const id = v.owner.id;
+        let count = unadopted.get(id);
+        if (count === undefined) {
+          count = { kids: 0, played: 0 };
+          unadopted.set(id, count);
+        }
+        count.kids++;
+        if (v.passed) count.played++;
+      }
+      return false;
+    }),
   );
   c.owesFit = false;
   // A child that played after the cut no longer counts toward its copied owner's completion.
@@ -434,10 +447,16 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       return copy;
     },
     false,
-    cut.seq,
+    cut,
   );
-  for (const voice of c.cued)
+  for (const voice of c.cued) {
     if (unplayed.has(voice.id) && voice.owner?.holding) voice.owner.holding.played--;
+    const count = unadopted.get(voice.id);
+    if (count !== undefined && voice.holding !== null) {
+      voice.holding.kids -= count.kids;
+      voice.holding.played -= count.played;
+    }
+  }
   stateAt(c, t, cut);
   recount(c);
 }
