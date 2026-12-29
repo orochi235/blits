@@ -269,11 +269,14 @@ it('keeps the selected subject and hold when the target closes during labeling',
   select('staying');
   a.send({ kind: 'subject', id: idOf('keep') });
   a.send({ kind: 'hold', on: true });
-  const picked = last('picked');
+  const subject = idOf('keep');
+  expect(last('picked')?.subject).toBe(subject);
   events.length = 0;
   select('closing-target');
   expect(events.filter((e) => e.kind === 'picked' || e.kind === 'samples')).toEqual([]);
   a.send({ kind: 'rate', rate: 0.5 });
   expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0.5 });
-  expect(picked?.subject).toBe(idOf('keep'));
+  a.subscribe((event) => {
+    if (event.kind === 'picked') expect(event.subject).toBe(subject);
+  })();
 });

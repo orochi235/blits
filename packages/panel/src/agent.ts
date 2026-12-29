@@ -387,7 +387,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     return list;
   };
 
-  /** Sends the subject list where it changed, and notes which mix lists each subject. */
   const revalidateRows = () => {
     try {
       page.revalidateRows();
@@ -396,6 +395,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     }
   };
 
+  /** Sends the subject list where it changed, and notes which mix lists each subject. */
   const sendSubjects = (prepared?: SubjectInfo[]) => {
     if (disposed) return;
     const e = current();

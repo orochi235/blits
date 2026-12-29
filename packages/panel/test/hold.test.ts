@@ -474,6 +474,7 @@ it('retries freeing a clock when an unlisted member is being read', async () => 
   expect(messages(thrownLater(() => hidden.probe('s')))).toEqual([]);
   await settle();
   show.sync(100);
+  show.sync(200);
   expect(hidden.now).toBe(100);
 });
 
