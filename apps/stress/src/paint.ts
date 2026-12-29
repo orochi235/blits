@@ -37,14 +37,14 @@ export function tiling(n: number, w: number, h: number): { cols: number; rows: n
 }
 
 /**
- * Where the tiles along one axis meet, in device pixels: on whole device pixels, so no seam shows. An
- * axis with more tiles than device pixels keeps its exact edges, since snapping would leave some
- * tiles no size at all.
+ * Where the tiles along one axis meet, in the same units as `length`. Snap to whole device
+ * pixels where each tile has room for at least one.
  */
-function edges(count: number, length: number): Float64Array {
+function edges(count: number, length: number, scale = 1): Float64Array {
   const pitch = length / count;
+  const snap = pitch * scale >= 1;
   return Float64Array.from({ length: count + 1 }, (_, k) =>
-    pitch >= 1 ? Math.round(k * pitch) : k * pitch,
+    snap ? Math.round(k * pitch * scale) / scale : k * pitch,
   );
 }
 
@@ -64,26 +64,21 @@ export function fillTiles(
   const width = w * a;
   const height = h * d;
   if (!n || width <= 0 || height <= 0) return;
-  const xs = edges(cols, width);
-  const ys = edges(rows, height);
   if (cols > width || rows > height) {
     const pw = Math.round(width);
     const ph = Math.round(height);
-    if (pw && ph) blendTiles(ctx, n, cols, pw, ph, xs, ys, color);
+    if (pw && ph) blendTiles(ctx, n, cols, pw, ph, edges(cols, width), edges(rows, height), color);
     return;
   }
+  const xs = edges(cols, w, a);
+  const ys = edges(rows, h, d);
   for (let i = 0; i < n; i++) {
     ctx.fillStyle = css(color(i));
     const col = i % cols;
     const row = Math.floor(i / cols);
     const left = xs[col] as number;
     const top = ys[row] as number;
-    ctx.fillRect(
-      left / a,
-      top / d,
-      ((xs[col + 1] as number) - left) / a,
-      ((ys[row + 1] as number) - top) / d,
-    );
+    ctx.fillRect(left, top, (xs[col + 1] as number) - left, (ys[row + 1] as number) - top);
   }
 }
 
