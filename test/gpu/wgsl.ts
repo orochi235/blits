@@ -827,8 +827,13 @@ export function compile(src: string, seen: Coverage = coverage()): Program {
       case 'bitcast': {
         const t = typeOf(to.args[0] as TypeName);
         const from = settled(x);
-        const bits = from.t.k === 'f32' ? `R.bits.from(${from.js})` : from.js;
-        return { t, js: `R.bits.${t.k}(${bits})` };
+        const axis = scalarOf(t);
+        if ((t.k === 'vec' ? t.n : 1) !== (from.t.k === 'vec' ? from.t.n : 1))
+          fail(`bitcast of ${show(from.t)} to ${show(t)}`);
+        const cast = (js: string) =>
+          `R.bits.${axis.k}(${scalarOf(from.t).k === 'f32' ? `R.bits.from(${js})` : js})`;
+        if (t.k !== 'vec') return { t, js: cast(from.js) };
+        return { t, js: `R.each((x)=>${cast('x')},${from.js})`, fresh: true };
       }
     }
     // `vec3(…)` and `array(…)` take the type of what they are given.

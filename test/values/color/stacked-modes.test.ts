@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
-import { add, blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
+import {
+  add,
+  blendMode,
+  darken,
+  lighten,
+  multiply,
+  screen,
+} from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
 import { STACKED } from '../../../src/values/color/stack-blends.js';
 import {
@@ -27,7 +34,11 @@ import {
   subtract,
   vividLight,
 } from '../../../src/values/color/stack-rules.js';
-import { layersOf, type OrderedRule } from '../../../src/values/color/stacked-modes.js';
+import {
+  layersOf,
+  type OrderedRule,
+  prepareStackMotion,
+} from '../../../src/values/color/stacked-modes.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -615,9 +626,94 @@ it('keeps additive headroom and coverage when a traveled layer is reused', () =>
     expect(toHex(color(screen()).scale?.(fading, 1) ?? [], 0)).toBe(0x191919);
     const half = white.map((x) => x / 2);
     const near = additive.lerp(bright, half, 1 - 1e-8);
-    expect(css(near)).toMatch(/\/ 0\.50000000\d+\)$/);
+    expect(Number(css(near).match(/\/ ([^)]*)\)$/)?.[1])).toBeCloseTo(0.5, 6);
     const other = color(difference());
     const layer = (v: number[]) => toHex(other.scale?.(v, 1) ?? [], 0xbcbcbc);
     expect(layer(near)).toBe(layer(half));
+  }
+});
+
+const allBlendRules = [
+  add(),
+  darken(),
+  lighten(),
+  multiply(),
+  screen(),
+  ...(Object.keys(STACKED) as (keyof typeof STACKED)[]).map((kind) => ({ kind })),
+];
+
+it('folds in place like merging a scaled contribution', () => {
+  const value = oklab(0x808080);
+  const black = oklab(0);
+  for (const rule of allBlendRules) {
+    const channel = color(rule);
+    for (const acc of [
+      value,
+      ink().merge(value, black),
+      channel.scale?.(value, 1),
+      color(screen()).scale?.(value, 1),
+      color(difference({ layers: 1 })).scale?.(value, 1),
+    ]) {
+      for (const weight of [0, 1]) {
+        const into = (acc as number[]).slice();
+        const expected = channel.merge(into, channel.scale?.(black, weight) as number[]);
+        expect(channel.fold?.(into, black, weight)).toBe(into);
+        expect(into).toEqual(expected);
+      }
+    }
+  }
+});
+
+it.each([true, false])('uses current role interpolation and holds one layer, lanes %s', (lanes) => {
+  for (const grouped of [false, true]) {
+    for (const before of [false, true]) {
+      for (const step of [false, true]) {
+        const tint = color(difference({ layers: 2 }));
+        const lerp = tint.lerp;
+        const customize = () => {
+          tint.lerp = step ? (a, b, u) => (u < 0.5 ? a : b) : (a, b, u) => lerp(a, b, u * u);
+        };
+        if (before) customize();
+        const channel = grouped ? vec([tint, sum()]) : tint;
+        const m = mix<Part, Pose>(kit({ tint: channel }), { lanes });
+        if (!before) customize();
+        const white = oklab(0xffffff);
+        const black = oklab(0);
+        const stack = tint.merge(white, white);
+        const packed = (value: number[]) =>
+          grouped ? [...value, ...new Array<number>(10 - value.length).fill(0), 0] : value;
+        m.cue({ patch: holds(packed(black)), weight: 0.5, role: 'swap' });
+        m.cue({ patch: holds(packed(stack)), weight: 0.5, role: 'swap' });
+        m.sync(0);
+        const value = m.probe(part).tint;
+        expect(value[1]).toBe(1);
+        expect(value[2]).toBeCloseTo(step ? 1 : 0.25 ** 3, 5);
+        m.close();
+      }
+    }
+  }
+});
+
+it('converts packed launch velocity on the starting side of the opacity cap', () => {
+  const channel = color(difference({ layers: 1 }));
+  const start = channel.scale?.(oklab(0xffffff), 0.999999) as number[];
+  const velocity = [0, 0, 0, 0, 0, 1];
+  prepareStackMotion(start.length, start, 0, velocity);
+  expect(start[3]).toBeCloseTo(0.999999, 9);
+  expect(velocity[3]).toBeCloseTo(1, 8);
+});
+it('keeps signed authored coverage from becoming a blend tag', () => {
+  for (const rule of allBlendRules) {
+    const channel = color(rule);
+    for (const value of [oklab(0xffffff), oklab(0xff0000), oklab(0)]) {
+      for (const w of [-1, -2, -3, -3.25, -4, -5]) {
+        expect(
+          channel.scale?.(
+            value.map((axis) => axis * w),
+            1,
+          ),
+        ).toEqual(channel.rest);
+      }
+    }
   }
 });

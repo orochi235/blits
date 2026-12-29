@@ -154,11 +154,23 @@ export function prepareStackMotion(
   if (color === undefined) return;
   if (velocity !== undefined) {
     let peak = 0;
+    let opacity = 0;
+    let opacityRate = 0;
     const end = 2 + 4 * (stack[1] as number);
     for (let i = 2; i < end; i++) peak = Math.max(peak, Math.abs(velocity[at + i] as number));
+    for (let i = 5; i < end; i += 4) {
+      opacity += stack[i] as number;
+      opacityRate += velocity[at + i] as number;
+    }
     if (peak > 0) {
       // The stack header is metadata. Differentiate the layer components and their opacities.
-      const h = 1e-5 / Math.max(1, peak);
+      const step = 1e-5 / Math.max(1, peak);
+      const forward = opacity + 2 * step * opacityRate;
+      // Approach the cap from the starting side. At the cap itself, use the forward tangent.
+      const h =
+        (opacity < 1 && forward >= 1) || (opacity > 1 && forward <= 1)
+          ? -Math.min(step, opacity / (4 * Math.abs(opacityRate)))
+          : step;
       for (let i = 2; i < end; i++)
         stack[i] = (stack[i] as number) + h * (velocity[at + i] as number);
       const next = stackColor(stack) as number[];
@@ -194,8 +206,14 @@ export function orderedRole(channel: Channel<unknown>):
   | undefined {
   const rule = blends.get(channel);
   if (rule?.kind !== 'stack') return undefined;
-  const travel = channel.lerp === rule.arithmetic?.lerp ? roleTravel.get(channel) : undefined;
-  return { first: oneColor, travel };
+  const stock = roleTravel.get(channel);
+  return {
+    first: oneColor,
+    travel: (a, b, u) =>
+      stock !== undefined && channel.lerp === rule.arithmetic?.lerp
+        ? stock(a, b, u)
+        : (oneColor((channel as Channel<number[]>).lerp(a, b, u)) as number[]),
+  };
 }
 
 /**
@@ -223,7 +241,13 @@ export function stacking(
     rest: empty(tag, layers),
     merge: (a, b) => lay(lay(empty(tag, layers), a, 1), b, 1),
     scale: (v, w) => lay(empty(tag, layers), v, w),
-    fold: lay,
+    fold: (into, v, w) => {
+      if (into[0] === tag && into.length === 2 + 4 * layers) return lay(into, v, w);
+      const base = lay(lay(empty(tag, layers), into, 1), v, w);
+      into.length = base.length;
+      for (let i = 0; i < base.length; i++) into[i] = base[i] as number;
+      return into;
+    },
     lerp: (a, b, u) => lay(empty(tag, layers), u === 0 ? a : u === 1 ? b : travel(a, b, u), 1),
   };
   vouch(channel, { op: 'own', axes: 2 + 4 * layers });

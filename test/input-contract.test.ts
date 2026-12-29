@@ -757,3 +757,12 @@ it('accepts a cycle broken by a next announcement its pending anchor still holds
   m.sync(210);
   expect([lead.state, follower.state]).toEqual(['live', 'live']);
 });
+
+it('refuses a stock min patch on a channel whose arithmetic changed', () => {
+  const changed = min();
+  changed.merge = Math.max;
+  const m = mix(kit({ v: changed }));
+  const authored = patch(0, () => ({ v: 0.4 }), { writes: ['v'], kit: kit({ v: min() }) });
+  expect(() => m.cue({ patch: authored })).toThrow(/custom channel.*written for min/);
+  m.close();
+});

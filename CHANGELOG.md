@@ -6,6 +6,32 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Packed ordered color motions preserve the launch tangent near full opacity.
+
+- Identical additive keys preserve exact linear channels through interpolation.
+
+- Document when CSS colors for additive layers carry partial alpha.
+
+- CSS raises the effective alpha of bright additive layers to fit their weighted intensity into sRGB.
+
+- Ordered roles honor lerp edits after capture and collapse custom interpolation results to one layer.
+
+- Free and ordered blend folds accept raw colors and foreign folded poses as accumulators.
+
+- Packed ordered color tweens with nonpositive coverage contribute nothing while their reads retain the signed sample.
+
+- Hue and affine tweens retain their incoming velocity when read backward at the exact target.
+
+- Negative coverage, including signed black, no longer looks like a folded layer when its coverage coincides with a blend tag.
+
+- Blend keys no longer take residual color from transparent folded stops.
+
+- Ink interpolation preserves the length of blended hue vectors as it leaves folded stops.
+
+- Customized min, norm, screen, and darken channels no longer match patches written for separate stock channels.
+
+- Replacement color and ink keys preserve folded layers at their stops and travel from the color they show.
+
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
   read could see. A clock sought ahead, back, and run on split the step there in two.
 - Refuse placement cycles that only a past, ineligible `next` mark would appear to break.

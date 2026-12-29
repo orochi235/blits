@@ -215,7 +215,8 @@ describe('toHex and css on five numbers', () => {
 });
 
 describe("ink()'s lerp", () => {
-  // The lerp as it stood before it shared `lchPair`, kept to hold the shared one to it bit for bit.
+  // The lerp as it stood before it shared `lchPair`, kept to hold the shared one to it bit for bit. Its `(a, b)`
+  // travels at its own length, apart from the chroma held, which a fold of two hues leaves longer.
   const before = (x: number[], y: number[], u: number): number[] => {
     const lch = (v: number[]) => {
       const five = v.length > 4;
@@ -224,7 +225,7 @@ describe("ink()'s lerp", () => {
       const a = (v[1] ?? 0) * s;
       const b = (v[2] ?? 0) * s;
       const r = Math.sqrt(a * a + b * b);
-      return [(v[0] ?? 0) * s, !five ? r : r < 1e-9 ? 0 : (v[3] ?? 0) * s, Math.atan2(b, a), w];
+      return [(v[0] ?? 0) * s, !five ? r : r < 1e-9 ? 0 : (v[3] ?? 0) * s, Math.atan2(b, a), w, r];
     };
     const px = lch(x);
     const py = lch(y);
@@ -239,8 +240,9 @@ describe("ink()'s lerp", () => {
     const m = (a: number, b: number) => a + (b - a) * u;
     const w = m(px[3] as number, py[3] as number);
     const Cw = m(fromC, toC) * w;
+    const Rw = m(f[4] as number, t[4] as number) * w;
     const h = from + turn * u;
-    return [m(f[0] as number, t[0] as number) * w, Math.cos(h) * Cw, Math.sin(h) * Cw, Cw, w];
+    return [m(f[0] as number, t[0] as number) * w, Math.cos(h) * Rw, Math.sin(h) * Rw, Cw, w];
   };
   const lerp = ink().lerp as (a: number[], b: number[], u: number) => number[];
   const premul = (v: number[], w: number) => v.map((n) => n * w);
@@ -269,6 +271,13 @@ describe("ink()'s lerp", () => {
           }
         }
       }
+  });
+
+  it('leaves a pose whose hues canceled from the gray it shows', () => {
+    const canceled = [0.4, 0, 0, 0.2, 1];
+    const red = oklab(0xff0000) as number[];
+    expect(toHex(lerp(canceled, red, 1e-6))).toBe(toHex(canceled));
+    expect(toHex(lerp(red, canceled, 1 - 1e-6))).toBe(toHex(canceled));
   });
 });
 

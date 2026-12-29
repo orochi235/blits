@@ -1,7 +1,7 @@
 import { membersOf } from '../../engine/fold/vec/members.js';
 import type { Channel } from '../../types.js';
 import { between } from '../motion/easing/tweened.js';
-import { isFreeTag } from './blend-modes.js';
+import { isFreeLayer } from './blend-modes.js';
 import { lerpsCoverage, roundsHue } from './color.js';
 import { blends } from './stacked-modes.js';
 
@@ -33,9 +33,11 @@ export function coverageOf(channel: Channel<unknown>): Coverage | null {
     if (own === null) continue;
     if (own.axes === m.axes)
       for (const c of own.colors) colors.push({ ...c, at: m.at + c.at, last: m.at + c.last });
-    // Ink packs the chroma it holds before its coverage. An ordered blend's member holds layers,
-    // each with an opacity of its own.
+    // Ink stores its held chroma before coverage. A packed ordered motion places its compact
+    // OKLab sample in the first four axes and pads the other axes with zeroes.
     else if (m.axes === 5) colors.push({ at: m.at, last: axes - 1, layer: false });
+    else if (blends.get(m.of)?.kind === 'stack')
+      colors.push({ at: m.at, last: m.at + 3, layer: false });
   }
   return colors.length === 0 ? null : { axes, colors };
 }
@@ -59,16 +61,7 @@ export function cover(
     const { at, last, layer } = colors[c] as Covered;
     const w = xs[last] as number;
     if (!(w <= 0)) continue;
-    if (
-      layer &&
-      (w === to[g + last] || w === x0[x + last]) &&
-      isFreeTag(w) &&
-      // No layer holds a number below 0, where a visible color of negative coverage does.
-      (xs[at] as number) >= 0 &&
-      (xs[at + 1] as number) >= 0 &&
-      (xs[at + 2] as number) >= 0
-    )
-      continue;
+    if (layer && (w === to[g + last] || w === x0[x + last]) && isFreeLayer(xs, at, w)) continue;
     for (let i = at; i <= last; i++) xs[i] = 0;
   }
 }
