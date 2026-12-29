@@ -3,6 +3,8 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
+import { Ids } from '../src/ids.js';
+
 import type { Event } from '../src/protocol.js';
 
 // What the app's own code picks while the panel is reading through it.
@@ -112,4 +114,54 @@ it('lets go of the outline of a row in the old mix, and keeps one the new mix li
   select('outlined-next');
   expect(last('picked')?.subject).toBeNull();
   expect(box()?.style.left).toBe('10px');
+});
+
+it.each(['switch', 'poll', 'subscribe'])('omits a subject removed while labeling for a %s', (read) => {
+  made('other', ['other']);
+  let during = () => {};
+  const m = mix<string, { x: number }>(K, {
+    name: 'fading',
+    labelOf: (subject) => {
+      during();
+      return subject;
+    },
+  });
+  disposers.push(() => m.close());
+  const { a, last, select } = setup();
+  if (read !== 'switch') select('fading');
+  const voice = m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['fading'],
+  });
+  during = () => voice.fade({ over: 0 });
+  const opening: Event[] = [];
+  if (read === 'switch') select('fading');
+  else if (read === 'poll') vi.advanceTimersByTime(500);
+  else a.subscribe((event) => opening.push(event))();
+  const list = read === 'subscribe' ? opening.find((e) => e.kind === 'subjects') : last('subjects');
+  expect(list?.subjects).toEqual([]);
+});
+
+it('assigns no subject IDs after a label disposes the agent', () => {
+  let during = () => {};
+  const m = mix<string, { x: number }>(K, {
+    labelOf: (subject) => {
+      during();
+      return subject;
+    },
+  });
+  disposers.push(() => m.close());
+  const { a } = setup();
+  m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['first', 'later'],
+  });
+  const ids = vi.spyOn(Ids.prototype, 'of');
+  during = () => a.dispose();
+  try {
+    vi.advanceTimersByTime(500);
+    expect(ids).not.toHaveBeenCalled();
+  } finally {
+    ids.mockRestore();
+  }
 });

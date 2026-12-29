@@ -346,23 +346,30 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     emit({ kind: 'marks', marks: list });
   };
 
-  const subjectList = (e: Watched): SubjectInfo[] =>
-    e.subjects().map((s) => ({ id: ids.of(s), label: e.label(s) }));
+  const subjectList = (e: Watched): SubjectInfo[] => {
+    const labels = new Map(e.subjects().map((s) => [s, e.label(s)]));
+    if (disposed) return [];
+    const list: SubjectInfo[] = [];
+    for (const s of e.subjects()) {
+      const label = labels.get(s);
+      if (label !== undefined) list.push({ id: ids.of(s), label });
+    }
+    return list;
+  };
 
   /** Sends the subject list where it changed, and notes which mix lists each subject. */
   const sendSubjects = (prepared?: SubjectInfo[]) => {
     if (disposed) return;
     const at = mixPicks;
-    const next = new Map<unknown, number>();
     const e = current();
+    // With no mix picked, an empty list, as a new subscriber is sent.
+    const list = e === null ? [] : (prepared ?? subjectList(e));
+    if (disposed || at !== mixPicks) return;
+    const next = new Map<unknown, number>();
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
     if (e !== null) for (const s of e.subjects()) next.set(s, e.id);
     owners = next;
     ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
-    // With no mix picked, an empty list, as a new subscriber is sent.
-    const list = e === null ? [] : (prepared ?? subjectList(e));
-    // By the mix alone: a `labelOf` that picks a subject leaves the list as it is.
-    if (disposed || at !== mixPicks) return;
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;

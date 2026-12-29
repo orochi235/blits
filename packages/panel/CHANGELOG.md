@@ -19,6 +19,8 @@ section here.
 
 ### Fixed
 
+- Omit subjects removed by a label callback and release subject IDs when the agent is disposed.
+
 - Keep a newer page-picking arm when it is claimed during a click.
 
 - Disable held grid editing on older blits releases when the hold cannot write the mix’s grid.
