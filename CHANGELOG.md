@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Preserve small GPU norm contributions when stronger ones cancel, for numeric channels and vector axes.
+
 - Compare nearby GPU colors directly for `darkerColor` and `lighterColor` so rounded lightness can no longer hide the difference between them.
 
 - Preserve which side of a half turn interpolated GPU angle keys occupy at partial weight.

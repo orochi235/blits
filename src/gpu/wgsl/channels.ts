@@ -21,6 +21,8 @@ export interface ChannelCode {
   readonly oneAxisVector?: boolean;
   readonly rest: readonly number[];
   readonly fold: string;
+  /** Converts a running vec3f state per axis to the final scalar axes, before bounds. */
+  readonly finish?: (acc: string) => string;
   /** How many numbers a voice's value takes, where that differs from the folded value's `axes`. */
   readonly input?: number;
   /** WGSL declarations `fold` and `lerp` use, each included once in a kernel. */
@@ -212,32 +214,15 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   if (blend !== undefined) return blended(blend);
   if (plain) {
     const extreme = extremeOf(channel);
-    if (extreme !== undefined)
-      return {
-        axes: 1,
-        rest: [channel.rest as number],
-        fold: extremeFold(extreme, '0'),
-        lerp: STRAIGHT,
-      };
+    if (extreme !== undefined) return extremeCode([channel.rest as number], [extreme], false);
   } else if (stockPointwise(channel) && Array.isArray(channel.rest)) {
     const rest = channel.rest as number[];
     const rules = rest.map((_, a) => {
       const axis = axisAt(channel, a);
       return axis === undefined ? undefined : extremeOf(axis as Channel<unknown>);
     });
-    if (rest.length > 0 && rules.every((rule) => rule !== undefined)) {
-      const first = rules[0] as Extreme;
-      const allSame = rules.every(
-        (rule) =>
-          rule.op === first.op &&
-          (rule.op !== 'min' || first.op !== 'min' || rule.top === first.top) &&
-          (rule.op !== 'norm' || first.op !== 'norm' || rule.power === first.power),
-      );
-      const fold = allSame
-        ? `for (var a = 0u; a < ${rest.length}u; a++) { ${extremeFold(first, 'a')} }`
-        : rules.map((rule, a) => `{ ${extremeFold(rule, `${a}u`)} }`).join(' ');
-      return { axes: rest.length, oneAxisVector: rest.length === 1, rest, fold, lerp: STRAIGHT };
-    }
+    if (rest.length > 0 && rules.every((rule) => rule !== undefined))
+      return extremeCode(rest, rules as Extreme[], true);
   }
   return undefined;
 }
@@ -249,17 +234,80 @@ const EXTREMES: {
   min: ({ top }, acc, value) =>
     `if (w >= 1.0) { ${acc} = min(${acc}, ${value}); } else { ${acc} = min(${acc}, ${literal(top)} * (1.0 - w) + ${value} * w); }`,
   screen: (_, acc, value) => `let s = ${value} * w; ${acc} = ${acc} + s - ${acc} * s;`,
-  norm: ({ power }, acc, value) => {
-    if (power === 1) return `${acc} += ${value} * w;`;
-    const p = literal(power);
-    const q = literal(1 / power);
-    return `let s = ${value} * w; if (${acc} == 0.0) { ${acc} = s; } else if (s != 0.0) { let scale = max(abs(${acc}), abs(s)); let u = sign(${acc}) * pow(abs(${acc}) / scale, ${p}) + sign(s) * pow(abs(s) / scale, ${p}); ${acc} = sign(u) * pow(abs(u), ${q}) * scale; }`;
-  },
+  norm: (_, acc, value) => `${acc} += ${value} * w;`,
 };
 
-function extremeFold(rule: Extreme, axis: string): string {
-  const fold = EXTREMES[rule.op] as (rule: Extreme, acc: string, value: string) => string;
-  return fold(rule, `acc[${axis}]`, `v[${axis}]`);
+/** A scaled signed sum of powers. The extra part retains terms rounded out of the first. */
+const NORM_WGSL = `fn blits_norm(acc: vec3f, v: f32, power: f32, flags: u32) -> vec3f {
+  if (v == 0.0) { return acc; }
+  let size = abs(v);
+  let bounded = power <= 64.0;
+  let exponent = max(-126, frexp(size).exp - 1);
+  let basis = select(size, ldexp(1.0, exponent), bounded);
+  let scale = max(basis, acc.z);
+  var sum = acc.xy;
+  if (acc.z > 0.0 && scale != acc.z) {
+    if (bounded && trunc(power) == power) {
+      let shift = (frexp(acc.z).exp - frexp(scale).exp) * i32(power);
+      sum = vec2f(ldexp(sum.x, shift), ldexp(sum.y, shift));
+    } else {
+      sum *= pow(acc.z / scale, power);
+    }
+  }
+  let term = sign(v) * pow(size / scale, power);
+  let next = blits_diff(sum, vec2f(-term, 0.0), flags);
+  return vec3f(next, scale);
+}
+fn blits_norm_finish(acc: vec3f, inverse: f32) -> f32 {
+  let sum = acc.x + acc.y;
+  return sign(sum) * pow(abs(sum), inverse) * acc.z;
+}`;
+
+function normPower(rule: Extreme): number | undefined {
+  return rule.op === 'norm' && rule.power !== 1 ? rule.power : undefined;
+}
+
+function extremeCode(rest: number[], rules: readonly Extreme[], vector: boolean): ChannelCode {
+  const first = rules[0] as Extreme;
+  const running = rules.some((rule) => normPower(rule) !== undefined);
+  const allSame = rules.every(
+    (rule) =>
+      rule.op === first.op &&
+      (rule.op !== 'min' || first.op !== 'min' || rule.top === first.top) &&
+      (rule.op !== 'norm' || first.op !== 'norm' || rule.power === first.power),
+  );
+  const step = (rule: Extreme, axis: string) => {
+    const acc = `acc[${axis}]`;
+    const value = `v[${axis}]`;
+    const power = normPower(rule);
+    if (power !== undefined)
+      return `${acc} = blits_norm(${acc}, ${value} * w, ${literal(power)}, flags);`;
+    const fold = EXTREMES[rule.op] as (rule: Extreme, acc: string, value: string) => string;
+    return fold(rule, running ? `${acc}.x` : acc, value);
+  };
+  const fold = !vector
+    ? step(first, '0')
+    : allSame
+      ? `for (var a = 0u; a < ${rest.length}u; a++) { ${step(first, 'a')} }`
+      : rules.map((rule, a) => `{ ${step(rule, `${a}u`)} }`).join(' ');
+  const finish = (acc: string) =>
+    rules
+      .map((rule, a) => {
+        const power = normPower(rule);
+        const axis = `${acc}[${a}]`;
+        return power === undefined
+          ? `${axis}.x`
+          : `blits_norm_finish(${axis}, ${literal(1 / power)})`;
+      })
+      .join(', ');
+  return {
+    axes: rest.length,
+    oneAxisVector: vector && rest.length === 1,
+    rest,
+    fold,
+    lerp: STRAIGHT,
+    ...(running ? { finish, helpers: NORM_WGSL } : {}),
+  };
 }
 
 /** OKLab to linear sRGB, unclipped: `linearOf` in `oklab.ts`. */

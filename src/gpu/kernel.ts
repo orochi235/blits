@@ -156,11 +156,14 @@ export function kernel(
     ...[...scopes.values()].map((scope) => scope.helpers),
   ];
   for (const h of new Set(helpers.filter((h) => h !== ''))) add(h);
+  const running = outputs.map((o) => channels.get(o.name)?.finish !== undefined);
+  const accOf = (c: number, axes: number) => `array<${running[c] ? 'vec3f' : 'f32'}, ${axes}>`;
+  const foldFlags = (c: number) => (running[c] ? `, bitcast<u32>(table[o + ${Col.FLAGS}u])` : '');
   outputs.forEach((o, c) => {
     const code = channels.get(o.name) as ChannelCode;
     const flag = flags.get(c);
     add(
-      `fn fold_${c}(into: array<f32, ${o.axes}>, v: array<f32, ${inputOf(code)}>, w: f32) -> array<f32, ${o.axes}> {`,
+      `fn fold_${c}(into: ${accOf(c, o.axes)}, v: array<f32, ${inputOf(code)}>, w: f32${running[c] ? ', flags: u32' : ''}) -> ${accOf(c, o.axes)} {`,
       '  var acc = into;',
       flag === undefined || code.ordered === undefined
         ? ''
@@ -220,8 +223,10 @@ export function kernel(
     '  let subject = subjects[i];',
   );
   outputs.forEach((o, c) => {
-    const rest = (channels.get(o.name) as ChannelCode).rest.map((x) => literal(x));
-    add(`  var acc_${c} = array<f32, ${o.axes}>(${rest.join(', ')});`);
+    const rest = (channels.get(o.name) as ChannelCode).rest.map((x) =>
+      running[c] ? `vec3f(${literal(x)}, 0.0, 0.0)` : literal(x),
+    );
+    add(`  var acc_${c} = ${accOf(c, o.axes)}(${rest.join(', ')});`);
     add(
       `  var rv_${c}: array<array<f32, ${inputOf(channels.get(o.name))}>, ${MAX_ROLES}>;`,
       `  var rt_${c}: array<f32, ${MAX_ROLES}>;`,
@@ -258,7 +263,7 @@ export function kernel(
   add('    if (role != 0u) {', '      let r = role - 1u;', '      if (lead[r] == k) {');
   outputs.forEach((_, c) => {
     add(
-      `        if (rt_${c}[r] > 0.0) { acc_${c} = fold_${c}(acc_${c}, rv_${c}[r], min(rt_${c}[r], table[o + ${Col.GAIN}u])); }`,
+      `        if (rt_${c}[r] > 0.0) { acc_${c} = fold_${c}(acc_${c}, rv_${c}[r], min(rt_${c}[r], table[o + ${Col.GAIN}u])${foldFlags(c)}); }`,
     );
   });
   add(
@@ -270,12 +275,14 @@ export function kernel(
     '    if (!tk.shows || !(w > 0.0)) { continue; }',
     `    switch u32(table[o + ${Col.SHADER}u]) {`,
   );
-  add(arms((_n, c, _axes, read) => `acc_${c} = fold_${c}(acc_${c}, ${read}, w);`));
+  add(arms((_n, c, _axes, read) => `acc_${c} = fold_${c}(acc_${c}, ${read}, w${foldFlags(c)});`));
   add('      default: {}', '    }', '  }');
   outputs.forEach((o, c) => {
-    const b = (channels.get(o.name) as ChannelCode).bounds;
-    const v =
-      b === undefined ? `acc_${c}[a]` : `clamp(acc_${c}[a], ${literal(b[0])}, ${literal(b[1])})`;
+    const { bounds: b, finish } = channels.get(o.name) as ChannelCode;
+    if (finish !== undefined)
+      add(`  let finished_${c} = array<f32, ${o.axes}>(${finish(`acc_${c}`)});`);
+    const value = `${finish === undefined ? 'acc' : 'finished'}_${c}[a]`;
+    const v = b === undefined ? value : `clamp(${value}, ${literal(b[0])}, ${literal(b[1])})`;
     const at = `${o.start}u * frame.y + i * ${o.axes}u + a`;
     const store = atomic ? `atomicStore(&outv[${at}], bitcast<u32>(${v}));` : `outv[${at}] = ${v};`;
     add(`  for (var a = 0u; a < ${o.axes}u; a++) { ${store} }`);

@@ -438,6 +438,10 @@ runs at the precision of its runtime.
   difference in linear RGB and divides each cone difference by the corresponding cube-root factor
   before applying the OKLab lightness weights. Equal colors keep the base. RGB packing can still
   change the ordering before the comparison sees it.
+- **GPU norms keep a scaled two-part sum of signed powers until the last contribution.** Each norm
+  axis takes its root once before bounds. Integer powers can rescale by an exact binary shift at
+  ordinary powers. Fractional powers still use WGSL's rounded `pow`, and very high powers use
+  the largest magnitude as their scale so normalization cannot overflow the power.
 - **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
   0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5

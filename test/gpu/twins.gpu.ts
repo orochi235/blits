@@ -568,11 +568,23 @@ for (const [name, ch] of RULES) {
       starts.push(full);
     }
     const cases = pairs(starts, pairs(all, [1, Math.fround(0.3), Math.fround(1e-3)]));
+    const type = `array<f32, ${code.axes}>`;
+    const foldWGSL =
+      code.finish === undefined
+        ? `${lib}\nfn fold(into: ${type}, v: array<f32, ${n}>, w: f32, flags: u32) -> ${type} { var acc = into; ${code.fold} return acc; }`
+        : `${CLOCK_WGSL}\n${lib}
+        fn step(into: array<vec3f, ${code.axes}>, v: array<f32, ${n}>, w: f32, flags: u32) -> array<vec3f, ${code.axes}> {
+          var acc = into; ${code.fold} return acc;
+        }
+        fn fold(into: ${type}, v: array<f32, ${n}>, w: f32, flags: u32) -> ${type} {
+          let acc = step(step(array<vec3f, ${code.axes}>(${code.rest.map((value) => `vec3f(${value}, 0., 0.)`).join(', ')}), into, 1.0, flags), v, w, flags);
+          return ${type}(${code.finish('acc')});
+        }`;
     const got = await rows(device, {
-      lib: `${lib}\nfn fold(into: array<f32, ${code.axes}>, v: array<f32, ${n}>, w: f32) -> array<f32, ${code.axes}> { var acc = into; ${code.fold} return acc; }`,
+      lib: foldWGSL,
       inputs: cases.map(([into, [v, w]]) => [w, ...axesOf(into), ...v]),
       out: code.axes,
-      call: `let to = fold(${list('ins', 'b + 1u', code.axes)}, ${list('ins', `b + ${1 + code.axes}u`, n)}, ins[b]); for (var a = 0u; a < ${code.axes}u; a++) { outs[o + a] = to[a]; }`,
+      call: `let to = fold(${list('ins', 'b + 1u', code.axes)}, ${list('ins', `b + ${1 + code.axes}u`, n)}, ins[b], b); for (var a = 0u; a < ${code.axes}u; a++) { outs[o + a] = to[a]; }`,
     });
     cases.forEach(([into, [v, w]], i) => {
       const from = whole ? axesOf(into).map(Math.fround) : Math.fround(into as number);

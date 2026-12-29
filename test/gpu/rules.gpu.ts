@@ -235,3 +235,49 @@ test('keys run on one-axis vectors and vector extrema', async (device) => {
   g.close();
   c.close();
 });
+
+test('norm preserves weak scalar and vector contributions across cancellation', async (device) => {
+  type Pose = { v: number; axes: number[] };
+  const cell = { x: 0 };
+  for (const power of [2, 3, 2.5, 7]) {
+    const weak = power === 7 ? 0.0625 : 0.2;
+    const loud = power === 7 ? 1 : power === 3 ? 128 : 1000;
+    for (const values of [
+      [weak, loud, -loud],
+      [loud, weak, -loud],
+      [loud, -loud, weak],
+    ]) {
+      const rule = norm({ power });
+      const channels = kit<Pose>({ v: rule, axes: vec([rule, norm({ power: 1 }), rule]) });
+      const m = mix<C, Pose>(channels, { engine: gpu({ device }) });
+      const side = gpuOf(m);
+      side.subjects([cell], () => ({}));
+      m.sync(0);
+      for (const value of values) {
+        const delta = { v: value, axes: [-value, 0.5, value] };
+        m.cue({
+          patch: keys<C, Pose>(1000, [
+            { at: 0, delta },
+            { at: 1, delta },
+          ]),
+          subjects: [cell],
+        });
+      }
+      side.channel('v');
+      await side.ready;
+      m.sync(100);
+      for (const [name, want] of [
+        ['v', [weak]],
+        ['axes', [-weak, 1.5, weak]],
+      ] as const) {
+        const ch = side.channel(name);
+        if (ch === null) throw new Error(`${name} did not fold on the GPU`);
+        const got = await readBack(device, ch.buffer, ch.offset, want.length * 4);
+        want.forEach((value, i) => {
+          close(got[i] as number, value, `power ${power}, ${values}, ${name} axis ${i}`);
+        });
+      }
+      m.close();
+    }
+  }
+});
