@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Solved damped springs find their first settling window even after many swings.
+
 - Clarified when solved and cued springs land between sampled frames.
 
 - Solved coasts land at the first representable time that satisfies their settling threshold.

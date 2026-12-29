@@ -795,9 +795,10 @@ runs at the precision of its runtime.
   cued backward, the one voice whose clock plays there. One pass or a count of them starts at 0, as in the mix.
 - **A solved spring lands at its first still time, not the first one sampled** (2026-12-27, scour
   `core.motion.laws.changes` D34): a stiff, lightly damped spring is within `settle` for less than a
-  ms at a time, and stepping by a ms passed over it. Past its energy bound the search goes from one
-  turning point of its distances and speeds to the next, where each can enter `settle` only once, so
-  no window is missed until 100,000 reads are spent; a spring still moving then is stepped on.
+  ms at a time, and stepping by a ms passed over it. Each distance and speed can enter `settle`
+  only once between turning points. In an underdamped spring, their magnitudes decay by the same
+  factor each half-period, so the solver searches for the first half-period with a window by index
+  and then finds the first still time between its turns.
 
 - **A voice with a fade in keeps every stretch its fade in stood still through** (2026-12-27): three numbers for each fade out turned
   around, for the voice's life. A fade out can be backdated to any time since the voice started, and it holds the fade in at what it had

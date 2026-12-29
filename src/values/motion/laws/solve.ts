@@ -163,11 +163,9 @@ const STEP = 1;
 const STEPS = 100_000;
 
 /**
- * The first ms a run is found still at, or Infinity where it never lands. `still(t)` leaves the
- * distance and velocity at `t` in `y` and `v`. A damped spring is searched turn by turn, so no
- * settling window is passed over however short. Any other law, and a spring past its last turn or
- * the work allowed, steps on by `landsAfter`'s bound, a ms where it has none, and closes in on the
- * first still time between the last two steps.
+ * The first still ms, or Infinity where the run never lands. `still(t)` leaves the distance and
+ * velocity at `t` in `y` and `v`. Springs search the intervals between turns. Monotone tails
+ * step on by the energy bound and bisect the last step.
  */
 export function landing(
   still: (t: number) => boolean,
@@ -181,7 +179,50 @@ export function landing(
   let step = STEP;
   let i = 0;
   const form = law[0];
-  if (form === UNDER || form === CRITICAL || form === OVER) {
+  if (form === UNDER) {
+    if (still(0)) return 0;
+    if (law[1] === 0) return Number.POSITIVE_INFINITY;
+    const turns = turnsOf(law, n, y, v);
+    const interval = settlingInterval(still, n, y, v, law);
+    const cycle = (Math.PI / (law[4] as number)) * 1000;
+    const inCycle = (index: number): number => {
+      const start = index * cycle;
+      const end = (index + 1) * cycle;
+      let from = start;
+      for (const turn of turns) {
+        const to = start + turn;
+        if (to <= from || to >= end) continue;
+        const lands = interval(from, to);
+        if (Number.isFinite(lands)) return lands;
+        from = to;
+      }
+      return interval(from, end);
+    };
+    const first = inCycle(0);
+    if (Number.isFinite(first)) return first;
+    // Each half-period scales every distance and speed by the same decaying factor.
+    // A qualifying phase in one cycle therefore qualifies in every later cycle.
+    let lo = 0;
+    let hi = 1;
+    let at = inCycle(hi);
+    while (!Number.isFinite(at)) {
+      lo = hi;
+      hi *= 2;
+      if (!Number.isFinite((hi + 1) * cycle) || hi + 1 === hi)
+        return Number.POSITIVE_INFINITY;
+      at = inCycle(hi);
+    }
+    while (hi - lo > 1) {
+      const mid = lo + Math.floor((hi - lo) / 2);
+      const found = inCycle(mid);
+      if (Number.isFinite(found)) {
+        hi = mid;
+        at = found;
+      } else lo = mid;
+    }
+    return at;
+  }
+  if (form === CRITICAL || form === OVER) {
     const found = landsBetweenTurns(still, n, y, v, law);
     if (found.landed) return found.at;
     t = found.at;
@@ -207,11 +248,7 @@ export function landing(
   return Number.POSITIVE_INFINITY;
 }
 
-/**
- * The first still ms of a damped spring, or how far it was searched without one. From one turn to
- * the next every distance and speed only rises or only falls, so each enters its threshold at most
- * once: the first time all have entered is the only one that can be the first still time there.
- */
+/** Searches the finite turns of a critical or overdamped spring before its monotone tail. */
 function landsBetweenTurns(
   still: (t: number) => boolean,
   n: number,
@@ -220,10 +257,29 @@ function landsBetweenTurns(
   law: Float64Array,
 ): { at: number; landed: boolean } {
   if (still(0)) return { at: 0, landed: true };
+  const turns = turnsOf(law, n, y, v);
+  const interval = settlingInterval(still, n, y, v, law);
+  let from = 0;
+  for (const to of turns) {
+    if (to <= from) continue;
+    const at = interval(from, to);
+    if (Number.isFinite(at)) return { at, landed: true };
+    from = to;
+  }
+  return { at: from, landed: false };
+}
+
+/** Between turns each component can enter settle at most once. */
+function settlingInterval(
+  still: (t: number) => boolean,
+  n: number,
+  y: Float64Array,
+  v: Float64Array,
+  law: Float64Array,
+): (from: number, to: number) => number {
   const by = law[1] as number;
   const length = by < 0;
   const settle = Math.abs(by);
-  const next = turnsOf(law, n, y, v);
   const parts = length ? 1 : n;
   // Which side of its threshold each distance, then each speed, starts a stretch on; 0 within it.
   const sides = new Int8Array(2 * parts);
@@ -239,36 +295,21 @@ function landsBetweenTurns(
     }
     return true;
   };
-  let t = 0;
-  for (let reads = 0; reads < STEPS; reads += 2) {
-    const d = landsAfter(law, n, y, v);
-    if (!(d < Number.POSITIVE_INFINITY)) return { at: Number.POSITIVE_INFINITY, landed: true };
-    if (t + d > t) {
-      t += d;
-      if (still(t)) return { at: t, landed: true };
-    }
+  return (from, to) => {
+    if (still(from)) return from;
     for (let i = 0; i < parts; i++) {
       sides[i] = side(part(y, i));
       sides[parts + i] = side(part(v, i));
     }
-    const end = next(t);
-    if (end === Number.POSITIVE_INFINITY) return { at: t, landed: false };
-    let landed = still(end);
-    if (entered()) {
-      let lo = t;
-      let hi = end;
-      for (let mid = (lo + hi) / 2; mid > lo && mid < hi; mid = (lo + hi) / 2) {
-        const here = still(mid);
-        reads++;
-        if (entered()) {
-          hi = mid;
-          landed = here;
-        } else lo = mid;
-      }
-      if (landed) return { at: hi, landed };
-      still(end);
+    still(to);
+    if (!entered()) return Number.POSITIVE_INFINITY;
+    let lo = from;
+    let hi = to;
+    for (let mid = lo + (hi - lo) / 2; mid > lo && mid < hi; mid = lo + (hi - lo) / 2) {
+      still(mid);
+      if (entered()) hi = mid;
+      else lo = mid;
     }
-    t = end;
-  }
-  return { at: t, landed: false };
+    return still(hi) ? hi : Number.POSITIVE_INFINITY;
+  };
 }
