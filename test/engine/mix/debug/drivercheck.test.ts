@@ -1216,3 +1216,27 @@ it.each([1, 2])('resumes recorded playback after standing a reverse drive at rat
     m.close();
   }
 });
+
+it('allows a new branch to discard both the tested call and a later scene cue', () => {
+  const base = kicked(true);
+  expect(
+    checkDriver({
+      ...base,
+      make(opts) {
+        const driver = base.make(opts);
+        const { mix: m } = driver;
+        let cued = false;
+        return {
+          ...driver,
+          frame() {
+            if (!cued && m.now >= 1000 + 150 * 16) {
+              cued = true;
+              m.cue({ patch: ramp, name: 'late', loop: true });
+            }
+          },
+          output: () => [driver.output(), m.voices().length],
+        };
+      },
+    }),
+  ).toEqual([]);
+});

@@ -110,6 +110,9 @@ export function run(scene: DriverScene, shared: boolean, ms: number) {
       if (t === undefined) r.mix.seek(time);
       else t.seek(time);
     },
+    get callsAhead() {
+      return engine?.callsAhead ?? false;
+    },
     get tape() {
       return r.mix.tape as NonNullable<DriverRun['mix']['tape']>;
     },

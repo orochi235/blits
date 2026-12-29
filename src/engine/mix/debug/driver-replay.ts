@@ -98,11 +98,26 @@ export function seeksAgain(
     const original = sought.tape.branches().find((b) => b.current)?.id;
     // A host call no driver sees, made at the frame sought so it stays clear of the driver's call.
     sought.r.mix.call('checkDriver', () => {});
-    off = first(
-      (f) => sought.frame(f),
-      after,
-      (f) => want.at(f),
-    );
+    let expected = (f: number) => want.at(f);
+    const reference = run(scene, false, ms);
+    for (let f = 0; f <= frames; f++) reference.frame(f);
+    const referenceLine = reference.line;
+    const landing = referenceLine.findIndex(({ f }) => f === back.f);
+    if (landing >= 0) {
+      const target = referenceLine[landing] as Stood;
+      reference.stand();
+      reference.seekBack(target);
+      if (reference.callsAhead) {
+        // Follow the same history as the called run before branching away from other scene calls.
+        for (const f of framesOf(referenceLine, landing + 1)) reference.frame(f);
+        reference.seekBack(target);
+        reference.r.mix.call('checkDriver', () => {});
+        const forked = new Map<number, unknown>();
+        for (const f of after) forked.set(f, reference.frame(f));
+        expected = (f) => forked.get(f);
+      }
+    }
+    off = first((f) => sought.frame(f), after, expected);
     if (off !== undefined)
       return [
         ...problems,
