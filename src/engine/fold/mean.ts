@@ -84,6 +84,7 @@ export function foldMean(
   channel: Channel<unknown>,
   value: unknown,
   w: number,
+  valueOwned = false,
 ): void {
   let weights = taken.get(pose);
   if (weights === undefined || weights.length < slots) {
@@ -93,7 +94,7 @@ export function foldMean(
   const was = pose[key];
   if (was === undefined) {
     weights[slot] = w;
-    pose[key] = owned(channel, value);
+    pose[key] = valueOwned ? value : owned(channel, value);
     return;
   }
   const total = (weights[slot] as number) + w;
@@ -102,6 +103,7 @@ export function foldMean(
   // A stock vec makes its own array. A custom lerp can return a buffer it reuses.
   pose[key] =
     r === was ||
+    (r === value && valueOwned) ||
     (typeof r !== 'object' && typeof r !== 'function') ||
     r === null ||
     (r !== value && channel.copy === undefined && isVec(channel) && lerpInto(channel) !== undefined)

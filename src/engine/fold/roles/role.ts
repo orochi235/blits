@@ -28,6 +28,7 @@ export interface RoleScratch<I, O> {
   mWeights: number[];
   mGroups: number[];
   values: unknown[];
+  valuesOwned: Uint8Array;
   taken: Float64Array;
   /** Per slot of a stock `last` channel, the weight of the member its value came from. */
   heaviest: Float64Array;
@@ -61,6 +62,7 @@ export function roleScratch<I, O>(channels: number): RoleScratch<I, O> {
     mWeights: [],
     mGroups: [],
     values: new Array(channels).fill(undefined),
+    valuesOwned: new Uint8Array(channels),
     taken: new Float64Array(channels),
     heaviest: new Float64Array(channels),
     met: new Uint8Array(channels),
@@ -161,6 +163,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
         k.touched.push(slot);
         taken[slot] = weight;
         k.heaviest[slot] = weight;
+        k.valuesOwned[slot] = 0;
         const first = this.roleTravels[slot]?.first(value as number[]) ?? value;
         k.values[slot] =
           this.lerpsInto[slot] !== undefined && channel.scale && Array.isArray(first)
@@ -186,13 +189,15 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
           : lerp !== undefined && was === k.owned[slot]
             ? lerp(was as unknown[], was, value, weight / total)
             : channel.lerp(was, value, weight / total);
-      k.values[slot] =
+      const copied =
         ordered === undefined &&
         lerp === undefined &&
         result !== null &&
-        (typeof result === 'object' || typeof result === 'function')
-          ? owned(channel, result)
-          : result;
+        (typeof result === 'object' || typeof result === 'function');
+      if (result !== was) {
+        k.valuesOwned[slot] = copied ? 1 : 0;
+        k.values[slot] = copied ? owned(channel, result) : result;
+      }
     }
   }
   for (let t = 0; t < k.touched.length; t++) {
@@ -200,6 +205,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
     k.met[slot] = 0;
     if (!together(k, slot, this.roleByMember[slot] === true)) continue;
     const name = this.names[slot] as string;
+    k.valuesOwned[slot] = 0;
     k.values[slot] = resolve(
       k,
       slot,

@@ -230,7 +230,16 @@ export function foldRoles<I, O>(
             continue;
           }
           if (isMean(channel)) {
-            foldMean(pose, key, slot, this.names.length, channel, value, w);
+            foldMean(
+              pose,
+              key,
+              slot,
+              this.names.length,
+              channel,
+              value,
+              w,
+              k.valuesOwned[slot] === 1,
+            );
             continue;
           }
           if (on === undefined) {
