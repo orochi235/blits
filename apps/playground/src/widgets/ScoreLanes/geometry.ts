@@ -188,8 +188,14 @@ export function clearTicks(
     .map((time) => ({ time, ...rulerLabel(time, s, widthOf) }))
     .filter(({ from, to }) => marks.every((m) => to <= m.from || from >= m.to));
   const last = labels.at(-1);
+  let right = -Infinity;
   return labels
-    .filter((label) => last?.anchor !== 'end' || label === last || label.to <= last.from)
+    .filter((label) => {
+      if (last?.anchor === 'end' && label !== last && label.to > last.from) return false;
+      if (label.from < right) return false;
+      right = label.to;
+      return true;
+    })
     .map(({ time }) => time);
 }
 
