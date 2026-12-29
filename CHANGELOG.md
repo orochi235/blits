@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Compare nearby GPU colors directly for `darkerColor` and `lighterColor` so rounded lightness can no longer hide the difference between them.
+
 - Preserve which side of a half turn interpolated GPU angle keys occupy at partial weight.
 
 - Keep GPU angle roles on the CPU when their current weights can move a held blend across the half-turn cut, including weights still fading in by subject.

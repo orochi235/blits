@@ -434,6 +434,10 @@ runs at the precision of its runtime.
   checker, and refusing a copy would have refused valid WGSL. Each runner receives its own projection of the storage
   row, with only the fields it declared. Direct reads of undeclared fields are refused at construction. A name WGSL
   reserves gets an escape prefix absent from the shader and its declarations, and works read directly.
+- **Whole-color GPU extrema compare the difference in lightness directly.** The GPU transforms the
+  difference in linear RGB and divides each cone difference by the corresponding cube-root factor
+  before applying the OKLab lightness weights. Equal colors keep the base. RGB packing can still
+  change the ordering before the comparison sees it.
 - **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
   0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5
