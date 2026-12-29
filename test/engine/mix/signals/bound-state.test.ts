@@ -332,3 +332,32 @@ it('clears old bounded lane weights after a fill throws', () => {
   expect(m.probe(left).gain).toBe(1);
   expect(h.weightOf(left)).toBe(0);
 });
+
+it.each([true, false])('shares an in-progress finder with role and time projections, lanes %s', (lanes) => {
+  const m = mix<Dot, Pose>(K, { lanes });
+  const dot = { seed: 0, x: 0, y: 0 };
+  const index = m.place(dot);
+  let calls = 0;
+  let later: ReturnType<typeof m.project> | undefined;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    role: 'glow',
+    within: {
+      find(out) {
+        if (++calls === 1) {
+          expect(m.probe(dot, undefined, { role: 'glow' }).gain).toBe(1);
+          later = m.project(10);
+          expect(later.probe(dot).gain).toBe(1);
+        }
+        out[0] = index;
+        return 1;
+      },
+    },
+  });
+  m.sync(0);
+  expect(m.probe(dot).gain).toBe(1.5);
+  expect(calls).toBe(1);
+  expect(later?.probe(dot).gain).toBe(1.5);
+  expect(calls).toBe(2);
+});

@@ -1423,3 +1423,9 @@ A blend selector keeps state per blend and subject. A patch keeps state per voic
 The same owner object can identify a helper in both callbacks, so the blend gives selector entries
 private keys. Projection copies share the key namespace so history can restore those entries with
 the member records that carry them.
+
+### Finder callbacks see unresolved membership in projections
+
+A bound and its projection copies share the active finder call. A nested probe sees empty
+membership while that call is active. Once it returns, a current copy can use that frame's
+answer and a copy at another time resolves membership for its own frame.
