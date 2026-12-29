@@ -14,7 +14,12 @@ export type Value = number | readonly number[];
  */
 export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
 
-/** A motion control takes the full numeric range of its authored shape. Naming V preserves inference. */
+/**
+ * The input to a motion control. It takes the full numeric range of its authored shape.
+ * Including the authored type lets TypeScript infer it.
+ *
+ * @category patch
+ */
 export type MotionInput<V extends Value> = V | Widen<V>;
 
 /**

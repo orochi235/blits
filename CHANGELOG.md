@@ -10,7 +10,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Projection assessment reports channels driven by unrecorded spatial weights as held.
 
-- Motion controls accept the widened values returned by read, even when the authored endpoints are literals.
+- Motion controls accept the widened values returned by read, even when the authored endpoints are literals. The shared input type is exported as `MotionInput`.
 
 - Clarify when a released arc without an exit leaves during forward or reverse playback.
 
