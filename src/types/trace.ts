@@ -19,6 +19,8 @@ export interface TraceOptions {
    * - On for only part of it, or on at all with a `grid` given here: the whole window is sampled at
    *   this interval, and is not exact.
    *
+   * A window covering one time gives one exact point regardless of either grid.
+   *
    * A trace of more than a million times is refused, the window's two ends counted. Between them it
    * counts the samples this interval gives, or, where the mix's steps are read, the boundaries of its
    * grid and the times of its recorded calls. A jump puts two or three points at one time, so a run
