@@ -100,9 +100,10 @@ describe('a dashed trace', () => {
     points: [number, number][],
     t: number,
     more: { step?: boolean; unread?: { from: number; to: number } } = {},
+    span = 400,
   ) => {
     const { ctx, calls } = recorder();
-    trace(ctx, box, ink, [{ color: 'red', points, dash: [6, 3], ...more }], { t, span: 400 });
+    trace(ctx, box, ink, [{ color: 'red', points, dash: [6, 3], ...more }], { t, span });
     return calls.filter(
       (c) => c.name === 'stroke' && c.args[0] instanceof Path && c.args[0].points.length > 0,
     );
@@ -178,13 +179,26 @@ describe('a dashed trace', () => {
 
   it('holds a faded-out sweep until the first read after a hidden window', () => {
     const strokes = traced(
-      [[0, 0.5], [160, 0.5], [320, 0.5], [360, NaN], [368, NaN]],
-      400,
-      { unread: { from: 160, to: 360 } },
+      [
+        [0, 0.5],
+        [2000, 0.5],
+        [4000, 0.5],
+        [4500, NaN],
+        [4600, NaN],
+      ],
+      5000,
+      { unread: { from: 2000, to: 4500 } },
+      5000,
     );
     expect(strokes.map((s) => [(s.args[0] as Path).points.at(-1), s.dash])).toEqual([
-      [[160, 100], [6, 3]],
-      [[360, 100], [1.5, 3.5]],
+      [
+        [160, 100],
+        [6, 3],
+      ],
+      [
+        [360, 100],
+        [1.5, 3.5],
+      ],
     ]);
   });
 

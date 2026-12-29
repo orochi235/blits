@@ -250,7 +250,7 @@ export default gpuDemo((d, ready) => {
 
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo) {
+  function start(device: GpuDevice | null, d: Demo): undefined {
     const small = grid(48, 21);
     const large = grid(192, 84);
     const engine = device === null ? {} : { engine: gpu({ device }) };

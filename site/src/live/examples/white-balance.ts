@@ -138,7 +138,7 @@ export default gpuDemo((d, ready) => {
 
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo) {
+  function start(device: GpuDevice | null, d: Demo): undefined {
     // Both voices loop on one period, cued together, so the correction divides by the very color
     // the cast multiplies by, whichever way the light has drifted. Their weights are the sliders.
     const show = transport({ history: d.history(2 * PERIOD) });

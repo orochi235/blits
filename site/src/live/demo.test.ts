@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { kit, mix, transport } from '@msb235/blits';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { demo } from './demo';
 import { gpuDemo } from './gpu-demo';
 import { fakeClock } from './test-clock';
@@ -109,13 +109,18 @@ it('repaints each mount through its own loop', () => {
     const m = mix(kit({}));
     d.closes(m);
     d.on(d.root, 'input', () => {});
-    d.frame(m, (now) => m.sync(now), () => painted(d.root));
+    d.frame(
+      m,
+      (now) => m.sync(now),
+      () => painted(d.root),
+    );
   });
-  const first = document.createElement('div');
-  const second = document.createElement('div');
+  const first = document.body.appendChild(document.createElement('div'));
+  const second = document.body.appendChild(document.createElement('div'));
   const stopFirst = run(first);
   const stopSecond = run(second);
   try {
+    vi.advanceTimersToNextFrame();
     painted.mockClear();
     first.dispatchEvent(new Event('input'));
     expect(painted.mock.calls).toEqual([[first]]);
@@ -125,6 +130,8 @@ it('repaints each mount through its own loop', () => {
   } finally {
     stopSecond();
     stopFirst();
+    first.remove();
+    second.remove();
     undo();
   }
 });
@@ -179,4 +186,14 @@ it.each([demo, gpuDemo])('unwinds a rejected load before a demo becomes ready', 
   } finally {
     stop();
   }
+});
+
+it('requires async work to enter through a mount-scoped load', () => {
+  type Async = () => Promise<void>;
+  type DemoSetup = Parameters<typeof demo>[0];
+  type GpuSetup = Parameters<typeof gpuDemo>[0];
+  type Start = Parameters<Parameters<GpuSetup>[1]>[0];
+  expectTypeOf<Async>().not.toExtend<DemoSetup>();
+  expectTypeOf<Async>().not.toExtend<GpuSetup>();
+  expectTypeOf<Async>().not.toExtend<Start>();
 });

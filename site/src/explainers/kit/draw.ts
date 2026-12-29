@@ -186,6 +186,7 @@ export function trace(
   ink: Ink,
   series: {
     color: string;
+    /** NaN marks a sample with no value. */
     points: [number, number][];
     width?: number;
     dash?: number[];
@@ -245,7 +246,8 @@ export function trace(
       if (prev === undefined || Number.isNaN(prev[1])) return;
       const window = s.unread;
       const gap = window && prev[0] < window.to && t > window.from ? window : undefined;
-      if (Number.isNaN(v) && !gap) {
+      const missing = Number.isNaN(v);
+      if (missing && !gap) {
         stroke();
         path = undefined;
         return;
@@ -255,11 +257,11 @@ export function trace(
         const x = gap ? px(Math.max(prev[0], gap.from)) : x1;
         if (x > x0) segment(x0, y0, x, y0, false);
         if (gap && x1 > x) segment(x, y0, x1, y0, true);
-        if (!Number.isNaN(v) && y0 !== y1) segment(x1, y0, x1, y1, !!gap && t < gap.to);
+        if (!missing && y0 !== y1) segment(x1, y0, x1, y1, !!gap && t < gap.to);
       } else {
         segment(x0, y0, x1, y1, false);
       }
-      if (Number.isNaN(v)) {
+      if (missing) {
         stroke();
         path = undefined;
       }

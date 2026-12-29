@@ -32,7 +32,7 @@ export function coursesOver<I, O, C>(
   config: C,
   duration: number,
   name: string,
-  subject?: (subjects: readonly I[]) => I,
+  subject?: (subjects: I[]) => I,
 ): Course[] {
   const voices = scene.voices(config);
   if (voices.length === 0) return [];

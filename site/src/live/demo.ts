@@ -47,7 +47,7 @@ export interface Demo {
   /** Runs `fn` when the demo stops. */
   stops(fn: () => void): void;
   /** Uses a loaded value while this mount owns the stage, reporting any load or callback failure. */
-  load<T>(pending: PromiseLike<T>, use: (value: T) => void | undefined): void;
+  load<T>(pending: PromiseLike<T>, use: (value: T) => undefined): void;
   /** Stops this scope and reports its failure to the host. */
   fail(err: unknown): void;
 }
@@ -62,7 +62,7 @@ export interface Stage {
  * taking out of `root` whatever was added since it started.
  */
 export function demo(
-  setup: (d: Demo) => void | undefined,
+  setup: (d: Demo) => undefined,
   report = failDemo,
   sharedStage?: Stage,
 ): (root: HTMLElement) => () => void {

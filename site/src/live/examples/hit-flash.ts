@@ -148,7 +148,7 @@ export default gpuDemo((d, ready) => {
 
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo) {
+  function start(device: GpuDevice | null, d: Demo): undefined {
     const show = transport({ history: d.history(4 * EVERY) });
     show.sync(frameTime());
     interface Pick {

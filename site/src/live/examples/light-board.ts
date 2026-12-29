@@ -211,7 +211,7 @@ export default gpuDemo((d, ready) => {
   d.on(auto, 'click', () => looks.run());
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo) {
+  function start(device: GpuDevice | null, d: Demo): undefined {
     show.sync(frameTime());
     const m = mix<Cell, Light>(
       BOARD,

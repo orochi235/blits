@@ -252,7 +252,7 @@ export default gpuDemo((d, ready) => {
   const relabel = playPause(d, show, play);
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo) {
+  function start(device: GpuDevice | null, d: Demo): undefined {
     show.sync(frameTime());
     /** The two mixes a choice of mode and order makes, left then right, and their GPU sides. */
     interface Pair {

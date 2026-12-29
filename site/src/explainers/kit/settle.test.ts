@@ -106,12 +106,15 @@ describe('settling an explainer frame', () => {
       s.go(true);
       s.at(0);
       s.at(SETTLE / 2);
-      const hold = watched().entries().find((e) => e.name === 'settle-hold')?.hold();
+      const hold = watched()
+        .entries()
+        .find((e) => e.name === 'settle-hold')
+        ?.hold();
       if (!hold) throw new Error('missing settle debugger entry');
       const mid = s.shown;
       expect(s.still).toBe(false);
       expect(s.at(10 * SETTLE)).toBeCloseTo(mid);
-      s.mix.seek(SETTLE / 4);
+      hold.seek(SETTLE / 4);
       const sought = s.at(11 * SETTLE);
       expect(sought).toBeGreaterThan(mid);
       expect(s.still).toBe(false);
