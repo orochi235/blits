@@ -134,12 +134,24 @@ export class Circles {
   private readonly overlay = new Overlay('circles', 0);
   private svg: SVGSVGElement | null = null;
 
-  /** With no rings, takes the overlay down. Lets out what `screen` throws, with the circles before it drawn. */
+  private revision = 0;
+  private readonly paths: string[] = [];
+
+  /** With no rings, takes the overlay down. Maps every ring before changing the overlay. */
   draw(rings: readonly Ring[], screen: Screen = same): void {
     if (rings.length === 0) {
       this.clear();
       return;
     }
+    const revision = ++this.revision;
+    const paths = this.paths;
+    let mapped = 0;
+    for (const ring of rings) paths[mapped++] = outlineOf(ring, screen);
+    if (revision !== this.revision) {
+      paths.length = 0;
+      return;
+    }
+    paths.length = rings.length;
     if (this.svg === null) {
       this.svg = document.createElementNS(SVG, 'svg');
       Object.assign(this.svg.style, {
@@ -164,12 +176,14 @@ export class Circles {
         c.setAttribute('stroke-dasharray', '6 4');
         svg.appendChild(c);
       }
-      c.setAttribute('d', outlineOf(ring, screen));
+      c.setAttribute('d', paths[i] ?? '');
       c.setAttribute('stroke', hueColor(voiceHue(ring.voice)));
     });
   }
 
   clear(): void {
+    this.revision++;
+    this.paths.length = 0;
     this.overlay.close();
     this.svg = null;
   }

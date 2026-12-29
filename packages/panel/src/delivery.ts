@@ -40,6 +40,7 @@ export class Delivery {
   /** Replaced, never changed, so an event can keep the list as it was when it was sent. */
   private subscribers: readonly Subscriber[] = [];
   private readonly pending: Pending[] = [];
+  private readonly deferred: (() => void)[] = [];
   private depth = 0;
   private draining = false;
   private ended = false;
@@ -75,9 +76,29 @@ export class Delivery {
       try {
         fn(arg);
       } finally {
+        if (this.depth === 1) {
+          for (let i = 0; i < this.deferred.length; i++) {
+            try {
+              this.deferred[i]?.();
+            } catch (error) {
+              throwLater(error);
+            }
+          }
+          this.deferred.length = 0;
+        }
         this.depth--;
         if (this.depth === 0 && !this.draining) this.drain();
       }
+    };
+  }
+
+  /** Runs external work after any unit already in progress, in the order it was requested. */
+  defer<A>(fn: (arg: A) => void): (arg: A) => void {
+    const run = this.unit(fn);
+    return (arg) => {
+      if (this.ended) return;
+      if (this.depth === 0) run(arg);
+      else this.deferred.push(() => run(arg));
     };
   }
 
@@ -132,9 +153,10 @@ export class Delivery {
     return () => this.remove(sub);
   }
 
-  /** Forgets the events still waiting. */
+  /** Forgets the events and work still waiting. */
   drop(): void {
     this.pending.length = 0;
+    this.deferred.length = 0;
   }
 
   /**

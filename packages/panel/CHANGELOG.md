@@ -19,6 +19,8 @@ section here.
 
 ### Fixed
 
+- Finish publishing each pick, sample, snapshot and circle update before applying changes requested by app callbacks.
+
 - Omit subjects removed by a label callback and release subject IDs when the agent is disposed.
 
 - Keep a newer page-picking arm when it is claimed during a click.

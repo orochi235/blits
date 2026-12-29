@@ -152,14 +152,14 @@ export function picking(
     hoveredPage(null);
   };
   // By the point, not the event's own path, which under pointer capture is the element capturing.
-  const onMove = (ev: PointerEvent) => {
+  const onMove = hooks.unit((ev: PointerEvent) => {
     pointer = { x: ev.clientX, y: ev.clientY };
     hooks.follow();
     hover(pointer, pathAt(pointer));
-  };
-  const onExit = (ev: PointerEvent) => {
+  });
+  const onExit = hooks.unit((ev: PointerEvent) => {
     if (ev.relatedTarget === null) leave();
-  };
+  });
   const onClick = hooks.unit((ev: MouseEvent) => {
     const own = ev.composedPath();
     if (inPanel(own)) return;

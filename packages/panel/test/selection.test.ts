@@ -116,31 +116,35 @@ it('lets go of the outline of a row in the old mix, and keeps one the new mix li
   expect(box()?.style.left).toBe('10px');
 });
 
-it.each(['switch', 'poll', 'subscribe'])('omits a subject removed while labeling for a %s', (read) => {
-  made('other', ['other']);
-  let during = () => {};
-  const m = mix<string, { x: number }>(K, {
-    name: 'fading',
-    labelOf: (subject) => {
-      during();
-      return subject;
-    },
-  });
-  disposers.push(() => m.close());
-  const { a, last, select } = setup();
-  if (read !== 'switch') select('fading');
-  const voice = m.cue({
-    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
-    subjects: ['fading'],
-  });
-  during = () => voice.fade({ over: 0 });
-  const opening: Event[] = [];
-  if (read === 'switch') select('fading');
-  else if (read === 'poll') vi.advanceTimersByTime(500);
-  else a.subscribe((event) => opening.push(event))();
-  const list = read === 'subscribe' ? opening.find((e) => e.kind === 'subjects') : last('subjects');
-  expect(list?.subjects).toEqual([]);
-});
+it.each(['switch', 'poll', 'subscribe'])(
+  'omits a subject removed while labeling for a %s',
+  (read) => {
+    made('other', ['other']);
+    let during = () => {};
+    const m = mix<string, { x: number }>(K, {
+      name: 'fading',
+      labelOf: (subject) => {
+        during();
+        return subject;
+      },
+    });
+    disposers.push(() => m.close());
+    const { a, last, select } = setup();
+    if (read !== 'switch') select('fading');
+    const voice = m.cue({
+      patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      subjects: ['fading'],
+    });
+    during = () => voice.fade({ over: 0 });
+    const opening: Event[] = [];
+    if (read === 'switch') select('fading');
+    else if (read === 'poll') vi.advanceTimersByTime(500);
+    else a.subscribe((event) => opening.push(event))();
+    const list =
+      read === 'subscribe' ? opening.find((e) => e.kind === 'subjects') : last('subjects');
+    expect(list?.subjects).toEqual([]);
+  },
+);
 
 it('assigns no subject IDs after a label disposes the agent', () => {
   let during = () => {};
@@ -164,4 +168,48 @@ it('assigns no subject IDs after a label disposes the agent', () => {
   } finally {
     ids.mockRestore();
   }
+});
+
+it('opens with the selected mix’s voices before switching from an opening label', () => {
+  let during = () => {};
+  made('opening', ['one'], undefined, (s) => {
+    during();
+    return s;
+  });
+  const two = made('replacement', ['two']);
+  two.cue({ patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  const { a, select } = setup();
+  select('opening');
+  during = () => {
+    during = () => {};
+    select('replacement');
+  };
+  const opening: Event[] = [];
+  a.subscribe((e) => opening.push(e))();
+  expect(opening.filter((e) => e.kind === 'voices').map((e) => e.voices.length)).toEqual([1, 2]);
+});
+
+it('finishes a poll before handling the selected mix closing from its label', () => {
+  let during = () => {};
+  const m = made('closing-label', ['one'], undefined, (subject) => {
+    during();
+    return subject;
+  });
+  made('left-open', ['two']);
+  const { events, last, select } = setup();
+  const left = last('mixes')?.mixes.find((e) => e.name === 'left-open')?.id;
+  select('closing-label');
+  const start = events.length;
+  during = () => {
+    during = () => {};
+    m.close();
+  };
+  vi.advanceTimersByTime(500);
+  expect(
+    events
+      .slice(start)
+      .filter((e) => e.kind === 'picked')
+      .map((e) => e.mix),
+  ).toEqual([null, left]);
+  expect(last('subjects')?.subjects.map((s) => s.label)).toEqual(['two']);
 });
