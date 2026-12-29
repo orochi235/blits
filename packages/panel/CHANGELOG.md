@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Fit wide lane names and compact emoji tick labels to the available plot space.
+
 - Start plan shading at the raw mix clock and leave room ahead during reverse playback.
 
 - Refresh the history duration in the mix notes when the host changes it.

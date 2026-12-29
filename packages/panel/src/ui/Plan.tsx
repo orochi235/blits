@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { hueColor, voiceHue } from './hue.js';
 import { aheadOf, hasBar, type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
+import { labelSegments, usePlanWidths } from './plan-widths.js';
 import { clockText } from './time.js';
 
 const LANE = 30;
@@ -9,9 +10,6 @@ const BAR_STEP = 8;
 /** An arrow's height, short of `BAR_STEP` so the arrows of neighboring rows stay apart. */
 const ARROW = 7;
 const MAX_LANES = 12;
-/** A conservative width for one character of a 9 px label, for keeping labels apart. */
-const CHAR_PX = 9;
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const CSS = `
 .bp-plan { margin: 0 0 8px; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
@@ -62,7 +60,10 @@ export function Plan({ marks, voices, range, playhead, ahead = aheadOf(range, pl
     return { lane, bars, y, height };
   });
   const x = (t: number) => ((Math.min(xMax, Math.max(xMin, t)) - xMin) / (xMax - xMin)) * width;
-  const said = ticksFor(announced, x, width, 6);
+  const widths = usePlanWidths();
+  const tickWidth = (text: string) => widths.width('tick', text);
+  const laneWidth = (text: string) => widths.width('lane', text);
+  const said = ticksFor(announced, x, width, 6, tickWidth);
   const empty = shown.length === 0 && announced.length === 0;
   const height = Math.max(LANE, bottom + (announced.length > 0 ? LANE : 0));
   const head = Number.isFinite(playhead) ? x(playhead) : null;
@@ -95,7 +96,15 @@ export function Plan({ marks, voices, range, playhead, ahead = aheadOf(range, pl
           </line>
         ))}
         {shown.map((row) => (
-          <LaneRow key={row.lane.key} {...row} x={x} xMin={xMin} xMax={xMax} />
+          <LaneRow
+            key={row.lane.key}
+            {...row}
+            x={x}
+            xMin={xMin}
+            xMax={xMax}
+            tickWidth={tickWidth}
+            laneWidth={laneWidth}
+          />
         ))}
         {announced.length > 0 && (
           <g transform={`translate(0 ${bottom})`}>
@@ -119,6 +128,10 @@ export function Plan({ marks, voices, range, playhead, ahead = aheadOf(range, pl
         {head !== null && (
           <line className="bp-plan-playhead" x1={head} x2={head} y1={0} y2={height} />
         )}
+        <g visibility="hidden" aria-hidden="true" pointerEvents="none">
+          <text ref={widths.tick} className="bp-plan-text" />
+          <text ref={widths.lane} className="bp-plan-name" />
+        </g>
       </svg>
     </figure>
   );
@@ -137,6 +150,8 @@ function LaneRow({
   x,
   xMin,
   xMax,
+  tickWidth,
+  laneWidth,
 }: {
   lane: Lane;
   bars: readonly { span: Span; row: number }[];
@@ -145,29 +160,36 @@ function LaneRow({
   x: (t: number) => number;
   xMin: number;
   xMax: number;
+  tickWidth: (text: string) => number;
+  laneWidth: (text: string) => number;
 }) {
   const x0 = x(lane.from);
   const right = x(xMax);
   const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
-  const maxChars = Math.max(0, Math.floor((right - labelX) / CHAR_PX));
-  const chars = useMemo(
-    () => Array.from(graphemes.segment(lane.label), ({ segment }) => segment),
-    [lane.label],
-  );
-  const label =
-    chars.length <= maxChars
-      ? lane.label
-      : `${chars.slice(0, Math.max(0, maxChars - 1)).join('')}…`;
+  const chars = useMemo(() => labelSegments(lane.label), [lane.label]);
+  const room = right - labelX;
+  let label = lane.label;
+  if (laneWidth(label) > room) {
+    label = '';
+    for (let end = chars.length - 1; end >= 0; end--) {
+      const prefix = `${chars.slice(0, end).join('')}…`;
+      if (laneWidth(prefix) <= room) {
+        label = prefix;
+        break;
+      }
+    }
+  }
   const ticks = ticksFor(
     lane.spans.flatMap((s) => s.marks.filter((m) => m.at >= xMin && m.at <= xMax)),
     x,
     right,
     2,
+    tickWidth,
   );
   return (
     <g transform={`translate(0 ${y})`} aria-label={lane.label}>
       <title>{lane.label}</title>
-      {maxChars > 0 && (
+      {label !== '' && (
         <text className="bp-plan-name" x={labelX} y={9}>
           {label}
         </text>
@@ -239,6 +261,7 @@ export function ticksFor(
   x: (t: number) => number,
   right: number,
   inset: number,
+  width: (text: string) => number,
 ): { at: number; voice: number | null; text: string; title: string; show: boolean }[] {
   const ticks: { at: number; voice: number | null; texts: string[]; titles: string[] }[] = [];
   for (const m of [...marks].sort((a, b) => a.at - b.at)) {
@@ -256,7 +279,7 @@ export function ticksFor(
   let free = Number.NEGATIVE_INFINITY;
   return ticks.map(({ at, voice, texts, titles }) => {
     const text = texts.join('/');
-    const end = at + inset + text.length * CHAR_PX;
+    const end = at + inset + width(text);
     const show = at + inset >= free && end <= right;
     if (show) free = end + 4;
     return { at, voice, text, title: titles.join('\n'), show };

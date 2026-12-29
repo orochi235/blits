@@ -382,8 +382,8 @@ it('keeps visible cancellation ticks without consuming a bar row', () => {
 
 it('truncates lane names at whole graphemes', () => {
   for (const [name, prefix] of [
-    ['Caffé latte', 'Caffé'],
-    ['abcd👩‍💻 tail', 'abcd👩‍💻'],
+    ['Caffé latte', 'Caff'],
+    ['abc👩‍💻 tail', 'abc👩‍💻'],
   ] as const) {
     expect(
       plan([mark(300, 1, 'start', 'voice', name)]).querySelector('.bp-plan-name')?.textContent,
@@ -391,10 +391,18 @@ it('truncates lane names at whole graphemes', () => {
   }
 });
 
+it('fits joined emoji tick labels and truncates full-width lane text', () => {
+  const name = '日'.repeat(35);
+  const host = plan([mark(0, 1, 'start', 'voice', name), { at: 275, voice: null, mark: null, name: '🎬👩‍🎨', track: null, tags: [] }]);
+  expect(host.querySelector('.bp-plan-name')?.textContent).toBe(`${'日'.repeat(30)}…`);
+  expect(host.querySelector('g[aria-label] > title')?.textContent).toBe(name);
+  expect([...host.querySelectorAll('.bp-plan-text')].some((el) => el.textContent === '🎬👩‍🎨')).toBe(true);
+});
+
 it('shades and labels the side the mix is running toward', () => {
   for (const [backward, left, width, label] of [
-    [undefined, '250', '70', '1.40s'],
-    [true, '0', '250', '5.00s'],
+    [false, '255', '65', '1.30s'],
+    [true, '0', '255', '5.10s'],
   ] as const) {
     const host = parse(
       renderToStaticMarkup(
@@ -403,10 +411,11 @@ it('shades and labels the side the mix is running toward', () => {
           voices: [],
           range: [0, 6400],
           playhead: 5000,
-          backward,
+          ahead: backward ? [0, 5100] : [5100, 6400],
         }),
       ),
     );
+    expect(host.querySelector('.bp-plan-playhead')?.getAttribute('x1')).toBe('250');
     const shade = host.querySelector('.bp-plan-ahead');
     expect(shade?.getAttribute('x')).toBe(left);
     expect(shade?.getAttribute('width')).toBe(width);
