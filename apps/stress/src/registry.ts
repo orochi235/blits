@@ -5,7 +5,7 @@ import { feed, MAX_FEED_SIZE } from '@stress/scenarios/feed/scenario';
 import { heatmap, MAX_HEATMAP_SIZE } from '@stress/scenarios/heatmap/scenario';
 import { idle } from '@stress/scenarios/idle';
 import { kiosk } from '@stress/scenarios/kiosk/scenario';
-import { rig } from '@stress/scenarios/rig/scenario';
+import { MAX_RIG_SIZE, rig } from '@stress/scenarios/rig/scenario';
 import { MAX_TIMELINE_SIZE, timeline } from '@stress/scenarios/timeline/scenario';
 
 /** Frames a run of `entry` at `size` plays when it isn't told how many. */
@@ -76,6 +76,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     },
     rig: {
       make: rig,
+      maxSize: MAX_RIG_SIZE,
       size: 5,
       frames: 3600,
       blurb:

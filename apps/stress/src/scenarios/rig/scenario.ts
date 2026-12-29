@@ -38,7 +38,11 @@ const TOL = 1e-6;
 const POS_TOL = 1e-9;
 const MAX_FAILS = 10;
 
+export const MAX_RIG_SIZE = 20;
+
 export const rig: Make = ({ seed, size, lanes, frames = 3600, browser }) => {
+  if (!(size > 0 && size <= MAX_RIG_SIZE))
+    throw new RangeError(`rig size must be greater than 0 and at most ${MAX_RIG_SIZE}`);
   const chars = Math.max(1, Math.round(size * PER_SIZE));
   const n = chars * BONES;
   const rand = rng(seed);
