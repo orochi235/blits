@@ -1220,7 +1220,8 @@ between reads restores the recorded batches first, then takes any remaining due 
 capped batch. With a store, each copy of a record is paged with the reads made up to the next copy.
 Older pages with ending ticks still replay those boundaries. When the reads do not reach the
 restored state, the mix falls back to transport frames and retains the warning for missing times.
-A sampler that throws after stepping still keeps the state copy due at that frame.
+A sampler that throws after stepping, or a step that throws after earlier ticks completed,
+still keeps the state copy due at that frame.
 
 ## Stress demos
 
@@ -1536,3 +1537,22 @@ the member records that carry them.
 A bound and its projection copies share the active finder call. A nested probe sees empty
 membership while that call is active. Once it returns, a current copy can use that frame's
 answer and a copy at another time resolves membership for its own frame.
+
+## Negative ranges for maximum channels
+
+A bounded maximum rests at its finite negative lower bound and fades contributions
+toward that bound. A nonpositive range needs a finite lower bound to supply a fade
+target. The stock zero-based numeric fast path applies only to the original scale.
+
+## Identity metadata on bounded arrays
+
+A channel can define `clamp` to return an owned bounded array. It sees the original
+array when an element exceeds the bounds, so metadata keyed to a frozen array
+can follow the clamped result.
+
+## Borrowed object accumulators
+
+The fold saves an owned copy when it borrows an object accumulator. The next merge on
+that field sees the original identity while the original still holds the saved contents.
+If scratch reuse changed those contents, the merge sees the saved value. The pose gets
+the saved value when the fold closes.

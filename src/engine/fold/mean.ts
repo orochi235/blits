@@ -10,7 +10,6 @@ import {
   rememberKind,
   widen,
 } from './channels.js';
-import { take } from './take.js';
 
 /**
  * What `mean` takes.
@@ -23,6 +22,10 @@ export interface MeanOptions<V> {
   /** Stored array length, including for a subject no voice writes. Needed to pull array columns. */
   width?: V extends readonly number[] ? V['length'] : never;
 }
+
+/** Marks staged deltas whose nonprimitive mean inputs already belong to the fold. */
+export const meansOwned = Symbol('owned mean inputs');
+export type StagedDelta = Record<string, unknown> & { [meansOwned]?: true };
 
 const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
 
@@ -75,7 +78,7 @@ const taken = new WeakMap<object, Float64Array>();
 /**
  * Folds `value` at weight `w` into the mean `channel` holds at `key` in `pose`: the first writer's
  * value, then each next one lerped toward by its share of the weight so far. `slot` and `slots`
- * number the channel among the pose's channels. Called between `openLent` and `closeLent`.
+ * number the channel among the pose's channels. The pose owns the accumulator before another writer can run.
  */
 export function foldMean(
   pose: Record<string, unknown>,
@@ -85,6 +88,7 @@ export function foldMean(
   channel: Channel<unknown>,
   value: unknown,
   w: number,
+  valueOwned = false,
 ): void {
   let weights = taken.get(pose);
   if (weights === undefined || weights.length < slots) {
@@ -94,7 +98,7 @@ export function foldMean(
   const was = pose[key];
   if (was === undefined) {
     weights[slot] = w;
-    pose[key] = take(channel, key, value);
+    pose[key] = valueOwned ? value : owned(channel, value);
     return;
   }
   const total = (weights[slot] as number) + w;
@@ -103,9 +107,10 @@ export function foldMean(
   // A stock vec makes its own array. A custom lerp can return a buffer it reuses.
   pose[key] =
     r === was ||
+    (r === value && valueOwned) ||
     (typeof r !== 'object' && typeof r !== 'function') ||
     r === null ||
-    (r !== value && isVec(channel) && lerpInto(channel) !== undefined)
+    (r !== value && channel.copy === undefined && isVec(channel) && lerpInto(channel) !== undefined)
       ? r
       : owned(channel, r);
 }

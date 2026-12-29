@@ -125,6 +125,7 @@ function stock(op: string, axes: number): ChannelCode {
  * bounds take a number no f32 literal holds; either way it stays on the CPU.
  */
 export function codeFor(channel: Channel<unknown>): ChannelCode | { why: string } | undefined {
+  if (channel.clamp !== undefined) return undefined;
   let code: ChannelCode | undefined;
   try {
     code = ruleOf(channel);

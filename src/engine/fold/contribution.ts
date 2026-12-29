@@ -255,51 +255,69 @@ export function contribution<I, O>(
       const tick = stepOf(this, voice);
       const frames = catchUpOf(this, voice) === 'frames';
       const interval = voice.spec.stepMs ?? this.opts.stepMs;
-      if (tick !== undefined && sought) ahead(this, voice, subject, held, snaps, tick, to);
-      if (sought) own(voice, held);
-      if (tick === undefined && interval !== undefined && interval > 0 && sought)
-        this.tick(voice, subject, held, interval, to, true);
-      const reducedBatch =
-        tick === undefined &&
-        interval !== undefined &&
-        interval > 0 &&
-        history !== undefined &&
-        !this.projecting
-          ? beginBatches(this, held)
-          : undefined;
-      const missed = frames ? framesBetween(this, held.stepped, to) : none;
-      if (tick === undefined && missed.length > 0) {
-        stepMissed(this, voice, subject, held, missed, reducedBatch, interval);
-        setting.dt = this.capped(to - held.stepped);
-        held.steppedFrom = held.stepped;
-      }
-      if (tick !== undefined) {
-        this.tick(voice, subject, held, tick, to, false, missed);
-        const last = missed[missed.length - 1];
-        if (last !== undefined) {
-          // What the read before this one would have left it stepped to.
-          held.steppedFrom = Math.max(held.steppedFrom ?? held.since, gridMark(held, tick, last));
-          setting.dt = this.capped(now - held.steppedFrom);
+      const ticksBefore = held.ticks;
+      const steppedBefore = held.stepped;
+      try {
+        if (tick !== undefined && sought) ahead(this, voice, subject, held, snaps, tick, to);
+        if (sought) own(voice, held);
+        if (tick === undefined && interval !== undefined && interval > 0 && sought)
+          this.tick(voice, subject, held, interval, to, true);
+        const reducedBatch =
+          tick === undefined &&
+          interval !== undefined &&
+          interval > 0 &&
+          history !== undefined &&
+          !this.projecting
+            ? beginBatches(this, held)
+            : undefined;
+        const missed = frames ? framesBetween(this, held.stepped, to) : none;
+        if (tick === undefined && missed.length > 0) {
+          stepMissed(this, voice, subject, held, missed, reducedBatch, interval);
+          setting.dt = this.capped(to - held.stepped);
+          held.steppedFrom = held.stepped;
         }
-      } else if (still === 0 ? now !== held.stepped : to > held.stepped) {
-        if (still !== 0) setting.dt = this.capped(to - held.stepped);
-        const outerHeldTo = this.heldTo;
-        this.heldTo = heldToFor(this, held);
-        // Met or begun afresh in this frame, it steps again when the frame is played again.
-        const { seq } = this.transport;
-        const outer = this.resends;
-        this.resends = afresh || held.metSeq === seq ? seq : 0;
-        try {
-          this.runStep(voice, subject, held, setting.dt);
-        } finally {
-          this.heldTo = outerHeldTo;
-          this.resends = outer;
+        if (tick !== undefined) {
+          this.tick(voice, subject, held, tick, to, false, missed);
+          const last = missed[missed.length - 1];
+          if (last !== undefined) {
+            // What the read before this one would have left it stepped to.
+            held.steppedFrom = Math.max(held.steppedFrom ?? held.since, gridMark(held, tick, last));
+            setting.dt = this.capped(now - held.steppedFrom);
+          }
+        } else if (still === 0 ? now !== held.stepped : to > held.stepped) {
+          if (still !== 0) setting.dt = this.capped(to - held.stepped);
+          const outerHeldTo = this.heldTo;
+          this.heldTo = heldToFor(this, held);
+          // Met or begun afresh in this frame, it steps again when the frame is played again.
+          const { seq } = this.transport;
+          const outer = this.resends;
+          this.resends = afresh || held.metSeq === seq ? seq : 0;
+          try {
+            this.runStep(voice, subject, held, setting.dt);
+          } finally {
+            this.heldTo = outerHeldTo;
+            this.resends = outer;
+          }
+          held.stepped = to;
+          if (interval !== undefined && interval > 0) {
+            held.ticks = Math.max(held.ticks, dueBy(held, interval, to));
+            if (reducedBatch !== undefined)
+              noteBatch(this, reducedBatch, to, held.ticks, weight, 1);
+          }
         }
-        held.stepped = to;
-        if (interval !== undefined && interval > 0) {
-          held.ticks = Math.max(held.ticks, dueBy(held, interval, to));
-          if (reducedBatch !== undefined) noteBatch(this, reducedBatch, to, held.ticks, weight, 1);
+      } catch (error) {
+        if (
+          history !== undefined &&
+          !this.projecting &&
+          (held.ticks !== ticksBefore || held.stepped !== steppedBefore)
+        ) {
+          try {
+            remember(this, voice, subject, held);
+          } catch {
+            // The step's failure belongs to this read.
+          }
         }
+        throw error;
       }
     } else if (sought) own(voice, held);
   }

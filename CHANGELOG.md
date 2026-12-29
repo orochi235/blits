@@ -249,6 +249,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Square and saw waves preserve their initial side of a jump when the GPU snaps a phase.
 
 - GPU eligibility checks key segments where steep ramps cross zero.
+- Object merges can reuse scratch results without overwriting the values of other pose fields.
+
+- Custom bounded channels can keep metadata when clamping frozen arrays.
+
+- Mutating channels must copy nested mutable rest data so later probes start at the declared rest.
+
+- Pose makers and reused output arrays honor channel copy and fold callbacks installed after mix construction.
+
+- Paused handle scrubs release fixed-step generations once the corresponding frames expire.
+
+- Rest comparisons recognize copied regular expressions, errors, and boxed primitives.
+
+- A failed channel copy preserves its error and releases borrowed values from writable sealed outputs.
+
+- Already-qualified scalar roles use the current channel interpolation.
+
+- Reused poses shadow read-only inherited fields and omit absent inherited channels from spreads.
+
+- Paged fixed-step history keeps rebuilds recorded after a snapshot in the same frame.
+
+- A failed step preserves the history checkpoint due after any ticks already completed.
+
+- A max channel with a finite negative lower bound now selects negative contributions correctly and idles at that lower bound.
+
+- Spread copies of array channels keep their declared width when pulling columns.
+
+- Cue compatibility catches altered stock rests and rest comparisons, including vector members.
+
+- Bounds preserve text and other nonnumeric elements of mixed arrays.
+
+- Means preserve each writer’s value and honor custom copies for each new accumulator.
 
 - Watched mixes report whether their transport clock can be held.
 - An input that forwards an around signal carries its spatial bound and ball.

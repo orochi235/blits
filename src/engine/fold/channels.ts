@@ -104,40 +104,52 @@ const larger = (a: number, b: number): number => (a > b ? a : b);
 type StockNumeric = StockArithmetic & { numeric: Numeric; members?: readonly Channel<unknown>[] };
 const numerics = shared<object, StockNumeric>('numeric@2');
 type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
-type KindRule = StockArithmetic & {
-  bounds: Channel<unknown>['bounds'];
-  members: readonly Channel<unknown>[] | undefined;
-};
-const kindRules = shared<object, KindRule>('kind-rule@1');
+// A copier preserves the value; the label describes how values fold. The kind is the label itself.
+const kindFields = {
+  kind: 'ignore',
+  copy: 'ignore',
+  bounds: 'value',
+  rest: 'value',
+  equals: 'identity',
+  clamp: 'identity',
+  merge: 'identity',
+  scale: 'identity',
+  lerp: 'identity',
+  fold: 'identity',
+} satisfies Record<keyof Channel<unknown>, 'ignore' | 'value' | 'identity'>;
+const kindKeys = Object.keys(kindFields) as (keyof typeof kindFields)[];
+type KindRule = { values: unknown[]; members?: readonly Channel<unknown>[] };
+const kindRules = shared<object, KindRule>('kind-rule@2');
 
 /** Saves the arithmetic a stock channel's kind describes at construction. */
 export function rememberKind(
   channel: Channel<unknown>,
   members = kindRules.get(channel)?.members,
 ): void {
-  const { merge, scale, lerp, fold, bounds } = channel;
-  kindRules.set(channel, {
-    merge,
-    scale,
-    lerp,
-    fold,
-    bounds: bounds?.slice() as KindRule['bounds'],
-    members,
+  const values = kindKeys.map((key) => {
+    if (kindFields[key] === 'ignore') return undefined;
+    const value = channel[key];
+    return kindFields[key] === 'value' && Array.isArray(value) ? value.slice() : value;
   });
+  kindRules.set(channel, { values, members });
 }
 
 function currentKindRule(channel: Channel<unknown>): boolean {
   const rule = kindRules.get(channel);
   if (rule === undefined) return true;
-  const bounds = channel.bounds;
   return (
-    channel.merge === rule.merge &&
-    channel.scale === rule.scale &&
-    channel.lerp === rule.lerp &&
-    channel.fold === rule.fold &&
-    bounds?.[0] === rule.bounds?.[0] &&
-    bounds?.[1] === rule.bounds?.[1] &&
-    rule.members?.every(currentKindRule) !== false
+    kindKeys.every((key, i) => {
+      if (kindFields[key] === 'ignore') return true;
+      const saved = rule.values[i];
+      const live = channel[key];
+      if (kindFields[key] === 'value' && Array.isArray(saved))
+        return (
+          Array.isArray(live) &&
+          saved.length === live.length &&
+          saved.every((value, j) => Object.is(value, live[j]))
+        );
+      return Object.is(saved, live);
+    }) && rule.members?.every(currentKindRule) !== false
   );
 }
 
@@ -162,7 +174,7 @@ export function numericOf(channel: Channel<unknown>): Numeric | undefined {
 /** CPU scalar lanes use the channel's actual lerp and require stock arithmetic only for the fold. */
 export function laneNumericOf(channel: Channel<unknown>): Numeric | undefined {
   const n = stockFold(channel);
-  if (n === undefined) return undefined;
+  if (n === undefined || channel.clamp !== undefined) return undefined;
   if (channel.lerp === n.lerp) return n.numeric;
   const { axes, op, turn } = n.numeric;
   return axes === 1 &&
@@ -259,6 +271,12 @@ export function hasStockLerp(channel: Channel<unknown>): boolean {
 }
 
 const widths = shared<object, number>('width@1');
+const widthKey = Symbol.for('blits.channel-width@1');
+type WithWidth = { [widthKey]?: number };
+
+function storedWidth(channel: Channel<unknown> & WithWidth): number | undefined {
+  return channel[widthKey] ?? widths.get(channel);
+}
 
 /** Validates a channel's declared array length where it is constructed. */
 export function checkArrayWidth(name: string, n: number): void {
@@ -267,18 +285,19 @@ export function checkArrayWidth(name: string, n: number): void {
 }
 
 export function hasStoredWidth(channel: Channel<unknown>): boolean {
-  return widths.has(channel);
+  return storedWidth(channel) !== undefined;
 }
 
 /** Records how many numbers a rest-less array channel holds a subject, which its rest cannot say. */
 export function widen(channel: Channel<unknown>, axes: number): void {
+  (channel as WithWidth)[widthKey] = axes;
   widths.set(channel, axes);
 }
 
 /** How many numbers a channel holds a subject: its rest's length, a recorded width, or one. */
 export function axesOf(channel: Channel<unknown>): number {
   const rest = channel.rest;
-  return Array.isArray(rest) ? rest.length : (widths.get(channel) ?? 1);
+  return Array.isArray(rest) ? rest.length : (storedWidth(channel) ?? 1);
 }
 
 /**
@@ -406,7 +425,8 @@ function numberChannel(
     scale,
     lerp: lerpNumber,
   };
-  vouch(channel, { op, axes: 1 });
+  if (op === 'max' && scale !== times) rememberKind(channel);
+  else vouch(channel, { op, axes: 1 });
   return channel;
 }
 
@@ -435,16 +455,29 @@ export function mul(opts?: NumberOptions): Channel<number> {
 }
 
 /**
- * A number where the largest contribution wins, resting at 0.
+ * A number where the largest contribution wins, resting at a finite negative lower bound or 0.
  *
- * A weight scales a contribution toward 0 before the comparison, so a fading voice gives way once
+ * A weight scales a contribution toward rest before the comparison, so a fading voice gives way once
  * another's value passes its scaled one. For a highlight or glow that several effects may ask for,
 where the strongest should show and two should not add.
  *
  * @category channel
  */
 export function max(opts?: NumberOptions): Channel<number> {
-  return numberChannel('max', 0, larger, times, opts);
+  const lo = opts?.bounds?.[0] ?? 0;
+  if (lo === Number.NEGATIVE_INFINITY && (opts?.bounds?.[1] as number) <= 0)
+    throw new RangeError(
+      'blits: max needs a finite lower bound when its upper bound is nonpositive',
+    );
+  return lo < 0 && Number.isFinite(lo)
+    ? numberChannel(
+        'max',
+        lo,
+        larger,
+        (v, w) => (w === 1 ? v : w === 0 ? lo : lerpNumber(lo, v, w)),
+        opts,
+      )
+    : numberChannel('max', 0, larger, times, opts);
 }
 
 /**
