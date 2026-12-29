@@ -731,7 +731,7 @@ describe.each([
   );
 
   /** Plays to 50, `at30` in place of the frame at 30, and reads that frame and the one after back. */
-  async function played(at30: (m: Mix<string, { x: number }, Host>, host: Host) => void) {
+  async function played(at30: (m: Mix<string, { x: number }, Host>, host: Host) => void, onlyA = false) {
     const host = { x: 0 };
     const history = { ms: paged ? 20 : 1000, every: 1000, tape, inputs: true };
     const m = mix<string, { x: number }, Host>(K, {
@@ -747,7 +747,7 @@ describe.each([
         at30(m, host);
       }
       m.probe('a');
-      m.probe('b');
+      if (t !== 30 || !onlyA) m.probe('b');
     }
     if (paged) await m.prepare(0);
     const watched = paged ? inspectPage(m as never, 'a', 30)?.pose : m.project(30).probe('a');
@@ -807,6 +807,17 @@ describe.each([
     });
     expect(read.probe('a').x).toBe(1);
     expect(read.probe('b').x).toBe(0);
+  });
+
+  it('records a whole-mix touch when the first probe had an older unread scoped touch', async () => {
+    const { read } = await played((m, host) => {
+      host.x = 1;
+      m.touch('a');
+      host.x = 2;
+      m.touch();
+      expect(m.probe('a').x).toBe(2);
+    }, true);
+    expect(read.probe('b').x).toBe(2);
   });
 
   it('reads the whole mix’s value where it was touched after one subject, another probed first', async () => {
