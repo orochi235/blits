@@ -1,5 +1,5 @@
 import type { Coverage } from '../../values/color/coverage.js';
-import { type Due, land, playingIn, stretchThen } from '../../values/motion/laws/chain.js';
+import { chainThen, type Due, land, playingIn } from '../../values/motion/laws/chain.js';
 import type { Change, Run, Segment } from '../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
 import { reading } from '../mix/signals/reading.js';
@@ -29,10 +29,7 @@ export function sampleThen<I>(
   const prior = loan === undefined ? motions.runThen(subject, cut) : undefined;
   const run = prior ?? motions.freshRun(subject, false, loan);
   const by = (change: Change) => madeBy(motions, change, cut);
-  // Each committed stretch already contains the law and bounds in force when it was made.
-  const chain = run.stretches
-    .map((seg) => stretchThen(seg, by))
-    .filter((seg) => seg.change === undefined || by(seg.change));
+  const chain = chainThen(motions, subject, run.stretches, by);
   if (chain.length === 0)
     chain.push(motions.freshRun(subject, false, loan).stretches[0] as Segment);
   const due: Due[] = [];

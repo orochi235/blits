@@ -10,7 +10,7 @@ import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
-import { spring } from '../../../../src/values/motion/motion.js';
+import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 import { memoryStore } from '../../../store.js';
@@ -2212,4 +2212,30 @@ it('projects the original state of a patch with an initializer and no step', () 
   a.x = 20;
   m.sync(10);
   expect(m.project({ frame }).probe(a).x).toBe(5);
+});
+
+it('releases retained motion changes from the trajectory inside the frame cut', () => {
+  const a = { id: 'a' };
+  const opts = { lanes: false, history: { ms: 1000, tape } };
+  const first = mix<Part, Pose>(K, opts);
+  const other = mix<Part, Pose>(K, opts);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: (u) => u });
+  first.cue({ patch: motion });
+  first.sync(0);
+  first.probe(a);
+  first.sync(250);
+  const frame = first.seq;
+  first.probe(a);
+  first.sync(300);
+  motion.set(a, 80, 100);
+  first.probe(a);
+  other.sync(0);
+  other.cue({ patch: motion });
+  other.probe(a);
+  other.sync(250);
+  motion.to(a, 0, 200);
+  other.probe(a);
+  expect(first.project({ frame }).probe(a).x).toBeCloseTo(19);
+  first.seek(250);
+  expect(first.probe(a).x).toBeCloseTo(19);
 });

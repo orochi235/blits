@@ -1,4 +1,4 @@
-import type { absent } from '../../../engine/subject/numbers.js';
+import { absent } from '../../../engine/subject/numbers.js';
 import type { Motions } from '../motions.js';
 import type { Change, Segment } from './stretch.js';
 
@@ -35,10 +35,45 @@ export function insertStretch<I>(
 }
 
 /** Selects the version of a stretch that a frame could have seen. */
-export function stretchThen(segment: Segment, keeps: (change: Change) => boolean): Segment {
+function stretchThen(segment: Segment, keeps: (change: Change) => boolean): Segment {
   let current = segment;
   while (current.prior !== undefined && !keeps(current.prior.by)) current = current.prior.segment;
   return current;
+}
+
+/** Restores the stretch chain a frame could have seen, releasing a changed suffix in order. */
+export function chainThen<I>(
+  motions: Motions<I>,
+  subject: I | typeof absent,
+  stretches: readonly Segment[],
+  keeps: (change: Change) => boolean,
+): Segment[] {
+  const chain: Segment[] = [];
+  let changed = false;
+  for (const segment of stretches) {
+    const kept = stretchThen(segment, keeps);
+    const change = kept.change;
+    if (change === undefined) {
+      chain.push(kept);
+      continue;
+    }
+    if (!keeps(change)) {
+      changed = true;
+      continue;
+    }
+    if (changed && chain.length === 0 && subject !== absent)
+      chain.push(motions.freshRun(subject, false).stretches[0] as Segment);
+    const previous = chain.at(-1);
+    // A saved version supplies its original trajectory at the first edit. Changes after
+    // that point may have inherited a different predecessor and need to land again.
+    chain.push(
+      changed && previous !== undefined
+        ? motions.applied(subject, previous, change, kept.at)
+        : kept,
+    );
+    changed ||= kept !== segment;
+  }
+  return chain;
 }
 
 /** The stretch of `chain`, in time order, playing at `t`: the latest released by then, else the first. */

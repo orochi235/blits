@@ -4,13 +4,13 @@ import { absent } from '../../../engine/subject/numbers.js';
 import { Loans } from '../../../nest.js';
 import { type Motions, RunField } from '../motions.js';
 import {
+  chainThen,
   type Due,
   dueBy,
   insertStretch,
   land,
   releasing,
   retimedOf,
-  stretchThen,
   wakeOrder,
 } from './chain.js';
 import { type Change, madeOnClock, numbers, RunFlag, type Segment, sameClock } from './stretch.js';
@@ -244,8 +244,8 @@ export function cut<I>(
   const currentChain = older === undefined ? [current] : [...older, current];
   const at = { seq, strict: false, clock };
   const by = (c: Change | undefined): boolean => c === undefined || madeBy(this, c, at);
-  const stretches = currentChain.map((seg) => stretchThen(seg, by));
-  const kept = stretches.filter((seg) => by(seg.change));
+  const subject = this.numbers.subject(s);
+  const kept = chainThen(this, subject, currentChain, by);
   const previous = pending?.filter(by);
   // The tape makes again only what came after the frame, so one written by then stays with the patch.
   const asleep: Change[] = [];
@@ -258,9 +258,8 @@ export function cut<I>(
   for (const seg of currentChain) sleeps(seg.change);
   for (const c of pending ?? []) sleeps(c);
   const edited =
-    kept.length !== currentChain.length || stretches.some((seg, i) => seg !== currentChain[i]);
+    kept.length !== currentChain.length || kept.some((seg, i) => seg !== currentChain[i]);
   if (edited) {
-    const subject = this.numbers.subject(s);
     const latest =
       kept.pop() ??
       (subject === absent ? current : (this.freshRun(subject, false).stretches[0] as Segment));
