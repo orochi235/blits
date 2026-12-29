@@ -311,7 +311,23 @@ it('pulls only channels with a single numeric layout', () => {
     none: never;
     label: string;
   }
-  expectTypeOf<keyof Columns<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'pair' | 'list'>();
+  const buffer = { x: new Float64Array(1), clears: new Float64Array(1) };
+  // @ts-expect-error A reusable buffer cannot carry a nullable channel.
+  expectTypeOf(buffer).toExtend<Columns<Mixed>>();
+  // @ts-expect-error A union pose cannot give the same key scalar and vector layouts.
+  expectTypeOf<{ value: Float64Array }>().toExtend<
+    Columns<{ value?: number } | { value?: [number, number] }>
+  >();
+  // @ts-expect-error Distinct tuple widths cannot share a column.
+  expectTypeOf<{ point: Float64Array }>().toExtend<
+    Columns<{ point: [number, number] | [number, number, number] }>
+  >();
+  expectTypeOf<Pick<Columns<Mixed>, 'x' | 'maybe' | 'pair' | 'list'>>().toEqualTypeOf<{
+    x?: Float64Array;
+    maybe?: Float64Array;
+    pair?: Float64Array;
+    list?: Float64Array;
+  }>();
   expectTypeOf<Columns<{ x?: number | null }>>().toEqualTypeOf<Record<PropertyKey, never>>();
   // biome-ignore lint/suspicious/noExplicitAny: This is the explicitly untyped channel case.
   expectTypeOf<Columns<{ loose: any }>>().toEqualTypeOf<{ loose?: Float64Array }>();
@@ -330,6 +346,18 @@ it('requires interpolation for nonnumeric means and optional fields for omissibl
   // @ts-expect-error A vector of last channels is omitted too.
   expectTypeOf(() => kit<{ v: number[] }>({ v: vec([last<number>(), last<number>()]) }));
   expectTypeOf(kit<{ v?: number[] }>({ v: vec([vec(1, mean()), vec(1, mean())]) }));
+});
+
+it('distinguishes touching every subject from touching an undefined subject', () => {
+  function touchKnown(m: Mix<string, Pose>, subject?: string) {
+    m.touch();
+    // @ts-expect-error An optional lookup result is not a string subject.
+    m.touch(subject);
+  }
+  function touchOptional(m: Mix<string | undefined, Pose>) {
+    m.touch(undefined);
+  }
+  expect([touchKnown, touchOptional]).toHaveLength(2);
 });
 
 it('traces numbers and NaN from a replacement channel', () => {

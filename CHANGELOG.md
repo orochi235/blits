@@ -157,6 +157,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Clarified when solved and cued springs land between sampled frames.
 
 - Solved coasts land at the first representable time that satisfies their settling threshold.
+- Arc fades skip empty parts even at their nominal handoff, so a zero-duration exit cannot cut the fade short.
+
+- Projection assessment reports channels driven by unrecorded spatial weights as held.
+
+- Motion controls accept the widened values returned by read, even when the authored endpoints are literals. The shared input type is exported as `MotionInput`.
+
+- Clarify when a released arc without an exit leaves during forward or reverse playback.
+
+- Clarify that either kind of explicit arc hold loops active voices by default.
+
+- Document the history requirement for reversing into retired arc parts.
+
+- Correct the patch duration documentation for ordinary loop pass numbers.
+
+- Clarify when a custom fold requires a copy function.
+
+- Clarify around easing at the center and when the signal supplies an implicit bound.
+
+- Document reserved placement indices and spare plot rows for history.
+
+- Document that closing a GPU mix permanently ends GPU output.
+
+- Clarify that current-time projections see immediate changes such as gain.
+
+- Clarify how gain affects mean channels when their patches read the scaled weight.
+
+- Clarify that unlisted mixes inherit their transport’s history.
 
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
 
@@ -543,6 +570,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Document the reserved voice field on paged subject touches so history stores preserve it.
 
 ### Breaking
+
+- Cues reject patches whose callbacks need a narrower subject or an incompatible host, including a patch that needs a typed host on a mix whose host is unknown. Such patches could throw when a callback read a missing field.
+
+- `touch` rejects an optional subject unless undefined is a subject of the mix. Passing a missing lookup result could silently leave cached poses stale.
+
+- `pull` rejects reused buffers with nullable columns and channels whose pose variants disagree on scalar or vector layout or fixed vector width. These previously passed type checking and could throw during playback.
 
 - A nullable keyframe channel’s `lerpBy` callback receives and may return null.
 - `pull` rejects columns when every channel is excluded, including all-nullable poses, and rejects channels that can hold both a scalar and a vector.

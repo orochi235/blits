@@ -55,7 +55,11 @@ export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | Each<ArcVoice<I, O,
  * @category score
  */
 export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze' | 'remap'> {
-  /** Initial playback rate, zero or positive. Change the handle’s rate to reverse an arc. */
+  /**
+   * Initial playback rate, zero or positive. Set the handle’s rate below 0 or seek it back to
+   * revisit earlier parts. With history, parts that already blended out can play again. Without
+   * history, only the parts the arc still holds can play on the way back.
+   */
   rate?: number;
   /** Remap individual parts rather than the arc's own clock. */
   remap?: never;
@@ -83,10 +87,11 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
    */
   exit?: ArcPart<I, O, H>;
   /**
-   * How long `active` plays, ms on the arc's clock, or `'open'`. A number loops `active` for it
-   * where its {@link VoiceSpec.loop | `loop`} is left out. A `loop` given stands: with `false` or a
-   * count, `active` plays that many passes and holds its last frame for the rest. `'open'` plays it until `release`. Default: `active`'s
-   * own length, held open where it loops for good, and 0 with no `active`.
+   * How long `active` plays, ms on the arc's clock, or `'open'` until `release`. Either
+   * explicit hold loops each active voice that leaves out {@link VoiceSpec.loop | `loop`}.
+   * With `loop: false` or a count, the voice plays the specified passes and holds its last
+   * frame until the hold ends. With no `hold`, nothing loops implicitly. The default is
+   * `active`'s own length, held open where it loops for good, and 0 with no `active`.
    */
   hold?: number | 'open';
   /** A crossfade across each boundary, ms, half before it and half after. Default 0. */
@@ -105,7 +110,10 @@ export interface ArcHandle<I = unknown> extends OwnerHandle<I> {
    * is later. The transition remains where it is if it would begin no earlier than planned,
    * or the arc is already fading. With no exit or under reduced motion there is no blend lead.
    * An arc running back toward its start goes on back, and plays its exit only if its rate turns
-   * forward again; one with no exit leaves at the release.
+   * forward again. With no exit, a forward arc leaves at release or at the enter’s end,
+   * whichever is later. A reversing arc with no exit leaves at release if it is past the
+   * enter. Within the enter it runs back to its start, or leaves at the enter’s end if its
+   * rate turns forward again.
    */
   release(): void;
 }

@@ -9,7 +9,7 @@ import { reading } from './signals/reading.js';
  * What `Mix.touch` does: makes stale every delta read this frame, for one subject or for all, so
  * the next probe calls each patch again, on either path.
  */
-export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
+export function touch<I, O>(mix: Mixer<I, O>, subjects: [] | [subject: I]): void {
   mix.frame = nextFrame();
   touchHost(mix, subjects);
   mix.fieldRevision++;
