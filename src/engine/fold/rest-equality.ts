@@ -1,3 +1,4 @@
+import { same } from '../history/host-equal.js';
 import { dataViewBytes, hasArrayFields, typedArrayKind } from '../mix/debug/clone.js';
 
 /** An array of numbers a fold can read and write by index: a plain array or a typed one. */
@@ -55,6 +56,13 @@ function nativeNear(a: object, b: object, pairs: Seen): boolean {
     switch (kind) {
       case '[object Date]':
         return Object.is(Date.prototype.getTime.call(a), Date.prototype.getTime.call(b));
+      case '[object RegExp]':
+      case '[object Error]':
+      case '[object Number]':
+      case '[object String]':
+      case '[object Boolean]':
+      case '[object BigInt]':
+        return same(a, b);
       case '[object Map]':
         return inOrder(Map.prototype.entries.call(a), Map.prototype.entries.call(b), pairs);
       case '[object Set]':

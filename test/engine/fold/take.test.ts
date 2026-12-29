@@ -249,3 +249,28 @@ it('releases lent values when a sealed output refuses deletion', () => {
     other,
   );
 });
+
+it('recognizes copied native values in a rest', () => {
+  const pairs = [
+    [/draft/i, /final/i],
+    [new Error('draft'), new Error('final')],
+    [Object(2) as object, Object(3) as object],
+    [Object('draft') as object, Object('final') as object],
+    [Object(true) as object, Object(false) as object],
+    [Object(2n) as object, Object(3n) as object],
+  ];
+  for (const [value, different] of pairs) {
+    const rest = { value };
+    const channel: Channel<typeof rest> = {
+      rest,
+      scale: (v) => v,
+      merge: (_a, b) => b,
+      lerp: (_a, b) => b,
+    };
+    const m = mix<null, { v: typeof rest }>(kit({ v: channel }), { lanes: false });
+    m.sync(0);
+    expect(m.atRest(null)).toBe(true);
+    m.cue({ patch: patch(0, () => ({ v: { value: different } }), { writes: ['v'] }) });
+    expect(m.atRest(null)).toBe(false);
+  }
+});
