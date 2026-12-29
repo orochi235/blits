@@ -854,3 +854,26 @@ it.each([0, 80, 150])('keeps a due mark and hit only if the seek to %i leaves th
   expect(original).toHaveLength(2);
   expect(original.map((item) => item.canceled)).toEqual([elapsed < 100, elapsed < 100]);
 });
+
+it('takes a hit once when a preceding take seeks it to a new crossing', () => {
+  const taken: number[] = [];
+  let outside = 20;
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: still, hits: [{ at: 60, event: 'hit' }] });
+  m.announce('seek', { at: 40 });
+  m.book({
+    ahead: 100,
+    late: 40,
+    clock: () => outside,
+    take(item) {
+      if ('hit' in item) taken.push(item.timestamp);
+      else if (item.name === 'seek') h.seek(10);
+    },
+  });
+  m.sync(20);
+  expect(taken).toEqual([70]);
+  outside = 80;
+  m.sync(80);
+  expect(taken).toEqual([70]);
+});

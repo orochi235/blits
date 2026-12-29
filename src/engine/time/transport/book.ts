@@ -216,7 +216,7 @@ export class Book<I, O> implements Booker {
       const booking: Booking<I, O> = {
         time: d.time,
         voice: d.voice,
-        jumps: d.jumps,
+        jumps: d.voice?.jumps ?? 0,
         at,
         when,
         immediate,

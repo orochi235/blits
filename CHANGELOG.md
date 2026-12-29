@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A hit retimed by an earlier take’s voice seek is booked once for its new crossing.
+
 - A forward drive credits playback once when a deferred paging error is thrown.
 
 - A held drive replays due calls at its current mix time even when the recorded pace was running.
