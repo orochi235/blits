@@ -255,7 +255,7 @@ test('refuses flags it does not know or cannot read', async () => {
   }
 });
 
-test.each(['feed', 'deck'])(
+test.each(['feed', 'deck', 'cues'])(
   'refuses a %s size beyond its limit before claiming a run directory',
   async (name) => {
     const root = scratch();

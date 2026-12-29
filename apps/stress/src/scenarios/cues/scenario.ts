@@ -34,7 +34,13 @@ interface Playing {
   followed?: boolean;
 }
 
-export const cues: Make = ({ seed, size, lanes }) => cueDesk(show(seed, size), lanes);
+export const MAX_CUES_SIZE = 10;
+
+export const cues: Make = ({ seed, size, lanes }) => {
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_CUES_SIZE)
+    throw new RangeError(`cues size must be positive and at most ${MAX_CUES_SIZE}`);
+  return cueDesk(show(seed, size), lanes);
+};
 
 export function cueDesk(sheet: Show, lanes?: boolean): Scenario {
   const n = sheet.fixtures;
