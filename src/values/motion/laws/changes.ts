@@ -355,7 +355,7 @@ function released<I>(
   const prepare = motions.space?.prepare;
   const xs = (prepare === undefined ? change.x : change.x?.slice()) ?? numbers(landing.x, 0, n);
   const given = (prepare === undefined ? change.v : change.v?.slice()) ?? numbers(landing.v, 0, n);
-  prepare?.(xs, 0, given);
+  prepare?.(xs, 0, change.v === undefined ? undefined : given);
   const vs = motions.moving(xs, given);
   const known = subject === absent ? (undefined as I) : subject;
   const put = change.x !== undefined && change.v === undefined;
