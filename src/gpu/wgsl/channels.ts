@@ -361,10 +361,14 @@ fn blits_add_coverage(tag: f32) -> f32 {
 }`;
 
 const FREE_TAG_WGSL = `${ADD_ALPHA_WGSL}
-fn blits_free_tag(tag: f32) -> bool { return ${tagged(() => true)} || blits_partial_add(tag); }
+fn blits_free_tag(tag: f32, p: vec3f) -> bool {
+  return (${tagged(() => true)} || blits_partial_add(tag)) &&
+    all((bitcast<vec3u>(p) & vec3u(0x80000000u)) == vec3u(0u)) &&
+    all(p >= vec3f(0.0));
+}
 fn blits_inverted_tag(tag: f32) -> bool { return ${tagged((mode) => mode.invert)}; }
-fn blits_coverage(tag: f32) -> f32 {
-  return select(min(tag, 1.0), blits_add_coverage(tag), blits_free_tag(tag));
+fn blits_coverage(tag: f32, folded: bool) -> f32 {
+  return select(min(tag, 1.0), blits_add_coverage(tag), folded);
 }`;
 
 const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
@@ -375,7 +379,7 @@ const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: 
 
 const FREE_AS_COLOR_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4> {
   let tag = v[3];
-  if (!blits_free_tag(tag)) {
+  if (!blits_free_tag(tag, vec3f(v[0], v[1], v[2]))) {
     if (tag > 0.0) { return v; }
     return array<f32, 4>();
   }
@@ -400,7 +404,7 @@ export function coverWgsl(coverage: Coverage, n: number): { helpers: string[]; b
   const body = coverage.colors.map(({ at, last, layer }) => {
     const none = Array.from({ length: last - at + 1 }, (_, i) => `x[${at + i}] = 0.0;`).join(' ');
     const held = layer
-      ? ` && !(blits_free_tag(x[${last}]) && min(x[${at}], min(x[${at + 1}], x[${at + 2}])) >= 0.0 && (x[${last}] == persub[r + ${3 + last}u] || x[${last}] == persub[r + ${3 + 2 * n + last}u]))`
+      ? ` && !(blits_free_tag(x[${last}], vec3f(x[${at}], x[${at + 1}], x[${at + 2}])) && (x[${last}] == persub[r + ${3 + last}u] || x[${last}] == persub[r + ${3 + 2 * n + last}u]))`
       : '';
     return `if (x[${last}] <= 0.0${held}) { ${none} }`;
   });
@@ -412,13 +416,13 @@ export function coverWgsl(coverage: Coverage, n: number): { helpers: string[]; b
 
 /** `v`, where the way from `x` to `y` is at `u`, or at an exact end that end's own layer. */
 const FREE_END_WGSL = `fn blits_free_end(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32) -> array<f32, 4> {
-  if (u == 0.0 && blits_free_tag(x[3])) { return x; }
-  if (u == 1.0 && blits_free_tag(y[3])) { return y; }
+  if (u == 0.0 && blits_free_tag(x[3], vec3f(x[0], x[1], x[2]))) { return x; }
+  if (u == 1.0 && blits_free_tag(y[3], vec3f(y[0], y[1], y[2]))) { return y; }
   return v;
 }`;
 
 const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
-  return (v[3] == ${literal(MODES.add.tag)} || blits_partial_add(v[3])) && max(v[0], max(v[1], v[2])) > blits_add_coverage(v[3]);
+  return (v[3] == ${literal(MODES.add.tag)} || blits_partial_add(v[3])) && blits_free_tag(v[3], vec3f(v[0], v[1], v[2])) && max(v[0], max(v[1], v[2])) > blits_add_coverage(v[3]);
 }
 fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32) -> array<f32, 4> {
   if (u == 0.0 || u == 1.0 || (!blits_headroom(x) && !blits_headroom(y))) { return v; }
@@ -527,7 +531,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
       ...path,
       helpers: [...helpersOf(path.helpers), FREE_TAG_WGSL, SHOWN_WGSL],
       fold: [
-        'let cov = v[3]; let folded = blits_free_tag(cov); let alpha = blits_coverage(cov);',
+        'let cov = v[3]; let folded = blits_free_tag(cov, vec3f(v[0], v[1], v[2])); let alpha = blits_coverage(cov, folded);',
         'if (w > 0.0 && alpha > 0.0) {',
         '  let axes = clamp(vec3f(v[0], v[1], v[2]), vec3f(0.0), vec3f(alpha));',
         `  var x = w * ${folded};`,
@@ -556,8 +560,8 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
       SHOWN_WGSL,
       STORE_LAYER_WGSL,
     ],
-    fold: `let cov = v[3]; let folded = blits_free_tag(cov);
-      let coverage = blits_coverage(cov);
+    fold: `let cov = v[3]; let folded = blits_free_tag(cov, vec3f(v[0], v[1], v[2]));
+      let coverage = blits_coverage(cov, folded);
       let alpha = w * coverage;
       let n = u32(acc[1]); if (w > 0.0 && alpha > 0.0 && n < ${rule.layers}u) {
         var rgb: vec3f;

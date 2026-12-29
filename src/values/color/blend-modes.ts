@@ -73,8 +73,23 @@ export const isFreeTag = (tag: number): boolean => freeMode(tag) !== undefined;
 const coverage = (tag: number): number => (partialAdd(tag) ? (tag - ADD_ALPHA_BASE) * 2 : 1);
 
 /** The mode a pose was folded by, or undefined for any other value. */
+function modeAt(pose: ArrayLike<number>, at: number, tag: number): Mode | undefined {
+  const mode = pose.length - at >= 4 ? freeMode(tag) : undefined;
+  if (mode === undefined) return undefined;
+  const x = pose[at] as number;
+  const y = pose[at + 1] as number;
+  const z = pose[at + 2] as number;
+  return x >= 0 && y >= 0 && z >= 0 && !Object.is(x, -0) && !Object.is(y, -0) && !Object.is(z, -0)
+    ? mode
+    : undefined;
+}
+
 function tagged(pose: ArrayLike<number>): Mode | undefined {
-  return pose.length === 4 ? freeMode(pose[3] ?? 0) : undefined;
+  return pose.length === 4 ? modeAt(pose, 0, pose[3] ?? 0) : undefined;
+}
+
+export function isFreeLayer(pose: ArrayLike<number>, at = 0, tag = pose[at + 3] ?? 0): boolean {
+  return modeAt(pose, at, tag) !== undefined;
 }
 
 /** A stock number channel under a blend mode's name, vouched for as the stock one is. */

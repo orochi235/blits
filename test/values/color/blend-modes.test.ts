@@ -314,3 +314,12 @@ it('travels from a transparent ink pose without its residual axes', () => {
     expect(toHex(channel.lerp(hidden, oklab(0), 0.5))).toBe(0);
   }
 });
+
+it('keeps signed authored coverage from becoming a blend tag', () => {
+  const channel = color(screen());
+  for (const value of [oklab(0xffffff), oklab(0xff0000), oklab(0)]) {
+    for (const w of [-1,-2,-3,-3.25,-4,-5]) {
+      expect(channel.scale?.(value.map((axis) => axis * w), 1)).toEqual(channel.rest);
+    }
+  }
+});

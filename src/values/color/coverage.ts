@@ -1,7 +1,7 @@
 import { membersOf } from '../../engine/fold/vec/members.js';
 import type { Channel } from '../../types.js';
 import { between } from '../motion/easing/tweened.js';
-import { isFreeTag } from './blend-modes.js';
+import { isFreeLayer } from './blend-modes.js';
 import { lerpsCoverage, roundsHue } from './color.js';
 import { blends } from './stacked-modes.js';
 
@@ -62,11 +62,7 @@ export function cover(
     if (
       layer &&
       (w === to[g + last] || w === x0[x + last]) &&
-      isFreeTag(w) &&
-      // No layer holds a number below 0, where a visible color of negative coverage does.
-      (xs[at] as number) >= 0 &&
-      (xs[at + 1] as number) >= 0 &&
-      (xs[at + 2] as number) >= 0
+      isFreeLayer(xs, at, w)
     )
       continue;
     for (let i = at; i <= last; i++) xs[i] = 0;
