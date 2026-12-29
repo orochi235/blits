@@ -1255,7 +1255,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     }
   }
 
-  touch(...subjects: [subject?: I]): void {
+  touch(...subjects: [] | [subject: I]): void {
     refuseInRead(this, 'touch');
     this.attached();
     this.transport.hushed++;

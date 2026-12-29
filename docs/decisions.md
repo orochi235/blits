@@ -1449,3 +1449,7 @@ bounds both its distance from the target and its speed without changing samples.
 - **A store paging failure after successful seek moves is reported after the seek lands.** The store
   may already have accepted records. The seek settles its remaining effects, pins and rebases the
   clock, and delivers the landing before throwing the first paging error.
+
+- **`touch` distinguishes absence of an argument from a subject value** (2026-12-29).
+  No arguments invalidates all subjects. A single argument selects that subject, including
+  undefined when the mix admits it. An optional lookup result must be resolved by the caller.

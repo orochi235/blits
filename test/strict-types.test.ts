@@ -343,3 +343,15 @@ it('requires interpolation for nonnumeric means and optional fields for omissibl
   expectTypeOf(() => kit<{ v: number[] }>({ v: vec([last<number>(), last<number>()]) }));
   expectTypeOf(kit<{ v?: number[] }>({ v: vec([vec(1, mean()), vec(1, mean())]) }));
 });
+
+it('distinguishes touching every subject from touching an undefined subject', () => {
+  function touchKnown(m: Mix<string, Pose>, subject?: string) {
+    m.touch();
+    // @ts-expect-error An optional lookup result is not a string subject.
+    m.touch(subject);
+  }
+  function touchOptional(m: Mix<string | undefined, Pose>) {
+    m.touch(undefined);
+  }
+  expect([touchKnown, touchOptional]).toHaveLength(2);
+});

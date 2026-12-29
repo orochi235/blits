@@ -754,10 +754,10 @@ export interface Mix<I, O, H = unknown> {
    * Says that something a patch reads from outside the mix has changed since the last sync. One
    * such thing is a table its {@link Patch.at | `at`} looks a subject up in. The next probe calls the patch again
    * where it would have answered with what it read this frame. Given a subject, for that subject
-   * only; with none, for every subject. The clock stays where it is and no {@link Patch.step | `step`} runs again, and
+   * only; with no arguments, for every subject. Explicit undefined selects that subject where I includes it. The clock stays where it is and no {@link Patch.step | `step`} runs again, and
    * it wakes a frame loop sleeping on `inert`, as any change does.
    */
-  touch(subject?: I): void;
+  touch(...subjects: [] | [subject: I]): void;
   /**
    * The subject's index, which a {@link VoiceSpec.within | `within`} finder names it by. It is the one it has, or a new one.
    * It keeps it until `drop`, or, for an object, until the host lets it go. A dropped index
