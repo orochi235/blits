@@ -94,6 +94,13 @@ function syntaxLineOf(code: string): number | null {
   }
 }
 
+/** A synchronous author-code boundary owns the rejection of any promise it refuses. */
+export function synchronous(value: unknown, reason: string): unknown {
+  if (!(value instanceof Promise)) return value;
+  value.catch(() => {});
+  throw new Error(reason);
+}
+
 const ASYNC: unknown = Object.getPrototypeOf(async () => {});
 // These two prototypes identify generators without reading a user-defined constructor.
 const GENERATOR: unknown = Object.getPrototypeOf(function* () {});
@@ -131,7 +138,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   try {
     const make = () => body(...Object.values(scope));
     captured = capture?.(make);
-    made = captured ? captured.result : make();
+    made = synchronous(captured ? captured.result : make(), 'must be a function');
     if (typeof made !== 'function') return { error: 'must be a function', line: null };
     const proto: unknown = Object.getPrototypeOf(made);
     if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
@@ -146,10 +153,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   const inner = made as (...args: unknown[]) => unknown;
   const fn = ((...args: Parameters<F>) => {
     try {
-      const out = inner(...args);
-      if (!(out instanceof Promise)) return out;
-      out.catch(() => {});
-      throw new Error('must answer now, not with a promise');
+      return synchronous(inner(...args), 'must answer now, not with a promise');
     } catch (err) {
       faults.count++;
       faults.first ??= message(err);

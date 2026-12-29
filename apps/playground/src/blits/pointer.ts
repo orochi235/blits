@@ -1,7 +1,7 @@
 import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
 import { freeOf, parseExpression } from './ast';
 import type { Composition, Expr, StageSpec } from './composition';
-import { type Around, bare, type Faults, message } from './expr';
+import { type Around, bare, type Faults, message, synchronous } from './expr';
 import type { Mixed } from './kit';
 import { drawnLetterCount, type Subject } from './stage';
 
@@ -20,6 +20,13 @@ const shapeOf = (ease: Easing | undefined): Easing | undefined =>
     : ({ bezier: ease.bezier, linear: ease.linear, steps: ease.steps, jump: ease.jump } as Easing);
 
 type Curve = (u: number) => number;
+
+function curveValue(ease: Curve, u: number): number {
+  const reason = 'around ease must answer with a finite number';
+  const value = synchronous(ease(u), reason);
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  throw new Error(reason);
+}
 
 interface Kept {
   /** When it was last read, by the cache's own count. */
@@ -115,7 +122,10 @@ export class Pointer {
       }
       const circle = ring?.circle ?? this.circle(r);
       // The engine's own signal, unwrapped: it carries the circle that bounds a voice it weighs.
-      const signal = m.around(circle, ease === undefined ? {} : { ease });
+      const signal = m.around(
+        circle,
+        custom ? { ease: (u) => curveValue(ease, u) } : ease === undefined ? {} : { ease },
+      );
       if (custom) captured?.set(signal, { r, ease });
       else bare.add(signal);
       if (custom && known?.functions !== undefined) {
@@ -150,10 +160,7 @@ export class Pointer {
         const guarded = around(curve.r, {
           ease: (u) => {
             try {
-              const value: unknown = curve.ease(u);
-              if (typeof value === 'number' && Number.isFinite(value)) return value;
-              if (value instanceof Promise) value.catch(() => {});
-              throw new Error('around ease must answer with a finite number');
+              return curveValue(curve.ease, u);
             } catch (err) {
               faults.count++;
               faults.first ??= message(err);
