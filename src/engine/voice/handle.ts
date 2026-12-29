@@ -287,7 +287,11 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const was = standing(voice);
         voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
         voice.rate = r;
-        voice.poseOpening();
+        // A frame it holds while it waits may have been read before this write moved it.
+        if (voice.poseOpening()) {
+          voice.seeks++;
+          voice.touches++;
+        }
         if (voice.stints !== null)
           entered(voice, was, clockBoundary(voice), this.#host.mixNow(), false, true);
       } else if (voice.ramp === null && voice.rate === r) {

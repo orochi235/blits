@@ -884,9 +884,13 @@ export class Voice<I, O> {
     if (now >= start) this.state = 'live';
   }
 
-  /** Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it. */
-  poseOpening(cue = false): void {
+  /**
+   * Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it.
+   * Answers whether that moved the frame it opens on.
+   */
+  poseOpening(cue = false): boolean {
     const rate = this.ramp?.from ?? this.rate;
+    const { opensBack, anchorElapsed } = this;
     const endless = !Number.isFinite(this.span);
     this.opensBack = rate < 0;
     this.beginless = this.opensBack && endless && this.motion === undefined;
@@ -894,6 +898,7 @@ export class Voice<I, O> {
       this.anchorElapsed = this.opensBack && !endless ? this.span : 0;
       this.lastWay = Math.sign(rate) || 1;
     } else if (cue || rate !== 0) this.lastWay = Math.sign(rate) || 1;
+    return this.opensBack !== opensBack || this.anchorElapsed !== anchorElapsed;
   }
 
   /** A seek at mix time `now` has its records made again. */
