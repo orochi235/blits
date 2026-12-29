@@ -1,0 +1,334 @@
+{
+ "run": 932,
+ "areas": [
+  {
+   "area": "panel.agent",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d7c813ee3ed5ef0b38f9aa653ce300872834a8fc",
+     "defects": [
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/delivery.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Circles before positions (scour) | fixed `8efef61c1`",
+       "sha": null
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] Legacy hold cannot clear the mix grid (scour) | fixed `30a74686c`",
+       "sha": null
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Screen error clears the replacement overlay (scour) | fixed `c9f5b385d`",
+       "sha": null
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Old circles overwrite the replacement overlay (scour) | fixed `c9f5b385d` | Is one extra pass over the rings acceptable to finish all screen mapping before writing the SVG? The draw reuses its path buffer.",
+       "sha": null
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Screen callback reverses circle toggle events (scour) | fixed `c9f5b385d`",
+       "sha": null
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Dropped mix’s sample appears after the plot switches (scour) | fixed `c9f5b385d` | A hold release queued during a read can now take effect in the same sync once that read ends.",
+       "sha": null
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Page click overwrites a newer subject pick (scour) | fixed `c9f5b385d`",
+       "sha": null
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Opening snapshot includes another mix’s voices (scour) | fixed `c9f5b385d`",
+       "sha": null
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Label callback recreates subject IDs after disposal (scour) | fixed `bb15c25ea`",
+       "sha": null
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Subject list includes a subject removed during labeling (scour) | fixed `bb15c25ea`",
+       "sha": null
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Page click consumes another viewer’s arm (scour) | fixed `0dccfccf1`",
+       "sha": null
+      }
+     ],
+     "commits": 5,
+     "branch": "scour932-panel.agent-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 101,
+       "total": 101
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7432421000000001,
+     "minutes": 9.571983333333334
+    },
+    {
+     "n": 2,
+     "on": "3774d424eb3829da5a59ab073541c54e9e45fdee",
+     "defects": [
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Stale row outline (scour) — fixed `60578ac21`",
+       "sha": null
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Subject cache retains unreachable mixes (scour) — fixed `286a57d64`",
+       "sha": null
+      },
+      {
+       "id": "D96",
+       "verdict": "not a defect",
+       "line": "[D96] Stale history duration (scour) — not a defect (no longer applies). The agent already republishes history duration changes on frames and polls.",
+       "sha": null
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Refused release strands an unlisted clock (scour) — fixed `8d566aa92`",
+       "sha": null
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] Closing target clears the previous selection and hold (scour) — fixed `b864dd644`",
+       "sha": null
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Label failure consumes a page pick (scour) — fixed `3061ae781`",
+       "sha": null
+      },
+      {
+       "id": "D101",
+       "verdict": "not a defect",
+       "line": "[D101] A second panel queues grid changes (scour) — not a defect (no longer applies). The grid control and command already reject edits while another panel holds the clock.",
+       "sha": null
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Backward seek loses the visited range (scour) — fixed `bc57fc3ed`",
+       "sha": null
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Hold restoration clears the replacement’s subject (scour) — fixed `bf51e7ba6`, `a09a1a2ce`",
+       "sha": null
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] A rebuild during close misses hold restoration (scour) — fixed `8822df322`",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour932-panel.agent-b2",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 101,
+       "total": 101
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.47996540000000004,
+     "minutes": 6.497
+    }
+   ]
+  }
+ ],
+ "commit": "d7c813ee3ed5ef0b38f9aa653ce300872834a8fc",
+ "on": "main",
+ "started": "2026-12-29T18:46:32.672Z"
+}
