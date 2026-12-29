@@ -1309,3 +1309,21 @@ it('expires announcements and finished voices when parked history gets shorter',
   t.historyMs = 1000;
   expect(t.marks(0, 0)).toEqual([]);
 });
+
+it('replays a same-time cue while the drive holds over a running recorded pace', () => {
+  const { t, runs } = stage({ ms: 1000, tape });
+  t.sync(100);
+  const frame = t.seq;
+  t.sync(100);
+  runs.cue({ patch: type(100), name: 'again' });
+  t.sync(120);
+  runs.cue({ patch: type(100), name: 'later' });
+  t.seek({ frame });
+  t.rate = 0;
+  expect((t as Transport).replaysAt).toBe(120);
+  t.sync(120);
+  expect(starts(t, 'again')).toHaveLength(1);
+  t.sync(200);
+  expect(starts(t, 'later')).toEqual([]);
+  expect(t.now).toBe(100);
+});

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A held drive replays due calls at its current mix time even when the recorded pace was running.
+
 - Queued marks and hits survive a voice seek when their due crossing still stands.
 
 - Hit booking uses the drive’s clock to find and date future hits.

@@ -65,6 +65,7 @@ import {
   drivenWhen,
   driveOn,
   floorCrossing,
+  heldCallAt,
   logRun,
   steer,
   steerable,
@@ -812,19 +813,9 @@ export class Transport implements TransportApi {
   private syncAt(timestamp: number, members: readonly Member[]): boolean {
     // A host clock that went back counts no time, as a rebase does, and reads on from there.
     if (timestamp < this.last) this.rebasing = true;
-    const drive = this.drive;
-    if (drive !== null) {
-      if (
-        drive.clock.rate !== 0 ||
-        drive.clock.ramp !== null ||
-        !this.pace?.stopped(this.u) ||
-        nextStamp(this)?.at !== this.now
-      ) {
-        driven(this, timestamp, members);
-        return false;
-      }
-      // Calls at this mix time still advance with the paused pace’s host clock.
-      this.drive = null;
+    if (this.drive !== null) {
+      driven(this, timestamp, members);
+      return false;
     }
     // A rebase carries `u` over the gap as it stands: worked out through the offset, it can land an
     // ulp behind, under where the mix was born. With a tape it steps `u` on by `held` while the
@@ -1033,8 +1024,9 @@ export class Transport implements TransportApi {
       if (next.at !== this.now) return drivenWhen(this, drive, next.at);
       const rate = rateWith(drive.clock, drive.wall);
       if (rampOf(drive.clock, drive.wall) !== null || rate > 0) return this.last;
-      // At rest over a paused clock, the call waits on host time, as `syncAt` has it.
-      if (rate < 0 || pace?.stopped(this.u) !== true) return Number.POSITIVE_INFINITY;
+      if (rate < 0) return Number.POSITIVE_INFINITY;
+      const wall = heldCallAt(next, this.now) - (drive.u + drive.wall);
+      return this.last + Math.max(0, wall);
     } else if (pace !== null && next.at !== this.now && !next.jump) {
       if (pace.stopped(this.u)) return Number.POSITIVE_INFINITY;
       if (next.at > this.now && !Number.isFinite(pace.timeAhead(this.u, next.at)))

@@ -1,4 +1,5 @@
 import { seekUntold } from '../../history/seek/entry.js';
+import { nextStamp, replay } from '../../history/tape/tape.js';
 import { preparedFloor } from '../../history/unpage.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -9,6 +10,7 @@ import { crossingFrom, nextRead, runsThrough } from '../map.js';
 import { misplaced } from '../place.js';
 import { heldHost } from './drive-host.js';
 import type { Pace } from './pace.js';
+import { jumpFrom, type Stamp } from './stamps.js';
 import type { Transport } from './transport.js';
 
 /** The drive a transport runs under while the host runs it by a rate below 0: see `Transport.drive`. */
@@ -67,6 +69,19 @@ export function firstDriven(drive: Drive, time: number): number {
   return Number.POSITIVE_INFINITY;
 }
 
+/** The held host time at which a call at the drive's current position can be replayed. */
+export function heldCallAt(stamp: Stamp, now: number): number {
+  return stamp.at === now ? jumpFrom(stamp) + (stamp.rebaseGap ?? 0) : Number.POSITIVE_INFINITY;
+}
+
+function replayHeld(transport: Transport, host: number): void {
+  if (Number.isNaN(host)) return;
+  const next = nextStamp(transport);
+  const now = transport.now;
+  if (next !== undefined && heldCallAt(next, now) <= host)
+    replay(transport, (stamp) => heldCallAt(stamp, now) <= host);
+}
+
 /**
  * A sync under `drive`: seeks to where its clock reads, held at the earliest moment history
  * reaches. Once the clock runs forward at a steady rate with no recorded call left ahead, the
@@ -114,6 +129,7 @@ export function driven(
       return;
     }
   }
+  replayHeld(transport, heldHost(drive));
   const c = drive.clock;
   const steady = ended(c, drive.wall);
   const rate = rateWith(c, drive.wall);
