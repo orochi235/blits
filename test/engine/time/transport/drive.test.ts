@@ -124,30 +124,35 @@ it('runs backward into the pages prepared below the memory floor', async () => {
   expect(m.now).toBe(100);
 });
 
-it('lands a start given in host time once host time reaches it, held at rate 0', () => {
-  const m = mix<Part, Pose>(KIT, { history: { ms: 50, tape } });
-  m.sync(0);
-  // A rate pins the start to host time.
-  m.rate = 0.5;
-  m.sync(20);
-  const h = m.cue({ patch: keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]), start: 1000 });
-  for (let u = 40; u <= 300; u += 20) {
-    m.sync(u);
-    // A call the drive runs back past keeps it held at the floor rather than ending it.
-    if (u === 280) h.weight = 0.5;
-  }
-  m.rate = -1;
-  for (let u = 320; u < 1000; u += 40) m.sync(u);
-  const held = m.now;
-  expect(h.state).toBe('pending');
-  const before = m.seq;
-  m.sync(1000);
-  expect(m.now).toBe(held);
-  expect(h.state).toBe('live');
-  expect(m.seq).toBe(before + 1);
-  m.seek({ frame: before });
-  expect(h.state).toBe('pending');
-});
+it.each(['plain', 'unpaced', 'start', 'in'] as const)(
+  'lands a %s start in host time once host time reaches it, held at rate 0',
+  (edge) => {
+    const m = mix<Part, Pose>(KIT, { history: { ms: 50, tape } });
+    m.sync(0);
+    if (edge !== 'unpaced') m.rate = 0.5;
+    m.sync(20);
+    const h = m.cue({
+      patch: keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]),
+      ...(edge === 'plain' || edge === 'unpaced' ? { start: 1000 } : { anchor: { [edge]: 1000 } }),
+    });
+    for (let u = 40; u <= 300; u += 20) {
+      m.sync(u);
+      // A call the drive runs back past keeps it held at the floor rather than ending it.
+      if (u === 280) h.weight = 0.5;
+    }
+    m.rate = -1;
+    for (let u = 320; u < 1000; u += 40) m.sync(u);
+    const held = m.now;
+    expect(h.state).toBe('pending');
+    const before = m.seq;
+    m.sync(1000);
+    expect(m.now).toBe(held);
+    expect(h.state).toBe('live');
+    expect(m.seq).toBe(before + 1);
+    m.seek({ frame: before });
+    expect(h.state).toBe('pending');
+  },
+);
 
 it('lands a start given in host time on time after the drive ends', () => {
   const m = taped();
@@ -295,4 +300,44 @@ it('places a due host-time cue at the newer seek made by a drive listener', () =
   m.sync(340);
   expect(m.now).toBe(50);
   expect(pin.state).toBe('live');
+});
+
+it.each(['plain', 'start', 'in'] as const)(
+  'keeps a future %s start pending when a reverse drive stops',
+  (edge) => {
+    const m = taped();
+    m.sync(0);
+    m.sync(200);
+    m.rate = -1;
+    m.sync(250);
+    m.rate = 0;
+    const h = m.cue({
+      patch: climb(1000),
+      ...(edge === 'plain' ? { start: 275 } : { anchor: { [edge]: 275 } }),
+    });
+    expect(h.state).toBe('pending');
+    m.sync(260);
+    expect(h.state).toBe('pending');
+    m.sync(275);
+    expect(h.state).toBe('live');
+  },
+);
+
+it.each(['out', 'end'] as const)('wakes a held drive at a numeric %s edge', (edge) => {
+  const m = mix<Part, Pose>(KIT, { history: { ms: 50, tape } });
+  m.sync(0);
+  const h = m.cue({ patch: climb(2000), anchor: { [edge]: 1000 } });
+  for (let u = 20; u <= 300; u += 20) {
+    m.sync(u);
+    if (u === 280) h.weight = 0.5;
+  }
+  m.rate = -1;
+  for (let u = 320; u < 1000; u += 40) m.sync(u);
+  expect(h.state).toBe('live');
+  const before = m.seq;
+  m.sync(1000);
+  expect(h.state).toBe('done');
+  expect(m.seq).toBe(before + 1);
+  m.sync(1010);
+  expect(m.seq).toBe(before + 1);
 });

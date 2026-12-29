@@ -8,7 +8,7 @@ import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import type { Placed } from './anchor.js';
 import { fadeMsFor, same } from './clock.js';
-import { firstUnder, mixTime, ownerRead, untilFromStart } from './map.js';
+import { firstUnder, mixStart, mixTime, ownerRead, untilFromStart } from './map.js';
 import { ownerAnchor } from './origin.js';
 import { descendants } from './owner.js';
 import { mixAt, resolve } from './resolve.js';
@@ -19,7 +19,7 @@ import { unlisted } from './stints.js';
 const END_LENGTH: unique symbol = Symbol.for(`@msb235/blits/cue length@${release}`);
 type ShowPlacement = Placement & { [END_LENGTH]?: number };
 
-/** Keeps a show cue's derived end with its start once the start can no longer move. */
+/** Keeps a show cue’s derived end relative to its selected start. */
 export function endLength(anchor: Placement, length: number): Placement {
   const placement: ShowPlacement = { ...anchor, [END_LENGTH]: length };
   return placement;
@@ -34,13 +34,25 @@ export function endLengthOf(anchor: Placed | undefined): number | undefined {
 export function startOf<I, O>(voice: Voice<I, O>, marked = false): number {
   return voice.owner === null
     ? voice.start
-    : Math.max(voice.startFloor, mixTime(voice.owner, voice.start, marked));
+    : mixStart(voice.owner, voice.start, marked, voice.startFloor);
 }
 
 export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void {
   mix.pins ??= new Map();
   mix.pins.set(voice, u);
-  voice.pinned = u;
+}
+
+/** Register open timestamp edges for repinning and held-drive wakes. */
+export function pinVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const canDrive = mix.clock.tape !== undefined;
+  const start =
+    voice.state === 'pending' ? ((canDrive ? voice.hostStart : undefined) ?? voice.pinned) : NaN;
+  const out =
+    canDrive && voice.state !== 'fading' && voice.state !== 'done' && !voice.outSet
+      ? voice.hostOut
+      : undefined;
+  if (!Number.isNaN(start)) pin(mix, voice, start);
+  else if (out !== undefined) pin(mix, voice, out);
 }
 
 /**
@@ -49,9 +61,17 @@ export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void
  */
 export function repin<I, O>(mix: Mixer<I, O>, now = mix.sampled): void {
   const pins = mix.pins as Map<Voice<I, O>, number>;
-  for (const [voice, u] of pins) {
-    if (voice.state !== 'pending') pins.delete(voice);
-    else startAt(mix, voice, mixAt(mix, u), now);
+  for (const voice of pins.keys()) {
+    if (voice.state === 'pending' && !Number.isNaN(voice.pinned))
+      startAt(mix, voice, mixAt(mix, voice.pinned), now);
+    else if (
+      !(voice.state === 'pending' && voice.hostStart !== undefined) &&
+      (voice.hostOut === undefined ||
+        voice.outSet ||
+        voice.state === 'done' ||
+        voice.state === 'fading')
+    )
+      pins.delete(voice);
   }
 }
 
@@ -121,11 +141,14 @@ export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[]): void {
  */
 export function outTarget<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, anchor: Placed, keep = true) {
   const length = endLengthOf(anchor);
-  if (length !== undefined && voice.state !== 'pending')
-    return { time: voice.start + length, floor: undefined };
+  if (length !== undefined)
+    return {
+      time: voice.start === Infinity ? undefined : voice.start + length,
+      at: undefined,
+    };
   const by = anchor.out ?? anchor.end;
   return by === undefined
-    ? { time: null, floor: undefined }
+    ? { time: null, at: undefined }
     : resolve(mix, by, voice, undefined, 'out', keep);
 }
 
@@ -136,7 +159,7 @@ export function outTarget<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, anchor: Pl
 const spot = { start: Number.NaN, floor: 0, out: 0, over: 0, early: false };
 
 /** The mix time an owner's clock reads `t`: by the clocks it ran on where that has passed at `now`, else as it runs now. */
-function readsAt<I, O>(owner: Voice<I, O>, t: number, now: number): number {
+export function readsAt<I, O>(owner: Voice<I, O>, t: number, now: number): number {
   const at = mixTime(owner, t);
   return at <= now ? firstUnder(owner, t) : at;
 }
@@ -189,7 +212,10 @@ function startNext<I, O>(
     if (Number.isFinite(floor)) floor -= fade;
     if (o === null) start = t - Math.max(fade, enter);
     else {
-      const fadeStart = fade === 0 ? t : fadeFrom(o, t, result.floor, fade, mix.sampled);
+      const fadeStart =
+        fade === 0
+          ? t
+          : fadeFrom(o, t, typeof by === 'number' ? undefined : result.at, fade, mix.sampled);
       const arcStart = t - enter;
       start =
         enter === 0 || readsAt(o, fadeStart, mix.sampled) <= readsAt(o, arcStart, mix.sampled)
@@ -214,14 +240,16 @@ function outNext<I, O>(
   keep: boolean,
 ): boolean {
   if (voice.state === 'fading' || voice.outSet) return false;
-  const { time: t, floor } = outTarget(mix, voice, anchor, keep);
+  const { time: t, at: date } = outTarget(mix, voice, anchor, keep);
   if (t === null) return false;
   let at = Number.POSITIVE_INFINITY;
   let over = Number.NaN;
   let early = false;
-  if (t !== undefined && !(anchor.end !== undefined && voice.placing && voice.start === Infinity)) {
-    const m = floor ?? (voice.owner === null ? t : mixTime(voice.owner, t));
-    const start = startOf(voice);
+  let start = t === undefined ? Infinity : startOf(voice);
+  // A clock that turns can project the start onto a future return after the voice already opened.
+  if (voice.state === 'live' && voice.opened < start) start = voice.opened;
+  if (t !== undefined && (anchor.end === undefined || start !== Infinity)) {
+    const m = date ?? (voice.owner === null ? t : mixTime(voice.owner, t));
     at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);
     // A fade out begins no earlier than its voice starts, and one that has to end by `m`
     // is shortened to; an end before the start leaves the voice an instant at its start.
@@ -289,8 +317,13 @@ function settle<I, O>(mix: Mixer<I, O>): boolean {
  */
 export function misplaced<I, O>(mix: Mixer<I, O>): boolean {
   if (mix.pins !== null)
-    for (const [voice, u] of mix.pins)
-      if (voice.state === 'pending' && mixAt(mix, u) !== voice.start) return true;
+    for (const voice of mix.pins.keys())
+      if (
+        voice.state === 'pending' &&
+        !Number.isNaN(voice.pinned) &&
+        mixAt(mix, voice.pinned) !== voice.start
+      )
+        return true;
   if (mix.anchored === 0) return false;
   for (const voice of mix.cued) {
     const anchor = voice.spec.anchor;

@@ -218,3 +218,65 @@ describe('a next anchor', () => {
     expect([v.state, startOf(m, v.id)]).toEqual(['live', 100]);
   });
 });
+
+const nextBeat = { name: 'beat', resolver: 'next' as const };
+const scoredBeat = { ...nextBeat, score: 's' };
+
+it('uses a next announcement crossed by the first sync after it was announced', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const v = m.cue({ patch: hold(1000), anchor: { start: { with: nextBeat } } });
+  m.announce('beat', { at: 100 });
+  m.sync(110);
+  expect([v.state, startOf(m, v.id)]).toEqual(['live', 100]);
+});
+
+it('skips an external next mark before the owner opens', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.announce('beat', { at: 100, score: 's' });
+  m.announce('beat', { at: 300, score: 's' });
+  const owner = m.owns({ start: 200 });
+  const v = m.cue({ owner, patch: hold(1000), anchor: { start: { with: scoredBeat } } });
+  m.sync(310);
+  expect([v.state, startOf(m, v.id)]).toEqual(['live', 100]);
+});
+
+it('redates the selected next announcement when the mix changes rate', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.announce('beat', { at: 100 });
+  m.announce('beat', { at: 400 });
+  const v = m.cue({ patch: hold(1000), anchor: { start: { with: nextBeat } } });
+  m.sync(50);
+  m.rate = 0.5;
+  m.sync(110);
+  expect([v.state, startOf(m, v.id)]).toEqual(['live', 75]);
+});
+
+it('keeps an offset next end after the selected voice departs', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: hold(100), name: 'beat', start: 0 });
+  m.cue({ patch: hold(100), name: 'beat', start: 500 });
+  const v = m.cue({ patch: hold(1000), anchor: { start: { after: nextBeat, by: 200 } } });
+  m.sync(125);
+  m.sync(310);
+  expect([v.state, startOf(m, v.id)]).toEqual(['live', 300]);
+});
+
+it('keeps the picked next beat while a playing voice waits to fade', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.announce('beat', { at: 100 });
+  m.announce('beat', { at: 400 });
+  const v = m.cue({
+    patch: hold(1000),
+    loop: true,
+    fade: { out: 100 },
+    anchor: { out: { with: nextBeat, by: 100 } },
+  });
+  m.sync(110);
+  m.sync(210);
+  expect(v.state).toBe('fading');
+});

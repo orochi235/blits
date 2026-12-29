@@ -114,6 +114,43 @@ export function anchorOf(t: Target): Anchor {
   } as unknown as Anchor;
 }
 
+/** Public fields a voice spec may supply through non-enumerable properties. */
+const VOICE_FIELDS = [
+  'patch',
+  'as',
+  'target',
+  'subjects',
+  'start',
+  'rate',
+  'seek',
+  'stepMs',
+  'catchUp',
+  'loop',
+  'remap',
+  'stagger',
+  'freeze',
+  'weight',
+  'axes',
+  'within',
+  'fade',
+  'role',
+  'from',
+  'tags',
+  'replaces',
+  'track',
+  'name',
+  'score',
+  'hits',
+  'marks',
+  'owner',
+  'faster',
+  'slower',
+  'overlap',
+  'ballast',
+  'priority',
+  'rank',
+] as const satisfies readonly (keyof VoiceSpec<unknown, unknown>)[];
+
 /**
  * Reads what a spec's host gave it: the anchors of its placement and its `earliest`, refusing two
  * starts, two ends, and two ways of naming its subjects. Every spec a voice is made from comes
@@ -123,7 +160,6 @@ export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
   const { anchor, earliest } = given;
   if (given.subjects !== undefined && given.target !== undefined)
     throw new Error('blits: a voice takes target or subjects, not both');
-  if (anchor === undefined && earliest === undefined) return given as Cued<I, O>;
   let placed: Placed | undefined;
   if (anchor !== undefined) {
     if (anchor.start !== undefined && anchor.in !== undefined)
@@ -140,9 +176,15 @@ export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
       (placed as Record<string, unknown>)[side] = readTime(a, side);
     }
   }
-  return {
+  const spec: Cued<I, O> = {
     ...given,
     anchor: placed,
     earliest: earliest === undefined ? undefined : readTime(earliest, 'earliest'),
   };
+  for (const key of VOICE_FIELDS) {
+    if (Object.hasOwn(spec, key)) continue;
+    const value = given[key];
+    if (value !== undefined) Reflect.set(spec, key, value);
+  }
+  return spec;
 }

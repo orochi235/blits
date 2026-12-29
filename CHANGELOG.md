@@ -455,6 +455,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Stop the driver pause comparison when the scene resumes its clock.
 
 - Preserve history-free projections across a debugger step.
+- Accept starts resolved by independent outs and refuse impossible placements through owner openings, span floors, coast marks, and fade-in bounds.
+
+- Keep next anchors on usable marks across coarse syncs, rate changes, voice departures, and paging of open fade-out edges.
+
+- Land numeric placement edges at their host timestamps while a reverse drive holds the mix clock still.
+
+- Refuse member grids that conflict with a transport grid preserved ahead of a rewound clock.
+
+- Apply debugger grid edits immediately while preserving pending host grids and checking taped writes against replayable settings.
+
+- Reconcile held grid conflicts when live playback or a projection runs out of recorded calls.
+
+- Order anchor joins in mix time while an owner is stopped or reversing, and keep the dates of backdated outs and marks on stationary owner clocks.
+
+- Release superseded grid writes once the paused frames that used them expire.
+
+- Preserve voice options supplied by prototype getters when capturing a cue spec.
+
+- Date an owned start no earlier than the anchor floors of its owners.
+
+- Skip masked grid writes when scheduling the next sample or tracing grid boundaries.
+
+- Measure a show cue’s length from its selected start, even while the cue is pending.
+
+- Project historical frames with the grid settings in force in those frames, including during a pause.
+
+- Keep a pending child’s anchored end open while its owner’s clock cannot reach its start.
 
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
   read could see. A clock sought ahead, back, and run on split the step there in two.

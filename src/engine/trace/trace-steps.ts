@@ -31,10 +31,25 @@ export function stepsIn<I, O>(
 ): Steps | null {
   const next = nextStamp(mix.transport);
   const replayed = next !== undefined && next.at <= to ? standingAt(mix, to) : undefined;
-  const read = replayed ?? mix;
-  if (griddedIn(read, from, to) !== 'all') return null;
-  const cells = boundariesIn(read, from, to, most);
   const calls = callTimes(mix.transport, from, to);
+  const last = calls.at(-1);
+  // A read that exhausts the tape can discard a grid it sampled by before its last call.
+  const split =
+    replayed !== undefined &&
+    mix.transport.gridsHeld &&
+    last !== undefined &&
+    last > from &&
+    last > mix.now
+      ? last
+      : from;
+  const read = replayed ?? mix;
+  const before = split > from ? (standingAt(mix, -above(-split)) ?? mix) : read;
+  if (split > from && griddedIn(before, from, split) !== 'all') return null;
+  if (split < to && griddedIn(read, split, to) !== 'all') return null;
+  const cells = [
+    ...boundariesIn(before, from, split, most),
+    ...boundariesIn(read, split, to, most),
+  ];
   const inside = calls.filter((t) => t > from && t < to);
   const at =
     inside.length === 0 ? cells : [...new Set([...cells, ...inside])].sort((a, b) => a - b);

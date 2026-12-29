@@ -16,7 +16,7 @@ import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
-import { place } from '../../time/place.js';
+import { pinVoice, place } from '../../time/place.js';
 import { announcedOnDrive, unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
 import { dropRemade, restoreJoinOrder } from '../../time/transport/joined.js';
@@ -413,7 +413,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     let u: number;
     let last = Number.NaN;
     try {
-      if (transport.gridsHeld && !transport.driving) dropGrids(transport);
+      if (!transport.driving) dropGrids(transport);
       last = replay(transport, (s) => s.at <= t);
       const ticked = transport.ticked;
       const paced = transport.pace !== null;
@@ -486,7 +486,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       if (drop.seq >= frame.seq) reduced.set(drop.mix, drop.mix.reduced);
     const pager = transport.pager;
     if (pager !== null) pager.store.cut(frame.seq);
-    if (transport.gridsHeld && !transport.driving) dropGrids(transport);
+    if (!transport.driving) dropGrids(transport);
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
     const stamp = Number.isNaN(end) ? hostBack(transport, t, frame) : end;
@@ -844,11 +844,7 @@ function back<I, O>(
   mix.heldTo = t;
   mix.movedTo = t;
   mix.pins = null;
-  for (const voice of kept)
-    if (voice.state === 'pending' && !Number.isNaN(voice.pinned)) {
-      mix.pins ??= new Map();
-      mix.pins.set(voice, voice.pinned);
-    }
+  for (const voice of kept) pinVoice(mix, voice);
   mix.due.clear();
   for (const voice of kept) schedule(mix, voice);
   mix.stir();

@@ -368,6 +368,9 @@ runs at the precision of its runtime.
 - **A grid set under a reverse drive starts where it was written** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D18), over starting wherever the drive ended. Until the clock comes to that time again it stays held and
   off the tape, whose calls are made at the present. A seek drops it, as it does any held grid, and so does a new write.
+- **Debugger grid edits sit over host grid writes.** A debugger edit takes effect immediately.
+  Host writes and tape replay validate against host settings. A live host write clears debugger
+  edits on the mixes it reaches, while replay and promotion leave those edits in place.
 - **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
@@ -377,6 +380,10 @@ runs at the precision of its runtime.
   longer. Freed as soon as a new branch starts, it could go to another placement, even of the same subject, whose `put` would move the first one's
   position before the host picked its branch back. Held for as long as history reaches, a host that keeps seeking back and
   placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
+- **A member grid must agree with preserved transport settings ahead of a rewind.** Joining and
+  writing a member grid check the transport’s retained future grid marks. A join also checks
+  future taped grid writes because its initial setting exists during replay. A later member write
+  held over the tape follows the usual promotion rule.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
   anywhere, and which grid it read there turned on when it last synced. A new one replaces those at or after its own time.
@@ -1435,12 +1442,27 @@ record at an earlier time. A numbered preparation passes the frame to the store 
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
 
+### Placement cycles distinguish prerequisites from bounds
+
+The cue checks the marks it can affect, including marks projected through an owner and the floors and
+rank order a span uses. A cycle of prerequisites cannot place. A bound, such as the start clamping an
+out or the out cutting off a coast, can participate in a consistent cycle. Refuse a bound cycle only
+when its known offsets make it contradictory. Offsets through a variable owner clock or a query that
+chooses by time can be unknown, so those bounds alone do not justify refusing a cue.
+
+### Anchor joins order marks by mix time
+
+A mark carries its mix time alongside its reading on the owner’s clock. Apply an offset on
+the owner’s clock before dating and ordering the result. An unshifted mark keeps its date
+across changes in the owner’s rate and while that clock holds a reading. Unknown members
+supply lower bounds in mix time so an `any` can wait for a potentially earlier mark.
+
 ### Pending `next` anchors keep their selected mark
 
-An anchor's offset is measured on the owner's clock and a join can carry a different offset for
-each member. Until the voice starts, each `next` query looks from the earlier of now and the
-unshifted mix time of its last pick. That keeps a coarse frame from skipping a mark a finer frame
-would have used. History restores those picks, and paging keeps the announcements they can use.
+While the edge can still move, its `next` query searches from the previous placement sample.
+The first search begins at the cue or its earlier placed start. The last usable pick remains a
+candidate by identity even if the clock moves its date or its voice leaves. History restores the
+search and the selected source, and paging retains the announcements an open edge can still use.
 
 ### Waiting children leave at their owner’s opening
 

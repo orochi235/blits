@@ -855,6 +855,29 @@ describe('a show', () => {
     expect(at(m, 310)[0]).toBe(0);
   });
 
+  it('measures a length from the selected next start while the cue is pending', () => {
+    const m = make({ history: { ms: 5000, tape } });
+    m.announce('beat', { at: 75, score: 'clock' });
+    m.announce('beat', { at: 150, score: 'clock' });
+    m.sync(100);
+    play(
+      m,
+      {
+        cues: [
+          {
+            name: 'clip',
+            kind: 'fa',
+            start: { before: { name: 'beat', score: 'clock', resolver: 'next' }, by: 100 },
+            length: 40,
+          },
+        ],
+      },
+      KINDS,
+      { start: 0 },
+    );
+    expect(marksOf(m, 'clip')).toMatchObject({ start: 50, end: 90 });
+  });
+
   it('plays a numeric end before its start as an instant, as an anchored one', () => {
     const m = make();
     play(m, { cues: [{ name: 'back', kind: 'a', start: 100, end: 50 }] }, KINDS);

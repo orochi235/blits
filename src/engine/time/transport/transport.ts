@@ -56,7 +56,7 @@ import {
 import { checkGrid, GridLine } from '../grid.js';
 import { commitGrids, nextFrameOn, setGrid, tickerNext } from '../grid-set.js';
 import { leavesAt } from '../map.js';
-import { pin } from '../place.js';
+import { pinVoice } from '../place.js';
 import { type Announced, announce, keptMarks, landAnnounced } from './announce.js';
 import { dozing } from './doze.js';
 import {
@@ -995,11 +995,14 @@ export class Transport implements TransportApi {
     const pace = new Pace(this.history !== undefined || this.projecting);
     this.pace = pace;
     this.pacedSeq = this.seq;
-    // Until now mix time was host time, so a pending voice's start is the host time it was given.
+    // An unpaced clock without a drive does not need to track pinned starts until its first rate write.
     for (const m of this.members)
       for (const v of m.cued)
-        if (v.state === 'pending' && !v.placing && v.owner === null && v.spec.start !== undefined)
-          pin(m, v, v.start);
+        if (v.state === 'pending' && !v.placing && v.owner === null && v.spec.start !== undefined) {
+          // Older stored cues may only have their original mix time.
+          if (Number.isNaN(v.pinned)) v.pinned = v.start;
+          pinVoice(m, v);
+        }
     return pace;
   }
 
@@ -1423,8 +1426,10 @@ export class Transport implements TransportApi {
    * transport with no history keeps its own: with its last mix gone, its clock runs and seeks back anywhere.
    */
   private shedGrids(reach: number): void {
-    if (this.history !== undefined || !this.shared) this.grids?.shed(reach);
-    for (const m of this.members) m.grids?.shed(reach);
+    const paused =
+      this.history !== undefined && Number.isFinite(reach) ? this.pausedFrame() : undefined;
+    if (this.history !== undefined || !this.shared) this.grids?.shed(reach, paused);
+    for (const m of this.members) m.grids?.shed(reach, paused);
   }
 
   get grid(): number {

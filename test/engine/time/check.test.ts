@@ -173,3 +173,57 @@ describe('a placement that waits on itself', () => {
     ).toThrow(/itself/);
   });
 });
+
+it.each([false, true])('places a start fixed by an independent out, swapped %s', (swapped) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const a = {
+    patch: hold(1000),
+    name: 'A',
+    loop: true,
+    anchor: { start: { with: 'B' }, out: 500 },
+  } as const;
+  const b = { patch: hold(1000), name: 'B', anchor: { start: { of: 'A', mark: 'out' } } } as const;
+  m.cue(swapped ? b : a);
+  m.cue(swapped ? a : b);
+  expect([startOf(m, 'A'), startOf(m, 'B')]).toEqual([500, 500]);
+  m.sync(510);
+});
+
+it.each([false, true])('allows a fade out at exactly the in mark, swapped %s', (swapped) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const a = {
+    patch: hold(1000),
+    name: 'A',
+    fade: { in: 100 },
+    anchor: { out: { with: 'B' } },
+  } as const;
+  const b = { patch: hold(1000), name: 'B', anchor: { start: { of: 'A', mark: 'in' } } } as const;
+  m.cue(swapped ? b : a);
+  m.cue(swapped ? a : b);
+  m.sync(90);
+  expect(startOf(m, 'B')).toBe(100);
+});
+
+it.each([
+  ['together', 100],
+  ['queue', 200],
+] as const)('places a span floor after an independent sibling under %s', (order, start) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 300, order });
+  m.cue({ owner, patch: hold(100), name: 'A', earliest: { with: 'B' } });
+  m.cue({ owner, patch: hold(100), name: 'B', rank: -1, earliest: 100 });
+  m.sync(90);
+  expect([startOf(m, 'A'), startOf(m, 'B')]).toEqual([start, 100]);
+});
+
+it('places a dependent start just after an inner mark it cuts off', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: hold(100), name: 'A', marks: { hit: 50 }, anchor: { out: { with: 'B' } } });
+  m.cue({ patch: hold(100), name: 'B', anchor: { start: { of: 'A', mark: 'hit', by: 1 } } });
+  m.sync(10);
+  expect(startOf(m, 'B')).toBe(51);
+});

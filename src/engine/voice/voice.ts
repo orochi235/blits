@@ -53,7 +53,7 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import type { ReducedSwitches } from '../time/reduced.js';
-import type { NextAnnouncement, ResolvedTime } from '../time/resolve.js';
+import type { NextAnnouncement, NextReading, ResolvedTime } from '../time/resolve.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
@@ -132,7 +132,7 @@ export interface Controls extends Clock {
   /** Its `left` is absent from a store written before a span kept it. */
   fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
-  answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement> | null;
+  answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement | NextReading> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
 }
@@ -516,6 +516,9 @@ export class Voice<I, O> {
   pinned = Number.NaN;
   /** The mix's offset when it was cued: a timestamp in its anchor converts at this one. */
   offset = 0;
+  /** Numeric anchor edges, converted once from timestamps at the cue. */
+  hostStart?: number;
+  hostOut?: number;
   /** Cued with no start while its mix slept, so the next sync sets its start. */
   waking = false;
   /** The recorded sleep a cue without an explicit start waits for. */
@@ -535,7 +538,7 @@ export class Voice<I, O> {
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
-  answers: Map<string, number | ResolvedTime | NextAnnouncement> | null = null;
+  answers: Map<string, number | ResolvedTime | NextAnnouncement | NextReading> | null = null;
   /** What each of its anchors' queries has read of each mix's gone voices (`place.ts`'s `Fold`). */
   folds: Map<unknown, WeakMap<object, unknown>> | null = null;
   /** The record `setting.keep` writes to: the one its patch or signal is being called for. */
