@@ -14,6 +14,9 @@ export type Value = number | readonly number[];
  */
 export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
 
+/** A motion control accepts its authored values and readings on the same axes. */
+export type MotionInput<V extends Value> = V | Widen<V>;
+
 /**
  * Channels that can hold every value produced by the motion, including interpolated values and
  * the motion's tuple width. A channel typed `unknown` can hold either shape.
@@ -68,7 +71,7 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
    * stagger, its first read, after any change with a time due by then. A subject faded out of the
    * voice comes back at the latest frame too, however long it is before it is next read.
    */
-  push(subject: I, velocity: V, at?: number): void;
+  push(subject: I, velocity: MotionInput<V>, at?: number): void;
   /**
    * Puts `subject` at `value` from voice time `at`, which defaults as {@link Moving.push | `push`}'s
    * does. A spring keeps its velocity and heads for its target. A glide keeps its velocity and
@@ -76,7 +79,7 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
    * an unbounded glide, with no spring back, until the next {@link Moving.push | `push`}. A tween starts a new full stretch to its target, taking its velocity from that
    * stretch's easing curve.
    */
-  set(subject: I, value: V, at?: number): void;
+  set(subject: I, value: MotionInput<V>, at?: number): void;
 }
 
 /**
@@ -203,7 +206,7 @@ export interface Spring<I, O, V extends Value> extends Moving<I, O, V> {
    * for {@link Moving.push | `push`}, including deferring to the next sync after the host reads
    * {@link Mix.inert | `inert`} as true.
    */
-  to(subject: I, target: V, at?: number): void;
+  to(subject: I, target: MotionInput<V>, at?: number): void;
 }
 
 /**
@@ -227,5 +230,5 @@ export interface Tween<I, O, V extends Value> extends Omit<Moving<I, O, V>, 'pus
    * from where it is. `at` defaults as it does for {@link Moving.set | `set`}, including deferring
    * to the next sync after the host reads {@link Mix.inert | `inert`} as true.
    */
-  to(subject: I, target: V, at?: number): void;
+  to(subject: I, target: MotionInput<V>, at?: number): void;
 }

@@ -8,6 +8,7 @@ import type {
   GlideEdge,
   GlideOptions,
   Motion,
+  MotionInput,
   PerSubject,
   Spring,
   SpringOptions,
@@ -122,7 +123,7 @@ class MotionPatch<I, O, V extends Value> {
     state.sample(s, setting.elapsed, state.xs, state.vs, state.coverage);
     return { [this.writes[0] as keyof O]: state.value(s, state.xs) } as Partial<O>;
   }
-  set(subject: I, value: V, at?: number): void {
+  set(subject: I, value: MotionInput<V>, at?: number): void {
     this.motions.writable('set');
     this.motions.change(subject, { at, x: axes(value) });
   }
@@ -133,14 +134,14 @@ class MotionPatch<I, O, V extends Value> {
 }
 
 class TweenPatch<I, O, V extends Value> extends MotionPatch<I, O, V> {
-  to(subject: I, goal: V, at?: number): void {
+  to(subject: I, goal: MotionInput<V>, at?: number): void {
     this.motions.writable('retarget');
     this.motions.change(subject, { at, to: axes(goal) });
   }
 }
 
 class SpringPatch<I, O, V extends Value> extends TweenPatch<I, O, V> {
-  push(subject: I, velocity: V, at?: number): void {
+  push(subject: I, velocity: MotionInput<V>, at?: number): void {
     this.motions.writable('push');
     this.motions.change(subject, { at, v: axes(velocity) });
   }
@@ -154,7 +155,7 @@ class GlidePatch<I, O, V extends Value> extends MotionPatch<I, O, V> {
   ) {
     super(writes, motions);
   }
-  push(subject: I, velocity: V, at?: number): void {
+  push(subject: I, velocity: MotionInput<V>, at?: number): void {
     this.motions.writable('push');
     this.motions.change(subject, { at, v: axes(velocity) });
   }
