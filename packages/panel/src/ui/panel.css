@@ -216,6 +216,7 @@
 }
 
 .bp-row:has(> .bp-head) {
+  flex-wrap: wrap;
   align-items: baseline;
   margin-top: 6px;
 }

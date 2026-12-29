@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep the circles control within narrow sidebars.
+
 - Reveal the full subject label when hovering over a clipped subject button.
 
 - Plot watched reads at their own sample time and keep channels sampled at different times out of the same point.
