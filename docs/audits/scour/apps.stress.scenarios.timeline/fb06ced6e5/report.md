@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.stress.scenarios.timeline` (4 files, 47
 `fb06ced6e5`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D16 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr scour report apps.stress.scenarios.timeline` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: the next pass is expected to find fewer than 1 new defect (0.69). The next defect should cost about $0.42. `skulkr ledger report apps.stress.scenarios.timeline` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        4 |   0 |       21 |   7 |   5 |       25.1 |    4.1 |    12.4% | $0.19 |    $0.06 |     1.0 |
 |   7 | codex  |        4 |   1 |       22 |   8 |   5 |       27.5 |    5.5 |    13.8% | $0.23 |    $0.06 |     1.3 |
 |   8 | codex  |        4 |   0 |       22 |   7 |   5 |       26.3 |    4.3 |    11.2% | $0.20 |    $0.07 |     1.1 |
+|   9 | codex  |        4 |   4 |       26 |  11 |   5 |       36.8 |   10.8 |    17.6% | $0.29 |    $0.07 |     2.1 |
+|  10 | codex  |        2 |   0 |       26 |   9 |   7 |       31.2 |    5.2 |    13.2% | $0.24 |    $0.08 |     1.6 |
+|  11 | codex  |        2 |   1 |       27 |  10 |   6 |       34.6 |    7.6 |    14.9% | $0.38 |    $0.09 |     2.8 |
+|  12 | codex  |        2 |   0 |       27 |   9 |   7 |       32.3 |    5.3 |    12.7% | $0.24 |    $0.10 |     1.4 |
 
 ## Estimates
 
@@ -31,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        8 |        9.2 |    1.2 |    11.7% |       – |
-| all sources | Chao2     |         8 |       22 |        8.0 |    4.3 |    11.2% |       – |
+| codex       | Chao2     |         4 |        5 |        5.8 |    0.8 |    12.0% |       – |
+| all sources | Chao2     |        12 |       27 |       12.0 |    5.3 |    12.7% |       – |
 
 ## Defects
 
@@ -62,3 +66,8 @@ Each source's column counts the occasions that found the defect.
 | D20 | Shuttle ramps apply the requested duration on two different clocks                      | apps/stress/src/scenarios/timeline/script.ts:93 (apply)                                                              |     5 |     3 | medium   |
 | D21 | The exact-time reader documents reel time but accepts mix time                          | apps/stress/src/scenarios/timeline/build.ts:137 (readAt)                                                             |     5 |     1 | low      |
 | D22 | A canceled ramp counts as a reversal before the reel turns                              | apps/stress/src/scenarios/timeline/script.ts:72 (direction)                                                          |     7 |     1 | low      |
+| D23 | The frame-rate comparison can miss disagreement between two reference runs              | apps/stress/src/scenarios/timeline/scenario.ts:95 (check)                                                            |     9 |     1 | low      |
+| D24 | A failing reference setup skips teardown of the mixes already opened                    | apps/stress/src/scenarios/timeline/scenario.ts:75 (check)                                                            |     9 |     2 | low      |
+| D25 | A negative clip coordinate shifts unrelated clips horizontally                          | apps/stress/src/scenarios/timeline/view.ts:19 (draw)                                                                 |     9 |     1 | low      |
+| D26 | An in-progress scrub can branch the recorded timeline at a reel boundary                | apps/stress/src/scenarios/timeline/script.ts:111 (act)                                                               |     9 |     4 | medium   |
+| D27 | A debugger seek can be counted as a new reversal                                        | apps/stress/src/scenarios/timeline/script.ts:129 (played)                                                            |    11 |     2 | low      |

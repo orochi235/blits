@@ -94,6 +94,54 @@
    "at": "2026-12-23T04:53:58.279Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2948571,
+   "minutes": 2.1274166666666665,
+   "at": "2026-12-27T16:15:21.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.239949,
+   "minutes": 1.6103333333333332,
+   "at": "2026-12-27T16:17:05.118Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3752399,
+   "minutes": 2.8123,
+   "at": "2026-12-27T16:20:01.240Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.24242370000000002,
+   "minutes": 1.4316499999999999,
+   "at": "2026-12-27T16:21:30.906Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -607,10 +655,126 @@
      7
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "The frame-rate comparison can miss disagreement between two reference runs",
+   "where": "apps/stress/src/scenarios/timeline/scenario.ts:95 (check)",
+   "severity": "low",
+   "scenario": "At one checkpoint a near-rest channel reads 0 at 60 fps, 0.00000075 at 61 fps and -0.00000075 at 120 fps. Both comparisons against 60 fps pass, but the last two references disagree by 0.0000015, above the declared tolerance. The channel stays eligible for the live comparison and the frame-rate disagreement goes unreported.",
+   "size": "function",
+   "cause": "nontransitive tolerance compared against one reference",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failing reference setup skips teardown of the mixes already opened",
+   "where": "apps/stress/src/scenarios/timeline/scenario.ts:75 (check)",
+   "severity": "low",
+   "scenario": "If a later reference fails during its initial sync or buffer allocation in a stress run, the earlier reference mixes have already been built and registered. The exception leaves the map before the cleanup block is entered, so none of the open references is closed. A reference whose setup fails after build also needs teardown.",
+   "size": "function",
+   "cause": "resource acquisition outside cleanup block",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/timeline/scenario.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "A negative clip coordinate shifts unrelated clips horizontally",
+   "where": "apps/stress/src/scenarios/timeline/view.ts:19 (draw)",
+   "severity": "low",
+   "scenario": "clipPatch can generate a clip moving from x=20 to x=-100. As that clip passes zero, it starts moving the frame's left bound, so a different clip at x=500 moves right on the canvas even if its own coordinate stays fixed. When the negative clip leaves, the other bar shifts back. The supported coordinate range can be mapped consistently across frames.",
+   "size": "function",
+   "cause": "horizontal axis recomputed from current poses",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An in-progress scrub can branch the recorded timeline at a reel boundary",
+   "where": "apps/stress/src/scenarios/timeline/script.ts:111 (act)",
+   "severity": "medium",
+   "scenario": "A scrub can seek to a historical moment just after a reverse sync crossed below 400 ms and before the following step corrected direction. At the next scrub frame, act writes reel.rate before seeking the next increment. If recorded calls lie ahead, that owner write forks the tape. A forward scrub can then miss the recorded head correction and subsequent edits it was meant to revisit. The tail jump has the same issue. Boundary playback controls should run on played frames, while the scrub itself should seek through the existing history.",
+   "size": "function",
+   "cause": "playback boundary writes run before scrub handling",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/timeline/script.ts",
+    "apps/stress/test/timeline.test.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A debugger seek can be counted as a new reversal",
+   "where": "apps/stress/src/scenarios/timeline/script.ts:129 (played)",
+   "severity": "low",
+   "scenario": "Record a stretch running backward well above the 400 ms head guard, then turn forward. Between scenario steps, seek the mix back into that reverse stretch using the debugger. On the next ordinary frame, `played` compares the restored negative reel rate to the cached positive rate from before the seek and increments `reversals`, although the reel stayed negative throughout that frame. Script-owned seeks update the comparison baseline, so the same restoration through the editor counts no reversal.",
+   "fix": [
+    "apps/stress/src/scenarios/timeline/scenario.ts",
+    "apps/stress/test/timeline.test.ts"
+   ],
+   "size": "function",
+   "cause": "reversal baseline survives seeks made outside the editor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
   }
  ],
  "lines": 472,
- "reviewAt": "a3957356ae39c879801014174d968c452b0da484",
+ "reviewAt": "e8712e40d517357ffabfcffa2366176b787a874e",
  "fixMoves": [
   {
    "run": 112,
@@ -626,6 +790,32 @@
    "from": "cf74cabcbb2db31901919c5d8d0b888443777205",
    "to": "a3957356ae39c879801014174d968c452b0da484",
    "kept": 0.973
+  },
+  {
+   "after": 8,
+   "from": "ada33ae457e55288c2c892af11185598e3fa9617",
+   "to": "e8712e40d517357ffabfcffa2366176b787a874e",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "a3957356ae39c879801014174d968c452b0da484",
+   "to": "ada33ae457e55288c2c892af11185598e3fa9617",
+   "changed": true
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "ada33ae457e55288c2c892af11185598e3fa9617",
+   "to": "ada33ae457e55288c2c892af11185598e3fa9617",
+   "changed": false
   }
  ]
 }
