@@ -29,6 +29,7 @@ import {
   rebaseWith,
   spanOf,
 } from '../time/clock.js';
+import { boundsCue } from '../time/cue-layer.js';
 import { lastRunBack, nextReach } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
 import { hasStarted } from '../time/origin.js';
@@ -641,7 +642,8 @@ export class Voice<I, O> {
         if (this.playedSeq === seq && this.playedAs === played) this.playedSettle?.(played);
       }, clear);
     }
-    if (played && this.owner !== null) childPlayed(this.owner, at, seq, effects);
+    if (played && this.owner !== null && !this.cueBoundary)
+      childPlayed(this.owner, at, seq, effects);
   }
 
   /** How `played` settled, and the mix time and frame it did; undefined while it has not. */
@@ -666,7 +668,7 @@ export class Voice<I, O> {
   reopen(seq: number): boolean {
     let unplayed = false;
     if (this.playedAs !== undefined && !(this.playedSeq <= seq)) {
-      unplayed = this.playedAs;
+      unplayed = this.playedAs && !this.cueBoundary;
       this.playedAs = undefined;
       if (!this.playedPending) {
         this.playedPromise = null;
@@ -811,6 +813,8 @@ export class Voice<I, O> {
     if (this.holding !== null) this.holding = new Holding();
   }
 
+  readonly cueBoundary: boolean;
+
   constructor(
     readonly id: number,
     readonly spec: Cued<I, O>,
@@ -828,6 +832,7 @@ export class Voice<I, O> {
     named: Named<I> | null,
   ) {
     this.named = named;
+    this.cueBoundary = boundsCue(this);
     this.holding = patch === ownerPatch ? new Holding() : null;
     const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;

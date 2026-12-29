@@ -2,7 +2,6 @@ import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
-import { boundsCue } from './cue-layer.js';
 import { comesTo, mixTime } from './map.js';
 import { hasStarted, heldAt, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
@@ -102,7 +101,7 @@ export function turnedBack<I, O>(voice: Voice<I, O>): boolean {
 export function adopt<I, O>(owner: Voice<I, O>, child: Voice<I, O>): void {
   const h = owner.holding as Holding<Voice<I, O>>;
   h.children.push(child);
-  if (!boundsCue(child)) h.kids++;
+  if (!child.cueBoundary) h.kids++;
 }
 
 /**
