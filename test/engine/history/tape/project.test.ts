@@ -2134,12 +2134,22 @@ it('does not carry a completed rest spell from the discarded future into a branc
   expect(m.cued[0]?.subjects.get(resting)?.rests ?? []).toEqual([]);
 });
 
-it.each([false, true])(
-  'replays inputs after sampling moves backward, within one frame %s',
-  (sameFrame) => {
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+])(
+  'replays inputs after sampling moves backward, within one frame %s, from a store %s',
+  async (sameFrame, paged) => {
     const a = { id: 'a' };
-    const t = transport({ history: { ms: 1000, inputs: true, tape } });
-    const m = mix<Part, Pose>(K, { transport: t, grid: 100 }) as Mixer<Part, Pose>;
+    const store = paged ? memoryStore() : undefined;
+    const t = transport({ history: { ms: paged ? 50 : 1000, inputs: true, tape, store } });
+    const m = mix<Part, Pose>(K, {
+      name: 'player',
+      transport: t,
+      grid: 100,
+      keyOf: (s) => s.id,
+    }) as Mixer<Part, Pose>;
     const weight = level(0.1);
     m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }), weight });
     t.sync(0);
@@ -2160,7 +2170,18 @@ it.each([false, true])(
       value: 0.75,
     });
     t.sync(200);
-    if (!sameFrame) expect(m.project({ frame }).probe(a).x).toBe(0.75);
+    if (store !== undefined) {
+      t.sync(300);
+      weight.set(0.9);
+      m.probe(a);
+      t.sync(400);
+      m.probe(a);
+      expect(
+        [...store.held.values()].some((row) => row.stream === 'input' && row.seq === frame),
+      ).toBe(true);
+      await t.prepare({ frame });
+    }
+    if (!sameFrame) expect(t.project({ frame }).of(m).probe(a).x).toBe(0.75);
   },
 );
 

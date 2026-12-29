@@ -33,10 +33,18 @@ export function sampledIndex<T extends { at: number; seq: number }>(
   t: number,
   seq = Infinity,
 ): number {
-  for (let i = list.length - 1; i >= 0; i--) {
-    const entry = list[i] as T;
-    if (entry.seq <= seq && entry.at <= t) return i;
+  let end = list.length - 1;
+  if (end >= 0 && (list[end] as T).seq > seq) {
+    let lo = 0;
+    let hi = end;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((list[mid] as T).seq <= seq) lo = mid + 1;
+      else hi = mid;
+    }
+    end = lo - 1;
   }
+  for (let i = end; i >= 0; i--) if ((list[i] as T).at <= t) return i;
   return -1;
 }
 
