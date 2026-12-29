@@ -12,7 +12,7 @@ export function same(a: unknown, b: unknown): boolean {
  * of the same clone type when their contents cannot be compared synchronously.
  */
 export function sameOutput(a: unknown, b: unknown): boolean {
-  return equal(a, b, new Map(), new Map(), true);
+  return equalOutput(a, b, new Map(), new Map());
 }
 
 /** Whether the indexed prefix compares as one graph, including sharing between entries. */
@@ -22,7 +22,7 @@ export function pairOutputPrefix(from: unknown[], to: unknown[]): Map<object, ob
   const right = new Map<object, object>([[to, from]]);
   for (let i = 0; i < from.length; i++) {
     const has = Object.hasOwn(from, i);
-    if (has !== Object.hasOwn(to, i) || (has && !equal(from[i], to[i], left, right, true)))
+    if (has !== Object.hasOwn(to, i) || (has && !equalOutput(from[i], to[i], left, right)))
       return undefined;
   }
   right.delete(to);
@@ -34,7 +34,6 @@ function equal(
   b: unknown,
   left: Map<object, object>,
   right: Map<object, object>,
-  output = false,
 ): boolean {
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null)
     return Object.is(a, b);
@@ -42,20 +41,20 @@ function equal(
   if (left.has(a) || right.has(b)) return left.get(a) === b && right.get(b) === a;
   left.set(a, b);
   right.set(b, a);
-  if (!output && Object.is(a, b)) return true;
+  if (Object.is(a, b)) return true;
 
   if (a instanceof Date && b instanceof Date) return Object.is(a.getTime(), b.getTime());
   if (a instanceof RegExp && b instanceof RegExp)
     return a.source === b.source && a.flags === b.flags;
   if (a instanceof Map && b instanceof Map)
-    return a.size === b.size && equal([...a], [...b], left, right, output);
+    return a.size === b.size && equal([...a], [...b], left, right);
   if (a instanceof Set && b instanceof Set)
-    return a.size === b.size && equal([...a], [...b], left, right, output);
+    return a.size === b.size && equal([...a], [...b], left, right);
   if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b))
     return (
       a.byteOffset === b.byteOffset &&
       a.byteLength === b.byteLength &&
-      equal(a.buffer, b.buffer, left, right, output)
+      equal(a.buffer, b.buffer, left, right)
     );
   if (isBuffer(a) && isBuffer(b)) {
     if (
@@ -72,15 +71,14 @@ function equal(
     return (
       a.name === b.name &&
       a.message === b.message &&
-      (output || a.stack === b.stack) &&
+      a.stack === b.stack &&
       Object.hasOwn(a, 'cause') === Object.hasOwn(b, 'cause') &&
-      equal(a.cause, b.cause, left, right, output)
+      equal(a.cause, b.cause, left, right)
     );
   if (isBoxed(a)) return Object.is(a.valueOf(), b.valueOf());
   // A clone keeps this method only on a platform type such as `DOMRect`, which lists its fields by it.
   const { toJSON } = a as { toJSON?: unknown };
-  if (typeof toJSON === 'function')
-    return equal(toJSON.call(a), toJSON.call(b), left, right, output);
+  if (typeof toJSON === 'function') return equal(toJSON.call(a), toJSON.call(b), left, right);
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
   } else {
@@ -92,9 +90,9 @@ function equal(
           a.height === b.height &&
           a.colorSpace === b.colorSpace &&
           a.pixelFormat === b.pixelFormat &&
-          equal(a.data, b.data, left, right, output)
+          equal(a.data, b.data, left, right)
         );
-      return output;
+      return false;
     }
   }
   const ak = Object.keys(a);
@@ -103,14 +101,8 @@ function equal(
     ak.length === bk.length &&
     ak.every(
       (k, i) =>
-        (output ? Object.prototype.propertyIsEnumerable.call(b, k) : k === bk[i]) &&
-        equal(
-          (a as Record<string, unknown>)[k],
-          (b as Record<string, unknown>)[k],
-          left,
-          right,
-          output,
-        ),
+        k === bk[i] &&
+        equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], left, right),
     )
   );
 }
@@ -143,3 +135,139 @@ declare const ImageData: new (
   readonly pixelFormat?: string;
   readonly data: ArrayBufferView;
 };
+
+/** The fields a structured output exposes for comparison and diagnostics. */
+export interface OutputParts {
+  readonly name: string;
+  readonly fields: ReadonlyMap<PropertyKey, unknown>;
+  /** Buffer contents have values but no separate identity within the graph. */
+  readonly bytes?: Uint8Array;
+}
+
+/** Native values do not expose their contents through enumerable fields. */
+export function outputParts(value: object): OutputParts | undefined {
+  const parts = (name: string, fields: [PropertyKey, unknown][]): OutputParts => ({
+    name,
+    fields: new Map(fields),
+  });
+  if (value instanceof Date) return parts('Date', [['time', value.getTime()]]);
+  if (value instanceof RegExp)
+    return parts('RegExp', [
+      ['source', value.source],
+      ['flags', value.flags],
+    ]);
+  if (value instanceof Map) {
+    const fields = new Map<PropertyKey, unknown>();
+    let i = 0;
+    for (const [key, item] of value) {
+      fields.set(`[${i}].key`, key);
+      fields.set(`[${i++}].value`, item);
+    }
+    return { name: 'Map', fields };
+  }
+  if (value instanceof Set) {
+    const fields = new Map<PropertyKey, unknown>();
+    let i = 0;
+    for (const item of value) fields.set(`[${i++}]`, item);
+    return { name: 'Set', fields };
+  }
+  if (ArrayBuffer.isView(value))
+    return parts(Object.prototype.toString.call(value).slice(8, -1), [
+      ['byteOffset', value.byteOffset],
+      ['byteLength', value.byteLength],
+      ['buffer', value.buffer],
+    ]);
+  if (isBuffer(value)) {
+    const buffer = parts(Object.prototype.toString.call(value).slice(8, -1), [
+      ['byteLength', value.byteLength],
+      ['maxByteLength', value.maxByteLength],
+      ['resizable', value.resizable],
+      ['growable', value.growable],
+    ]);
+    return { ...buffer, bytes: new Uint8Array(value) };
+  }
+  if (value instanceof Error) {
+    const error = parts('Error', [
+      ['name', value.name],
+      ['message', value.message],
+    ]);
+    if (Object.hasOwn(value, 'cause'))
+      return parts('Error', [...error.fields, ['cause', value.cause]]);
+    return error;
+  }
+  if (isBoxed(value))
+    return parts(Object.prototype.toString.call(value).slice(8, -1), [['value', value.valueOf()]]);
+  const { toJSON } = value as { toJSON?: unknown };
+  if (typeof toJSON === 'function')
+    return parts(Object.prototype.toString.call(value).slice(8, -1), [
+      ['value', toJSON.call(value)],
+    ]);
+  if (Array.isArray(value)) return undefined;
+  if (typeof ImageData !== 'undefined' && value instanceof ImageData)
+    return parts('ImageData', [
+      ['width', value.width],
+      ['height', value.height],
+      ['colorSpace', value.colorSpace],
+      ['pixelFormat', value.pixelFormat],
+      ['data', value.data],
+    ]);
+  const prototype = Object.getPrototypeOf(value) as object | null;
+  if (prototype === null || prototype === Object.prototype) return undefined;
+  return parts(Object.prototype.toString.call(value).slice(8, -1), []);
+}
+
+export function outputKeys(value: object): PropertyKey[] {
+  const keys: PropertyKey[] = Object.keys(value);
+  for (const key of Object.getOwnPropertySymbols(value))
+    if (Object.prototype.propertyIsEnumerable.call(value, key)) keys.push(key);
+  return keys;
+}
+
+function equalOutput(
+  a: unknown,
+  b: unknown,
+  left: Map<object, object>,
+  right: Map<object, object>,
+  root?: object,
+): boolean {
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null)
+    return Object.is(a, b);
+  if (a === root || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  if (left.has(a) || right.has(b)) return left.get(a) === b && right.get(b) === a;
+  left.set(a, b);
+  right.set(b, a);
+
+  const ap = outputParts(a);
+  const bp = outputParts(b);
+  if (ap !== undefined || bp !== undefined) {
+    if (
+      ap === undefined ||
+      bp === undefined ||
+      ap.name !== bp.name ||
+      ap.fields.size !== bp.fields.size ||
+      ap.bytes?.length !== bp.bytes?.length
+    )
+      return false;
+    if (ap.bytes !== undefined && !ap.bytes.every((n, i) => n === bp.bytes?.[i])) return false;
+    for (const [key, value] of ap.fields)
+      if (!bp.fields.has(key) || !equalOutput(value, bp.fields.get(key), left, right, root))
+        return false;
+    return true;
+  }
+  if (Array.isArray(a) && a.length !== (b as unknown[]).length) return false;
+  const keys = outputKeys(a);
+  return (
+    keys.length === outputKeys(b).length &&
+    keys.every(
+      (key) =>
+        Object.prototype.propertyIsEnumerable.call(b, key) &&
+        equalOutput(
+          (a as Record<PropertyKey, unknown>)[key],
+          (b as Record<PropertyKey, unknown>)[key],
+          left,
+          right,
+          root,
+        ),
+    )
+  );
+}

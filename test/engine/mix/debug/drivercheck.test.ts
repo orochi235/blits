@@ -1063,7 +1063,7 @@ it.each([
       };
     },
   });
-  expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
+  expect(problems).toEqual([expect.stringMatching(/puts out .*1.* at frame 0, where .*0.* alone/)]);
 });
 
 it('compares sharing in checker outputs and throughout a growing baseline prefix', () => {

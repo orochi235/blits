@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Show native output values, collection entries and shared-reference differences in driver check diagnostics.
+
 - Check driver size against each run’s own limit, including shared, paused and ordinary-history playback.
 
 - Compare driver branch output against an equivalent fork when the scene has other future calls.
