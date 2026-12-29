@@ -8,6 +8,8 @@ import {
   SPAN_PLACES_START,
   waitableOf,
 } from '@pg/blits/anchor';
+import { placementAnswer } from '@pg/blits/anchorFaults';
+import { liveMarkQuery, queryPicking } from '@pg/blits/pickQuery';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
 import { useCallback, useMemo, useState } from 'react';
@@ -32,21 +34,32 @@ function AnchorRow({ row }: { row: LeafContext }) {
   const { it, inserts, made } = useMemo(() => {
     const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
     const target = waitableOf(comp, x, cued);
+    const beats = (comp.announced ?? []).filter((a) => a.name === 'beat');
+    const authoredBeat = beats.map((a) => queryPicking(comp, x, a)).find((q) => q !== undefined);
+    const beat = authoredBeat ?? (beats.length === 0 ? liveMarkQuery(comp, x, 'beat') : undefined);
     /** The placement each preset offered writes. */
     const made = new Map<string, Placement>();
     const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-      const placement = mergePlacement(x.anchor, preset.make(target?.name ?? ''));
-      const fault = placementFault(placement) ?? presetFault(x, preset, target);
-      if (fault !== null) return { value: k, label: k, disabled: true, disabledReason: fault };
+      const change = preset.make(target?.name ?? '', beat);
+      const placement = mergePlacement(x.anchor, change);
+      const fault =
+        (spanned && placesStart(placement) ? SPAN_PLACES_START : null) ??
+        (preset.beat && beat === undefined ? 'No reachable announcement named “beat”' : null) ??
+        presetFault(x, preset, target, false, beat) ??
+        placementFault(placement);
+      const answer = fault === null ? placementAnswer(comp, x, placement, change) : 'never';
+      if (answer === 'never')
+        return { value: k, label: k, disabled: true, disabledReason: fault ?? 'The requested mark never comes' };
       made.set(k, placement);
-      return { value: k, label: k };
+      const label = preset.beat && authoredBeat === undefined ? `${k} (waits for a live beat)` : k;
+      return { value: k, label };
     });
     return { it: target?.name, inserts, made };
-  }, [comp, x, placed, placementFault]);
+  }, [comp, x, placed, placementFault, spanned]);
   // One the field takes: the first the menu offers, else one that names no voice there is.
   const example =
     made.values().next().value ??
-    (spanned ? { out: { with: 'intro' } } : { start: { after: 'intro' } });
+    (spanned ? { out: 1000 } : { start: 1000 });
   const refuse = useCallback(
     (text: string) => {
       const r = parsePlacement(text);
