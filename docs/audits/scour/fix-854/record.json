@@ -1,0 +1,424 @@
+{
+ "run": 854,
+ "areas": [
+  {
+   "area": "core.history.seek.seek",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a14640dab7ea755bd4e145414255caacdf818457",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/effects.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/stamps.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/leaps.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/each.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Deferred paging strands voice promises | scour | fixed 0934cfbee",
+       "sha": "0934cfbee"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Deferred paging leaves the clock rebased incorrectly | scour | fixed 0934cfbee",
+       "sha": "0934cfbee"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Deferred patch packing bypasses the read guard | scour | fixed 0934cfbee",
+       "sha": "0934cfbee"
+      },
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "[D34] Numbered preparation understates seek reach | scour | not a defect (no longer applies). Preparation now stores the resolved frame time.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Nested booking cancellation reports a stale destination | scour | fixed 9769af59a",
+       "sha": "9769af59a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Dropping a mix skips the next booker | scour | fixed 9769af59a",
+       "sha": "9769af59a"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Nested seek resets the reverse drive to a superseded anchor | scour | fixed 9769af59a",
+       "sha": "9769af59a"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Throwing reduction callback leaves the current frame missing | scour | fixed f30f058ec",
+       "sha": "f30f058ec"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Throwing store cut leaves the current frame missing | scour | fixed f30f058ec",
+       "sha": "f30f058ec"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Failed forward seek discards a held grid | scour | fixed 7fe750e98",
+       "sha": "7fe750e98"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Failed jump stamps the next ordinary frame | scour | fixed 7fe750e98",
+       "sha": "7fe750e98"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Failed forward seek reattaches an already-dropped mix | scour | fixed 7fe750e98",
+       "sha": "7fe750e98"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Gridded owner leap expires before its frame | scour | fixed 2ed072acd",
+       "sha": "2ed072acd"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Seek inside a grid cell starts a waiting child early | scour | fixed ee0034ac4",
+       "sha": "ee0034ac4"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour854-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.5459338086956524,
+     "minutes": 20.748304347826085
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.places",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a14640dab7ea755bd4e145414255caacdf818457",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/mix/plot.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/plot.ts",
+        "src/engine/mix/move.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts",
+        "src/engine/mix/signals/bound-check.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Grouped NaN placement loses its recorded index | scour | fixed 780bb0665. Verified with a throwaway test, then removed it.",
+       "sha": "780bb0665"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A new branch overwrites the old branch’s reserved position | scour | fixed 9a76e61bb",
+       "sha": "9a76e61bb"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] High replayed indices strand lower vacancies | scour | fixed 536aa55dc",
+       "sha": "536aa55dc"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Paused expiry discards placements visible in earlier retained frames | scour | fixed 48ce0ce51. Is the retained-frame lookup for expiry candidates during a pause acceptable?",
+       "sha": "48ce0ce51"
+      },
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] First placement after an idle pause skips expired indices | scour | not a defect (no longer applies). Idle sync and allocation already invoke placement pruning.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] A superseded drop removes the replacement plot’s subject | scour | fixed 4b093bab1",
+       "sha": "4b093bab1"
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Bound checker skips a placed undefined subject | scour | not a defect (no longer applies). The checker already distinguishes a placed `undefined` from an absent index.",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour854-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7729669043478262,
+     "minutes": 10.374152173913043
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.restored",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a14640dab7ea755bd4e145414255caacdf818457",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/masked.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/store.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Clearing a masked view retains cleared entries | scour | fixed 3047674fa",
+       "sha": "3047674fa"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] An older write cannot interrupt a deletion run | scour | fixed 155e57b55. Verified at the store level. Is retaining explicit deletion points inside merged runs acceptable?",
+       "sha": "155e57b55"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour854-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2208476869565218,
+     "minutes": 2.9640434782608693
+    }
+   ]
+  }
+ ],
+ "commit": "a14640dab7ea755bd4e145414255caacdf818457",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T03:15:20.167Z",
+ "landing": "left out: scour854-group-b1 is not in main; red: batch/2026-12-29-scour854 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-29-scour854; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-854",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 24,
+    "testFiles": {
+     "failed": 0,
+     "passed": 509,
+     "total": 509
+    }
+   },
+   "costUsd": 0.20732979999999998,
+   "at": "2026-12-29T05:15:48.791Z"
+  }
+ ]
+}
