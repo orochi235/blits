@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep a live handle read inside a historical projection on live spatial inputs.
+
 - Keep one layer per ordered color role when its channel uses custom interpolation.
 
 - Allow spread copies of ordered color rules to keep their layer capacity.
