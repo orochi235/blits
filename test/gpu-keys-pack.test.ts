@@ -611,3 +611,36 @@ it('ignores a rounded-away ramp before the start of easing progress', () => {
   ]);
   expect(pack(p)).toHaveProperty('values');
 });
+
+it.each([
+  {
+    ease: {
+      linear: [
+        [0, 0.5],
+        [0.01, 0.51],
+      ],
+    },
+    packs: false,
+  },
+  {
+    ease: {
+      linear: [
+        [0, 0],
+        [0, 0.0001],
+        [1, 1],
+      ],
+    },
+    packs: true,
+  },
+  { ease: { bezier: [0.96875, 0, 0.03125, 1] }, packs: false },
+] as const)('measures $ease in the delayed key clock', ({ ease, packs }) => {
+  const p = keys<unknown, O>(
+    1000,
+    [
+      { at: 0, delta: { v: 0 } },
+      { at: 1, delta: { v: 1 }, ease },
+    ],
+    { delayBy: () => 999.9 },
+  );
+  expect(pack(p)).toHaveProperty(packs ? 'values' : 'why');
+});

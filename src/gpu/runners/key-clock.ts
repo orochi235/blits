@@ -1,7 +1,7 @@
 import { shortWay } from '../../values/geometry/turns.js';
 import { CURVE_WIDTH, CURVES } from '../../values/motion/easing/easing.js';
-import { lineStrays } from '../strays.js';
-import { differs } from '../twins.js';
+import { pointPieces } from '../point-pieces.js';
+import { curveClockStrays } from '../strays.js';
 
 /** A track's stop in the voice clock, before the kernel rounds its phase. */
 export function phaseOf(at: number, delay: number, duration: number): number {
@@ -46,43 +46,31 @@ export function keyClock(
     return packed;
   }
 
-  const strays = (start: number, end: number, lo: number, hi: number) => {
-    for (let i = 0; i < from.length; i++) {
-      const value = from[i] as number;
-      const x = turn === undefined ? value : shortWay(value, turn);
-      const delta = (to[i] as number) - value;
-      const travel = turn === undefined ? delta : shortWay(delta, turn);
-      const low = x + travel * lo;
-      const high = x + travel * hi;
-      if (
-        Math.fround(start) === Math.fround(end)
-          ? differs(low, high) || differs(high, low)
-          : lineStrays(start, low, end, high, start, end, true)
-      )
-        return true;
-    }
-    return false;
-  };
-
-  if (kind === CURVES.points) {
-    const packed = [...curve];
-    for (let i = CURVE_WIDTH; i < curve.length; i += 2) {
-      const x = curve[i] as number;
-      const mapped = at(x);
+  const points = kind === CURVES.points ? curve.slice(CURVE_WIDTH) : undefined;
+  if (points !== undefined) {
+    const authored = points.slice();
+    for (let i = 0; i < points.length; i += 2) {
+      const mapped = at(points[i] as number);
       if (!Number.isFinite(Math.fround(mapped))) return LINE;
-      packed[i] = mapped;
-      if (i === CURVE_WIDTH) continue;
-      const old = curve[i - 2] as number;
-      const start = packed[i - 2] as number;
-      if (old !== x && Math.fround(start) === Math.fround(mapped)) {
-        // A real jump on either side must remain distinct from its neighbor.
-        if (curve[i - 4] === old || curve[i + 2] === x) return JUMPS;
-      }
-      if (old !== x && strays(start, mapped, curve[i - 1] as number, curve[i + 1] as number))
-        return LINE;
+      points[i] = mapped;
     }
-    return packed;
+    for (const { i, a: lo, b: hi } of pointPieces(points, a, b)) {
+      const left = authored[i];
+      const right = authored[i + 2];
+      if (
+        left !== right &&
+        Math.fround(lo) === Math.fround(hi) &&
+        ((i > 0 && authored[i - 2] === left) || authored[i + 4] === right)
+      )
+        return JUMPS;
+    }
   }
-
-  return strays(a, b, 0, 1) ? LINE : curve;
+  for (let i = 0; i < from.length; i++) {
+    const value = from[i] as number;
+    const x = turn === undefined ? value : shortWay(value, turn);
+    const delta = (to[i] as number) - value;
+    const travel = turn === undefined ? delta : shortWay(delta, turn);
+    if (curveClockStrays(curve, points, a, b, (u) => x + travel * u)) return LINE;
+  }
+  return points === undefined ? curve : [...curve.slice(0, CURVE_WIDTH), ...points];
 }

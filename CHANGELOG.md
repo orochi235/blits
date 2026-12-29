@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Delayed GPU keys check eased interpolation in the voice clock, including Béziers and extrapolated ramps.
+
 - GPU easing eligibility checks reachable ramps and held angles, including extrapolation beside a jump.
 
 - GPU clocks preserve the fresh subject life after repeated drops in one frame.
