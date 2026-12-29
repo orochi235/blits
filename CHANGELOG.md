@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Date an owned start no earlier than the anchor floors of its owners.
+
 - Skip masked grid writes when scheduling the next sample or tracing grid boundaries.
 
 - Measure a show cue’s length from its selected start, even while the cue is pending.

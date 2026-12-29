@@ -8,7 +8,7 @@ import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import type { Placed } from './anchor.js';
 import { fadeMsFor, same } from './clock.js';
-import { firstUnder, mixTime, ownerRead, untilFromStart } from './map.js';
+import { firstUnder, mixStart, mixTime, ownerRead, untilFromStart } from './map.js';
 import { ownerAnchor } from './origin.js';
 import { descendants } from './owner.js';
 import { mixAt, resolve } from './resolve.js';
@@ -34,7 +34,7 @@ export function endLengthOf(anchor: Placed | undefined): number | undefined {
 export function startOf<I, O>(voice: Voice<I, O>, marked = false): number {
   return voice.owner === null
     ? voice.start
-    : Math.max(voice.startFloor, mixTime(voice.owner, voice.start, marked));
+    : mixStart(voice.owner, voice.start, marked, voice.startFloor);
 }
 
 export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void {

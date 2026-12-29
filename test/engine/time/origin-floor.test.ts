@@ -223,3 +223,18 @@ it('keeps an anchored end open until a paused owner can reach the child’s star
   m.sync(451);
   expect(child.state).toBe('done');
 });
+
+it('dates a descendant start no earlier than its owner’s anchor floor', () => {
+  const m: M = mix(K);
+  m.sync(0);
+  const outer = m.owns({ rate: 0 });
+  m.announce('bell', { at: 200, score: 's' });
+  const inner = m.owns({
+    owner: outer,
+    anchor: { start: { with: { name: 'bell', score: 's' } } },
+  });
+  const child = m.cue({ owner: inner, start: 0, patch: still() });
+  expect(
+    m.marks(0, 300).find((mark) => mark.voice === child.id && mark.mark === 'start')?.timestamp,
+  ).toBe(200);
+});

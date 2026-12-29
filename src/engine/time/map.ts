@@ -44,6 +44,16 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): nu
   return through(owner, t, marked, false);
 }
 
+/** A child’s start projected through its owner clocks and their absolute opening floors. */
+export function mixStart<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  marked: boolean,
+  floor: number,
+): number {
+  return through(owner, t, marked, false, floor);
+}
+
 /**
  * The mix time a voice's clock reads `elapsed`, by its controls now, through every owner above it;
  * Infinity where it never will. `back` reads its own clock as one running back.
@@ -67,7 +77,13 @@ export function firstLegReach<I, O>(voice: Voice<I, O>, elapsed: number, back: b
 }
 
 /** `mixTime`, or with `next`, when each owner next reads what the one below it is to. */
-function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boolean): number {
+function through<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  marked: boolean,
+  next: boolean,
+  floor?: number,
+): number {
   // A time a clock below never reaches stays out of reach, however this clock runs.
   if (t === Number.POSITIVE_INFINITY) return t;
   // Where its remap holds `t`, the edge its clock meets first in mix time, which the owners above it
@@ -76,6 +92,7 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
   const own = ownTimeFor(owner, t, owner.backs !== flipped);
   const turned = ownTimeFor(owner, t, !flipped);
   const above = owner.owner;
+  if (floor !== undefined) floor = Math.max(floor, owner.startFloor);
   const ramp = rampForProjection(owner);
   if (
     above !== null &&
@@ -85,7 +102,7 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
   ) {
     const opening = ramp === owner ? own : ownTimeFor(owner, t, backsWith(ramp) !== flipped);
     const at = mappedTurn(ramp, owner.stopsAt, above, opening, turned);
-    if (Number.isFinite(at)) return at;
+    if (Number.isFinite(at)) return floor === undefined ? at : Math.max(at, floor, floorOf(above));
   }
   const up = next
     ? readsAt(owner, own, owner.backs, turned, true)
@@ -94,7 +111,9 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
       : owner.backs
         ? backWith(owner, own)
         : timeWith(owner, own);
-  return above === null ? up : through(above, up, marked, next);
+  return above === null
+    ? Math.max(floor ?? -Infinity, up)
+    : through(above, up, marked, next, floor);
 }
 
 /** A split ramp can reach its opening leg again only through an owner that can run back. */
