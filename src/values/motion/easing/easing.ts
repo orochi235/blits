@@ -430,12 +430,21 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [CURVES.points, CURVE_WIDTH, n, 0, 0, ...points]);
   piecewise.set(made, xs);
-  if (ys[n - 1] === 1) {
-    let first = n - 1;
-    while (first > 0 && ys[first - 1] === 1) first--;
-    if (first < n - 1 || xs[first] === xs[first - 1] || xs[n - 1] === 1)
-      plateaus.set(made, xs[first] as number);
+  // Walk the same intervals as the evaluator, including continuations and excluding jumps
+  // at the forced end of the tween.
+  let first = 1;
+  for (let i = n - 1; i >= -1; i--) {
+    const lo = i < 0 ? 0 : Math.max(0, xs[i] as number);
+    const hi = i === n - 1 ? 1 : Math.min(1, xs[i + 1] as number);
+    if (lo >= hi) continue;
+    const a = Math.min(Math.max(i, 0), n - 2);
+    const flat = xs[a] === xs[a + 1]
+      ? ys[i < 0 ? a : a + 1] === 1
+      : ys[a] === 1 && ys[a + 1] === 1;
+    if (!flat) break;
+    first = lo;
   }
+  if (first < 1) plateaus.set(made, first);
   const initial = made(0);
   starts.set(
     made,

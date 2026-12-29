@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData, slopeAt, startSlope } from '../../../src/values/motion/easing/easing.js';
+import { curve, curveData, lastStepOf, slopeAt, startSlope } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -261,3 +261,15 @@ describe('a function easing’s slope', () => {
     expect(slopeAt(hump, 0.5 - 1e-5)).toBeCloseTo(Math.PI ** 2 * 1e-5, 6);
   });
 });
+
+it.each([
+  [[0, [1, 0.5, 1.05], [0.8, 1.2]], 0.5],
+  [[0, [1, 1.2], [1, 1.4]], 1],
+  [[0, [0, 0.5], [1, 0.5], [1, 0.75]], 0.5],
+  [[0, [1, 0.5]], 1],
+  [[0, [1, 0.5], [1, 0.75], [0.8, 1]], 1],
+  [[0, [1, 0.5], [1, 1], [0.8, 1]], 0.5],
+] as const)('finds the terminal plateau of %j within one pass', (linear, first) => {
+  expect(lastStepOf(curve({ linear }))).toBe(first);
+});
+
