@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Apply debugger grid edits immediately while preserving pending host grids and checking taped writes against replayable settings.
+
 - Reconcile held grid conflicts when live playback or a projection runs out of recorded calls.
 
 - Order anchor joins in mix time while an owner is stopped or reversing, and keep the dates of backdated outs and marks on stationary owner clocks.

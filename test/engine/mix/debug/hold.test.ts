@@ -1090,3 +1090,47 @@ it('queues just one rebase for each uninterrupted run under a hold', () => {
   expect(t.now).toBe(20);
   m.close();
 });
+
+it('checks a host grid against the member grid that will replay', () => {
+  const t = transport({ history: { ms: 5000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  m.grid = 50;
+  t.sync(100);
+  const held = entryOf(m).hold();
+  held.setGrid?.(0, m);
+  held.free();
+  t.sync(200);
+  expect(() => {
+    t.grid = 25;
+  }).toThrow(/asks for a grid/);
+  expect(m.grid).toBe(0);
+});
+
+it.each([false, true])(
+  'keeps a debugger grid over the pending host write (past tape %s)',
+  (past) => {
+    const m = mix<object, Pose>(K, { history: { ms: 5000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(500);
+    m.cue({ patch: clock });
+    const depth = m.transport.tape?.undoDepth() ?? 0;
+    m.sync(700);
+    m.seek(200);
+    m.grid = 25;
+    const held = entryOf(m).hold();
+    if (past) held.step(400);
+    held.grid = 40;
+    expect(m.grid).toBe(40);
+    held.free();
+    m.sync(m.timestamp + 500);
+    m.sync(m.timestamp + 500);
+    expect(m.grid).toBe(40);
+    expect(m.transport.tape?.undoDepth()).toBe(depth + 1);
+    const promoted = m.now;
+    m.seek(500);
+    m.sync(m.timestamp + promoted - m.now + 100);
+    expect(m.grid).toBe(25);
+  },
+);

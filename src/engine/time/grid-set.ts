@@ -22,7 +22,7 @@ function sharedGrid(t: Transport): number {
 
 /** The grid in the timeline a write is changing. */
 function gridForWrite(line: GridLine | null, at: number, recorded: boolean): number {
-  return (recorded ? line?.recordedAt(at) : line?.at(at))?.grid ?? 0;
+  return (recorded ? line?.recordedAt(at) : line?.hostAt(at))?.grid ?? 0;
 }
 
 /** The first incompatible grid at the other level, if any. */
@@ -32,12 +32,15 @@ function gridConflict(
   mix: Any | null,
   shared: number,
   recorded: boolean,
+  debuggerWrite = false,
 ): Error | undefined {
   if (mix !== null) {
     if (shared > 0 && shared !== grid) return conflict(mix, grid, shared);
   } else if (grid > 0) {
     for (const member of t.members) {
-      const own = gridForWrite(member.grids, t.now, recorded);
+      const own = debuggerWrite
+        ? (member.grids?.at(t.now).grid ?? 0)
+        : gridForWrite(member.grids, t.now, recorded);
       if (own > 0 && own !== grid) return conflict(member, own, grid);
     }
   }
@@ -90,8 +93,9 @@ function writeGrid(
   mix?.attached();
   // A projection's copies are only ever written by the calls the tape plays on them.
   const recorded = t.replaying || t.projecting || promoting;
-  const shared = mix === null ? 0 : gridForWrite(t.grids, at, recorded);
-  const incompatible = gridConflict(t, grid, mix, shared, recorded);
+  const shared =
+    mix === null ? 0 : debuggerWrite ? sharedGrid(t) : gridForWrite(t.grids, at, recorded);
+  const incompatible = gridConflict(t, grid, mix, shared, recorded, debuggerWrite);
   if (incompatible) throw incompatible;
   let line: GridLine;
   let reached: readonly Any[];
@@ -105,38 +109,48 @@ function writeGrid(
     line = mix.grids;
     reached = [mix];
   }
-  // A call the tape plays again goes under a grid held over it, so the tape's own is what it changes.
-  const was = recorded ? line.recordedAt(at) : line.at(at);
-  // One held from a time a drive has run back past would take over from this one there.
-  const pending = !recorded && line.held !== null && at < line.held.at;
-  // Nor is it a repeat where a clock run back stands before the latest setting, held or made: it
-  // takes that one's place.
-  if (was === (recorded ? line.made : line.current) && was.grid === grid) {
-    // The host's write over a debugger's equal one is still made, on its cells, for the tape to keep.
-    if (!debuggerWrite && was.debuggerWrite) origin ??= was.origin;
-    else if (grid === 0 || (origin ?? (Number.isNaN(at) ? 0 : at)) === was.origin) return;
-  }
-  if (!recorded && (t.callsAhead || t.drive !== null)) {
-    line.hold(grid, at, t.seq, origin ?? at, debuggerWrite);
-    t.gridsHeld = true;
-    t.hushed++;
-    try {
-      for (const m of reached) m.stir();
-      t.woke();
-    } finally {
-      t.unhush();
+  let changed = false;
+  if (debuggerWrite) {
+    line.debug(grid, at, t.seq, origin ?? (Number.isNaN(at) ? 0 : at));
+  } else {
+    let cleared = false;
+    if (!recorded) {
+      const edit = line.debugAt(at);
+      if (edit?.grid === grid) origin ??= edit.origin;
+      cleared = line.clearDebug();
+      if (mix === null)
+        for (const member of reached) if (member.grids?.clearDebug()) cleared = true;
     }
-    return;
+    const was = recorded ? line.recordedAt(at) : line.hostAt(at);
+    const unchanged =
+      was === (recorded ? line.made : line.hostCurrent) &&
+      was.grid === grid &&
+      (grid === 0 || (origin ?? (Number.isNaN(at) ? 0 : at)) === was.origin);
+    if (unchanged && !cleared) return;
+    if (!unchanged && !recorded && (t.callsAhead || t.drive !== null)) {
+      line.hold(grid, at, t.seq, origin ?? at);
+      t.gridsHeld = true;
+      t.hushed++;
+      try {
+        for (const m of reached) m.stir();
+        t.woke();
+      } finally {
+        t.unhush();
+      }
+      return;
+    }
+    if (!unchanged) {
+      if (!recorded) line.release();
+      line.set(grid, at, t.seq, origin, t.history === undefined);
+      changed = true;
+    }
   }
-  // The host's latest write stands over one it held before; a debugger's leaves the host's to be taped.
-  if (!recorded && (pending || !debuggerWrite)) line.release();
-  line.set(grid, at, t.seq, origin, debuggerWrite, t.history === undefined);
   t.hushed++;
   try {
     for (const m of reached) m.stir();
-    if (!t.projecting && !debuggerWrite && mix === null)
+    if (changed && !t.projecting && mix === null)
       record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
-    else if (!t.projecting && !debuggerWrite && mix !== null)
+    else if (changed && !t.projecting && mix !== null)
       record(mix, 'grid', (stage) => {
         const on = stage.mix(mix);
         on?.transport.setGrid(grid, on, origin);
@@ -229,7 +243,7 @@ function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean)
 function dueOn(t: Transport, line: GridLine | null): GridMark | null {
   const over = line?.held ?? null;
   if (over === null || t.now < over.at) return null;
-  return !over.debuggerWrite && muteHeldTape.get(t)?.() ? null : over;
+  return muteHeldTape.get(t)?.() ? null : over;
 }
 
 /** Decide which held grids survive before any hold is released or recorded. */
@@ -303,14 +317,20 @@ export function commitGrids(t: Transport): void {
 
 /** Makes a grid for real that `over` held, on its cells. */
 function promote(t: Transport, grid: number, mix: Any | null, over: GridMark): void {
-  writeGrid(t, grid, mix, over.origin, over.debuggerWrite ?? false, true);
+  writeGrid(t, grid, mix, over.origin, false, true);
 }
 
 /** A seek the host made drops the grids set over the tape's: the ones recorded there stand. */
 export function dropGrids(t: Transport): void {
   t.gridsHeld = false;
-  if (t.grids?.release()) for (const m of t.members) m.stir();
-  for (const m of t.members) if (m.grids?.release()) m.stir();
+  if (dropGrid(t.grids)) for (const m of t.members) m.stir();
+  for (const m of t.members) if (dropGrid(m.grids)) m.stir();
   // The seek may bring one of these back. One it leaves off still reads by the grid it stopped on.
-  for (const d of t.dropped) d.mix.returnGrids?.release();
+  for (const d of t.dropped) dropGrid(d.mix.returnGrids);
+}
+
+function dropGrid(line: GridLine | null): boolean {
+  if (line === null) return false;
+  const edited = line.clearDebug();
+  return line.release() !== null || edited;
 }

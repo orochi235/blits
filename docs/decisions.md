@@ -353,6 +353,9 @@ runs at the precision of its runtime.
 - **A grid set under a reverse drive starts where it was written** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D18), over starting wherever the drive ended. Until the clock comes to that time again it stays held and
   off the tape, whose calls are made at the present. A seek drops it, as it does any held grid, and so does a new write.
+- **Debugger grid edits sit over host grid writes.** A debugger edit takes effect immediately.
+  Host writes and tape replay validate against host settings. A live host write clears debugger
+  edits on the mixes it reaches, while replay and promotion leave those edits in place.
 - **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's

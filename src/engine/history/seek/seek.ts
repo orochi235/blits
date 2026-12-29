@@ -416,7 +416,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     let u: number;
     let last = Number.NaN;
     try {
-      if (transport.gridsHeld && !transport.driving) dropGrids(transport);
+      if (!transport.driving) dropGrids(transport);
       last = replay(transport, (s) => s.at <= t);
       const ticked = transport.ticked;
       const paced = transport.pace !== null;
@@ -489,7 +489,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       if (drop.seq >= frame.seq) reduced.set(drop.mix, drop.mix.reduced);
     const pager = transport.pager;
     if (pager !== null) pager.store.cut(frame.seq);
-    if (transport.gridsHeld && !transport.driving) dropGrids(transport);
+    if (!transport.driving) dropGrids(transport);
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
     const stamp = Number.isNaN(end) ? hostBack(transport, t, frame) : end;
