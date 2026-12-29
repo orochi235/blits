@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Driven syncs place due host-time starts at the current landing, including on handoff and after a seek listener seeks again.
+
 - Shortening parked history immediately releases expired announcements and member history.
 
 - Host-time cues created under a drive use the drive’s host clock.

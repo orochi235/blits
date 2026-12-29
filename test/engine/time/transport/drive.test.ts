@@ -246,3 +246,53 @@ it.each(['pin', 'anchor'])('waits for a %s cued after the drive has held', (star
   m.sync(1099);
   expect(h.state).toBe('pending');
 });
+
+it('lands a numeric host anchor on a drive held at its floor', () => {
+  const m = taped();
+  m.sync(0);
+  const h = m.cue({ patch: climb(300), anchor: { start: 1000 } });
+  m.sync(100);
+  m.cue({ patch: climb(300) });
+  m.sync(200);
+  m.rate = -1;
+  m.sync(500);
+  m.sync(999);
+  expect(h.state).toBe('pending');
+  m.sync(1000);
+  expect(h.state).toBe('live');
+});
+
+it('places host-time cues when a moving drive returns to the live clock', () => {
+  const m = taped();
+  m.sync(0);
+  m.rate = 0.5;
+  const pin = m.cue({ patch: climb(300), start: 250 });
+  const anchor = m.cue({ patch: climb(300), anchor: { start: 250 } });
+  m.sync(200);
+  m.rate = -1;
+  m.sync(240);
+  m.rate = 1;
+  m.sync(260);
+  expect(pin.state).toBe('live');
+  expect(anchor.state).toBe('live');
+});
+
+it('places a due host-time cue at the newer seek made by a drive listener', () => {
+  const m = taped();
+  m.sync(0);
+  m.rate = 0.5;
+  const pin = m.cue({ patch: climb(300), start: 250 });
+  m.sync(100);
+  m.sync(200);
+  pin.weight = 0.5;
+  m.sync(300);
+  m.rate = -1;
+  const off = m.onSeek(() => {
+    off();
+    m.rate = 0;
+    m.seek(50);
+  });
+  m.sync(340);
+  expect(m.now).toBe(50);
+  expect(pin.state).toBe('live');
+});
