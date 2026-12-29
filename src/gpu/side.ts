@@ -291,11 +291,10 @@ export class GpuSide<I> {
   /** Folds again if anything the last fold read has moved. */
   private refresh(): void {
     if (
-      this.folding ||
-      (this.mix.frame === this.frame &&
-        this.mix.stirs === this.stirs &&
-        reading.inputs === this.inputs &&
-        (this.waiting || !this.mirrors.stirred))
+      this.mix.frame === this.frame &&
+      this.mix.stirs === this.stirs &&
+      reading.inputs === this.inputs &&
+      (this.waiting || !this.mirrors.stirred)
     )
       return;
     this.frame = this.mix.frame;
@@ -368,7 +367,7 @@ export class GpuSide<I> {
 
   private dispatch(
     repacked = false,
-    meetings = reading.meetings,
+    meetings = this.mix.cpuMeetings,
   ): 'relist' | 'meetings' | undefined {
     if (this.off) return;
     const mix = this.mix;
@@ -542,7 +541,7 @@ export class GpuSide<I> {
     if (list !== this.list) return 'relist';
     const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
     const met = silent.length === 0 ? folded : [...folded, ...silent];
-    if (meetings !== reading.meetings && this.answers.reconcile(met)) return 'meetings';
+    if (meetings !== this.mix.cpuMeetings && this.answers.reconcile(met)) return 'meetings';
     const out = submit(
       {
         device: this.device,

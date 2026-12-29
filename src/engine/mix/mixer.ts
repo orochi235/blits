@@ -315,10 +315,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   gained = 1;
   /** What a debugger has the host's reads handed to, by `tap`; null while none watches. */
   watching: Watching<I> | null = null;
-  /** The gpu side's: told at each `reorigin`, with its `now`. Null with no gpu engine attached. */
+  /** CPU subject meetings that can change an in-flight GPU fold. */
+  cpuMeetings = 0;
   /** Restores GPU sampling state when the tape restores this mix. */
   gpuBack: ((at: number, seq: number) => void) | null = null;
 
+  /** The gpu side's: told at each `reorigin`, with its `now`. Null with no gpu engine attached. */
   reorigined: ((voice: Voice<I, O>, now: number) => void) | null = null;
   /**
    * The gpu side's: a subject's delay where it folded `voice` in an earlier frame, which the CPU,

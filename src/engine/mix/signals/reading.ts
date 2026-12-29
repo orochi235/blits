@@ -29,8 +29,6 @@ export const reading = {
    * without looking into the record it was made on.
    */
   kept: 0,
-  /** CPU subject meetings, for a GPU fold with host callbacks that can make one. */
-  meetings: 0,
   /** The voice whose weight is being evaluated, for live follower marks. */
   weight: null as Voice<unknown, unknown> | null,
   /**
