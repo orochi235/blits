@@ -698,6 +698,7 @@ export class Voice<I, O> {
   take(c: Omit<Controls, 'at' | 'seq' | 'sync'>, log = this.log): void {
     forgetStart(this);
     this.returnFrom = Infinity;
+    this.returnsAt = Infinity;
     this.anchorNow = c.anchorNow;
     this.clockSince = c.clockSince;
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
@@ -790,6 +791,8 @@ export class Voice<I, O> {
     this.waitedShown = false;
     this.startFloor = -Infinity;
     this.floorSeenAt = -Infinity;
+    this.returnFrom = Infinity;
+    this.returnsAt = Infinity;
     this.dueToken++;
     this.early = null;
     this.met = null;
@@ -1240,6 +1243,7 @@ export class Voice<I, O> {
     else if (v.answers !== null) v.answers = new Map(v.answers);
     if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
     v.returnFrom = Infinity;
+    v.returnsAt = Infinity;
     v.quiet = true;
     v.unreached = null;
     v.unreachedBits = null;
