@@ -36,7 +36,7 @@ import {
   within,
 } from '../seek/cut.js';
 import { Store } from '../seek/store.js';
-import { byId, lastIndex, upTo } from '../sorted.js';
+import { byId, sampledIndex } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
@@ -508,8 +508,7 @@ export function recall<I, O>(
       ? inputs.filter((entry) => entry.seq <= cut.seq)
       : inputs;
   const snaps = live.snaps;
-  const snap =
-    snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
+  const snap = snaps === undefined ? undefined : snaps[sampledIndex(snaps, t, cut.seq)];
   if (snap) {
     const h = copyHeld(voice, snap.held);
     h.seeks = snap.held.seeks;

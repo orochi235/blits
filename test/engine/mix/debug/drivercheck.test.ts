@@ -1336,3 +1336,22 @@ it.each([(value: object) => new Map([['entry', value]]), (value: object) => new 
     expect(sameOutput(baseline.at(2), shared)).toBe(true);
   },
 );
+
+it('checks outputs containing an application serializer and detached storage', () => {
+  const toJSON = vi.fn(() => {
+    throw new Error('only the application can serialize this value');
+  });
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      const buffer = new ArrayBuffer(8);
+      const result = { view: new DataView(buffer), toJSON };
+      structuredClone(buffer, { transfer: [buffer] });
+      return { mix: mixFor(opts), frame() {}, output: () => result };
+    },
+  });
+  expect(problems).toEqual([]);
+  expect(toJSON).not.toHaveBeenCalled();
+});

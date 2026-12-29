@@ -489,7 +489,7 @@ export function copyable(v: object): boolean {
   return Array.isArray(v) || ArrayBuffer.isView(v) || plainObject(v);
 }
 
-function plainObject(v: object): boolean {
+export function plainObject(v: object): boolean {
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 }

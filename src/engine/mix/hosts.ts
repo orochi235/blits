@@ -98,7 +98,7 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     },
     endOf: (voice) => markOf(mix, voice, 'end'),
     refuseCancel: () => refuseInRead(mix, 'cancel a booker'),
-    marks: (from, to) => listed(mix, from, to),
+    marks: (from, to) => listed(mix, from, to, true),
     voiceOf: (id) => cuedById(mix, id) ?? mix.unbooked.find((v) => v.id === id) ?? null,
     markAt: (voice, mark) => {
       const t = listedMarkOf(mix, voice, mark);

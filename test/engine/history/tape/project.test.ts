@@ -1,14 +1,17 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
+import { noteControls, restedBy } from '../../../../src/engine/history/history.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { moveTogether } from '../../../../src/engine/mix/move.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
-import { spring } from '../../../../src/values/motion/motion.js';
+import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 import { memoryStore } from '../../../store.js';
@@ -2130,3 +2133,171 @@ it('does not carry a completed rest spell from the discarded future into a branc
   m.probe(resting);
   expect(m.cued[0]?.subjects.get(resting)?.rests ?? []).toEqual([]);
 });
+
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+])(
+  'replays inputs after sampling moves backward, within one frame %s, from a store %s',
+  async (sameFrame, paged) => {
+    const a = { id: 'a' };
+    const store = paged ? memoryStore() : undefined;
+    const t = transport({ history: { ms: paged ? 50 : 1000, inputs: true, tape, store } });
+    const m = mix<Part, Pose>(K, {
+      name: 'player',
+      transport: t,
+      grid: 100,
+      keyOf: (s) => s.id,
+    });
+    const weight = level(0.1);
+    m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }), weight });
+    t.sync(0);
+    m.probe(a);
+    t.sync(125);
+    t.grid = 100;
+    t.sync(150);
+    weight.set(0.25);
+    expect(m.probe(a).x).toBe(0.25);
+    if (!sameFrame) t.sync(160);
+    t.grid = 0;
+    weight.set(0.75);
+    expect(m.probe(a).x).toBe(0.75);
+    const frame = m.seq;
+    const held = (m as Mixer<Part, Pose>).cued[0]?.subjects.get(a);
+    expect(held?.inputs?.at(-1)).toMatchObject({
+      at: 100,
+      seq: frame,
+      value: 0.75,
+    });
+    t.sync(200);
+    if (store !== undefined) {
+      t.sync(300);
+      weight.set(0.9);
+      m.probe(a);
+      t.sync(400);
+      m.probe(a);
+      expect(
+        [...store.held.values()].some((row) => row.stream === 'input' && row.seq === frame),
+      ).toBe(true);
+      await t.prepare({ frame });
+    }
+    if (!sameFrame) expect(t.project({ frame }).of(m).probe(a).x).toBe(0.75);
+  },
+);
+
+it('checkpoints a kept value when grid sampling moves backward', () => {
+  const a = { id: 'a' };
+  const owner = {};
+  const t = transport({ history: { ms: 1000, every: 0, tape } });
+  const m = mix<Part, Pose>(K, { transport: t, grid: 100 }) as Mixer<Part, Pose>;
+  m.cue({
+    patch: patch<Part, Pose>(0, (_u, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }), {
+      writes: ['x'],
+    }),
+  });
+  t.sync(0);
+  m.probe(a);
+  t.sync(60);
+  t.grid = 100;
+  m.probe(a);
+  t.sync(61);
+  t.grid = 0;
+  const value = m.probe(a).x;
+  const frame = m.seq;
+  expect(m.cued[0]?.subjects.get(a)?.snaps?.at(-1)).toMatchObject({ at: 0, seq: frame });
+  t.sync(100);
+  expect(m.project({ frame }).probe(a).x).toBe(value);
+});
+
+it('cuts rest spells by frame even when their sample times move backward', () => {
+  const held = wholeRecord(null, true, undefined);
+  restedBy(held, 100, 3, undefined, 125, 2, true);
+  expect(held.restedAt).toBeNaN();
+  restedBy(held, NaN, Infinity, [[125, 100, 3, true, 2]], 125, 2, true);
+  expect(held.restedAt).toBe(125);
+  restedBy(held, NaN, Infinity, [[100, 125, 4, true, 3]], 125, 2, true);
+  expect(held.restedAt).toBeNaN();
+});
+
+it('projects the original state of a patch with an initializer and no step', () => {
+  const a = { id: 'a', x: 5 };
+  const m = mix<typeof a, Pose>(K, { history: { ms: 1000, tape } });
+  m.cue({
+    patch: patch<typeof a, Pose, { x: number }>(0, (_phase, _subject, st) => ({ x: st.state.x }), {
+      state: (subject) => ({ x: subject.x }),
+      writes: ['x'],
+    }),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(5);
+  const frame = m.seq;
+  a.x = 20;
+  m.sync(10);
+  expect(m.project({ frame }).probe(a).x).toBe(5);
+});
+
+it('releases retained motion changes from the trajectory inside the frame cut', () => {
+  const a = { id: 'a' };
+  const opts = { lanes: false, history: { ms: 1000, tape } };
+  const first = mix<Part, Pose>(K, opts);
+  const other = mix<Part, Pose>(K, opts);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: (u) => u });
+  first.cue({ patch: motion });
+  first.sync(0);
+  first.probe(a);
+  first.sync(250);
+  const frame = first.seq;
+  first.probe(a);
+  first.sync(300);
+  motion.set(a, 80, 100);
+  first.probe(a);
+  other.sync(0);
+  other.cue({ patch: motion });
+  other.probe(a);
+  other.sync(250);
+  motion.to(a, 0, 200);
+  other.probe(a);
+  expect(first.project({ frame }).probe(a).x).toBeCloseTo(19);
+  first.seek(250);
+  expect(first.probe(a).x).toBeCloseTo(19);
+});
+
+it('orders untimed and wake-stamped changes alike on the first live and historical read', () => {
+  const a = { id: 'a' };
+  const motion = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000 });
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, tape } });
+  m.cue({ patch: motion });
+  m.sync(0);
+  motion.set(a, 10);
+  m.rate = 0;
+  m.sync(10);
+  expect(m.inert).toBe(true);
+  motion.set(a, 20);
+  m.sync(20);
+  const frame = m.seq;
+  m.sync(30);
+  expect(m.project({ frame }).probe(a).x).toBe(20);
+});
+
+it.each([false, true])(
+  'compacts repeated control writes during a paused move, with store %s',
+  (stored) => {
+    const history = { ms: 100, tape, store: stored ? memoryStore() : undefined };
+    const t = transport({ history });
+    const m = mix<Part, Pose>(K, {
+      name: 'player',
+      transport: t,
+      reduce: () => {
+        const voice = m.cued[0];
+        if (voice !== undefined) noteControls(m, voice);
+        return false;
+      },
+    }) as Mixer<Part, Pose>;
+    t.sync(0);
+    t.rate = 0;
+    m.cue({ patch: wave, start: 500 });
+    for (let i = 1; i <= 250; i++) moveTogether([m], 0);
+    expect(m.cued[0]?.log?.length).toBeLessThan(3);
+  },
+);

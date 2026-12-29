@@ -37,6 +37,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Forward drive syncs in jump-seek mode no longer record a public seek.
 
 - Booking callbacks cannot reenter sync on the same transport.
+- Controls written during a move are compacted and paged when the move finishes.
+
+- A historical first probe applies tied motion changes in the same wake order as a live probe.
+
+- Numbered preparation includes scoped host reads that share a checkpoint time.
+
+- Historical motion reads release retained stretches from the trajectory that survives the frame cut.
+
+- Keep a probe checkpoint even when the store cannot archive an older one.
+
+- Historical projections preserve state initialized by patches without a step callback.
+
+- Historical reads follow frame order when a grid change moves sampling backward.
+
+- Host history distinguishes fixed and length-tracking views over resizable buffers.
+
+- Driver checks compare plain output fields without running serializers and accept detached buffers and views.
+
+- Store-backed history releases old announcements once unlimited-late bookers have scanned them.
+
+- Keep scoped host reads while their frame can still seed a projection in memory.
+
+- Clarify how history copies patch state and values held by `setting.keep`.
+
+- A mix-wide touch supersedes unread scoped host touches made earlier in its frame.
 
 - Watched mixes report whether their transport clock can be held.
 - An input that forwards an around signal carries its spatial bound and ball.

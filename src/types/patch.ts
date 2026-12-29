@@ -165,7 +165,9 @@ export interface Setting<S = unknown, H = unknown> {
   readonly host: H;
   /**
    * The state `owner` keeps for this voice and this subject, made by `init` on first ask. The mix
-   * holds it, so a read at another time can copy it instead of moving it. Archived state follows
+   * holds it, so a read at another time can copy it instead of moving it. Keep plain data that
+   * `structuredClone` can copy. `Patch.clone` copies patch state only, so values that need a
+   * custom copy belong in `state`. Archived state follows
    * the original owner objects. If a descriptor recreates the patch and its owners, the new
    * owners recover their state in first-call order. A stateful signal keeps
    * its state here and nowhere else. With lanes on, a patch or weight signal that first calls it

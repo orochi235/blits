@@ -562,6 +562,31 @@ it.each([true, false])('bounds scoped host touch frames with probing %s', (probe
   expect(m.hostTouches.size).toBeLessThan(90);
 });
 
+it('keeps scoped host reads for the frame that seeds the resident window', () => {
+  const host = { x: 0 };
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 100, inputs: true, tape, store: memoryStore() },
+  });
+  m.cue({
+    patch: patch<string, { x: number }, unknown, typeof host>(
+      0,
+      (_phase, _subject, st) => ({ x: st.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  m.probe('baseline');
+  m.sync(100);
+  host.x = 1;
+  m.touch('player');
+  expect(m.probe('player').x).toBe(1);
+  host.x = 0;
+  m.sync(200);
+  m.sync(250);
+  expect(m.project(160).probe('player').x).toBe(1);
+});
+
 it('archives distinct scoped snapshots and remembers the subject kind at the probe', () => {
   const host = { x: 0 };
   const store = memoryStore();
@@ -731,7 +756,10 @@ describe.each([
   );
 
   /** Plays to 50, `at30` in place of the frame at 30, and reads that frame and the one after back. */
-  async function played(at30: (m: Mix<string, { x: number }, Host>, host: Host) => void) {
+  async function played(
+    at30: (m: Mix<string, { x: number }, Host>, host: Host) => void,
+    onlyA = false,
+  ) {
     const host = { x: 0 };
     const history = { ms: paged ? 20 : 1000, every: 1000, tape, inputs: true };
     const m = mix<string, { x: number }, Host>(K, {
@@ -747,7 +775,7 @@ describe.each([
         at30(m, host);
       }
       m.probe('a');
-      m.probe('b');
+      if (t !== 30 || !onlyA) m.probe('b');
     }
     if (paged) await m.prepare(0);
     const watched = paged ? inspectPage(m as never, 'a', 30)?.pose : m.project(30).probe('a');
@@ -807,6 +835,17 @@ describe.each([
     });
     expect(read.probe('a').x).toBe(1);
     expect(read.probe('b').x).toBe(0);
+  });
+
+  it('records a whole-mix touch when the first probe had an older unread scoped touch', async () => {
+    const { read } = await played((m, host) => {
+      host.x = 1;
+      m.touch('a');
+      host.x = 2;
+      m.touch();
+      expect(m.probe('a').x).toBe(2);
+    }, true);
+    expect(read.probe('b').x).toBe(2);
   });
 
   it('reads the whole mix’s value where it was touched after one subject, another probed first', async () => {
@@ -1031,4 +1070,60 @@ it('keeps the current frame when the store rejects a rewind cut', () => {
   expect([m.seq, m.now]).toEqual([frame, 100]);
   m.seek(200);
   expect(m.now).toBe(200);
+});
+
+it('keeps the checkpoint for a cached probe when archiving an older checkpoint throws', () => {
+  const disk = memoryStore();
+  const fault = new Error('checkpoint page failed');
+  let fail = true;
+  const store = {
+    ...disk,
+    page(rows: readonly Paged[]) {
+      if (fail && rows.some((row) => row.stream === 'snap')) {
+        fail = false;
+        throw fault;
+      }
+      disk.page(rows);
+    },
+  };
+  const m = mix<string, { x: number }>(K, {
+    lanes: false,
+    history: { ms: 50, tape, every: 0, store },
+  }) as Mixer<string, { x: number }>;
+  m.cue({
+    patch: patch<string, { x: number }, { count: number }>(
+      0,
+      (_p, _s, st) => ({ x: st.state.count }),
+      {
+        writes: ['x'],
+        state: () => ({ count: 0 }),
+        step: (state) => {
+          state.count++;
+        },
+        pack: (state) => state.count,
+        unpack: (data) => ({ count: data as number }),
+      },
+    ),
+  });
+  m.sync(0);
+  m.probe('a');
+  m.sync(25);
+  m.probe('a');
+  m.sync(100);
+  expect(() => m.probe('a')).toThrow(fault);
+  expect(m.probe('a').x).toBe(2);
+  expect(m.cued[0]?.subjects.get('a')?.snaps?.at(-1)?.seq).toBe(m.seq);
+});
+
+it('loads scoped host rows at the checkpoint time for a numbered preparation', async () => {
+  const base = { mix: 'player', at: 100, subject: 'a' };
+  const snap: Paged = { ...base, stream: 'snap', voice: 1, seq: 1, data: { stepped: 100 } };
+  const touch: Paged = { ...base, stream: 'host', voice: 0, seq: 3, data: [{ x: 0 }] };
+  const earlier: Paged = { ...touch, seq: 2, data: [{ x: 1 }] };
+  const load = vi.fn(async (_time: number, frame?: number) =>
+    frame === undefined ? [snap, earlier, touch] : [snap, touch],
+  );
+  const t = transport({ history: { ms: 50, store: { ...memoryStore(), load } } });
+  await t.prepare({ frame: 4 });
+  expect(load).toHaveBeenLastCalledWith(100);
 });

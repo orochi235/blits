@@ -12,10 +12,15 @@ import { listedMarkOf, listedVoice, voiceMarks } from './marks.js';
 import { announcedAt, type Reach, reachOf, stampOf } from './stamp.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
-export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
+export function listed<I, O>(
+  mix: Mixer<I, O>,
+  from: number,
+  to: number,
+  booking = false,
+): Listed[] {
   const out = marksOf(mix, from, to);
   const clock = mix.clock;
-  for (const a of announcedMarks(clock, mix.transport, from, to, mix.slot))
+  for (const a of announcedMarks(clock, mix.transport, from, to, mix.slot, booking))
     if (sees(mix, a)) out.push(a.listed);
   return sorted(out);
 }
@@ -46,9 +51,13 @@ function announcedMarks(
   from: number,
   to: number,
   slot?: number,
+  booking = false,
 ): { score: string | undefined; slot: number; listed: Listed }[] {
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of announcements(transport, live, from, to, slot)) {
+  // The pager holds marks until bookers have seen them. An already archived mark belongs to
+  // history queries, whose requested window can require loading it back.
+  const marks = booking ? transport.announced : announcements(transport, live, from, to, slot);
+  for (const a of marks) {
     const timestamp = announcedAt(transport, a.at);
     if (timestamp >= from && timestamp <= to)
       out.push({ score: a.score, slot: a.slot, listed: listedAnnounced(a, timestamp) });

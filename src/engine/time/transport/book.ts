@@ -389,8 +389,12 @@ export class Book<I, O> implements Booker {
    * Whether it has looked at an announced mark once it was past: by number too, since one can be
    * announced at a time already scanned.
    */
-  scanned(mark: { readonly at: number; readonly order: number }): boolean {
-    return mark.order < this.scannedId && mark.at <= this.scannedTo;
+  get scannedThroughTime(): number {
+    return this.scannedTo;
+  }
+
+  get scannedBeforeOrder(): number {
+    return this.scannedId;
   }
 
   /** How late, host ms, an item first seen past may be and still be taken. */
