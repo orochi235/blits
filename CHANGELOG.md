@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Arc fades skip empty parts even at their nominal handoff, so a zero-duration exit cannot cut the fade short.
+
 - Projection assessment reports channels driven by unrecorded spatial weights as held.
 
 - Motion controls accept the widened values returned by read, even when the authored endpoints are literals.
