@@ -255,7 +255,11 @@ function pickMark<I, O>(
   const resolver = q.resolver ?? 'last';
   // A pending voice placed at a mark the frame just passed still starts from it, partway in.
   const from = typeof previous === 'number' ? previous : previous?.time;
-  const now = nextCutoff(nowSoFar(mix), self.state === 'pending' ? from : undefined);
+  // Before its first pick it looks from its own start, which a cue can place in the past.
+  const now = nextCutoff(
+    nowSoFar(mix),
+    resolver === 'next' && self.state === 'pending' ? (from ?? startOf(self)) : undefined,
+  );
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&

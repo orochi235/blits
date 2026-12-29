@@ -6,9 +6,11 @@ import { none, type Voice } from '../voice/voice.js';
 import { writesChannel } from '../voice/writes.js';
 import type { Cued, Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
+import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { meetsNext } from './pick.js';
-import { hears, nextCutoff, priorNext } from './resolve.js';
+import { startOf } from './place.js';
+import { hears, mixAt, nextCutoff, priorNext } from './resolve.js';
 import { markAt } from './transport/pace.js';
 
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
@@ -96,6 +98,13 @@ export function checkPlacement<I, O>(
         (cutoff === undefined || Number.isNaN(a.at) || meetsNext(markAt(m.pace, a, m.u), cutoff)),
     );
   };
+  // Where a waiting voice's `next` looks from before it has picked: a start already past.
+  const startsAt = (p: Waiting<I, O>): number | undefined => {
+    if (p.voice !== null) return p.voice.state === 'pending' ? startOf(p.voice) : undefined;
+    const at = p.spec.start ?? p.spec.anchor?.start;
+    if (typeof at !== 'number') return undefined;
+    return p.owner === null ? mixAt(p.mix, at - p.mix.offset) : mixTime(p.owner, at);
+  };
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
   };
@@ -145,7 +154,10 @@ export function checkPlacement<I, O>(
     const prior = resolver === 'next' ? priorNext(asker.voice, path) : undefined;
     const cutoff =
       resolver === 'next'
-        ? nextCutoff(nowSoFar(asker.mix), typeof prior === 'number' ? prior : prior?.time)
+        ? nextCutoff(
+            nowSoFar(asker.mix),
+            typeof prior === 'number' ? prior : (prior?.time ?? startsAt(asker)),
+          )
         : undefined;
     // An aged-out announcement is still a candidate for the pending voice that picked it.
     const kept =
