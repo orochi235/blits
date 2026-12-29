@@ -18,7 +18,11 @@ export class StackWarnings {
 
   /** Starts a new flag layout, or keeps compatible flags awaiting a copy. */
   before(device: GpuDevice, k: Kernel, n: number, out: GpuBuffer): void {
-    const rules = (k.overflow as Overflow).rules;
+    const rules = k.overflow?.rules;
+    if (rules === undefined) {
+      this.unread = null;
+      return;
+    }
     const offset = flagsOffsetOf(k, n) * 4;
     const old = this.unread;
     if (

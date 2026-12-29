@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Reusing an output buffer for ordinary channels no longer produces spurious GPU stack warnings.
+
 - A failed GPU refold cannot supply the next frame’s readback.
 
 - Abandoned GPU folds release motion starts for subjects removed by their callbacks.
