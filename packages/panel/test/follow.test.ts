@@ -257,6 +257,11 @@ it('drops a click whose own `pick` disarmed picking, or armed it again', () => {
     throw new Error('pick');
   };
   expect(click(throwing)).toEqual([false, [false, true]]);
+  expect(click(() => a.send({ kind: 'arm', on: true, viewer: 'other', seq: 1 }))).toEqual([
+    false,
+    [true],
+  ]);
+  expect(lastOf(events, 'arming')).toMatchObject({ on: true, viewer: 'other', seq: 1 });
 });
 
 it('says picking ended, and makes the pick, where the outline of a hovered row throws', () => {

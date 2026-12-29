@@ -218,6 +218,9 @@ export function picking(
     outline,
     reselected,
     armed: () => armed,
+    renewArm: () => {
+      arms++;
+    },
     /** Whether what is outlined can move with nothing to tell of it. */
     following: () => row !== null || pointer !== null,
     /** Finds the hover again and draws the outline where its subject is now. */

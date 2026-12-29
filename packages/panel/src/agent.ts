@@ -624,14 +624,16 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       if (request !== undefined) emit(arming(armed, request));
       return;
     }
-    if (on && (!armed || other || (seq ?? 0) > (armedBy.seq ?? 0))) {
+    const claimed = on && (!armed || other || (seq ?? 0) > (armedBy.seq ?? 0));
+    if (claimed) {
       armedBy = {
         ...(seq === undefined ? {} : { seq }),
         ...(viewer === undefined ? {} : { viewer }),
       };
     }
     if (on === armed) {
-      if ((on && other) || request !== undefined) emit(arming(armed, request));
+      if (claimed) page.renewArm();
+      if (claimed || request !== undefined) emit(arming(armed, request));
       return;
     }
     answeringArm = request;

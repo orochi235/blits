@@ -19,6 +19,8 @@ section here.
 
 ### Fixed
 
+- Keep a newer page-picking arm when it is claimed during a click.
+
 - Disable held grid editing on older blits releases when the hold cannot write the mix’s grid.
 
 - Draw bounded voices as circles only after the mix has two-dimensional positions.
