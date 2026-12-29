@@ -277,3 +277,12 @@ it('takes the arriving tangent when path pacing starts at the end', () => {
   expect(r(faced(north, { pace: 'path', ease: { linear: [1, 0.5, 1] } }), 0)).toBe(90);
 });
 
+
+it('keeps an unpaced curve’s endpoint headings during easing extrapolation', () => {
+  const p = faced(north.map((stop) => ({ ...stop, handles: { p: { in: [0, 0], out: [0, 0] } } })), {
+    ease: { linear: [0, -0.2, 1.2, 1] },
+  });
+  expect(r(p, 1 / 3)).toBeCloseTo(90);
+  expect(r(p, 2 / 3)).toBeCloseTo(90);
+});
+

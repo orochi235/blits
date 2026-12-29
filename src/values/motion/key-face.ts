@@ -249,6 +249,7 @@ function heading(
   into: LerpInto | undefined,
 ): number[] {
   const all = face.along.all;
+  eased = Math.max(0, Math.min(1, eased));
   const a = (all[k - 1] as Point).value as number[];
   const b = (all[k] as Point).value as number[];
   return by === undefined
