@@ -429,7 +429,8 @@ fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32
   let tag_x = x[3];
   if (x[0] == y[0] && x[1] == y[1] && x[2] == y[2] && tag_x == y[3] &&
       (tag_x == ${literal(MODES.add.tag)} || blits_partial_add(tag_x)) &&
-      blits_free_tag(tag_x, vec3f(x[0], x[1], x[2]))) { return x; }
+      blits_free_tag(tag_x, vec3f(x[0], x[1], x[2])) &&
+      blits_free_tag(tag_x, vec3f(y[0], y[1], y[2]))) { return x; }
   if (!blits_headroom(x) && !blits_headroom(y)) { return v; }
   let cov = v[3];
   if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }

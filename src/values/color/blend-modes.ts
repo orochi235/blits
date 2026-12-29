@@ -288,7 +288,8 @@ export function travelColor(
     a[2] === b[2] &&
     a[3] === b[3] &&
     b.length === 4 &&
-    tagged(a) === MODES.add
+    tagged(a) === MODES.add &&
+    tagged(b) === MODES.add
   )
     return a.slice();
   const headroom = add && (hasHeadroom(a) || hasHeadroom(b));

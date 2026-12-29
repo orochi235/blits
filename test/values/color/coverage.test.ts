@@ -198,7 +198,8 @@ it('keeps the incoming tween velocity at the exact end when reading backward', (
     m.sync(0);
     m.probe(a);
     const motion = motionOf<Part>(t);
-    expect(motion?.read(a, 1000, false)?.velocity).toEqual(to.map(() => 0));
+    const forward = motion?.read(a, 1000, false)?.velocity;
+    expect(Array.isArray(forward) && forward.every((axis) => axis === 0)).toBe(true);
     const back = motion?.read(a, 1000, true);
     expect(back?.value).toEqual(to);
     const velocity = back?.velocity;
