@@ -330,23 +330,31 @@ export class Motions<I> {
    * Whether every voice that may ask for subject `s` is past voice time `at`, where `change` took over
    * from the stretch before. Where the clocks stand at it, only one on the change's own clock is.
    */
-  passed(s: number, at: number, change: Change | undefined): boolean {
+  passage(s: number, hold = false): (at: number, change: Change | undefined) => boolean {
     const subject = this.numbers.subject(s);
-    const timed = change?.made !== undefined && !Number.isNaN(change.made);
-    const by = ({ owner, id }: Player) => {
-      const least = owner.least(id, subject);
-      return (
-        at < least ||
-        (at === least &&
-          (change === undefined || !timed || owner.clock() === this.clockFor(change)))
-      );
+    let least = Number.POSITIVE_INFINITY;
+    let clock: object | undefined;
+    let differentClocks = false;
+    let seen = false;
+    const include = (owner: MotionOwner, id: number) => {
+      const t = owner.least(id, subject, hold);
+      if (!seen || t < least || Number.isNaN(t)) {
+        least = t;
+        clock = owner.clock();
+        differentClocks = false;
+        seen = true;
+      } else if (t === least && owner.clock() !== clock) differentClocks = true;
     };
-    const latest = this.owner;
-    if (latest !== null && !by({ owner: latest, id: this.ownerId })) return false;
-    // The latest first, whose clocks are the furthest behind where a patch is cued over and over.
-    for (const list of [this.others, this.past])
-      for (let i = (list?.length ?? 0) - 1; i >= 0; i--) if (!by(list?.[i] as Player)) return false;
-    return true;
+    if (this.owner !== null) include(this.owner, this.ownerId);
+    for (const { owner, id } of this.others ?? []) include(owner, id);
+    for (const { owner, id } of this.past ?? []) include(owner, id);
+    return (at, change) =>
+      !seen ||
+      at < least ||
+      (at === least &&
+        (change?.made === undefined ||
+          Number.isNaN(change.made) ||
+          (!differentClocks && clock === this.clockFor(change))));
   }
 
   /** Whether no read can still ask for how a stretch was before `change` rebuilt it. */

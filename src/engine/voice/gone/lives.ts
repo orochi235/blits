@@ -411,6 +411,7 @@ export function outlived<I>(
   s: number,
   at: number,
   change: Change | undefined,
+  passage?: (at: number, change: Change | undefined) => boolean,
 ): boolean {
   if (!(at <= reading.horizon)) return false;
   const made = change?.made;
@@ -422,7 +423,7 @@ export function outlived<I>(
     !(made < (motions.madeOn(change)?.since() ?? Number.POSITIVE_INFINITY))
   )
     return false;
-  return motions.alone || motions.passed(s, at, change);
+  return motions.alone || (passage ?? motions.passage(s))(at, change);
 }
 
 /**
@@ -493,14 +494,22 @@ export function pruneVersions<I>(motions: Motions<I>, prior: Segment['prior']): 
 
 /** Lets go of stretches no read reaches, older than the one in force at `reading.horizon`. */
 export function prune<I>(this: Motions<I>, s: number): void {
+  // Resolving a delay can read the mix. Take the run's state only after those reads return.
+  const passage = this.alone ? undefined : this.passage(s, true);
   const list = this.older?.[s];
   if (list === undefined) return;
   let n = 0;
   while (
     n < list.length &&
     (n + 1 < list.length
-      ? outlived(this, s, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change)
-      : outlived(this, s, this.runs[this.base(s) + RunField.AT] as number, this.causes?.[s]))
+      ? outlived(this, s, (list[n + 1] as Segment).at, (list[n + 1] as Segment).change, passage)
+      : outlived(
+          this,
+          s,
+          this.runs[this.base(s) + RunField.AT] as number,
+          this.causes?.[s],
+          passage,
+        ))
   )
     n++;
   const owner = this.owner ?? this.pagedBy;

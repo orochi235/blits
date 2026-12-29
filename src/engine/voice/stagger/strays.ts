@@ -17,8 +17,10 @@ import { slotOf } from '../records/chain.js';
 import { probedSlot } from '../records/everyone.js';
 import { startsOver } from '../replaces.js';
 import type { Voice } from '../voice.js';
-import { delayAhead } from './delay.js';
+import { delayAhead, staggerKept } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
+
+const askingLeast = new WeakSet<object>();
 
 export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
   mix.playedMotions ??= new StraySubjects();
@@ -82,7 +84,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const m = mix.deref();
       return m === undefined ? undefined : clockOf(m.transport);
     },
-    least(id, subject) {
+    least(id, subject, hold) {
       const m = mix.deref();
       if (m === undefined) return Number.POSITIVE_INFINITY;
       let v = cuedById(m, id);
@@ -92,8 +94,23 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const held = v?.subjects.get(subject as I);
       if (v === undefined || held?.reaches === false || v.named?.has(subject as I) === false)
         return Number.POSITIVE_INFINITY;
-      // The most a subject not met may be delayed is the most its stagger has given any.
-      const delay = held?.delay ?? v.latest;
+      if (m.opts.history === undefined && v.state === 'done') return Number.POSITIVE_INFINITY;
+      let delay = held?.delay ?? v.named?.delayOf(subject as I);
+      if (delay === undefined && v.spec.stagger !== undefined && v.named === null) {
+        // A delay already observed for another subject says nothing about this one.
+        if (hold && !askingLeast.has(v)) {
+          askingLeast.add(v);
+          try {
+            delay = delayAhead(m, v, subject as I, true);
+          } catch {
+            // Leave the stretch available. The first meeting can report the callback error.
+          } finally {
+            askingLeast.delete(v);
+          }
+        } else delay = staggerKept(m, v, subject as I);
+        if (delay === undefined) return Number.NEGATIVE_INFINITY;
+      }
+      delay ??= 0;
       if (m.opts.history !== undefined) return m.horizonFor(v, delay, m.sampled);
       return v.state === 'done' ? Number.POSITIVE_INFINITY : v.elapsedAt(m.sampled) - delay;
     },
