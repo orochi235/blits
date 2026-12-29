@@ -42,10 +42,13 @@ interface ControlsArgs {
 
 function Controlled({ preset: name, view, ...rest }: ControlsArgs) {
   const [picked, setPicked] = useState<string | null>(null);
+  const flow = VIEWS[view](name);
+  if (picked !== null && !flow.nodes.some((node) => node.id === picked) &&
+      !flow.boxes?.some((box) => box.id === picked)) setPicked(null);
   return (
     <div>
       <div>picked: {picked ?? 'none'}</div>
-      <FlowDiagram {...rest} flow={VIEWS[view](name)} selected={picked} onSelect={setPicked} />
+      <FlowDiagram {...rest} flow={flow} selected={picked} onSelect={setPicked} />
     </div>
   );
 }
