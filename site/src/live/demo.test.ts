@@ -2,6 +2,7 @@
 import { kit, mix, transport } from '@msb235/blits';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demo } from './demo';
+import { gpuDemo } from './gpu-demo';
 import { fakeClock } from './test-clock';
 
 afterEach(() => vi.restoreAllMocks());
@@ -145,4 +146,37 @@ it('releases only its own click claims on persistent elements', () => {
   second();
   expect(root.hasAttribute('data-clicks')).toBe(false);
   expect(marked.hasAttribute('data-clicks')).toBe(true);
+});
+
+it('keeps a stopped load from appending into a reused root', async () => {
+  const root = document.createElement('div');
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const stop = demo((d) => {
+    d.load(promise, () => {
+      d.root.append(document.createElement('canvas'));
+    });
+  })(root);
+  stop();
+  root.append(document.createElement('button'));
+  resolve();
+  await promise;
+  expect([...root.children].map((el) => el.tagName)).toEqual(['BUTTON']);
+});
+
+it.each([demo, gpuDemo])('unwinds a rejected load before a demo becomes ready', async (mount) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const root = document.createElement('div');
+  const stop = mount((d) => {
+    root.append(document.createElement('canvas'));
+    d.load(Promise.reject(new Error('asset missing')), () => {});
+  })(root);
+  try {
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(root.dataset.failed).toBe('');
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('asset missing');
+    expect(root.querySelector('canvas')).toBeNull();
+  } finally {
+    stop();
+  }
 });

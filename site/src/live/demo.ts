@@ -46,6 +46,8 @@ export interface Demo {
   closes(...mixes: { close(): void }[]): void;
   /** Runs `fn` when the demo stops. */
   stops(fn: () => void): void;
+  /** Uses a loaded value while this mount owns the stage, reporting any load or callback failure. */
+  load<T>(pending: PromiseLike<T>, use: (value: T) => void | undefined): void;
 }
 
 /** The loop a demo's input paints through, once it has one. */
@@ -58,7 +60,7 @@ export interface Stage {
  * taking out of `root` whatever was added since it started.
  */
 export function demo(
-  setup: (d: Demo) => void | PromiseLike<void>,
+  setup: (d: Demo) => void | undefined,
   report = failDemo,
   sharedStage?: Stage,
 ): (root: HTMLElement) => () => void {
@@ -137,6 +139,13 @@ export function demo(
         for (const m of mixes) register(() => m.close());
       },
       stops: register,
+      load(pending, use) {
+        void Promise.resolve(pending)
+          .then((value) => {
+            if (!stopped) use(value);
+          })
+          .catch((err) => fail(err));
+      },
     };
     // One undo that throws is reported, and the rest still run. What the demo added to `root` goes last.
     const stop = () => {
@@ -152,7 +161,7 @@ export function demo(
       clearFailure = report(root, err, phase);
     };
     try {
-      void Promise.resolve(setup(d)).catch((err) => fail(err));
+      setup(d);
     } catch (err) {
       // A setup that fails partway, as WebGL refused does, undoes what it built and says so.
       fail(err);

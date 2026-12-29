@@ -3,7 +3,7 @@ import { type Demo, demo, type Stage } from './demo';
 import { failDemo } from './failure';
 import { gpuDevice } from './gpu-grid';
 
-type Start = (device: GpuDevice | null, d: Demo) => void;
+type Start = (device: GpuDevice | null, d: Demo) => void | undefined;
 const watchers = new WeakMap<GpuDevice, Set<() => void>>();
 
 function onDeviceLost(device: GpuDevice, restart: () => void): () => void {
@@ -23,7 +23,7 @@ function onDeviceLost(device: GpuDevice, restart: () => void): () => void {
 }
 
 /** Mounts the controls while the device loads. Loss rebuilds the demo with fresh canvases. */
-export function gpuDemo(setup: (d: Demo, ready: (start: Start) => void) => void) {
+export function gpuDemo(setup: (d: Demo, ready: (start: Start) => void) => void | undefined) {
   return (root: HTMLElement) => {
     let stop = () => {};
     let losses = 0;

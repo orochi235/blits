@@ -882,6 +882,9 @@ runs at the precision of its runtime.
 
 ## Site
 
+- **Live demo setup is synchronous** (2026-12-29). Use `d.load` for asynchronous assets so the
+  mount owns the continuation and reports failures through the demo’s retry notice.
+
 - **Priorities**: the vocabulary first, consumers' docs second, the npm pitch third. Astro, since
   it is mostly documents.
 - A live demo opened in an unfocused window settles to rest before it stops requesting frames,
