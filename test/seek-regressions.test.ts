@@ -386,18 +386,19 @@ it('keeps the inner seek as the landing when a booker seeks again', () => {
 });
 
 it('visits the next booker when a cancellation drops its mix', () => {
-  const t = transport({ history: H }) as Transport;
-  const a = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
+  const t = transport({ history: H });
+  const a = mix<string, Pose>(K, { transport: t });
+  const first = a as Mixer<string, Pose>;
   const b = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
   for (const at of [0, 100, 200]) t.sync(at);
   let heard = 0;
-  a.bookers = [
+  first.bookers = [
     {
       sought: () => {
-        if (!a.dropped) t.drop(a);
+        if (!first.dropped) t.drop(a);
       },
     },
-  ] as unknown as typeof a.bookers;
+  ] as unknown as typeof first.bookers;
   b.bookers = [
     {
       sought: () => {
