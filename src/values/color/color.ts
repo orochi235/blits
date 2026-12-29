@@ -431,8 +431,9 @@ export function layHex(poses: readonly ArrayLike<number>[], under = 0x000000): n
 
 /**
  * A pose as a CSS `oklab()` color for a browser to lay over the backdrop. An averaged or
- * replacing color uses coverage as alpha, capped at 1. A commuting blend mode such as
- * `multiply()` already encodes partial coverage in its channels and emits an opaque color.
+ * replacing color uses coverage as alpha, capped at 1. Multiply, screen, lighten and darken
+ * encode coverage in their channels and emit opaque colors. An additive layer can emit partial
+ * alpha, raised as needed to retain its weighted intensity within the CSS color gamut.
  * An ordered stack collapses to a single average. To apply an ordered mode layer by layer, draw
  * each color from `layersOf(pose)` with `blendMode(pose)` where CSS supports the mode.
  *
