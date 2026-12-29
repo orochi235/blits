@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Customized min, norm, screen, and darken channels no longer match patches written for separate stock channels.
+
 - Replacement color and ink keys preserve folded layers at their stops and travel from the color they show.
 
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no

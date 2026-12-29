@@ -3,6 +3,7 @@ import {
   kindOf,
   lerpNumber,
   type NumberOptions,
+  rememberKind,
   times,
 } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
@@ -31,6 +32,7 @@ export const sameArithmetic = (channel: Channel<unknown>, original?: Arithmetic)
 export const extremes = shared<object, Extreme & { arithmetic?: Arithmetic }>('extreme@1');
 
 export function noteExtreme(channel: Channel<unknown>, rule: Extreme): void {
+  rememberKind(channel);
   extremes.set(channel, { ...rule, arithmetic: arithmeticOf(channel) });
 }
 

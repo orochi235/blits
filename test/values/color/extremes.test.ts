@@ -110,3 +110,9 @@ describe('norm', () => {
     expect(() => norm({ power: Number.POSITIVE_INFINITY })).toThrow(/finite/);
   });
 });
+
+it('invalidates the stock compatibility kind when extreme arithmetic changes', () => {
+  const channel = min();
+  channel.merge = Math.max;
+  expect(compatibleKind(channel)).toBeUndefined();
+});
