@@ -553,3 +553,20 @@ it('restores clocks on seek before asking a newly registered subject for stagger
   expect(asked).toBe(1);
   m.close();
 });
+
+it('keeps a twice-dropped GPU subject fresh until its next frame with a fold', () => {
+  const { m, frame, reads, voice } = both({ history: { ms: 500, tape } });
+  const cell = FOUR[0] as C;
+  m.sync(20);
+  frame(true, false);
+  m.sync(40);
+  reads.drop(cell, 0, mixerOf(m) as unknown as Mixer<C, unknown>);
+  frame(true, false);
+  reads.drop(cell, 0, mixerOf(m) as unknown as Mixer<C, unknown>);
+  // biome-ignore lint/complexity/useLiteralKeys: Inspect the latest reuse stamp.
+  expect(reads['drops'].get(voice)?.get(cell)?.at(-1)?.resumed).toBe(Infinity);
+  m.sync(60);
+  frame(true, false);
+  m.seek(50);
+  expect(frame(true, false)?.gpu[0]).toBe(50);
+});
