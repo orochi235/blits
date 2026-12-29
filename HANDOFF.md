@@ -25,21 +25,17 @@ The number it moves is the stranded runs, 9 when he asked: `skulkr fix ls --json
 - **Done:** `main` was pushed before any of this landed (that go is spent; the landings since are not pushed, and need their own).
   The fix queue is paused and its drain stopped, with fix runs 956 and 958, which had no commits and were largely fixing again
   what 922 and 933 already hold. 938, 943 and 945 are in `main` and recorded.
-- **Merged on branch `land-stranded`** (`.worktrees/land-stranded`), waiting on gates: 928, 933, 937, then 940.
-- **Left to merge there: 922, then 916.** Neither is started.
-  - 922 (`src/gpu`): later runs in `main` fixed most of the same `core.gpu.answers`, `reads` and `mirror` defects. Compare the
-    `Defect:` trailers since the merge base and keep `main`'s code for a defect both fixed. What only 922 has is mostly
-    `core.gpu.side` D67 to D74 and `answers` D56's planner part. Its verify failed two `test/gpu-timings.test.ts` tests (uploads
-    written with no fade active) as well as the census; the first may be a real bug.
-  - 916 (`time.resolve`, `time.check`): its verify timed out, so nobody has seen its tests pass. It fixes `core.time.check` D30, D37
-    and D38, which overlap the placement cycle check, item 2 of the list below: read it before designing that.
-- **Then:** gate, merge into `main`, `skulkr fix record`, and start the drain: `skulkr fix resume`, then `skulkr fix drain` detached
-  if `skulkr fix ls --json | jq .drain` is null. Tell Mike the landings are unpushed.
-
-**How each landing goes.** `S=/private/tmp/claude-501/s/353991715637/scratchpad`. `$S/gate.sh <ref> <name>` runs the suite, types and
-lint on the fleet from a worktree of its own (`.worktrees/gate-<name>`) and prints a verdict; run it detached into `$S/<name>.out`.
-`w2` gates `72aace6dc` (928, 933, 937) and `w3` gates `0a36a7a80` (adds 940). When `w3` is green it covers both. Merge that ref into
-`main` from the main checkout with `--no-ff`, then `skulkr fix record`, which takes over two minutes.
+- **All six left are merged on branch `land-stranded`** (`.worktrees/land-stranded`): 928, 933, 937, 940, 922, 916. The commit to land
+  is `c6ebf4d81`. It is not in `main`.
+- **Next: read the gate of `c6ebf4d81`.** Its four parts run on the fleet from `.worktrees/gate-w5`, logging to
+  `/private/tmp/claude-501/s/785279379775/scratchpad/w5.{1of3,2of3,3of3,types}.log`; `gate5.sh <1/3|2/3|3/3|types>` beside them runs a
+  part again and prints a verdict. An older commit, `a792b26ad`, passed types and lint, and shard 1 of its suite was running (`w4.1of3.log`).
+  Its known failure, a CPU read after a seek back in `test/gpu-answers.test.ts`, is what `c6ebf4d81` fixes.
+- **Then:** merge into `main` from the main checkout with `--no-ff`, `skulkr fix record` (over two minutes, so in the background), and start
+  the drain: `skulkr fix resume`, then `skulkr fix drain` detached if `skulkr fix ls --json | jq .drain` is null. Tell Mike the
+  landings are unpushed.
+- **Then read `src/engine/time/check.ts` before item 2 of the list below:** 916 rewrote part of the placement cycle check
+  (`core.time.check` D30, D33, D35 to D38), so some of the `core.time.cue-layer` five may be fixed already.
 
 **Most of these runs failed on an inventory test,** which the repair job never edits: a new field goes in `src/engine/history/census.ts`,
 a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `test/demos.test.ts`.
@@ -50,8 +46,14 @@ a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `
 - The debugger's detached transport shares the live one's clock (`shareClock`).
 - An enter an arc holds where it has no active stays held through a fade begun in the hold (a fix to 937).
 - `main`'s easing, remap, stretch and path code stands over 940's, which fixed the same defects.
+- 922: `main`'s code stands for every `answers`, `reads`, `mirror` and `met` defect both fixed; only its `core.gpu.side` D67 to D74 came
+  in. After a seek back, a GPU answer standing at that frame wins over a later CPU meeting. 922 dropped the CPU record for any
+  targeted voice on a GPU mix; here it goes only where the GPU holds an answer (`gpuAnswered`).
+- 916: a host timestamp already past goes by the pace's offset, one to come by the drive's (`hostTime`). `main`'s drive landing and
+  announcement dating stand. A held drive lands each numeric edge once.
 
-**Clean up at the end:** the `gate-w1`, `gate-w2` and `gate-w3` worktrees and `land-stranded` are this work's. Mike's Mac was at load
+**Clean up at the end:** the `gate-w1` to `gate-w5` worktrees and `land-stranded` are this work's, with the local branch `tmp-922`. The `w2` and
+`w3` gates are superseded; let them finish before removing their worktrees. Mike's Mac was at load
 280: run one test file at a time here, and everything larger on the fleet.
 
 **Also found, not fixed:** `skulkr fix ls` says a queue is paused only on its last line, under the whole queue, so the drain looked broken.
