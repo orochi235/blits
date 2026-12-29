@@ -153,7 +153,9 @@ function compileIn<F extends (...args: never[]) => unknown>(
     try {
       const levels = curveReads?.() ?? [];
       const fn = checked as unknown as F;
-      return { fn: levels.length ? mark(fn, levels) : fn, faults };
+      const registered = levels.length ? mark(fn, levels) : fn;
+      bare.add(registered);
+      return { fn: registered, faults };
     } catch (err) {
       return { error: message(err), line: lineOf(err) };
     }
