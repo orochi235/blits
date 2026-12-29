@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Bounds preserve text and other nonnumeric elements of mixed arrays.
+
 - Means preserve each writer’s value and honor custom copies for each new accumulator.
 
 - Watched mixes report whether their transport clock can be held.

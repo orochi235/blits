@@ -203,3 +203,12 @@ it('keeps a mean writer’s value before a later voice overwrites the patch buff
   m.sync(60);
   expect(m.probe(null).point?.x).toBe(4);
 });
+
+it('clamps only numeric elements of a mixed tuple', () => {
+  const channel = last<[number, string]>();
+  channel.bounds = [0, 100];
+  const channels = kit<{ value?: [number, string] }>({ value: channel });
+  for (const folds of [fold, mixed()]) {
+    expect(folds(channels, [{ value: [120, '2026'] }]).value).toEqual([100, '2026']);
+  }
+});

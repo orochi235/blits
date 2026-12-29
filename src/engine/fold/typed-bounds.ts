@@ -73,8 +73,8 @@ export function clampIndexed(given: Indexed, lo: number, hi: number): Indexed {
   let bigMin: bigint | undefined;
   let bigMax: bigint | undefined;
   for (let i = 0; i < value.length; i++) {
-    const x = value[i] as number | bigint;
-    if (!(x < lo || x > hi)) continue;
+    const x = value[i];
+    if ((typeof x !== 'number' && typeof x !== 'bigint') || !(x < lo || x > hi)) continue;
     if (value === given && Object.isFrozen(given)) value = copy(given) as Indexed;
     if (typeof x === 'bigint') {
       if (x < lo) bigMin ??= bigEnd(lo, hi, true, kind);
