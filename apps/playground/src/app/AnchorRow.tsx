@@ -23,6 +23,12 @@ export const anchorRow: LeafRenderer = (row) => <AnchorRow row={row} />;
 function AnchorRow({ row }: { row: LeafContext }) {
   const { x, comp, spanned, placed, refusal } = useSpec();
   const [replacement, setReplacement] = useState(0);
+  const placementFault = useCallback(
+    (placement: Placement | undefined) =>
+      spanned && placesStart(placement) ? SPAN_PLACES_START : refusal('anchor', placement),
+    [spanned, refusal],
+  );
+  const clearFault = x.anchor && placementFault(undefined);
   const { it, inserts, made } = useMemo(() => {
     const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
     const target = waitableOf(comp, x, cued);
@@ -30,13 +36,13 @@ function AnchorRow({ row }: { row: LeafContext }) {
     const made = new Map<string, Placement>();
     const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
       const placement = mergePlacement(x.anchor, preset.make(target?.name ?? ''));
-      const fault = presetFault(x, preset, target, spanned) ?? refusal('anchor', placement);
+      const fault = placementFault(placement) ?? presetFault(x, preset, target);
       if (fault !== null) return { value: k, label: k, disabled: true, disabledReason: fault };
       made.set(k, placement);
       return { value: k, label: k };
     });
     return { it: target?.name, inserts, made };
-  }, [comp, x, spanned, placed, refusal]);
+  }, [comp, x, placed, placementFault]);
   // One the field takes: the first the menu offers, else one that names no voice there is.
   const example =
     made.values().next().value ??
@@ -45,10 +51,9 @@ function AnchorRow({ row }: { row: LeafContext }) {
     (text: string) => {
       const r = parsePlacement(text);
       if ('error' in r) return r.error;
-      if (spanned && placesStart(r.placement)) return SPAN_PLACES_START;
-      return refusal('anchor', r.placement);
+      return placementFault(r.placement);
     },
-    [spanned, refusal],
+    [placementFault],
   );
   const commit = (text: string) => {
     const r = parsePlacement(text);
@@ -86,10 +91,11 @@ function AnchorRow({ row }: { row: LeafContext }) {
           }}
         />
         {x.anchor && (
-          <Button size="sm" variant="ghost" onClick={() => replace(undefined)}>
+          <Button size="sm" variant="ghost" disabled={Boolean(clearFault)} onClick={() => replace(undefined)}>
             clear
           </Button>
         )}
+        {clearFault && <span>{clearFault}</span>}
       </div>
     </Row>
   );
