@@ -525,3 +525,11 @@ it('packs a step edge in the voice phase so its exact midpoint takes the jump', 
   expect(got.values.at(-1)).toBe(0.5);
   expect(got.runner.wgsl).toContain('blits_keys_ease');
 });
+
+it('checks a steep keys segment where its value crosses zero', () => {
+  const p = keys<unknown, O>(1000, [
+    { at: 0.75, delta: { v: -1000 } },
+    { at: 0.7578125, delta: { v: 1000 } },
+  ]);
+  expect(pack(p)).toEqual({ why: 'a keys segment rounds to a different line in f32' });
+});

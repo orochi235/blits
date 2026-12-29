@@ -68,7 +68,7 @@ function mergedStrays(points: readonly number[], i: number, from: number, to: nu
   );
 }
 
-/** Two lines are furthest apart at their ends. A packed input can also stand for a bin of f64 inputs. */
+/** Compare at the ends and where the exact value crosses zero, since tolerance shrinks there. */
 export function lineStrays(
   a: number,
   ya: number,
@@ -86,22 +86,30 @@ export function lineStrays(
   if (pa === pb) return false;
   const exact = (u: number) => ya + (yb - ya) * ((u - a) / (b - a));
   const packed = (u: number) => pya + (pyb - pya) * ((u - pa) / (pb - pa));
-  for (const u of [from, to]) {
-    if (!roundedInput) {
-      if (differs(packed(u), exact(u))) return true;
-      continue;
-    }
-    const q = Math.fround(u);
-    // The first whole bin inside the line also sees the full error caused by input rounding.
-    const way = u === from ? 1 : -1;
-    const inner = q + way * 2 * halfStep(Math.abs(q), q < 0 ? (-way as -1 | 1) : way);
-    for (const sample of [q, Math.fround(inner)]) {
-      const at = extrapolate ? sample : Math.min(pb, Math.max(pa, sample));
-      const low = Math.max(from, sample - halfStep(Math.abs(sample), sample < 0 ? 1 : -1));
-      const high = Math.min(to, sample + halfStep(Math.abs(sample), sample < 0 ? -1 : 1));
-      if (low <= high && (differs(packed(at), exact(low)) || differs(packed(at), exact(high))))
-        return true;
-    }
+  const crossing = a - (ya * (b - a)) / (yb - ya);
+  const checkCrossing = crossing > from && crossing < to;
+  if (!roundedInput) {
+    return (
+      differs(packed(from), exact(from)) ||
+      differs(packed(to), exact(to)) ||
+      (checkCrossing && differs(packed(crossing), 0))
+    );
+  }
+  const neighbor = (q: number, way: -1 | 1) =>
+    Math.fround(q + way * 2 * halfStep(Math.abs(q), q < 0 ? (way === 1 ? -1 : 1) : way));
+  const first = Math.fround(from);
+  const last = Math.fround(to);
+  const bins = [first, neighbor(first, 1), last, neighbor(last, -1)];
+  if (checkCrossing) {
+    const q = Math.fround(crossing);
+    bins.push(neighbor(q, -1), q, neighbor(q, 1));
+  }
+  for (const sample of bins) {
+    const at = extrapolate ? sample : Math.min(pb, Math.max(pa, sample));
+    const low = Math.max(from, sample - halfStep(Math.abs(sample), sample < 0 ? 1 : -1));
+    const high = Math.min(to, sample + halfStep(Math.abs(sample), sample < 0 ? -1 : 1));
+    if (low <= high && (differs(packed(at), exact(low)) || differs(packed(at), exact(high))))
+      return true;
   }
   return false;
 }
