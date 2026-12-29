@@ -76,7 +76,10 @@ export function traceMix<I, O>(
     }
     let pose = mine.get(t);
     if (pose === undefined) {
-      pose = mix.project(t).probe(subject, readingEach([mix], () => mix.pose()));
+      pose = mix.project(t).probe(
+        subject,
+        readingEach([mix], () => mix.pose()),
+      );
       mine.set(t, pose);
     }
     return pose;

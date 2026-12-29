@@ -971,12 +971,14 @@ it('catches a leak behind a large fixed cache without sampling size-only output'
           if (opts.history.ms === 1000) throw new Error('snapshot during size check');
           return 0;
         },
-        size: () => 2000 + frames,
+        size: () => 2000 + (opts.history.ms === 1000 ? frames : 0),
         limit: 2010,
       };
     },
   });
-  expect(problems).toEqual(['it keeps 2011 at frame 10, over its limit of 2010 (alone)']);
+  expect(problems).toEqual([
+    'it keeps 2011 at frame 10, over its limit of 2010 (playing on alone)',
+  ]);
 });
 
 it('does not materialize old prefixes when a cumulative log clears', () => {

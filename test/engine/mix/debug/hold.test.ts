@@ -1156,3 +1156,23 @@ it('plays the interval of a step under a forward drive', () => {
   h.free();
   m.close();
 });
+
+it('plays through a partly spent recorded rebase gap in a held step', () => {
+  const { m, e } = setup();
+  m.call('resume', () => m.rebase());
+  m.sync(200);
+  m.call('landing', () => m.cue({ patch: clock, name: 'landed' }));
+  m.sync(250);
+  m.seek(0);
+  const base = m.timestamp;
+  m.sync(base + 150);
+  expect(m.now).toBe(100);
+  const h = e.hold();
+  const played = m.played;
+  h.step(50);
+  expect(m.now).toBe(150);
+  expect(m.played).toBeCloseTo(played + 50);
+  expect(m.voices()).toHaveLength(2);
+  h.free();
+  m.close();
+});
