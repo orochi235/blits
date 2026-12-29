@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Nested motion reads see the releases before the callback’s change, even with later edits already committed.
+
 - A mix’s history preserves subject releases recorded on an independent clock.
 
 - Retried motion releases use the callback answers from the attempt that commits.

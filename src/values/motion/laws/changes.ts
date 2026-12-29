@@ -4,11 +4,15 @@ import { absent } from '../../../engine/subject/numbers.js';
 import { Loans } from '../../../nest.js';
 import { type Motions, RunField } from '../motions.js';
 import {
+  afterRelease,
+  beginRelease,
   chainThen,
   type Due,
   dueBy,
+  endRelease,
   insertStretch,
   land,
+  releaseCutoff,
   releaseOrder,
   releasing,
   retimedOf,
@@ -140,6 +144,22 @@ export function peekStretch<I>(
   unstamped = true,
 ): Segment {
   const retimed = reading.retimed;
+  if (releasing !== undefined) {
+    const subject = motions.numbers.subject(s);
+    if (releaseCutoff(motions, subject) !== undefined) {
+      const chain = [...(motions.older?.[s] ?? []), motions.latest(s)].map((st) =>
+        retimedOf(st, retimed),
+      );
+      return land(
+        motions,
+        subject,
+        chain,
+        dueBy(motions.dueTo(s) ?? [], t, retimed, unstamped),
+        0,
+        t,
+      );
+    }
+  }
   let seg = retimedOf(motions.playing(s, t), retimed);
   const list = motions.dueTo(s);
   if (list !== undefined) {
@@ -148,7 +168,6 @@ export function peekStretch<I>(
     let k = 0;
     for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
       const { a, change } = due[k] as Due;
-      if (releasing.has(change)) return seg;
       seg = motions.applied(subject, seg, change, a);
     }
     // One landing before the stretch playing at `t` reshapes the run from there on.
@@ -294,14 +313,14 @@ export function applied<I>(
   remember = false,
 ): Segment {
   const landing = landings.take(this.n);
-  releasing.add(change);
+  const previous = beginRelease(this, subject, change, at);
   try {
     this.evaluateSegment(seg, at, landing.x, landing.v);
     const to = change.to ?? seg.to;
     const next = released(this, subject, change, at, seg.ms, to, landing, remember);
     return formed(this, seg, next, change);
   } finally {
-    releasing.delete(change);
+    endRelease(previous);
     landings.give();
   }
 }
@@ -318,7 +337,7 @@ function appliedLatest<I>(
   // Read before the release, whose callbacks may change the run.
   const seg = motions.space?.form === undefined ? undefined : motions.latest(s);
   const landing = landings.take(n);
-  releasing.add(change);
+  const previous = beginRelease(motions, subject, change, at);
   try {
     motions.evaluateLatest(s, at, landing.x, landing.v);
     const runs = motions.runs;
@@ -328,7 +347,7 @@ function appliedLatest<I>(
     const next = released(motions, subject, change, at, ms, to, landing, true);
     return seg === undefined ? next : formed(motions, seg, next, change);
   } finally {
-    releasing.delete(change);
+    endRelease(previous);
     landings.give();
   }
 }
@@ -389,11 +408,13 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     }
   }
   const subject = this.numbers.subject(s);
+  const cutoff = releaseCutoff(this, subject);
   let start = 0;
   while (start < list.length) {
     const change = list[start] as Change;
     const a = change.at;
-    if (a === undefined || a > t || releasing.has(change)) break;
+    if (a === undefined || a > t || (cutoff !== undefined && afterRelease(a, change, cutoff)))
+      break;
     if (change.dozing === true) {
       start++;
       continue;
@@ -411,11 +432,11 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     const box = seg.askedBox;
     if (box !== undefined) delete seg.askedBox;
     let inserted: boolean;
-    releasing.add(change);
+    const previous = beginRelease(this, subject, change, a);
     try {
       inserted = this.insert(s, seg);
     } finally {
-      releasing.delete(change);
+      endRelease(previous);
     }
     if (!inserted) {
       if (this.revisions[s] !== revision) continue;

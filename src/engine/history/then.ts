@@ -1,5 +1,5 @@
 import type { Coverage } from '../../values/color/coverage.js';
-import { chainThen, type Due, dueOrder, land, playingIn } from '../../values/motion/laws/chain.js';
+import { chainThen, type Due, dueOrder, land } from '../../values/motion/laws/chain.js';
 import type { Change, Run, Segment } from '../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
 import { reading } from '../mix/signals/reading.js';
@@ -41,10 +41,7 @@ export function sampleThen<I>(
     const a = change.at ?? t;
     if (a <= t && change.dozing !== true && by(change)) due.push({ a, change });
   }
-  const seg =
-    due.length === 0
-      ? playingIn(chain, t)
-      : land(motions, subject, [...chain], due.sort(dueOrder), 0, t);
+  const seg = land(motions, subject, chain, due.sort(dueOrder), 0, t);
   motions.contributeSegment(seg, t, motions.xs, motions.vs, coverage);
   return run.flags;
 }
@@ -72,7 +69,7 @@ export function sampleAheadRun<I>(
     due.push({ a, change });
   }
   const chain = [...run.stretches];
-  const seg = due.length === 0 ? playingIn(chain, at) : land(motions, subject, chain, due, 0, at);
+  const seg = land(motions, subject, chain, due, 0, at);
   motions.contributeSegment(seg, at, motions.xs, motions.vs, coverage);
   return run.flags;
 }

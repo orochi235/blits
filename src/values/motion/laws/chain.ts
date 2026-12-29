@@ -2,8 +2,58 @@ import { absent } from '../../../engine/subject/numbers.js';
 import type { Motions } from '../motions.js';
 import type { Change, Segment } from './stretch.js';
 
-/** Changes whose callbacks are working out the stretch they release. */
-export const releasing = new WeakSet<Change>();
+interface Release extends Due {
+  motion: object;
+  subject: unknown;
+  previous: Release | undefined;
+}
+
+/** The stack is present only while a host callback can reenter a release. */
+export let releasing: Release | undefined;
+
+export function beginRelease<I>(
+  motions: Motions<I>,
+  subject: I | typeof absent,
+  change: Change,
+  a: number,
+): Release | undefined {
+  const previous = releasing;
+  if (motions.shape.calls) releasing = { motion: motions, subject, change, a, previous };
+  return previous;
+}
+
+export function endRelease(previous: Release | undefined): void {
+  releasing = previous;
+}
+
+export function releaseCutoff<I>(motions: Motions<I>, subject: I | typeof absent): Due | undefined {
+  let first: Due | undefined;
+  for (let active = releasing; active !== undefined; active = active.previous)
+    if (
+      active.motion === motions &&
+      Object.is(active.subject, subject) &&
+      (first === undefined || afterRelease(first.a, first.change, active))
+    )
+      first = active;
+  return first;
+}
+
+export function afterRelease(a: number, change: Change, cutoff: Due): boolean {
+  return (
+    change === cutoff.change ||
+    (releaseOrder(a, change, cutoff.a, cutoff.change) ||
+      (change.seq || 0) - (cutoff.change.seq || 0) ||
+      (change.ord ?? 0) - (cutoff.change.ord ?? 0)) >= 0
+  );
+}
+
+export function limitChain(chain: Segment[], cutoff: Due): void {
+  while (chain.length > 1) {
+    const { at, change } = chain[chain.length - 1] as Segment;
+    if (change === undefined || !afterRelease(at, change, cutoff)) break;
+    chain.pop();
+  }
+}
 
 /** Inserts a stretch and releases the stretches after it from their new predecessors. */
 export function insertStretch<I>(
@@ -23,11 +73,11 @@ export function insertStretch<I>(
   for (let j = i + 1; j < chain.length; j++) {
     const was = chain[j] as Segment;
     if (was.change === undefined) continue;
-    if (releasing.has(was.change)) {
-      if (committing) return false;
-      chain.length = j;
-      break;
-    }
+    for (let active = releasing; active !== undefined; active = active.previous)
+      if (active.change === was.change) {
+        if (!committing) chain.length = j;
+        return false;
+      }
     const next = motions.applied(subject, chain[j - 1] as Segment, was.change, was.at);
     chain[j] = by === undefined ? next : { ...next, prior: { by, segment: was } };
   }
@@ -158,11 +208,13 @@ export function land<I>(
   from: number,
   t: number,
 ): Segment {
+  const cutoff = releaseCutoff(motions, subject);
+  if (cutoff !== undefined) limitChain(chain, cutoff);
   for (let k = from; k < due.length; k++) {
     const { a, change } = due[k] as Due;
-    if (releasing.has(change)) break;
+    if (cutoff !== undefined && afterRelease(a, change, cutoff)) break;
     const seg = motions.applied(subject, playingIn(chain, a), change, a);
-    insertStretch(motions, subject, chain, seg);
+    if (!insertStretch(motions, subject, chain, seg)) break;
   }
   return playingIn(chain, t);
 }

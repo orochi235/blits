@@ -1319,7 +1319,7 @@ A paced Bézier extends along its endpoint tangent by the remaining eased distan
 
 ### A release callback reads the stretch that precedes its change
 
-While a motion is working out a change, a nested read can see earlier changes. The in-progress change and any queued changes after it wait until the callback returns.
+While a motion is working out a change, a nested read can see earlier changes. The in-progress change and all later changes wait until the callback returns, including stretches already committed.
 
 ### Penner bounce fits preserve intermediate contacts
 
