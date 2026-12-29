@@ -7,6 +7,7 @@ interface Slewed {
   value: number;
   /** The timestamp this value was taken at; NaN until first sight. */
   seen: number;
+  starting?: boolean;
 }
 
 /**
@@ -20,7 +21,12 @@ const firstSight = (
 ): Slewed =>
   from === undefined || !Number.isFinite(setting.dt)
     ? { value: target, seen: Number.NaN }
-    : { value: from, seen: setting.timestamp };
+    : { value: from, seen: setting.timestamp, starting: true };
+
+/** The explicit start stays in effect for all finite reads at its timestamp. */
+function atStart(held: Slewed, setting: Setting<unknown, unknown>): boolean {
+  return held.starting === true && held.seen === setting.timestamp && Number.isFinite(setting.dt);
+}
 
 /** Notes a read that left a follower at `value`, heading for `target`. */
 function note(f: Followed | undefined, value: number, target: number): void {
@@ -114,16 +120,9 @@ export function slew<I, H = unknown>(
   const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
-    let first = false;
-    const held = setting.keep<Slewed>(read, () => {
-      first = true;
-      return firstSight(target, from, setting);
-    });
+    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
     const at = snaps(held, target, riseMs, fallMs, setting);
-    if (
-      (first && from !== undefined && Number.isFinite(setting.dt)) ||
-      (!at && setting.timestamp === held.seen)
-    ) {
+    if (atStart(held, setting) || (!at && setting.timestamp === held.seen)) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
       note(f, held.value, target);
       return held.value;
@@ -138,6 +137,7 @@ export function slew<I, H = unknown>(
             gapOf(f, held.seen, setting),
             target > held.value ? riseMs : fallMs,
           );
+    held.starting = false;
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target);
@@ -182,13 +182,9 @@ export function lag<I, H = unknown>(
   const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
-    let first = false;
-    const held = setting.keep<Slewed>(read, () => {
-      first = true;
-      return firstSight(target, from, setting);
-    });
+    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
     const at = snaps(held, target, riseMs, fallMs, setting);
-    if (first && from !== undefined && Number.isFinite(setting.dt)) {
+    if (atStart(held, setting)) {
       note(f, held.value, target);
       return held.value;
     }
@@ -200,6 +196,7 @@ export function lag<I, H = unknown>(
       next = gap === 0 ? held.value : target - (target - held.value) * Math.exp(-gap / ms);
       if (Math.abs(target - next) <= floor) next = target;
     }
+    held.starting = false;
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target);

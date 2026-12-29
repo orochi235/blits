@@ -77,9 +77,10 @@ describe('a gate on a clock standing still', () => {
   });
 });
 
-it.each([slew, lag])('%s takes its explicit start on its first finite read', (make) => {
+it.each([slew, lag])('%s holds its explicit start throughout its first finite timestamp', (make) => {
   const w = make<Part>(level<Part>(1), { from: 0 });
   expect(w(part, frame(0, 16))).toBe(0);
+  expect(w(part, frame(0, 0))).toBe(0);
   expect(w(part, frame(16, 16))).toBe(1);
 });
 
