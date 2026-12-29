@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Start plan shading at the raw mix clock and leave room ahead during reverse playback.
+
 - Refresh the history duration in the mix notes when the host changes it.
 
 - Restore the floating panel after its host moves and end drags when it detaches.

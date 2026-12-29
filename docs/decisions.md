@@ -929,8 +929,7 @@ runs at the precision of its runtime.
   call, scour `apps.playground.widgets.CodePane` D11). An uncommitted edit keeps the message and drops the line and its
   gutter mark, rather than follow the line through the edit, which could only guess.
 - **A plot draws no playhead that is outside its span** (2026-12-27, the agent's call, scour `apps.playground.widgets` D8),
-  over pinning it to the nearer edge, where it reads as a time the playhead is not at. The panel's plan still pins its own,
-  since it shades the time ahead from there.
+  over pinning it to the nearer edge, where it reads as a time the playhead is not at. The panel's plan pins its sampled playhead and shades from the raw clock.
 - **The panel's plan gives a cue canceled before it began ticks and no bar** (2026-12-23, scour `panel.ui.Plots~b1`
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
@@ -1265,7 +1264,8 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
   It waits there until the shared time axis catches up.
 
 - **The plan shades the time ahead in the mix clock's direction.** An agent reports a backward
-  clock even while the debugger holds it. A clock stopped with no ramp uses the forward interval.
+  clock even while the debugger holds it. Shading starts at the raw clock, and the shared axis leaves
+  room in the playback direction. A clock stopped with no ramp uses the forward interval.
 - **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
   loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
   the voice. History keeps that opening direction when it restores the controls.

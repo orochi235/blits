@@ -120,4 +120,6 @@ it('caps the lookahead from raw mix time and keeps the sampled playhead in view'
   expect(axisOf(10_000, [], marks, 10_050)[1]).toBe(40_025);
   expect(axisOf(10_050, [], marks)[1]).toBe(40_025);
   expect(axisOf(0, [], [], 10_050)[0]).toBe(0);
+  expect(axisOf(5000, [5000], [], 5050, true)[0]).toBe(5050 - AHEAD_MS);
+  expect(axisOf(5000, [5000], [mark(2000, null, null)], 5050, true)[0]).toBe(2000);
 });

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { hueColor, voiceHue } from './hue.js';
-import { hasBar, type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
+import { aheadOf, hasBar, type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
 import { clockText } from './time.js';
 
 const LANE = 30;
@@ -31,7 +31,7 @@ export interface PlanProps {
   voices: readonly VoiceInfo[];
   range: readonly [number, number];
   playhead: number;
-  backward?: true | undefined;
+  ahead?: readonly [number, number] | null;
   width?: number;
 }
 
@@ -40,7 +40,7 @@ export interface PlanProps {
  * its end, an arrow where no end is known, a tick at each mark, and what the host announced across
  * them all. A voice with no track has a lane of its own.
  */
-export function Plan({ marks, voices, range, playhead, backward, width = 320 }: PlanProps) {
+export function Plan({ marks, voices, range, playhead, ahead = aheadOf(range, playhead), width = 320 }: PlanProps) {
   const [xMin, xMax] = range;
   const { lanes: all, announced: told } = lanesOf(marks, voices);
   const lanes = lanesIn(all, range);
@@ -66,24 +66,21 @@ export function Plan({ marks, voices, range, playhead, backward, width = 320 }: 
   const empty = shown.length === 0 && announced.length === 0;
   const height = Math.max(LANE, bottom + (announced.length > 0 ? LANE : 0));
   const head = Number.isFinite(playhead) ? x(playhead) : null;
-  const time = Math.min(xMax, Math.max(xMin, playhead));
-  const from = backward ? xMin : time;
-  const to = backward ? time : xMax;
-  const ahead = head === null ? 0 : to - from;
+  const duration = ahead === null ? 0 : ahead[1] - ahead[0];
   return (
     <figure className="bp-plan" aria-label="plan">
       <style>{CSS}</style>
       <figcaption className="bp-plot-label">
-        plan{ahead > 0 ? `, ${clockText(ahead)} ahead` : ''}
+        plan{duration > 0 ? `, ${clockText(duration)} ahead` : ''}
         {lanes.length > shown.length && ` · ${lanes.length - shown.length} more lanes`}
       </figcaption>
       <svg width={width} height={height} role="img" aria-label="plan" direction="ltr">
-        {head !== null && (
+        {ahead !== null && (
           <rect
             className="bp-plan-ahead"
-            x={x(from)}
+            x={x(ahead[0])}
             y={0}
-            width={x(to) - x(from)}
+            width={x(ahead[1]) - x(ahead[0])}
             height={height}
           />
         )}

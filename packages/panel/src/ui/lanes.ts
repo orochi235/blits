@@ -124,18 +124,31 @@ export function axisOf(
   times: readonly number[],
   marks: readonly MarkInfo[],
   now = head,
+  backward = false,
 ): [number, number] {
   const first = times[0];
   const last = times[times.length - 1];
-  if (!Number.isFinite(head)) return [first ?? 0, Math.max((first ?? 0) + 1, last ?? 1)];
   const clock = Number.isFinite(now) ? now : head;
-  let earliest = first ?? clock - AHEAD_MS;
+  if (!Number.isFinite(clock)) return [first ?? 0, Math.max((first ?? 0) + 1, last ?? 1)];
+  const shown = Number.isFinite(head) ? head : clock;
+  let earliest = backward ? clock - AHEAD_MS : (first ?? clock - AHEAD_MS);
   let furthest = clock + AHEAD_MS;
   for (const m of marks) {
     if (m.at < earliest) earliest = m.at;
     if (m.at > furthest) furthest = m.at;
   }
-  const from = Math.min(first ?? head, head, Math.max(clock - WINDOW_MS, earliest));
-  const to = Math.max(Math.min(furthest, clock + AHEAD_CAP_MS), last ?? head, head);
+  const from = Math.min(first ?? shown, shown, Math.max(clock - WINDOW_MS, earliest));
+  const to = Math.max(Math.min(furthest, clock + AHEAD_CAP_MS), last ?? shown, shown);
   return [from, Math.max(from + 1, to)];
+}
+
+/** The time still ahead of the raw clock, clipped to the displayed axis. */
+export function aheadOf(
+  [min, max]: readonly [number, number],
+  clock: number,
+  backward = false,
+): readonly [number, number] | null {
+  if (!Number.isFinite(clock)) return null;
+  const at = Math.min(max, Math.max(min, clock));
+  return backward ? [min, at] : [at, max];
 }
