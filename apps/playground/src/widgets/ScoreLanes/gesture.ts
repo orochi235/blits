@@ -169,6 +169,16 @@ export function useGesture(o: GestureOptions) {
   /** The edit a clip drag makes at `x`: none back where it began, however far it strayed up or down. */
   const editAt = (d: { clip: Clip; handle: Handle; x0: number }, x: number) =>
     x === d.x0 ? null : dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0), duration);
+  const hitsStroke = (clip: string, p: { x: number; y: number }) => {
+    const svg = o.svg.current;
+    if (!svg || typeof CSS === 'undefined' || !CSS.escape) return false;
+    const polygon = svg.querySelector<SVGPolygonElement>(`[data-clip-bar="${CSS.escape(clip)}"]`);
+    if (!polygon?.isPointInStroke) return false;
+    const point = svg.createSVGPoint();
+    point.x = p.x;
+    point.y = p.y;
+    return polygon.isPointInStroke(point);
+  };
   const onUp = (e: PointerEvent) => {
     if (stray(e)) return;
     if (drag && 'scrub' in drag) scrubTo(local(e).x);
@@ -182,7 +192,8 @@ export function useGesture(o: GestureOptions) {
         const bar = barOf(row, scale, duration);
         if (
           !bar ||
-          !hitsBar(rowPolygon(row, scale, RULER + lane * laneH, laneH, duration), p.x, p.y)
+          (!hitsBar(rowPolygon(row, scale, RULER + lane * laneH, laneH, duration), p.x, p.y) &&
+            !('pass' in row && hitsStroke(row.id, p)))
         )
           continue;
         // An open bar is drawn to the view's edge, which is no end to wait on.

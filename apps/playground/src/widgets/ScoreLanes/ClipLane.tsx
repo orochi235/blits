@@ -178,6 +178,7 @@ export function ClipLane(p: ClipLaneProps) {
         // biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a <button>
         <polygon
           className={c.skipped ? `${s.body} ${s.skipped}` : s.body}
+          data-clip-bar={raw.id}
           points={points}
           fill={c.skipped ? 'none' : fill}
           pointerEvents={c.skipped ? 'all' : undefined}
