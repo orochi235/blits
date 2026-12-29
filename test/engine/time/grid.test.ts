@@ -542,6 +542,7 @@ it('skips a member grid write masked by a shared grid in either direction', () =
   m.grid = 100;
   t.sync(240);
   expect(m.next(210)).toBe(300);
+  expect(m.trace(210, 310).of(dot, 'x').at).toEqual([210, 300, 300, 310]);
   t.rate = -1;
   expect(m.next(240)).toBe(280);
 });

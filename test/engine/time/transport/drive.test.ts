@@ -124,17 +124,16 @@ it('runs backward into the pages prepared below the memory floor', async () => {
   expect(m.now).toBe(100);
 });
 
-it.each(['plain', 'start', 'in'] as const)(
+it.each(['plain', 'unpaced', 'start', 'in'] as const)(
   'lands a %s start in host time once host time reaches it, held at rate 0',
   (edge) => {
     const m = mix<Part, Pose>(KIT, { history: { ms: 50, tape } });
     m.sync(0);
-    // A rate pins the start to host time.
-    m.rate = 0.5;
+    if (edge !== 'unpaced') m.rate = 0.5;
     m.sync(20);
     const h = m.cue({
       patch: keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]),
-      ...(edge === 'plain' ? { start: 1000 } : { anchor: { [edge]: 1000 } }),
+      ...(edge === 'plain' || edge === 'unpaced' ? { start: 1000 } : { anchor: { [edge]: 1000 } }),
     });
     for (let u = 40; u <= 300; u += 20) {
       m.sync(u);

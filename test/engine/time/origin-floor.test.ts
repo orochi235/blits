@@ -374,3 +374,22 @@ it('orders a shifted join member after mapping its offset on the reversing owner
   m.sync(110);
   expect(voiceOf(m, 'kid').outAt).toBe(135);
 });
+
+it('waits for an unknown earlier in mark before starting a long fade on a stopped owner', () => {
+  const m: M = mix(K);
+  const owner = stops['its rate'](m);
+  m.announce('later', { at: 500, score: 's' });
+  const child = m.cue({
+    owner,
+    patch: still(),
+    name: 'kid',
+    fade: { in: 250 },
+    anchor: { in: { any: [onBell('later'), onBell('earlier')] } },
+  });
+  m.sync(275);
+  expect(child.state).toBe('pending');
+  m.announce('earlier', { at: 300, score: 's' });
+  m.sync(305);
+  expect(child.state).toBe('live');
+  expect(voiceOf(m, 'kid').startFloor).toBe(50);
+});

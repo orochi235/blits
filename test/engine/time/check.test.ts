@@ -218,3 +218,12 @@ it.each([
   m.sync(90);
   expect([startOf(m, 'A'), startOf(m, 'B')]).toEqual([start, 100]);
 });
+
+it('places a dependent start just after an inner mark it cuts off', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: hold(100), name: 'A', marks: { hit: 50 }, anchor: { out: { with: 'B' } } });
+  m.cue({ patch: hold(100), name: 'B', anchor: { start: { of: 'A', mark: 'hit', by: 1 } } });
+  m.sync(10);
+  expect(startOf(m, 'B')).toBe(51);
+});

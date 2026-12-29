@@ -860,3 +860,12 @@ it('refuses an out that would cut off the coast its target needs', () => {
     m.cue({ patch: one, name: 'B', anchor: { start: { of: 'A', mark: 'coast', by: -50 } } }),
   ).toThrow(/itself/);
 });
+
+it('refuses an end at an inner mark that determines it', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: one, name: 'A', marks: { hit: 50 }, anchor: { out: { with: 'B' } } });
+  expect(() =>
+    m.cue({ patch: one, name: 'B', anchor: { start: { of: 'A', mark: 'hit' } } }),
+  ).toThrow(/itself/);
+});
