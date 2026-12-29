@@ -378,6 +378,7 @@ describe('the agent', () => {
       { kind: 'arming', on: true, seq: 1 },
       { kind: 'arming', on: false, seq: 1 },
       { kind: 'arming', on: true, seq: 2 },
+      { kind: 'arming', on: true, seq: 3 },
       { kind: 'arming', on: false, seq: 3 },
     ]);
   });
