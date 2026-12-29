@@ -71,6 +71,41 @@ export function spreads(channel: Channel<unknown>, rest: readonly number[]): boo
   return channel.copy === undefined && !hasArrayFields(rest);
 }
 
+/** Writes a pose field, shadowing an inherited property that refuses a plain store. */
+export function writeField(pose: Record<string, unknown>, key: string, value: unknown): void {
+  try {
+    pose[key] = value;
+  } catch (error) {
+    shadowField(pose, key, value, error);
+  }
+}
+
+/** The slow path of a plain store, also used by the generated lanes copier. */
+export function shadowField(
+  pose: Record<string, unknown>,
+  key: string,
+  value: unknown,
+  error: unknown,
+): void {
+  if (Object.hasOwn(pose, key)) throw error;
+  for (
+    let proto = Object.getPrototypeOf(pose);
+    proto !== null;
+    proto = Object.getPrototypeOf(proto)
+  ) {
+    const descriptor = Object.getOwnPropertyDescriptor(proto, key);
+    if (descriptor === undefined) continue;
+    if ('value' in descriptor ? descriptor.writable : descriptor.set !== undefined) throw error;
+    defineField(pose, key, value);
+    return;
+  }
+  throw error;
+}
+
+function defineField(pose: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(pose, key, { value, writable: true, configurable: true, enumerable: true });
+}
+
 /**
  * Clears a channel no voice contributed to from a pose that has it, its own or inherited: its own
  * is deleted, and one still inherited, whatever it reads as, is covered by an undefined of the pose's
@@ -81,10 +116,10 @@ export function clearAbsent(pose: Record<string, unknown>, key: string): void {
   if (Object.hasOwn(pose, key)) delete pose[key];
   if (key in pose)
     Object.defineProperty(pose, key, {
-      value: undefined,
-      writable: true,
+      set(this: Record<string, unknown>, value: unknown) {
+        defineField(this, key, value);
+      },
       configurable: true,
-      enumerable: true,
     });
 }
 

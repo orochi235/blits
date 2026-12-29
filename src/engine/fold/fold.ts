@@ -8,7 +8,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { clearAbsent, overwrite, owned } from './blank.js';
+import { clearAbsent, overwrite, owned, writeField } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
 import { foldMean, isMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
@@ -354,7 +354,7 @@ export function foldWith<I, O>(
         overwrite(held, rest as unknown[], held.length)
       )
     )
-      pose[key] = own(channel, rest);
+      writeField(pose, key, own(channel, rest));
   }
   if (head === null) return pose as O;
   // A subject owing lanes it just met folds those voices here, after the lanes' values.

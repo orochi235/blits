@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Reused poses shadow read-only inherited fields and omit absent inherited channels from spreads.
+
 - Paged fixed-step history keeps rebuilds recorded after a snapshot in the same frame.
 
 - A failed step preserves the history checkpoint due after any ticks already completed.

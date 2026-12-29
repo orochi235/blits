@@ -1,5 +1,5 @@
 import type { Channel } from '../../types.js';
-import { clearAbsent, overwrite, owned } from '../fold/blank.js';
+import { clearAbsent, overwrite, owned, writeField } from '../fold/blank.js';
 import type { Subject } from '../subject/subject.js';
 import type { Mixer } from './mixer.js';
 import { eachBall } from './signals/around.js';
@@ -137,7 +137,7 @@ export function copyHeld<I, O>(mix: Mixer<I, O>, kept: unknown[], out: O): O {
         )
       ) {
         const channel = mix.channels[i] as Channel<unknown>;
-        pose[key] = owned(channel, v);
+        writeField(pose, key, owned(channel, v));
       }
       continue;
     }

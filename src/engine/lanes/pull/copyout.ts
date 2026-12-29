@@ -1,4 +1,12 @@
-import { clearAbsent, exclusiveArray, owned, restBinds, restTests } from '../../fold/blank.js';
+import {
+  clearAbsent,
+  exclusiveArray,
+  owned,
+  restBinds,
+  restTests,
+  shadowField,
+  writeField,
+} from '../../fold/blank.js';
 import { reusesHeld } from '../../fold/channels.js';
 import type { Laned } from '../lane.js';
 import type { Lanes } from '../lanes.js';
@@ -67,11 +75,13 @@ export function copier(
       .filter((n) => n !== ch.name)
       .map((n) => ` && h !== o[${JSON.stringify(n)}]`)
       .join('');
+    const store = (value: string) =>
+      `try { ${key} = ${value}; } catch (e) { shadow(o, ${name}, ${value}, e); }`;
     const write = ch.scalar
-      ? `${key} = v;`
+      ? store('v')
       : reusesHeld(ch.channel)
-        ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) ? h : undefined); if (a !== h) ${key} = a; }`
-        : `${key} = f(c${c}, s, undefined);`;
+        ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) ? h : undefined); if (a !== h) { ${store('a')} } }`
+        : `{ const a = f(c${c}, s, undefined); ${store('a')} }`;
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);
   }
@@ -83,14 +93,15 @@ export function copier(
       fill: typeof filled,
       clear: typeof clearAbsent,
       rests: readonly unknown[],
+      shadow: typeof shadowField,
     ) => Copier
   >(
-    ['chans', 'f', 'clear', 'rests'],
+    ['chans', 'f', 'clear', 'rests', 'shadow'],
     `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`,
   );
   return make === undefined
     ? (pose, slot) => loop(laned, arrayNames, arrayRests, pose, slot)
-    : make(laned, filled, clearAbsent, [...arrayRests]);
+    : make(laned, filled, clearAbsent, [...arrayRests], shadowField);
 }
 
 function loop(
@@ -105,7 +116,7 @@ function loop(
     const v = ch.values[ch.scalar ? slot : slot * ch.axes] as number;
     if (ch.op === 'last' && Number.isNaN(v)) {
       if (ch.name in pose) clearAbsent(pose, ch.name);
-    } else if (ch.scalar) pose[ch.name] = v;
+    } else if (ch.scalar) writeField(pose, ch.name, v);
     else {
       const held = pose[ch.name];
       const arr = filled(
@@ -115,7 +126,7 @@ function loop(
           ? held
           : undefined,
       );
-      if (arr !== held) pose[ch.name] = arr;
+      if (arr !== held) writeField(pose, ch.name, arr);
     }
   }
 }
