@@ -279,7 +279,8 @@ export interface Patch<I, O, S = void, H = unknown> {
   readonly form: 'fn' | 'keys' | 'motion';
   /**
    * Milliseconds one pass lasts, whether or not the voice loops. A duration of 0 keeps the
-   * patch phase at 0. The pass is also 0 unless the voice uses a remap with its own pass length.
+   * patch phase and pass at 0 unless a remap supplies its own pass length. For a positive
+   * duration, the pass follows the voice clock, starting at 0 and advancing across loops.
    */
   readonly duration: number;
   /**
