@@ -250,7 +250,19 @@ function endOf(v: number[]): number[] {
   const layer = tagged(v) !== undefined;
   const c = layer ? v : asColor(v);
   const w = c[3] ?? 0;
-  return !layer && w < 0 ? [0, 0, 0, 0] : [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, w];
+  return !layer && !(w > 0) ? [0, 0, 0, 0] : [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, w];
+}
+
+/** Travels between compact colors, preserving exact folded ends. */
+export function travelColor(
+  lerp: Channel<number[]>['lerp'],
+  a: number[],
+  b: number[],
+  u: number,
+): number[] {
+  if (u === 0) return endOf(a);
+  if (u === 1) return endOf(b);
+  return lerp(asColor(a), asColor(b), u);
 }
 
 /**
@@ -275,11 +287,10 @@ export function blending(
     scale: (v, w) => foldInto(m, doubles(4, 0), v, w),
     fold: (into, v, w) => foldInto(m, into, v, w),
     lerp: (a, b, u) => {
-      // An overshoot passes an end, so only landing on one gives it back.
-      if (u === 0) return endOf(a);
-      if (u === 1) return endOf(b);
-      const v = lerp(asColor(a), asColor(b), u);
-      return m === MODES.add && (hasHeadroom(a) || hasHeadroom(b)) ? additiveLayer(v) : v;
+      const v = travelColor(lerp, a, b, u);
+      return u !== 0 && u !== 1 && m === MODES.add && (hasHeadroom(a) || hasHeadroom(b))
+        ? additiveLayer(v)
+        : v;
     },
   };
   vouch(channel, { op: 'own', axes: 4 });

@@ -12,7 +12,7 @@ import {
 } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
-import { blendCss, blendHex, blending, modeOf } from './blend-modes.js';
+import { blendCss, blendHex, blending, modeOf, travelColor } from './blend-modes.js';
 import { HUES, heldChroma, lchPair, shortWay } from './lch.js';
 import {
   clip,
@@ -218,14 +218,14 @@ function checkFour(kind: 'color(last)' | 'ink(last)', length: number): void {
 function lerpInkReplacement(a: number[], b: number[], u: number): number[] {
   checkFour('ink(last)', a.length);
   checkFour('ink(last)', b.length);
-  return lerpLch(a, b, u);
+  return travelColor(lerpLch, a, b, u);
 }
 hueLerps.set(lerpInkReplacement, true);
 
 function lerpColorReplacement(a: number[], b: number[], u: number): number[] {
   checkFour('color(last)', a.length);
   checkFour('color(last)', b.length);
-  return lerpLab(a, b, u);
+  return travelColor(lerpLab, a, b, u);
 }
 coverageLerps.set(lerpColorReplacement, true);
 

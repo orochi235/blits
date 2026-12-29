@@ -292,3 +292,11 @@ it('shows a layer a motion holds on lanes though another motion has more axes', 
   wide.close();
   m.close();
 });
+
+it('preserves folded stops and travels from their shown color in replacement keys', () => {
+  const layer = color(multiply()).scale?.(oklab(0x0000ff), 1) as number[];
+  for (const channel of [color(last()), ink(last())]) {
+    expect(channel.lerp(layer, oklab(0xff0000), 0)).toEqual(layer);
+    expect(channel.lerp(layer, oklab(0xff0000), 0.01)[3]).toBe(1);
+  }
+});
