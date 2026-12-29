@@ -1,5 +1,5 @@
 import type { MarkName, Query } from '../../types.js';
-import { markOf } from '../marks/marks.js';
+import { markNeeds, markOf, type PlacementRelation, voiceMarks } from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
@@ -18,11 +18,35 @@ import {
   nextSource,
   priorNext,
 } from './resolve.js';
+import { rankBy } from './span-plan.js';
 import { hostTime } from './transport/drive.js';
 import { markAt } from './transport/pace.js';
 
-/** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
-type Side = 'start' | 'out';
+/** The accumulated timing relations along a path back to the cue being checked. */
+interface Path {
+  readonly delta: number;
+  readonly unknown: boolean;
+  readonly upper: boolean;
+  readonly lower: boolean;
+  readonly strict: boolean;
+}
+
+function followed(path: Path, relation: PlacementRelation): Path {
+  return {
+    delta: path.delta + (relation.delta ?? 0),
+    unknown: path.unknown || relation.delta === undefined,
+    upper: path.upper || relation.bound === 'upper',
+    lower: path.lower || relation.bound === 'lower',
+    strict: path.strict || relation.strict === true,
+  };
+}
+
+function contradicts(path: Path): boolean {
+  if (!path.upper && !path.lower) return true;
+  if (path.unknown || (path.upper && path.lower)) return false;
+  const delta = path.upper ? path.delta : -path.delta;
+  return delta < -1e-9 || (path.strict && Math.abs(delta) <= 1e-9);
+}
 
 /** What a placement check knows of a voice, cued or about to be. */
 interface Waiting<I, O> {
@@ -124,44 +148,61 @@ export function checkPlacement<I, O>(
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
   };
-  // Whether placing `p`'s side waits on the side of the voice being cued that `from` names, so it
-  // can never be placed. A join of all waits where any member does; a join of any, or a query
-  // picking by time among several voices, only where every one does.
-  let from: Side = 'start';
-  const done = { start: new Map<Waiting<I, O>, boolean>(), out: new Map<Waiting<I, O>, boolean>() };
-  const waits = (p: Waiting<I, O>, side: Side): boolean => {
-    if (p === self && side === from) return true;
-    const known = done[side].get(p);
-    if (known !== undefined) return known;
+  const byVoice = new Map(voices.filter((p) => p.voice !== null).map((p) => [p.voice, p]));
+  const active = new Map<Waiting<I, O>, Set<MarkName>>();
+  let root: MarkName = 'start';
+  const waits = (p: Waiting<I, O>, mark: MarkName, route: Path): boolean => {
+    if (p === self && mark === root) return contradicts(route);
+    return markWaits(p, mark, route);
+  };
+  const markWaits = (p: Waiting<I, O>, mark: MarkName, route: Path): boolean => {
+    let reading = active.get(p);
+    if (reading === undefined) {
+      reading = new Set();
+      active.set(p, reading);
+    }
     // A loop that does not pass through the voice being cued is not this cue's to refuse.
-    done[side].set(p, false);
-    const w = sideWaits(p, side);
-    done[side].set(p, w);
-    return w;
+    if (reading.has(mark)) return false;
+    reading.add(mark);
+    try {
+      for (const need of markNeeds(p.mix, p, mark)) {
+        const path = followed(route, need);
+        if (need.from === 'anchor') {
+          if (anchorWaits(p, need.target, need.path, path)) return true;
+        } else if (need.from === 'same') {
+          if (waits(p, need.mark, path)) return true;
+        } else if (need.from === 'owner') {
+          const owner = byVoice.get(p.owner);
+          if (owner !== undefined && waits(owner, need.mark, path)) return true;
+        } else if (need.from === 'children') {
+          if (voices.some((child) => child.owner === p.voice && waits(child, need.mark, path)))
+            return true;
+        } else {
+          if (
+            voices.some((earlier) => {
+              if (
+                earlier.owner !== p.owner ||
+                (earlier.voice !== null && earlier.voice.state !== 'pending')
+              )
+                return false;
+              const by = rankBy(earlier.spec, p.spec);
+              return (by < 0 || (by === 0 && earlier.id < p.id)) && waits(earlier, need.mark, path);
+            })
+          )
+            return true;
+        }
+      }
+      return false;
+    } finally {
+      reading.delete(mark);
+    }
   };
-  const sideWaits = (p: Waiting<I, O>, side: Side): boolean => {
-    if (side === 'start' ? p.startFixed : p.outFixed) return false;
-    const a = p.spec.anchor;
-    const by = side === 'start' ? [a?.start, a?.in] : [a?.out, a?.end];
-    if (side === 'out' && waits(p, 'start')) return true;
-    for (const b of by)
-      if (b !== undefined && typeof b !== 'number' && anchorWaits(p, b, side)) return true;
-    // A plain owner with no out of its own ends with its last child.
-    if (side === 'out' && by.every((b) => b === undefined) && holds(p))
-      for (const c of voices)
-        if (c.owner !== null && c.owner === p.voice && waits(c, 'out')) return true;
-    return false;
-  };
-  const holds = (p: Waiting<I, O>): boolean =>
-    p.voice !== null && p.voice.holding !== null && p.voice.fitting === null;
-  // Where the marks a query asks for are fixed: a voice's start, in and inner marks by its start's
-  // anchors, its out and end by its out's anchors and its start; its coast by its start's, or a
-  // plain owner's by its children's.
-  const sideOf = (v: Waiting<I, O>, mark: MarkName): Side =>
-    mark === 'out' || mark === 'end' || (mark === 'coast' && holds(v)) ? 'out' : 'start';
-  const anchorWaits = (asker: Waiting<I, O>, a: Target, path: string): boolean => {
-    if (a.form === 'all') return a.members.some((m, i) => anchorWaits(asker, m, `${path}.${i}`));
-    if (a.form === 'any') return a.members.every((m, i) => anchorWaits(asker, m, `${path}.${i}`));
+  const anchorWaits = (asker: Waiting<I, O>, a: Target, path: string, route: Path): boolean => {
+    if (a.form === 'all' || a.form === 'any') {
+      const branch = (m: Target, i: number) =>
+        anchorWaits(asker, m, `${path}.${i}`, followed(route, {}));
+      return a.form === 'all' ? a.members.some(branch) : a.members.every(branch);
+    }
     const { mark, query } = a;
     const q = typeof query === 'string' ? { name: query } : query;
     const score = q.score ?? asker.spec.score;
@@ -228,16 +269,15 @@ export function checkPlacement<I, O>(
       const hostWins = announcesTo(asker, q, cutoff).some((a) =>
         resolver === 'last' ? a.order > v.id : a.order < v.id,
       );
-      return !hostWins && waits(v, sideOf(v, mark));
+      return !hostWins && waits(v, mark, followed(route, { delta: a.shift }));
     }
     // A resolver picking by time takes whichever is known, so one candidate free of the cue frees it.
     if (kept || gone || announcesTo(asker, q, cutoff, announcement).length > 0) return false;
-    return met.every((v) => waits(v, sideOf(v, mark)));
+    return met.every((v) => waits(v, mark, followed(route, {})));
   };
-  for (const side of ['start', 'out'] as const) {
-    from = side;
-    done.start.clear();
-    done.out.clear();
-    if (sideWaits(self, side)) refuse();
+  const initial: Path = { delta: 0, unknown: false, upper: false, lower: false, strict: false };
+  for (const mark of [...voiceMarks, ...Object.keys(spec.marks ?? {})]) {
+    root = mark;
+    if (markWaits(self, mark, initial)) refuse();
   }
 }

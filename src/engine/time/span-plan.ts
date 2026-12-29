@@ -11,6 +11,11 @@ import { clockOf } from './span-clock.js';
 import { staggersOf } from './span-staggers.js';
 import type { Fitting } from './spans.js';
 
+/** Lower ranks fit first, with cue order breaking ties. */
+export function rankBy(a: { rank?: number }, b: { rank?: number }): number {
+  return (a.rank ?? 0) - (b.rank ?? 0);
+}
+
 /**
  * Whether a span's clock went back over a child at span ms `local`: it holds one kept quiet that
  * ran back to its start, or that starts after `local`, which only a clock gone back leaves quiet,
@@ -148,7 +153,7 @@ export function lineUp<I, O>(
       !spent(mix, c) &&
       (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
   );
-  const ranked = (a: Voice<I, O>, b: Voice<I, O>) => (a.spec.rank ?? 0) - (b.spec.rank ?? 0);
+  const ranked = (a: Voice<I, O>, b: Voice<I, O>) => rankBy(a.spec, b.spec);
   // In the order they started, which their ranks or floors can have set apart from their cues'.
   const kids = live.filter((c) => begun(c, by)).sort((a, b) => a.start - b.start || ranked(a, b));
   const floors: (number | undefined)[] = kids.map(() => undefined);

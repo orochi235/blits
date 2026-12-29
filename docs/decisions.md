@@ -1372,6 +1372,14 @@ record at an earlier time. A numbered preparation passes the frame to the store 
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
 
+### Placement cycles distinguish prerequisites from bounds
+
+The cue checks the marks it can affect, including marks projected through an owner and the floors and
+rank order a span uses. A cycle of prerequisites cannot place. A bound, such as the start clamping an
+out or the out cutting off a coast, can participate in a consistent cycle. Refuse a bound cycle only
+when its known offsets make it contradictory. Offsets through a variable owner clock or a query that
+chooses by time can be unknown, so those bounds alone do not justify refusing a cue.
+
 ### Anchor joins order marks by mix time
 
 A mark carries its mix time alongside its reading on the owner’s clock. Apply an offset on

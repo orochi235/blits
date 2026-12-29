@@ -83,7 +83,7 @@ export function cue<I, O>(
 function holderOf<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): Voice<I, O> | null {
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
   if (owner?.arc) throw new Error('blits: an arc can own only the parts given to mix.arc');
-  if (spec.anchor) checkPlacement(mix, spec, owner);
+  if (needsPlacementCheck(spec, owner)) checkPlacement(mix, spec, owner);
   return owner;
 }
 
@@ -803,6 +803,13 @@ function join<I, O>(
   }
 }
 
+function needsPlacementCheck<I, O>(spec: Cued<I, O>, owner: Voice<I, O> | null): boolean {
+  if (spec.anchor !== undefined || spec.earliest !== undefined || owner?.fitting != null)
+    return true;
+  for (let v = owner; v !== null; v = v.owner) if (v.state === 'pending') return true;
+  return false;
+}
+
 /** Refuses, before its voice is made, a patch's voice its owner's span could not fit, as `cue` would. */
 export function checkFitted<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   if (spec.owner === undefined) return;
@@ -817,9 +824,8 @@ export function checkPlaced<I, O>(
   spec: Cued<I, O>,
   pending: readonly Cued<I, O>[],
 ): void {
-  if (spec.anchor === undefined) return;
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
-  checkPlacement(mix, spec, owner, pending);
+  if (needsPlacementCheck(spec, owner)) checkPlacement(mix, spec, owner, pending);
 }
 
 /** The owner a handle names, refused where it is not one of this mix's or has left. */
