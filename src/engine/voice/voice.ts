@@ -5,6 +5,7 @@ import { motionOf } from '../../values/motion/motion.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Built, builtFor, intosOf, type Scratch } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
+import { isMean } from '../fold/mean.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
 import { rotationsOf } from '../fold/vec/members.js';
 import { begunEarly, type Cut, within } from '../history/seek/cut.js';
@@ -136,6 +137,7 @@ export const anchoredEarliest = (spec: { readonly earliest?: unknown }): boolean
 interface Writing {
   readonly slots: number[];
   readonly lerps: Channel<unknown>['lerp'][];
+  readonly meanWrites: readonly { key: string; channel: Channel<unknown> }[] | undefined;
 }
 
 /** By a mix's `slotOf`, the slots and lerps of a patch writing one channel, shared by its voices. */
@@ -167,7 +169,16 @@ function written(
   channels: readonly Channel<unknown>[],
 ): Writing {
   const slots = writes.map((k) => slotOf.get(String(k)) as number);
-  return { slots, lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp) };
+  const meanWrites = [];
+  for (let i = 0; i < slots.length; i++) {
+    const channel = channels[slots[i] as number] as Channel<unknown>;
+    if (isMean(channel)) meanWrites.push({ key: String(writes[i]), channel });
+  }
+  return {
+    slots,
+    lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp),
+    meanWrites: meanWrites.length > 0 ? meanWrites : undefined,
+  };
 }
 
 /** A release of an arc's hold: when it took effect, mix time, and whether the clock then read where the hold ends. */
@@ -270,6 +281,8 @@ export class Voice<I, O> {
   goneGroup: Group<unknown> | null = null;
   /** Kit slot of each channel the patch writes, in `writes` order. */
   readonly slots: number[];
+  /** Mean inputs that need an owned value when the role fold stages reads. */
+  readonly meanWrites: Writing['meanWrites'];
   /** By kit slot, the spec's `axes`: the weight it gives each axis of a `vec`; null with none. */
   readonly axes: AxisWeights | null;
   /** The stops built ahead of time, for a `keys` patch. */
@@ -852,6 +865,7 @@ export class Voice<I, O> {
     this.holding = patch === ownerPatch ? new Holding() : null;
     const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;
+    this.meanWrites = wrote.meanWrites;
     this.axes = axisWeights(
       spec.axes as Record<string, readonly number[] | undefined> | undefined,
       patch.writes,

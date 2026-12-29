@@ -10,7 +10,7 @@ import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { clearAbsent, overwrite, owned, writeField } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry, reusesHeld } from './channels.js';
-import { foldMean, isMean } from './mean.js';
+import { foldMean, isMean, meansOwned, type StagedDelta } from './mean.js';
 import { indexed, near } from './rest-equality.js';
 import { closeLent, contributed, merged, openLent } from './take.js';
 import { clampBigInt, clampIndexed } from './typed-bounds.js';
@@ -182,7 +182,16 @@ export function apply<I, O>(
         continue;
       }
       if (isMean(channel)) {
-        foldMean(pose, key, slot, this.names.length, channel, value, weight);
+        foldMean(
+          pose,
+          key,
+          slot,
+          this.names.length,
+          channel,
+          value,
+          weight,
+          (delta as StagedDelta)[meansOwned] === true,
+        );
         continue;
       }
       const bands = held.bands ?? bandsFor(held, slots.length);

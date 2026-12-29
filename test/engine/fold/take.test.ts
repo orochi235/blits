@@ -180,7 +180,7 @@ describe.each(ways)('mean ownership in %s', (_name, folds) => {
   });
 });
 
-it('keeps a mean writer’s value before a later voice overwrites the patch buffer', () => {
+it.each([undefined, 'r'])('keeps a mean writer’s buffer stable with role %s', (role) => {
   const channels = kit<{ point?: { x: number } }>({
     point: mean({
       lerp: (a: { x: number }, b: { x: number }, u) => ({ x: a.x + (b.x - a.x) * u }),
@@ -197,9 +197,9 @@ it('keeps a mean writer’s value before a later voice overwrites the patch buff
   );
   const m = mix<null, { point?: { x: number } }>(channels, { lanes: false });
   m.sync(0);
-  m.cue({ patch: shared });
+  m.cue({ patch: shared, ...(role === undefined ? {} : { role }) });
   m.sync(40);
-  m.cue({ patch: shared });
+  m.cue({ patch: shared, ...(role === undefined ? {} : { role }) });
   m.sync(60);
   expect(m.probe(null).point?.x).toBe(4);
 });

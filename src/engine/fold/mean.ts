@@ -23,6 +23,10 @@ export interface MeanOptions<V> {
   width?: V extends readonly number[] ? V['length'] : never;
 }
 
+/** Marks staged deltas whose nonprimitive mean inputs already belong to the fold. */
+export const meansOwned = Symbol('owned mean inputs');
+export type StagedDelta = Record<string, unknown> & { [meansOwned]?: true };
+
 const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
 
 /**
