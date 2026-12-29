@@ -64,10 +64,11 @@ export function headerOf(
   }
   h.memberFades = ownFade ? [...(owner?.memberFades ?? []), ownFade] : owner?.memberFades;
   if (!o.reduce && p?.start !== undefined) {
-    const peak = fadePeakOf(p, start, fadeIn ?? 0, fadeOut ?? 0, g.fade.ease);
+    const opening = h.entry ?? start;
+    const peak = fadePeakOf(p, opening, fadeIn ?? 0, fadeOut ?? 0, g.fade.ease);
     if (peak !== undefined) {
       h.fadePeak = peak;
-      h.fadeIn = peak.at - start;
+      h.fadeIn = peak.at - opening;
     }
   }
   if (owner && owner.end <= h.end) {

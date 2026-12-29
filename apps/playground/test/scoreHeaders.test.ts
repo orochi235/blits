@@ -1,6 +1,7 @@
 import { compile } from '@pg/blits/compile';
 import type { Composition } from '@pg/blits/composition';
 import { clipsOf } from '@pg/blits/score';
+import { headerExtent, scaleOf } from '@pg/widgets/ScoreLanes/geometry';
 import { describe, expect, it } from 'vitest';
 import { comp, group, scoreOf, subjects, voice } from './helpers';
 
@@ -143,4 +144,17 @@ it('shows only the hit a stopped group reaches at its initial reading', () => {
     ],
   );
   expect(laid(c).headers[0]?.ticks).toEqual([0]);
+});
+
+it('starts a subgroup’s incoming fade when its late owner opens', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'inner' })],
+    [
+      group({ id: 'outer', start: 1000, seek: 500 }),
+      group({ id: 'inner', owner: 'outer', start: 100, fade: { in: 200 } }),
+    ],
+  );
+  const h = laid(c).headers[1];
+  expect(h).toMatchObject({ start: 600, entry: 1000, fadeIn: 200 });
+  expect(h && headerExtent(h, scaleOf(2000, 2000, 0))?.fadeFrom).toBe(1000);
 });
