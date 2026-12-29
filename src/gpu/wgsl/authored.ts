@@ -371,8 +371,8 @@ export function authored(
   helpers: string,
   params: readonly string[],
   placed: readonly PlacedTable[],
-  fields: readonly string[] = [],
-  writes: readonly string[] = [],
+  fields: readonly string[],
+  writes: readonly string[],
 ): Authored {
   const { directives, declarations } = shaderDirectives(helpers);
   const declared = wgslTokens(declarations).map(([word]) => word);
