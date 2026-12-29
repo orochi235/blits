@@ -87,7 +87,7 @@ export function patch<I, O, S = void, H = unknown>(
     duration,
     writes: [...writes],
     kit,
-    reads: opts.reads,
+    reads: opts.reads === undefined ? undefined : [...opts.reads],
     at,
     ...settings(opts, ['state', 'step', 'velocity', 'clone', 'pack', 'unpack']),
   };

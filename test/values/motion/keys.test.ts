@@ -1165,3 +1165,10 @@ it('bends a retarget whose lerp reuses its result', () => {
   expect((read.p as number[])[0]).toBeCloseTo(5, 8);
   expect((read.p as number[])[1]).toBeCloseTo(10, 8);
 });
+
+it('keeps a function patch’s reads when the caller reuses the array', () => {
+  const reads = ['gain'];
+  const p = patch<null, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'], reads });
+  reads[0] = 'pan';
+  expect(p.reads).toEqual(['gain']);
+});
