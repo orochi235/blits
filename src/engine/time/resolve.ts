@@ -123,8 +123,7 @@ function answer<I, O>(
   // A sibling's mark was projected through our owner's current clock. Invert on that same clock.
   let local = !picked.sibling && t < mix.sampled ? ownerReadingAt(o, t) : ownerReading(o, t);
   if (local === Number.NEGATIVE_INFINITY) {
-    if (mark !== 'start' || (typeof query !== 'string' && query.score !== undefined))
-      return { time: before };
+    if (mark !== 'start' || !picked.sibling) return { time: before };
     local = ownerAnchor(o, t);
   }
   if (!Number.isFinite(local)) return { time: undefined };

@@ -291,16 +291,25 @@ describe('an anchored earliest across a seek', () => {
   });
 });
 
-it('anchors a sibling to a start mark before their owner opens', () => {
-  const m = mix<Row, Pose>(K);
-  m.sync(0);
-  const owner = m.owns({ name: 'span', start: 1000, seek: 500 });
-  m.cue({ patch: write(700), owner, start: 0, name: 'lead' });
-  m.cue({ patch: write(700), owner, name: 'follow', anchor: { start: { with: 'lead' } } });
-  expect(at(m, 'follow', 'start')).toEqual([500]);
-  m.sync(1000);
-  expect(m.probe({ id: 'subject' }).x).toBeCloseTo((2 * 500) / 700);
-});
+it.each(['lead', { name: 'lead', score: 's' }])(
+  'anchors a sibling to a start mark before their owner opens with %j',
+  (query) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({ name: 'span', start: 1000, seek: 500 });
+    m.cue({ patch: write(700), owner, start: 0, name: 'lead', score: 's' });
+    m.cue({
+      patch: write(700),
+      owner,
+      name: 'follow',
+      score: 's',
+      anchor: { start: { with: query } },
+    });
+    expect(at(m, 'follow', 'start')).toEqual([500]);
+    m.sync(1000);
+    expect(m.probe({ id: 'subject' }).x).toBeCloseTo((2 * 500) / 700);
+  },
+);
 
 it('settles an earliest-anchor chain within the same sync', () => {
   const m = mix<Row, Pose>(K);
