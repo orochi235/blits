@@ -367,16 +367,21 @@ export function markStart<I, O>(
   // An owner that turned comes to the start again later, so what it read is taken where it opened.
   const local = voice.owner === null ? opened : ownerReadingAt(voice.owner, opened, true);
   const initial = elapsedWith(clockAt(voice, local, opened, true), local);
-  if (!(way < 0)) return { from: initial, opened, startedBack: false };
+  if (way > 0) return { from: initial, opened, startedBack: false };
   let low = Infinity;
   for (const stage of courseOf(voice).stages) {
     if (stage.to <= opened) continue;
+    if (way === 0) {
+      if (stage.way === 0) continue;
+      if (stage.way > 0) break;
+      way = stage.way;
+    }
     const a = Math.max(opened, stage.from);
     low = Math.min(low, readStage(stage, a));
     if (stage.way > 0) break;
     if (Number.isFinite(stage.to)) low = Math.min(low, readStage(stage, stage.to));
   }
-  return { from: Number.isFinite(low) ? low : initial, opened, startedBack: true };
+  return { from: Number.isFinite(low) ? low : initial, opened, startedBack: way < 0 };
 }
 
 /**

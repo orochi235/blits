@@ -650,3 +650,19 @@ it.each([0, 40])('skips an enter takeover past its blend tail of %s', (blend) =>
   at(m, 20);
   expect(donor.weightOf(r)).toBe(1);
 });
+it('lists a custom mark on the first forward run after a paused opening goes backward', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const voice = m.cue({
+    name: 'paused',
+    patch: part('a', 100),
+    rate: 0,
+    seek: 80,
+    marks: { hit: 50 },
+  });
+  at(m, 10);
+  voice.rate = -1;
+  at(m, 50);
+  voice.rate = 1;
+  at(m, 70);
+  expect(marksOf(m, 'paused').hit).toBe(60);
+});
