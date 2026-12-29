@@ -200,7 +200,7 @@ const geometry = [
 ];
 
 function geometryJSON(value: object): (() => unknown) | undefined {
-  const globals = globalThis as Record<
+  const globals = globalThis as unknown as Record<
     string,
     { prototype: { toJSON?: () => unknown } } | undefined
   >;
