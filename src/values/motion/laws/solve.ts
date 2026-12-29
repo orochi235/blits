@@ -33,8 +33,10 @@ export interface SolveSpringOptions
 }
 
 /**
- * One spring's motion from its start, as a pure function of time: what a `spring` cued with the
- * same options moves a subject through, with no mix or voice. Times are ms from the start.
+ * One spring's motion as a pure function of time, in ms from the start. It follows the same
+ * curve as a cued spring until it lands. The run holds its rest from the first time within
+ * settle. A cued spring lands at the first frame that finds it within settle, which can be
+ * one or more swings later if the settling window is shorter than a frame.
  *
  * @category patch
  */
@@ -55,7 +57,7 @@ export interface SpringRun {
 
 /**
  * A spring solved on plain axes, for one subject: where it is and how fast it moves at any time,
- * and a bound on when it lands, read without cueing a voice on a mix. For sampling a motion ahead
+ * and when it first lands, read without cueing a voice on a mix. For sampling a motion ahead
  * of time, as keyframes handed to another animation engine are. A spring that moves a channel with
  * a space of its own, such as a `quat`, is cued on a mix instead.
  *

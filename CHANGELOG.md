@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Clarified when solved and cued springs land between sampled frames.
+
 - Solved coasts land at the first representable time that satisfies their settling threshold.
 
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
