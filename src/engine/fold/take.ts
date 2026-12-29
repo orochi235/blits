@@ -1,5 +1,6 @@
 import { Ambient } from '../../nest.js';
 import type { Channel } from '../../types.js';
+import { same } from '../history/host-equal.js';
 import { hasArrayFields } from '../mix/debug/clone.js';
 import { clearAbsent, owned } from './blank.js';
 
@@ -7,12 +8,12 @@ import { clearAbsent, owned } from './blank.js';
 const own = owned;
 
 /**
- * The pose keys, each beside its channel, whose value is a patch's or a channel's own object: a
- * merge is handed the objects contributed, so one it knows by identity is copied only as the fold
- * ends. A patch can fold again inside a fold, so the running fold's begin at `from`.
+ * The original and saved value of each borrowed field. A merge can use the original identity
+ * while its contents still match the saved value. Nested folds start their own entries at `from`.
  */
 const lentKeys: string[] = [];
-const lentChannels: Channel<unknown>[] = [];
+const lentValues: unknown[] = [];
+const lentCopies: unknown[] = [];
 const from = new Ambient(0);
 
 /** Begins a fold that may lend its pose objects, and gives what `closeLent` ends it with. */
@@ -31,7 +32,7 @@ export function closeLent(pose: Record<string, unknown>, outer: number): void {
   try {
     for (; i < lentKeys.length; i++) {
       const key = lentKeys[i] as string;
-      if (lendable(pose[key])) pose[key] = own(lentChannels[i] as Channel<unknown>, pose[key]);
+      if (pose[key] === lentValues[i]) pose[key] = lentCopies[i];
     }
   } catch (error) {
     for (; i < lentKeys.length; i++) {
@@ -47,12 +48,13 @@ export function closeLent(pose: Record<string, unknown>, outer: number): void {
     throw error;
   } finally {
     lentKeys.length = start;
-    lentChannels.length = start;
+    lentValues.length = start;
+    lentCopies.length = start;
     from.now = outer;
   }
 }
 
-/** Whether a value waits for the fold to end before it is copied: an object that is no array or view. */
+/** Whether a merge can borrow this value’s identity while the pose keeps its own copy. */
 function lendable(value: unknown): boolean {
   if (typeof value === 'function') return true;
   return (
@@ -64,16 +66,26 @@ function lendable(value: unknown): boolean {
 }
 
 /**
- * What a fold puts in its pose for `value`, which a patch or a channel may hold: an array or a view
- * copied now, as a patch may write its next contribution into the same one, and any other object
- * lent until the fold ends.
+ * What a fold puts in its pose for `value`. Keep an owned copy before any patch or channel can
+ * reuse its scratch value, and retain record identity for a subsequent merge on the same key.
  */
 export function take(channel: Channel<unknown>, key: string, value: unknown): unknown {
   if ((typeof value !== 'object' && typeof value !== 'function') || value === null) return value;
   if (!lendable(value)) return own(channel, value);
-  for (let i = from.now; i < lentKeys.length; i++) if (lentKeys[i] === key) return value;
-  lentKeys.push(key);
-  lentChannels.push(channel);
+  return lend(channel, key, value, lentIndex(key));
+}
+
+function lentIndex(key: string): number {
+  for (let i = from.now; i < lentKeys.length; i++) if (lentKeys[i] === key) return i;
+  return -1;
+}
+
+function lend(channel: Channel<unknown>, key: string, value: unknown, index: number): unknown {
+  const saved = own(channel, value);
+  const at = index === -1 ? lentKeys.length : index;
+  lentKeys[at] = key;
+  lentValues[at] = value;
+  lentCopies[at] = saved;
   return value;
 }
 
@@ -96,8 +108,17 @@ export function contributed(
  * channel's `copy` where it has one, whose arrays may be frozen or known by identity.
  */
 export function merged(channel: Channel<unknown>, key: string, acc: unknown, b: unknown): unknown {
-  const r = channel.merge(acc, b);
-  if (r === acc) return r;
+  const index = lendable(acc) ? lentIndex(key) : -1;
+  const borrowed = index >= 0 && lentValues[index] === acc;
+  const saved = borrowed ? lentCopies[index] : acc;
+  const into = borrowed && !same(acc, saved) ? saved : acc;
+  const r = channel.merge(into, b);
+  if (r === into) {
+    if (!borrowed) return r;
+    if (into !== saved) return lend(channel, key, r, index);
+    lentValues[index] = saved;
+    return saved;
+  }
   if (
     r !== b ||
     channel.copy !== undefined ||

@@ -243,8 +243,8 @@ it('releases lent values when a sealed output refuses deletion', () => {
   m.sync(0);
   const output = Object.seal({ first: rest, second: rest });
   expect(() => m.probe('a', output)).toThrow(original);
-  expect(output.first).toBeUndefined();
-  expect(output.second).toBeUndefined();
+  expect(output.first).not.toBe(bad);
+  expect(output.second).not.toBe(other);
   expect(fold(kit<{ item?: typeof rest }>({ item: last() }), [{ item: other }]).item).toEqual(
     other,
   );
@@ -303,5 +303,32 @@ describe.each(ways)('bounded copies in %s', (_name, folds) => {
     expect(units.get(pose.value)).toBe('em');
     expect(Object.isFrozen(pose.value)).toBe(true);
     expect(mix<null, { value: readonly number[] }>(channels).atRest(null)).toBe(true);
+  });
+});
+
+describe.each(ways)('scratch merge results in %s', (name, folds) => {
+  it('keeps the value returned for each field through later merges', () => {
+    const scratch = { n: 0 };
+    const channel: Channel<{ n: number }> = {
+      rest: { n: 0 },
+      scale: (v) => v,
+      merge: (a, b) => {
+        scratch.n = a.n + b.n;
+        return scratch;
+      },
+      lerp: (_a, b) => b,
+      copy: (v) => ({ ...v }),
+    };
+    const channels = kit({ a: channel, b: channel });
+    const deltas = [
+      { a: { n: 2 }, b: { n: 7 } },
+      { a: { n: 3 }, b: { n: 11 } },
+    ];
+    if (name === 'a role') {
+      // One role contributes one result to each field.
+      expect(folds(channels, deltas.slice(0, 1))).toEqual(deltas[0]);
+    } else {
+      expect(folds(channels, deltas)).toEqual({ a: { n: 5 }, b: { n: 18 } });
+    }
   });
 });

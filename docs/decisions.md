@@ -1439,3 +1439,10 @@ target. The stock zero-based numeric fast path applies only to the original scal
 A channel can define `clamp` to return an owned bounded array. It sees the original
 array when an element exceeds the bounds, so metadata keyed to a frozen array
 can follow the clamped result.
+
+## Borrowed object accumulators
+
+The fold saves an owned copy when it borrows an object accumulator. The next merge on
+that field sees the original identity while the original still holds the saved contents.
+If scratch reuse changed those contents, the merge sees the saved value. The pose gets
+the saved value when the fold closes.
