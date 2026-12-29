@@ -2040,6 +2040,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D48"
    }
   },
   {
@@ -2091,6 +2095,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D49"
    }
   },
   {
@@ -2141,6 +2149,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D50"
    }
   },
   {
@@ -2191,6 +2203,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D51"
    }
   },
   {
@@ -2235,6 +2251,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D52"
    }
   },
   {
@@ -2280,6 +2300,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D53"
    }
   },
   {
@@ -2324,6 +2348,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D54"
    }
   },
   {
@@ -2363,6 +2391,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D55"
    }
   },
   {
@@ -2401,6 +2433,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D56"
    }
   },
   {
@@ -2433,6 +2469,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D57"
    }
   },
   {
@@ -2465,6 +2505,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D58"
    }
   },
   {
@@ -2512,6 +2556,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D59"
    }
   },
   {
@@ -2550,6 +2598,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D60"
    }
   },
   {
@@ -2592,6 +2644,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D61"
    }
   },
   {
@@ -2627,6 +2683,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D62"
    }
   },
   {
@@ -2663,6 +2723,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D63"
    }
   },
   {
@@ -2698,6 +2762,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D64"
    }
   },
   {
@@ -2720,6 +2788,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D65"
    }
   },
   {
@@ -2744,6 +2816,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D66"
    }
   },
   {
@@ -2953,6 +3029,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D67"
    }
   },
   {
@@ -2994,6 +3074,405 @@
    "sources": {
     "codex": [
      11
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Burst accepts an unbounded queue of clicks while the debug clock is paused",
+   "where": "site/src/live/examples/burst.ts:88 (canvas click handler)",
+   "severity": "low",
+   "scenario": "Pause the mix in the debug panel and click the canvas repeatedly. Each click retains a new voice and 40 new sparks at the same mix time. Neither the voices nor the drawing set can age out while time stands still, and every retained visible burst adds work to the draw loop.",
+   "size": "function",
+   "cause": "all click bursts are admitted while expiry depends on mix time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D60",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D30",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D3",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A burst clicked before the first sync is never pruned.",
+   "where": "site/src/live/examples/burst.ts:88 (canvas click handler)",
+   "severity": "low",
+   "scenario": "A click arrives after setup installed the listener but before the first animation frame. The mix clock is still NaN, so the new entry gets a NaN timestamp. Its voice can finish, but the time comparison in the frame never deletes the entry, retaining all 40 sparks and the handle until teardown.",
+   "size": "function",
+   "cause": "unsynced clock stored as a retention timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D16",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Repeated branching at one mix time accumulates discarded bursts.",
+   "where": "site/src/live/examples/burst.ts:101 (demo frame)",
+   "severity": "low",
+   "scenario": "Repeatedly seek back in the panel and click at roughly the same mix time. Each new branch discards the previous branch's future cues, but the Set keeps their spark arrays and handles, scans them every frame, and only drops them once mix time gets far enough ahead. The discarded branches should stop consuming memory and draw-loop work.",
+   "size": "design",
+   "cause": "retention ignores discarded history branches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D17",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Clicks recorded ahead of a rewind still count and stop new bursts from spawning",
+   "where": "site/src/live/examples/burst.ts:93 (canvas click handler)",
+   "severity": "medium",
+   "scenario": "Fill the 32-click quota, then seek to before those clicks in the debug panel and click the canvas. The retained future bursts still fill the quota, so the click returns before it can cue a burst and branch the tape. The new branch should be able to create bursts without being charged for the discarded future.",
+   "size": "function",
+   "cause": "click quota counts entries from ahead of the playhead",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D63",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D35",
+       "sightings": [
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Stopping the burst demo leaves its canvas mounted",
+   "where": "site/src/live/examples/burst.ts:67 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop the mounted demo while keeping its root, then mount it again in that root. The old canvas stays visible alongside the new one. The canvas also stays behind when setup returns after a null 2D context.",
+   "size": "line",
+   "cause": "canvas removal never registered with demo teardown",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D64",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D41",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D51",
+       "sightings": [
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "A debugger seek on a paused stage leaves the bursts and canvas showing the old time",
+   "where": "site/src/live/examples/burst.ts:100 (demo frame)",
+   "severity": "medium",
+   "scenario": "Let a burst become visible, pause with the stage's Pause button, then seek in the debug panel to before it began. The mix seeks but the canvas keeps displaying the old sparks until the stage resumes. The only paint is in the frame loop that the stage has stopped.",
+   "size": "function",
+   "cause": "no paint listener on mix seeks",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D65",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D53",
+       "sightings": [
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Bursts whose sparks have already faded still count toward the burst limit, so rapid clicks stop spawning new bursts",
+   "where": "site/src/live/examples/burst.ts:93 (canvas click handler)",
+   "severity": "low",
+   "scenario": "Click 33 times within ten seconds, including after the earliest 1.2-second bursts have ended → the 33rd click is silently ignored until the first burst ages beyond the history window. The documented click-to-burst interaction should keep working when earlier bursts are no longer playing.",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "size": "function",
+   "cause": "the click limit counts historical voices as active bursts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D66",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D43",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D55",
+       "sightings": [
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Burst fails silently, with no error shown, when the canvas context is unavailable",
+   "where": "site/src/live/examples/burst.ts:69 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount in a browser that returns null for the 2D context → the stage shows a blank canvas and still offers playback controls. The demo's failure handler never runs, so the user gets no unavailable status.",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "size": "line",
+   "cause": "silent return from canvas setup failure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D67",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D44",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D60",
+       "sightings": [
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Inactive particle rounds become visible as the burst demo settles",
+   "where": "site/src/live/examples/burst.ts:20 (SPARK)",
+   "severity": "medium",
+   "scenario": "Switch tabs while Auto is running → the loop lowers the mix's gain, which weights each `mul()` alpha toward 1. The zero-alpha sparks from the five inactive rounds become visible at their launch points, and at zero gain even the active sparks collapse into opaque dots. Settling should fade the particles out while keeping inactive rounds invisible.",
+   "size": "line",
+   "cause": "particle opacity has an opaque rest value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D68",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.preview-picks",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D45",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.threshold-wipe",
+       "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+       "id": "D62",
+       "sightings": [
+        9
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Auto burst scheduling is hidden inside the particle patch",
+   "where": "site/src/live/examples/burst.ts:35 (flying)",
+   "severity": "low",
+   "scenario": "Inspect Auto as its second round starts 1,400 ms into the loop. Every spark shares the voice's undelayed start, and the patch computes each group's start and wrap from its round number. The debugger sees the single undelayed pass with no per-subject timing for those starts. CLAUDE.md requires demo ordering to use blits timing, as the looping stagger in the hit-flash example does.",
+   "size": "function",
+   "cause": "per-round delay and wrapping encoded inside the patch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D38",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "The burst canvas accepts clicks while the debugger holds the clock, and those clicks cannot be replayed",
+   "where": "site/src/live/examples/burst.ts:86 (demo click handler)",
+   "severity": "low",
+   "scenario": "Use the panel to hold the mix and seek behind a recorded click, then click the canvas again. A fresh burst is cued at the held position, but the debugger suppresses recording the cue while the tape still has calls ahead. Another seek loses the new burst. The canvas should decline input at positions where the cue cannot be recorded, as the scrubbing guide does.",
+   "size": "function",
+   "cause": "input bypasses the debugger's tape guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.number-rules",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D43",
+    "sightings": [
+     8
     ]
    }
   }
@@ -3038,7 +3517,7 @@
   "after": 3
  },
  "lines": 996,
- "reviewAt": "8132b1068ee256756637e1f612ef8a903ecbb381",
+ "reviewAt": "e178f7cb5845e33a515576d90dae205296e559d1",
  "fixMoves": [
   {
    "run": 150,
@@ -3073,6 +3552,17 @@
    "after": 6,
    "from": "73f0abb2c101e726c322ca47cd584207a35c563e",
    "to": "8132b1068ee256756637e1f612ef8a903ecbb381",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D90",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "8132b1068ee256756637e1f612ef8a903ecbb381",
+   "to": "e178f7cb5845e33a515576d90dae205296e559d1",
    "changed": true
   }
  ]

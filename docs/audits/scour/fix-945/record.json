@@ -1,0 +1,380 @@
+{
+ "run": 945,
+ "areas": [
+  {
+   "area": "core.voice.stagger.strays",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts",
+        "src/engine/voice/drop.ts",
+        "src/engine/subject/numbers.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts",
+        "src/engine/history/then.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Weak registry retains peak storage (scour) | fixed 982d58604",
+       "sha": "982d58604"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Retiring voices reindex dropped subjects (scour) | fixed 15de72466",
+       "sha": "15de72466"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Unseen staggered subjects lose shared stretches (scour) | fixed 3b1dc541d",
+       "sha": "3b1dc541d"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Dropped subjects retain sleeping writes (scour) | fixed 112cf9375",
+       "sha": "112cf9375"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Projected revival runs after intervening fades (scour) | fixed 7b7cce462",
+       "sha": "7b7cce462"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Projected revival resets a shared run (scour) | fixed 7b7cce462",
+       "sha": "7b7cce462"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Untimed writes ask stagger about unlisted subjects (scour) | fixed b534f31ff",
+       "sha": "b534f31ff"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Rewind misses dropped runs on retired patches (scour) | fixed 0d9950145",
+       "sha": "0d9950145"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Projected drops miss retired motion runs (scour) | fixed 0d9950145",
+       "sha": "0d9950145"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Replayed sleeping writes lose the remaining stagger (scour) | fixed 796d41e92",
+       "sha": "796d41e92"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Projected wakes date unstarted writes too late (scour) | fixed 796d41e92",
+       "sha": "796d41e92"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Retargets queue duplicate invalidations (scour) | fixed 7f73edb17",
+       "sha": "7f73edb17"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Projected sleeping sets appear before their wake (scour) | fixed 5d34ca4f1",
+       "sha": "5d34ca4f1"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour945-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 11386 tests failed, in 1 of 507 test files",
+      "files": 29,
+      "testFiles": {
+       "failed": 1,
+       "passed": 506,
+       "total": 507
+      },
+      "failedFiles": [
+       "test/engine/history/tape/project.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.2127314727272727,
+     "minutes": 14.272778787878789
+    }
+   ]
+  },
+  {
+   "area": "core.voice.stagger.ledger",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts",
+        "src/engine/voice/stagger/ledger.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/delay.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/voice/gone/release.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts",
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts",
+        "src/engine/voice/stagger/delay.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts",
+        "src/engine/voice/stagger/ledger.ts",
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/history/history.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/staggers.ts",
+        "src/engine/voice/stagger/delay.ts",
+        "src/engine/history/history.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] Shortened history leaves stale reservations (scour) | not a defect (no longer applies) The setter prunes stagger journals immediately, and the reported scenario passed on the frozen tree.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Nested stagger reads disagree (scour) | fixed 58be1b016",
+       "sha": "58be1b016"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Retired voices retain standalone reservations (scour) | fixed 18388ac21",
+       "sha": "18388ac21"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Store-backed replay loses stagger answers (scour) | fixed 040266bef",
+       "sha": "040266bef"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Paused projections use a later stay’s delay (scour) | fixed 063cceacf",
+       "sha": "063cceacf"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Replayed drops spend later stagger answers (scour) | fixed 063cceacf",
+       "sha": "063cceacf"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Failed seeks retain trace-only reservations (scour) | fixed c3f36636a",
+       "sha": "c3f36636a"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Evicted paused frames retain stagger history (scour) | fixed 677124ab8",
+       "sha": "677124ab8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Coarse grids expire current stagger history (scour) | fixed 207f60e8f",
+       "sha": "207f60e8f"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour945-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 11386 tests failed, in 1 of 507 test files",
+      "files": 29,
+      "testFiles": {
+       "failed": 1,
+       "passed": 506,
+       "total": 507
+      },
+      "failedFiles": [
+       "test/engine/history/tape/project.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.8395833272727273,
+     "minutes": 9.881154545454546
+    }
+   ]
+  }
+ ],
+ "commit": "36f7b292dbb77fe81730963f44385f039c6353e9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T20:30:05.215Z",
+ "finished": "2026-12-29T21:00:06.434Z",
+ "landing": "main merged e0b3eb27e9 by hand",
+ "landedAt": "2026-12-29T21:00:05.000Z"
+}

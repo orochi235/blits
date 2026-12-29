@@ -1,0 +1,625 @@
+{
+ "area": "core.motion.laws.solve",
+ "commit": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+ "files": [
+  "src/values/motion/laws/laws.ts",
+  "src/values/motion/laws/solve.ts",
+  "src/values/motion/laws/turns.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1878494,
+   "minutes": 1.7513833333333333,
+   "at": "2026-12-28T00:20:09.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3168549,
+   "minutes": 3.2348833333333333,
+   "at": "2026-12-28T00:23:39.138Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.22625259999999997,
+   "minutes": 2.2653166666666666,
+   "at": "2026-12-28T00:26:25.185Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3615126000000001,
+   "minutes": 3.417683333333333,
+   "at": "2026-12-28T00:29:58.872Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2416438,
+   "minutes": 2.1551,
+   "at": "2026-12-28T00:32:22.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Standalone drifts keep slow axes that cued drifts stop at release",
+   "where": "src/values/motion/laws/solve.ts:56 (solveSpring)",
+   "severity": "medium",
+   "scenario": "With stiffness and damping both zero, from and to [0, 0], velocity [0.05, 1] and settle 0.1, a cued spring zeros the first axis at release, but at 1000 ms the standalone run reports [0.05, 1].",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "standalone release bypasses drift velocity filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.changes",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.closed",
+     "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "core.motion.laws.closed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A solved spring can start moving after reporting that it landed",
+   "where": "src/values/motion/laws/solve.ts:65 (solveSpring)",
+   "severity": "medium",
+   "scenario": "With the default law, from [0.00009], to [0], and zero velocity, at(0) returns true and writes the target. At 50 ms the speed is about 0.00040, so at(50) returns false and writes a displaced value. A run documented as landed once at returns true can resume moving on the next keyframe.",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "instantaneous settle test has no persistent landing time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.changes",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.closed",
+     "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "core.motion.laws.closed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A strongly overdamped spring can get a zero decay rate",
+   "where": "src/values/motion/laws/laws.ts:47 (springLaw)",
+   "severity": "low",
+   "scenario": "With stiffness 1, mass 1, damping 1e9, from [1] and to [0], zeta and sqrt(zeta squared minus one) both round to 5e8. The slow root becomes zero, so the displacement stays at 1 even at 1e12 ms, when it should have fallen to about exp(-1).",
+   "size": "function",
+   "cause": "cancellation in the slow overdamped root",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.changes",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.closed",
+     "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+     "id": "D5",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "core.motion.laws",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.motion.laws.closed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Computing the damping ratio can turn a critically damped spring into an undamped one",
+   "where": "src/values/motion/laws/laws.ts:40 (springLaw)",
+   "severity": "low",
+   "scenario": "With stiffness and mass both 1e200 and damping 2e200, the equation normalized by mass has stiffness 1 and damping 2 and is critically damped. k times m overflows, making zeta zero and producing an undamped cosine. With from [1] and to [0], at 1000 ms it gives cos(1) instead of 2/e.",
+   "size": "function",
+   "cause": "overflow in the unnormalized damping ratio",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.changes",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.closed",
+     "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+     "id": "D6",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.motion.laws",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.motion.laws.closed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D7",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A rounded sample can put the reported coast landing bound after the actual landing.",
+   "where": "src/values/motion/laws/solve.ts:73 (landsIn)",
+   "severity": "low",
+   "scenario": "Solve a coast from [1e16] with velocity [2], stiffness 0, mass 2, damping 1 and settle 1.5. At 500 ms its internal remaining distance is about 3.115, but reconstructing it from the rounded sample yields 4. landsIn reports about 1962 ms remaining even though at lands after about 1462 ms more.",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "landing bound reconstructed from rounded world coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.changes",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.closed",
+     "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "core.motion.laws.closed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D13",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A landed sample can silently omit axes",
+   "where": "src/values/motion/laws/solve.ts:117 (solveSpring, returned at method)",
+   "severity": "low",
+   "scenario": "Create a resting two-axis run with `to: [12, 34]` and sample it into two one-element Float64Arrays, for example when reusing keyframe buffers after the subject gains an axis. The call returns true and writes only the first axis because out-of-range typed-array writes are ignored. It should reject buffers that cannot hold all the axes before writing either output.",
+   "size": "line",
+   "cause": "unchecked output capacity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The work limit can make a weakly damped spring miss its first settling window",
+   "where": "src/values/motion/laws/solve.ts:186 (landing)",
+   "severity": "medium",
+   "scenario": "Solve an elliptical two-axis oscillation with `from: [1, 0]`, `to: [0, 0]`, `velocity: [0, 50]`, `stiffness: 10000`, `damping: 0.000001`, `settle: 0.1`, and `settleBy: 'length'`. The energy bound reaches zero when the displacement envelope is still about 0.13, with even the slowest part of the swing moving at more than 6 units per second. The turn search exhausts its budget long before the envelope reaches about 0.002, where the first narrow speed windows open. The fallback doubles its step on every probe, so it can step over those windows and bisect to a later crossing. Both landsIn and at should use the first qualifying window.",
+   "size": "design",
+   "cause": "exponentially spaced probes replace a search over nonmonotone intervals",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An underdamped spring's turn iterator can return the current turn again",
+   "where": "src/values/motion/laws/turns.ts:53 (turnsOf)",
+   "severity": "medium",
+   "scenario": "Solve from [1] to [0] with stiffness 1, damping 0.001 and settle 0.49972. At about 694292.063 ms the next cycle's turn at phase zero rounds to a time whose quotient by the cycle is slightly below the cycle index. The next lookup selects the previous cycle and returns 694292.063 ms again. The search spends the rest of its turn budget at that time and falls back to doubling steps. At 695077.57 ms both displacement and speed are within settle, but the fallback steps past the window and at() still reports motion.",
+   "fix": [
+    "src/values/motion/laws/solve.ts"
+   ],
+   "size": "function",
+   "cause": "rounded cycle index permits a nonadvancing turn",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A speed-settled coast can report motion after all its axes have stopped",
+   "where": "src/values/motion/laws/solve.ts:119 (solveSpring)",
+   "severity": "low",
+   "scenario": "Solve from [0] to [0] with velocity [1], stiffness 0, damping 1, settleOn 'speed' and settle Math.exp(-1). The coast reaches the speed cutoff at exactly 1000 ms. The per-axis sampler writes the rest position and zero velocity there, but the separate landing search bisects to an upper bound slightly above 1000 ms, so at(1000, value, velocity) returns false and landsIn(1000) stays positive.",
+   "size": "function",
+   "cause": "approximate landing search and exact axis cutoff",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The documented equivalence to a cued spring breaks after a brief settling window",
+   "where": "src/values/motion/laws/solve.ts:36 (SpringRun)",
+   "severity": "medium",
+   "scenario": "Start from [0] toward [0] at velocity [70] with stiffness 4900, damping 0.14 and settle 1. The solved run finds a still time just before 22.45 ms and holds its rest at 23 ms. The plain-axis cued spring evaluated at 23 ms, after frames at 0 and 22 ms, still has speed above 1 and returns its moving pose. The public SpringRun documentation promises the same motion for those options, even though the pure solver is documented in the repository decisions to hold from the first qualifying time.",
+   "size": "line",
+   "cause": "API comment equates first-time landing with per-sample settling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Speed-settled solve options accept a spring that pulls toward its target",
+   "where": "src/values/motion/laws/solve.ts:25 (SolveSpringOptions)",
+   "severity": "low",
+   "scenario": "A caller changes a momentum coast into a spring by removing stiffness: 0 and leaves settleOn: 'speed'. The call still typechecks, then springLaw rejects the default positive stiffness. The speed-settled branch of the options should require explicit zero stiffness.",
+   "size": "design",
+   "cause": "option type does not encode the stiffness requirement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A coast sampled at its exact landing time can still return the moving pose instead of the landed one",
+   "where": "src/values/motion/laws/solve.ts:193 (landing)",
+   "severity": "low",
+   "scenario": "Solve `{ from: [0], to: [0], velocity: [Math.E], stiffness: 0, damping: 1, settle: 1 }` and call `at(1000, value, velocity)`. The distance left and speed both equal 1 at one second, so the coast should return true and write its rest at Math.E with zero velocity. Bisection stops with an upper endpoint around 1000.000000907 ms, which the sampler caches as the landing time. At 1000 ms it therefore returns false, writes Math.E minus 1, and leaves speed at 1.",
+   "size": "line",
+   "cause": "bisection stops at a relative time tolerance and treats the upper estimate as exact",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Undamped axis settling can exhaust memory when the spring has repeated axes",
+   "where": "src/values/motion/laws/landing-bound.ts:103 (stillPhase)",
+   "severity": "high",
+   "scenario": "Call solveSpring with 32 axes all starting at 1 and heading to 0, stiffness: 0.25, damping: 0, and settle: 0.5. The two allowed intervals for every axis meet at pi/2, with the rounded endpoints even overlapping slightly. Once that overlap enters common, each subsequent axis copies every occurrence of it twice. The first landsIn(0) or at() call can hang or exhaust memory instead of reporting the first landing at about 2094 ms.",
+   "size": "function",
+   "cause": "duplicate interval intersections",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D41",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The undamped axis solver rejects a reachable settling phase at the threshold",
+   "where": "src/values/motion/laws/landing-bound.ts:89 (stillPhase)",
+   "severity": "low",
+   "scenario": "Call `solveSpring({ from: [-8], to: [0], velocity: [-0.5], stiffness: 0.0625, damping: 0, settle: 2 })`. Its axis can reach position -2 and velocity +2 together near 6283.185307179587 ms. At that time the closed form in doubles gives position about -1.9999999999999987 and speed 2, so both pass settle. The analytic solver reports `landsIn(0) === Infinity` and never lands because its independently rounded `acos` and `asin` endpoints differ by one ulp in the wrong order. This is a rejection by the analytic phase calculation, independent of the earlier ruling about a millisecond sampler skipping a window.",
+   "fix": [
+    "src/values/motion/laws/landing-bound.ts"
+   ],
+   "size": "function",
+   "cause": "independently rounded endpoints invert a coincident phase window",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D45",
+    "sightings": [
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Length settling can reject an undamped spring that reaches both thresholds",
+   "where": "src/values/motion/laws/landing-bound.ts:159 (stillLengthPhase)",
+   "severity": "low",
+   "scenario": "Call `solveSpring({ from: [-15], to: [0], velocity: [-15], stiffness: 9, damping: 0, settle: 15, settleBy: 'length' })`. Around 214.50036959776142 ms its closed-form position is -15 and speed is about 14.999999999999995, so both lengths satisfy settle. The analytic length solver instead returns Infinity because its scaled squared-speed lower bound rounds to 0.4444444444444445 and its squared-position upper bound rounds to 0.4444444444444444. This rejects a phase that the closed form accepts before any time sampling is involved.",
+   "fix": [
+    "src/values/motion/laws/landing-bound.ts"
+   ],
+   "size": "function",
+   "cause": "rounding in the scaled energy comparison inverts coincident limits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D46",
+    "sightings": [
+     16,
+     17
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.motion.laws.changes",
+  "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+  "reviewAt": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2048784,
+    "minutes": 1.6220666666666665,
+    "at": "2026-12-07T17:39:21.938Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2462724,
+    "minutes": 2.0178333333333334,
+    "at": "2026-12-07T17:41:24.095Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.20726,
+    "minutes": 1.6111666666666666,
+    "at": "2026-12-07T17:43:01.662Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.5254226000000001,
+    "minutes": 2.7686333333333333,
+    "at": "2026-12-09T03:29:44.336Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6469146,
+    "minutes": 3.44815,
+    "at": "2026-12-09T03:33:11.906Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.406415,
+    "minutes": 2.0080666666666667,
+    "at": "2026-12-09T03:35:13.767Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.4984198,
+    "minutes": 3.1698333333333335,
+    "at": "2026-12-09T03:38:24.798Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.5370062999999999,
+    "minutes": 3.6894,
+    "at": "2026-12-27T09:07:34.036Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3614322,
+    "minutes": 2.1538833333333334,
+    "at": "2026-12-27T09:09:45.759Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 9,
+  "lines": 610
+ },
+ "reviewAt": "bb71c2fdf19658d0a43021f2dabc0b073972267f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "to": "bb71c2fdf19658d0a43021f2dabc0b073972267f",
+   "kept": 1
+  }
+ ],
+ "lines": 440
+}

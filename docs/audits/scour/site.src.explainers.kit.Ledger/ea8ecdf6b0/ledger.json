@@ -1,0 +1,2092 @@
+{
+ "area": "site.src.explainers.kit.Ledger",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "site/src/explainers/kit/Ledger.tsx",
+  "site/src/explainers/kit/draw.ts",
+  "site/src/explainers/kit/frameStore.ts",
+  "site/src/explainers/kit/ink.ts",
+  "site/src/explainers/kit/ledger-rows.ts",
+  "site/src/explainers/kit/prefs.ts",
+  "site/src/explainers/kit/scene.ts",
+  "site/src/explainers/kit/settle-ms.ts",
+  "site/src/explainers/kit/settle.ts",
+  "site/src/explainers/kit/space.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.44016350000000004,
+   "minutes": 3.081983333333333,
+   "at": "2026-12-29T03:13:13.227Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3504425,
+   "minutes": 2.52075,
+   "at": "2026-12-29T03:15:57.221Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3992032,
+   "minutes": 2.886566666666667,
+   "at": "2026-12-29T03:19:05.104Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3792691,
+   "minutes": 3.3836500000000003,
+   "at": "2026-12-29T03:22:59.922Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2974643,
+   "minutes": 2.38335,
+   "at": "2026-12-29T03:25:57.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.29131280000000004,
+   "minutes": 2.243316666666667,
+   "at": "2026-12-29T03:28:38.302Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Space can toggle a demo outside the visible viewport after pinch zoom",
+   "where": "site/src/explainers/kit/space.ts:14 (shown)",
+   "severity": "low",
+   "scenario": "On a pinch-zoomed page with an explainer, pan until its figure is outside the visual viewport but still inside the layout viewport, then press Space on a hardware keyboard with focus on the page. The layout-viewport calculation counts the figure as visible and consumes Space to toggle it even though it is offscreen.",
+   "fix": [
+    "site/src/explainers/kit/space.ts"
+   ],
+   "size": "function",
+   "cause": "visibility uses layout viewport bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Releasing a duplicate Space registration disables the surviving registration",
+   "where": "site/src/explainers/kit/space.ts:50 (onSpace)",
+   "severity": "low",
+   "scenario": "Register the same Toggleable object through onSpace in two independent lifecycles. When the first lifecycle disposes, it deletes the shared Set entry. Space skips the still-mounted demo even though the second lifecycle has yet to dispose.",
+   "fix": [
+    "site/src/explainers/kit/space.ts"
+   ],
+   "size": "function",
+   "cause": "registrations keyed by demo identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D2",
+    "sightings": [
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D6",
+     "sightings": [
+      1,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Space on a debug panel button toggles a demo instead of pressing the button",
+   "where": "site/src/explainers/kit/space.ts:25 (onKey)",
+   "severity": "medium",
+   "scenario": "Open an explainer page with ?panel, keep a demo visible, focus a debug panel button and press Space. The panel mounts its buttons in a shadow root, so the window listener sees the shadow host as event.target. It misses the button, prevents the browser's activation and toggles the demo. Space should activate the focused panel button.",
+   "size": "function",
+   "cause": "control detection uses the retargeted event target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D3",
+    "sightings": [
+     2,
+     4,
+     5
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The settled Channel ledger can display a product that differs from the product of its displayed factors.",
+   "where": "site/src/explainers/kit/settle.ts:148 (settled)",
+   "severity": "medium",
+   "scenario": "On the Channel explainer, choose mul, set A to 0 and B to 2 at full weight, and start playback near the start of B's cycle. When the window loses focus, halfway through the fade the displayed factors are about 0.5 and 1.5, but the folded readout is 0.5 instead of about 0.75. Scaling an already-folded product toward 1 differs from folding two fading voices, so the explainer's multiplication sign and ledger disagree during the fade.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "pose-level scaling bypasses the per-voice fold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D65",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D26",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The focus fade scales rendered poses outside the explainer mixes",
+   "where": "site/src/explainers/kit/settle.ts:89 (settled)",
+   "severity": "medium",
+   "scenario": "Blur an explainer while it plays. The settle mix supplies a scalar, and the frame callback transforms each pose after probing, so the panel's explainer mix still shows the unfaded pose while the canvas fades. Channels without scale, such as last(), stay at full contribution even at rest, where fading an actual voice would let the channel drop out.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "focus settling is post-probe pose arithmetic",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D66",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D26",
+       "sightings": [
+        8
+       ],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D13",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The settle mix stops updating the display once its animation goes idle",
+   "where": "site/src/explainers/kit/settle.ts:75 (useSettle)",
+   "severity": "low",
+   "scenario": "Let a focus fade finish, then seek the named settle mix in the panel to the middle of that fade. The animation callback has stopped and the hook has no wake or seek listener, so shown remains at its old endpoint and the panel seek does not move the display.",
+   "size": "function",
+   "cause": "render updates only during a focus-triggered animation",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D67",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D27",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D14",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Settling detaches a channel's scale method from its receiver",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "low",
+   "scenario": "Supply a custom channel whose scale method reads this.rest, and blur the explainer. The engine calls channel.scale with its receiver during folding, but settled calls a detached function, so the focus fade throws when it reads this.rest.",
+   "size": "line",
+   "cause": "channel scale method called without its receiver",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D68",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D28",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D17",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Settling leaves the solo lamps lit",
+   "where": "site/src/explainers/kit/settle.ts:86 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Channels explainer is playing with both voice lamps lit. The folded output fades, but the A and B lamps still draw the original values from frame.alone after the 400 ms settle.",
+   "size": "function",
+   "cause": "settle weights only the folded poses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D69",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D38",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D29",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D25",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Signal's lamps never settle on window blur",
+   "where": "site/src/explainers/kit/settle.ts:93 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Signal explainer is playing. Its current lamps read the last history sample, which is passed through unchanged, so the lights stay where they stopped instead of fading to rest.",
+   "fix": [
+    "site/src/explainers/Signal.tsx"
+   ],
+   "size": "function",
+   "cause": "current output is drawn from the historical trace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D70",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D30",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D26",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Settling ignores the weight threshold of a last channel",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "medium",
+   "scenario": "Select last in the Channels explainer and blur the window with a lit folded lamp. The last channel has no scale function and drops its contribution below the mix's weight threshold. Settle keeps the value even at zero, leaving the lamp lit.",
+   "size": "design",
+   "cause": "manual pose weighting bypasses the channel fold",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D71",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D40",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D31",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D27",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Blurring the Role explainer breaks the role's handover for the focused subject",
+   "where": "site/src/explainers/kit/settle.ts:170 (settled)",
+   "severity": "medium",
+   "scenario": "Leave the Role explainer at its default multiply channel and same-role setting, and blur during the middle of the handover. With both voices writing 0.06 at half weight, the role contributes one factor of 0.06. At half fade that factor should move to 0.53. Instead the settled view scales the two solo factors to 0.765 each and multiplies them, showing about 0.5852. The stage jumps as soon as settling starts because the two solos omit the role's joint fold.",
+   "fix": [
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/settle.test.ts"
+   ],
+   "size": "design",
+   "cause": "independently folded solos are treated as the main mix's fold contributions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D11",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D76",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D45",
+      "sightings": [
+       4,
+       5,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Focus settling bypasses the scene mixes' gains",
+   "where": "site/src/explainers/kit/settle.ts:140 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while Home is playing. The swatches fade toward their rest poses, but the listed scene mix still probes at full gain. The kit scales folded snapshots in JavaScript after probing, whereas CLAUDE.md requires focus settling to change each mix's gain so the engine and panel see the result.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "fade applied to render snapshots instead of mix gain",
+   "confidence": "sure",
+   "recurs": "D35",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D12",
+    "sightings": [
+     3,
+     4
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D83",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D52",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Equal played values make settling mistake a role for independent multipliers",
+   "where": "site/src/explainers/kit/settle.ts:187 (settled)",
+   "severity": "medium",
+   "scenario": "Use the shared handover role from settle.test.ts with two fully weighted voices that both write gain 0, a normal gain and weight supported by the Role and Channel controls. The role folds to 0 and the two isolated gains are both 0. Their played product happens to match the role's played value. At half settle the role should fade its single folded gain to 0.5. The equality check instead multiplies the two settled solo gains and shows 0.25.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "numeric equality stands in for the actual fold structure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Space pauses a demo while focus is in the scrollable search results",
+   "where": "site/src/explainers/kit/space.ts:26 (onKey)",
+   "severity": "low",
+   "scenario": "On a built site page with a visible demo, run a search with enough results to overflow the fixed results pane, click the pane's background or scrollbar to focus its tabindex=\"-1\" region, and press Space. The region does not match OWNS_SPACE, so the demo toggles and preventDefault blocks scrolling the focused results.",
+   "size": "line",
+   "cause": "shortcut ignores focused scrollable regions",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D14",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The explainer settle mix runs on a separate transport",
+   "where": "site/src/explainers/kit/settle.ts:26 (Settle.constructor)",
+   "severity": "medium",
+   "scenario": "Open an explainer with a replay player and let it lose focus. Its settle mix is created on its own implicit transport and driven separately, although CLAUDE.md requires mixes in one demo to share a transport.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "independent settle transport",
+   "confidence": "sure",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 5
+  },
+  {
+   "id": "D16",
+   "claim": "Rest-less contributions survive below their effective off weight when settling",
+   "where": "site/src/explainers/kit/settle.ts:168 (settled)",
+   "severity": "low",
+   "scenario": "Give a ledger scene a last() channel with band on 0.4 and off 0.25. Let a voice establish a tag and fade to weight 0.5 before the window blurs. At settle weight 0.4 its displayed effective weight is 0.2, but the tag remains in both the stage pose and ledger solo because the code compares 0.4 to off. The mix would switch the tag off at that effective weight.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "global fade used in place of effective contribution weight",
+   "confidence": "sure",
+   "recurs": "D10",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A held Space can stop scrolling when a demo enters view",
+   "where": "site/src/explainers/kit/space.ts:37 (onKey)",
+   "severity": "low",
+   "scenario": "With focus on the page body and the next explainer just below the viewport, press and hold Space. The first keydown scrolls the page and exposes the explainer. Repeated keydowns then cancel scrolling because a demo is now visible, even though that press never toggled one.",
+   "size": "function",
+   "cause": "repeat ownership recalculated from current viewport",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The Role comparison lamp settles its product differently from the ledger lamp",
+   "where": "site/src/explainers/kit/settle.ts:174 (settled)",
+   "severity": "medium",
+   "scenario": "In Role.tsx, keep the default Same role setting and gain 0.06, then blur at the midpoint. The independent comparison lamp has two factors of 0.53. At half settle it displays 0.64045 from scaling their product, although settling the two factors to 0.765 and folding them gives 0.585225. Switching which subject is the ledger subject changes the settling rule for the independent handover.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "factor data available only for the ledger subject",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.settle",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D18",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Number-line tick generation can draw several labels at exactly the same position",
+   "where": "site/src/explainers/kit/draw.ts:87 (numberLine)",
+   "severity": "low",
+   "scenario": "Use the 400 px wide axis and the documented clamped placement function place(v) = v * 2 over 0–10, as in draw.test.ts. The ticks 6, 8, and 10 all clamp to the right edge. Their labels are painted on top of one another. Tick spacing needs to account for the placed coordinates.",
+   "size": "function",
+   "cause": "tick selection measures spacing before placement and clamping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D12",
+     "sightings": [
+      3
+     ],
+     "from": {
+      "area": "site.src.explainers.kit.Explainer",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D62",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Canvas color lookup can return inherited properties instead of CSS colors",
+   "where": "site/src/explainers/kit/ink.ts:41 (readInk)",
+   "severity": "low",
+   "scenario": "Resolve the non-slot color string `constructor` or `__proto__` → the accessor returns an inherited function or object despite its string return type. The accessor promises to pass through every non-slot string.",
+   "size": "line",
+   "cause": "unchecked prototype lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D4",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Ledger columns can show inherited object members for values a voice never wrote",
+   "where": "site/src/explainers/kit/Ledger.tsx:69 (Ledger)",
+   "severity": "low",
+   "scenario": "Declare a channel named `constructor`, then show a voice that writes another channel → the empty solo pose resolves the inherited Object constructor, so the cell shows a function or passes it to the formatter. An absent channel should show the missing-value placeholder.",
+   "size": "function",
+   "cause": "prototype lookup on pose records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D9",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The ledger displays live weights alongside poses faded toward rest.",
+   "where": "site/src/explainers/kit/Ledger.tsx:66 (Ledger)",
+   "severity": "medium",
+   "scenario": "Leave the window while the Home explainer is playing with Pulse active. The settled view scales the solo and folded poses toward rest but keeps the original handles. The ledger still shows Pulse at full weight as its displayed contribution falls to zero. Weight and contribution should describe the same state.",
+   "fix": [
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "displayed weights read from handles outside the settled view",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D12",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Ledger formatting can call inherited Object methods as formatters",
+   "where": "site/src/explainers/kit/Ledger.tsx:18 (Ledger)",
+   "severity": "low",
+   "scenario": "Give the ledger a channel named toString and pass a format object that customizes another channel. Lookup finds Object.prototype.toString and renders \"[object Undefined]\" instead of formatting the channel value.",
+   "size": "line",
+   "cause": "formatter lookup includes inherited properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D19",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D1",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Ledger toggle rows discard additional voices with the same name",
+   "where": "site/src/explainers/kit/Ledger.tsx:93 (rows)",
+   "severity": "low",
+   "scenario": "Cue two distinct voices called Accent and give Accent an enabled switch. Only the first voice gets a row, and both voices are excluded from the ordinary rows, so the folded result includes a contribution the ledger does not itemize.",
+   "size": "function",
+   "cause": "nonunique display name used as a voice identifier",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/Ledger.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D20",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D2",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The ledger ignores literal CSS voice colors",
+   "where": "site/src/explainers/kit/Ledger.tsx:54 (Ledger)",
+   "severity": "low",
+   "scenario": "Set a voice color to #e34, which VoiceDef.color documents as valid. Both swatch paths only emit data-color, and the stylesheet recognizes v1 through v5. The swatch shows the default ink color instead of the declared color.",
+   "size": "function",
+   "cause": "swatch styling handles voice slots only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D21",
+       "sightings": [],
+       "from": {
+        "area": "site.src.explainers.kit.scene",
+        "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+        "id": "D8",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A nonlinear number line draws the rest marker and the bar origin in the wrong place",
+   "where": "site/src/explainers/kit/draw.ts:50 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line from 0 to 10 with rest 2, a placement function that doubles its input, and a row valued at 2. The rest marker and bar origin appear at 2 on the axis, while the same value's dot appears at 4, so a row at rest shows a nonzero bar.",
+   "size": "function",
+   "cause": "the placement transform only applies to row endpoints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D10",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A shallow number-line panel overlaps its rows with the axis labels",
+   "where": "site/src/explainers/kit/draw.ts:31 (numberLine)",
+   "severity": "medium",
+   "scenario": "Open State in a 320 px wide viewport. Its number-line section is about 55 px high. Subtracting the fixed 18 px top and 28 px bottom leaves 9 px for two rows, less than the height of even one value label or bar, so the rows overlap. The plot needs row space that accounts for the text and bar sizes.",
+   "fix": [
+    "site/src/explainers/State.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed margins and row marks with no minimum row height",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D11",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A large number-line domain can freeze the canvas and page",
+   "where": "site/src/explainers/kit/draw.ts:40 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line over a range of one billion numeric units → the helper creates and labels one tick per integer on the UI thread, even though the canvas has room for a handful. On a domain beginning at 2 ** 53 the increment can also stop changing the loop counter. Bound the tick count and choose spacing from the span.",
+   "size": "function",
+   "cause": "unbounded unit-step tick generation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D21",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Dashed traces lose their dash cadence on sloped series",
+   "where": "site/src/explainers/kit/draw.ts:173 (trace)",
+   "severity": "low",
+   "scenario": "Draw a dashed trace with regularly timed samples and steeply alternating values → each segment starts a new dash pattern whose offset accounts only for horizontal travel. Since the stroke uses distance along each sloping segment, the phase jumps at joins instead of maintaining a continuous cadence.",
+   "size": "function",
+   "cause": "dash phase uses projected time instead of path length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D22",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "ticksFor can return more ticks than its stated maximum",
+   "where": "site/src/explainers/kit/draw.ts:33 (ticksFor)",
+   "severity": "low",
+   "scenario": "In the Catch-up explainer, a 256 px number line displaying 0 through 6 requests at most three ticks. The helper uses a step of 2 and draws four ticks (0, 2, 4, 6).",
+   "size": "function",
+   "cause": "step selection counts intervals instead of tick positions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D19",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "After a debugger seek, the ledger combines cached poses with weights from a different frame",
+   "where": "site/src/explainers/kit/Ledger.tsx:71 (Ledger)",
+   "severity": "low",
+   "scenario": "In the Voice explainer, move the mix backward with the debugger while the page is unfocused and the requested playback is still on. The explainer holds its previous pose frame while the separate settle animation triggers renders. The ledger reads weightOf from the sought live handle, where the seek clears the probe weight, while its solo and folded cells still show the cached poses. The ledger should show weights and values from the same displayed frame.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "held frames contain live handles instead of sampled ledger weights",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D22",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Large negative overshoots clip the State explainer's numeric readout.",
+   "where": "site/src/explainers/kit/draw.ts:127 (numberLine)",
+   "severity": "medium",
+   "scenario": "In State, set the unprobed gap to about 2900 ms and leave maxDt uncapped. The first Euler step back throws the spring far to the right, and the ensuing swing drives it below -100. The readout then needs at least eight characters at 12 px monospace, but starts only 54 px from the canvas edge, cutting off the last digits.",
+   "size": "function",
+   "cause": "fixed right gutter independent of formatted width",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D23",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Number-line ticks are drawn at different positions than the values they represent.",
+   "where": "site/src/explainers/kit/draw.ts:85 (numberLine)",
+   "severity": "low",
+   "scenario": "Use the existing draw.test.ts configuration with a 0–10 scale, rest and row value 2, and place(v) = v * 2. The rest marker and dot are drawn at the coordinate for 4 while the tick for 2 stays at the untransformed coordinate. The axis labels should identify the coordinates at which the scale places values.",
+   "size": "function",
+   "cause": "ticks bypass the scale transform",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D27",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Number-line tick generation produces more ticks than the requested maximum",
+   "where": "site/src/explainers/kit/draw.ts:34 (ticksFor)",
+   "severity": "low",
+   "scenario": "In the Channel explainer with a 296 px stage, the 160 px plot requests at most four ticks over −1 to 3. The helper keeps step 1 and draws five ticks, contrary to its documented limit. The step selection counts intervals instead of tick positions.",
+   "fix": [
+    "site/src/explainers/kit/draw.test.ts"
+   ],
+   "size": "function",
+   "cause": "the tick limit is applied to intervals, with both endpoints included",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Explainer",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D53",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Dashed traces show false gaps at sharp turns within a dash",
+   "where": "site/src/explainers/kit/draw.ts:224 (trace)",
+   "severity": "low",
+   "scenario": "Select square input in the Signal explainer and watch the dashed Gated trace. When the phase puts an on-to-off corner inside the painted part of the dash, the almost vertical transition and the neighboring horizontal segment are stroked as separate paths with butt caps. Their outer corner has an unpainted wedge even though this portion of the dash should join through the turn.",
+   "size": "function",
+   "cause": "a new stroked path per segment discards stroke joins",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D29",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Lamp halos are drawn smaller on high-density displays",
+   "where": "site/src/explainers/kit/draw.ts:276 (lamp)",
+   "severity": "low",
+   "scenario": "Open the Channel explainer at the same CSS width on a 1x and 2x display. Explainer scales the canvas transform by pixel ratio, which preserves the size of the lamp's circle, but canvas shadowBlur ignores that transform. The same blur covers fewer CSS pixels on the 2x display, so the glow that indicates the lamp's level shrinks relative to its circle.",
+   "size": "line",
+   "cause": "shadow blur sized in logical pixels",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D37",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The number-line axis collapses or reverses when the viewport is narrow",
+   "where": "site/src/explainers/kit/draw.ts:66 (numberLine)",
+   "severity": "low",
+   "scenario": "Open the Channel explainer in a 168 CSS px viewport, for example by zooming a narrow browser window. The mobile page padding and the stage width measurement leave a 136 px canvas. Both ends of the axis land at x=72, so distinct values and ticks share one position. At 160 CSS px the stage is 128 px wide and the axis runs backward, showing greater values to the left. The scale should reserve positive width so it can still distinguish and order values.",
+   "size": "function",
+   "cause": "fixed side gutters consume the entire plot width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D39",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The number line clips row names at narrow widths",
+   "where": "site/src/explainers/kit/draw.ts:112 (numberLine)",
+   "severity": "low",
+   "scenario": "Open State in a zoomed browser window where the stage is 170 CSS pixels wide. The right-aligned “Unprobed” label gets only 49.2 pixels from its anchor to the canvas edge and can extend off the left side. The label should fit in the left gutter so it still identifies the row.",
+   "size": "function",
+   "cause": "label width unconstrained by the left gutter",
+   "confidence": "likely",
+   "fix": [
+    "site/src/explainers/kit/draw.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D52",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D52",
+     "sightings": [
+      7,
+      8,
+      9,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A number line with one integer value draws no tick or marker",
+   "where": "site/src/explainers/kit/draw.ts:69 (numberLine)",
+   "severity": "low",
+   "scenario": "Plot a flat set of rows whose minimum, maximum and values are all 1, using `from: 1, to: 1`. The tick generator correctly returns the single tick at 1, but the coordinate calculation divides zero by zero. Canvas ignores the resulting non-finite positions, so the one tick, row bars and markers disappear. All should share one finite axis position.",
+   "size": "line",
+   "cause": "unhandled zero-width domain",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.ink",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D60",
+     "sightings": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Switching a voice from the keyboard drops focus from its checkbox",
+   "where": "site/src/explainers/kit/ledger-rows.ts:26 (rows)",
+   "severity": "medium",
+   "scenario": "Tab to Pulse on the Home explainer and press Space → its row changes from a voice-index key to an off-name key. React replaces the focused checkbox, so a second Space cannot turn Pulse back on without refocusing it.",
+   "size": "function",
+   "cause": "switch row identity depends on playback state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D80",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D5",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The explainer kit uses an independent demo clock.",
+   "where": "site/src/explainers/kit/scene.ts:3 (FRAME)",
+   "severity": "medium",
+   "scenario": "Open a kit explainer that hides frames or rebases its mix. The kit advances a separate 60 Hz explainer frame counter and exposes separate explainer and mix times, so the time shown and used to schedule events can diverge from the mix clock. CLAUDE.md requires the mix or transport to own demo time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/courses.ts",
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "independent frame-based timebase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D81",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.scene",
+      "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.Ledger",
+       "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+       "id": "D10",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Scene options accept a listing choice the kit always overrides",
+   "where": "site/src/explainers/kit/scene.ts:37 (Scene.options)",
+   "severity": "low",
+   "scenario": "Return `{ listed: false }` from a scene's options to hide its mixes from the panel. The declared type accepts the engine's listing option, but Player always spreads its own listing choice afterward, so an interactive run still registers every mix. The scene API should reject the option if listing belongs to the player.",
+   "size": "design",
+   "cause": "kit-owned listing flag remains in the scene's options type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D108",
+     "sightings": [],
+     "from": {
+      "area": "site.src.explainers.kit.ink",
+      "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+      "id": "D84",
+      "sightings": [],
+      "from": {
+       "area": "site.src.explainers.kit.scene",
+       "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+       "id": "D53",
+       "sightings": [
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Explainers can remount with stale preferences after another tab changes them",
+   "where": "site/src/explainers/kit/prefs.ts:8 (readPref)",
+   "severity": "medium",
+   "scenario": "Mount and unmount the preference consumer using the React root lifecycle in prefs.test.ts. With no preference subscribers left in that document, change the repeat setting in another tab and mount the consumer again in the same document. No storage listener was installed during the change, so the explainer uses the old cached repeat setting until another change invalidates it or the document reloads.",
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ],
+   "size": "design",
+   "cause": "cache outlives storage subscription",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D64",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Unsubscribing one preference registration can silence another with the same callback",
+   "where": "site/src/explainers/kit/prefs.ts:35 (onPrefs)",
+   "severity": "low",
+   "scenario": "Two registrations use the same refresh function through the exported onPrefs API. Dispose the first, then write a preference in this tab. The second registration no longer receives writes because teardown removed the shared Set entry, although its separate cross-tab listener still runs.",
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ],
+   "size": "function",
+   "cause": "subscriptions keyed by callback identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D2",
+     "sightings": [
+      1,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A same-tab iframe clearing sessionStorage discards an in-memory preference",
+   "where": "site/src/explainers/kit/prefs.ts:31 (onPrefs)",
+   "severity": "low",
+   "scenario": "With origin storage full, change Repeat in an explainer. The setter updates the mounted explainers from memory even though setItem fails. Clear sessionStorage from a same-origin frame sharing the tab's session storage. Its storage event has a null key, so it clears the localStorage preference cache and the explainer falls back to the older stored Repeat setting. A session-storage event should leave the preference alone.",
+   "size": "function",
+   "cause": "cache invalidation ignores the storage area",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D66",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D8",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The scene recorder is documented as probe-driven but also runs on hidden frames",
+   "where": "site/src/explainers/kit/scene.ts:47 (Scene.record)",
+   "severity": "low",
+   "scenario": "Hide Tab's `syncing` returns false during the configured hidden interval. The player calls `record` on those sample frames with the previous poses and an unchanged mix clock, even though it skips both sync and probes. A recorder following the declared after-probe contract can count those stale samples as new observations. Document that hidden frames also record held values.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "line",
+   "cause": "the hook documentation omits hidden-frame recording",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D71",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The attachment hook promises setup on mixes that skip it",
+   "where": "site/src/explainers/kit/scene.ts:55 (Scene.attach)",
+   "severity": "low",
+   "scenario": "Use the declared hook to install a weight-driving clock subscription when building a scene, just as Home attaches a clock subscriber. The live player calls the hook, but the unlisted player that builds timeline courses skips it entirely. The timeline can then sample a different run from the stage. The hook documentation should state that attachments are live-only so state that must also drive the preview is set up through the scene's sampling hooks.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "line",
+   "cause": "the documented lifecycle omits the preview exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+    "id": "D72",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Two frame store subscriptions using the same callback share one lifetime, so ending one ends the other",
+   "where": "site/src/explainers/kit/frameStore.ts:27 (createFrameStore)",
+   "severity": "low",
+   "scenario": "Two consumers register the same refresh function with a frame store and each keeps its unsubscribe function. When the first consumer unmounts, its unsubscribe deletes the shared Set entry, so a subsequent frame change does not notify the remaining consumer. The second registration should survive until its own unsubscribe.",
+   "size": "function",
+   "cause": "subscriptions keyed by callback identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/frameStore.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "A narrow number line can display no scale labels for an ordinary interval",
+   "where": "site/src/explainers/kit/draw.ts:39 (ticksFor)",
+   "severity": "low",
+   "scenario": "A 170 px number line with a scale from 1 through 9 asks for two ticks, chooses a step of 10, and rounds its first tick to 10, outside the scale. It should show at least one in-range label, such as 5, so readers can locate bars against the axis.",
+   "size": "function",
+   "cause": "no fallback when neither aligned tick fits the interval",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Grouped ledger rows show the switch color for every voice instead of each voice's own",
+   "where": "site/src/explainers/kit/ledger-rows.ts:31 (rows)",
+   "severity": "low",
+   "scenario": "Two voices named Accent use different voice slots and share one enabled Accent switch, as the row builder supports. Both rows take the switch color, so the second swatch cannot identify its voice on the stage. Each populated row should use its own voice color.",
+   "size": "line",
+   "cause": "switch metadata used for populated voice rows",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/ledger-rows.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Adding Shift to a held Space shortcut lets key repeats scroll the page",
+   "where": "site/src/explainers/kit/space.ts:40 (onKey)",
+   "severity": "low",
+   "scenario": "With focus on the page and a demo in view, hold Space to pause the demo, then press Shift without releasing Space. The initial keydown was consumed, but subsequent Shift+Space keydowns bypass the repeat handler and can scroll the page upward. The consumed press should stay consumed through its repeats.",
+   "size": "line",
+   "cause": "modifier check runs before owned-repeat handling",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/space.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "Space pressed while focus is in a horizontally overflowing region toggles demo playback instead of being left to that region",
+   "where": "site/src/explainers/kit/space.ts:31 (ownsSpace)",
+   "severity": "medium",
+   "scenario": "On a narrow screen, Tab into the focusable voice ledger after its columns overflow. The shortcut checks only vertical overflow, so it captures Space, toggles playback, and cancels the browser's scroll action instead of leaving the key to the focused overflow region.",
+   "size": "line",
+   "cause": "horizontal overflow omitted",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A scene voice can have one name in the ledger and a conflicting name in the engine",
+   "where": "site/src/explainers/kit/scene.ts:10 (VoiceDef)",
+   "severity": "low",
+   "scenario": "An explainer author declares a voice with `name: 'Lead'` and reuses a named spec with `spec.name: 'Melody'`. The ledger and solo mix label it Lead, but the player spreads the spec after the declared name when cueing, so an anchor targeting Lead cannot find the voice by the name the explainer shows.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "two writable names for one voice",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The Hide the Tab sweep trace stops before the tab returns",
+   "where": "site/src/explainers/kit/draw.ts:236 (trace)",
+   "severity": "low",
+   "scenario": "Use Hide the Tab with its default 2 s start and 2.5 s hidden interval, then scrub past 4.5 s on the run without rebase(). The 4 s sweep has ended by the first visible probe, so the caller's sweep series omits that probe and the dotted hold ends at the last hidden sample. The sweep was held all the way to the return and should be drawn through that boundary, then disappear.",
+   "fix": [
+    "site/src/explainers/Time.tsx"
+   ],
+   "size": "function",
+   "cause": "missing-value return sample discarded",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A debugger speed change can spend the settle mix's idle time in one frame",
+   "where": "site/src/explainers/kit/settle.ts:122 (useSettle)",
+   "severity": "medium",
+   "scenario": "Open the panel on the settle mix during a focus fade, Hold it midway, wait longer than the remaining fade, and set the hold rate to 1. The hook stops syncing at rate 0. The rate-change wake restarts its RAF, but only seeks set the rebase flag. The held clock applies the new rate to the whole gap since its last host sync and the fade jumps to the endpoint instead of playing from the held value.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "function",
+   "cause": "stale host timestamp on debugger wake",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A queued storage event can erase a newer in-memory preference",
+   "where": "site/src/explainers/kit/prefs.ts:19 (listenForStorage)",
+   "severity": "low",
+   "scenario": "One tab changes the repeat setting, queuing a storage event in another tab. Before that event runs, the second tab changes the same setting while storage writes fail, as simulated in the preference test. The second tab displays its new selection from memory. The earlier event then evicts it and the tab rereads the other tab's older selection. The fallback should keep the choice made after the storage change.",
+   "size": "function",
+   "cause": "persistent cache and failed-write fallback share invalidation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/prefs.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "An unread trace can draw a solid jump inside a second unread window",
+   "where": "site/src/explainers/kit/draw.ts:236 (trace)",
+   "severity": "low",
+   "scenario": "Draw two consecutive retained samples at 0 and 100 ms with unread windows [20, 40) and [80, 120). The sample at 100 changes the value. The horizontal leg should be dotted from 20 through the sample and the jump at 100 should also be dotted because the second window is still open. The first matching window alone controls both legs, so the jump is solid. Reversing the window array also moves the start of the dotted horizontal leg to 80.",
+   "fix": [
+    "site/src/explainers/kit/draw.ts"
+   ],
+   "size": "function",
+   "cause": "first-match window selection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.explainers.kit.settle",
+  "commit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+  "reviewAt": "8438b89cfe73690e206d981c00dbcfec0ee56c12",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3395983,
+    "minutes": 3.1353500000000003,
+    "at": "2026-12-28T03:22:11.101Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2077581,
+    "minutes": 1.9738,
+    "at": "2026-12-28T03:24:41.145Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2090243,
+    "minutes": 2.17755,
+    "at": "2026-12-28T03:27:14.175Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2931008,
+    "minutes": 2.5381833333333335,
+    "at": "2026-12-28T03:30:20.552Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.28875660000000003,
+    "minutes": 2.8071833333333336,
+    "at": "2026-12-28T03:33:43.424Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 5,
+  "lines": 253
+ },
+ "reviewAt": "c9866fc29156203fe1a5fab5b24d42fb58b6fed4",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "c9866fc29156203fe1a5fab5b24d42fb58b6fed4",
+   "kept": 1
+  }
+ ],
+ "lines": 919
+}

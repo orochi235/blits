@@ -1,0 +1,265 @@
+{
+ "run": 938,
+ "areas": [
+  {
+   "area": "core.motion.laws.changes",
+   "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5d16e34072a4703cbe9b9fb3fff08d7ddd918067",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts",
+        "src/values/motion/laws/stretch.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/chain.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts",
+        "src/values/motion/laws/chain.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/then.ts",
+        "src/values/motion/laws/chain.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/lives.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Equal-time writes across clocks (scour) | fixed aba585409",
+       "sha": "aba585409"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Nested reads apply later queued changes (scour) | fixed 3ba1b43e8",
+       "sha": "3ba1b43e8"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Nested reads see later committed stretches (scour) | fixed 3ba1b43e8",
+       "sha": "3ba1b43e8"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Tape copies lose pre-stagger timing (scour) | fixed 92213d228",
+       "sha": "92213d228"
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Rewind retains a discarded predecessor’s effect (scour) | not a defect (no longer applies). Existing commit e26a1d38f rebuilds retained successors on both seek and projection, and its regression passes.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Setting a packed color to rest drops velocity (scour) | fixed adf214dc2",
+       "sha": "adf214dc2"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Retried releases reuse discarded callback answers (scour) | fixed 3571b1212",
+       "sha": "3571b1212"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Rewind consumes another clock’s release records (scour) | fixed f4786d498",
+       "sha": "f4786d498"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour938-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 11355 tests failed, in 1 of 507 test files",
+      "files": 20,
+      "testFiles": {
+       "failed": 1,
+       "passed": 506,
+       "total": 507
+      },
+      "failedFiles": [
+       "test/engine/mix/debug/watch.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.6355321846153846,
+     "minutes": 9.75665641025641
+    }
+   ]
+  },
+  {
+   "area": "core.motion.laws.solve",
+   "ledgerCommit": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5d16e34072a4703cbe9b9fb3fff08d7ddd918067",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] SpringRun docs overstate equivalence to cued springs (scour) | fixed 68e359415",
+       "sha": "68e359415"
+      },
+      {
+       "id": "D6",
+       "verdict": "question",
+       "line": "[D6] Short output buffers silently omit axes (scour) | question (validate output buffers when binding them to a run?). A throwaway test reproduced the truncation. One-time validation would require a published API change because callers supply buffers to each sample.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] A speed-settled coast still reports motion (scour) | fixed 30dfddae9",
+       "sha": "30dfddae9"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] A reach-settled coast misses its exact cutoff (scour) | fixed 30dfddae9",
+       "sha": "30dfddae9"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Weak damping exhausts the settling-window search (scour) | fixed 4d75a2bec",
+       "sha": "4d75a2bec"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] A rounded turn stalls the settling-window search (scour) | fixed 4d75a2bec",
+       "sha": "4d75a2bec"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour938-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 11355 tests failed, in 1 of 507 test files",
+      "files": 20,
+      "testFiles": {
+       "failed": 1,
+       "passed": 506,
+       "total": 507
+      },
+      "failedFiles": [
+       "test/engine/mix/debug/watch.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.3972076153846154,
+     "minutes": 6.097910256410256
+    }
+   ]
+  }
+ ],
+ "commit": "5d16e34072a4703cbe9b9fb3fff08d7ddd918067",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:47:58.014Z",
+ "finished": "2026-12-29T20:17:13.810Z",
+ "landing": "main merged b95f0484b3 by hand",
+ "landedAt": "2026-12-29T20:17:13.000Z"
+}
