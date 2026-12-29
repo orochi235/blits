@@ -330,6 +330,8 @@ export function slopePolygon(
       ? [lo, meet, hi]
       : [lo, from + fadeIn, to - fadeOut, hi];
   for (const fall of under) turns.push(fall.at - fall.fade, fall.at);
+  const padded = e.padded && to < hi;
+  if (padded) turns.push(to);
   const times = turns
     .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
     .sort((a, b) => a - b)
@@ -346,10 +348,11 @@ export function slopePolygon(
     });
   const round = (n: number) => Math.round(n * 100) / 100;
   const fmt = (t: number, y: number) => `${round(s.x(t))},${round(y)}`;
-  const padded = e.padded && e.fadeTo !== undefined && e.fadeTo < hi && e.end > e.fadeTo;
+  // Keep a one-unit base on a widened header so the fade never erases its hit area.
+  const aboveBase = padded ? Math.max(0, h - 1) : h;
   const points = [
     fmt(lo, top + h),
-    ...times.map((t) => fmt(t, top + h * (1 - (padded ? Math.max(0.125, level(t)) : level(t))))),
+    ...times.map((t) => fmt(t, top + aboveBase * (1 - level(t)))),
     fmt(hi, top + h),
   ];
   return points.filter((x, i) => x !== points[i - 1]).join(' ');

@@ -1037,11 +1037,17 @@ so a diagonal scrub can follow the finger through release. The open playground s
 - **A clip's bar is its own fades times every owner's fade-out, stopped where it is cut** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights. A clip that enters during an owner's fade starts partway down it, and one cut with no fade stops at the height
   it has reached. Where a link meets the bar's out is still held to the bar.
+- **An anchor preset names the authored announcement it offers.** It uses the diagram's query
+  picker so a cue with the same name cannot take its place. A beat that can only come from the
+  host is labeled as a live wait. A cue's missing end or coast disables presets that require it.
+- **A faulted blend selector rests every member for that subject.** Each successful selector read
+  still places that subject on the blend's stops. A single-member blend has no selector.
 - **A drag on the score previews its release's own result** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D56, D57, D59, D63, D64, D71, D72): the edit is applied, compiled, and drawn
   as a release would, over an estimate made from the clip alone. That was cheaper per move, but a clip does not say which
   marks an anchor holds or what waits on it. It is worked out again only when the edit changes, always against the score
-  as it was when the drag began.
+  as it was when the drag began. An opening, undo, or edit that replaces that composition cancels
+  the drag and releases its pointer. Scrubbing can continue across edits within an opening.
 - **The closed score draws no tracks of an earlier composition** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.ScoreLanes.module` D46): tracks are sampled only while the lanes are open, so an edit made
   while they are closed leaves the strips their clips' outlines until the lanes open. While open, the last tracks stay until

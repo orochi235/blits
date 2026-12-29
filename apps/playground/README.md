@@ -133,8 +133,9 @@ It is compiled with `new Function` in a scope holding `slew`, `lag`, `peak`, `ga
 for a seek back to replay the level as it was,
 `level(name)`, which reads the composition's level of that name (0 for a name it lacks), and
 `around(r, { ease })`, blits' `mix.around` over a circle of `r` dots centered on the stage's pointer. A throw
-inside the returned function rests that call and is counted, and the field shows the count and the
-first message, so one bad subject cannot take down a frame. A syntax error is marked on its line,
+inside the returned function rests that call and is counted. A faulted blend selector contributes
+nothing from any member for that subject. The field shows the count and the first message, so one
+bad subject cannot take down a frame. A syntax error is marked on its line,
 found by parsing with acorn because V8's stack does not carry it.
 
 Eases are stored as data blits can keep: a CSS name or `{ bezier }` points. The keys timeline's

@@ -24,7 +24,7 @@ function visibleMarks(marks: readonly ScoreMark[], duration: number): Map<string
 
 function MarkLabels(p: { labels: readonly MarkLabel[]; y: number }) {
   return p.labels.map((l) => (
-    <text key={`${l.anchor} ${l.x}`} x={l.x} y={p.y} textAnchor={l.anchor}>
+    <text key={`${l.anchor} ${l.x}`} x={l.x} y={p.y} textAnchor={l.anchor} xmlSpace="preserve">
       {l.text}
     </text>
   ));
@@ -60,7 +60,7 @@ export function MarkLines(p: {
         <line key={key} x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
       ))}
       <MarkLabels labels={p.labels} y={15} />
-      <text ref={p.probe} />
+      <text ref={p.probe} xmlSpace="preserve" />
     </g>
   );
 }
@@ -143,7 +143,7 @@ export function InnerMarks(p: {
         <line key={key} x1={scale.x(m.at)} x2={scale.x(m.at)} y1={p.top} y2={p.top + p.h} />
       ))}
       <MarkLabels labels={labels} y={p.top + p.h - 2} />
-      <text ref={probe} />
+      <text ref={probe} xmlSpace="preserve" />
     </g>
   );
 }

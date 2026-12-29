@@ -201,7 +201,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
 const namesOf = (scope: Scope) => ({
   slew: signalMaker(slew),
   lag: signalMaker(lag),
-  peak: signalMaker(peak),
+  peak: signalMaker(peak<Subject>),
   gate: signalMaker(gate),
   input: signalMaker(input),
   share: signalMaker(share),

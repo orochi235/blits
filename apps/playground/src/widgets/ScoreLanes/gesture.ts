@@ -13,7 +13,7 @@ import { barOf, hitsBar, RULER, rowPolygon, type Scale, shownEnd, timeAt, WIDTH 
 import type { Clip, ClipEdit, Edge, Header } from './index';
 
 /** A gesture in progress, and the pointer that holds it. */
-export type Drag = { pointerId: number } & (
+export type Drag = { pointerId: number; revision?: object } & (
   | { clip: Clip; handle: Handle; x0: number; y0: number; moved: boolean } // `moved` ever, even if back at x0, y0
   | { link: { clip: string; edge: Edge }; x: number; y: number }
   | { scrub: true }
@@ -70,7 +70,9 @@ export function useAltHeld(): boolean {
 /** The open score's pointer gestures: clip edits, links, group drops, and scrubbing. */
 export function useGesture(o: GestureOptions) {
   const { clips, scale, duration, labelW, laneH } = o;
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [held, setDrag] = useState<Drag | null>(null);
+  const stale = held !== null && !('scrub' in held) && held.revision !== o.revision;
+  const drag = stale ? null : held;
   const [preview, setPreview] = useState<ClipEdit | null>(null);
   /** The drag that has ended, which stays in `drag` until the next render. */
   const over = useRef<Drag | null>(null);
@@ -111,11 +113,21 @@ export function useGesture(o: GestureOptions) {
     if (e.altKey && (handle === 'body' || handle === 'end'))
       setDrag({
         pointerId: e.pointerId,
+        revision: o.revision,
         link: { clip: clip.id, edge: handle === 'end' ? 'end' : 'start' },
         x: p.x,
         y: p.y,
       });
-    else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x, y0: p.y, moved: false });
+    else
+      setDrag({
+        pointerId: e.pointerId,
+        revision: o.revision,
+        clip,
+        handle,
+        x0: p.x,
+        y0: p.y,
+        moved: false,
+      });
   };
   /** An Alt-press on a group's bar: a link from its nearer edge, which writes the group's anchor. */
   const beginHeaderLink = (e: PointerEvent, header: Header) => {
@@ -128,7 +140,13 @@ export function useGesture(o: GestureOptions) {
     const t = scale.t(p.x);
     // An open group's too: the link is what gives it an end.
     const edge: Edge = nearerEdge(bar, t);
-    setDrag({ pointerId: e.pointerId, link: { clip: header.id, edge }, x: p.x, y: p.y });
+    setDrag({
+      pointerId: e.pointerId,
+      revision: o.revision,
+      link: { clip: header.id, edge },
+      x: p.x,
+      y: p.y,
+    });
   };
   const beginScrub = (e: PointerEvent) => {
     e.stopPropagation();
@@ -145,7 +163,14 @@ export function useGesture(o: GestureOptions) {
     if (clip.skipped) return;
     capture(e);
     const p = local(e);
-    setDrag({ pointerId: e.pointerId, group: clip.id, label: clip.label, x: p.x, y: p.y });
+    setDrag({
+      pointerId: e.pointerId,
+      revision: o.revision,
+      group: clip.id,
+      label: clip.label,
+      x: p.x,
+      y: p.y,
+    });
   };
   /** Whether `e` is no part of the gesture held: from another pointer, or after it ended. */
   const stray = (e: PointerEvent) =>
@@ -224,15 +249,15 @@ export function useGesture(o: GestureOptions) {
   };
   const reset = (e?: PointerEvent) => {
     if (e && stray(e)) return;
-    over.current = drag;
+    over.current = held;
     const svg = o.svg.current;
-    if (drag && svg?.hasPointerCapture?.(drag.pointerId)) svg.releasePointerCapture(drag.pointerId);
-    if (drag && 'scrub' in drag) o.onScrubbing?.(false);
+    if (held && svg?.hasPointerCapture?.(held.pointerId)) svg.releasePointerCapture(held.pointerId);
+    if (held && 'scrub' in held) o.onScrubbing?.(false);
     setDrag(null);
     setPreview(null);
   };
   const cancelEdit = useEffectEvent(() => {
-    if (drag && !('scrub' in drag)) reset();
+    if (stale) reset();
   });
   // An edit or undo can replace the composition while a pointer still holds it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Only a changed composition cancels an edit.
@@ -243,7 +268,7 @@ export function useGesture(o: GestureOptions) {
 
   return {
     drag,
-    preview,
+    preview: stale ? null : preview,
     dropLane,
     select,
     click,

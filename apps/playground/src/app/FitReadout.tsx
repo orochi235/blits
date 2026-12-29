@@ -22,7 +22,7 @@ export function FitReadout({ result: r }: { result: FitResult }) {
       {cells.map(([k, text]) => (
         <div key={k} title={docOf(`FitResult.${k}`)}>
           <dt>{k}</dt>
-          <dd>{text}</dd>
+          <dd title={text.trim()}>{text}</dd>
         </div>
       ))}
     </dl>

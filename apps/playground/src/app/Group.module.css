@@ -125,7 +125,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10ch), 1fr));
   justify-content: start;
   gap: var(--wzl-space-xs) var(--wzl-space-md);
-  font-family: var(--wzl-font-ui);
   font-size: var(--wzl-font-size-xs);
   color: var(--wzl-fg);
 }
@@ -136,6 +135,7 @@
 }
 
 .result dt {
+  font-family: var(--wzl-font-ui);
   color: var(--wzl-fg-muted);
 }
 
@@ -143,6 +143,7 @@
   margin: 0;
   min-width: 0;
   text-align: end;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
