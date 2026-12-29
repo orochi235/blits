@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Paused transports release tape entries as their oldest seekable frames expire.
+
 - Forward drive syncs in jump-seek mode no longer record a public seek.
 
 

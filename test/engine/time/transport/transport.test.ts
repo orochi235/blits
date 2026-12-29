@@ -1282,3 +1282,14 @@ it('refuses to sync from a booking take before advancing the transport', () => {
   expect(t.now).toBe(100);
   expect(taken).toEqual([150, 160]);
 });
+
+it('prunes the tape as frames age out on a transport paused from its first sync', () => {
+  const { t, orbs } = stage({ ms: 100, tape });
+  t.rate = 0;
+  t.sync(0);
+  for (let k = 1; k <= 200; k++) {
+    orbs.cue({ patch: fly(10), subjects: ['f'] });
+    t.sync(k * 16);
+  }
+  expect((t as Transport).tape?.undoDepth()).toBeLessThan(75);
+});

@@ -194,6 +194,7 @@ export class Transport implements TransportApi {
   replayRebaseSeq = Number.NaN;
   /** The reach the tape was last pruned to. */
   taped = Number.NEGATIVE_INFINITY;
+  private tapedFrame = Number.NEGATIVE_INFINITY;
   /** Its grid settings, which every mix on it samples by; null until it has one. */
   grids: GridLine | null = null;
   /** Whether a grid the host set after a seek back stands over the tape's: see `GridLine.hold`. */
@@ -1168,13 +1169,16 @@ export class Transport implements TransportApi {
     // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
     // behind reach is never played again: those made before the frame a seek to reach lands in.
     // A store's reach has no end, and it keeps the tape whole.
+    const first = this.frames.first;
+    const agedHeldFrames =
+      first !== undefined && first.at > reach && first.u - this.tapedFrame >= TAPE_STEP_MS;
     if (
       this.tape !== undefined &&
       history !== undefined &&
       Number.isFinite(reach) &&
-      !(reach - this.taped < TAPE_STEP_MS)
+      (agedHeldFrames || !(reach - this.taped < TAPE_STEP_MS))
     ) {
-      const k = this.frames.at(reach)?.k;
+      const k = (this.frames.at(reach) ?? first)?.k;
       // The calls made by then are behind every seek; one ahead that shares the stamp stays.
       const next = this.tape.timestampAt(this.tape.undoDepth());
       const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
@@ -1182,6 +1186,7 @@ export class Transport implements TransportApi {
         pruneTape(this, this.tape, from);
       }
       this.taped = reach;
+      this.tapedFrame = first?.u ?? Number.NEGATIVE_INFINITY;
     }
     this.frames.shed(reach);
     if (history !== undefined && this.dropped.length > 0) {
