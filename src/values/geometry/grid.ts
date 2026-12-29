@@ -3,6 +3,32 @@ import { cellOf, edgeOf, units } from './grid-geometry.js';
 /** A rounded distance on its inclusive boundary is within the ball. */
 export const withinDistance = (distance: number, r: number): boolean => distance <= r;
 
+const radiusBits = new DataView(new ArrayBuffer(8));
+
+/** Steps to the neighboring nonnegative double in the requested direction. */
+function adjacentSquared(step: -1 | 1): number {
+  const low = radiusBits.getUint32(4) + step;
+  radiusBits.setUint32(4, low);
+  if (low < 0 || low > 0xffffffff) radiusBits.setUint32(0, radiusBits.getUint32(0) + step);
+  return radiusBits.getFloat64(0);
+}
+
+/** The largest squared distance whose rounded square root is within the radius. */
+export function squaredRadius(r: number): number {
+  const squared = r * r;
+  if (!(squared > 0 && squared < Infinity)) return squared;
+  radiusBits.setFloat64(0, squared);
+  if (!withinDistance(Math.sqrt(squared), r)) {
+    let limit = adjacentSquared(-1);
+    while (!withinDistance(Math.sqrt(limit), r)) limit = adjacentSquared(-1);
+    return limit;
+  }
+  while (withinDistance(Math.sqrt(adjacentSquared(1)), r)) {
+    // The nearest squared radius can sit just below the last accepted double.
+  }
+  return adjacentSquared(-1);
+}
+
 /**
  * Positions side by side, `axes` numbers a place, `x`, then `y` and `z` where there are, and a
  * uniform grid over `x` and `y` built again at the first query after they move, so a ball finds the
@@ -218,16 +244,17 @@ export class Grid {
   ): boolean {
     if (!(r >= 0)) return false;
     const d2 = this.d2(i, x, y, z);
+    if (r2 > 0 && r2 < Infinity) return d2 <= r2;
     if (r === Infinity) return this.finite(i);
     return withinDistance(this.radiusDistance(i, x, y, z, d2, r2), r);
   }
 
   /**
    * Leaves in `found` the places within `r` of (`x`, `y`, `z`), by the test `inside` makes, `r2`
-   * being `r * r`: the cells the ball touches, and one more where an edge falls a hair from one. An
+   * being the inclusive squared cutoff: the cells the ball touches, and one more where an edge falls a hair from one. An
    * axis past those there are is not read.
    */
-  query(x: number, y: number, z: number, r: number, r2: number): number {
+  query(x: number, y: number, z: number, r: number, r2 = squaredRadius(r)): number {
     if (this.dirty) this.build();
     this.count = 0;
     if (this.cols === 0 || !(r >= 0)) return 0;
@@ -252,7 +279,7 @@ export class Grid {
         if (flat) {
           const dx = (xy[2 * i] as number) - x;
           const dy = (xy[2 * i + 1] as number) - cy;
-          if (withinDistance(Math.sqrt(dx * dx + dy * dy), r)) count = this.push(i, count);
+          if (dx * dx + dy * dy <= r2) count = this.push(i, count);
         } else if (this.withinRadius(i, x, cy, z, r, r2)) count = this.push(i, count);
       }
     }
@@ -274,14 +301,15 @@ export class Grid {
     const cy = a === 1 ? 0 : y;
     const size = this.size;
     const out = r + size;
-    const r2 = r * r;
-    const out2 = out * out;
+    const r2 = squaredRadius(r);
+    const out2 = squaredRadius(out);
     const c0 = Math.max(0, edgeOf(x, out, this.x0, size, -1));
     const c1 = Math.min(this.cols - 1, edgeOf(x, out, this.x0, size, 1));
     const r0 = Math.max(0, edgeOf(cy, out, this.y0, size, -1));
     const r1 = Math.min(this.rows - 1, edgeOf(cy, out, this.y0, size, 1));
     const inRing = (i: number): boolean => {
       const d2 = this.d2(i, x, cy, z);
+      if (r2 > 0 && out2 < Infinity) return d2 > r2 && d2 <= out2;
       if (r === Infinity || (out === Infinity && !this.finite(i))) return false;
       const d = this.radiusDistance(i, x, cy, z, d2, d2 === 0 ? r2 : out2);
       return d > r && withinDistance(d, out);
@@ -290,11 +318,11 @@ export class Grid {
     for (let row = r0; row <= r1; row++)
       for (let col = c0; col <= c1; col++) {
         // A cell wholly inside the ball holds nothing beyond it; on 3 axes a cell holds every z.
-        if (a < 3 && r2 < Number.POSITIVE_INFINITY) {
+        if (a < 3 && r2 > 0 && r2 < Infinity) {
           const ax = this.x0 + col * size - x;
           const ay = this.y0 + row * size - cy;
           const farY = a === 1 ? 0 : Math.max(ay * ay, (ay + size) ** 2);
-          if (withinDistance(Math.sqrt(Math.max(ax * ax, (ax + size) ** 2) + farY), r)) continue;
+          if (Math.max(ax * ax, (ax + size) ** 2) + farY <= r2) continue;
         }
         const c = row * this.cols + col;
         for (let k = this.starts[c] as number; k < (this.starts[c + 1] as number); k++) {

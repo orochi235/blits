@@ -50,3 +50,13 @@ it('finds the point accepted by a ring at a rounded edge', () => {
   g.cell = 0.5;
   expect(g.ring(-1, 0, 0, 0.5)).toBe(1);
 });
+
+it('includes a rounded distance in the disk and excludes it from its ring', () => {
+  const g = grid([1, 5, 1, 5.1]);
+  g.cell = 1;
+  const radius = Math.sqrt(26);
+  expect(g.query(0, 0, 0, radius)).toBe(1);
+  expect(g.found[0]).toBe(0);
+  expect(g.ring(0, 0, 0, radius)).toBe(1);
+  expect(g.found[0]).toBe(1);
+});
