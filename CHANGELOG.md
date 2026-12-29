@@ -28,7 +28,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Forward drive syncs in jump-seek mode no longer record a public seek.
 
-
 - Booking callbacks cannot reenter sync on the same transport.
 
 - Watched mixes report whether their transport clock can be held.

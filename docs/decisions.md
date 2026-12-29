@@ -6,7 +6,8 @@ DevTools extension's are in their READMEs.
 
 ## A booking pass uses one sync time
 
-A booking callback cannot sync its transport. A seek listener may sync, and that nested sync restores the enclosing sync’s wake suppression.
+A booking callback cannot sync its transport. A seek listener may sync, and that nested sync
+restores the enclosing sync’s wake suppression.
 
 ## Input signals own their dependency and notification metadata
 
@@ -573,13 +574,12 @@ runs at the precision of its runtime.
   host time, as one taken just before it can. The one made after is booked; the one before is not
   taken again. Calls the tape makes again keep their first numbers, so they count as before.
 - **The outside clock says whether a booking has played, and host time never does** (left to the agent,
-
-Playback is measured against the outside timestamp handed to the take, including for a late booking handed over at the current clock reading.
   2026-12-22). A suspended or lagging audio clock leaves a booking queued past its host time, and one
   that jumps ahead plays it before. So a cancel or a seek cancels just what that clock has not
   passed; a booking it stalled short of by a jump is taken again, late, where one it trails by jitter
   stays queued, being due; and one it played stays taken. Reading exactly the booking's time, it is
-  only about to play it. A booking the mix passed as
+  only about to play it. The time that counts is the outside timestamp handed to the take, including
+  the current reading for a late take. A booking the mix passed as
   planned stays queued when its voice then ends or it falls out of `late`; only one the timeline
   moved or took away is canceled.
 - **A booker remembers a played mark by where it falls now** (2026-12-23, scour `core.time.transport.book` D80, D89):
