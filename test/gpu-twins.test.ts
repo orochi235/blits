@@ -533,3 +533,36 @@ it('keeps a twin check open when a partial subject weight rounds to one', async 
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/runner and the patch's JS disagree/));
   m.close();
 });
+
+it('keeps a twin check open when a bound masks different runner values', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  let value = 1;
+  d.onDispatch((out) => out.fill(value));
+  const m = mix<C, P>(kit<P>({ y: sum({ bounds: [0, 1] }) }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  const voice = m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 2.0;',
+      at: () => ({ y: 3 }),
+      writes: ['y'],
+    }),
+  });
+  side.subjects([{ x: 0 }], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  await d.settle();
+  expect(d.made('twins')).toBe(1);
+  value = 0.8;
+  voice.weight = 0.4;
+  for (const now of [32, 48]) {
+    m.sync(now);
+    side.channel('y');
+    await d.settle();
+  }
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/GPU folds y .* JS disagree/));
+  m.close();
+});

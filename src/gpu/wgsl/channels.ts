@@ -35,6 +35,8 @@ export interface ChannelCode {
   readonly helpers?: string | readonly string[];
   /** The channel's bounds, which its folded value is clamped to, as the CPU's `clamp` does. */
   readonly bounds?: readonly [number, number];
+  /** Rest values a lone full-weight contribution can be folded away against. */
+  readonly maskingRest?: readonly number[];
   /** Where a motion on the channel moves colors with coverage; absent for none. */
   readonly coverage?: Coverage;
   /**
@@ -112,6 +114,7 @@ function stock(op: string, axes: number): ChannelCode {
   return {
     axes,
     rest: Array.from({ length: axes }, () => o.rest),
+    ...(op === 'max' ? { maskingRest: Array.from({ length: axes }, () => o.rest) } : {}),
     fold: `for (var a = 0u; a < ${axes}u; a++) { ${o.fold} }`,
     lerp: STRAIGHT,
   };
@@ -323,6 +326,7 @@ function extremeCode(rest: number[], rules: readonly Extreme[], vector: boolean)
   return {
     axes: rest.length,
     oneAxisVector: vector && rest.length === 1,
+    maskingRest: rest,
     rest,
     fold,
     lerp: STRAIGHT,

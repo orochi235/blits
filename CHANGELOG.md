@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Twin checks keep sampling when channel bounds or an extremum hide a runner value.
+
 - Delayed GPU keys check eased interpolation in the voice clock, including Béziers and extrapolated ramps.
 
 - GPU easing eligibility checks reachable ramps and held angles, including extrapolation beside a jump.

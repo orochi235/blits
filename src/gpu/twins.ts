@@ -153,12 +153,31 @@ function disagreements(e: Evidence, got: Float32Array, s: Sample): Disagreement[
 const elsewhere = (check: Check, { places }: Seen): boolean =>
   !places.some((place) => check.failed?.has(place));
 
+/** Whether this agreeing fold actually exposed one complete runner value. */
+function wholeAgreement(e: Evidence, got: Float32Array, s: Sample): boolean {
+  const { output } = e;
+  const { bounds, maskingRest } = output;
+  if (bounds === undefined && maskingRest === undefined) return true;
+  return e.seen.some(({ pick }) => {
+    const start = offsetOf(output, s.n) + (s.picks[pick] as number) * output.axes;
+    for (let axis = 0; axis < output.axes; axis++) {
+      const value = got[start + axis] as number;
+      if (
+        (bounds !== undefined && (!differs(value, bounds[0]) || !differs(value, bounds[1]))) ||
+        (maskingRest !== undefined && !differs(value, maskingRest[axis] as number))
+      )
+        return false;
+    }
+    return true;
+  });
+}
+
 /** Takes what one comparison shows of `e`'s runners into its check, warning once it is confirmed. */
 function judge(e: Evidence, got: Float32Array, s: Sample): void {
   const { check, alone, output } = e;
   const off = disagreements(e, got, s);
   if (off.length === 0) {
-    if (alone) check.complete = true;
+    if (alone && wholeAgreement(e, got, s)) check.complete = true;
     else check.failed = undefined;
     return;
   }

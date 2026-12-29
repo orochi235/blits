@@ -477,7 +477,8 @@ runs at the precision of its runtime.
   scour `core.gpu.timings` D41, D43 and D45). A fold several runners share says nothing certain of any one: errors can
   cancel, and a faint one passes. Its agreement leaves each check open, and its mismatch is reported once for that set of
   runners as one of theirs. Voices that always overlap, or never reach weight 1, are sampled every fold, which costs only
-  development builds.
+  development builds. Agreement at a bound or an extremum's rest also leaves the check open,
+  since the fold can mask a difference in the runner value.
 - A matching authored shader is checked again for each bound patch. A confirmed lone mismatch is
   reported once per runner and output. Composite evidence is weakly held by every contributor, so
   an overlapping patch's departure can release its check once the patch is collected.
