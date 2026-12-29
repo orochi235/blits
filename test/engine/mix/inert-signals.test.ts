@@ -4,6 +4,7 @@ import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { gate, lag, slew } from '../../../src/engine/mix/signals/follow.js';
 import { reading } from '../../../src/engine/mix/signals/reading.js';
+import { awaitInputs, report, type Sleeper } from '../../../src/engine/mix/signals/sleepers.js';
 import {
   input,
   inputChangedSince,
@@ -470,4 +471,26 @@ describe('shared signal dependencies', () => {
     a.touch();
     expect(wakes).toBe(1);
   });
+});
+
+it('sweeps collected sleepers while live subscriptions are only replaced', () => {
+  const a = {};
+  const b = {};
+  const sleeper = { nudge() {} };
+  let collected = false;
+  let deadReads = 0;
+  const crowd = Array.from({ length: 64 }, () => ({
+    deref() {
+      if (!collected) return sleeper;
+      deadReads++;
+      return undefined;
+    },
+  } as WeakRef<Sleeper>));
+  for (const ref of crowd) awaitInputs(ref, [a, b]);
+  collected = true;
+  const live = new WeakRef(sleeper);
+  for (let i = 0; i < 130; i++) awaitInputs(live, [a]);
+  expect(deadReads).toBe(crowd.length);
+  report([b]);
+  expect(deadReads).toBe(crowd.length);
 });

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Long-lived inputs release collected sleeper subscriptions even when their subscriber count stays flat.
+
 - A subject already read on CPU retains its GPU landing estimate before the first dispatch.
 
 - A landsIn read calls an unread staggered tween’s duration once.
