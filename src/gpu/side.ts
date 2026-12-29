@@ -308,7 +308,10 @@ export class GpuSide<I> {
       for (let rebuilds = 0; ; rebuilds++) {
         let cause: unknown;
         try {
-          if (this.dispatch() !== 'relist') break;
+          const result = this.dispatch(this.mix.cpuMeetings);
+          if (result === undefined) break;
+          if (result === 'meetings' && rebuilds === 7)
+            throw new Error('blits: CPU meetings kept changing during the GPU fold');
         } catch (error) {
           if (this.off) break;
           if (this.foldingList === this.list) throw error;
@@ -354,7 +357,7 @@ export class GpuSide<I> {
     this.stale = true;
   }
 
-  private dispatch(repacked = false): 'relist' | undefined {
+  private dispatch(meetingRevision: number, repacked = false): 'relist' | 'meetings' | undefined {
     if (this.off) return;
     const mix = this.mix;
     const list = this.list;
@@ -375,7 +378,7 @@ export class GpuSide<I> {
     const read = this.reads.read(mix, e.voices as Voice<I, unknown>[], list, this.answers);
     if (this.off) return;
     if (list !== this.list) return 'relist';
-    if (!read) return this.dispatch(repacked);
+    if (!read) return this.dispatch(meetingRevision, repacked);
     this.why.note(e.reasons);
     if (e.channels.size === 0) {
       this.kernels.unselect();
@@ -444,14 +447,14 @@ export class GpuSide<I> {
       if (this.off) return;
       if (list !== this.list) return 'relist';
       if (prepared === 'unfit') {
-        if (!repacked) return this.dispatch(true);
+        if (!repacked) return this.dispatch(meetingRevision, true);
         tableRefusal ??= 'the motion rows do not match their GPU runners';
         continue;
       }
       if (prepared === 'unhosted') continue;
       if ('refused' in prepared) {
         for (const v of prepared.refused) this.unhostable.add(v);
-        return this.dispatch(repacked);
+        return this.dispatch(meetingRevision, repacked);
       }
       picked = { choice, prepared };
       break;
@@ -531,6 +534,9 @@ export class GpuSide<I> {
     const placed = place();
     if (this.off) return;
     if (list !== this.list) return 'relist';
+    const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
+    const met = silent.length === 0 ? folded : [...folded, ...silent];
+    if (mix.cpuMeetings !== meetingRevision && this.answers.reconcile(met)) return 'meetings';
     const out = submit(
       {
         device: this.device,
@@ -563,8 +569,6 @@ export class GpuSide<I> {
     }
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list });
-    const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
-    const met = silent.length === 0 ? folded : [...folded, ...silent];
     this.reads.commit(met, mix, this.answers);
     for (const voice of met) this.answers.install(voice);
     this.met.mark(met);

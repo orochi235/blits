@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- GPU folds honor CPU subject meetings made inside target, weight, and field callbacks before submission.
+
 - GPU tweens preserve sub-f32 clock progress within linear ramps and Bézier easing.
 
 - Twin checks account for staggered GPU clock rounding before confirming a mismatch.

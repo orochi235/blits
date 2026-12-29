@@ -399,6 +399,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   get wokeBy(): Woke | null {
     return replayWake(this) ?? null;
   }
+  /** Counts new CPU subject records, so a GPU fold can detect meetings made by callbacks. */
+  cpuMeetings = 0;
+
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
   stirs = 0;
 

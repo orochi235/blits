@@ -1,9 +1,11 @@
 import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { Answers } from '../src/gpu/answers.js';
+import { Col } from '../src/gpu/columns.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { kit, mix, spring, sum } from '../src/index.js';
+import { NONE } from '../src/gpu/wgsl/timing.js';
+import { input, kit, mix, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -296,3 +298,64 @@ it('releases expired target history for dropped string subjects', () => {
   expect(state?.runs.size).toBeLessThan(64);
   m.close();
 });
+
+it.each(['target', 'weight', 'fields'] as const)(
+  'submits the CPU meeting made in a %s callback during the same fold',
+  async (source) => {
+    const d = fakeDevice();
+    const a = { id: 0 };
+    const b = { id: 1 };
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+    const side = gpuOf(m);
+    const shader = shaderPatch<C, P>(1000, {
+      fields: { id: 'f32' },
+      wgsl: 'out.y = 1.0 + subject.id;',
+      at: (_phase, c) => ({ y: 1 + c.id }),
+      writes: ['y'],
+    });
+    m.sync(0);
+    const warm = m.cue({ patch: shader });
+    side.subjects([a, b], (c) => ({ id: c.id }));
+    side.channel('y');
+    await side.ready;
+    expect(side.channel('y')).not.toBeNull();
+    warm.fade({ over: 0 });
+    let included = false;
+    const meet = () => {
+      if (included) return;
+      included = true;
+      m.probe(a);
+    };
+    m.cue({
+      patch: shader,
+      target: (c) => c === b || included,
+      ...(source === 'weight'
+        ? {
+            weight: input(() => {
+              meet();
+              return 1;
+            }),
+          }
+        : {}),
+    });
+    if (source === 'target')
+      m.cue({
+        patch: shader,
+        target: () => {
+          meet();
+          return true;
+        },
+      });
+    if (source === 'fields')
+      side.subjects([a, b], (c) => {
+        meet();
+        return { id: c.id };
+      });
+    m.sync(16);
+    expect(side.channel('y')).not.toBeNull();
+    expect(included).toBe(true);
+    const table = d.written('table') as Float32Array;
+    expect(new Uint32Array(table.buffer)[Col.MASK]).toBe(NONE);
+    m.close();
+  },
+);

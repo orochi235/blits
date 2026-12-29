@@ -282,6 +282,27 @@ export class Answers<I> {
     this.checking++;
   }
 
+  /** Invalidates submitted candidates when a callback established different CPU meetings. */
+  reconcile(voices: readonly Voice<I, unknown>[]): boolean {
+    let changed = false;
+    for (const voice of voices) {
+      if (voice.named !== null) continue;
+      const answer = this.made.get(voice) ?? this.candidate.get(voice)?.answer;
+      if (answer === undefined) continue;
+      for (let i = 0; i < this.list.length; i++) {
+        const met = this.metAs(voice, this.list[i] as I);
+        if (met === undefined) continue;
+        const given = reached(answer.reach, i) ? (answer.delays?.[i] ?? 0) : null;
+        if (Object.is(met, given)) continue;
+        this.made.delete(voice);
+        changed = true;
+        break;
+      }
+    }
+    if (changed) this.checkCandidates();
+    return changed;
+  }
+
   /** Restores a previously folded row without asking the host to meet any subject. */
   keptDelay(voice: Voice<I, unknown>, row: number): number | undefined {
     const subject = this.list[row] as I;
