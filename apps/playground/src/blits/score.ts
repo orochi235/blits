@@ -20,7 +20,7 @@ import { type Composition, type Group, isMotion, type Voice } from './compositio
 import { rowsOf, underSpan } from './groups';
 import { without } from './keyed';
 import { queryPicking } from './pickQuery';
-import { clockOf, placedOf } from './placed';
+import { clockOf, placedFall, placedOf } from './placed';
 import { sameJson } from './same';
 import { cutUnder, headerOf, heldUnder, type Laying } from './scoreHeaders';
 import { linksOf } from './scoreLinks';
@@ -75,13 +75,15 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
     } else if (v) {
       const h = built.handles.get(v.id);
       const owner = above.at(-1);
+      const placed = o.placed.get(v.id) ?? {};
       const fitted = groups.get(v.owner ?? '')?.kind === 'span';
       const clip = h
         ? clipOf(
             playedOf(built, v, h, () => subjects, owner?.entry ?? owner?.start),
             lane,
-            o.placed.get(v.id) ?? {},
+            placed,
             fitted,
+            placedFall(built, v, placed, h, owner, o.reduce ?? false),
             o.reduce,
           )
         : authoredClip(v, lane, o.reduce);

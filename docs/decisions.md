@@ -1041,6 +1041,9 @@ so a diagonal scrub can follow the finger through release. The open playground s
 
 ## Playground score
 
+- Each forward staggered resize stop uses the last pass end measured from that loop’s own entry.
+  A backward resize can still step by passes where adding loops leaves its right edge fixed.
+
 - Arrangement and Groups compile editable compositions through the playground’s score adapter, so the stories follow the engine’s placement and editing rules.
 
 - A link drop hits the target’s drawn bar, including its fade slopes. Blank space leaves the anchor alone.
@@ -1066,7 +1069,7 @@ so a diagonal scrub can follow the finger through release. The open playground s
   call, scour `apps.playground.widgets.ScoreLanes.index` D74). An out or a group's end can stop it before it is over, and
   its handle sits at that stop. Dragging right, over lengthening the part nobody can see, does nothing: an edit never
   goes against the drag, as with passes.
-- **A clip's bar is its own fades times every owner's fade-out, stopped where it is cut** (2026-12-27, the agent's call, scour
+- **A clip or group bar is its own fades times every owner's fade-out, stopped where it is cut** (2026-12-27, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D61, D65), as blits multiplies weights. A clip that enters during an owner's fade starts partway down it, and one cut with no fade stops at the height
   it has reached. Where a link meets the bar's out is still held to the bar.
 - **An anchor preset names the authored announcement it offers.** It uses the diagram's query
@@ -1142,7 +1145,9 @@ reports bookings and jumps in the configured clock’s units.
 - **A wire names the source it was dragged from, not the shortest query** (2026-12-27, the agent's call, scour
   `apps.playground.blits.blend` D88, D91, D84, D94): a top-level wire writes `{ name, resolver: 'first' }`, since a bare
   name means the last of it and a mark announced live would take it over. One that no lasting query picks gets the
-  plainest that is right for the authored marks. The score and the Timing tab still draw such a `first` as one link.
+  plainest that is right for the authored marks. The score and the Timing tab still draw such a `first` as one link. Anchor presets use the same
+  query picker for the voice they suggest and for authored beats. Moving a voice can change a
+  time-based pick that compares its placed start with an authored announcement.
 - **The playground's tag preset says what its query hears** (2026-12-27, the agent's call, scour
   `apps.playground.blits.blend` D90): "start after the first voice, group or mark tagged "lead"". A query by tag has no
   voices-only form, and naming today's first voice instead would stop showing a tag query.

@@ -8,6 +8,7 @@ export interface Clip {
   entry?: number;
   pass: number; // ms one pass lasts; 0 = no passes
   passes: number; // Infinity = open-ended
+  fadeFrom?: number; // score ms where the first subject starts fading in
   fadeIn: number;
   fadeOut: number;
   fadePeak?: Header['fadePeak'];
@@ -39,8 +40,10 @@ export interface Clip {
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
   tickPasses?: number; // authored passes on the clock that books hits
+  tickFrom?: number; // opening of the clock that books hits, in score ms
   tickStart?: number; // phase zero for hit ticks, in ms relative to the visible start
   ticks?: readonly number[]; // ms into each pass where a notch sits
+  stopEnds?: readonly number[]; // pass end for each stop where its own entry sets the edge
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
   marks?: BuiltIn; // where blits put its in, coast and out
@@ -73,6 +76,9 @@ export interface Header {
   end: number; // ms; Infinity = open-ended
   /** The fade-outs a member inherits from this header and its ancestors. */
   memberFades?: Clip['ownerFades'];
+  ownerFades?: Clip['ownerFades'];
+  fadeFrom?: number; // actual opening for the incoming fade
+  fadeEnd?: number; // own fade end, before any enclosing cut
   endsWithMembers?: true; // its end is its last member's, so an edit there moves it
   fadeIn?: number;
   /** A fade-out that began while the incoming weight was still rising. */

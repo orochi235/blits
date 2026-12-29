@@ -181,3 +181,40 @@ it('picks an authored beat ahead of a namesake cue and identifies a live beat', 
   expect(liveMarkQuery(live, asker, 'beat')).toBe('beat');
   expect(placementAnswer(live, asker, placement, placement)).toBe('live');
 });
+
+it('keeps an end that another loop can follow after playback resolves it', () => {
+  const a = v('a', { loop: true, anchor: { end: { any: [{ with: 'stop' }, { after: 'open' }] } } });
+  const c = comp([
+    a,
+    v('b', { loop: true, anchor: { end: { after: 'a' } } }),
+    v('stop', { start: 500 }),
+    v('open', { loop: true }),
+  ]);
+  expect(tryVoice(c, { ...a, anchor: undefined }).refused).toBe(
+    '“b” would lose what its anchor waits on',
+  );
+});
+
+it('lets a known answer move beyond the score while another branch waits forever', () => {
+  const stop = v('stop', { start: 500 });
+  const c = {
+    ...comp([
+      stop,
+      v('open', { loop: true }),
+      v('a', { anchor: { start: { any: [{ with: 'stop' }, { after: 'open' }] } } }),
+      v('b', { anchor: { start: { with: 'a' } } }),
+    ]),
+    length: 1000,
+  };
+  expect(tryVoice(c, { ...stop, start: 2000 }).refused).toBeNull();
+});
+
+it('keeps a speculative host beat from answering an unrelated tag query', () => {
+  const x = v('x', { tags: ['lead'] });
+  const c = comp([
+    x,
+    v('y', { anchor: { start: { with: { tag: 'lead', resolver: 'first' } } } }),
+    v('z', { anchor: { start: { with: { name: 'beat', tag: 'lead' } } } }),
+  ]);
+  expect(waitsOnSelf(c, x, { start: { with: 'y' } })).toBe(true);
+});

@@ -180,7 +180,7 @@ export function compile(
 }
 
 /** The names an authored item or query can use on the shared transport. */
-function scoreNamesOf(c: Composition): Set<string> {
+export function scoreNamesOf(c: Composition): Set<string> {
   const names = new Set<string>();
   const collect = (value: unknown): void => {
     if (typeof value !== 'object' || value === null) return;

@@ -238,7 +238,7 @@ it.each([
   expect(item('fade out when it starts').offered).toBe(true);
   item('fade out when it starts').pick();
   expect([...now().voices, ...(now().groups ?? [])].find((x) => x.id === 'a')?.anchor).toEqual({
-    out: { with: 'b' },
+    out: { with: { name: 'b', resolver: 'first' } },
   });
 });
 
@@ -253,7 +253,7 @@ it('offers a blended voice only the anchors its blend can take', () => {
 
 it.each([
   ['under a span', { owner: 's' }, '{"out":{"with":"b"}}'],
-  ['under none', {}, '{"start":{"after":"b"}}'],
+  ['under none', {}, '{"start":{"after":{"name":"b","resolver":"first"}}}'],
 ] as const)('shows an example anchor the field takes %s', (_where, over, example) => {
   const c = comp([v('a', over), v('b', over)], [group({ id: 's', kind: 'span', span: {} })]);
   const { host, now } = column(c, 'a');
@@ -426,4 +426,22 @@ it('offers motion freeze only to clear it or share it with a non-motion blend me
     done();
   }
   done = () => {};
+});
+
+it('writes a preset query that survives a later announcement of the voice’s name', () => {
+  const { host, now } = column(comp([v('intro'), v('reply')]), 'reply');
+  inserts(host)('start after it ends').pick();
+  expect(now().voices[1]?.anchor).toEqual({
+    start: { after: { name: 'intro', resolver: 'first' } },
+  });
+});
+
+it('uses a later sibling when only it can place the preset’s custom mark', () => {
+  const { host, now } = column(comp([v('a'), v('b'), v('c', { marks: { peak: 250 } })]), 'a');
+  const peak = inserts(host)('start at the mark "peak"');
+  expect(peak.offered).toBe(true);
+  peak.pick();
+  expect(now().voices[0]?.anchor).toEqual({
+    start: { of: { name: 'c', resolver: 'first' }, mark: 'peak' },
+  });
 });

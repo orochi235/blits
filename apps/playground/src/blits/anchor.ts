@@ -126,16 +126,22 @@ const hasMark = (y: Pick<Item, 'marks'>, mark: string): boolean =>
  * blits looks among for a name, whose name finds no other. Never one of `x`'s own blend, which takes
  * the anchor too and would wait on itself. Undefined when there is none.
  */
-export const waitableOf = (
+export const waitableVoices = (
   c: Composition,
   x: Item,
   cued: (id: string) => boolean = () => true,
-): Voice | undefined => {
+): Voice[] => {
   const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
-  return c.voices.find(
+  return c.voices.filter(
     (v) => v.id !== x.id && (role === undefined || v.role !== role) && findsOnly(c, x, v, cued),
   );
 };
+
+export const waitableOf = (
+  c: Composition,
+  x: Item,
+  cued?: (id: string) => boolean,
+): Voice | undefined => waitableVoices(c, x, cued)[0];
 
 /** A voice's own five marks, which a mark placed inside it cannot be named. */
 export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] satisfies Mark[];
@@ -174,7 +180,7 @@ function anchorFault(a: unknown, depth = 0): string | null {
   if (a.of !== undefined) {
     const odd = extra(a, ['of', 'mark', 'by']);
     if (odd !== undefined) return `an anchor has no "${odd}"`;
-    if (!str(a.mark) || a.mark === '')
+    if (!str(a.mark))
       return `mark is one of ${MARKS.join(', ')}, or a mark placed inside the voice`;
     return queryFault(a.of);
   }
@@ -243,7 +249,7 @@ export function parsePlacement(text: string): { placement?: Placement } | { erro
 
 /** A placement to start from: `make` it from another voice's name. */
 export interface Preset {
-  make(name: string, beat?: string | Query): Placement;
+  make(name: string | Query, beat?: string | Query): Placement;
   /** It does not refer to the suggested voice. */
   withoutVoice?: true;
   /** It waits on the mark "beat" the host announces with no score. */
