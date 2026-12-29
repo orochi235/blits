@@ -1453,3 +1453,11 @@ it('copies a watched error as a native error without its custom fields', () => {
   expectTypeOf<Cloned<CodedError>>().toEqualTypeOf<Error>();
   expectTypeOf<Cloned<RecordError>>().toExtend<RecordError>();
 });
+
+it('types a copied DataView as a DataView', () => {
+  class LabelledView extends DataView<ArrayBuffer> {
+    readonly label = 'bytes';
+  }
+  expectTypeOf<Cloned<DataView>>().toEqualTypeOf<DataView>();
+  expectTypeOf<Cloned<LabelledView>>().toEqualTypeOf<DataView>();
+});

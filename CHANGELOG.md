@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Watched DataView snapshots are typed as DataView.
+
 - Watched Error snapshots expose the native Error fields in their type.
 
 - Patch duration documentation describes pass numbers on ordinary loops.

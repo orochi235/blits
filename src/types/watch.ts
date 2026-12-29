@@ -281,27 +281,28 @@ type ClonedValue<T> = T extends
         : T extends ReadonlySet<infer V>
           ? ReadonlySet<Cloned<V>>
           : T extends ArrayBufferView
-            ? T extends { readonly [Symbol.toStringTag]: infer K }
-              ? Extract<
-                  | Int8Array
-                  | Uint8Array
-                  | Uint8ClampedArray
-                  | Int16Array
-                  | Uint16Array
-                  | Int32Array
-                  | Uint32Array
-                  | Float32Array
-                  | Float64Array
-                  | BigInt64Array
-                  | BigUint64Array
-                  | DataView,
-                  { readonly [Symbol.toStringTag]: K }
-                > extends infer V
-                ? [V] extends [never]
-                  ? T
-                  : V
-                : never
-              : T
+            ? T extends DataView
+              ? DataView
+              : T extends { readonly [Symbol.toStringTag]: infer K }
+                ? Extract<
+                    | Int8Array
+                    | Uint8Array
+                    | Uint8ClampedArray
+                    | Int16Array
+                    | Uint16Array
+                    | Int32Array
+                    | Uint32Array
+                    | Float32Array
+                    | Float64Array
+                    | BigInt64Array
+                    | BigUint64Array,
+                    { readonly [Symbol.toStringTag]: K }
+                  > extends infer V
+                  ? [V] extends [never]
+                    ? T
+                    : V
+                  : never
+                : T
             : T extends Date
               ? Date
               : T extends RegExp
