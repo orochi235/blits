@@ -49,10 +49,7 @@ export class GpuSide<I> {
   private list: readonly I[] = [];
   private fieldsOf: (subject: I) => Record<string, number> = () => ({});
   private off = false;
-  /** How many `refresh` calls are under way, one inside another where a callback asks for a channel. */
-  private folding = 0;
-  /** Registration the active refresh can finish for, before it has to rebuild. */
-  private foldingList: readonly I[] | null = null;
+  private folding = false;
   /** Set where a callback closed the side inside a fold, to whether its buffers are destroyed. */
   private closing: boolean | null = null;
   /** The mix's frame, change count and input count the last fold was for: good until one moves. */
@@ -160,7 +157,7 @@ export class GpuSide<I> {
    */
   private end(destroy: boolean): void {
     this.off = true;
-    if (this.folding > 0) this.closing = destroy;
+    if (this.folding) this.closing = destroy;
     else this.release(destroy);
   }
 
@@ -223,7 +220,7 @@ export class GpuSide<I> {
    * the last fold and still does, whose values it then gives again.
    */
   channel(name: string): GpuChannel | null {
-    if (this.off) return null;
+    if (this.off || this.folding) return null;
     const resume = reading.copies !== null && !this.mix.projecting ? readLive() : null;
     try {
       if (!this.standing()) this.refresh();
@@ -250,7 +247,7 @@ export class GpuSide<I> {
    * original `into` to retain its spare capacity if the result grows again.
    */
   read(name: string, into?: Float32Array): Promise<GpuRead<I> | null> {
-    if (this.off) return Promise.resolve(null);
+    if (this.off || this.folding) return Promise.resolve(null);
     const resume = reading.copies !== null && !this.mix.projecting ? readLive() : null;
     try {
       // Copy this channel at the turn if the last fold had it. Only keep asking for it if
@@ -294,7 +291,7 @@ export class GpuSide<I> {
   /** Folds again if anything the last fold read has moved. */
   private refresh(): void {
     if (
-      (this.foldingList !== null && this.foldingList !== this.list) ||
+      this.folding ||
       (this.mix.frame === this.frame &&
         this.mix.stirs === this.stirs &&
         reading.inputs === this.inputs &&
@@ -306,9 +303,7 @@ export class GpuSide<I> {
     this.inputs = reading.inputs;
     this.outputs = new Map();
     this.mix.readDepth++;
-    this.folding++;
-    const outerList = this.foldingList;
-    this.foldingList = this.list;
+    this.folding = true;
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
@@ -317,7 +312,6 @@ export class GpuSide<I> {
       for (let rebuilds = 0; this.dispatch() === 'relist'; rebuilds++) {
         if (rebuilds === 7) throw new Error('blits: GPU subjects kept changing during the fold');
         this.frame = this.mix.frame;
-        this.foldingList = this.list;
         this.clearFold();
         this.why.clear();
       }
@@ -329,9 +323,8 @@ export class GpuSide<I> {
       this.stale = true;
       throw error;
     } finally {
-      this.foldingList = outerList;
-      this.folding--;
-      if (this.folding === 0 && this.closing !== null) {
+      this.folding = false;
+      if (this.closing !== null) {
         this.release(this.closing);
         this.closing = null;
       }

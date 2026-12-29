@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- GPU queries from callbacks inside the same side’s fold return null.
+
 - Projection callbacks can query live GPU mixes without changing their fold eligibility.
 
 - Compiled stand-ins reconsider hosted shaders when the subject registration changes.
