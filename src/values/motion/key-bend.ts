@@ -23,7 +23,7 @@ export interface KeyLeaving {
   delayed?: (slope: DelayedSlope, index: number) => DelayedSlope['speed'] | undefined;
 }
 
-// Three forward samples remove the first-order error without reading outside the lerp's domain.
+// Three one-sided samples remove first-order error from the departure slope.
 const STEP = 1e-4;
 const derivative = (start: number, first: number, second: number) =>
   (4 * (first - start) - (second - start)) / (2 * STEP);
@@ -82,23 +82,29 @@ function startDerivative(
     if (Math.abs(n - x) > 0.0012 * Math.abs(y - x) + noise) return Number.NaN;
     const from = axis(a, i);
     const to = axis(b, i);
-    if (from !== to && values.every((v) => {
-      const part = axis(v, i);
-      return part === from || part === to;
-    })) {
+    if (
+      from !== to &&
+      values.every((v) => {
+        const part = axis(v, i);
+        return part === from || part === to;
+      })
+    ) {
       const hit = values.findIndex((v) => axis(v, i) === to);
-      if (hit === 0 || (hit > 0 && steps(i, from, to, phases[hit - 1] as number, phases[hit] as number)))
+      if (
+        hit === 0 ||
+        (hit > 0 && steps(i, from, to, phases[hit - 1] as number, phases[hit] as number))
+      )
         return Number.NaN;
     }
     if (!diving) return derivative(x, y, z);
     const bn = axis(belowNear, i);
-    const by = axis(belowFirst, i);
+    const bf = axis(belowFirst, i);
     const bz = axis(belowSecond, i);
-    if (typeof bn !== 'number' || typeof by !== 'number' || typeof bz !== 'number')
+    if (typeof bn !== 'number' || typeof bf !== 'number' || typeof bz !== 'number')
       return Number.NaN;
-    const belowNoise = Number.EPSILON * 8 * Math.max(Math.abs(x), Math.abs(bn), Math.abs(by));
-    if (Math.abs(bn - x) > 0.0012 * Math.abs(by - x) + belowNoise) return Number.NaN;
-    return -derivative(x, by, bz);
+    const belowNoise = Number.EPSILON * 8 * Math.max(Math.abs(x), Math.abs(bn), Math.abs(bf));
+    if (Math.abs(bn - x) > 0.0012 * Math.abs(bf - x) + belowNoise) return Number.NaN;
+    return -derivative(x, bf, bz);
   };
   if (typeof start === 'number') return slope(0);
   if (Array.isArray(start)) return start.map((_, i) => slope(i));
