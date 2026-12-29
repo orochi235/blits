@@ -43,6 +43,7 @@ export interface BookHost<I, O> {
   unretire(): void;
   /** The host's timestamp at the last sync. */
   readonly timestamp: number;
+  readonly edits: number;
   /** The host's timestamp less the transport's own host time, which a rebase moves. */
   readonly offset: number;
   /** The mix clock at the last sync. */
@@ -195,19 +196,35 @@ export class Book<I, O> implements Booker {
     this.prev = host.now;
     this.round++;
     const due: Due<I, O>[] = [];
+    let edits = host.edits;
     this.marks(due, now, epoch);
     if (this.epoch !== epoch) return;
     this.hits(due, now, prev, epoch);
     if (this.epoch !== epoch) return;
 
-    due.sort((a, b) => a.time - b.time);
+    let head = 0;
+    let ordered = false;
     const late = this.opts.late;
     const est = this.est;
-    let took = false;
-    for (const d of due) {
-      if (d.into.has(d.key)) continue;
-      // A take before it may have changed when it falls.
-      if (took && d.time > now && !this.stillDue(d, now)) continue;
+    while (head < due.length) {
+      // Retractions during the scan and takes during delivery can both edit the timeline.
+      if (edits !== host.edits) {
+        edits = host.edits;
+        let kept = 0;
+        for (let i = head; i < due.length; i++) {
+          const item = due[i] as Due<I, O>;
+          if (this.stillDue(item, now, prev)) due[kept++] = item;
+        }
+        head = 0;
+        due.length = kept;
+        ordered = false;
+      }
+      if (!ordered) {
+        due.sort((a, b) => a.time - b.time);
+        ordered = true;
+      }
+      const d = due[head++];
+      if (d === undefined || d.into.has(d.key)) continue;
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = est + (d.time - now);
@@ -227,7 +244,6 @@ export class Book<I, O> implements Booker {
         past: d.time <= now,
       };
       d.into.set(d.key, booking);
-      took = true;
       try {
         const taken = this.opts.take(d.item, when, immediate ? lateBy : 0);
         if (taken !== undefined) booking.taken = taken;
@@ -249,10 +265,10 @@ export class Book<I, O> implements Booker {
    * Whether an item found ahead is still to be taken this sync, put at the time it falls at now. One
    * that left the window, or that its voice was sought past, is left for a later sync to find.
    */
-  private stillDue(d: Due<I, O>, now: number): boolean {
+  private stillDue(d: Due<I, O>, now: number, prev: number): boolean {
     const { voice, track } = d;
     // Only a rebase moves an announced mark, at the next sync.
-    if (voice === null) return true;
+    if (voice === null || d.again === true) return true;
     let time: number | undefined;
     let elapsed = 0;
     if (track === undefined) time = this.host.markAt(voice, (d.item as Marked).mark as MarkName);
@@ -260,17 +276,20 @@ export class Book<I, O> implements Booker {
       const { hit, pass } = d.item as BookedHit<unknown, I>;
       const hits = voice.spec.hits as readonly Hit[];
       elapsed = passStart(pass, voice.duration) + (hits[hit] as Hit).at;
-      time = this.timeOfHit(voice, hits, pass, hit, this.host.endOf(voice), d.since);
+      const since = d.since ?? (d.time <= now ? prev : undefined);
+      time = this.timeOfHit(voice, hits, pass, hit, this.host.endOf(voice), since);
     }
     if (
       time !== undefined &&
       time <= now + this.opts.ahead &&
       (time > now || voice.jumps === d.jumps)
     ) {
+      if (d.time <= now && voice.jumps === d.jumps && time <= now) return true;
       if (time !== d.time) {
         d.time = time;
         d.item = { ...d.item, timestamp: time };
       }
+      d.jumps = voice.jumps;
       return true;
     }
     if (track !== undefined) track.seenTo = Math.min(track.seenTo, shortOf(elapsed));

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Booking rechecks queued items after callbacks edit the timeline and takes them in updated timestamp order.
+
 - Playback time excludes replayed jumps and time before a mix’s recorded join.
 
 - A hit retimed by an earlier take’s voice seek is booked once for its new crossing.

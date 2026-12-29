@@ -67,6 +67,9 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get timestamp() {
       return mix.last;
     },
+    get edits() {
+      return mix.transport.edits;
+    },
     get offset() {
       return mix.offset;
     },

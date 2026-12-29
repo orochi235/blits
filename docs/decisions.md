@@ -592,7 +592,8 @@ runs at the precision of its runtime.
   ahead has it taken again, as it has a hit. A pending voice's start moving is no seek, though it moves the clock.
 - **A take that moves the items after it has each handed over where it falls then** (2026-12-23, scour
   `core.time.transport.book` D85): each is timed again just before its own take, and one out of the window is left for
-  a later sync to find. The batch is not scanned for new items, or a take that cues a voice with a hit at 0 would never
+  a later sync to find. Timeline edits in a take or cancellation revalidate and reorder queued
+  items, including items due at the current sync. The batch is not scanned for new items, or a take that cues a voice with a hit at 0 would never
   end, and what it already took is put right at the next sync, as any booking that moved.
 - **A hit of a voice whose clock turns goes by when it is next crossed forward** (2026-12-23, scour
   `core.time.transport.book` D84), not by what the clock has read. How far the voice was scanned rises only as it runs

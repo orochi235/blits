@@ -216,8 +216,12 @@ export class Transport implements TransportApi {
    */
   settled = Number.NEGATIVE_INFINITY;
 
+  /** Changes that can invalidate times already queued by a booker. */
+  edits = 0;
+
   /** Records a change or a leaving at the mix time now; before the first sync, nothing. */
   settle(): void {
+    this.edits++;
     if (this.now > this.settled) this.settled = this.now;
   }
   /** The frame the rate was first set in, which a seek or read back to before it finds unset. */

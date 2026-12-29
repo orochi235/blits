@@ -834,26 +834,31 @@ it('leaves a future hit available when a reverse drive turns forward', () => {
   expect(taken).toEqual([200]);
 });
 
-it.each([0, 80, 150])('keeps a due mark and hit only if the seek to %i leaves them behind', (elapsed) => {
-  let outside = 0;
-  const { m, took, sync } = booked({ ahead: 40, clock: () => outside });
-  sync(0);
-  const h = m.cue({
-    patch: still,
-    hits: [{ at: 100, event: 'mid' }],
-    marks: { mid: 100 },
-  });
-  outside = 80;
-  sync(80);
-  outside = 90;
-  sync(105);
-  sync(110);
-  h.seek(elapsed);
-  sync(115);
-  const original = took.filter((item) => item.when === 100 && ['mid', 'mid#0'].includes(item.name));
-  expect(original).toHaveLength(2);
-  expect(original.map((item) => item.canceled)).toEqual([elapsed < 100, elapsed < 100]);
-});
+it.each([0, 80, 150])(
+  'keeps a due mark and hit only if the seek to %i leaves them behind',
+  (elapsed) => {
+    let outside = 0;
+    const { m, took, sync } = booked({ ahead: 40, clock: () => outside });
+    sync(0);
+    const h = m.cue({
+      patch: still,
+      hits: [{ at: 100, event: 'mid' }],
+      marks: { mid: 100 },
+    });
+    outside = 80;
+    sync(80);
+    outside = 90;
+    sync(105);
+    sync(110);
+    h.seek(elapsed);
+    sync(115);
+    const original = took.filter(
+      (item) => item.when === 100 && ['mid', 'mid#0'].includes(item.name),
+    );
+    expect(original).toHaveLength(2);
+    expect(original.map((item) => item.canceled)).toEqual([elapsed < 100, elapsed < 100]);
+  },
+);
 
 it('takes a hit once when a preceding take seeks it to a new crossing', () => {
   const taken: number[] = [];
@@ -876,4 +881,67 @@ it('takes a hit once when a preceding take seeks it to a new crossing', () => {
   outside = 80;
   m.sync(80);
   expect(taken).toEqual([70]);
+});
+
+it('takes retimed hits in timestamp order', () => {
+  const taken: number[] = [];
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const moved = m.cue({ patch: still, hits: [{ at: 40, event: 'moves' }] });
+  m.cue({ patch: still, hits: [{ at: 60, event: 'stands' }] });
+  m.announce('slow');
+  m.book({
+    clock: () => 0,
+    ahead: 100,
+    late: 0,
+    take(item) {
+      if ('hit' in item) taken.push(item.timestamp);
+      else if (item.name === 'slow') moved.rate = 0.5;
+    },
+  });
+  m.sync(0);
+  expect(taken).toEqual([60, 80]);
+});
+
+it.each([false, true])('rechecks a hit due now after an earlier take, late mark %s', (mark) => {
+  const taken: unknown[] = [];
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  if (!mark) m.cue({ patch: still, hits: [{ at: 100, event: 'first' }] });
+  const moved = m.cue({ patch: still, hits: [{ at: 100, event: 'moved' }] });
+  if (mark) m.announce('first', { at: 90 });
+  m.book({
+    clock: () => 100,
+    ahead: 0,
+    late: mark ? 30 : 0,
+    take(item) {
+      if ('hit' in item && item.event === 'moved') taken.push(item.event);
+      if (('hit' in item ? item.event : item.name) === 'first') moved.seek(50);
+    },
+  });
+  m.sync(100);
+  expect(taken).toEqual([]);
+});
+
+it('rechecks the first queued mark after a retraction callback', () => {
+  const taken: string[] = [];
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const first = m.cue({ patch: still, hits: [{ at: 40, event: 'first' }] });
+  const marked = m.cue({ patch: still, marks: { mid: 70 } });
+  let host = 0;
+  m.book({
+    clock: () => host,
+    ahead: 50,
+    late: 0,
+    take(item) {
+      if ('hit' in item) return { cancel: () => marked.fade({ over: 0 }) };
+      if (item.mark === 'mid') taken.push(item.mark);
+    },
+  });
+  m.sync(0);
+  first.rate = 0.5;
+  host = 25;
+  m.sync(host);
+  expect(taken).toEqual([]);
 });
