@@ -75,5 +75,5 @@ export function wholeRecord(
     freed: -1,
     restored: null,
     followersMoving: 0,
-} satisfies WholeRecord;
+  } satisfies WholeRecord;
 }

@@ -186,7 +186,10 @@ describe('ordered blend modes on a color channel', () => {
     const tint = color(difference());
     const lerp = tint.lerp;
     tint.lerp = (a, b, u) => lerp(a, b, u * u);
-    const held = pose(tint, [[0xffffff, 1], [0xffffff, 1]]);
+    const held = pose(tint, [
+      [0xffffff, 1],
+      [0xffffff, 1],
+    ]);
     const m = mix<Part, Pose>(kit({ tint }), { lanes });
     m.cue({ patch: holds(held), role: 'one' });
     m.sync(0);
@@ -591,6 +594,12 @@ it('preserves exact white when a screen is followed by hard mix with black', () 
   const off = pose(color(hardMix()), [[0, 1]]);
   const white = pose(color(screen()), [[0xffffff, 1]]);
   expect(layHex([white, off], 0x010101)).toBe(0xffffff);
+  for (let byte = 0; byte < 256; byte++) {
+    const rgb = byte * 0x010101;
+    const gray = pose(color(screen()), [[rgb, 1]]);
+    expect(layHex([white, gray, off], 0)).toBe(0xffffff);
+    expect(layHex([gray, white, off], 0)).toBe(0xffffff);
+  }
 });
 
 it('keeps additive headroom and coverage when a traveled layer is reused', () => {

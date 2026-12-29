@@ -78,7 +78,9 @@ export function notesOf(signal: object): Followed | undefined {
   const mix = reading.mix;
   if (mix === null) return undefined;
   const original = stands.get(mix);
-  return original === undefined ? notesIn(signal, mix) : projectedWakes.get(mix) ?? notesIn(signal, original);
+  return original === undefined
+    ? notesIn(signal, mix)
+    : (projectedWakes.get(mix) ?? notesIn(signal, original));
 }
 
 /** Marks `read` a follower of `of`. */

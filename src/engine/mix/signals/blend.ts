@@ -240,7 +240,12 @@ export function moveRead<I, O>(of: Blend<I, O>, frame: number, from: number, to:
 /** A fill is a selector sample only once a probe has taken the subject at that time. */
 function confirmedRead<I, O>(mix: Mixer<I, O>, cell: Read, subject: I, slot: number): number {
   return cell.provisional
-    ? confirmedAt(mix, slot < 0 && mix.lanes !== null ? slotOf(mix, subject) : slot, cell.timestamp, cell.confirmed)
+    ? confirmedAt(
+        mix,
+        slot < 0 && mix.lanes !== null ? slotOf(mix, subject) : slot,
+        cell.timestamp,
+        cell.confirmed,
+      )
     : cell.timestamp;
 }
 
@@ -313,7 +318,18 @@ export function blended<I, O>(
   }
   of.followersMoving += moving - previousMoving;
   if (cell === undefined)
-    of.reads.set(subject, { frame, heard, value: k, timestamp, confirmed, provisional, moving, gap, capping, keeps });
+    of.reads.set(subject, {
+      frame,
+      heard,
+      value: k,
+      timestamp,
+      confirmed,
+      provisional,
+      moving,
+      gap,
+      capping,
+      keeps,
+    });
   else {
     cell.frame = frame;
     cell.heard = heard;
@@ -380,7 +396,9 @@ function selectorOwner<I, O>(of: Blend<I, O>, owner: object): boolean {
 function copySelectorKeeps(keeps: SelectorKeeps): SelectorKeeps {
   const entries = [...keeps];
   const values = cloneApart(entries.map(([, value]) => value));
-  return new Map(entries.map(([owner], i) => [owner, values[i] as { state: unknown; span: number }]));
+  return new Map(
+    entries.map(([owner], i) => [owner, values[i] as { state: unknown; span: number }]),
+  );
 }
 
 function putKeeps(held: Subject<unknown>, entries: SelectorKeeps): void {

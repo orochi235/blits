@@ -8,7 +8,8 @@ import { reading } from './reading.js';
 import { partsOf } from './signals.js';
 
 /** Geometry treats signed zeros as one position and repeated NaNs as unchanged. */
-const sameGeometry = (a: number, b: number): boolean => a === b || (a !== a && b !== b);
+const sameGeometry = (a: number, b: number): boolean =>
+  a === b || (Number.isNaN(a) && Number.isNaN(b));
 
 /** Each `around` signal's ball, which a voice it weighs is bounded to as if cued `within` it. */
 export interface SpatialInput {

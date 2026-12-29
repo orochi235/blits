@@ -484,10 +484,15 @@ it('refuses a channel whose scale could never run, having no rest to fade toward
   // Stock channels with no rest have no scale, and a bare color rule says what it is for.
   for (const v of [last<number[]>(), vec(2, last<number>()), vec([sum(), last<number>()])])
     expect(v.scale).toBeUndefined();
-  // @ts-expect-error: the rule's type keeps it out of a kit as well.
-  expect(() => kit<Loose>({ x: overlay(), v: last<number[]>() })).toThrow(
-    'overlay() is a rule for color() or ink()',
-  );
+  for (const rule of [overlay(), { ...overlay({ layers: 2 }) }]) {
+    const refusal = 'overlay() is a rule for color() or ink()';
+    // @ts-expect-error: the rule's type keeps it out of a kit as well.
+    expect(() => kit<Loose>({ x: rule, v: last<number[]>() })).toThrow(refusal);
+    // @ts-expect-error: the rule's type keeps it out of a vec.
+    expect(() => vec(2, rule)).toThrow(refusal);
+    // @ts-expect-error: the rule cannot be a member of a vec.
+    expect(() => vec([sum(), rule])).toThrow(refusal);
+  }
 });
 
 it('refuses an anchor that lists no anchors, on any side and nested, leaving nothing playing', () => {

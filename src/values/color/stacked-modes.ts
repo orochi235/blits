@@ -331,5 +331,6 @@ export function rule(mode: OrderedMode, opts: StackOptions | undefined): Ordered
       `${mode}() takes a whole number of layers between 1 and ${MAX_LAYERS}, not ${layers}`,
     );
   const rule = { kind: mode, [orderedLayers]: layers };
+  if (layers !== undefined) capacities.set(rule, layers);
   return rule;
 }

@@ -11,7 +11,7 @@ import {
 import type { Channel } from '../../types.js';
 import { arithmeticOf, min, noteExtreme, sameArithmetic } from './extremes.js';
 import { heldChroma } from './lch.js';
-import { clip, clippedOf, fromLinear, labOf, linearByte, linearOf } from './oklab.js';
+import { clippedOf, fromLinear, labOf, linearByte, linearOf } from './oklab.js';
 import {
   blends,
   type OrderedMode,

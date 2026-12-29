@@ -1,7 +1,13 @@
 import { hasStockLerp, lerpNumber, numericOf } from '../../engine/fold/channels.js';
 import { axisAt, stockPointwise } from '../../engine/fold/vec/vec.js';
 import type { Channel } from '../../types.js';
-import { ADD_ALPHA_BASE, type BlendRule, blendRuleOf, MODES, type Mode } from '../../values/color/blend-modes.js';
+import {
+  ADD_ALPHA_BASE,
+  type BlendRule,
+  blendRuleOf,
+  MODES,
+  type Mode,
+} from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
 import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { type Extreme, extremeOf } from '../../values/color/extremes.js';
@@ -248,7 +254,8 @@ const EXTREMES: {
 } = {
   min: ({ top }, acc, value) =>
     `if (w >= 1.0) { ${acc} = min(${acc}, ${value}); } else { ${acc} = min(${acc}, ${literal(top)} * (1.0 - w) + ${value} * w); }`,
-  screen: (_, acc, value) => `let s = ${value} * w; ${acc} = select(${acc} + s - ${acc} * s, 1.0, ${acc} == 1.0 || s == 1.0);`,
+  screen: (_, acc, value) =>
+    `let s = ${value} * w; ${acc} = select(${acc} + s - ${acc} * s, 1.0, ${acc} == 1.0 || s == 1.0);`,
   norm: ({ power }, acc, value) => {
     if (power === 1) return `${acc} += ${value} * w;`;
     const p = literal(power);

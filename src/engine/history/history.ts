@@ -297,7 +297,7 @@ export function copyHeld<I, O>(
     // In no store, so stamped by none: a store trusts its stamp to say a record is still its own.
     restored: null,
     followersMoving: 0,
-} satisfies WholeRecord);
+  } satisfies WholeRecord);
 }
 
 /** A copy of what a record keeps through `setting.keep`. */

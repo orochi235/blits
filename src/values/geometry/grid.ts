@@ -205,7 +205,7 @@ export class Grid {
 
   /** Distance for a radius test, with an overflow-safe fallback for large coordinates. */
   radiusDistance(i: number, x: number, y: number, z: number, d2: number, r2: number): number {
-    return d2 === Infinity && r2 === Infinity ? this.distance(i, x, y, z) : Math.sqrt(d2);
+    return d2 === r2 && (d2 === Infinity || d2 === 0) ? this.distance(i, x, y, z) : Math.sqrt(d2);
   }
 
   protected withinRadius(
@@ -240,7 +240,7 @@ export class Grid {
     const order = this.order;
     const starts = this.starts;
     const any = this.strays.length > 0;
-    const flat = this.axes === 2 && r2 < Number.POSITIVE_INFINITY;
+    const flat = this.axes === 2 && r2 > 0 && r2 < Number.POSITIVE_INFINITY;
     const xy = this.xy;
     let count = 0;
     for (let row = r0; row <= r1 && c0 <= c1; row++) {
@@ -283,7 +283,7 @@ export class Grid {
     const inRing = (i: number): boolean => {
       const d2 = this.d2(i, x, cy, z);
       if (r === Infinity || (out === Infinity && !this.finite(i))) return false;
-      const d = this.radiusDistance(i, x, cy, z, d2, out2);
+      const d = this.radiusDistance(i, x, cy, z, d2, d2 === 0 ? r2 : out2);
       return d > r && withinDistance(d, out);
     };
     let count = 0;
@@ -294,8 +294,7 @@ export class Grid {
           const ax = this.x0 + col * size - x;
           const ay = this.y0 + row * size - cy;
           const farY = a === 1 ? 0 : Math.max(ay * ay, (ay + size) ** 2);
-          if (withinDistance(Math.sqrt(Math.max(ax * ax, (ax + size) ** 2) + farY), r))
-            continue;
+          if (withinDistance(Math.sqrt(Math.max(ax * ax, (ax + size) ** 2) + farY), r)) continue;
         }
         const c = row * this.cols + col;
         for (let k = this.starts[c] as number; k < (this.starts[c + 1] as number); k++) {
