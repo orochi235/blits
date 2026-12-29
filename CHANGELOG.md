@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep skipped placement indices available when replay or projection restores a higher recorded index first.
+
 - Match grouped placement subjects using the same key equality as the subject store.
 
 - Restore held grids, jump stamps, and prior mix drops after an unsuccessful forward seek.
