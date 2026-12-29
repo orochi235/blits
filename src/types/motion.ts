@@ -14,7 +14,11 @@ export type Value = number | readonly number[];
  */
 export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
 
-/** A motion control accepts its authored values and readings on the same axes. */
+/**
+ * A motion control accepts its authored values and readings on the same axes.
+ *
+ * @category patch
+ */
 export type MotionInput<V extends Value> = V | Widen<V>;
 
 /**
