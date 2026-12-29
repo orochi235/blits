@@ -1433,3 +1433,9 @@ bounds both its distance from the target and its speed without changing samples.
 A bounded maximum rests at its finite negative lower bound and fades contributions
 toward that bound. A nonpositive range needs a finite lower bound to supply a fade
 target. The stock zero-based numeric fast path applies only to the original scale.
+
+## Identity metadata on bounded arrays
+
+A channel can define `clamp` to return an owned bounded array. It sees the original
+array when an element exceeds the bounds, so metadata keyed to a frozen array
+can follow the clamped result.

@@ -274,3 +274,34 @@ it('recognizes copied native values in a rest', () => {
     expect(m.atRest(null)).toBe(false);
   }
 });
+
+describe.each(ways)('bounded copies in %s', (_name, folds) => {
+  it('keeps metadata on frozen clamped arrays', () => {
+    const units = new WeakMap<object, string>();
+    const tag = (v: readonly number[], unit: string | undefined) => {
+      const out = Object.freeze([...v]);
+      if (unit !== undefined) units.set(out, unit);
+      return out;
+    };
+    const value: Channel<readonly number[]> = {
+      bounds: [0, 2.5],
+      rest: tag([0, 3], 'px'),
+      copy: (v) => tag(v, units.get(v)),
+      clamp: (v, [lo, hi]) =>
+        tag(
+          v.map((x) => Math.max(lo, Math.min(x, hi))),
+          units.get(v),
+        ),
+      merge: (_a, b) => b,
+      scale: (v) => v,
+      lerp: (_a, b) => b,
+      equals: (a, b) => a.every((v, i) => v === b[i]) && units.get(a) === units.get(b),
+    };
+    const channels = kit<{ value: readonly number[] }>({ value });
+    const pose = folds(channels, [{ value: tag([2, 3], 'em') }]);
+    expect(pose.value).toEqual([2, 2.5]);
+    expect(units.get(pose.value)).toBe('em');
+    expect(Object.isFrozen(pose.value)).toBe(true);
+    expect(mix<null, { value: readonly number[] }>(channels).atRest(null)).toBe(true);
+  });
+});

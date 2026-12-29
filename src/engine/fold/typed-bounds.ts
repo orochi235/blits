@@ -1,4 +1,6 @@
+import type { Channel } from '../../types.js';
 import { copy, typedArrayKind } from '../mix/debug/clone.js';
+import { owned } from './blank.js';
 import type { Indexed } from './rest-equality.js';
 
 const bits32 = new Uint32Array(1);
@@ -64,7 +66,12 @@ export function clampBigInt(v: bigint, lo: number, hi: number): bigint {
  * Clamps to the closest storable endpoint on the inside of the channel's bounds, in place: a frozen
  * array with a value to clamp is left as it is and a clamped copy given back.
  */
-export function clampIndexed(given: Indexed, lo: number, hi: number): Indexed {
+export function clampIndexed(
+  channel: Channel<unknown>,
+  given: Indexed,
+  bounds: readonly [number, number],
+): unknown {
+  const [lo, hi] = bounds;
   let value = given;
   const kind = ArrayBuffer.isView(value) ? typedArrayKind(value) : undefined;
   const exact = kind === undefined || kind === 'Float64Array';
@@ -75,6 +82,7 @@ export function clampIndexed(given: Indexed, lo: number, hi: number): Indexed {
   for (let i = 0; i < value.length; i++) {
     const x = value[i];
     if ((typeof x !== 'number' && typeof x !== 'bigint') || !(x < lo || x > hi)) continue;
+    if (channel.clamp !== undefined) return channel.clamp(given, bounds);
     if (value === given && Object.isFrozen(given)) value = copy(given) as Indexed;
     if (typeof x === 'bigint') {
       if (x < lo) bigMin ??= bigEnd(lo, hi, true, kind);
@@ -92,5 +100,5 @@ export function clampIndexed(given: Indexed, lo: number, hi: number): Indexed {
     const stored = value[i] as number;
     if (stored < lo || stored > hi) noFit(kind);
   }
-  return value;
+  return value === given ? given : owned(channel, value);
 }

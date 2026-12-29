@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Custom bounded channels can keep metadata when clamping frozen arrays.
+
 - Mutating channels must copy nested mutable rest data so later probes start at the declared rest.
 
 - Pose makers and reused output arrays honor channel copy and fold callbacks installed after mix construction.

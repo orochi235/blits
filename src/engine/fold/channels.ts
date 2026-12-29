@@ -111,6 +111,7 @@ const kindFields = {
   bounds: 'value',
   rest: 'value',
   equals: 'identity',
+  clamp: 'identity',
   merge: 'identity',
   scale: 'identity',
   lerp: 'identity',

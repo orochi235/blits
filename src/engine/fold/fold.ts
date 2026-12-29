@@ -219,12 +219,12 @@ export function clamp<I, O>(
  * where the channel's `copy` freezes the arrays it makes, into a new one.
  */
 export function bound(channel: Channel<unknown>, v: unknown): unknown {
-  const [lo, hi] = channel.bounds as readonly [number, number];
+  const bounds = channel.bounds as readonly [number, number];
+  const [lo, hi] = bounds;
   if (typeof v === 'number') return v < lo ? lo : v > hi ? hi : v;
   if (typeof v === 'bigint') return clampBigInt(v, lo, hi);
   if (!indexed(v)) return v;
-  const held = clampIndexed(v, lo, hi);
-  return held === v ? v : own(channel, held);
+  return clampIndexed(channel, v, bounds);
 }
 
 /**
