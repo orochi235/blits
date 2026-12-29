@@ -350,15 +350,13 @@ function build<O>(
       throw new Error(
         `blits: keys delayBy gives ${face.channel} ${wait} ms, but face turns it with ${face.along}, which waits ${delay}`,
       );
-    tracks[faced] = faceTrack(
-      face,
-      followed.track,
-      followed.at,
-      followed.handles,
-      channelAt === undefined
-        ? (opts.kit?.[face.channel as keyof O] as Channel<unknown> | undefined)
-        : channelAt(face.channel as Name<O>),
-    );
+    const authoredKit = opts.kit as Partial<Record<string, Channel<unknown>>> | undefined;
+    const playing = channelAt?.(face.channel);
+    const angleChannel =
+      playing !== undefined && numericOf(playing)?.turn !== undefined
+        ? playing
+        : authoredKit?.[face.channel];
+    tracks[faced] = faceTrack(face, followed.track, followed.at, followed.handles, angleChannel);
   }
   return { tracks, facing: tracks[faced], duration, paths: tracks.some((t) => t.path !== null) };
 }
@@ -574,16 +572,17 @@ export function readKeys(
   // Sample the heading before any track can return a borrowed interpolation result.
   const facing = built.facing;
   const face = facing?.face;
-  const angle = facing !== undefined && face !== undefined
-    ? faceAt(
-        face,
-        shifted(facing, phase, duration),
-        base?.[face.along.channel],
-        leaving,
-        lerps?.[face.at],
-        intos?.[face.at],
-      )
-    : undefined;
+  const angle =
+    facing !== undefined && face !== undefined
+      ? faceAt(
+          face,
+          shifted(facing, phase, duration),
+          base?.[face.along.channel],
+          leaving,
+          lerps?.[face.at],
+          intos?.[face.at],
+        )
+      : undefined;
   for (let i = 0; i < built.tracks.length; i++) {
     const track = built.tracks[i] as Track;
     const perMs = slopes?.[track.channel];
