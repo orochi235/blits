@@ -720,7 +720,8 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Takes the mix off the list debuggers read (see `watched`). It is for a host done with it, where
    * it would otherwise stay until collected. Stops every watcher, and frees a hold no other listed
-   * mix on its transport shares. It still plays if synced.
+   * mix on its transport shares. CPU playback continues if synced. Closing a GPU mix also
+   * permanently ends its GPU output and releases its buffers.
    */
   close(): void;
   /**

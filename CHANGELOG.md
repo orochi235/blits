@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Document that closing a GPU mix permanently ends GPU output.
+
 - Clarify that current-time projections see immediate changes such as gain.
 
 - Clarify how gain affects mean channels when their patches read the scaled weight.
