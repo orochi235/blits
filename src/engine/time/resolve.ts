@@ -121,7 +121,7 @@ export function resolve<I, O>(
   const previous = next ? priorNext(self, path) : undefined;
   const now = nowSoFar(mix);
   const cutoff = next
-    ? nextCutoff(now, previous, previous === undefined ? nextFrom(self, path) : undefined)
+    ? nextCutoff(now, previous, previous === undefined ? nextFrom(self) : undefined)
     : now;
   const picked = pickMark(mix, query, mark, self, uncut, cutoff, previous, now, before);
   const t = picked.answer();
@@ -253,8 +253,8 @@ export function nextCutoff(now: number, previous: PriorNext | undefined, first?:
   return Math.min(now, from ?? now);
 }
 
-export function nextFrom<I, O>(voice: Voice<I, O>, path: string): number {
-  return path.startsWith('out') ? voice.cuedAt : Math.min(voice.cuedAt, startOf(voice));
+export function nextFrom<I, O>(voice: Voice<I, O>): number {
+  return Math.min(voice.cuedAt, startOf(voice));
 }
 
 function nextOpen<I, O>(voice: Voice<I, O>, path: string): boolean {
@@ -489,7 +489,9 @@ export function nextPicks<I, O>(
     if (q.resolver !== 'next') return;
     const prior = priorNext(voice, path);
     const picked = nextAnnouncement(prior);
-    const from = nextCutoff(firstSample, prior, nextFrom(voice, path));
+    const first =
+      path.startsWith('out') && voice.begunSeq < firstSeq ? firstSample : nextFrom(voice);
+    const from = nextCutoff(firstSample, prior, first);
     const score = q.score ?? voice.spec.score;
     // A later drop or rewind can change which announcing slots the voice hears.
     const picks = new Map<number, { mark: Announced; time: number }>();

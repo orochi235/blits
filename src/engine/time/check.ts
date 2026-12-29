@@ -214,9 +214,7 @@ export function checkPlacement<I, O>(
         ? nextCutoff(
             nowSoFar(asker.mix),
             prior,
-            prior === undefined && asker.voice !== null
-              ? nextFrom(asker.voice, path)
-              : startsAt(asker),
+            prior === undefined && asker.voice !== null ? nextFrom(asker.voice) : startsAt(asker),
           )
         : undefined;
     const announcement = nextAnnouncement(prior);
