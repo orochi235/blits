@@ -1,12 +1,19 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { Numbers } from '../../../src/engine/subject/numbers.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
-import { delayAhead, delayOf } from '../../../src/engine/voice/stagger/delay.js';
+import {
+  delayAhead,
+  delayAheadUnmet,
+  delayOf,
+  reservedDelay,
+} from '../../../src/engine/voice/stagger/delay.js';
 import { Staggers } from '../../../src/engine/voice/stagger/staggers.js';
+import { StraySubjects } from '../../../src/engine/voice/stagger/stray-subjects.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, Patch, TapeMaker } from '../../../src/types.js';
 import { tween } from '../../../src/values/motion/motion.js';
@@ -1200,7 +1207,11 @@ it('restores a trace reservation after rolling back its adoption', () => {
   expect(journal.next('a')).toBeUndefined();
 });
 
-it('keeps the first answer reserved by a nested stagger read', () => {
+it.each([
+  ['timing', (m: Mixer<Part, Pose>, v: Voice<Part, Pose>) => delayAhead(m, v, a, true)],
+  ['meeting', (m: Mixer<Part, Pose>, v: Voice<Part, Pose>) => delayOf(m, v, a)],
+  ['GPU planning', (m: Mixer<Part, Pose>, v: Voice<Part, Pose>) => delayAheadUnmet(m, v, a)],
+] as const)('keeps nested stagger reservations during %s', (_mode, read) => {
   for (const opts of [undefined, kept()]) {
     const m = mix<Part, Pose>(K, opts) as unknown as Mixer<Part, Pose>;
     let nested = false;
@@ -1215,8 +1226,10 @@ it('keeps the first answer reserved by a nested stagger read', () => {
         },
       }),
     );
-    expect(delayAhead(m, v, a, true)).toBe(20);
-    expect(delayOf(m, v, a)).toBe(20);
+    expect(read(m, v)).toBe(20);
+    m.sync(50);
+    m.probe(a);
+    expect(v.subjects.get(a)?.delay).toBe(20);
   }
 });
 
@@ -1233,4 +1246,293 @@ it('keeps paged stagger answers by clock time on a coarse sample grid', () => {
   restored.back(1);
   expect(restored.take('a')).toBe(20);
   expect(journal.next('b')).toBe(40);
+});
+
+it('restores a dropped run from a retired patch and refuses to project the drop', () => {
+  const m = mix<Part, Pose>(K, kept(100));
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const h = m.cue({ patch: motion, subjects: [a] });
+  m.probe(a);
+  h.fade({ over: 0 });
+  for (const t of [50, 100, 150, 200, 250]) m.sync(t);
+  expect((m as unknown as Mixer<Part, Pose>).gone).not.toContain(voiceOf(h));
+  const before = m.seq;
+  expect(motion.read(a, 20)).toBeDefined();
+  m.sync(300);
+  m.drop(a);
+  expect(motion.read(a, 20)).toBeUndefined();
+  m.seek({ frame: before });
+  expect(motion.read(a, 20)).toBeDefined();
+  expect(() => m.project(350).probe(a)).toThrow(/drop of a subject a motion patch holds/);
+});
+
+it('restores paged stagger answers on an ongoing voice', async () => {
+  const store = memoryStore();
+  const { stagger, asks } = asking();
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 100, every: 20, tape, store },
+    keyOf: (s) => s.id,
+  });
+  m.sync(0);
+  const h = m.cue({ patch: saw, stagger });
+  m.sync(50);
+  const before = m.seq;
+  m.sync(100);
+  m.probe(a);
+  expect(voiceOf(h).subjects.get(a)?.delay).toBe(40);
+  m.sync(150);
+  m.drop(a);
+  m.sync(200);
+  m.probe(a);
+  expect(voiceOf(h).subjects.get(a)?.delay).toBe(80);
+  for (const t of [250, 300, 350, 400, 450]) m.sync(t);
+  expect([...store.held.values()].some((page) => page.stream === 'stagger')).toBe(true);
+  await m.prepare({ frame: before });
+  m.seek({ frame: before });
+  expect(m.project(120).probe(a).x).toBeCloseTo(12);
+  m.seek(120);
+  m.probe(a);
+  expect(voiceOf(h).subjects.get(a)?.delay).toBe(40);
+  m.seek(220);
+  m.probe(a);
+  expect(voiceOf(h).subjects.get(a)?.delay).toBe(80);
+  expect(asks).toEqual([a, a]);
+});
+
+it('does not retain completed stagger stays in discarded paused frames', () => {
+  const m = mix<Part, Pose>(K, kept(100));
+  m.sync(0);
+  const h = m.cue({ patch: saw, stagger: () => 0 });
+  m.sync(20);
+  m.rate = 0;
+  for (let t = 30; t <= 1800; t += 10) {
+    const subject = { id: String(t) };
+    m.sync(t);
+    m.probe(subject);
+    m.drop(subject);
+  }
+  expect(voiceOf(h).staggers?.size).toBeLessThan(100);
+});
+
+it('releases sleeping writes when a history-free motion subject is dropped', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100 });
+  m.cue({ patch: motion });
+  m.sync(0);
+  m.probe(a);
+  m.sync(1000);
+  m.probe(a);
+  expect(m.inert).toBe(true);
+  motion.to(a, 20);
+  motion.to(a, 30);
+  const engine = m as unknown as Mixer<Part, Pose>;
+  expect(engine.dozed).toHaveLength(2);
+  m.drop(a);
+  expect(engine.dozed).toBeNull();
+});
+
+it('retargets a shared run from its current value after reviving one voice', () => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: motion, subjects: [a] });
+  const h = m.cue({ patch: motion, subjects: [a] });
+  motion.set(a, 50, 0);
+  m.sync(50);
+  m.probe(a);
+  const before = m.seq;
+  m.sync(100);
+  h.fade({ subject: a, over: 0 });
+  m.sync(150);
+  motion.to(a, 100, 150);
+  m.sync(200);
+  const live = m.probe(a).x;
+  m.seek({ frame: before });
+  expect(m.project(200).probe(a).x).toBeCloseTo(live);
+});
+
+it.each([undefined, kept(100)])(
+  'keeps a shared stretch for an unseen delayed subject (%j)',
+  (opts) => {
+    const first = mix<Part, Pose>(K, opts);
+    const second = mix<Part, Pose>(K, opts);
+    const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 5000, ease: 'linear' });
+    first.cue({ patch: motion });
+    second.cue({ patch: motion, stagger: (subject) => (subject === a ? 800 : 0) });
+    first.sync(0);
+    second.sync(0);
+    first.probe(a);
+    second.probe(b);
+    first.sync(500);
+    motion.set(a, 50, 500);
+    first.probe(a);
+    first.sync(1000);
+    second.sync(1000);
+    expect(first.probe(a).x).toBeCloseTo(46);
+    expect(second.probe(a).x).toBeCloseTo(0.4);
+  },
+);
+
+it('shows a revived sleeping set only after its recorded wake', () => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100 });
+  const h = m.cue({ patch: motion, subjects: [a, b] });
+  m.sync(0);
+  m.probe(a);
+  m.probe(b);
+  h.rate = 0;
+  h.fade({ subject: a, over: 0 });
+  m.sync(900);
+  const before = m.seq;
+  m.sync(1000);
+  expect(m.inert).toBe(true);
+  motion.set(a, 50);
+  m.sync(1500);
+  const live = m.probe(a).x;
+  expect(live).toBe(50);
+  m.seek({ frame: before });
+  expect(m.project(1200).probe(a).x).toBe(0);
+  expect(m.project(1500).probe(a).x).toBe(live);
+});
+
+it.each([false, true])('keeps a second fade through read-ahead (recorded wake=%s)', (recorded) => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 20, to: 20, ms: 100 });
+  const h = m.cue({ patch: motion, subjects: [a, b] });
+  m.sync(0);
+  m.probe(a);
+  m.probe(b);
+  h.fade({ subject: a, over: 0 });
+  m.sync(900);
+  const before = m.seq;
+  m.sync(1000);
+  expect(m.inert).toBe(true);
+  motion.set(a, 50);
+  h.fade({ subject: a, over: 0 });
+  expect(m.probe(a).x).toBe(0);
+  if (recorded) m.sync(1500);
+  m.seek({ frame: before });
+  expect(m.project(1500).probe(a).x).toBe(0);
+});
+
+it.each(['project', 'replay'])('keeps the unseen subject’s delay through a sleeping %s', (mode) => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.cue({ patch: motion, stagger: (subject) => (subject === b ? 1400 : 0) });
+  m.sync(0);
+  m.probe(a);
+  m.sync(900);
+  const before = m.seq;
+  m.sync(1000);
+  expect(m.inert).toBe(true);
+  motion.set(b, 50);
+  if (mode === 'project') {
+    m.seek({ frame: before });
+    expect(m.project(1550).probe(b).x).toBe(50);
+  } else {
+    m.sync(1550);
+    expect(m.probe(b).x).toBe(50);
+    m.seek({ frame: before });
+    m.seek(1100);
+    const engine = m as unknown as Mixer<Part, Pose>;
+    expect(engine.dozed?.[0]?.change.firstUnclamped).toBe(-400);
+    m.announce('branch before wake');
+    m.sync(m.timestamp + 450);
+    expect(m.probe(b).x).toBe(50);
+  }
+});
+
+it.each([0, 1])(
+  'keeps the first answer after an earlier drop of an unmet subject at rate %s',
+  (rate) => {
+    const m = mix<Part, Pose>(K, kept());
+    const { stagger, asks } = asking();
+    m.sync(0);
+    const h = m.cue({ patch: saw, stagger });
+    m.sync(100);
+    m.probe(b);
+    if (rate === 0) m.rate = 0;
+    m.sync(160);
+    const before = m.seq;
+    m.sync(180);
+    m.drop(a);
+    m.sync(200);
+    m.probe(a);
+    expect(voiceOf(h).subjects.get(a)?.delay).toBe(80);
+    m.sync(230);
+    m.drop(a);
+    m.sync(260);
+    m.probe(a);
+    expect(voiceOf(h).subjects.get(a)?.delay).toBe(120);
+    m.seek({ frame: before });
+    m.sync(m.timestamp + 40);
+    m.probe(a);
+    expect(voiceOf(h).subjects.get(a)?.delay).toBe(80);
+    expect(asks).toEqual([b, a, a]);
+  },
+);
+
+it('projects the current paused frame with its own stagger answer', () => {
+  const m = mix<Part, Pose>(K, kept());
+  let delay = 20;
+  m.sync(0);
+  m.cue({ patch: saw, stagger: () => delay });
+  m.sync(100);
+  m.rate = 0;
+  m.sync(160);
+  const before = m.seq;
+  m.sync(180);
+  const first = m.probe(a).x;
+  m.sync(200);
+  m.drop(a);
+  delay = 80;
+  m.sync(220);
+  expect(m.probe(a).x).not.toBe(first);
+  m.seek({ frame: before });
+  expect(m.project(m.now).probe(a).x).toBe(first);
+});
+
+it('coalesces repeat retarget invalidations within a laned frame', () => {
+  const m = mix<Part, Pose>(K, { lanes: true }) as unknown as Mixer<Part, Pose>;
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+  m.cue({ patch: motion });
+  m.sync(0);
+  m.probe(a);
+  for (let x = 0; x < 50; x++) motion.to(a, x);
+  expect([...(m.unshown ?? [])]).toHaveLength(1);
+  m.sync(50);
+  expect(m.unshown).toBeNull();
+});
+
+it('releases precue stagger reservations when a history-free voice retires', () => {
+  const m = mix<Part, Pose>(K) as unknown as Mixer<Part, Pose>;
+  const v = voiceOf(m.cue({ patch: saw, loop: false, stagger: () => 20 }));
+  expect(delayAhead(m, v, a, true)).toBe(20);
+  expect(reservedDelay(m.transport, v, a)).toBe(20);
+  m.sync(0);
+  m.sync(250);
+  m.sync(500);
+  expect(v.ref.voice).toBeNull();
+  expect(reservedDelay(m.transport, v, a)).toBeUndefined();
+});
+
+it('trims weak index scans after a burst and can delete during iteration', () => {
+  const entries = new StraySubjects<number>();
+  for (let i = 0; i < 500; i++) entries.add(i);
+  for (let i = 0; i < 497; i++) entries.delete(i);
+  expect([...entries]).toEqual([497, 498, 499]);
+  const read = vi.spyOn(Numbers.prototype, 'subject');
+  try {
+    const seen = [];
+    for (const i of entries) {
+      entries.delete(i);
+      seen.push(i);
+    }
+    expect(seen).toEqual([497, 498, 499]);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(entries.size).toBe(0);
+  } finally {
+    read.mockRestore();
+  }
 });
