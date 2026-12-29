@@ -542,7 +542,7 @@ it.each([true, false])('bounds scoped host touch frames with probing %s', (probe
   const m = mix<string, { x: number }, typeof host>(K, {
     host,
     history: { ms: 50, inputs: true },
-  }) as Mixer<string, { x: number }>;
+  });
   m.cue({
     patch: patch<string, { x: number }, unknown, typeof host>(
       1000,
@@ -559,7 +559,7 @@ it.each([true, false])('bounds scoped host touch frames with probing %s', (probe
     m.touch('a');
     if (probe) m.probe('a');
   }
-  expect(m.hostTouches.size).toBeLessThan(90);
+  expect((m as Mixer<string, { x: number }>).hostTouches.size).toBeLessThan(90);
 });
 
 it('archives distinct scoped snapshots and remembers the subject kind at the probe', () => {
@@ -570,7 +570,7 @@ it('archives distinct scoped snapshots and remembers the subject kind at the pro
     host,
     keyOf: (s) => s.id,
     history: { ms: 30, tape, store, inputs: true },
-  }) as Mixer<typeof subject, { x: number }>;
+  });
   m.cue({
     patch: patch<typeof subject, { x: number }, unknown, typeof host>(
       1000,
@@ -584,9 +584,10 @@ it('archives distinct scoped snapshots and remembers the subject kind at the pro
     m.touch(subject);
     m.probe(subject);
   }
-  if (m.keys === null) throw new Error('expected keyed history');
+  const { keys } = m as Mixer<typeof subject, { x: number }>;
+  if (keys === null) throw new Error('expected keyed history');
   // The eviction-time identity index answers as if finalization dropped the key.
-  vi.spyOn(m.keys, 'weak').mockReturnValue(false);
+  vi.spyOn(keys, 'weak').mockReturnValue(false);
   for (const stamp of [50, 100]) m.sync(stamp);
   const row = [...store.held.values()].find((r) => r.stream === 'host' && r.voice === 0);
   expect(row).toBeDefined();
@@ -635,7 +636,7 @@ it('restores writable pages and archives new scope seen after a seek', async () 
   const m = mix<string, { x: number }, typeof host>(K, {
     host,
     history: { ms: 30, tape, store, inputs: true },
-  }) as Mixer<string, { x: number }>;
+  });
   m.cue({
     patch: patch<string, { x: number }, unknown, typeof host>(
       1000,
@@ -650,7 +651,8 @@ it('restores writable pages and archives new scope seen after a seek', async () 
   m.sync(100);
   await m.prepare({ frame });
   m.seek({ frame });
-  expect(m.hostTouches.get(frame)?.pages?.has('player')).toBe(true);
+  const mixer = m as Mixer<string, { x: number }>;
+  expect(mixer.hostTouches.get(frame)?.pages?.has('player')).toBe(true);
   const revisited = m.seq;
   host.x = 2;
   m.touch('player');

@@ -294,6 +294,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Cues reject patches whose callbacks need a narrower subject or an incompatible host, including a patch that needs a typed host on a mix whose host is unknown. Such patches could throw when a callback read a missing field.
+
 - `touch` rejects an optional subject unless undefined is a subject of the mix. Passing a missing lookup result could silently leave cached poses stale.
 
 - `pull` rejects reused buffers with nullable columns and channels whose pose variants disagree on scalar or vector layout or fixed vector width. These previously passed type checking and could throw during playback.

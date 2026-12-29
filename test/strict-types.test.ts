@@ -355,3 +355,40 @@ it('distinguishes touching every subject from touching an undefined subject', ()
   }
   expect([touchKnown, touchOptional]).toHaveLength(2);
 });
+
+it('checks the host and subject of every patch callback at cue boundaries', () => {
+  const m = mix<Animal, Pose, { a: number }>(K, { host: { a: 1 } });
+  const needsB = patch<Animal, Pose, void, { a: number; b: string }>(
+    100,
+    (_, __, { host }) => ({ x: host.b.length }),
+    { writes: ['x'], reads: ['b'] },
+  );
+  const base = { form: 'fn', duration: 100, writes: ['x'], at: () => ({ x: 1 }) } as const;
+  const state = { ...base, state: (subject: Dog) => subject.bark };
+  const step = {
+    ...base,
+    step: (_: undefined, __: number, subject: Dog) => {
+      void subject.bark;
+    },
+  };
+  const velocity = { ...base, velocity: (_: number, subject: Dog) => ({ x: subject.bark }) };
+  unmade(() => {
+    // @ts-expect-error The mix's host lacks b.
+    m.cue({ patch: needsB });
+    // @ts-expect-error The state initializer requires a dog.
+    m.cue({ patch: state });
+    // @ts-expect-error The step requires a dog.
+    m.cue({ patch: step });
+    // @ts-expect-error The velocity callback requires a dog.
+    m.cue({ patch: velocity });
+    // @ts-expect-error Blend members use the same host.
+    m.blend([needsB], () => 0);
+    // @ts-expect-error Limiting the subjects does not change the host.
+    m.arc({ active: { patch: needsB, subjects: [dog] } });
+  });
+  m.cue({
+    patch: patch(100, (_, subject, { host }) => ({ x: subject.name.length + host.a }), {
+      writes: ['x'],
+    }),
+  });
+});

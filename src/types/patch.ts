@@ -376,16 +376,21 @@ export interface Patch<I, O, S = void, H = unknown> {
 }
 
 /**
- * A patch that plays for any subject `I`, which is what `cue` takes. `Patch` alone lets a patch
- * written for one kind of subject stand for a patch for all of them, as TypeScript compares a
- * method's parameters both ways.
+ * A patch whose callbacks can handle the cue’s subject `I` and host `H`. Function properties
+ * check those inputs contravariantly at the cue boundary, where the mix supplies them.
  *
  * @category patch
  */
-// biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
+// biome-ignore lint/suspicious/noExplicitAny: patch state is local to its callbacks
 export type PatchFor<I, O, H = unknown> = Patch<I, O, any, H> & {
-  // biome-ignore lint/suspicious/noExplicitAny: only the subject is checked here
-  readonly at: (phase: number, subject: I, setting: any) => Partial<O>;
+  // biome-ignore lint/suspicious/noExplicitAny: patch state is local to its callbacks
+  readonly at: (phase: number, subject: I, setting: Setting<any, H>) => Partial<O>;
+  // biome-ignore lint/suspicious/noExplicitAny: patch state is local to its callbacks
+  readonly state?: (subject: I) => any;
+  // biome-ignore lint/suspicious/noExplicitAny: patch state is local to its callbacks
+  readonly step?: (state: any, dt: number, subject: I, setting: Setting<any, H>) => void;
+  // biome-ignore lint/suspicious/noExplicitAny: patch state is local to its callbacks
+  readonly velocity?: (phase: number, subject: I, setting: Setting<any, H>) => Velocities<O>;
 };
 
 /**

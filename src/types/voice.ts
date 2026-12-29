@@ -350,10 +350,10 @@ export type Each<T> = readonly T[] | readonly [];
  */
 export type Limited<I, O, H = unknown> =
   | Pick<VoiceSpec<I, O, H>, 'patch' | 'subjects' | 'target'>
-  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-  | { patch: Patch<I, O, any, H>; subjects: readonly I[]; target?: never }
-  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-  | { patch: Patch<I, O, any, H>; target: (subject: I) => boolean; subjects?: never };
+  // biome-ignore lint/suspicious/noExplicitAny: the caller supplies the subject filter
+  | { patch: PatchFor<any, O, H>; subjects: readonly I[]; target?: never }
+  // biome-ignore lint/suspicious/noExplicitAny: the caller supplies the subject filter
+  | { patch: PatchFor<any, O, H>; target: (subject: I) => boolean; subjects?: never };
 
 /**
  * One of `mix.blend`'s members, with the labels it carries in place of the spec's. Each set here
