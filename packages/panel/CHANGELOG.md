@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep picks, clock controls, and pointer outlines aligned with the current page connection.
+
 - Clear stale voice weights when another panel joins between a pick and its voice reading.
 
 - Keep pick and circles controls in sync with outstanding commands across collapse and unmount.

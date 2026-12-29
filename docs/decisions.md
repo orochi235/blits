@@ -981,6 +981,8 @@ runs at the precision of its runtime.
   toggle, even when the page state stays the same. An older agent can settle only the oldest
   outstanding toggle of that kind, when its event matches. Sending an off leaves picking owned
   until the page confirms it ended or was taken over.
+- **Outlines follow hovers across a connection renewal.** A row that disappears loses its hover,
+  and a row that stays under the pointer is outlined on the replacement page.
 - **The page side settles whose outline shows too** (2026-12-26, scour `panel.ui.Panel~b1` ids D4, D15), as it does whose
   arm stands. `outline` names its `viewer`, and the page keeps each viewer's hover: the latest shows, and one that ends
   falls back to the latest left whose subject the mix still has. A null with no viewer, from an older panel, clears them

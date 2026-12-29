@@ -1,7 +1,7 @@
-import { type PointerEvent, useCallback, useEffect, useRef } from 'react';
-import { throwLater } from '../deliver.js';
-import type { Command, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
-import type { State } from './state.js';
+import { type PointerEvent, useEffect, useRef } from 'react';
+import { tellEach } from '../deliver.js';
+import type { Command, SubjectInfo, VoiceInfo } from '../protocol.js';
+import type { Connection, State } from './state.js';
 
 /**
  * The rows of one panel that pointers hover, a mouse and a pen each their own, outlined on the page:
@@ -9,61 +9,57 @@ import type { State } from './state.js';
  * is over, null for none.
  */
 export function useOutline(
-  source: Source,
+  connection: Connection | null,
   viewer: string,
   listed: readonly SubjectInfo[],
-  ready: boolean,
 ): (pointer: number, id: number | null) => void {
-  /** By pointer, the latest to enter a row last. */
-  const hovers = useRef(new Map<number, number>());
-  const attached = useRef<Source | null>(null);
-  const outline = useCallback(
-    (pointer: number, subject: number | null) =>
-      source.send({ kind: 'outline', subject, viewer: `${viewer}:${pointer}` }),
-    [source, viewer],
-  );
-  const drop = useCallback(
-    (gone: (id: number) => boolean) => {
-      for (const [pointer, id] of hovers.current) {
-        if (!gone(id)) continue;
-        outline(pointer, null);
-        hovers.current.delete(pointer);
-      }
-    },
-    [outline],
-  );
+  const wanted = useRef(new Map<number, number>());
+  const sent = useRef(new Map<number, number>());
+  const attached = useRef<Connection | null>(null);
+
+  const outline = (pointer: number, subject: number | null) => {
+    if (connection === null) return;
+    if (subject === null) sent.current.delete(pointer);
+    else sent.current.set(pointer, subject);
+    connection.source.send({ kind: 'outline', subject, viewer: `${viewer}:${pointer}` });
+  };
+  const reconcile = () => {
+    if (connection === null) return;
+    if (attached.current !== connection) {
+      attached.current = connection;
+      sent.current.clear();
+    }
+    tellEach(sent.current.keys(), (pointer) => {
+      if (!wanted.current.has(pointer)) outline(pointer, null);
+    });
+    tellEach(wanted.current, ([pointer, id]) => {
+      if (sent.current.get(pointer) !== id) outline(pointer, id);
+    });
+  };
+
   // A row removed from under a pointer sends no leave.
   useEffect(() => {
-    if (!ready) return;
-    try {
-      const transferring = attached.current !== source;
-      if (transferring) {
-        for (const [pointer, id] of hovers.current) {
-          if (listed.some((x) => x.id === id)) outline(pointer, id);
-          else hovers.current.delete(pointer);
-        }
-        attached.current = source;
-      } else drop((id) => !listed.some((x) => x.id === id));
-    } catch (error) {
-      throwLater(error);
-    }
+    if (connection === null) return;
+    for (const [pointer, id] of wanted.current)
+      if (!listed.some((x) => x.id === id)) wanted.current.delete(pointer);
+    reconcile();
   });
   useEffect(
     () => () => {
-      if (attached.current !== source) return;
-      for (const pointer of hovers.current.keys()) outline(pointer, null);
+      if (connection === null || attached.current !== connection) return;
+      const pointers = [...sent.current.keys()];
       attached.current = null;
+      sent.current.clear();
+      tellEach(pointers, (pointer) =>
+        connection.source.send({ kind: 'outline', subject: null, viewer: `${viewer}:${pointer}` }),
+      );
     },
-    [source, outline],
+    [connection, viewer],
   );
   return (pointer, id) => {
-    if (id === null) {
-      if (hovers.current.has(pointer)) outline(pointer, null);
-      hovers.current.delete(pointer);
-    } else {
-      hovers.current.set(pointer, id);
-      outline(pointer, id);
-    }
+    if (id === null) wanted.current.delete(pointer);
+    else wanted.current.set(pointer, id);
+    reconcile();
   };
 }
 

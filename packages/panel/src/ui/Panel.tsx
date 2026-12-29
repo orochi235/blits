@@ -63,11 +63,11 @@ export const ModalBlocked = createContext(0);
 /** The panel: a pill in a corner that opens into a window over the page, or docked, the window alone. */
 export function Panel({ source, docked = false, bar }: PanelProps) {
   const modal = useContext(ModalBlocked);
-  const [s, dispatch] = useReducer(reduce, initial);
+  const [state, dispatch] = useReducer(reduce, initial);
+  const s = state.connection?.source === source ? state : initial;
   const samples = useRef(new Samples());
   const { place, style, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
-  const [subscribed, setSubscribed] = useState<Source | null>(null);
   const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const toggle = useRef<HTMLButtonElement>(null);
   const focusToggle = useRef(false);
@@ -89,7 +89,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   }, [open, armed, source, viewer]);
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
-  const hover = useOutline(source, viewer, open ? shown : [], subscribed === source);
+  const hover = useOutline(s.connection, viewer, open ? shown : []);
   const scrub = useScrub(s.hold, s.frontier, source, viewer);
   const { observe } = scrub;
 
@@ -127,7 +127,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       mix = null;
       subject = null;
       samples.current.reset();
-      dispatch({ kind: 'forget', arm: armNow });
+      dispatch({ kind: 'forget', arm: armNow, connection: { source } });
       observe(initial.hold);
     };
     anew();
@@ -177,7 +177,6 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     };
     try {
       off = source.subscribe(hear);
-      setSubscribed(source);
     } catch (error) {
       // React runs no cleanup of an effect that threw.
       stop();

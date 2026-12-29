@@ -1,9 +1,14 @@
 import { voicesAfterPick } from '../pick-voices.js';
-import type { Event, HoldInfo, MarkInfo, MixInfo, SubjectInfo, VoiceInfo } from '../protocol.js';
+import type { Event, HoldInfo, MarkInfo, MixInfo, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
 import { type Arm, unarmed } from './arm.js';
+
+export interface Connection {
+  readonly source: Source;
+}
 
 /** What the panel knows of the page, from its source's events. */
 export interface State {
+  connection: Connection | null;
   mixes: MixInfo[];
   mix: number | null;
   subject: number | null;
@@ -23,6 +28,7 @@ export interface State {
 }
 
 export const initial: State = {
+  connection: null,
   mixes: [],
   mix: null,
   subject: null,
@@ -43,7 +49,7 @@ export type Action =
   | { kind: 'hold'; hold: HoldInfo; frontier: number }
   | { kind: 'arm'; arm: Arm }
   | { kind: 'drawn' }
-  | { kind: 'forget'; arm: Arm };
+  | { kind: 'forget'; arm: Arm; connection: Connection };
 
 export function reduce(s: State, a: Action): State {
   switch (a.kind) {
@@ -83,7 +89,7 @@ export function reduce(s: State, a: Action): State {
     case 'drawn':
       return { ...s, drawn: s.drawn + 1 };
     case 'forget':
-      return { ...initial, arm: a.arm, drawn: s.drawn + 1 };
+      return { ...initial, connection: a.connection, arm: a.arm, drawn: s.drawn + 1 };
     default:
       // An agent newer than this panel may send kinds it does not know.
       return s;
