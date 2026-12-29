@@ -44,9 +44,13 @@ export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void
 
 /** Register open timestamp edges for repinning and held-drive wakes. */
 export function pinVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-  const start = voice.state === 'pending' ? (voice.hostStart ?? voice.pinned) : NaN;
+  const canDrive = mix.clock.tape !== undefined;
+  const start =
+    voice.state === 'pending' ? ((canDrive ? voice.hostStart : undefined) ?? voice.pinned) : NaN;
   const out =
-    voice.state !== 'fading' && voice.state !== 'done' && !voice.outSet ? voice.hostOut : undefined;
+    canDrive && voice.state !== 'fading' && voice.state !== 'done' && !voice.outSet
+      ? voice.hostOut
+      : undefined;
   if (!Number.isNaN(start)) pin(mix, voice, start);
   else if (out !== undefined) pin(mix, voice, out);
 }

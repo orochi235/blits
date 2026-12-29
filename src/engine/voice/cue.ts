@@ -211,7 +211,11 @@ function make<I, O>(
     const out = anchor?.out ?? anchor?.end;
     if (typeof start === 'number') voice.hostStart = hostTime(mix.clock, start);
     if (typeof out === 'number') voice.hostOut = hostTime(mix.clock, out);
-    if (spec.start !== undefined && voice.state === 'pending')
+    if (
+      spec.start !== undefined &&
+      voice.state === 'pending' &&
+      (mix.pace !== null || mix.clock.tape !== undefined)
+    )
       voice.pinned = hostTime(mix.clock, spec.start);
   }
   confine(mix, voice);
