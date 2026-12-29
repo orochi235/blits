@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep seek notifications and reverse playback anchored to the latest landing when a booking cancellation seeks again, and notify remaining mixes when one is dropped.
+
 - Leave waiting children pending when a seek stays inside the current grid cell.
 
 - Keep owner leaps for the full lifetime of their history frames on gridded mixes.

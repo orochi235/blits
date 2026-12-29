@@ -1350,3 +1350,7 @@ A paused clock can write several snapshots at the same time, and a late fade can
 record at an earlier time. A numbered preparation passes the frame to the store so its lower
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
+
+- **A seek finishes its landing before notifying bookers.** The debugger counts the visit and the
+  reverse drive takes its anchor before a cancellation or listener can seek again. A nested seek
+  supersedes the earlier seek's remaining notifications.

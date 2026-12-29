@@ -367,9 +367,15 @@ export function checkSeek(transport: Transport, to: number | { readonly frame: n
   return false;
 }
 
-/** Moves every mix to `to`, telling no listener: see `seek`. */
-export function seekTo(transport: Transport, to: number | { readonly frame: number }): Sought {
-  if (checkSeek(transport, to)) return seekClock(transport, to as number);
+interface Landing {
+  sought: Sought;
+  bookers?: readonly Mixer<unknown, unknown>[];
+  remade?: readonly Mixer<unknown, unknown>[];
+}
+
+/** Moves every mix to `to`. The caller tells bookers and listeners once the landing is complete. */
+export function seekTo(transport: Transport, to: number | { readonly frame: number }): Landing {
+  if (checkSeek(transport, to)) return { sought: seekClock(transport, to as number) };
   const tape = transport.tape as NonNullable<Transport['tape']>;
   let t: number;
   let frame: Frame | undefined;
@@ -386,7 +392,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const f = coverFrame(transport, to.frame);
     t = f.at;
     // The frame being played is where the mix stands; any other is behind it, whatever its time.
-    if (f.seq === transport.seq) return { at: t, frame: f.seq, back: false };
+    if (f.seq === transport.seq) return { sought: { at: t, frame: f.seq, back: false } };
     frame = f;
   }
   // A grid the host set over the tape's gives way to the one recorded where it lands.
@@ -516,13 +522,13 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   transport.kept();
   transport.parked.settle(transport);
   transport.begins(frame?.seq);
-  for (const m of transport.members) {
-    m.stir();
-    transport.unbook(m);
-  }
-  if (frame !== undefined) for (const m of remade) transport.unbook(m);
+  for (const m of transport.members) m.stir();
   transport.sought(t);
-  return { at: t, frame: frame?.seq ?? transport.seq, back: frame !== undefined };
+  return {
+    sought: { at: t, frame: frame?.seq ?? transport.seq, back: frame !== undefined },
+    bookers: [...transport.members, ...remade],
+    remade,
+  };
 }
 
 /**
