@@ -52,6 +52,7 @@ describe('a number line', () => {
   it('ticks a wide scale a few times, not once per unit', () => {
     expect(ticksFor(0, 1e9, 10).length).toBeLessThanOrEqual(10);
     expect(ticksFor(2 ** 53, 2 ** 53 + 1e6, 10).length).toBeLessThanOrEqual(10);
+    expect(ticksFor(1, 9, 2)).toEqual([5]);
     expect(ticksFor(0, 6, 3)).toEqual([0, 5]);
     expect(ticksFor(-1, 3, 4).length).toBeLessThanOrEqual(4);
     expect(ticksFor(0, 6, 10)).toEqual([0, 1, 2, 3, 4, 5, 6]);

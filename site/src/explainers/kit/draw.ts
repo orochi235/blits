@@ -36,9 +36,20 @@ export function ticksFor(from: number, to: number, most: number): number[] {
     return first <= to ? [first] : [];
   }
   const minimum = Math.max(1, span / (count - 1));
-  const base = 10 ** Math.floor(Math.log10(minimum));
-  const step = [1, 2, 5, 10].map((m) => m * base).find((s) => s >= minimum) ?? 10 * base;
-  const first = Math.ceil(from / step) * step;
+  let base = 10 ** Math.floor(Math.log10(minimum));
+  const multiples = [1, 2, 5, 10];
+  let index = multiples.findIndex((m) => m * base >= minimum);
+  if (index < 0) index = multiples.length - 1;
+  let step = multiples[index] * base;
+  let first = Math.ceil(from / step) * step;
+  while (first > to && step > 1) {
+    if (index === 0) {
+      base /= 10;
+      index = 3;
+    }
+    step = multiples[--index] * base;
+    first = Math.ceil(from / step) * step;
+  }
   const out: number[] = [];
   for (let i = 0; i < count; i++) {
     const v = first + i * step;
