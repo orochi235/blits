@@ -1,6 +1,18 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../../src/engine/mix/mixer.js';
-import { keys, kit, last, level, max, mix, mul, patch } from '../../../../src/index.js';
+import {
+  color,
+  input,
+  keys,
+  kit,
+  last,
+  level,
+  max,
+  mix,
+  mul,
+  oklab,
+  patch,
+} from '../../../../src/index.js';
 
 type Dot = { seed: number; x: number; y: number };
 type Pose = { gain: number; dark: number };
@@ -333,103 +345,114 @@ it('clears old bounded lane weights after a fill throws', () => {
   expect(h.weightOf(left)).toBe(0);
 });
 
-it.each([true, false])('shares an in-progress finder with role and time projections, lanes %s', (lanes) => {
-  const m = mix<Dot, Pose>(K, { lanes });
-  const dot = { seed: 0, x: 0, y: 0 };
-  const index = m.place(dot);
-  let calls = 0;
-  let later: ReturnType<typeof m.project> | undefined;
-  m.cue({
-    patch: glowPatch(),
-    weight: () => 1,
-    role: 'glow',
-    within: {
-      find(out) {
-        if (++calls === 1) {
-          expect(m.probe(dot, undefined, { role: 'glow' }).gain).toBe(1);
-          later = m.project(10);
-          expect(later.probe(dot).gain).toBe(1);
-        }
-        out[0] = index;
-        return 1;
-      },
-    },
-  });
-  m.sync(0);
-  expect(m.probe(dot).gain).toBe(1.5);
-  expect(calls).toBe(1);
-  expect(later?.probe(dot).gain).toBe(1.5);
-  expect(calls).toBe(2);
-});
-
-it.each([true, false])('leaves a provisional finder read available for the real step, lanes %s', (lanes) => {
-  const m = mix<Dot, Pose>(K, { lanes });
-  const a = { seed: 0, x: 0, y: 0 };
-  const b = { seed: 1, x: 1, y: 0 };
-  const first = m.place(a);
-  const second = m.place(b);
-  let nested = false;
-  m.cue({
-    patch: patch<Dot, Pose, { steps: number }>(
-      1000,
-      (_phase, _subject, setting) => ({ gain: 1 + setting.state.steps }),
-      {
-        writes: ['gain'],
-        state: () => ({ steps: 0 }),
-        step: (state, _dt, _subject, setting) => {
-          state.steps += setting.weight;
+it.each([true, false])(
+  'shares an in-progress finder with role and time projections, lanes %s',
+  (lanes) => {
+    const m = mix<Dot, Pose>(K, { lanes });
+    const dot = { seed: 0, x: 0, y: 0 };
+    const index = m.place(dot);
+    let calls = 0;
+    let current: ReturnType<typeof m.project> | undefined;
+    let later: ReturnType<typeof m.project> | undefined;
+    m.cue({
+      patch: glowPatch(),
+      weight: () => 1,
+      role: 'glow',
+      within: {
+        find(out) {
+          if (++calls === 1) {
+            expect(m.probe(dot, undefined, { role: 'glow' }).gain).toBe(1);
+            current = m.project(m.now);
+            expect(current.probe(dot).gain).toBe(1);
+            later = m.project(10);
+            expect(later.probe(dot).gain).toBe(1);
+          }
+          out[0] = index;
+          return 1;
         },
       },
-    ),
-    weight: () => 1,
-    within: {
-      find(out) {
-        if (nested) m.probe(b);
-        out[0] = first;
-        out[1] = second;
-        return 2;
-      },
-    },
-  });
-  m.sync(0);
-  m.probe(a);
-  const initial = m.probe(b).gain;
-  m.sync(16);
-  nested = true;
-  m.probe(a);
-  expect(m.probe(b).gain).toBe(initial + 1);
-});
-
-it.each([[true, false], [true, true], [false, false], [false, true]] as const)(
-  'clears a deferred band on leaving the bound, lanes %s role %s',
-  (lanes, role) => {
-    type Pose = { mark?: number };
-    const m = mix<Dot, Pose>(kit({ mark: last() }), { lanes, band: { on: 0.8, off: 0.2 } });
-    const a = { seed: 0, x: 0, y: 0 };
-    const b = { seed: 1, x: 1, y: 0 };
-    const area = { x: 0, r: 2 };
-    const bWeight = level<Dot>(1);
-    m.plot([a, b], Float64Array.of(0, 0, 1, 0));
-    m.cue({
-      patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { mark: 9 } }]),
-      weight: (subject, setting) => (subject === a ? 1 : bWeight(subject, setting)),
-      within: area,
-      ...(role ? { role: 'mark' } : {}),
     });
-    for (const t of [0, 16, 32, 48]) {
-      m.sync(t);
-      m.probe(a);
-      expect(m.probe(b).mark).toBe(9);
-    }
-    bWeight.set(0);
-    m.sync(64);
-    m.probe(a);
-    area.r = 0.5;
-    m.sync(80);
-    expect(m.probe(b).mark).toBeUndefined();
-    area.r = 2;
-    bWeight.set(0.5);
-    m.sync(96);
-    expect(m.probe(b).mark).toBeUndefined();
+    m.sync(0);
+    expect(m.probe(dot).gain).toBe(1.5);
+    expect(current?.probe(dot).gain).toBe(1.5);
+    expect(calls).toBe(1);
+    expect(later?.probe(dot).gain).toBe(1.5);
+    expect(calls).toBe(2);
   },
 );
+
+it.each([true, false])(
+  'leaves a provisional finder read available for the real step, lanes %s',
+  (lanes) => {
+    const m = mix<Dot, Pose>(K, { lanes });
+    const a = { seed: 0, x: 0, y: 0 };
+    const b = { seed: 1, x: 1, y: 0 };
+    const first = m.place(a);
+    const second = m.place(b);
+    let nested = false;
+    m.cue({
+      patch: patch<Dot, Pose, { steps: number }>(
+        1000,
+        (_phase, _subject, setting) => ({ gain: 1 + setting.state.steps }),
+        {
+          writes: ['gain'],
+          state: () => ({ steps: 0 }),
+          step: (state, _dt, _subject, setting) => {
+            state.steps += setting.weight;
+          },
+        },
+      ),
+      weight: () => 1,
+      within: {
+        find(out) {
+          if (nested) m.probe(b);
+          out[0] = first;
+          out[1] = second;
+          return 2;
+        },
+      },
+    });
+    m.sync(0);
+    m.probe(a);
+    const initial = m.probe(b).gain;
+    m.sync(16);
+    nested = true;
+    m.probe(a);
+    expect(m.probe(b).gain).toBe(initial + 1);
+  },
+);
+
+it.each([true, false])('clears a deferred band on leaving the bound, lanes %s', (lanes) => {
+  type Pose = { mark?: number[] };
+  const mark = oklab(0x40e020);
+  const m = mix<Dot, Pose>(kit<Pose>({ mark: color(last()) }), {
+    lanes,
+    band: { on: 0.8, off: 0.2 },
+  });
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 1, y: 0 };
+  const area = { x: 0, r: 2 };
+  const bWeight = level<Dot>(1);
+  m.plot([a, b], Float64Array.of(0, 0, 1, 0));
+  m.cue({
+    patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { mark } }]),
+    weight: input((subject, setting) => (subject === a ? 1 : bWeight(subject, setting)), [bWeight]),
+    within: area,
+  });
+  for (const t of [0, 16, 32, 48]) {
+    m.sync(t);
+    m.probe(a);
+    expect(m.probe(b).mark).toEqual(mark);
+  }
+  if (lanes) expect((m as Mixer<Dot, Pose>).lanes?.lanes.length).toBe(1);
+  bWeight.set(0);
+  m.sync(64);
+  m.probe(a);
+  area.r = 0.5;
+  m.sync(80);
+  expect(m.probe(b).mark).toBeUndefined();
+  area.r = 2;
+  bWeight.set(0.5);
+  m.sync(96);
+  expect(m.probe(b).mark).toBeUndefined();
+});

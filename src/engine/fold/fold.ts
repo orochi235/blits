@@ -467,7 +467,8 @@ export function foldDetour<I, O>(
         if (record === null) continue;
         const delta = this.read(voice, subject, now, dry, record);
         if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
-        if (!(this.w > 0) && !voice.bound?.finding && unband(record)) recordBands(this, subject, record);
+        if (!(this.w > 0) && !voice.bound?.finding && unband(record))
+          recordBands(this, subject, record);
         if (delta !== null && this.w > 0) this.apply(pose, voice, record, delta, this.w, subject);
       }
       if (version !== this.version) {

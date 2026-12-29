@@ -81,7 +81,16 @@ export function readLive(): () => void {
   reading.back = null;
   reading.retimed = null;
   return () => {
-    Object.assign(reading, { live, copies, roleCopies, ahead, aheadRuns, traceRuns, back, retimed });
+    Object.assign(reading, {
+      live,
+      copies,
+      roleCopies,
+      ahead,
+      aheadRuns,
+      traceRuns,
+      back,
+      retimed,
+    });
   };
 }
 

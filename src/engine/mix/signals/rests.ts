@@ -172,10 +172,11 @@ export function still<I, O>(
   if (voice.state === 'frozen') return !leavesEdge(voice, now);
   if (voice.motion === undefined) return false;
   const ways = clockWays(voice, now);
-  return ways === 0 || (
-    ways === FORWARD &&
-    voice.elapsedAt(now) >= voice.latest &&
-    landed(this, voice, now, true, forecastGpu)
+  return (
+    ways === 0 ||
+    (ways === FORWARD &&
+      voice.elapsedAt(now) >= voice.latest &&
+      landed(this, voice, now, true, forecastGpu))
   );
 }
 

@@ -129,7 +129,8 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
   get selectorKeep(): Setting['keep'] | undefined {
     const blend = this.voice.blend;
     if (blend === null) return undefined;
-    return (this.#selectorKeep ??= scopedKeep(blend.of, this.keep));
+    this.#selectorKeep ??= scopedKeep(blend.of, this.keep);
+    return this.#selectorKeep;
   }
 
   /** Sets `elapsed` and `pass` together, dropping any owed. */

@@ -303,7 +303,8 @@ export function blended<I, O>(
       of.readMoving = outerMoving;
       of.followersMoving += moving - previousMoving;
       const added = reading.kept - kept;
-      if (added !== 0 || of.hasKeeps) keeps = this.shareKept(of, voice, subject, held, added, keeps);
+      if (added !== 0 || of.hasKeeps)
+        keeps = this.shareKept(of, voice, subject, held, added, keeps);
     }
   } catch (error) {
     // A failed selector leaves its kept state, but certifies no sample.
@@ -392,7 +393,11 @@ export function blendedAhead<I, O>(
     const aside = keepAside(new Map([...keeps].map(([owner, { state }]) => [owner, state])));
     keep = (owner, init) => (keeps.has(owner) ? aside(owner, init) : setting.keep(owner, init));
   }
-  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting, scopedKeep(of, keep))), i, of.stops);
+  return shareOf(
+    of.by(subject, new SelectorSetting(timestamp, dt, setting, scopedKeep(of, keep))),
+    i,
+    of.stops,
+  );
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */

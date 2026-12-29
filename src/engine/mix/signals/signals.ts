@@ -102,7 +102,8 @@ export function steadyAt(signal: object, frame: number, mix: object, since: numb
 function checkSteady(signal: object, frame: number, mix: object, since: number): Visit {
   if (reports.has(signal)) return changedSince(signal, since) ? 'stop' : 'skip';
   const byMix = follows.get(signal);
-  if (byMix === undefined) return pure.has(signal) || reportedDerived.has(signal) ? 'descend' : 'stop';
+  if (byMix === undefined)
+    return pure.has(signal) || reportedDerived.has(signal) ? 'descend' : 'stop';
   const f = byMix.get(mix);
   return f !== undefined && f.readAt === frame && f.movedAt !== frame ? 'descend' : 'stop';
 }
@@ -271,8 +272,11 @@ function peakValue<I, H>(
     read.adaptedValues?.clear();
     read.inputs = stamp;
   }
-  const values =
-    setting === read.setting ? read.values : (read.adaptedValues ??= new Map());
+  let values = read.values;
+  if (setting !== read.setting) {
+    read.adaptedValues ??= new Map();
+    values = read.adaptedValues;
+  }
   const cached = values.get(key);
   if (cached !== undefined) return cached;
   const value = evaluate(subject, setting, read);
@@ -290,16 +294,21 @@ export function peak<I, H = unknown>(...signals: readonly Signal<I, H>[]): Signa
   function largest(subject: I, setting: Setting<unknown, H>, memo?: PeakRead): number {
     let out: number | undefined;
     for (const signal of signals) {
-      const value = memo === undefined
-        ? signal(subject, setting)
-        : peakValue(memo, signal, signal, subject, setting);
+      const value =
+        memo === undefined
+          ? signal(subject, setting)
+          : peakValue(memo, signal, signal, subject, setting);
       if (out === undefined ? value >= Number.NEGATIVE_INFINITY : value > out) out = value;
     }
     return out || 0;
   }
   function read(subject: I, setting: Setting<unknown, H>): number {
     const outer = peakRead;
-    if (outer !== undefined && (outer.setting === setting || outer.adapted === setting) && samePeakRead(outer, subject))
+    if (
+      outer !== undefined &&
+      (outer.setting === setting || outer.adapted === setting) &&
+      samePeakRead(outer, subject)
+    )
       return peakValue(outer, read, largest, subject, setting);
     if (!shared) return largest(subject, setting);
     const memo: PeakRead = {
@@ -338,9 +347,12 @@ export function shareOf(k: number, i: number, stops: number): number {
 export function share<I, H = unknown>(by: Signal<I, H>, i: number, n: number): Signal<I, H> {
   if (!Number.isInteger(n) || n < 1 || !Number.isInteger(i) || i < 0 || i >= n)
     throw new Error(`blits: share wants a member 0 to ${n - 1}, not ${i}`);
-  const read = alike.has(by) ? by : (subject: I, setting: Setting<unknown, H>) =>
-    readSelector(by, subject, setting);
-  return asPure(marked<I, H>((subject, setting) => shareOf(read(subject, setting), i, n - 1), [by]));
+  const read = alike.has(by)
+    ? by
+    : (subject: I, setting: Setting<unknown, H>) => readSelector(by, subject, setting);
+  return asPure(
+    marked<I, H>((subject, setting) => shareOf(read(subject, setting), i, n - 1), [by]),
+  );
 }
 
 interface Adapters {

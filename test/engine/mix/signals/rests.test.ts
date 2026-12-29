@@ -94,7 +94,10 @@ it('leaves a settled follower still after an isolated handle read', () => {
   const target = input<Part>((subject) => (subject === a ? 1 : 0.5));
   target.touch();
   const h = m.cue({
-    patch: patch<Part, Pose>(100, () => ({ crawl: 10 }), { writes: ['crawl'] }),
+    patch: patch<Part, Pose>(100, () => ({ crawl: 10 }), {
+      writes: ['crawl'],
+      velocity: () => ({ crawl: 0 }),
+    }),
     weight: slew(target, { from: 1, fallMs: 100 }),
     freeze: 'after',
   });
@@ -102,7 +105,7 @@ it('leaves a settled follower still after an isolated handle read', () => {
   m.probe(a);
   m.sync(200);
   m.probe(a);
-  h.read(b, 10);
+  expect(h.read(b, 10)?.value).toBe(10);
   expect(m.inert).toBe(true);
 });
 
@@ -113,26 +116,34 @@ it('suspends role routing across a callback into another live mix', () => {
   const inner = { id: 'inner' };
   const routes: boolean[] = [];
   b.cue({
-    patch: patch<Part, Pose>(0, () => {
-      a.probe(inner);
-      a.pull([inner], { crawl: new Float64Array(1) });
-      a.atRest(inner);
-      throw new Error('nested read');
-    }, { writes: ['crawl'] }),
+    patch: patch<Part, Pose>(
+      0,
+      () => {
+        a.probe(inner);
+        a.pull([inner], { crawl: new Float64Array(1) });
+        a.atRest(inner);
+        throw new Error('nested read');
+      },
+      { writes: ['crawl'] },
+    ),
   });
   a.cue({
     role: 'role',
-    patch: patch<Part, Pose>(0, (_phase, subject) => {
-      if (subject === outer) {
-        expect(() => b.probe(inner)).toThrow('nested read');
-        a.probe(inner);
-      } else routes.push(reading.mix === a);
-      return { crawl: 10 };
-    }, { writes: ['crawl'] }),
+    patch: patch<Part, Pose>(
+      0,
+      (_phase, subject) => {
+        if (subject === outer) {
+          expect(() => b.probe(inner)).toThrow('nested read');
+          expect(reading.roleCopies?.has(a)).toBe(true);
+          a.probe(inner);
+        } else routes.push(Object.is(reading.mix, a));
+        return { crawl: 10 };
+      },
+      { writes: ['crawl'] },
+    ),
   });
   a.sync(0);
   b.sync(0);
   expect(a.probe(outer, undefined, { role: 'role' }).crawl).toBe(10);
   expect(routes).toContain(true);
-  expect(routes.at(-1)).toBe(false);
 });

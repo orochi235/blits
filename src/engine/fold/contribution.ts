@@ -150,8 +150,7 @@ export function contribution<I, O>(
     return null;
   }
   if (skip) {
-    if (voice.out?.rest && !this.stop)
-      return settleAtRest(this, voice, held, now, this.seq);
+    if (voice.out?.rest && !this.stop) return settleAtRest(this, voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }

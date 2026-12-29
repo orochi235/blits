@@ -4,7 +4,6 @@ import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { gate, lag, slew } from '../../../src/engine/mix/signals/follow.js';
 import { reading } from '../../../src/engine/mix/signals/reading.js';
-import { awaitInputs, report, type Sleeper } from '../../../src/engine/mix/signals/sleepers.js';
 import {
   input,
   inputChangedSince,
@@ -13,6 +12,7 @@ import {
   scale,
   share,
 } from '../../../src/engine/mix/signals/signals.js';
+import { awaitInputs, report, type Sleeper } from '../../../src/engine/mix/signals/sleepers.js';
 import { ticker } from '../../../src/engine/time/transport/ticker.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Signal } from '../../../src/types.js';
@@ -479,13 +479,17 @@ it('sweeps collected sleepers while live subscriptions are only replaced', () =>
   const sleeper = { nudge() {} };
   let collected = false;
   let deadReads = 0;
-  const crowd = Array.from({ length: 64 }, () => ({
-    deref() {
-      if (!collected) return sleeper;
-      deadReads++;
-      return undefined;
-    },
-  } as WeakRef<Sleeper>));
+  const crowd = Array.from(
+    { length: 64 },
+    () =>
+      ({
+        deref() {
+          if (!collected) return sleeper;
+          deadReads++;
+          return undefined;
+        },
+      }) as WeakRef<Sleeper>,
+  );
   for (const ref of crowd) awaitInputs(ref, [a, b]);
   collected = true;
   const live = new WeakRef(sleeper);
@@ -495,25 +499,32 @@ it('sweeps collected sleepers while live subscriptions are only replaced', () =>
   expect(deadReads).toBe(crowd.length);
 });
 
-it('evaluates a shared peak graph once per read, including projections', () => {
-  const first = level<Part>(0.25);
-  let reads = 0;
-  let a: Signal<Part> = input((subject, setting) => {
-    if (++reads > 8) throw new Error('shared leaf was repeatedly evaluated');
-    return first(subject, setting);
-  }, [first]);
-  let b: Signal<Part> = level(0.5);
-  for (let i = 0; i < 30; i++) {
-    const [left, right] = [a, b];
-    a = peak(left, right);
-    b = peak(right, left);
-  }
-  const { m, frame } = rig(a, true);
-  expect(frame(50)).toBe(5);
-  expect(reads).toBe(1);
-  expect(m.project(60).probe(part).crawl).toBe(5);
-  expect(reads).toBe(2);
-  first.set(1);
-  expect(m.probe(part).crawl).toBe(10);
-  expect(reads).toBe(3);
-});
+it.each([true, false])(
+  'evaluates a shared peak graph once per read, through shares %s',
+  (shares) => {
+    const first = level<Part>(0.25);
+    let reads = 0;
+    let a: Signal<Part> = input(
+      (subject, setting) => {
+        if (++reads > 8) throw new Error('shared leaf was repeatedly evaluated');
+        return first(subject, setting);
+      },
+      [first],
+    );
+    let b: Signal<Part> = level(0.5);
+    for (let i = 0; i < 30; i++) {
+      const [left, right] = [a, b];
+      a = peak(left, right);
+      b = peak(right, left);
+    }
+    const signal = shares ? peak(share(a, 0, 2), share(a, 1, 2)) : a;
+    const { m, frame } = rig(signal, true);
+    expect(frame(50)).toBe(5);
+    expect(reads).toBe(1);
+    expect(m.project(60).probe(part).crawl).toBe(5);
+    expect(reads).toBe(2);
+    first.set(1);
+    expect(m.probe(part).crawl).toBe(10);
+    expect(reads).toBe(3);
+  },
+);

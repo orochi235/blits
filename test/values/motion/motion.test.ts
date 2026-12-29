@@ -1303,7 +1303,7 @@ it('asks for an unread staggered tween’s duration once per landsIn read', () =
       return 100;
     },
   });
-  const h = m.cue({ patch: p, stagger: 50 });
+  const h = m.cue({ patch: p, stagger: () => 50 });
   m.sync(0);
   m.probe(a);
   m.sync(70);

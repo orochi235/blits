@@ -396,6 +396,5 @@ export function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, p: number, slo
   const data = lane.data;
   const o = p * Row.STRIDE;
   keepProbed(data, o, lanes.per, slot * Per.SLOT, lanes.fills);
-  if (!unbandAt(lanes, lane.records[p], slot))
-    data[o + Row.WEIGHT] = 0;
+  if (!unbandAt(lanes, lane.records[p], slot)) data[o + Row.WEIGHT] = 0;
 }
