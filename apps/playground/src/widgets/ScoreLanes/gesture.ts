@@ -40,6 +40,9 @@ export const primary = (e: MouseEvent): boolean => e.button === 0;
 /** Whether the button `primary` begins with is still down. Let go with another held, it sends a move, not an up. */
 export const holding = (e: PointerEvent): boolean => (e.buttons & 1) !== 0;
 
+const nearerEdge = (bar: { start: number; end: number }, t: number): Edge =>
+  bar.end - t <= t - bar.start ? 'end' : 'start';
+
 const sameEdit = (a: ClipEdit | null, b: ClipEdit | null): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
@@ -121,7 +124,7 @@ export function useGesture(o: GestureOptions) {
     const p = local(e);
     const t = scale.t(p.x);
     // An open group's too: the link is what gives it an end.
-    const edge: Edge = bar.end - t < t - bar.start ? 'end' : 'start';
+    const edge: Edge = nearerEdge(bar, t);
     setDrag({ pointerId: e.pointerId, link: { clip: header.id, edge }, x: p.x, y: p.y });
   };
   const beginScrub = (e: PointerEvent) => {
@@ -181,7 +184,7 @@ export function useGesture(o: GestureOptions) {
           continue;
         // An open bar is drawn to the view's edge, which is no end to wait on.
         const ends = Number.isFinite('pass' in row ? shownEnd(row) : row.end);
-        hit = { id: row.id, edge: ends && bar.end - t <= t - bar.start ? 'end' : 'start' };
+        hit = { id: row.id, edge: ends ? nearerEdge(bar, t) : 'start' };
         break;
       }
       if (hit) {
