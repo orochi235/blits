@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keys facing uses the angle unit of the playing mix.
+
 - Facing keeps the endpoint heading when an easing goes beyond its segment.
 
 - Path-paced facing takes the final tangent when easing starts at the end.

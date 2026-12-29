@@ -106,9 +106,8 @@ export function faceTrack<O>(
   along: Track,
   at: number,
   handles: readonly (KeyHandles | undefined)[],
-  kit: Partial<Record<string, Channel<unknown>>> | undefined,
+  channel: Channel<unknown> | undefined,
 ): Track {
-  const channel = kit?.[face.channel];
   const path = pathOf(
     along.all.map((pt) => pt.value),
     handles,

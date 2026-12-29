@@ -354,7 +354,9 @@ function build<O>(
       followed.track,
       followed.at,
       followed.handles,
-      opts.kit as never,
+      channelAt === undefined
+        ? (opts.kit?.[face.channel as keyof O] as Channel<unknown> | undefined)
+        : channelAt(face.channel as Name<O>),
     );
   }
   return { tracks, duration, paths: tracks.some((t) => t.path !== null) };

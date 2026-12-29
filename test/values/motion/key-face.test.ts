@@ -286,3 +286,13 @@ it('keeps an unpaced curve’s endpoint headings during easing extrapolation', (
   expect(r(p, 2 / 3)).toBeCloseTo(90);
 });
 
+
+it('faces in the playing mix’s angle unit', () => {
+  const subject = {};
+  const m = mix<typeof subject, Pose>(kit({ p: vec([sum(), sum()]), r: angle({ turn: 2 * Math.PI }) }));
+  m.sync(0);
+  m.cue({ patch: faced(north) });
+  m.sync(500);
+  expect(m.probe(subject).r).toBeCloseTo(Math.PI / 2);
+});
+
