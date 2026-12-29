@@ -1122,3 +1122,22 @@ it.each([0, 0.5])('uses host deadlines inside release callbacks at hold rate %s'
   expect(deadlines).toEqual([t.next(100), m.next(100)]);
   m.close();
 });
+
+it.each([0, 0.5])('renotifies shared and mix wake listeners on release at rate %s', (rate) => {
+  const t = transport({ grid: 100 });
+  const m = mix<object, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  const host = vi.fn();
+  const member = vi.fn();
+  t.onWake(host);
+  m.onWake(member);
+  const h = entryOf(m).hold();
+  h.rate = rate;
+  host.mockClear();
+  member.mockClear();
+  h.free();
+  expect(host).toHaveBeenCalledOnce();
+  expect(member).toHaveBeenCalledOnce();
+  m.close();
+});

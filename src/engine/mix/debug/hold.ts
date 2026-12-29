@@ -33,6 +33,15 @@ export function hold(t: Transport): Required<Hold> {
   let quiet = false;
   let running = false;
   let freed = false;
+  let wakeAfterSync = false;
+
+  /** A change of clock deadlines must reach every sleeper, even between syncs. */
+  const wake = () => {
+    const active = !freed;
+    t.woken = false;
+    t.woke();
+    for (const m of [...t.members]) if (active === !freed && !m.dropped) m.wake();
+  };
 
   const hushed = (fn: () => void) => {
     const was = quiet;
@@ -81,6 +90,10 @@ export function hold(t: Transport): Required<Hold> {
     } finally {
       running = was;
       t.hosting = hosting;
+      if (wakeAfterSync && !t.syncing) {
+        wakeAfterSync = false;
+        wake();
+      }
     }
   };
 
@@ -196,11 +209,7 @@ export function hold(t: Transport): Required<Hold> {
       if (rate === r) return;
       rate = r;
       t.heldStill = r === 0;
-      // Changing the deadline is itself a wake, even before another host sync.
-      t.woken = false;
-      t.woke();
-      // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
-      for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
+      wake();
     },
     seek(to) {
       live();
@@ -251,7 +260,6 @@ export function hold(t: Transport): Required<Hold> {
       if (freed) return;
       refuseInAnyRead(t.members, 'free the hold');
       freed = true;
-      const still = t.heldStill;
       t.heldStill = false;
       try {
         t.rebase();
@@ -261,8 +269,8 @@ export function hold(t: Transport): Required<Hold> {
         runQueued(queue);
       } finally {
         letGo();
-        t.woke();
-        if (still) for (const m of [...t.members]) if (!m.dropped) m.wake();
+        if (t.syncing) wakeAfterSync = true;
+        else wake();
       }
     },
   };
@@ -286,8 +294,6 @@ export function hold(t: Transport): Required<Hold> {
     }
   }
   if (freed) return handle;
-  t.woke();
-  // Each mix's own listeners too, as the hold's rate does; none where a woken host freed it.
-  for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
+  wake();
   return handle;
 }
