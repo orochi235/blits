@@ -367,6 +367,18 @@ export class Answers<I> {
     return row === undefined ? [] : (this.repeats.get(subject) ?? [row]);
   }
 
+  /** The delay of an existing row at a seek, without asking the host. */
+  keptDelay(voice: Voice<I, unknown>, row: number): number | undefined {
+    const subject = this.list[row] as I;
+    if (voice.named !== null)
+      return voice.named.has(subject) ? (voice.named.delayOf(subject) ?? 0) : undefined;
+    const met = this.metAs(voice, subject);
+    if (met !== undefined) return met ?? undefined;
+    const known = this.knownOf(voice)?.by.get(subject);
+    if (known === null) return undefined;
+    return voice.staggers?.next(subject) ?? known;
+  }
+
   private answer(voice: Voice<I, unknown>, candidate?: Answer): Answer {
     const list = this.list;
     const n = list.length;

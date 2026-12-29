@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Seeking leaves the first stagger lookup for new GPU subjects to their first fold.
+
 - Zero-duration staggered shaders can fold when they read the pass index.
 
 - Only completed GPU folds publish fallback warnings.
