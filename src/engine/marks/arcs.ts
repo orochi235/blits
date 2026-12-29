@@ -356,11 +356,16 @@ function retireAs<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void 
   retire(mix, voice, at);
 }
 
+/** An arc's natural departure takes precedence over a fade scheduled at the same time. */
+export function arcLeavesBeforeFade<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
+  return leavesAt(mix, voice, voice.hold) <= voice.outAt;
+}
+
 /** The fade that takes an arc out, if it begins before the arc leaves by its clock. */
 export function arcCut<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number | undefined {
   if (voice.out !== null) return voice.out.at;
   const at = voice.outAt;
-  return Number.isFinite(at) && at <= leavesAt(mix, voice, voice.hold) ? at : undefined;
+  return Number.isFinite(at) && !arcLeavesBeforeFade(mix, voice) ? at : undefined;
 }
 
 /** An enter held at its end plays on if its arc has a fade set to begin in that enter. */

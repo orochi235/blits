@@ -510,3 +510,14 @@ it('keeps no reduced-motion history for an arc with no blend', () => {
   const arc = m.cued.find((voice) => voice.arc !== null);
   expect(arc?.stilled).toBeNull();
 });
+
+it.each([0, 200])('leaves at the natural end when a fade of %s starts there', async (over) => {
+  const m = make({ history });
+  const voice = m.arc({ name: 'arc', active: { patch: part('b', 100) } });
+  m.sync(0);
+  voice.fade({ at: 100, over });
+  expect(marksOf(m, 'arc').end).toBe(100);
+  m.sync(150);
+  expect(voice.state).toBe('done');
+  await expect(voice.played).resolves.toBe(true);
+});

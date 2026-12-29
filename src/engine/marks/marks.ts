@@ -12,7 +12,7 @@ import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
-import { arcMark, leavesAt, partEnd, partStop } from './arcs.js';
+import { arcLeavesBeforeFade, arcMark, leavesAt, partEnd, partStop } from './arcs.js';
 import { courseOf, readStage } from './course.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
@@ -273,7 +273,7 @@ function layerMark<I, O>(
  * leaves there and the fade never begins.
  */
 export function outrunsFade<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
-  if (voice.arc !== null) return leavesAt(mix, voice, voice.hold) < voice.outAt;
+  if (voice.arc !== null) return arcLeavesBeforeFade(mix, voice);
   return !freezesAtExit(voice) && voice.endsAt(mix.sampled) < voice.outAt;
 }
 
