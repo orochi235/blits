@@ -30,7 +30,7 @@ export function editor(seed: number, t: Timeline) {
   let scrub: { left: number; per: number } | undefined;
   let seeks = 0;
   let reversals = 0;
-  /** The reel's rate at the last frame played or sought. */
+  /** The reel's rate before this frame's playback calls. */
   let rate = t.reel.rate;
 
   const log = (f: number, what: string) => {
@@ -108,6 +108,7 @@ export function editor(seed: number, t: Timeline) {
   /** Makes frame `f`'s calls and reports whether it scrubbed the mix. */
   function act(f: number, at: number): boolean {
     const { reel } = t;
+    rate = reel.rate;
     let op: Op | undefined;
     if (f === next) {
       op = draw();
@@ -131,9 +132,7 @@ export function editor(seed: number, t: Timeline) {
 
   /** Counts a reversal where the frame just synced turned the reel backward. */
   function played(): void {
-    const was = rate;
-    rate = t.reel.rate;
-    if (was >= 0 && rate < 0) reversals++;
+    if (rate >= 0 && t.reel.rate < 0) reversals++;
   }
 
   return {

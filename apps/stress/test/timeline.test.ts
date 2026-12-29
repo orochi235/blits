@@ -450,3 +450,26 @@ test('a scrub across the reel head preserves the recorded correction and later e
     t.m.close();
   }
 });
+
+test('a debugger seek into reverse playback counts no reversal on the next frame', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const ed = editor(1, t);
+  try {
+    t.m.sync(0);
+    t.reel.seek(5000);
+    t.reel.rate = -1;
+    t.m.sync(100);
+    t.m.sync(200);
+    t.reel.rate = 1;
+    t.m.sync(300);
+    ed.played();
+    t.m.seek(100);
+    expect(t.reel.rate).toBe(-1);
+    expect(ed.act(1, t.reel.elapsed)).toBe(false);
+    t.m.sync(310);
+    ed.played();
+    expect(ed.stats().reversals).toBe(0);
+  } finally {
+    t.m.close();
+  }
+});
