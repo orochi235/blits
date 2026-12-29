@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Controls written during a move are compacted and paged when the move finishes.
+
 - A historical first probe applies tied motion changes in the same wake order as a live probe.
 
 - Numbered preparation includes scoped host reads that share a checkpoint time.

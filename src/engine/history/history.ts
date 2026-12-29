@@ -70,13 +70,42 @@ export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   noteControls(mix, voice);
 }
 
+const owedControls = new WeakMap<object, Set<Voice<never, never>>>();
+
 /** Records controls without moving the score or changing when the voice next wakes. */
 export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix));
   // A move can still be walking the entries appended since the one it saw on entry.
-  if (mix.moving) return;
+  if (!mix.moving) {
+    sweepControls(mix, voice);
+    return;
+  }
+  let owed = owedControls.get(mix);
+  if (owed === undefined) owedControls.set(mix, (owed = new Set()));
+  owed.add(voice as unknown as Voice<never, never>);
+}
+
+/** Compacts and archives controls after the move releases its view of them. */
+export function sweepMovedControls<I, O>(mix: Mixer<I, O>): void {
+  const owed = owedControls.get(mix);
+  if (owed === undefined) return;
+  const sweep = () => {
+    for (const voice of owed) {
+      sweepControls(mix, voice as unknown as Voice<I, O>);
+      owed.delete(voice);
+    }
+    owedControls.delete(mix);
+  };
+  const effects = mix.transport.seekEffects;
+  if (effects === null) sweep();
+  else effects.defer(sweep);
+}
+
+function sweepControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const log = voice.log;
+  if (log === null || log.length === 0) return;
   const latest = log[log.length - 1] as Controls;
   let keep = log.length - 1;
   while (keep > 0 && log[keep - 1]?.seq === latest.seq && log[keep - 1]?.sync === latest.sync)

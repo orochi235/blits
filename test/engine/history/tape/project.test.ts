@@ -1,10 +1,11 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
-import { restedBy } from '../../../../src/engine/history/history.js';
+import { noteControls, restedBy } from '../../../../src/engine/history/history.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { moveTogether } from '../../../../src/engine/mix/move.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
@@ -2256,3 +2257,25 @@ it('orders untimed and wake-stamped changes alike on the first live and historic
   m.sync(30);
   expect(m.project({ frame }).probe(a).x).toBe(20);
 });
+
+it.each([false, true])(
+  'compacts repeated control writes during a paused move, with store %s',
+  (stored) => {
+    const history = { ms: 100, tape, store: stored ? memoryStore() : undefined };
+    const t = transport({ history });
+    const m = mix<Part, Pose>(K, {
+      name: 'player',
+      transport: t,
+      reduce: () => {
+        const voice = m.cued[0];
+        if (voice !== undefined) noteControls(m, voice);
+        return false;
+      },
+    }) as Mixer<Part, Pose>;
+    t.sync(0);
+    t.rate = 0;
+    m.cue({ patch: wave, start: 500 });
+    for (let i = 1; i <= 250; i++) moveTogether([m], 0);
+    expect(m.cued[0]?.log?.length).toBeLessThan(3);
+  },
+);
