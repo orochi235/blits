@@ -9,8 +9,10 @@ const css = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
 
 type TileCanvas = Pick<
   CanvasRenderingContext2D,
-  'fillStyle' | 'fillRect' | 'getTransform' | 'createImageData' | 'putImageData'
->;
+  'fillStyle' | 'fillRect' | 'getTransform' | 'putImageData'
+> & {
+  createImageData(width: number, height: number): ImageData;
+};
 
 /** Cells per row and column so `n` equal cells fill `w` by `h` as squarely as they can. */
 export function tiling(n: number, w: number, h: number): { cols: number; rows: number } {
