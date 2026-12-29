@@ -7,7 +7,6 @@ import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import { delayAhead, delayOf } from '../../../src/engine/voice/stagger/delay.js';
 import { Staggers } from '../../../src/engine/voice/stagger/staggers.js';
-import { unplay } from '../../../src/engine/voice/stagger/strays.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, Patch, TapeMaker } from '../../../src/types.js';
 import { tween } from '../../../src/values/motion/motion.js';
@@ -600,22 +599,20 @@ it('projects a revived motion from its fresh run', () => {
   expect(motion.read(a, 100)?.value).toBe(50);
 });
 
-it('removes every stray subject entry once a shared motion has stopped playing', () => {
-  const m = mix<Part, Pose>(K) as unknown as Mixer<Part, Pose>;
+it('drops a retired voice’s subject while a shared motion keeps playing', () => {
+  const m = mix<Part, Pose>(K);
   const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
   m.sync(0);
   const first = m.cue({ patch: motion, subjects: [a] });
-  const second = m.cue({ patch: motion, subjects: [b] });
+  m.cue({ patch: motion, subjects: [b] });
   m.probe(a);
+  m.probe(b);
   first.fade({ over: 0 });
   m.sync(40);
-  expect(m.strays.get(a)).toEqual([voiceOf(second).motion]);
-  second.fade({ over: 0 });
-  m.sync(80);
-  expect(m.strays.get(a)).toBeUndefined();
   expect(motion.read(a, 50)).toBeDefined();
   m.drop(a);
   expect(motion.read(a, 50)).toBeUndefined();
+  expect(motion.read(b, 50)).toBeDefined();
 });
 
 it('drops a retained run after its only voice retires', () => {
@@ -665,24 +662,6 @@ it('preserves a run on another mix when the patch’s last two voices retire her
   second.fade({ over: 0 });
   m.sync(80);
   expect(motion.read(a, 50)).toEqual(run);
-});
-
-it('removes a broad stray after seeking behind all its shared motion cues', () => {
-  const m = mix<Part, Pose>(K, kept(100)) as unknown as Mixer<Part, Pose>;
-  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
-  m.sync(0);
-  m.sync(20);
-  const first = m.cue({ patch: motion });
-  const second = m.cue({ patch: motion });
-  m.sync(40);
-  first.fade({ over: 0 });
-  const patch = voiceOf(second).motion;
-  if (patch === undefined) throw new Error('expected a motion patch');
-  // Simulate an outgoing voice that has left the active list. A short rewind may still reach its cue.
-  unplay(m, voiceOf(first));
-  expect(m.strayAll.has(patch)).toBe(true);
-  m.seek(0);
-  expect(m.strayAll.has(patch)).toBe(false);
 });
 
 it('uses the next answer after the last leaving reached by a projected stage', () => {

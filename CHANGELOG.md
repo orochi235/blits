@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Retiring a shared motion voice no longer keeps dropped subject IDs indexed.
+
 - Repeated retargets in one open frame queue one invalidation per subject record.
 
 - Retired voices release their unspent stagger reservations without history.

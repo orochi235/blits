@@ -42,47 +42,16 @@ export function dropFromPlayed<I, O>(
   for (const patch of patches) mix.releaseIn(patch as Motions<I>, subject, kept);
 }
 
-/** Notes a motion patch that may hold state for a subject no voice playing it reaches. */
-export function stray<I, O>(mix: Mixer<I, O>, motion: Motions<I>, subject: I): void {
-  const list = mix.strays.get(subject);
-  if (list?.includes(motion)) return;
-  if (list === undefined) mix.strays.set(subject, [motion]);
-  else list.push(motion);
-  let subjects = mix.straySubjects.get(motion);
-  if (subjects === undefined) {
-    subjects = new StraySubjects();
-    mix.straySubjects.set(motion, subjects);
-  }
-  subjects.add(subject);
-}
-
-export function clearStrays<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
-  mix.strayAll.delete(motion);
-  const subjects = mix.straySubjects.get(motion);
-  if (subjects === undefined) return;
-  for (const subject of subjects) {
-    const list = mix.strays.get(subject);
-    if (list === undefined) continue;
-    const index = list.indexOf(motion);
-    if (index >= 0) list.splice(index, 1);
-    if (list.length === 0) mix.strays.delete(subject);
-  }
-  mix.straySubjects.delete(motion);
-}
-
-/** A motion voice left the list: if its patch plays on, its subjects' state there may stray. */
+/** Removes a motion voice from its mix’s playing count. */
 export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const motion = voice.motion;
   if (motion === undefined) return;
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
-    clearStrays(mix, motion);
     return;
   }
   mix.playing.set(motion, left);
-  if (voice.named === null) mix.strayAll.add(motion);
-  else for (const subject of voice.named.list) stray(mix, motion, subject);
 }
 
 /**
@@ -219,8 +188,6 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       if (m === undefined) return Number.NaN;
       const v = cuedById(m, id);
       if (v === undefined) return Number.NaN;
-      if (v.motion !== undefined && v.named !== null && !v.named.has(subject as I))
-        stray(m, v.motion, subject as I);
       if (v.parted?.has(subject as I) !== true) return Number.NaN;
       forkStaggers(m);
       let delay: number;

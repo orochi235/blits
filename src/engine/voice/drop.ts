@@ -161,10 +161,6 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
       if (voice.parted?.size === 0) voice.parted = null;
       if (voice.parts === null && voice.parted === null) this.parters.delete(voice);
     }
-    const strays = this.strays.get(subject);
-    if (strays !== undefined)
-      for (const motion of strays) this.straySubjects.get(motion)?.delete(subject);
-    this.strays.delete(subject);
     dropFromPlayed(this, subject, kept);
     if (taping(this)) recordDrop(this, subject);
   } finally {

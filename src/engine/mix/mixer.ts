@@ -510,16 +510,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly parters = new Set<Voice<I, O>>();
   /** What an anchor can still find of voices that left without history, or past its reach. */
   readonly departed = new DepartedIndex();
-  /**
-   * Motion patches that may hold state for a subject no voice still reaching it plays, which `drop`
-   * frees besides those voices' own: per subject, a patch a voice naming it left while another
-   * voice plays on, or that the host retargeted it on; and any patch a voice over every subject
-   * left while another plays on. How many live voices play each motion patch says which.
-   */
-  readonly strays = new Store<I, Motions<I>[]>();
   staggerJournals = new Map<number, Staggers<I>>();
-  readonly straySubjects = new Map<Motions<I>, StraySubjects<I>>();
-  readonly strayAll = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();
   /** Whether a voice cued here ever `calls` its patch on lanes; never cleared, so never wrong. */
   anyCalls = false;

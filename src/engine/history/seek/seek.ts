@@ -32,7 +32,6 @@ import { heldAt } from '../../voice/records/chain.js';
 import { listEarly, meet, origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
 import { writesStaggers } from '../../voice/stagger/ledger.js';
-import { clearStrays } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import {
   apart,
@@ -800,9 +799,6 @@ function back<I, O>(
       voice.motion?.passOut(mix.owner, voice.id);
       voice.motion?.leftBehind(mix.owner, voice.id);
     }
-  for (const motion of mix.strayAll) if (!mix.playing.has(motion)) clearStrays(mix, motion);
-  for (const motion of mix.straySubjects.keys())
-    if (!mix.playing.has(motion)) clearStrays(mix, motion);
   // Woken after the frame sought, a change is asleep again there, till the wake it had.
   const woken: Dozed<I>[] = [];
   for (const motion of motions) {

@@ -366,13 +366,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   named: { back: 'derived', copy: 'own' },
   parters: { back: 'derived', copy: 'blank' },
   departed: { back: 'logged', copy: { ahead: 'own', back: 'blank' } },
-  // With `straySubjects` and `strayAll`, only ever says a patch may hold state, so a name too many
-  // costs a lookup.
-  strays: { back: 'host', copy: 'blank' },
   // Journals with anything kept; one a seek emptied leaves at the next prune.
   staggerJournals: { back: 'host', copy: 'blank' },
-  straySubjects: { back: 'host', copy: 'blank' },
-  strayAll: { back: 'host', copy: 'blank' },
   playing: { back: 'derived', copy: 'blank' },
   // Never cleared, so never wrong.
   anyCalls: { back: 'host', copy: 'blank' },
