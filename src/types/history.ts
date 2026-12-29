@@ -110,8 +110,8 @@ export type PagedStream =
  */
 export interface Paged {
   /**
-   * The mix's {@link MixOptions.name | `name`}. It is '' for a mix made alone without one, and for the transport's own
-   * records.
+   * The mix's {@link MixOptions.name | `name`}. It is '' for an unnamed standalone mix and for
+   * records owned by the transport, including marks announced through a member mix.
    */
   mix: string;
   stream: PagedStream;

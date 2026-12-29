@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- History stores are told to use the transport archive key for marks announced through a mix.
+
 - History retention documentation accounts for batched expiry of paused frames.
 
 - Debugger playback documentation covers replay from a recorded pause.
