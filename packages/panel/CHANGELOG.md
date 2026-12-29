@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Show overlapping trace names when traces move beneath a stationary pointer.
+
 - Keep custom top-bar controls clickable in floating panels.
 
 - Keep the color playhead from jumping backward as it leaves the newest swatch.
