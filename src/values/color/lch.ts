@@ -98,31 +98,35 @@ const scratch = new Loans(() => ({
  * and for ink's five numbers the chroma it holds after them. Hues that blended shorten `(a, b)` but
  * not the chroma shown, so the two travel apart. An `(a, b)` that canceled takes the other end's hue.
  */
-function motionPair(
+export function motionPair(
   width: number,
   x0: ArrayLike<number>,
   x: number,
   to: ArrayLike<number>,
   g: number,
   out: Float64Array,
+  signed = true,
+  fromWidth = width,
+  toWidth = width,
 ): void {
-  lchPair(x0, x, to, g, out, width, width, true);
+  lchPair(x0, x, to, g, out, fromWidth, toWidth, signed);
   if (width === 4) return;
   const xw = out[3] as number;
   const L = out[4] as number;
   const h = out[6] as number;
   const yw = out[7] as number;
-  const from = xw !== 0;
-  const by = from ? 1 / xw : yw !== 0 ? 1 / yw : 0;
+  const from = signed ? xw !== 0 : xw > 0;
+  const ownsTarget = signed ? yw !== 0 : yw > 0;
+  const by = from ? 1 / xw : ownsTarget ? 1 / yw : 0;
   const v = from ? x0 : to;
   const i = from ? x : g;
   out[1] = radius(v, i, by);
-  out[4] = (v[i + 3] as number) * by;
+  out[4] = (from ? fromWidth : toWidth) === 5 ? (v[i + 3] as number) * by : (out[1] as number);
   out[5] = L;
-  out[6] = yw !== 0 ? radius(to, g, 1 / yw) : (out[1] as number);
+  out[6] = ownsTarget ? radius(to, g, 1 / yw) : (out[1] as number);
   out[7] = h;
   out[8] = yw;
-  out[9] = yw !== 0 ? (to[g + 3] as number) / yw : (out[4] as number);
+  out[9] = ownsTarget ? (toWidth === 5 ? (to[g + 3] as number) / yw : (out[6] as number)) : (out[4] as number);
 }
 
 /** The length of the `(a, b)` after `i` in `v`, its coverage divided out by `s`. */

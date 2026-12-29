@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Ink interpolation preserves the length of blended hue vectors as it leaves folded stops.
+
 - Customized min, norm, screen, and darken channels no longer match patches written for separate stock channels.
 
 - Replacement color and ink keys preserve folded layers at their stops and travel from the color they show.

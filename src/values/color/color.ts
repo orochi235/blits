@@ -13,7 +13,7 @@ import {
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { blendCss, blendHex, blending, modeOf, travelColor } from './blend-modes.js';
-import { HUES, heldChroma, lchPair, shortWay } from './lch.js';
+import { HUES, heldChroma, lchPair, motionPair, shortWay } from './lch.js';
 import {
   clip,
   fromLab,
@@ -144,6 +144,8 @@ function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
   return out;
 }
 
+const INK_PAIR = new Float64Array(10);
+
 /** Two colors, four numbers or five, interpolated round the hue into ink's five. */
 function lerpInk(x: number[], y: number[], u: number): number[] {
   if (u === 0 || u === 1) {
@@ -151,17 +153,17 @@ function lerpInk(x: number[], y: number[], u: number): number[] {
     const out = doubles(5, 0);
     return (value[value.length > 4 ? 4 : 3] as number) <= 0 ? out : inked(value, 1, out);
   }
-  const p = PAIR;
-  lchPair(x, 0, y, 0, p, x.length > 4 ? 5 : 4, y.length > 4 ? 5 : 4);
-  const w = Math.max(0, lerpNumber(p[3] as number, p[7] as number, u));
-  const Cw = lerpNumber(p[1] as number, p[5] as number, u) * w;
+  const p = INK_PAIR;
+  motionPair(5, x, 0, y, 0, p, false, x.length > 4 ? 5 : 4, y.length > 4 ? 5 : 4);
+  const w = Math.max(0, lerpNumber(p[3] as number, p[8] as number, u));
+  const radius = lerpNumber(p[1] as number, p[6] as number, u) * w;
   const h = (p[2] as number) + (HUES[1] as number) * u;
   return [
-    lerpNumber(p[0] as number, p[4] as number, u) * w,
-    Math.cos(h) * Cw,
-    Math.sin(h) * Cw,
+    lerpNumber(p[0] as number, p[5] as number, u) * w,
+    Math.cos(h) * radius,
+    Math.sin(h) * radius,
     // Past gray the way turns to the opposite hue, at a chroma still above 0.
-    Math.abs(Cw),
+    Math.abs(lerpNumber(p[4] as number, p[9] as number, u) * w),
     w,
   ];
 }

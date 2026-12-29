@@ -300,3 +300,10 @@ it('preserves folded stops and travels from their shown color in replacement key
     expect(channel.lerp(layer, oklab(0xff0000), 0.01)[3]).toBe(1);
   }
 });
+
+it('keeps a folded ink hue vector continuous when leaving its stop', () => {
+  const channel = ink();
+  const folded = channel.merge(oklab(0xff0000), oklab(0x0000ff));
+  const near = channel.lerp(folded, oklab(0xff0000), 1e-8);
+  expect(Math.hypot(near[1] ?? 0, near[2] ?? 0)).toBeCloseTo(Math.hypot(folded[1] ?? 0, folded[2] ?? 0), 6);
+});
