@@ -1,5 +1,5 @@
 import { leave, noteControls, noted, releasing } from '../history/history.js';
-import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
+import { beforeRead, type Cut, doneEarly, noteDone, within } from '../history/seek/cut.js';
 import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
@@ -16,7 +16,6 @@ import {
   rampTime,
   riseWeight,
 } from '../time/clock.js';
-import { boundsCue } from '../time/cue-layer.js';
 import { mixTime } from '../time/map.js';
 import { nowFor, nowSoFar } from '../time/now.js';
 import {
@@ -368,6 +367,7 @@ export function beginFade<I, O>(
  */
 export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
   voice.state = 'live';
+  voice.returnFrom = Infinity;
   mix.lanes?.refill();
   const owner = voice.owner as Voice<I, O>;
   if (owner.state === 'done') return;
@@ -563,8 +563,8 @@ function cameBack<I, O>(voice: Voice<I, O>, now: number): number {
 /** What a child leaving tells its owner of when the owner coasts. */
 function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
-  if (!boundsCue(child))
-    h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
+  if (!child.cueBoundary)
+    h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq, doneEarly(child));
   // Without history nothing seeks back; with it, nothing seeks behind the oldest frame it keeps.
   const t = mix.transport;
   h.trim(

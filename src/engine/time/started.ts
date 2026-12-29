@@ -1,5 +1,5 @@
 import type { Voice } from '../voice/voice.js';
-import { firstUnder } from './map.js';
+import { firstUnder, openingFrom } from './map.js';
 import { ownerReadingAt } from './origin.js';
 
 interface Start {
@@ -46,17 +46,24 @@ export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
     }
     if (o === null && i === had.rebuilds.length) return had.at;
   }
-  const t = firstUnder(owner, voice.start);
-  // An owner standing still reads the child's start at every mix time since it stopped; the child
-  // started no earlier than its cue, so its fade in counts from there.
-  const at = Math.max(
-    voice.startFloor,
-    really.get(owner) ?? startedAt(owner, now),
-    t < voice.cuedAt && (voice.cueOwnerTime ?? ownerReadingAt(owner, voice.cuedAt)) === voice.start
-      ? voice.cuedAt
-      : t,
-  );
-  if (Number.isFinite(at) && at <= now) {
+  const open = really.get(owner) ?? startedAt(owner, now);
+  let at: number;
+  if (voice.begunSeq === voice.cuedSeq) {
+    // A voice that joined already playing inherits the clock's fade date, except at an exact
+    // held reading, where the cue supplies the date.
+    const first = firstUnder(owner, voice.start);
+    at = Math.max(
+      voice.startFloor,
+      open,
+      first < voice.cuedAt &&
+        (voice.cueOwnerTime ?? ownerReadingAt(owner, voice.cuedAt)) === voice.start
+        ? voice.cuedAt
+        : first,
+    );
+  } else {
+    at = openingFrom(owner, voice.start, Math.max(voice.startFloor, open, voice.cuedAt));
+  }
+  if (Number.isFinite(voice.begunSeq) && Number.isFinite(at) && at <= now) {
     const rebuilds: number[] = [];
     for (let o: Voice<I, O> | null = owner; o !== null; o = o.owner) rebuilds.push(o.rebuilds);
     started.set(voice, { local: voice.start, at, rebuilds });

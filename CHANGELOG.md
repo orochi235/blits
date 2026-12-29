@@ -8,6 +8,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
   read could see. A clock sought ahead, back, and run on split the step there in two.
+- Refuse placement cycles that only a past, ineligible `next` mark would appear to break.
+
+- Keep quiet children for clocked returns, including returns through remap plateaus and scheduled reversals, and release owners when a clock write cancels the return.
+
+- Preserve the clock that dates a child’s closing edge or the actual arrival before a keep-state seek when compacting old clocks.
+
+- Restore owner child counts and coast marks as they stood in a historical frame.
+
+- Start a pending child’s fade at its first eligible opening after the cue, even after an owner reverses.
+
+- Retire waiting children when their reversing owner reaches its own opening, including under offset and plateau remaps.
+
+- Keep a reversing owner alive for a child whose anchored start can still arrive before the owner closes.
+
+- Preserve absolute anchor times on stationary owner clocks for outs, ends, sibling starts, remembered join members, and span floors.
+
+- Retain announcements that a pending span child can still select through an `earliest` query when paging history.
+
+- Wait for every real layer before resolving a named layered show’s `played` promise in reverse.
+
+- Keep the mark selected by a pending `next` anchor when an offset delays its start past that mark.
+
+- Let score-qualified anchors follow a sibling’s start before their owner opens.
+
+- Capture anchor queries at cue time so edits to a reused query no longer change existing cues.
+
+- Use the latest lower bound for an `all` nested inside `any`, including while the mix is paused.
 
 - Preserve small GPU norm contributions when stronger ones cancel, for numeric channels and vector axes.
 

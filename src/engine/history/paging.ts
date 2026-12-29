@@ -275,9 +275,10 @@ export function pageTransport(transport: Transport): void {
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const firstSeq = first?.seq ?? transport.seq;
     const ends = endMarks(transport.announced, timeOf, firstSeq);
-    // `next` looks from a waiting voice's start, which can lie before memory's reach.
+    // Placement and span floor queries can still use marks from before memory's reach.
     for (const m of transport.members)
-      if (m.anchored > 0) for (const v of m.cued) nextPicks(m, v, reach, firstSeq, timeOf, ends);
+      if (m.anchored > 0 || m.owners !== null)
+        for (const v of m.cued) nextPicks(m, v, reach, firstSeq, timeOf, ends);
     kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);

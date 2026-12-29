@@ -404,7 +404,7 @@ function firstStart<I, O>(
         const t = reachChild(s, above.voice, start);
         // It can get there just as the stage ends, where a ramp turns it back.
         if (t < b || (t === b && childTime(s, above.voice, b) >= start)) return Math.max(a, t);
-      } else if (s.way < 0 && left && childTime(s, above.voice, b) <= 0) return Infinity;
+      } else if (s.way < 0 && left && readStage(s, b) <= 0) return Infinity;
     }
   return Infinity;
 }

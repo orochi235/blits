@@ -1,6 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
+import { projectAll } from '../../../../src/engine/history/tape/project.js';
+import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
@@ -1505,6 +1507,43 @@ it('keeps a subject fade in an earlier projection after the live fade ends', () 
   expect(m.probe(subject).x).toBe(0);
   expect(midway.probe(subject).x).toBeCloseTo(5);
   expect(m.project(50).probe(subject).x).toBeCloseTo(5);
+});
+
+it('counts only children adopted by the projected frame', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: wave, loop: false });
+  m.sync(20);
+  const frame = m.seq;
+  m.probe({ id: 'a' });
+  m.cue({ owner, patch: wave, loop: false });
+  m.sync(50);
+  projectAll(m.transport, { frame }, undefined, undefined, undefined, undefined, (copies) => {
+    const copy = copies.get(m as never) as unknown as Mixer<Part, Pose>;
+    const holding = copy.cued.find((voice) => voice.id === owner.id)?.holding;
+    expect(holding?.children).toHaveLength(1);
+    expect(holding?.kids).toBe(1);
+  });
+});
+
+it('keeps an owner’s coast in the frame before a same-frame child cut', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: wave, loop: false });
+  m.cue({ owner, patch: wave, loop: false });
+  m.sync(20);
+  const frame = m.seq;
+  m.probe({ id: 'a' });
+  child.fade({ over: 0 });
+  m.sync(50);
+  projectAll(m.transport, { frame }, undefined, undefined, undefined, undefined, (copies) => {
+    const copy = copies.get(m as never) as unknown as Mixer<Part, Pose>;
+    const group = copy.cued.find((voice) => voice.id === owner.id);
+    expect(group?.holding?.children).toHaveLength(2);
+    expect(group && markOf(copy, group, 'coast')).toBe(400);
+  });
 });
 
 it('replays a scored owner’s coast into a follower’s projected start', () => {

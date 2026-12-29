@@ -20,6 +20,7 @@ import { type Asked, previewAnswers } from '../../voice/stagger/asked.js';
 import { reservedDelay } from '../../voice/stagger/delay.js';
 import type { Voice } from '../../voice/voice.js';
 import { copyHeld, unread } from '../history.js';
+import type { Cut } from '../seek/cut.js';
 import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
 import { queuedOn } from './stagger-branches.js';
@@ -159,7 +160,7 @@ export function copyVoices<I, O>(
   voices: readonly Voice<I, O>[],
   each: (v: Voice<I, O>) => Voice<I, O>,
   pins: boolean,
-  seq?: number,
+  cut?: Cut,
   current = false,
   ahead = false,
 ): void {
@@ -172,7 +173,7 @@ export function copyVoices<I, O>(
     return copy;
   });
   ownBlends(c.cued, current || ahead ? { live: mix, copy: c.frame, reuse: current } : undefined);
-  if (mix.owners !== null) rewire(c.cued, seq);
+  if (mix.owners !== null) rewire(c.cued, cut);
 }
 
 /**

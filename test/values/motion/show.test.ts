@@ -459,6 +459,36 @@ describe('a show', () => {
     expect(m.marks(0, 1000).filter((k) => k.name === 'two' && k.mark === 'start')).toHaveLength(1);
   });
 
+  it('counts only real layers toward the show playing backward', async () => {
+    const m = make();
+    const show = play(
+      m,
+      { cues: [{ name: 'two', kind: 'w', start: 100 }] },
+      {
+        w: () => [
+          { patch: patch<Row, Pose>(500, () => ({ a: 1 }), { writes: ['a'] }) },
+          {
+            patch: patch<Row, Pose>(500, () => ({ b: 1 }), { writes: ['b'] }),
+            stagger: () => -100,
+            subjects: [r],
+          },
+        ],
+      },
+    );
+    let played: boolean | undefined;
+    void show.played.then((value) => {
+      played = value;
+    });
+    at(m, 250);
+    show.rate = -1;
+    at(m, 400);
+    await Promise.resolve();
+    expect(played).toBeUndefined();
+    at(m, 500);
+    await Promise.resolve();
+    expect(played).toBe(true);
+  });
+
   it('anchors to the first layer by name and to the layered cue by its marks', () => {
     const m = make({ history: { ms: 1000 } });
     play(

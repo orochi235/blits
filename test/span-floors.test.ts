@@ -291,15 +291,42 @@ describe('an anchored earliest across a seek', () => {
   });
 });
 
-it('anchors a sibling to a start mark before their owner opens', () => {
+it.each(['lead', { name: 'lead', score: 's' }])(
+  'anchors a sibling to a start mark before their owner opens with %j',
+  (query) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({ name: 'span', start: 1000, seek: 500 });
+    m.cue({ patch: write(700), owner, start: 0, name: 'lead', score: 's' });
+    m.cue({
+      patch: write(700),
+      owner,
+      name: 'follow',
+      score: 's',
+      anchor: { start: { with: query } },
+    });
+    expect(at(m, 'follow', 'start')).toEqual([500]);
+    m.sync(1000);
+    expect(m.probe({ id: 'subject' }).x).toBeCloseTo((2 * 500) / 700);
+  },
+);
+
+it('keeps a child pending until its paused span’s earliest announcement', () => {
   const m = mix<Row, Pose>(K);
   m.sync(0);
-  const owner = m.owns({ name: 'span', start: 1000, seek: 500 });
-  m.cue({ patch: write(700), owner, start: 0, name: 'lead' });
-  m.cue({ patch: write(700), owner, name: 'follow', anchor: { start: { with: 'lead' } } });
-  expect(at(m, 'follow', 'start')).toEqual([500]);
-  m.sync(1000);
-  expect(m.probe({ id: 'subject' }).x).toBeCloseTo((2 * 500) / 700);
+  const span = m.span({ order: 'together' });
+  m.sync(100);
+  span.rate = 0;
+  m.announce('go', { at: 300, score: 'scene' });
+  const child = m.cue({
+    owner: span,
+    patch: write(100),
+    earliest: { with: { name: 'go', score: 'scene' } },
+  });
+  m.sync(250);
+  expect(child.state).toBe('pending');
+  m.sync(310);
+  expect(child.state).toBe('live');
 });
 
 it('settles an earliest-anchor chain within the same sync', () => {

@@ -1,4 +1,5 @@
 import type { Anchor, MarkName, Placement, Query, VoiceSpec } from '../../types.js';
+import { type CueLayer, cueLayer } from './cue-layer.js';
 
 /**
  * An anchor as the engine reads it, its form told once, where the host gave it. `shift` is how far
@@ -26,6 +27,26 @@ export type Cued<I, O> = Omit<VoiceSpec<I, O>, 'anchor' | 'earliest'> & {
 
 const FORMS = ['of', 'after', 'with', 'before', 'all', 'any'] as const;
 const SIDES = ['start', 'in', 'out', 'end'] as const;
+
+/** The public fields of a query, each read by name so one a prototype getter gives is copied too. */
+export function copyQuery(query: string | Query): string | Query {
+  if (typeof query === 'string') return query;
+  const { score, name, tag, writes, resolver } = query;
+  return {
+    ...(score === undefined ? {} : { score }),
+    ...(name === undefined ? {} : { name }),
+    ...(tag === undefined ? {} : { tag }),
+    ...(writes === undefined ? {} : { writes }),
+    ...(resolver === undefined ? {} : { resolver }),
+  };
+}
+
+/** A query's copy for the engine, with the cue layer it is private to. */
+function captured(query: string | Query): string | Query {
+  const copy = copyQuery(query);
+  const layer = typeof query === 'string' ? undefined : (query as Query & CueLayer)[cueLayer];
+  return layer === undefined ? copy : Object.assign(copy, { [cueLayer]: layer });
+}
 
 /**
  * Reads the form of an anchor the host gave as `side`, and refuses one that has none, has two, sets a
@@ -67,7 +88,7 @@ export function readAnchor(a: Anchor, side: string): Target {
     throw new RangeError(`blits: a placement's ${side} is offset by a finite ms, not ${by}`);
   return {
     form,
-    query: a[form] as string | Query,
+    query: captured(a[form] as string | Query),
     mark: form === 'of' ? (mark as MarkName) : form === 'after' ? 'end' : 'start',
     by,
     shift: form === 'before' ? -(by ?? 0) : (by ?? 0),
@@ -87,7 +108,7 @@ export function anchorOf(t: Target): Anchor {
     return { [t.form]: t.members.map(anchorOf) } as unknown as Anchor;
   const { form, by } = t;
   return {
-    [form]: t.query,
+    [form]: captured(t.query),
     ...(form === 'of' && { mark: t.mark }),
     ...(by !== undefined && { by }),
   } as unknown as Anchor;

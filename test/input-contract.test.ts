@@ -40,6 +40,7 @@ import {
 import { play } from '../src/show.js';
 import type { Anchor, Channel, Kit } from '../src/types.js';
 import { motionOf } from '../src/values/motion/motion.js';
+import { memoryStore } from './store.js';
 
 // Numbers are refused where they are given, never each frame (docs/decisions.md, Behavior): one row
 // per constructor and option refused, with the message it throws.
@@ -694,4 +695,65 @@ it('refuses a direct read of a subject field outside a shader patch’s declarat
       writes: ['v'],
     }),
   ).toThrow(/subject field y is not declared/);
+});
+
+it.each([100, 200])('uses the next cutoff when checking an anchor cycle (mark at %i)', (at) => {
+  const m = mix<object, { x: number }>(kit({ x: sum() }), {
+    history: { ms: 1000, tape: createHistory },
+  });
+  const hold = patch<object, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.announce('beat', { at });
+  m.sync(150);
+  const lead = m.cue({
+    patch: hold,
+    name: 'lead',
+    anchor: { start: { with: { name: 'beat', resolver: 'next' } } },
+  });
+  const cue = () => m.cue({ patch: hold, name: 'beat', anchor: { start: { with: 'lead' } } });
+  if (at < 150) expect(cue).toThrow(/placement waits on itself/);
+  else {
+    const follower = cue();
+    m.sync(210);
+    expect([lead.state, follower.state]).toEqual(['live', 'live']);
+  }
+});
+
+it.each([false, true])(
+  'lets a next anchor follow a namesake that left after a start in the past (numeric anchor: %s)',
+  (anchored) => {
+    const m = mix<object, { x: number }>(kit({ x: sum() }), {
+      history: { ms: 5, every: 1, tape: createHistory, store: memoryStore() },
+    });
+    const hold = patch<object, { x: number }>(10, () => ({ x: 1 }), { writes: ['x'] });
+    m.sync(0);
+    m.cue({ patch: hold, start: 10, name: 'source' });
+    for (const t of [10, 20, 30, 40, 50]) m.sync(t);
+    const out = { of: { name: 'source', resolver: 'next' as const }, mark: 'end' as const };
+    const cue = (start: number) =>
+      m.cue({
+        patch: hold,
+        loop: true,
+        name: 'source',
+        ...(anchored ? { anchor: { start, out } } : { start, anchor: { out } }),
+      });
+    expect(() => cue(25)).toThrow(/placement waits on itself/);
+    expect(() => cue(15)).not.toThrow();
+  },
+);
+
+it('accepts a cycle broken by a next announcement its pending anchor still holds', () => {
+  const m = mix<object, { x: number }>(kit({ x: sum() }));
+  const hold = patch<object, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.announce('beat', { at: 100 });
+  const lead = m.cue({
+    patch: hold,
+    name: 'lead',
+    anchor: { start: { with: { name: 'beat', resolver: 'next' }, by: 100 } },
+  });
+  m.sync(150);
+  const follower = m.cue({ patch: hold, name: 'beat', anchor: { start: { with: 'lead' } } });
+  m.sync(210);
+  expect([lead.state, follower.state]).toEqual(['live', 'live']);
 });

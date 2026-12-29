@@ -153,6 +153,10 @@ const UNMOVED: string[] = [
   'voice.stamps',
   'voice.unreachedBits',
   'voice.weights',
+  // These scenes do not place an absolute floor on a stationary span or keep an owner for a quiet return.
+  'voice.floorSeenAt',
+  'voice.returnFrom',
+  'voice.returnsAt',
   // Moved only once history lets a voice go, or by a second seek.
   'mix.departed',
   'voice.spares',
