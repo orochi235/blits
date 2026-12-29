@@ -1,0 +1,445 @@
+{
+ "run": 930,
+ "areas": [
+  {
+   "area": "apps.playground.widgets.ScoreLanes.geometry",
+   "ledgerCommit": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/widths.ts",
+        "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/score.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHeaders.ts",
+        "apps/playground/src/blits/score.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/drag.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Cropped labels overrun the ruler (scour) — fixed a183acc6f",
+       "sha": "a183acc6f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Cropping splits emoji (scour) — fixed a183acc6f",
+       "sha": "a183acc6f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Merged labels repeat announcements (scour) — fixed d2925da94",
+       "sha": "d2925da94"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Collision merging absorbs clear labels (scour) — fixed d2925da94",
+       "sha": "d2925da94"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Interior ruler ticks overlap (scour) — fixed 55b00536d. The regression uses a tick pair that survives endpoint clearing.",
+       "sha": "55b00536d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Expired groups still accept link drops (scour) — fixed f6fd64106",
+       "sha": "f6fd64106"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Header padding delays the fade (scour) — fixed f6fd64106",
+       "sha": "f6fd64106"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Inverted group extents draw bars (scour) — fixed f6fd64106",
+       "sha": "f6fd64106"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Link drops miss the clip outline (scour) — fixed d307516e6",
+       "sha": "d307516e6"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Coincident ends lose the owner’s fade (scour) — fixed 4cf0e5d77",
+       "sha": "4cf0e5d77"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Nested clips lose overlapping owner fades (scour) — fixed 4cf0e5d77",
+       "sha": "4cf0e5d77"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Link midpoint ties select different edges (scour) — fixed 96b14d15f",
+       "sha": "96b14d15f"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Rightward loop drags never set an end (scour) — fixed 8571c79e6",
+       "sha": "8571c79e6"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour930-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.31946435,
+     "minutes": 11.863316666666666
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.app.SpecFields",
+   "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/FitReadout.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/SpecFields.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/App.tsx",
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Beat presets can select a namesake voice (scour) — fixed 95684723f",
+       "sha": "95684723f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Presets offer unreachable loop ends (scour) — fixed 95684723f",
+       "sha": "95684723f"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Beat presets hide the live wait (scour) — fixed 95684723f",
+       "sha": "95684723f"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] A lone span child gets an unusable example (scour) — fixed 95684723f",
+       "sha": "95684723f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] End presets preserve invalid span starts (scour) — fixed 8ff227f00",
+       "sha": "8ff227f00"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Clearing a required anchor silently fails (scour) — fixed 8ff227f00",
+       "sha": "8ff227f00"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Fit readings wrap in narrow columns (scour) — fixed 582f54ea3",
+       "sha": "582f54ea3"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Motion voices offer an ineffective freeze setting (scour) — fixed 41db01540",
+       "sha": "41db01540"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A drag can edit a replacement composition (scour) — fixed 572871a07",
+       "sha": "572871a07"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour930-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9134753192307693,
+     "minutes": 8.213065384615385
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.cueGroups",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/expr.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pointer.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pointer.ts",
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/cueBlend.ts",
+        "src/engine/mix/signals/blend.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Async initializers leak rejections (scour) — fixed 00a23896f",
+       "sha": "00a23896f"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Pointer curves leak rejections (scour) — fixed 00a23896f",
+       "sha": "00a23896f"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Custom pointer weights lose level dependencies (scour) — fixed a3258013a. The input wrapper preserves the spatial bound. Historical projection replays the recorded level, while live seek reads the current level.",
+       "sha": "a3258013a"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] A faulted blend selector plays its first member (scour) — fixed 6c3801a96",
+       "sha": "6c3801a96"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour930-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.40598903076923076,
+     "minutes": 3.650251282051282
+    }
+   ]
+  }
+ ],
+ "commit": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T18:25:17.619Z"
+}
