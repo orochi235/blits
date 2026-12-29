@@ -17,8 +17,13 @@ interface Mark {
 }
 
 function keep(takes: Meeting[], entry: Meeting, first: number): void {
-  if (takes.at(-1)?.seq === entry.seq) takes[takes.length - 1] = entry;
-  else takes.push(entry);
+  const last = takes.at(-1);
+  if (last?.seq === entry.seq) {
+    if ((last.firstSeq ?? last.seq) < last.seq) {
+      takes[takes.length - 1] = { ...last, seq: last.seq - 1 };
+      takes.push(entry);
+    } else takes[takes.length - 1] = entry;
+  } else takes.push(entry);
   let skip = 0;
   while ((takes[skip + 1]?.seq ?? Infinity) <= first) skip++;
   if (skip > 0) takes.splice(0, skip);
