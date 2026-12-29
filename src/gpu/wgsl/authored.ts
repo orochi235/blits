@@ -109,7 +109,7 @@ const KERNEL = moduleNames(
  * the helpers of whichever channels and runners it takes, which are all `blits_` or `BLITS_`.
  */
 const GENERATED =
-  /^(?:blits_.*|BLITS_.*|subjects|table|values|frame|outv|persub|Subject|main|(?:Out|run|fold)_\d+)$/;
+  /^(?:blits_.*|BLITS_.*|subjects|table|values|frame|outv|persub|Subject|main|(?:Out|Subject|run|fold)_\d+)$/;
 
 /** Whether the kernel declares `name` around a shader, so it is not the author's to read. */
 const engine = (name: string) => KERNEL.has(name) || GENERATED.test(name);
@@ -169,6 +169,8 @@ interface Bindings {
   lookup: string;
   /** An alias of `f32`, whose own name a local may take. */
   number: string;
+  fields: ReadonlySet<string>;
+  memberPrefix: string;
 }
 
 /** The indices of the tokens that stand where WGSL takes a type. */
@@ -191,6 +193,7 @@ function boundMembers(
   words: readonly string[],
   params: string,
   lists: ReadonlyMap<number, number>,
+  authored?: Pick<Bindings, 'fields' | 'memberPrefix'>,
 ): { edits: Edit[]; receivers: Set<number> } {
   const edits: Edit[] = [];
   const receivers = new Set<number>();
@@ -201,7 +204,12 @@ function boundMembers(
     const { owner, start, nameAt } = receiver;
     if (!BOUND.has(owner)) continue;
     receivers.add(nameAt);
-    const bound = owner === 'params' ? `${params}${field}` : `${owner}.${memberOf(field)}`;
+    if (owner === 'subject' && authored !== undefined && !authored.fields.has(field))
+      throw new Error(`blits: subject field ${field} is not declared in shaderPatch fields`);
+    const bound =
+      owner === 'params'
+        ? `${params}${field}`
+        : `${owner}.${memberOf(field, authored?.memberPrefix)}`;
     const from = tokens[start]?.index as number;
     const to = (tokens[i + 1]?.index as number) + field.length;
     // Its parentheses stay, so the receiver never runs into the token before it, as `if(subject).x`.
@@ -216,8 +224,9 @@ function boundBody(
   src: string,
   module: ReadonlySet<string>,
   scope: string,
-  { params, tables, base, lookup, number }: Bindings,
+  bindings: Bindings,
 ): { body: string; readsPass: boolean } {
+  const { params, tables, base, lookup, number } = bindings;
   const tokens = wgslTokens(src);
   const words = tokens.map(([word]) => word);
   const start = (i: number) => tokens[i]?.index as number;
@@ -225,7 +234,7 @@ function boundBody(
   const named = meanings(words, module, true);
   const lists = templateLists(words);
   const types = typePlaces(words, lists);
-  const { edits, receivers } = boundMembers(tokens, words, params, lists);
+  const { edits, receivers } = boundMembers(tokens, words, params, lists, bindings);
   let readsPass = false;
   for (const [i, word] of words.entries()) {
     const meaning = named[i];
@@ -350,6 +359,7 @@ export interface Authored {
   readonly readsPass: boolean;
   /** Everything the author wrote, which a generated name must not be in. */
   readonly source: string;
+  readonly memberPrefix: string;
   /** The table lookup the body calls and the type it casts to, each a helper; none without tables. */
   readonly lookup: readonly string[];
   scoped(scope: string): { helpers: string; body: string };
@@ -361,6 +371,8 @@ export function authored(
   helpers: string,
   params: readonly string[],
   placed: readonly PlacedTable[],
+  fields: readonly string[] = [],
+  writes: readonly string[] = [],
 ): Authored {
   const { directives, declarations } = shaderDirectives(helpers);
   const declared = wgslTokens(declarations).map(([word]) => word);
@@ -381,6 +393,8 @@ export function authored(
       );
   const bindings: Bindings = {
     params: unused('params_', sources),
+    fields: new Set(fields),
+    memberPrefix: unused('blits_', [...sources, ...fields, ...writes]),
     tables,
     base: unused('blits_table_base', sources),
     // The helpers' names are scoped, so only a local can hide these two.
@@ -413,6 +427,7 @@ export function authored(
     readsPass,
     stateful: moduleNames(declared, VARIABLE).size > 0,
     source: `${body}\n${declarations}`,
+    memberPrefix: bindings.memberPrefix,
     // Apart, as a kernel keeps one of each text, and two patches may share either name alone.
     lookup:
       placed.length === 0 ? [] : [`alias ${bindings.number} = f32;`, tableHelper(bindings.lookup)],

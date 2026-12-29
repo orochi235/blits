@@ -17,12 +17,11 @@ const TAKEN = new Set(
   writeonly yield`.split(/\s+/),
 );
 
-/**
- * The member of the kernel's `Subject` or `Out_<i>` struct that holds the field or channel `name`:
- * the name itself, so a copy of `subject` or `out` has the members its author knows. A name WGSL
- * takes for no member goes under a prefix, and so does one with that prefix, so no two share one.
- */
-export const memberOf = (name: string): string =>
-  TAKEN.has(name) || name === '_' || name.startsWith('__') || name.startsWith('blits_')
-    ? `blits_${name}`
+/** A private name for members WGSL reserves, using a collision-free prefix for authored shaders. */
+export const memberOf = (name: string, prefix?: string): string =>
+  TAKEN.has(name) ||
+  name === '_' ||
+  name.startsWith('__') ||
+  (prefix === undefined && name.startsWith('blits_'))
+    ? `${prefix ?? 'blits_'}${name}`
     : name;

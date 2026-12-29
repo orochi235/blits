@@ -167,7 +167,7 @@ export function shaderPatch<
     writes,
   };
   const source = withoutComments(shader.wgsl);
-  const written = authored(source, withoutComments(shader.helpers), params, placed);
+  const written = authored(source, withoutComments(shader.helpers), params, placed, fields, writes);
   const runner: Runner = {
     key: `shader:${made++}`,
     helpers: written.lookup,

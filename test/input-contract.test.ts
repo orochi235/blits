@@ -679,3 +679,14 @@ it('refuses a paging store as the history default for independent clocks', () =>
     registry.history = undefined;
   }
 });
+
+it('refuses a direct read of a subject field outside a shader patch’s declarations', () => {
+  expect(() =>
+    shaderPatch<{ x: number; y: number }, { v: number }>(1, {
+      fields: { x: 'f32' },
+      wgsl: 'out.v = (subject).y;',
+      at: (_phase, subject) => ({ v: subject.y }),
+      writes: ['v'],
+    }),
+  ).toThrow(/subject field y is not declared/);
+});

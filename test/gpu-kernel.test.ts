@@ -179,7 +179,7 @@ describe('kernel', () => {
   });
   it('gives every runner the lag of the subject it runs for', () => {
     expect(k.code).toContain(
-      'fn run_0(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: f32) -> Out_0',
+      'fn run_0(phase: f32, pass_index: i32, subject: Subject_0, blits_base: u32, blits_sub: u32, lag: f32) -> Out_0',
     );
     expect(k.code).toContain('fn blits_take(o: u32, i: u32) -> BlitsTake');
     expect(k.code.match(/blits_take\(o, i\)/g)).toHaveLength(2);
@@ -291,11 +291,39 @@ describe('kernel', () => {
     ).toBe('out.x = subject.x + sample . subject . x + sample.out.y + sample.params.gain;');
   });
 
+  it('scopes subject fields and keeps valid names on copied input and output', () => {
+    const first = shaderPatch<
+      { cast: number; blits_cast: number },
+      { cast: number; blits_cast: number }
+    >(1, {
+      fields: { cast: 'f32', blits_cast: 'f32' },
+      wgsl: 'let s = subject; var o = out; o.blits_cast = s.blits_cast; out = o; out.cast = subject.cast;',
+      at: (_phase, s) => s,
+      writes: ['cast', 'blits_cast'],
+    });
+    const second = shaderPatch<{ other: number }, { v: number }>(1, {
+      fields: { other: 'f32' },
+      wgsl: 'out.v = subject.other;',
+      at: (_phase, s) => ({ v: s.other }),
+      writes: ['v'],
+    });
+    const { code } = kernel(
+      [runnerOf(first), runnerOf(second)],
+      new Map([...channels, ['cast', sum], ['blits_cast', sum]]),
+    );
+    expect(code).toContain('struct Subject_0 { blits__cast: f32, blits_cast: f32, }');
+    expect(code).toContain('struct Subject_1 { other: f32, }');
+    expect(code).toContain('struct Out_0 { blits__cast: f32, blits_cast: f32, }');
+    expect(code).toContain('o.blits_cast = s.blits_cast');
+    expect(code).toContain('out.blits__cast = subject.blits__cast');
+    expect(code).toContain('d.blits__cast');
+  });
+
   it('prefixes the names an author wrote, so a reserved word such as cast is fine', () => {
     expect(prefixed('out.cast = subject.loop * params.var; let out2 = 1.0;')).toBe(
       'out.blits_cast = subject.blits_loop * params_var; let out2 = 1.0;',
     );
-    expect(k.code).toContain('struct Subject { w: f32, x: f32, }');
+    expect(k.code).toContain('struct Subject { field_0: f32, field_1: f32, }');
   });
 });
 

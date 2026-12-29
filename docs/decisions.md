@@ -431,7 +431,9 @@ runs at the precision of its runtime.
 - **The kernel's `Subject` and `Out` structs name their members as the author did** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.authored` D50), so a copy of either works as WGSL says it does. They had prefixes, which only a member
   read straight from `subject` or `out` was given. Following aliases through the source would have been a second type
-  checker, and refusing a copy would have refused valid WGSL. A name WGSL reserves keeps a prefix, and works read directly.
+  checker, and refusing a copy would have refused valid WGSL. Each runner receives its own projection of the storage
+  row, with only the fields it declared. Direct reads of undeclared fields are refused at construction. A name WGSL
+  reserves gets an escape prefix absent from the shader and its declarations, and works read directly.
 - **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
   0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5

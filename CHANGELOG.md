@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Give each shader patch only its declared subject fields and refuse undeclared direct reads at construction. Copied subjects and outputs keep valid names beginning with `blits_`.
+
 - Check development GPU twins for each bound shader patch and release shared checks as contributors are collected.
 
 - Keep steep linear easings on the CPU when rounding progress would change their output.

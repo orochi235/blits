@@ -98,7 +98,7 @@ export function kernel(
   const lines: string[] = [];
   const add = (...l: string[]) => lines.push(...l);
   add(
-    `struct Subject { ${fields.length === 0 ? 'pad_: f32,' : fields.map((f) => `${memberOf(f)}: f32,`).join(' ')} }`,
+    `struct Subject { ${fields.length === 0 ? 'pad_: f32,' : fields.map((_, i) => `field_${i}: f32,`).join(' ')} }`,
   );
   add('@group(0) @binding(0) var<storage, read> subjects: array<Subject>;');
   add('@group(0) @binding(1) var<storage, read> table: array<f32>;');
@@ -170,22 +170,34 @@ export function kernel(
       '}',
     );
   });
+  const members = runners.map((r) => (name: string) => memberOf(name, r.authored?.memberPrefix));
+  const subjects = runners.map((r, i) => {
+    const member = members[i] as (name: string) => string;
+    const empty = `${r.authored?.memberPrefix ?? 'blits_'}pad: f32,`;
+    const fieldsOfRunner = r.fields.map((name) => `${member(name)}: f32,`).join(' ');
+    add(`struct Subject_${i} { ${fieldsOfRunner || empty} }`);
+    const args = r.fields.map((name) => `subject.field_${fields.indexOf(name)}`);
+    return `Subject_${i}(${args.join(', ') || '0.0'})`;
+  });
   runners.forEach((r, i) => {
+    const member = members[i] as (name: string) => string;
     const writes = r.writes.map((n) => ({ n, axes: inputOf(types.get(n)) }));
-    add(`struct Out_${i} { ${writes.map((w) => `${memberOf(w.n)}: ${ty(w.axes)},`).join(' ')} }`);
+    add(`struct Out_${i} { ${writes.map((w) => `${member(w.n)}: ${ty(w.axes)},`).join(' ')} }`);
     add(
-      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: ${r.motionLag ? 'vec2f' : 'f32'}) -> Out_${i} {`,
+      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject_${i}, blits_base: u32, blits_sub: u32, lag: ${r.motionLag ? 'vec2f' : 'f32'}) -> Out_${i} {`,
     );
     add(`  var out: Out_${i};`, `  ${bodies[i]}`, '  return out;', '}');
   });
   const index = new Map(outputs.map((o, c) => [o.name, c]));
-  const arms = (body: (name: string, c: number, axes: number) => string) =>
+  const arms = (body: (name: string, c: number, axes: number, read: string) => string) =>
     runners
       .map((r, i) => {
         const inner = r.writes
           .map((n, j) => {
             if (!index.has(n)) return '';
-            const b = body(n, index.get(n) as number, inputOf(channels.get(n)));
+            const member = members[i] as (name: string) => string;
+            const axes = inputOf(channels.get(n));
+            const b = body(n, index.get(n) as number, axes, arr(axes, `d.${member(n)}`));
             const f = r.flags?.[j];
             return f === undefined
               ? b
@@ -195,7 +207,7 @@ export function kernel(
           .join(' ');
         const sub = r.stride ? `sub + i * ${r.stride}u` : '0u';
         const lag = r.motionLag ? 'tk.clock_lag' : 'tk.lag';
-        return `      case ${i}u: { let d = run_${i}(tk.phase, tk.pass_index, subject, base, ${sub}, ${lag}); ${inner} }`;
+        return `      case ${i}u: { let d = run_${i}(tk.phase, tk.pass_index, ${subjects[i]}, base, ${sub}, ${lag}); ${inner} }`;
       })
       .join('\n');
   add(
@@ -237,8 +249,8 @@ export function kernel(
   );
   add(
     arms(
-      (n, c, axes) =>
-        `{ let v = ${arr(axes, `d.${memberOf(n)}`)}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${roleLerpWgsl(channels.get(n), axes, `rv_${c}[r]`)} } rt_${c}[r] = total; }`,
+      (n, c, axes, read) =>
+        `{ let v = ${read}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${roleLerpWgsl(channels.get(n), axes, `rv_${c}[r]`)} } rt_${c}[r] = total; }`,
     ),
   );
   add('      default: {}', '    }', '  }');
@@ -258,7 +270,7 @@ export function kernel(
     '    if (!tk.shows || !(w > 0.0)) { continue; }',
     `    switch u32(table[o + ${Col.SHADER}u]) {`,
   );
-  add(arms((n, c, axes) => `acc_${c} = fold_${c}(acc_${c}, ${arr(axes, `d.${memberOf(n)}`)}, w);`));
+  add(arms((_n, c, _axes, read) => `acc_${c} = fold_${c}(acc_${c}, ${read}, w);`));
   add('      default: {}', '    }', '  }');
   outputs.forEach((o, c) => {
     const b = (channels.get(o.name) as ChannelCode).bounds;
