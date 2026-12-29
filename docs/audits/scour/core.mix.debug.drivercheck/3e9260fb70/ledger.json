@@ -123,6 +123,66 @@
    "at": "2026-12-27T11:40:21.391Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3050066,
+   "minutes": 1.8385333333333334,
+   "at": "2026-12-29T07:53:47.738Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2900906,
+   "minutes": 1.9052333333333333,
+   "at": "2026-12-29T07:55:44.181Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2617874,
+   "minutes": 1.2852333333333334,
+   "at": "2026-12-29T07:57:04.263Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3335745,
+   "minutes": 2.278116666666667,
+   "at": "2026-12-29T07:59:27.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.32817460000000004,
+   "minutes": 2.1642666666666663,
+   "at": "2026-12-29T08:01:40.939Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -2411,12 +2471,14 @@
    "firstOccasion": 8,
    "sightings": [
     8,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      8,
-     10
+     10,
+     11
     ]
    }
   },
@@ -2432,14 +2494,27 @@
    "firstOccasion": 8,
    "sightings": [
     8,
-    10
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
    ],
    "sources": {
     "codex": [
      8,
-     10
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
     ]
-   }
+   },
+   "fix": [
+    "src/engine/mix/debug/baseline.ts"
+   ]
   },
   {
    "id": "D76",
@@ -2459,6 +2534,349 @@
     "codex": [
      8,
      10
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Reusing an array prefix merges objects that were shared in an earlier frame but are no longer shared in the later one",
+   "where": "src/engine/mix/debug/baseline.ts:99 (reusePrefix)",
+   "severity": "medium",
+   "scenario": "A scene reports two lists whose first entry refers to one shared record. On the next frame it appends to both lists and replaces the first entries with two independent records containing the same fields. Each prefix independently reuses the same saved node, so the expected frame still shares a record and the checker rejects an identical shared-transport run.",
+   "size": "design",
+   "cause": "prefix reuse tracks fresh-to-saved mappings without checking the reverse mapping across paths",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/baseline.ts"
+   ]
+  },
+  {
+   "id": "D78",
+   "claim": "The rebase check misses an extra emission when the output is a rolling log",
+   "where": "src/engine/mix/debug/drivercheck.ts:236 (checks)",
+   "severity": "medium",
+   "scenario": "A scene declares `output: 'log'` and returns the most recent event in a one-entry rolling log, which docs/drivers.md explicitly permits. The driver incorrectly emits an event on the first non-advancing sync after rebase. The next ordinary frame emits the correct event and replaces the extra one before the first comparison. The earlier ruling's next-frame detection holds for a growing log, but fails for the documented rolling log.",
+   "size": "line",
+   "cause": "the first rebase frame is skipped for both output modes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
+  },
+  {
+   "id": "D79",
+   "claim": "The size limit is checked only under a one-second history, so growth beyond it under other history lengths goes unchecked",
+   "where": "src/engine/mix/debug/drivercheck.ts:278 (checks)",
+   "severity": "medium",
+   "scenario": "A driver sizes its buffer from the history it receives, as DriverRun.limit documents. Its short-history path uses a bounded ring, while its long-history path retains one extra event beyond the configured bound. The ordinary run exercises that path but never calls size, and the one-second run checks a different buffer, so the checker returns no size problem.",
+   "fix": [
+    "src/engine/mix/debug/driver-run.ts"
+   ],
+   "size": "function",
+   "cause": "size sampling is confined to a separately configured playback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A mismatch between Date values is reported without the differing values",
+   "where": "src/engine/mix/debug/outputs.ts:116 (difference)",
+   "severity": "low",
+   "scenario": "A scene reports a Date beside a callback, as the conformance tests exercise. When the date differs on the shared transport, the comparator detects the timestamp mismatch. Both dates render as empty records and the diagnostic walk finds no enumerable fields, leaving the report to distinguish `{}` from `another {}` without showing either timestamp or the field that changed.",
+   "size": "function",
+   "cause": "diagnostic traversal omits the native values compared by sameOutput",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ]
+  },
+  {
+   "id": "D81",
+   "claim": "The pause check wrongly reports new output that comes after the scene resumes",
+   "where": "src/engine/mix/debug/drivercheck.ts:208 (checks)",
+   "severity": "medium",
+   "scenario": "Use the conformance test's turning scene with 200 frames, a turn to rate 0 at frame 100, and a turn to rate 1 at the same mix time after 20 held frames. The checker writes rate 0 once, then the scene's normal frame work resumes the clock inside the 30-frame check. The next advancing frame legitimately changes the mix time in the output, which is reported as output changing at rate 0.",
+   "size": "function",
+   "cause": "the pause loop assumes its initial rate write remains in force",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A callable in the output can hide a sharing mismatch in an Error cause",
+   "where": "src/engine/mix/debug/outputs.ts:11 (snapshot)",
+   "severity": "low",
+   "scenario": "A driver outputs a callback, the plain error detail record, and an Error constructed with that record as its cause. A shared-transport regression gives the Error a separate but equal detail record. The callback forces both snapshots through cloneOutput, where copiedNative clones each Error in isolation from the rest of the graph. The snapshots lose the alias in both runs and the checker accepts the changed output.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "fallback clones Error independently of its surrounding graph",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Reusing the prefix of a cyclic array leaves its entries pointing back to an earlier frame's array instead of the current one",
+   "where": "src/engine/mix/debug/baseline.ts:105 (reusePrefix)",
+   "severity": "medium",
+   "scenario": "A growing plain-data event log contains a header with a reference back to the log, for example `log.push({ log })` followed by appending ordinary events. Prefix pairing accepts the reference to the old root as corresponding to the new root. The retained header then rebuilds its reference as the old, shorter array. Identical standalone and shared runs compare unequal at the first append, because `sameOutput` checks reference correspondence.",
+   "fix": [
+    "src/engine/history/host-equal.ts"
+   ],
+   "size": "function",
+   "cause": "prefix pairing excludes the root without checking whether a retained entry references it",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "The checker skips the size bounds on shared and paused runs, so growth there goes unchecked",
+   "where": "src/engine/mix/debug/drivercheck.ts:273 (checks)",
+   "severity": "medium",
+   "scenario": "A driver testing shared-transport support declares a size and a limit of 60 on every run, but omits its cache eviction when attached to a transport. It can return the same output on every run. The shared cache exceeds 60 during the ordinary 240-frame check, yet the only size samples come from the separate standalone run and the checker passes. The documented size check applies after every frame.",
+   "fix": [
+    "src/engine/mix/debug/driver-run.ts"
+   ],
+   "size": "design",
+   "cause": "size validation is confined to the standalone warmup and endurance run",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Map and Set differences are reported as indistinguishable empty records",
+   "where": "src/engine/mix/debug/outputs.ts:116 (difference)",
+   "severity": "low",
+   "scenario": "In the checker's existing Map and Set cases, standalone and shared outputs differ in their collection values. The comparison detects the mismatch, but both diagnostic passes inspect only enumerable own keys and omit the contents. With the same callable beside each collection, the sentence shows the same output twice with an “another” prefix and gives neither the changed value nor its location.",
+   "size": "function",
+   "cause": "diagnostic traversal omits the comparator's value-bearing built-in containers",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ]
+  },
+  {
+   "id": "D86",
+   "claim": "An explicit scene seek leaves discarded frames in the replay line",
+   "where": "src/engine/mix/debug/driver-run.ts:64 (run.frame)",
+   "severity": "medium",
+   "scenario": "A restoring scene plays forward for 200 frames, seeks back to its first frame once from its frame callback, then continues forward for the remaining 40 frames. The recorder only trims its stretches when a negative-rate drive is active, so the line still includes frames of the discarded future. The ordinary replay selects a quarter-way frame from that future and tries to seek by its stale sequence number. The checker should choose a surviving stretch and does not need the driver to run backward to encounter a discarded future.",
+   "size": "design",
+   "cause": "timeline bookkeeping recognizes reverse-rate drive but ignores explicit backward seeks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/driver-run.ts"
+   ]
+  },
+  {
+   "id": "D87",
+   "claim": "Growing logs whose entries are Maps or Sets lose prefix sharing altogether in the baseline",
+   "where": "src/engine/mix/debug/baseline.ts:108 (reusePrefix)",
+   "severity": "medium",
+   "scenario": "In a growing event log with a Map of fields per event, comparison describes each Map through newly allocated entry arrays. Those transient arrays enter the pairs returned by pairOutputPrefix and were never saved by Baseline. Reuse therefore fails even for an unchanged prefix, and a baseline retains a separate copy of the entire accumulated log on every frame, with quadratic storage.",
+   "fix": [
+    "src/engine/history/host-equal.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic comparison nodes included in reuse mapping",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Replay after reversing can stay paused when recorded calls lie ahead",
+   "where": "src/engine/mix/debug/driver-run.ts:93 (stand)",
+   "severity": "medium",
+   "scenario": "A restoring scene plays forward, cues a voice during that stretch, then reverses past the cue and is still reversing when the check ends its initial playback. stand writes rate 0 and syncs, but the pending recorded cue keeps the transport's drive active. The seek reanchors that drive with its rate still 0. Subsequent syncs cannot play through the selected forward stretch, so even output that reads the correct mix time can fail the seek comparison.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts",
+    "src/engine/mix/debug/driver-replay.ts"
+   ],
+   "size": "design",
+   "cause": "stopping a reverse drive does not restore taped forward playback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "The new-branch comparison expects unrelated future calls that the fork discards",
+   "where": "src/engine/mix/debug/driver-replay.ts:102 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "A restoring scene starts a second voice once during frame work, after the branch point, and supplies a separate taped impulse as DriverRun.call. The dummy host call forks before both, so neither recorded call plays on the new branch. The one-time scene cue has already run and is not issued again. The checker compares against the straight-through run with only the impulse omitted, where the second voice was still cued, and reports a correctly branched driver as broken.",
+   "size": "design",
+   "cause": "branch reference is a straight run with different host calls",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A size supplied only by the shared run can omit its mandatory limit without being reported",
+   "where": "src/engine/mix/debug/drivercheck.ts:273 (checks)",
+   "severity": "medium",
+   "scenario": "A driver exposes size for its shared-transport queue and omits it for the solo implementation. If it forgets the queue's limit, the checker returns no problem because checksSize comes exclusively from the solo run. The documented requirement applies to any run that provides size.",
+   "fix": [
+    "src/engine/mix/debug/driver-run.ts"
+   ],
+   "size": "function",
+   "cause": "limit validation is gated by another run's optional method",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
     ]
    }
   }
@@ -2554,15 +2972,40 @@
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": false
+  },
+  {
+   "id": "D68",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "to": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "changed": false
+  },
+  {
+   "id": "D69",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "to": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "changed": false
   }
  ],
- "reviewAt": "1d25cb70e65b7a86f59e3b6df6a05b2e6df9ee91",
+ "reviewAt": "3311a367d8f9df5f7750e48c7b0d3021825277e0",
  "fixMoves": [
   {
    "run": 221,
    "after": 5,
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "498bb561b399e14f2bb1ce29be269d62f928695f",
+   "changed": true
+  },
+  {
+   "run": 772,
+   "after": 10,
+   "from": "1d25cb70e65b7a86f59e3b6df6a05b2e6df9ee91",
+   "to": "4f94287abcc9a9c40f563b3618831643adb49a8a",
    "changed": true
   }
  ],
@@ -2573,6 +3016,12 @@
    "to": "1d25cb70e65b7a86f59e3b6df6a05b2e6df9ee91",
    "kept": 1,
    "gained": 3
+  },
+  {
+   "after": 10,
+   "from": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "to": "3311a367d8f9df5f7750e48c7b0d3021825277e0",
+   "kept": 0.942
   }
  ]
 }
