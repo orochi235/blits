@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Driver checks compare plain output fields without running serializers and accept detached buffers and views.
+
 - Store-backed history releases old announcements once unlimited-late bookers have scanned them.
 
 - Keep scoped host reads while their frame can still seed a projection in memory.

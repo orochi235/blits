@@ -1,3 +1,5 @@
+import { plainObject } from '../mix/debug/clone.js';
+
 /**
  * Whether serialized host fields describe the same values and object references. It tells apart
  * every type `structuredClone` copies by value; one that cannot be read at once, as a `Blob`, reads
@@ -78,7 +80,8 @@ function equal(
   if (isBoxed(a)) return Object.is(a.valueOf(), b.valueOf());
   // A clone keeps this method only on a platform type such as `DOMRect`, which lists its fields by it.
   const { toJSON } = a as { toJSON?: unknown };
-  if (typeof toJSON === 'function') return equal(toJSON.call(a), toJSON.call(b), left, right);
+  if (!plainObject(a) && !Array.isArray(a) && typeof toJSON === 'function')
+    return equal(toJSON.call(a), toJSON.call(b), left, right);
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
   } else {
@@ -111,6 +114,7 @@ function equal(
 type Buffer = ArrayBufferLike & {
   readonly maxByteLength?: number;
   readonly resizable?: boolean;
+  readonly detached?: boolean;
   readonly growable?: boolean;
 };
 
@@ -119,6 +123,17 @@ function isBuffer(v: object): v is Buffer {
     v instanceof ArrayBuffer ||
     (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
   );
+}
+
+function detached(buffer: Buffer): boolean {
+  if (buffer.detached !== undefined) return buffer.detached;
+  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength !== 0) return false;
+  try {
+    new Uint8Array(buffer);
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 function isBoxed(v: object): boolean {
@@ -145,6 +160,19 @@ export interface OutputParts {
 }
 
 /** Native values do not expose their contents through enumerable fields. */
+const geometry = ['DOMPoint', 'DOMPointReadOnly', 'DOMRect', 'DOMRectReadOnly', 'DOMMatrix',
+  'DOMMatrixReadOnly', 'DOMQuad'];
+
+function geometryJSON(value: object): (() => unknown) | undefined {
+  const globals = globalThis as Record<string, { prototype: { toJSON?: () => unknown } } | undefined>;
+  const proto = Object.getPrototypeOf(value);
+  for (const name of geometry) {
+    const platform = globals[name]?.prototype;
+    if (platform !== undefined && platform === proto) return platform.toJSON;
+  }
+  return undefined;
+}
+
 export function outputParts(value: object): OutputParts | undefined {
   const parts = (name: string, fields: [PropertyKey, unknown][]): OutputParts => ({
     name,
@@ -171,12 +199,12 @@ export function outputParts(value: object): OutputParts | undefined {
     for (const item of value) fields.set(`[${i++}]`, item);
     return { name: 'Set', fields };
   }
-  if (ArrayBuffer.isView(value))
-    return parts(Object.prototype.toString.call(value).slice(8, -1), [
-      ['byteOffset', value.byteOffset],
-      ['byteLength', value.byteLength],
-      ['buffer', value.buffer],
-    ]);
+  if (ArrayBuffer.isView(value)) {
+    const { buffer } = value;
+    const fields: [PropertyKey, unknown][] = [['buffer', buffer]];
+    if (!detached(buffer)) fields.unshift(['byteOffset', value.byteOffset], ['byteLength', value.byteLength]);
+    return parts(Object.prototype.toString.call(value).slice(8, -1), fields);
+  }
   if (isBuffer(value)) {
     const buffer = parts(Object.prototype.toString.call(value).slice(8, -1), [
       ['byteLength', value.byteLength],
@@ -184,7 +212,7 @@ export function outputParts(value: object): OutputParts | undefined {
       ['resizable', value.resizable],
       ['growable', value.growable],
     ]);
-    return { ...buffer, bytes: new Uint8Array(value) };
+    return detached(value) ? buffer : { ...buffer, bytes: new Uint8Array(value) };
   }
   if (value instanceof Error) {
     const error = parts('Error', [
@@ -197,12 +225,12 @@ export function outputParts(value: object): OutputParts | undefined {
   }
   if (isBoxed(value))
     return parts(Object.prototype.toString.call(value).slice(8, -1), [['value', value.valueOf()]]);
-  const { toJSON } = value as { toJSON?: unknown };
-  if (typeof toJSON === 'function')
+  if (Array.isArray(value) || plainObject(value)) return undefined;
+  const toJSON = geometryJSON(value);
+  if (toJSON !== undefined)
     return parts(Object.prototype.toString.call(value).slice(8, -1), [
       ['value', toJSON.call(value)],
     ]);
-  if (Array.isArray(value)) return undefined;
   if (typeof ImageData !== 'undefined' && value instanceof ImageData)
     return parts('ImageData', [
       ['width', value.width],
@@ -211,8 +239,6 @@ export function outputParts(value: object): OutputParts | undefined {
       ['pixelFormat', value.pixelFormat],
       ['data', value.data],
     ]);
-  const prototype = Object.getPrototypeOf(value) as object | null;
-  if (prototype === null || prototype === Object.prototype) return undefined;
   return parts(Object.prototype.toString.call(value).slice(8, -1), []);
 }
 
