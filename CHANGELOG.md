@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Host-time cues created under a drive use the drive’s host clock.
+
 - Late bookings can be canceled until the outside clock passes the time given to the take.
 
 - Dropped mixes finish canceling outstanding bookings when a cancellation callback seeks.

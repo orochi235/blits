@@ -226,3 +226,23 @@ it('plays forward under a drive without adding a jump in jump-seek mode', () => 
   expect(m.now).toBe(110);
   expect((t as Transport).tape?.undoDepth()).toBe(depth);
 });
+
+it.each(['pin', 'anchor'])('waits for a %s cued after the drive has held', (start) => {
+  const m = taped();
+  m.sync(0);
+  m.sync(100);
+  m.cue({ patch: climb(300) });
+  m.sync(200);
+  m.rate = -1;
+  m.sync(500);
+  m.sync(1000);
+  expect(m.now).toBe(0);
+  expect(m.rate).toBe(0);
+  const h = m.cue({
+    patch: climb(300),
+    ...(start === 'pin' ? { start: 1100 } : { anchor: { start: 1100 } }),
+  });
+  expect(h.state).toBe('pending');
+  m.sync(1099);
+  expect(h.state).toBe('pending');
+});

@@ -49,7 +49,7 @@ export function playedStamp<I, O>(mix: Mixer<I, O>, t: number, reach: Reach | nu
   // The seeks under the drive move the offset on and cut the pace back, so it goes by neither.
   const began = clock.last - drive.wall;
   if (t > reach.turned) return began + firstDriven(drive, t);
-  return (reach.pace?.timeOf(t) ?? t) + (began - drive.u);
+  return (reach.pace?.timeOf(t) ?? t) + begunOffset(clock);
 }
 
 /**
