@@ -1047,6 +1047,8 @@ it.each(['frame', 'poll'])('refreshes shared history metadata on a %s', (when) =
   const t = transport({ history: { ms: 10_000, tape } });
   const first = mix<unknown, Pose>(K, { name: 'history-first', transport: t });
   const second = mix<unknown, Pose>(K, { name: 'history-second', transport: t });
+  const subject = document.body.appendChild(document.createElement('div'));
+  first.cue({ patch: clock, subjects: [subject] });
   const { a, last } = setup();
   try {
     const history = () =>
@@ -1058,9 +1060,16 @@ it.each(['frame', 'poll'])('refreshes shared history metadata on a %s', (when) =
     const selected = last('mixes')?.mixes.find((m) => m.name === 'history-first');
     if (selected === undefined) throw new Error('missing mix');
     a.send({ kind: 'mix', id: selected.id });
+    const target = last('subjects')?.subjects[0];
+    if (target === undefined) throw new Error('missing subject');
+    a.send({ kind: 'subject', id: target.id });
+    first.probe(subject);
     t.historyMs = 2000;
-    if (when === 'frame') t.sync(16);
-    else vi.advanceTimersByTime(500);
+    if (when === 'frame') {
+      t.sync(16);
+      first.probe(subject);
+      t.sync(32);
+    } else vi.advanceTimersByTime(500);
     expect(history()).toEqual([2000, 2000]);
   } finally {
     a.dispose();
