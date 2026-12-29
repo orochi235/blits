@@ -273,7 +273,7 @@ export function landed<I, O>(
   return (
     motionLanded(
       motion,
-      (subject) => frameOf(mix, voice, subject),
+      (subject) => motionTime(mix, voice, subject, forecastGpu),
       (subject) => mix.aims(voice, subject),
       permanent,
     ) && foldedLanded(mix, voice, motion, permanent, forecastGpu)
@@ -296,6 +296,19 @@ function foldedLanded<I, O>(
     if (t !== undefined && !freshLanded(motion, subject, t, permanent)) return false;
   }
   return true;
+}
+
+/** Confirmed time if available, otherwise the time a registered GPU subject would fold at. */
+function motionTime<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  forecastGpu = true,
+): number {
+  const t = frameOf(mix, voice, subject);
+  if (!Number.isNaN(t) || !forecastGpu) return t;
+  const delay = mix.foldDelay?.(voice, subject);
+  return delay === undefined ? t : timeIn(mix, voice, delay);
 }
 
 function foldedTime<I, O>(
@@ -342,7 +355,7 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
   }
   const rest = motionLandsIn(
     motion,
-    (subject) => frameOf(mix, voice, subject),
+    (subject) => motionTime(mix, voice, subject),
     (subject) => mix.aims(voice, subject),
   );
   return Number.isNaN(rest) ? 0 : Math.max(most, rest);

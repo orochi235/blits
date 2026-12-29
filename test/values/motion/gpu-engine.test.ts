@@ -496,3 +496,22 @@ it('forgets prepared primitive IDs removed from a GPU registration', async () =>
   side.close();
   expect(motion?.firsts?.has('b')).toBe(false);
 });
+
+it('forecasts a GPU registration whose motion already numbered the subject on CPU', () => {
+  const a = { x: 1 };
+  const channels = kit<P>({ y: sum() });
+  const cpu = mix<C, P>(channels);
+  const m = mix<C, P>(channels, { engine: gpu({ device: stub().device }) });
+  const s = tween<C, P>('y', { from: 0, to: (c) => c.x, ms: 100 });
+  cpu.cue({ patch: s });
+  cpu.sync(0);
+  cpu.probe(a);
+  expect(motionOf<C>(s)?.known(a)).toBeDefined();
+  const h = m.cue({ patch: s });
+  gpuOf(m).subjects([a], () => ({}));
+  m.sync(0);
+  m.sync(16);
+  expect(h.landsIn).toBe(84);
+  m.sync(100);
+  expect(h.landed).toBe(true);
+});
