@@ -65,7 +65,7 @@ export function prune(root: string, name: string): void {
       return t === undefined ? [] : [{ d, t }];
     })
     .sort((a, b) => b.t - a.t);
-  for (const { d, t } of dirs.slice(KEEP - 1)) {
+  for (const { d, t } of dirs.slice(KEEP)) {
     if (now - t < IN_FLIGHT_MS || active(join(root, d))) continue;
     rmSync(join(root, d), { recursive: true, force: true });
   }

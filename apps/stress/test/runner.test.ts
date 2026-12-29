@@ -7,10 +7,11 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '@stress/digest';
-import { prune } from '@stress/dirs';
+import { claim, protect, prune } from '@stress/dirs';
 import { MAX_WINDOW, parse } from '@stress/flags';
 import { scenarios } from '@stress/registry';
 import { main, run } from '@stress/run';
@@ -73,14 +74,61 @@ test('pruning leaves regular files with run-shaped names alone', () => {
   writeFileSync(file, 'keep');
   const old = Date.now() / 1000 - 3600;
   utimesSync(file, old, old);
-  for (let i = 2; i <= 6; i++) {
+  for (let i = 2; i <= 7; i++) {
     const run = join(root, `2026-12-01-000000-idle-s1-${i}`);
     mkdirSync(run);
     utimesSync(run, old + i, old + i);
   }
   prune(root, 'idle');
   expect(readFileSync(file, 'utf8')).toBe('keep');
-  expect(readdirSync(root)).toHaveLength(5);
+  expect(readdirSync(root)).toHaveLength(6);
+});
+
+const expiredRuns = (root: string, count: number) => {
+  const old = Date.now() / 1000 - 3600;
+  return Array.from({ length: count }, (_, i) => {
+    const dir = join(root, `2026-12-01-000000-idle-s1-${i}`);
+    mkdirSync(dir);
+    utimesSync(dir, old + i, old + i);
+    return dir;
+  });
+};
+
+test('a failed claim leaves all five previous captures', async () => {
+  const root = scratch();
+  expiredRuns(root, 5);
+  const before = readdirSync(root);
+  const fs = await import('node:fs');
+  const mkdir = fs.default.mkdirSync;
+  const spy = vi.spyOn(fs.default, 'mkdirSync').mockImplementation((path, options) => {
+    if (options === undefined) throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+    return mkdir(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await expect(run({ name: 'idle', size: 1, frames: 1, seed: 7, root, quiet: true }))
+      .rejects.toThrow('no space');
+    expect(readdirSync(root)).toEqual(before);
+  } finally {
+    spy.mockRestore();
+    syncBuiltinESMExports();
+  }
+});
+
+test('pruning counts both runs when two starts claim before pruning', () => {
+  const root = scratch();
+  expiredRuns(root, 4);
+  const options = { name: 'idle', size: 1, seed: 9 };
+  const now = new Date();
+  const dirs = [claim(root, options, now), claim(root, options, now)];
+  const release = dirs.map(protect);
+  try {
+    prune(root, options.name);
+    prune(root, options.name);
+    expect(readdirSync(root)).toHaveLength(5);
+  } finally {
+    release.forEach((unprotect) => unprotect());
+  }
 });
 
 test('names a run by size and lanes, so variants run at once land apart', async () => {
