@@ -1398,3 +1398,33 @@ it.each([false, true])(
     sibling.close();
   },
 );
+
+it('delivers the final visit of a replayed drop once and records again after a seek restores it', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<Part, Pose>(K, { transport: t });
+  const sibling = mix<Part, Pose>(K, { transport: t });
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  const off = entryOf(m).watch((frame) => frames.push(frame));
+  t.sync(0);
+  m.probe(a);
+  t.sync(16);
+  sibling.call('drop', () => {
+    t.drop(m);
+    m.probe(b);
+  });
+  t.sync(32);
+  expect(frames).toHaveLength(2);
+
+  t.seek(0);
+  m.probe(a);
+  t.sync(t.timestamp + 16);
+  m.probe(b);
+  t.sync(t.timestamp + 16);
+  m.probe(b);
+  t.sync(t.timestamp + 16);
+  expect(frames).toHaveLength(4);
+  expect(frames.at(-1)?.probed.map(({ subject }) => subject)).toEqual([b]);
+  off();
+  m.close();
+  sibling.close();
+});
