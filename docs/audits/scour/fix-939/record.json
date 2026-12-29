@@ -1,0 +1,292 @@
+{
+ "run": 939,
+ "areas": [
+  {
+   "area": "core.types.history",
+   "ledgerCommit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
+     "defects": [
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "src/types/history.ts"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "src/types/history.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "src/types/trace.ts"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": true,
+       "files": [
+        "test/strict-types.test.ts",
+        "src/types/trace.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "test/engine/mix/debug/tap.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] Forward seek beyond a stopping ramp — scour — fixed 8574db559",
+       "sha": "8574db559"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] Incompatible preparation replaces a pending page — scour — fixed f1ecb7ad6",
+       "sha": "f1ecb7ad6"
+      },
+      {
+       "id": "D115",
+       "verdict": "fixed",
+       "line": "[D115] Numbered projections require history — scour — fixed b646be780",
+       "sha": "b646be780"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] Hold rate changes wake transport listeners between syncs — scour — fixed d6d91f735",
+       "sha": "d6d91f735"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] Same-frame numbered seek leaves the watch frame open — scour — fixed 55042cab0",
+       "sha": "55042cab0"
+      },
+      {
+       "id": "D121",
+       "verdict": "fixed",
+       "line": "[D121] A paused clock can replay a recorded call — scour — fixed 50eba1c75",
+       "sha": "50eba1c75"
+      },
+      {
+       "id": "D116",
+       "verdict": "fixed",
+       "line": "[D116] Watched errors lose subclass fields — scour — fixed 7db872d88",
+       "sha": "7db872d88"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] Paused frame expiry runs in batches — scour — fixed 3e44a25de",
+       "sha": "3e44a25de"
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] Announced marks use the transport archive key — scour — fixed 9f30ecbbd",
+       "sha": "9f30ecbbd"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "[D117] Single-time traces are exact on a grid — scour — fixed 545c13646",
+       "sha": "545c13646"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Trace accepts channels that can hold a number — scour — fixed 7001aa9ad",
+       "sha": "7001aa9ad"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "[D124] Watched DataView snapshots retain their type — scour — fixed afa28525b",
+       "sha": "afa28525b"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour939-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.36560287058823526,
+     "minutes": 4.9680470588235295
+    }
+   ]
+  },
+  {
+   "area": "core.types.patch",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
+     "defects": [
+      {
+       "id": "D85",
+       "recurrent": true,
+       "files": [
+        "src/types/mix.ts",
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D172",
+       "recurrent": false,
+       "files": [
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motion.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/types/patch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Cues reject patches with incompatible hosts — scour — fixed bfccde1bf",
+       "sha": "bfccde1bf"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Cues reject callbacks that need narrower subjects — scour — fixed bfccde1bf",
+       "sha": "bfccde1bf"
+      },
+      {
+       "id": "D172",
+       "verdict": "fixed",
+       "line": "[D172] Copyless folds can use the built-in copy — scour — fixed 78c10f71f",
+       "sha": "78c10f71f"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Motion controls accept widened readings — scour — fixed fd9e83e97",
+       "sha": "fd9e83e97"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Ordinary loops advance the pass number — scour — fixed b197069ac",
+       "sha": "b197069ac"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour939-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 505,
+       "total": 505
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.1523345294117647,
+     "minutes": 2.070019607843137
+    }
+   ]
+  }
+ ],
+ "commit": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:52:59.938Z"
+}
