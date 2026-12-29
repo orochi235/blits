@@ -33,9 +33,11 @@ export function coverageOf(channel: Channel<unknown>): Coverage | null {
     if (own === null) continue;
     if (own.axes === m.axes)
       for (const c of own.colors) colors.push({ ...c, at: m.at + c.at, last: m.at + c.last });
-    // Ink packs the chroma it holds before its coverage. An ordered blend's member holds layers,
-    // each with an opacity of its own.
+    // Ink stores its held chroma before coverage. A packed ordered motion places its compact
+    // OKLab sample in the first four axes and pads the other axes with zeroes.
     else if (m.axes === 5) colors.push({ at: m.at, last: axes - 1, layer: false });
+    else if (blends.get(m.of)?.kind === 'stack')
+      colors.push({ at: m.at, last: m.at + 3, layer: false });
   }
   return colors.length === 0 ? null : { axes, colors };
 }

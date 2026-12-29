@@ -198,3 +198,13 @@ it('keeps hue tween velocity at the exact end when reading backward', () => {
     m.close();
   }
 });
+
+it('covers signed compact samples inside packed ordered members', () => {
+  const channel = vec([sum(), color(overlay({ layers: 1 }))]);
+  const m = mix(kit({tint: channel}));
+  const part = { id: 'a' };
+  const t = tween<typeof part, {tint:number[]},number[]>('tint', {from:Array(7).fill(0),to:[0,...RED,0,0],ms:1000,ease:u=>u*(2*u-1)});
+  m.cue({patch:t}); m.sync(0); m.probe(part);
+  expect(t.at(0,part,{elapsed:250} as Setting<void>).tint).toEqual(Array(7).fill(0));
+  m.close();
+});
