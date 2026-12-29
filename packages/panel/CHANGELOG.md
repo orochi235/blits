@@ -49,6 +49,8 @@ section here.
 
 ### Fixed
 
+- Complete a page pick on the current mix even if refreshing another subject’s label fails.
+
 - Preserve the current selection and hold when the target mix closes during labeling.
 
 - Release a held clock after a read even when its remaining mixes are unlisted.

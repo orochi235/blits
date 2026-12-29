@@ -1078,3 +1078,33 @@ it.each(['frame', 'poll'])('refreshes shared history metadata on a %s', (when) =
     vi.useRealTimers();
   }
 });
+
+it('completes a page pick when refreshing another subject’s label throws', () => {
+  const button = document.createElement('button');
+  document.body.appendChild(button);
+  const m = mix<unknown, Pose>(K, {
+    name: 'label-failure-pick',
+    labelOf: (subject) => {
+      if (broken && subject !== button) throw new Error('label failed');
+      return subject === button ? 'button' : 'other';
+    },
+  });
+  let broken = false;
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [button, {}] });
+  const { a, last } = setup();
+  const entry = last('mixes')?.mixes.find((mix) => mix.name === 'label-failure-pick');
+  a.send({ kind: 'mix', id: entry?.id as number });
+  a.send({ kind: 'arm', on: true });
+  const id = last('subjects')?.subjects.find((s) => s.label === 'button')?.id;
+  expect(id).toBeDefined();
+  broken = true;
+  try {
+    const errors = thrownLater(() => button.click());
+    expect(last('arming')?.on).toBe(false);
+    expect(last('picked')?.subject).toBe(id);
+    expect(messages(errors)).toEqual(['label failed']);
+  } finally {
+    button.remove();
+  }
+});

@@ -648,7 +648,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         forgetPending();
         pickMix(e);
       }
-      sendSubjects();
+      try {
+        sendSubjects();
+      } catch (err) {
+        // The hit is already known; a failed label refresh is independent of the pick.
+        throwLater(err);
+      }
       if (disposed || curId !== e) return;
       pickSubject(ids.of(s));
     },
