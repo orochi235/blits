@@ -1,0 +1,533 @@
+{
+ "run": 852,
+ "areas": [
+  {
+   "area": "core.time.resolve",
+   "ledgerCommit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c97ff15eb19e9a5dbbe8896d51d19001255b4de8",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "src/engine/time/resolve.ts",
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/span-plan.ts",
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/history/census.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/each.ts",
+        "src/engine/mix/move.ts",
+        "src/engine/history/tape/placed.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Anchored out or end fires early on a stationary owner (scour) | fixed f594c7c6d",
+       "sha": "f594c7c6d"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Paused span starts a child before its earliest announcement (scour) | fixed f594c7c6d",
+       "sha": "f594c7c6d"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Sibling loses an anchored start’s mix-time floor (scour) | fixed f594c7c6d",
+       "sha": "f594c7c6d"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Join loses a remembered floor when the announcing mix drops (scour) | fixed f594c7c6d",
+       "sha": "f594c7c6d"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Nested `all` loses its aggregate lower bound (scour) | fixed 925f66979",
+       "sha": "925f66979"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Score-qualified query misses a sibling’s pre-opening start (scour) | fixed ebf405ba7",
+       "sha": "ebf405ba7"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Positive offset makes `next` skip its selected mark (scour) | fixed 2f0acb8a1",
+       "sha": "2f0acb8a1"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Paging drops announcements still needed by span floors (scour) | fixed 520ea9d86",
+       "sha": "520ea9d86"
+      },
+      {
+       "id": "D57",
+       "verdict": "not a defect",
+       "line": "[D57] Cross-mix anchor chains depend on join order (scour) | not a defect (no longer applies). Transport placement already settles across mixes before visiting voices.",
+       "sha": null
+      }
+     ],
+     "commits": 27,
+     "branch": "scour852-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.3010173999999997,
+     "minutes": 16.397959615384615
+    }
+   ]
+  },
+  {
+   "area": "core.time.cue-layer",
+   "ledgerCommit": "f92a50e9f3936ee0d52f531690528517f76e064c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c97ff15eb19e9a5dbbe8896d51d19001255b4de8",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/history/seek/seek.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts",
+        "src/engine/voice/fade.ts",
+        "src/engine/history/tape/copy.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/types/place.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/anchor.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/started.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/check.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/check.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Reversing owner drops an unresolved anchored child (scour) | fixed 152fda40b",
+       "sha": "152fda40b"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Owner drops a quiet child before a scheduled reversal (scour) | fixed 8e9d91f9f",
+       "sha": "8e9d91f9f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Backward remap plateau hides a quiet child’s return (scour) | fixed 8e9d91f9f",
+       "sha": "8e9d91f9f"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Owner drops a quiet child approaching its start (scour) | fixed 8e9d91f9f",
+       "sha": "8e9d91f9f"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Owner stays live after its last child’s return is ruled out (scour) | fixed 8342eb7cd",
+       "sha": "8342eb7cd"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Offset remap makes a pending child’s exit frame-dependent (scour) | fixed a50e3c413",
+       "sha": "a50e3c413"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Backward plateau at zero discards a pending child (scour) | fixed a50e3c413",
+       "sha": "a50e3c413"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Waiting child’s retirement can predate its cue (scour) | fixed a50e3c413",
+       "sha": "a50e3c413"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Layered cue boundary settles the show’s played promise early (scour) | fixed 0e74e29a6",
+       "sha": "0e74e29a6"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Historical copy counts children cued after the requested frame (scour) | fixed 2a4816dd7",
+       "sha": "2a4816dd7"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Same-frame child cut removes an earlier coast mark (scour) | fixed 2a4816dd7",
+       "sha": "2a4816dd7"
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Empty join waits forever (scour) | not a defect (no longer applies). `readAnchor` already rejects empty `all` and `any` joins, including nested joins and `earliest`.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Editing a reused query redirects an existing cue (scour) | fixed e4c353609",
+       "sha": "e4c353609"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Backward crossing ages a pending owner’s fade (scour) | fixed f2cb33173",
+       "sha": "f2cb33173"
+      },
+      {
+       "id": "D37",
+       "verdict": "question",
+       "line": "[D37] Mutually anchored span floors form an unchecked cycle (scour) | question (The reproduced cycle needs `earliest` and ordered fit predecessors represented in the shared placement dependency graph.)",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "question",
+       "line": "[D32] Numeric child start closes an unchecked owner-clock cycle (scour) | question (The reproduced cycle needs owner-clock dependencies and cue-time checking for children with numeric starts.)",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "question",
+       "line": "[D30] Independent out is rejected as a start dependency (scour) | question (The checker rejects the reproduced valid placement. The shared graph needs to represent the out clamp as an inequality so equal-time placements remain legal.)",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Explicit owner out hides a coast dependency (scour) | question (The checker accepts the reproduced cycle. The shared graph needs a distinct coast node that follows the children’s coasts.)",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Fade-in cut creates an unchecked cycle (scour) | question (The checker accepts the reproduced negative cut through `in`. The shared graph needs to carry anchor offsets through cut inequalities while preserving legal equality.)",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Past announcement masks a `next` placement cycle (scour) | fixed a823a902a",
+       "sha": "a823a902a"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour852-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.8350289999999996,
+     "minutes": 27.329932692307693
+    }
+   ]
+  },
+  {
+   "area": "core.time.trim",
+   "ledgerCommit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c97ff15eb19e9a5dbbe8896d51d19001255b4de8",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Compaction credits an owner’s extrapolated clock below its start (scour) | fixed e8c6a9add",
+       "sha": "e8c6a9add"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Compaction counts a seek’s departure as an arrival (scour) | fixed e8c6a9add",
+       "sha": "e8c6a9add"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour852-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 504,
+       "total": 504
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5113371999999999,
+     "minutes": 3.6439910256410255
+    }
+   ]
+  }
+ ],
+ "commit": "c97ff15eb19e9a5dbbe8896d51d19001255b4de8",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T03:06:09.204Z",
+ "landing": "left out: scour852-group-b1 is not in main; red: batch/2026-12-29-scour852 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-29-scour852; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-852",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 505,
+     "total": 505
+    }
+   },
+   "costUsd": 0.35050339999999996,
+   "at": "2026-12-29T05:09:43.084Z"
+  }
+ ]
+}
