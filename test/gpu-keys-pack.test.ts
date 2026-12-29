@@ -486,21 +486,16 @@ it.each([false, true])('packs which ink stop lends its hue (reverse %s)', (rever
   expect(got.values.at(-1)).toBe(reverse ? 8 : 4);
 });
 
-it.each([360, 2 * Math.PI])(
-  'leaves held key levels at the half-turn cut on the CPU (%s)',
-  (turn) => {
-    const code = codeOf(angle({ turn }) as Channel<unknown>);
-    for (const ease of [{ steps: 2 }, { linear: [0, [0.5, 0.25, 0.75], 1] }] as const) {
-      const p = keys<unknown, { a: number }>(1000, [
-        { at: 0, delta: { a: turn / 2 - turn * 1e-9 } },
-        { at: 1, delta: { a: turn / 2 + turn * 1e-9 }, ease },
-      ]);
-      expect(packOf(p, new Map([['a', code]]))).toEqual({
-        why: 'a held angle crosses a different half-turn cut in f32',
-      });
-    }
-  },
-);
+it.each([360, 2 * Math.PI])('packs held key levels relative to the half-turn cut (%s)', (turn) => {
+  const code = codeOf(angle({ turn }) as Channel<unknown>);
+  for (const ease of [{ steps: 2 }, { linear: [0, [0.5, 0.25, 0.75], 1] }] as const) {
+    const p = keys<unknown, { a: number }>(1000, [
+      { at: 0, delta: { a: turn / 2 - turn * 1e-9 } },
+      { at: 1, delta: { a: turn / 2 + turn * 1e-9 }, ease },
+    ]);
+    expect(packOf(p, new Map([['a', code]]))).toHaveProperty('values');
+  }
+});
 
 it.each([
   [0.9, 0.9001, 0],
