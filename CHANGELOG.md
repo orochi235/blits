@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Release superseded grid writes once the paused frames that used them expire.
+
 - Preserve voice options supplied by prototype getters when capturing a cue spec.
 
 - Date an owned start no earlier than the anchor floors of its owners.

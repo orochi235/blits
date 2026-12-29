@@ -37,6 +37,7 @@ export function checkGrid(grid: number): void {
  */
 export class GridLine {
   private marks: GridMark[];
+  private shedPauseSeq = -Infinity;
   /**
    * A setting the host made while recorded calls lay ahead, after a seek back: untaped, it stands
    * over the recorded ones from its time on, as a drive's rate does, until a seek drops it or the
@@ -160,10 +161,34 @@ export class GridLine {
   }
 
   /** Lets go of the settings no read at or after mix time `reach` needs. */
-  shed(reach: number): void {
+  shed(reach: number, paused?: { at: number; seq: number }): void {
     let drop = 0;
     while (drop + 1 < this.marks.length && (this.marks[drop + 1] as GridMark).at <= reach) drop++;
     if (drop > 0) this.marks.splice(0, drop);
+    if (paused === undefined || paused.seq === this.shedPauseSeq) return;
+    this.shedPauseSeq = paused.seq;
+    const { at, seq } = paused;
+    const marks = this.marks;
+    if (marks[marks.length - 2]?.at !== at) return;
+
+    // Keep the newest setting the oldest retained frame can read, as well as everything it cannot
+    // read yet. Settings from earlier mix times may still be read by a seek to before the pause.
+    let lo = 0;
+    let hi = marks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if ((marks[mid] as GridMark).at < at) lo = mid + 1;
+      else hi = mid;
+    }
+    const first = lo;
+    hi = marks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      const mark = marks[mid] as GridMark;
+      if (mark.at === at && mark.seq <= seq) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > first + 1) marks.splice(first, lo - first - 1);
   }
 
   /** A live snapshot for putting a failed seek back. */
