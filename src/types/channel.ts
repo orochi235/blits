@@ -44,7 +44,8 @@ export interface Channel<V> {
    * an array that isn't frozen. Without it the mix copies arrays, typed arrays and plain objects
    * itself, and every pose uses any other object, such as a class instance, as-is. Samples kept for velocity, retargets and history don't ask for
    * it: they copy what the mix can copy itself and keep the rest by reference. A channel that mutates such values in place needs `copy`.
-   * Without it, `cue` refuses a channel that has `fold`.
+   * Without it, `cue` refuses a channel that has `fold` and whose `rest` the mix cannot
+   * copy itself, such as a class instance or a function.
    */
   copy?(v: V): V;
 }

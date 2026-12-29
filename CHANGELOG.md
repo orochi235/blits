@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Clarify when a custom fold requires a copy function.
+
 - Clarify around easing at the center and when the signal supplies an implicit bound.
 
 - Document reserved placement indices and spare plot rows for history.
