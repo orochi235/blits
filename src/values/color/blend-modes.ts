@@ -281,17 +281,17 @@ export function travelColor(
   add = false,
 ): number[] {
   if (u === 0 || u === 1) return endOf(u === 0 ? a : b);
-  const headroom = add && (hasHeadroom(a) || hasHeadroom(b));
   if (
-    headroom &&
-    a.length === 4 &&
-    b.length === 4 &&
-    a[3] === b[3] &&
+    add &&
     a[0] === b[0] &&
     a[1] === b[1] &&
-    a[2] === b[2]
+    a[2] === b[2] &&
+    a[3] === b[3] &&
+    b.length === 4 &&
+    tagged(a) === MODES.add
   )
-    return endOf(a);
+    return a.slice();
+  const headroom = add && (hasHeadroom(a) || hasHeadroom(b));
   const v = lerp(asColor(a), asColor(b), u);
   return headroom ? additiveLayer(v) : v;
 }
@@ -322,7 +322,7 @@ export function blending(
         if (tag === m.tag && isFreeLayer(into)) return foldInto(m, into, v, w);
         if (tag === 0 && into[0] === 0 && into[1] === 0 && into[2] === 0)
           return foldInto(m, into, v, w);
-        if (m === MODES.add && partialAdd(tag) && isFreeLayer(into)) {
+        if (m === MODES.add && tag > ADD_ALPHA_BASE && partialAdd(tag) && isFreeLayer(into)) {
           foldInto(m, into, v, w);
           into[3] = m.tag;
           return into;

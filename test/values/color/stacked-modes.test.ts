@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
-import { add, blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
+import {
+  add,
+  blendMode,
+  darken,
+  lighten,
+  multiply,
+  screen,
+} from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
 import { STACKED } from '../../../src/values/color/stack-blends.js';
 import {
@@ -626,15 +633,26 @@ it('keeps additive headroom and coverage when a traveled layer is reused', () =>
   }
 });
 
+const allBlendRules = [
+  add(),
+  darken(),
+  lighten(),
+  multiply(),
+  screen(),
+  ...(Object.keys(STACKED) as (keyof typeof STACKED)[]).map((kind) => ({ kind })),
+];
+
 it('folds in place like merging a scaled contribution', () => {
   const value = oklab(0x808080);
   const black = oklab(0);
-  for (const channel of [color(add()), color(difference())]) {
+  for (const rule of allBlendRules) {
+    const channel = color(rule);
     for (const acc of [
       value,
       ink().merge(value, black),
       channel.scale?.(value, 1),
       color(screen()).scale?.(value, 1),
+      color(difference({ layers: 1 })).scale?.(value, 1),
     ]) {
       for (const weight of [0, 1]) {
         const into = (acc as number[]).slice();
@@ -683,4 +701,19 @@ it('converts packed launch velocity on the starting side of the opacity cap', ()
   prepareStackMotion(start.length, start, 0, velocity);
   expect(start[3]).toBeCloseTo(0.999999, 9);
   expect(velocity[3]).toBeCloseTo(1, 8);
+});
+it('keeps signed authored coverage from becoming a blend tag', () => {
+  for (const rule of allBlendRules) {
+    const channel = color(rule);
+    for (const value of [oklab(0xffffff), oklab(0xff0000), oklab(0)]) {
+      for (const w of [-1, -2, -3, -3.25, -4, -5]) {
+        expect(
+          channel.scale?.(
+            value.map((axis) => axis * w),
+            1,
+          ),
+        ).toEqual(channel.rest);
+      }
+    }
+  }
 });

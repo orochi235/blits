@@ -425,8 +425,12 @@ const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
   return (v[3] == ${literal(MODES.add.tag)} || blits_partial_add(v[3])) && blits_free_tag(v[3], vec3f(v[0], v[1], v[2])) && max(v[0], max(v[1], v[2])) > blits_add_coverage(v[3]);
 }
 fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>, u: f32) -> array<f32, 4> {
-  if (u == 0.0 || u == 1.0 || (!blits_headroom(x) && !blits_headroom(y))) { return v; }
-  if (x[3] == y[3] && x[0] == y[0] && x[1] == y[1] && x[2] == y[2]) { return x; }
+  if (u == 0.0 || u == 1.0) { return v; }
+  let tag_x = x[3];
+  if (x[0] == y[0] && x[1] == y[1] && x[2] == y[2] && tag_x == y[3] &&
+      (tag_x == ${literal(MODES.add.tag)} || blits_partial_add(tag_x)) &&
+      blits_free_tag(tag_x, vec3f(x[0], x[1], x[2]))) { return x; }
+  if (!blits_headroom(x) && !blits_headroom(y)) { return v; }
   let cov = v[3];
   if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   let tag = select(${literal(ADD_ALPHA_BASE)} + cov * 0.5, ${literal(MODES.add.tag)}, cov >= 1.0);
