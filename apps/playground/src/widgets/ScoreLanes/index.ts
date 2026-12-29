@@ -8,6 +8,7 @@ export interface Clip {
   entry?: number;
   pass: number; // ms one pass lasts; 0 = no passes
   passes: number; // Infinity = open-ended
+  fadeFrom?: number; // score ms where the first subject starts fading in
   fadeIn: number;
   fadeOut: number;
   fadePeak?: Header['fadePeak'];

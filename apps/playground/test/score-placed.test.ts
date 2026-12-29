@@ -536,12 +536,12 @@ it('can link to a compiled duplicate but cannot link to a failed cue', () => {
   expect(applyEdit(c, edit('solo'), built)).toBe(c);
 });
 
-it('starts fading at the cue when a negative seek delays the body', () => {
+it('starts fading at the body when a negative seek delays an unfrozen voice', () => {
   const a = drawn(comp([once('a', { start: 1000, seek: -300, fade: { in: 200 } })])).clip('a');
   if (!a) throw new Error('missing clip');
   const s = scaleOf(2000, 2000, 0);
   expect(bodyStart(a)).toBe(1300);
-  expect(clipPolygon(a, s, 0, 10, 2000)).toContain('1300,0');
+  expect(clipPolygon(a, s, 0, 10, 2000)).toContain('1300,10 1500,0');
 });
 
 it('books all hits through a stationary voice and group’s initial seek at the cue', () => {
@@ -915,4 +915,9 @@ it.each([0, 100])('books hits with %s ms of delay on every subject', (delay) => 
     [group({ id: 'o', rate: -1, seek: 1000 })],
   )).clip('a');
   expect(reversed && tickTimes(reversed, 2000)).toEqual([550]);
+});
+
+it('starts a fade in at the first staggered subject’s visible entry', () => {
+  const a = drawn(comp([once('a', { stagger: { code: '() => 300' }, fade: { in: 200 } })])).clip('a');
+  expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('300,10 500,0');
 });

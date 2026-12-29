@@ -346,6 +346,8 @@ export function clipOf(
   clip.start = drawnFrom(p, cue);
   clip.passes = passesIn(p);
   const from = enters(p);
+  const fadeFrom = clip.freezeBefore ? entry : (from ?? entry);
+  clip.fadeFrom = fadeFrom;
   hitsOn(clip, v, t.rate, t.shows?.from ?? t.plays.from, t.elapsed, hitFrom);
   const stops = stopsOf(p, cue);
   if (stops !== undefined) clip.stops = stops.map((s) => s.passes);
@@ -380,10 +382,10 @@ export function clipOf(
       endAt(clip, end, Math.max(0, end - (placed.out ?? end)));
     else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
   }
-  const peak = fadePeakOf(placed, entry, clip.fadeIn, clip.fadeOut, v.fade.ease);
+  const peak = fadePeakOf(placed, fadeFrom, clip.fadeIn, clip.fadeOut, v.fade.ease);
   if (peak !== undefined) {
     clip.fadePeak = peak;
-    clip.fadeIn = peak.at - entry;
+    clip.fadeIn = peak.at - fadeFrom;
   }
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;
