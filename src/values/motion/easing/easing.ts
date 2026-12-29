@@ -169,7 +169,8 @@ export function startSlope(c: Curve): number {
     // A start at rest shrinks faster than the distance, and as fast again further out, where one
     // settling to a slope shrinks more slowly the nearer it is. Too small to tell near 0, it is told
     // from further out alone.
-    const far = c(1e-6) * (Math.sign(v) || Math.sign(c(1e-6)));
+    const outside = c(1e-6);
+    const far = outside * Math.sign(v || outside);
     const rests =
       1e-3 * size > 2 * NOISE
         ? near < 0.99e-3 * size - NOISE && near * far <= 1.01 * size * size
@@ -269,23 +270,32 @@ const resting = (change: number): number => Math.sign(change) * Number.EPSILON;
  * A hold has equal readings immediately beside the point. A smooth release can also round there,
  * but its displacement shrinks toward the point across successive wider probes.
  */
-function flatSlope(c: Curve, u: number, way: number, room: number, start: number): number | undefined {
+function flatSlope(
+  c: Curve,
+  u: number,
+  way: number,
+  room: number,
+  start: number,
+): number | undefined {
   if (c(u + way * Math.min(NEAREST, room)) !== start) return undefined;
-  const far = Math.min(SPAN, room);
-  const outside = c(u + way * far) - start;
-  if (outside === 0) return 0;
-  const middle = c(u + way * (far / 10)) - start;
-  const inside = c(u + way * (far / 100)) - start;
+  let span = Math.min(SPAN, room);
+  let outside = c(u + way * span) - start;
   const noise = NOISE * Math.max(1, Math.abs(start));
-  const ratio = middle / outside;
-  if (
-    ratio > 0 &&
-    ratio < 0.08 &&
-    Math.sign(middle) === Math.sign(outside) &&
-    Math.abs(inside - middle * ratio) <= 0.5 * Math.abs(middle * ratio) + noise &&
-    Math.abs(inside) * ratio <= noise
-  )
-    return resting(outside * way);
+  for (let i = 0; i < 3 && outside !== 0; i++, span /= 10) {
+    const middle = c(u + way * (span / 10)) - start;
+    const inside = c(u + way * (span / 100)) - start;
+    const ratio = middle / outside;
+    const expected = middle * ratio;
+    if (
+      ratio > 0 &&
+      ratio < 0.12 &&
+      (inside !== 0 || ratio >= 0.06) &&
+      Math.abs(inside - expected) <= 0.5 * Math.abs(expected) + noise &&
+      Math.abs(expected) * ((10 * NEAREST) / span) <= noise
+    )
+      return resting(outside * way);
+    outside = middle;
+  }
   return 0;
 }
 
@@ -326,7 +336,8 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
       first !== 0 &&
       second !== 0 &&
       (slope * first > 0 || slope * second > 0) &&
-      Math.abs(first - second) <= 0.01 * Math.abs(first) + (NOISE * Math.max(1, Math.abs(start))) / Math.abs(mid - u)
+      Math.abs(first - second) <=
+        0.01 * Math.abs(first) + (NOISE * Math.max(1, Math.abs(start))) / Math.abs(mid - u)
     )
       return slope;
     const over = (end - start) / (far - u);
@@ -482,11 +493,7 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
 function endPlateau(xs: readonly number[], ys: readonly number[]): number {
   const last = xs.length - 1;
   const end = xs[last] as number;
-  if (
-    end < 1 &&
-    (ys[last] !== 1 || (end !== xs[last - 1] && ys[last - 1] !== 1))
-  )
-    return 1;
+  if (end < 1 && (ys[last] !== 1 || (end !== xs[last - 1] && ys[last - 1] !== 1))) return 1;
   let first = Math.max(0, Math.min(1, end));
   for (let i = last; i > 0; i--) {
     const a = Math.max(0, xs[i - 1] as number);
@@ -495,7 +502,12 @@ function endPlateau(xs: readonly number[], ys: readonly number[]): number {
     if (ys[i - 1] !== 1 || ys[i] !== 1) return first;
     first = a;
   }
-  if ((first === xs[0] || (xs[0] as number) >= 1) && ys[0] === 1 && (xs[0] === xs[1] || ys[1] === 1)) return 0;
+  if (
+    (first === xs[0] || (xs[0] as number) >= 1) &&
+    ys[0] === 1 &&
+    (xs[0] === xs[1] || ys[1] === 1)
+  )
+    return 0;
   return first;
 }
 

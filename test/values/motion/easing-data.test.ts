@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData, slopeAt, startSlope, valueBelow } from '../../../src/values/motion/easing/easing.js';
+import {
+  curve,
+  curveData,
+  slopeAt,
+  startSlope,
+  valueBelow,
+} from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -263,16 +269,16 @@ describe('a function easing’s slope', () => {
 });
 
 it('uses the departing source below a function remap jump', () => {
-  const jump = (u: number) => u < 0.5 ? u / 2 : (1 + u) / 2;
+  const jump = (u: number) => (u < 0.5 ? u / 2 : (1 + u) / 2);
   const packed = curve({ linear: [0, [0.25, 0.5], [0.75, 0.5], 1] });
   expect(valueBelow(jump, 0.5)).toBeCloseTo(valueBelow(packed, 0.5), 12);
-  expect(valueBelow((u) => u < 1 ? u / 2 : 1, 1)).toBeCloseTo(0.5, 12);
+  expect(valueBelow((u) => (u < 1 ? u / 2 : 1), 1)).toBeCloseTo(0.5, 12);
   const continuous = (u: number) => u * u;
   expect(valueBelow(continuous, 0.7)).toBe(continuous(0.7));
 });
 
 it('distinguishes a rounded resting start from a nearby slow release', () => {
-  const cosine = (u: number) => 1 - Math.cos(u * Math.PI / 2);
+  const cosine = (u: number) => 1 - Math.cos((u * Math.PI) / 2);
   expect(slopeAt(cosine, 0)).toBeGreaterThan(0);
   expect(slopeAt((u) => 1 - cosine(1 - u), 1, true)).toBeGreaterThan(0);
   for (const speed of [0.02, 2]) {
