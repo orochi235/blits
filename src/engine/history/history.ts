@@ -367,6 +367,7 @@ export function copyHeldInto<I, O>(
   into.run = h.run;
   into.freed = h.freed;
   into.restored = null;
+  into.followersMoving = 0;
   // `probed`, `delta`, `phase`, `seeks`, `snaps`, `inputs`, `next`, `version` and `roles` as
   // `unread` leaves them.
   return unread(into);
