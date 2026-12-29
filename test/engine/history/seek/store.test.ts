@@ -220,3 +220,22 @@ it('keeps a masked view made off an older view apart from its later copies', () 
   expect(branch.get('b')).toBe(3);
   expect(first.get('a')).toBe(1);
 });
+
+it('carries a write behind the head until the next explicit deletion', () => {
+  const shared = new Store<string, Stand<string>>();
+  const copies: Along<string, string>[] = [];
+  for (let at = 0; at < 6; at++) {
+    const previous = copies.at(-1);
+    copies.push(new Along(shared, at, (key) => {
+      const prior = previous?.get(key);
+      return prior === undefined ? undefined : prior + '>';
+    }));
+  }
+  copies[0]?.delete('a');
+  copies[3]?.delete('a');
+  copies[5]?.set('a', 'last');
+  copies[1]?.set('a', 'new');
+  expect(copies.map((copy) => copy.get('a'))).toEqual([
+    undefined, 'new', 'new>', undefined, undefined, 'last',
+  ]);
+});
