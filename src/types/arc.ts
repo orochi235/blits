@@ -55,7 +55,11 @@ export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | Each<ArcVoice<I, O,
  * @category score
  */
 export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze' | 'remap'> {
-  /** Initial playback rate, zero or positive. Change the handle’s rate to reverse an arc. */
+  /**
+   * Initial playback rate, zero or positive. Set the handle’s rate below 0 or seek it back to
+   * revisit earlier parts. With history, parts that already blended out can play again. Without
+   * history, only the parts the arc still holds can play on the way back.
+   */
   rate?: number;
   /** Remap individual parts rather than the arc's own clock. */
   remap?: never;

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Document the history requirement for reversing into retired arc parts.
+
 - Correct the patch duration documentation for ordinary loop pass numbers.
 
 - Clarify when a custom fold requires a copy function.
