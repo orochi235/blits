@@ -246,6 +246,31 @@ describe('a release', () => {
     expect(marksOf(m, 'arc').end).toBe(250);
   });
 
+  it('ends at release while reversing inside the enter with no exit', async () => {
+    const m = make({ history });
+    const h = m.arc({ name: 'arc', enter: { patch: part('a', 100) }, hold: 'open' });
+    at(m, 150);
+    h.rate = -1;
+    at(m, 225);
+    h.release();
+    expect(marksOf(m, 'arc')).toMatchObject({ coast: 225, out: 225, end: 225 });
+    m.sync(230);
+    expect(h.state).toBe('done');
+    await expect(h.played).resolves.toBe(true);
+  });
+
+  it('dates a reversing release’s exit at its next forward crossing', () => {
+    const { m, h } = held(true);
+    at(m, 100);
+    h.rate = -1;
+    at(m, 120);
+    h.release();
+    expect(marksOf(m, 'exit').start).toBeUndefined();
+    h.ramp(1, 40);
+    expect(marksOf(m, 'exit').start).toBe(160);
+    expect(at(m, 170)[2]).toBe(1);
+  });
+
   it('reaches no exit on its way back to the start', () => {
     const { m, h } = held(true, 40);
     m.sync(200);

@@ -175,6 +175,8 @@ function written(
 export interface Release {
   readonly at: number;
   readonly past: boolean;
+  /** An exit waits for a forward crossing if its arc was reversing at release. */
+  readonly back?: true;
 }
 
 export interface Ramp {

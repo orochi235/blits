@@ -118,7 +118,10 @@ export function markOf<I, O>(
     }
   }
   // A mark is known only while every clock above it is fixed.
-  const start = Number.isFinite(voice.start) ? startOf(voice, true) : voice.start;
+  let start = Number.isFinite(voice.start) ? startOf(voice, true) : voice.start;
+  const release = voice.part === 2 ? voice.owner?.released : null;
+  if (release?.back && Number.isFinite(voice.start))
+    start = nextForward(voice.owner as Voice<I, O>, voice.start, release.at);
   if (!Number.isFinite(start)) {
     if (mark !== 'out' && mark !== 'end') return undefined;
     return unplacedMark(mix, voice, mark, uncut);

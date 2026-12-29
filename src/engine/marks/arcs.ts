@@ -231,7 +231,10 @@ export function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now?: number
   if (!(at < arc.enter + voice.hold)) return;
   voice.hold = at - arc.enter;
   const since = now ?? mix.sampled;
-  if (!Number.isNaN(since)) voice.released = { at: since, past: local >= at };
+  if (!Number.isNaN(since)) {
+    const back = heading(voice, since, true) < 0;
+    voice.released = { at: since, past: local >= at, ...(back && { back: true }) };
+  }
   for (const child of voice.holding?.children ?? []) {
     if (child.part !== 2 || child.state === 'done') continue;
     // A clock standing at the release, or running back from it, read that time before.
@@ -267,7 +270,7 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     // Between two frames only a ramp can take a clock out of the arc and back in.
     const turned = rampTurns(voice, now);
     // One released with no exit on its way back is over there, though its clock now reads less.
-    const over = arc.exit === 0 && voice.released?.past === true;
+    const over = arc.exit === 0 && (voice.released?.past === true || voice.released?.back === true);
     if (turned || over || !(local > 0 && local < end)) {
       const at = leavesAt(mix, voice, hold);
       const run = Number.isFinite(local) && local <= 0 && heading(voice, now) < 0;
@@ -441,8 +444,10 @@ function edgeTime<I, O>(
   elapsed: number,
   held: boolean,
 ): number {
-  const t = markTime(mix, voice, elapsed);
   const by = voice.released;
+  const arc = voice.arc as Arc;
+  if (held && by?.back && arc.exit === 0 && elapsed === arc.enter + voice.hold) return by.at;
+  const t = markTime(mix, voice, elapsed);
   if (!held || by === null || t >= by.at) return t;
   const onHold = elapsed <= (voice.arc as Arc).enter + voice.hold;
   return by.past && onHold ? by.at : nextForward(voice, elapsed, by.at);

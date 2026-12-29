@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Releasing a reversing arc ends it at release if it has no exit. With an exit, its start mark waits for a forward crossing.
+
 - An arc leaves at its natural end when a fade is scheduled to begin at the same time.
 
 - Open arcs without blends keep no reduced-motion switch history. Blended arcs append switches without copying their history.
