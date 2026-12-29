@@ -167,7 +167,7 @@ export function kernel(
       '  var acc = into;',
       flag === undefined || code.ordered === undefined
         ? ''
-        : `  if (w > 0.0 && blits_coverage(v[3]) > 0.0 && u32(acc[1]) >= ${code.ordered.layers}u) { atomicStore(&outv[${flag}], 1u); }`,
+        : `  if (w > 0.0 && u32(acc[1]) >= ${code.ordered.layers}u && blits_coverage(v[3], blits_free_tag(v[3], vec3f(v[0], v[1], v[2]))) > 0.0) { atomicStore(&outv[${flag}], 1u); }`,
       `  ${code.fold}`,
       '  return acc;',
       '}',
