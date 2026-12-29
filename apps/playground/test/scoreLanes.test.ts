@@ -655,6 +655,7 @@ it.each(['arrangement', 'groups'])(
     const host = mountStory(Controls);
     const ruler = host.querySelector('[role="slider"][aria-label="playhead"]');
     expect(ruler?.getAttribute('aria-valuenow')).toBe('1000');
+    expect(forge.update).toHaveBeenCalledWith({ playhead: 1000 });
     act(() => ruler?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })));
     expect(forge.update).toHaveBeenCalledWith({ playhead: 0 });
   },

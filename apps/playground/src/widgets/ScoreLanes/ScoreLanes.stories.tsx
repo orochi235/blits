@@ -4,7 +4,7 @@ import { applyEdit } from '@pg/blits/score';
 import { subjectsOf } from '@pg/blits/stage';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useArgs } from '@weasel-js/forge/preview-api';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScoreLanes, type ScoreLanesProps } from './index';
 import { playheadIn } from './story-edits';
 
@@ -202,6 +202,11 @@ export const Controls: StoryObj<ControlsArgs> = {
   render: () => {
     const [args, update] = useArgs();
     const { score, ...view } = args as unknown as ControlsArgs;
+    const { playhead, duration } = view;
+    useEffect(() => {
+      const effective = playheadIn(playhead, duration);
+      if (effective !== playhead) update({ playhead: effective });
+    }, [playhead, duration, update]);
     const Score = SCORES[score];
     return <Score key={score} {...view} onScrub={(time) => update({ playhead: time })} />;
   },
