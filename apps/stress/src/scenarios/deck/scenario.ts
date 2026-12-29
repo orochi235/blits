@@ -40,7 +40,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
   const d = build(seed, size, lanes);
   const pres = presenter(seed, d);
   const watch = doneWatch(d.handles, d.builds.map(slideEnd));
-  d.m.onSeek(({ at, back }) => {
+  const unwatch = d.m.onSeek(({ at, back }) => {
     if (back) watch.soughtBack(at);
   });
   const width = d.elems.length * 2;
@@ -251,7 +251,10 @@ export const deck: Make = ({ seed, size, lanes }) => {
     }),
     check,
     draw: (ctx, w, h) => draw(d, ctx, w, h),
-    close: () => d.m.close(),
+    close() {
+      unwatch();
+      d.m.close();
+    },
   };
   return scenario;
 };

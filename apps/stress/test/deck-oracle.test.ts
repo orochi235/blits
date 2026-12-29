@@ -346,3 +346,21 @@ test('a debugger scrub before the target contributes no checkpoint', async () =>
     live.close();
   }
 });
+
+test('closing the deck unsubscribes its seek listener', () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const d = real(0, 0.05, undefined);
+  const onSeek = d.m.onSeek.bind(d.m);
+  const unsubscribed = vi.fn();
+  vi.spyOn(d.m, 'onSeek').mockImplementation((listen) => {
+    const off = onSeek(listen);
+    return () => {
+      unsubscribed();
+      off();
+    };
+  });
+  vi.mocked(build).mockReturnValueOnce(d);
+  make().close();
+  expect(unsubscribed).toHaveBeenCalledOnce();
+});
