@@ -1,12 +1,14 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
+import { restedBy } from '../../../../src/engine/history/history.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -2129,4 +2131,68 @@ it('does not carry a completed rest spell from the discarded future into a branc
   handle.rise();
   m.probe(resting);
   expect(m.cued[0]?.subjects.get(resting)?.rests ?? []).toEqual([]);
+});
+
+it.each([false, true])(
+  'replays inputs after sampling moves backward, within one frame %s',
+  (sameFrame) => {
+    const a = { id: 'a' };
+    const t = transport({ history: { ms: 1000, inputs: true, tape } });
+    const m = mix<Part, Pose>(K, { transport: t, grid: 100 }) as Mixer<Part, Pose>;
+    const weight = level(0.1);
+    m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }), weight });
+    t.sync(0);
+    m.probe(a);
+    t.sync(125);
+    t.grid = 100;
+    t.sync(150);
+    weight.set(0.25);
+    expect(m.probe(a).x).toBe(0.25);
+    if (!sameFrame) t.sync(160);
+    t.grid = 0;
+    weight.set(0.75);
+    expect(m.probe(a).x).toBe(0.75);
+    const frame = m.seq;
+    expect(m.cued[0]?.subjects.get(a)?.inputs?.at(-1)).toMatchObject({
+      at: 100,
+      seq: frame,
+      value: 0.75,
+    });
+    t.sync(200);
+    if (!sameFrame) expect(m.project({ frame }).probe(a).x).toBe(0.75);
+  },
+);
+
+it('checkpoints a kept value when grid sampling moves backward', () => {
+  const a = { id: 'a' };
+  const owner = {};
+  const t = transport({ history: { ms: 1000, every: 0, tape } });
+  const m = mix<Part, Pose>(K, { transport: t, grid: 100 }) as Mixer<Part, Pose>;
+  m.cue({
+    patch: patch<Part, Pose>(0, (_u, _s, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }), {
+      writes: ['x'],
+    }),
+  });
+  t.sync(0);
+  m.probe(a);
+  t.sync(60);
+  t.grid = 100;
+  m.probe(a);
+  t.sync(61);
+  t.grid = 0;
+  const value = m.probe(a).x;
+  const frame = m.seq;
+  expect(m.cued[0]?.subjects.get(a)?.snaps?.at(-1)).toMatchObject({ at: 0, seq: frame });
+  t.sync(100);
+  expect(m.project({ frame }).probe(a).x).toBe(value);
+});
+
+it('cuts rest spells by frame even when their sample times move backward', () => {
+  const held = wholeRecord(null, true, undefined);
+  restedBy(held, 100, 3, undefined, 125, 2, true);
+  expect(held.restedAt).toBeNaN();
+  restedBy(held, NaN, Infinity, [[125, 100, 3, true, 2]], 125, 2, true);
+  expect(held.restedAt).toBe(125);
+  restedBy(held, NaN, Infinity, [[100, 125, 4, true, 3]], 125, 2, true);
+  expect(held.restedAt).toBeNaN();
 });

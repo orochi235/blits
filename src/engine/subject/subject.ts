@@ -198,7 +198,7 @@ export interface Subject<S> {
   /** Under `history` with `inputs`, what an input weight signal read for this subject, when it changed. */
   inputs?: { at: number; seq: number; value: number }[];
   /** In a projection reading back: that record, to read in place of the signal. */
-  replay?: { at: number; value: number }[];
+  replay?: Subject<S>['inputs'];
   /** The voice this is the record of; null on a subject's stub. */
   voice: object | null;
   /** The next voice's record for this subject, in voice order, among those that reach it. */

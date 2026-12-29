@@ -19,7 +19,7 @@ import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
-import { last } from './sorted.js';
+import { sampledIndex } from './sorted.js';
 import { placeOn } from './tape/stagger-branches.js';
 
 /**
@@ -52,7 +52,7 @@ export function controlsAt(log: readonly Controls[], cut: Cut): Controls {
 /** A voice's elapsed at an earlier mix time, by the controls it had then. */
 export function elapsedThen<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number {
   const log = voice.log;
-  const c = log === null ? undefined : last(log, t, true);
+  const c = log === null ? undefined : log[sampledIndex(log, t)];
   const on = voice.owner === null ? t : ownerThen(mix, voice.owner, t);
   return elapsedWith(c ?? voice, Math.min(on, (c ?? voice).stopsAt ?? Infinity));
 }
@@ -194,7 +194,7 @@ export function restedBy(
   strict: boolean,
 ): void {
   h.rests = rests;
-  const wasRested = restedAt < t || (restedAt === t && restedSeq <= cutSeq);
+  const wasRested = restedSeq <= cutSeq && restedAt <= t;
   h.restedAt = wasRested ? restedAt : Number.NaN;
   h.restedSeq = wasRested ? restedSeq : Number.POSITIVE_INFINITY;
   if (wasRested || rests === undefined) return;
@@ -216,13 +216,12 @@ function restedIn(
     const r = rests[i] as NonNullable<Subject<unknown>['rests']>[number];
     const at = r[0];
     const until = r[1];
-    if (until < t || (until === t && within({ seq: cutSeq, strict }, r[2], r[3]))) break;
     const from = r[4] ?? Number.NEGATIVE_INFINITY;
-    if (at < t || (at === t && from <= cutSeq)) {
-      h.restedAt = at;
-      h.restedSeq = from;
-      break;
-    }
+    if (from > cutSeq || at > t) continue;
+    if (until <= t && within({ seq: cutSeq, strict }, r[2], r[3])) break;
+    h.restedAt = at;
+    h.restedSeq = from;
+    break;
   }
 }
 
@@ -441,8 +440,10 @@ export function recordInput<I, O>(
   held.inputs = inputs;
   const prev = inputs[inputs.length - 1];
   const seq = mix.transport.seq;
-  if (prev?.seq === seq) prev.value = value;
-  else if (prev?.value !== value) inputs.push({ at: mix.sampled, seq, value });
+  if (prev?.seq === seq) {
+    prev.at = mix.sampled;
+    prev.value = value;
+  } else if (prev?.value !== value) inputs.push({ at: mix.sampled, seq, value });
   const frames = mix.transport.frames;
   if (journalChanged(inputs, frames))
     trimJournal(inputs, frames, (from, to) =>
@@ -478,6 +479,7 @@ export function recordBands<I, O>(
   const kept = role === undefined ? (prev?.role ?? null) : role === null ? null : role.slice();
   const seq = mix.transport.seq;
   if (prev !== undefined && prev.seq === seq) {
+    prev.at = mix.sampled;
     prev.bands = bands;
     prev.role = kept;
   } else log.push({ at: mix.sampled, seq, bands, role: kept });
@@ -568,7 +570,8 @@ export function remember<I, O>(
   const snaps = held.snaps ?? [];
   held.snaps = snaps;
   const prev = snaps[snaps.length - 1];
-  if (prev !== undefined && mix.sampled - prev.at < apart(history)) return;
+  if (prev !== undefined && mix.sampled >= prev.at && mix.sampled - prev.at < apart(history))
+    return;
   const frames = mix.transport.frames;
   let gone: Snap<unknown> | undefined;
   if (journalChanged(snaps, frames))

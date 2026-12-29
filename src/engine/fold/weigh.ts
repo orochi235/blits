@@ -1,6 +1,6 @@
 import type { Setting } from '../../types.js';
 import { copyState, recordInput, remember } from '../history/history.js';
-import { last } from '../history/sorted.js';
+import { sampledIndex } from '../history/sorted.js';
 import { Arg, Per } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
 import { blendedAhead } from '../mix/signals/blend.js';
@@ -362,7 +362,7 @@ export function base<I, O>(
   const steadyStep = voice.patch.step !== undefined && !signal.input && voice.blend === null;
   if (steadyStep && held.stepWeightAt === now && held.probed === now && held.seeks === voice.seeks)
     return held.stepWeight;
-  const was = held.replay && last(held.replay, now, true);
+  const was = held.replay?.[sampledIndex(held.replay, now)];
   let base: number;
   if (was) base = was.value;
   else {
@@ -517,7 +517,7 @@ function baseAhead<I, O>(
   const signal = voice.spec.weight;
   if (typeof signal !== 'function') return 1;
   const now = setting.timestamp;
-  const was = held?.replay && last(held.replay, now, true);
+  const was = held?.replay?.[sampledIndex(held.replay, now)];
   if (was) return was.value;
   setting.dt = mix.capped(Math.max(0, now - from));
   return voice.blend === null

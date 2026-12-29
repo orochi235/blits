@@ -7,7 +7,7 @@ import { stepOf } from '../../time/clock.js';
 import type { Voice } from '../../voice/voice.js';
 import { same as sameHostValue } from '../host-equal.js';
 import { type HostFields, touchedFields } from '../host-touches.js';
-import { last } from '../sorted.js';
+import { sampledIndex } from '../sorted.js';
 
 type HostChange<I> = (subject: I, from: number, reads: readonly string[]) => boolean;
 const hostReads = new WeakMap<
@@ -31,7 +31,7 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
     .filter((frame) => frame.seq <= seq)
     .map(({ at, subjects }) => ({ at, subjects }));
   const changed: HostChange<I> = (subject, from, reads) => {
-    const base = last(log, from, true)?.fields;
+    const base = log[sampledIndex(log, from)]?.fields;
     if (base === undefined) return true;
     const differs = (fields: Record<string, unknown>) =>
       reads.some((name) => !sameHostValue(base[name], fields[name]));
@@ -125,13 +125,13 @@ function doubtOf<I, O>(
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
   // A weight read back from a recording is what the mix used then, so its signal's state is moot.
-  const replayed = held.replay !== undefined && last(held.replay, mix.sampled, true) !== undefined;
+  const replayed = held.replay !== undefined && sampledIndex(held.replay, mix.sampled) >= 0;
   if (typeof weight === 'function' && weight.input && !replayed) return 'held';
   for (let owner = voice.owner; owner !== null; owner = owner.owner) {
     const signal = owner.spec.weight;
     if (typeof signal !== 'function' || !signal.input) continue;
     const replay = owner.subjects.get(subject)?.replay;
-    if (replay === undefined || last(replay, mix.sampled, true) === undefined) return 'held';
+    if (replay === undefined || sampledIndex(replay, mix.sampled) < 0) return 'held';
   }
   const reads = voice.patch.reads;
   const host = hostReads.get(mix);
