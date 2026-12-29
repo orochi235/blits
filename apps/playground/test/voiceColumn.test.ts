@@ -400,17 +400,28 @@ it('offers motion freeze only to clear it or share it with a non-motion blend me
   ] as const) {
     const { host } = column(composition, 'a');
     expect(host.textContent).toContain(hint);
-    const select = host.querySelector<HTMLSelectElement>('select[aria-label="freeze"]');
-    expect(select).not.toBeNull();
-    expect(select?.disabled).toBe(
+    const hintText = [...host.querySelectorAll('span')].find(
+      (element) => element.childElementCount === 0 && element.textContent === hint,
+    );
+    let row = hintText?.parentElement;
+    let trigger: HTMLButtonElement | null | undefined;
+    while (row && !trigger) {
+      trigger = row.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]');
+      row = row.parentElement;
+    }
+    if (!trigger) throw new Error('no freeze selector');
+    expect(trigger.disabled || trigger.getAttribute('aria-disabled') === 'true').toBe(
       composition.voices.length === 1 && !composition.voices[0]?.freeze,
     );
     if (composition.voices[0]?.freeze) {
-      expect(
-        [...(select?.options ?? [])]
-          .filter((option) => !option.disabled)
-          .map((option) => option.value),
-      ).toEqual(['none']);
+      const control = trigger;
+      act(() =>
+        control.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' })),
+      );
+      const enabled = [...document.querySelectorAll('[role="option"]')]
+        .filter((option) => option.getAttribute('aria-disabled') !== 'true')
+        .map((option) => option.textContent);
+      expect(enabled).toEqual(['none']);
     }
     done();
   }
