@@ -452,7 +452,7 @@ it('updates read-ahead weight after a selector input reports during an interrupt
   const m = mix<Part, Pose>(K, { lanes: false });
   const subject = { id: 'a' };
   const k = level<Part>(0.25);
-  const by = input<Part>((s, setting) =>
+  const by: Signal<Part> = input<Part>((s, setting) =>
     k(s, setting) + ++setting.keep(by, () => ({ n: 0 })).n / 10, [k]);
   let fail = true;
   const [_, second] = m.blend(
@@ -480,4 +480,21 @@ it('updates read-ahead weight after a selector input reports during an interrupt
   k.set(0.75);
   expect(second?.read(subject, 10)?.value).toBeCloseTo(0.95);
   expect(m.probe(subject).crawl).toBeCloseTo(0.95 * 0.95);
+});
+
+it.each([false, true])('counts blend selector time from the last probe, lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes });
+  const parts = Array.from({ length: 16 }, (_, i) => ({ id: String(i) }));
+  const first = parts[0] as Part;
+  const value = (crawl: number) => patch<Part, Pose>(1000, () => ({ crawl }), { writes: ['crawl'] });
+  m.blend([value(0), value(100)], (_, setting) => Math.max(0.01, setting.dt / 100));
+  for (const t of [0, 16, 32]) {
+    m.sync(t);
+    for (const part of parts) m.probe(part);
+  }
+  m.sync(48);
+  for (const part of parts.slice(1)) m.probe(part);
+  expect(m.project(64).probe(first).crawl).toBeCloseTo(32);
+  m.sync(64);
+  expect(m.probe(first).crawl).toBeCloseTo(32);
 });

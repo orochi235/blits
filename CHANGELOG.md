@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Measure blend selector dt from the last probe, skipping speculative lane fills.
+
 - Preserve coverage when an additive layer with headroom fades or is reused in another blend mode.
 
 - Keep shared blend selector state in dry reads and current-time projections after a member rebuilds.
@@ -15,6 +17,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Include subjects at the rounded radius of a hard-edged ball in spatial weights and bounds.
 
 - Avoid rerunning spatial selectors when a ball coordinate changes only the sign of zero.
+
+- Keep bounded numeric-weight samplers from reading another subject’s position for the unit subject.
+
 - Keep a live handle read inside a historical projection on live spatial inputs.
 
 - Keep one layer per ordered color role when its channel uses custom interpolation.

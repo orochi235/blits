@@ -1,6 +1,8 @@
 import type { Setting, Signal } from '../../../types.js';
+import { confirmedAt } from '../../fold/weigh.js';
 import { Filled, Store } from '../../history/seek/store.js';
 import type { Subject } from '../../subject/subject.js';
+import { slotOf } from '../../voice/records/chain.js';
 import { keepAside, SelectorSetting } from '../../voice/sample-setting.js';
 import type { Voice } from '../../voice/voice.js';
 import { cloneApart } from '../debug/clone.js';
@@ -44,6 +46,8 @@ interface Read {
   heard: number;
   value: number;
   timestamp: number;
+  confirmed: number;
+  provisional: boolean;
   /** The selector's `dt`, or with `capping` the time since the read before, capped if asked. */
   gap: number;
   capping: boolean;
@@ -92,7 +96,7 @@ export type BlendMember<I, O> = Voice<I, O> & { blend: { of: Blend<I, O> } };
 /** Gives a projection's copies blends of their own, so its reads never overwrite the mix's. */
 export function ownBlends<I, O>(
   voices: Voice<I, O>[],
-  current?: { live: number; copy: number },
+  current?: { live: Mixer<I, O>; copy: number; reuse: boolean },
 ): void {
   const own = new Map<Blend<I, O>, Blend<I, O>>();
   for (const v of voices) {
@@ -105,7 +109,7 @@ export function ownBlends<I, O>(
 export function ownBlend<I, O>(
   own: Map<Blend<I, O>, Blend<I, O>>,
   v: BlendMember<I, O>,
-  current?: { live: number; copy: number },
+  current?: { live: Mixer<I, O>; copy: number; reuse: boolean },
 ): Blend<I, O> {
   const live = v.blend.of;
   let of = own.get(live);
@@ -116,14 +120,19 @@ export function ownBlend<I, O>(
     if (current !== undefined) {
       of.reported = live.reported;
       of.revision = live.revision + (live.moved?.(false) === true ? 1 : 0);
-      const { live: frame, copy } = current;
+      const { live: source, copy, reuse } = current;
+      const frame = source.frame;
       of.reads = new Filled((subject) => {
         const cell = live.reads.get(subject);
-        if (cell === undefined) return undefined;
+        if (cell === undefined || cell.frame > frame) return undefined;
         const keeps = cell.keeps;
+        const confirmed = confirmedRead(source, cell, subject, -1);
+        const fresh = reuse && cell.frame === frame;
         return {
           ...cell,
-          frame: cell.frame === frame ? copy : Number.NaN,
+          frame: fresh ? copy : Number.NaN,
+          confirmed,
+          provisional: true,
           keeps: keeps === undefined ? undefined : copySelectorKeeps(keeps),
         };
       });
@@ -221,6 +230,13 @@ export function moveRead<I, O>(of: Blend<I, O>, frame: number, from: number, to:
   of.frames[from] = Number.NaN;
 }
 
+/** A fill is a selector sample only once a probe has taken the subject at that time. */
+function confirmedRead<I, O>(mix: Mixer<I, O>, cell: Read, subject: I, slot: number): number {
+  return cell.provisional
+    ? confirmedAt(mix, slot < 0 && mix.lanes !== null ? slotOf(mix, subject) : slot, cell.timestamp, cell.confirmed)
+    : cell.timestamp;
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -249,9 +265,11 @@ export function blended<I, O>(
   const timestamp = from.timestamp;
   let gap = from.dt;
   let capping = false;
-  if (cell !== undefined) {
+  const confirmed = cell === undefined ? Number.NaN : confirmedRead(this, cell, subject, slot);
+  const provisional = slot >= 0 && this.lanes?.meeting === false;
+  if (cell !== undefined && (cell.frame === frame || !Number.isNaN(confirmed))) {
     capping = cell.frame === frame ? cell.capping : true;
-    gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - cell.timestamp);
+    gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - confirmed);
   }
   // As `capped`, written out: called each read, that was not inlined here and boxed what it
   // returned, `blend` 10,000×3 157 kB a frame.
@@ -281,12 +299,14 @@ export function blended<I, O>(
     of.values[slot] = k;
   }
   if (cell === undefined)
-    of.reads.set(subject, { frame, heard, value: k, timestamp, gap, capping, keeps });
+    of.reads.set(subject, { frame, heard, value: k, timestamp, confirmed, provisional, gap, capping, keeps });
   else {
     cell.frame = frame;
     cell.heard = heard;
     cell.value = k;
     cell.timestamp = timestamp;
+    cell.confirmed = confirmed;
+    cell.provisional = provisional;
     cell.gap = gap;
     cell.capping = capping;
     cell.keeps = keeps;
@@ -307,14 +327,15 @@ export function blendedAhead<I, O>(
   if (cell !== undefined && fresh(cell.frame, cell.heard, mix.frame, heard))
     return shareOf(cell.value, i, of.stops);
   const { timestamp } = setting;
+  const confirmed = cell === undefined ? Number.NaN : confirmedRead(mix, cell, subject, -1);
   const dt =
-    cell === undefined
+    cell === undefined || (cell.frame !== mix.frame && Number.isNaN(confirmed))
       ? setting.dt
       : cell.frame === mix.frame
         ? cell.capping
           ? mix.capped(cell.gap)
           : cell.gap
-        : mix.capped(Math.max(0, timestamp - cell.timestamp));
+        : mix.capped(Math.max(0, timestamp - confirmed));
   const keeps = cell?.keeps;
   let keep = setting.keep;
   if (keeps !== undefined) {
