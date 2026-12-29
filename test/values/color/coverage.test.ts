@@ -180,3 +180,21 @@ it('gives what it contributes to a host that calls at itself, once cued', () => 
   expect(t.at(0, a, { elapsed: 250 } as Setting<void>).tint).toEqual(NONE);
   m.close();
 });
+
+it('keeps hue tween velocity at the exact end when reading backward', () => {
+  const a = { id: 'a' };
+  for (const channel of [ink(last()), vec([ink(), sum()])]) {
+    const packed = channel.kind !== 'ink(last)';
+    const stop = (value: number[]) => packed ? [...(ink().scale?.(value, 1) as number[]), 0] : value;
+    const target = stop(oklab(0x0000ff));
+    const m = mix<Part, Pose>(kit({ tint: channel }));
+    const t = tween<Part, Pose, number[]>('tint', { from: stop(RED), to: target, ms: 1000, ease: (u) => u });
+    m.cue({ patch: t });
+    m.sync(0);
+    m.probe(a);
+    expect(t.read(a, 1000, false)?.velocity.every((axis) => axis === 0)).toBe(true);
+    expect(t.read(a, 1000, true)?.value).toEqual(target);
+    expect(t.read(a, 1000, true)?.velocity.some((axis) => Math.abs(axis) > 0.01)).toBe(true);
+    m.close();
+  }
+});

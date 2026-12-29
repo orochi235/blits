@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Hue and affine tweens retain their incoming velocity when read backward at the exact target.
+
 - Negative coverage, including signed black, no longer looks like a folded layer when its coverage coincides with a blend tag.
 
 - Blend keys no longer take residual color from transparent folded stops.

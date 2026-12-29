@@ -304,7 +304,8 @@ function solveLch(
       measure,
     );
     const still = drift ? law[1] !== 0 && rates.every((rate) => rate === 0) : landed;
-    if (measure === undefined && still && o === width) {
+    const exactEnd = measure === undefined && still && o === width;
+    if (exactEnd && law[0] !== EASED) {
       for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;
@@ -338,7 +339,9 @@ function solveLch(
       xo[3] = sign * held * nw;
       vo[3] = sign * ((vs[4] as number) * nw + held * rw);
     }
-    if (law[0] === EASED && left(ease as Curve, progress(t, at, ms)) === 1)
+    if (exactEnd) {
+      for (let i = 0; i < width; i++) xo[i] = to[g + i] as number;
+    } else if (law[0] === EASED && left(ease as Curve, progress(t, at, ms)) === 1)
       for (let i = 0; i < width; i++) xo[i] = x0[x + i] as number;
     return still;
   } finally {

@@ -1,6 +1,6 @@
 import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
-import { COAST, closed, DRIFT } from '../motion/laws/closed.js';
+import { COAST, closed, DRIFT, EASED } from '../motion/laws/closed.js';
 import type { SettleMeasure } from '../motion/laws/spaces.js';
 import { shortWay } from './turns.js';
 
@@ -256,6 +256,7 @@ export function closedParts(
         xo[i] = to[g + i] as number;
         vo[i] = 0;
       }
+      if (form === EASED) composeRate(vo, pose, rate);
       return true;
     }
     compose(xo, pose);
