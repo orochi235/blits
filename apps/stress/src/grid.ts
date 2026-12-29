@@ -13,14 +13,14 @@ export const createRange = (): Range => ({
 });
 
 /** Draws a reading that isn't a number, which no gray can stand for. */
-const INVALID = '#c33';
+const INVALID = 0xcc3333;
 
 /**
  * Fallback view: draws every number `read` wrote as a gray square, scaled to the range seen so
  * far. Widens `range` to take in `values`.
  */
 export function drawGrid(
-  ctx: Pick<CanvasRenderingContext2D, 'fillStyle' | 'fillRect' | 'getTransform'>,
+  ctx: Parameters<typeof fillTiles>[0],
   values: Float64Array,
   w: number,
   h: number,
@@ -40,6 +40,6 @@ export function drawGrid(
     const v = values[i] as number;
     if (!Number.isFinite(v)) return INVALID;
     const g = Math.round(255 * ((v * scale - low) / span));
-    return `rgb(${g} ${g} ${g})`;
+    return g * 0x010101;
   });
 }

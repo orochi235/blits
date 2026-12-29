@@ -1169,7 +1169,8 @@ A sampler that throws after stepping still keeps the state copy due at that fram
 
 - **A heatmap or fallback grid axis with more tiles than device pixels blends them** (2026-12-23, the agent's call): its
   tiles meet on whole device pixels while each has at least one, and otherwise keep their exact
-  edges. Snapping there drops whole rows or columns, where softer edges keep every cell in the picture.
+  edges. Each device pixel averages the colors by tile coverage before rounding to canvas bytes.
+  Full coverage is opaque, and an incomplete row leaves the uncovered part transparent.
 - **The timeline's references are always read by projection** (2026-12-23, the agent's call): one whose
   frame lands on a checkpoint could pull it, but then the frame-rate comparison compares two read
   paths as well. A pull that disagrees with a projection is reported against the live read.
