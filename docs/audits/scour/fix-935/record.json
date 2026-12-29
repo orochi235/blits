@@ -1,0 +1,394 @@
+{
+ "run": 935,
+ "areas": [
+  {
+   "area": "core.history.history",
+   "ledgerCommit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/subject/subject.ts",
+        "src/engine/voice/fade.ts",
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts",
+        "src/engine/fold/weigh.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts",
+        "src/engine/history/tape/project.ts",
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts",
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/guides/patch-library.mdx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Later rests suppress earlier frames (scour) | fixed ec5ba048e",
+       "sha": "ec5ba048e"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Coalesced inputs keep a stale timestamp (scour) | fixed ec5ba048e",
+       "sha": "ec5ba048e"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Input replay misses backward samples (scour) | fixed 349296e04. Is the backward scan within the eligible frames acceptable for older reads?",
+       "sha": "349296e04"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Backward samples skip checkpoints (scour) | fixed ec5ba048e",
+       "sha": "ec5ba048e"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Projection reinitializes state-only patches (scour) | fixed 60b02c3ac",
+       "sha": "60b02c3ac"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Failed paging loses the cached probe’s checkpoint (scour) | fixed 22c5d67d3",
+       "sha": "22c5d67d3"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Controls written during moves accumulate (scour) | fixed a4b021083. Is one pending-sweep lookup per completed move acceptable?",
+       "sha": "a4b021083"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] The guide promises custom cloning for kept values (scour) | fixed 35a741887",
+       "sha": "35a741887"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour935-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6560465090909091,
+     "minutes": 7.100048484848484
+    }
+   ]
+  },
+  {
+   "area": "core.history.census",
+   "ledgerCommit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/baseline.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/baseline.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/debug/baseline.ts",
+        "src/engine/mix/debug/outputs.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/then.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/chain.ts",
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/then.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/census.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] Reused cyclic prefixes link to shorter logs (scour) | not a defect (no longer applies). A link back to the array root already prevents prefix reuse.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] Collections defeat prefix sharing (scour) | not a defect (no longer applies). The pairing now tracks real collection members, and baseline reuse can reference members stored inside whole values.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Equal extents hide different resize behavior (scour) | fixed e1e65d9e6. Is cloning two views acceptable when resize behavior is ambiguous?",
+       "sha": "e1e65d9e6"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Detached views throw during output comparison (scour) | fixed 1689a937a",
+       "sha": "1689a937a"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Output comparison invokes application serializers (scour) | fixed 1689a937a",
+       "sha": "1689a937a"
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] Output comparison drops symbol fields (scour) | not a defect (no longer applies). Equality, baseline storage, and difference reporting already preserve enumerable symbol keys.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "not a defect",
+       "line": "[D35] Replacement replay drops pre-cue changes (scour) | not a defect (input the types exclude). Cue construction refuses a replacement whose patch already knows the subject, as it does after the reported `set` call.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Retained motion inherits a discarded retarget (scour) | fixed 0cab48c68",
+       "sha": "0cab48c68"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Historical first reads reverse wake order (scour) | fixed 2e6e3bc69",
+       "sha": "2e6e3bc69"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] The census misclassifies a retained pruning marker (scour) | fixed 97bfeacd8",
+       "sha": "97bfeacd8"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour935-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8200581363636364,
+     "minutes": 8.875060606060606
+    }
+   ]
+  },
+  {
+   "area": "core.history.paging",
+   "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+     "defects": [
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-touches.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/announce.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] An unread scoped touch overrides a later whole-mix touch (scour) | fixed 56e3342da",
+       "sha": "56e3342da"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Paging evicts scoped reads for the retained seed frame (scour) | fixed 7be40b562",
+       "sha": "7be40b562"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Unlimited-late bookers retain scanned announcements (scour) | fixed 6f3b54096",
+       "sha": "6f3b54096"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Numbered preparation omits scoped reads at checkpoint time (scour) | fixed 88e5ebeaf",
+       "sha": "88e5ebeaf"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour935-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.32802325454545456,
+     "minutes": 3.550024242424242
+    }
+   ]
+  }
+ ],
+ "commit": "51d72c030d5a2cf2111e07e4689a991346078ce3",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:15:57.893Z"
+}
