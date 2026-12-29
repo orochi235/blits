@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Read-ahead revives a subject at the call, preserves shared runs and drops wakes from released runs.
+
 - Stagger replay and projection keep answers that belong to later departures, even at a held clock time.
 
 - Read-ahead keeps a revived motion’s sleeping write pending until its recorded wake.

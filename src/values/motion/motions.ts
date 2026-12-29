@@ -480,6 +480,16 @@ export class Motions<I> {
     return false;
   }
 
+  playedAwayFrom(subject: I, clock: object | undefined): boolean {
+    const latest = this.owner;
+    if (latest !== null && latest.clock() !== clock && latest.reaches(this.ownerId, subject))
+      return true;
+    if (this.others !== null)
+      for (const { owner, id } of this.others)
+        if (owner.clock() !== clock && owner.reaches(id, subject)) return true;
+    return false;
+  }
+
   /**
    * The voice whose clock `subject` is on: the one `frame` answers from, else the latest cued that
    * plays the patch on it, if yet to meet it. Undefined where none does.
@@ -556,8 +566,11 @@ export class Motions<I> {
 
   /** The patch's number for `subject`, made with its first stretch on first ask. */
   slot(subject: I): number {
-    const known = this.known(subject);
-    if (known !== undefined) return known;
+    return this.known(subject) ?? this.openSlot(subject);
+  }
+
+  /** Opens a run for a subject the caller has established has no slot. */
+  openSlot(subject: I): number {
     const made = this.firstRun(subject) ?? this.fresh(subject);
     // Shape callbacks may have numbered this subject while initializing it.
     const inside = this.known(subject);

@@ -11,7 +11,7 @@ import { refuseInRead } from '../../mix/refuse.js';
 import type { Subject } from '../../subject/subject.js';
 import { nowFor } from '../../time/now.js';
 import { awaitProjectedWake, dozing, motionWake, motionWakeAt } from '../../time/transport/doze.js';
-import { unpart } from '../fade.js';
+import { part, unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
 import { slotOf } from '../records/chain.js';
 import { probedSlot } from '../records/everyone.js';
@@ -284,39 +284,23 @@ function changeAhead<I, O>(
   const v = cuedById(to, id);
   const slept = motionWake(to, change);
   const sleep = change.sleep;
-  if (slept === undefined && sleep !== undefined) {
-    awaitProjectedWake(to, (mix, now) => {
-      const voice = cuedById(mix, id);
-      const pending = { ...change, sleep: undefined, slept: undefined, at: sleep.at };
-      const at =
-        voice === undefined
-          ? pending.at
-          : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
-      changeAhead(mix, id, motion, subject, { ...pending, at });
-    });
-    return;
-  }
-  let at = slept?.lands ?? change.sleep?.at ?? change.at;
-  let revived = false;
+  let at = slept?.lands ?? sleep?.at ?? change.at;
   if (v !== undefined) {
-    // As the patch asks its mix live: a subject faded out of the voice is back, and a change with
-    // no time takes the voice's at this frame, or the subject's own where it is yet to be met.
-    // A copy never parts a subject whose ramp out has run (`move`), where play's sync did.
     const ramp = v.parts?.get(subject);
-    const ran = ramp !== undefined && to.sampled - ramp.at >= ramp.over;
-    const parted = ran || v.parted?.has(subject) === true;
-    if (ran) {
-      const parts = v.parts as Map<I, unknown>;
-      parts.delete(subject);
-      if (parts.size === 0) v.parts = null;
-    }
+    if (ramp !== undefined && to.sampled - ramp.at >= ramp.over) part(to, v, subject, to.sampled);
+    const parted = v.parted?.has(subject) === true;
     if (parted) {
       unpart(to, v, subject);
-      // Met afresh, as live: not with the record the stop before kept while it was faded out.
       v.subjects.delete(subject);
-      revived = true;
+      // The starting cut may already be after a release. The tape records whether it
+      // actually left the write to open a run.
+      if (
+        change.opensRun === true &&
+        to.transport.aheadRuns?.get(motion)?.get(subject) === undefined
+      )
+        freshAheadRun(to, motion as Motions<I>, subject);
     }
-    if (at === undefined) {
+    if (at === undefined && (sleep === undefined || slept !== undefined)) {
       const frame = frameOf(to, v, subject);
       const back = parted ? timeIn(to, v, delayAhead(to, v, subject, false)) : frame;
       if (!Number.isNaN(frame)) at = frame;
@@ -324,6 +308,41 @@ function changeAhead<I, O>(
       else at = change.firstAt ?? firstTime(to, v, subject)?.at;
     }
   }
+  if (slept === undefined && sleep !== undefined) {
+    const life = to.transport.aheadRuns?.get(motion)?.get(subject)?.make;
+    awaitProjectedWake(to, (mix, now) => {
+      if (mix.transport.aheadRuns?.get(motion)?.get(subject)?.make !== life) return;
+      const voice = cuedById(mix, id);
+      const pending = { ...change, at: sleep.at };
+      const lands =
+        voice === undefined
+          ? pending.at
+          : motionWakeAt({ change: pending, elapsed: sleep.elapsed }, voice, now);
+      fileAhead(mix, motion, subject, change, lands, undefined);
+    });
+    return;
+  }
+  fileAhead(to, motion, subject, change, at, slept);
+}
+
+/** A projected release ends the old run and starts the next life at its initial value. */
+export function freshAheadRun<I, O>(to: Mixer<I, O>, motion: Motions<I>, subject: I): void {
+  let run: ReturnType<typeof motion.fresh> | undefined;
+  const transport = to.transport;
+  const bySubject = new Map(transport.aheadRuns?.get(motion));
+  bySubject.set(subject, { make: () => (run ??= motion.fresh(subject)), changes: [] });
+  transport.aheadRuns = new Map(transport.aheadRuns);
+  transport.aheadRuns.set(motion, bySubject);
+}
+
+function fileAhead<I, O>(
+  to: Mixer<I, O>,
+  motion: object,
+  subject: I,
+  change: Change,
+  at: number | undefined,
+  slept: Change['slept'],
+): void {
   if (at === undefined || Number.isNaN(at))
     unplayable('a change to a motion made before its voice met the subject');
   const stamped = at;
@@ -341,15 +360,11 @@ function changeAhead<I, O>(
   const transport = to.transport;
   const fresh = transport.aheadRuns?.get(motion);
   const previous = fresh?.get(subject);
-  if (revived || previous !== undefined) {
-    const patch = motion as Motions<I>;
-    let run: ReturnType<typeof patch.fresh> | undefined;
-    const make =
-      revived || previous === undefined ? () => (run ??= patch.fresh(subject)) : previous.make;
-    const changes = revived || previous === undefined ? [] : [...previous.changes];
+  if (previous !== undefined) {
+    const changes = [...previous.changes];
     insertByAt(changes, c, stamped);
     const bySubject = new Map(fresh);
-    bySubject.set(subject, { make, changes });
+    bySubject.set(subject, { make: previous.make, changes });
     transport.aheadRuns = new Map(transport.aheadRuns);
     transport.aheadRuns.set(motion, bySubject);
     return;

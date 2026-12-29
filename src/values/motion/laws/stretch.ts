@@ -35,6 +35,8 @@ export interface Change {
   firstAt?: number;
   /** An unseen subject’s time before clamping to its start. */
   firstUnclamped?: number;
+  /** Whether the live write had to open a run for the subject. */
+  opensRun?: boolean;
   to?: number[];
   /** Where it moves from, in place of where its stretch has it then. */
   x?: number[];

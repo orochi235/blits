@@ -60,7 +60,8 @@ const landings = new Loans<Landing>((n) => ({
 export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   if (c.at !== undefined && Number.isNaN(c.at))
     throw new RangeError('blits: a motion change takes a time that is a number, not NaN');
-  const s = this.slot(subject);
+  const known = this.known(subject);
+  const s = known ?? this.openSlot(subject);
   this.check(c.to, this.n);
   this.check(c.x, this.n);
   this.check(c.v, this.n);
@@ -103,6 +104,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
     at: c.at,
     firstAt: c.firstAt,
     firstUnclamped: c.firstUnclamped,
+    opensRun: known === undefined,
     to: c.to,
     x: c.x,
     v: c.v,

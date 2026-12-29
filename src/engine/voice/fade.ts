@@ -43,6 +43,7 @@ import { begin, unkey, unmeet } from './records/held.js';
 import { isRested } from './records/record.js';
 import { unreach } from './records/unreached.js';
 import { reservedDelay } from './stagger/delay.js';
+import { freshAheadRun } from './stagger/strays.js';
 import type { Ramp, Voice } from './voice.js';
 
 /** Fades a voice, or one subject out of it. */
@@ -156,6 +157,25 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   mix.parters.add(voice);
   letGo(mix, voice, subject);
   if (release) releaseMotion(mix, motion, subject, releasing(mix));
+  else if (
+    mix.projecting &&
+    motion !== undefined &&
+    !motion.playedAwayFrom(subject, mix.playedBy?.clock())
+  ) {
+    const retained = mix.transport.members.some((member) => {
+      const copy = member as unknown as Mixer<I, O>;
+      return copy.cued.some((other) => {
+        const ramp = other.parts?.get(subject);
+        return (
+          other.motion === motion &&
+          other.state !== 'done' &&
+          (ramp === undefined || copy.sampled - ramp.at < ramp.over) &&
+          copy.aims(other, subject)
+        );
+      });
+    });
+    if (!retained) freshAheadRun(mix, motion, subject);
+  }
 }
 
 /** Brings a subject faded out of a voice back, to be met afresh on its next probe. */
