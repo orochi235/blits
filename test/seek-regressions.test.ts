@@ -330,3 +330,20 @@ describe.each([
     expect(m.voices()).toHaveLength(2);
   });
 });
+
+it('retains a leap by its exact frame time on a coarse grid', () => {
+  const m = mix<string, Pose>(K, { grid: 100, history: { ms: 100, tape } });
+  m.sync(0);
+  const span = m.span({ duration: 1000 });
+  const child = m.cue({ patch: run(100), owner: span, earliest: 300 });
+  m.sync(99);
+  span.rate = 0;
+  span.seek(350);
+  const frame = m.seq;
+  m.sync(100);
+  expect(child.state).toBe('live');
+  m.sync(150);
+  span.seek(360);
+  m.seek({ frame });
+  expect(child.state).toBe('pending');
+});

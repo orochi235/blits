@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep owner leaps for the full lifetime of their history frames on gridded mixes.
+
 - Keep the index and position of a placement reserved for its original tape branch when another branch places the same subject.
 
 - Preserve small GPU norm contributions when stronger ones cancel, for numeric channels and vector axes.

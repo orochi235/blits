@@ -13,7 +13,7 @@ export function leap<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): void {
     if (v.state === 'pending') pending.push(v);
   });
   const leaps = surviving(mix, owner);
-  leaps.push({ seq: mix.transport.seq, at: mix.sampled, pending });
+  leaps.push({ seq: mix.transport.seq, at: mix.transport.now, pending });
   owner.leaps = leaps;
 }
 
@@ -59,7 +59,7 @@ export function carryLeaps<I, O>(mix: Mixer<I, O>, from: number): void {
     const leap = owner.leaps?.at(-1);
     if (leap?.seq === from) {
       const leaps = surviving(mix, owner);
-      leaps.push({ ...leap, seq: mix.transport.seq });
+      leaps.push({ ...leap, seq: mix.transport.seq, at: mix.transport.now });
       owner.leaps = leaps;
     }
   }
