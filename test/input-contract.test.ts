@@ -580,6 +580,8 @@ it('refuses distinct kit channels after stock arithmetic changes', () => {
     [Object.assign(sum(), { merge: Math.max }), sum()],
     [Object.assign(sum(), { lerp: Math.max }), sum()],
     [Object.assign(mean(), { lerp: Math.max }), mean()],
+    [Object.assign(sum(), { rest: -100 }), sum()],
+    [Object.assign(sum(), { equals: () => true }), sum()],
   ];
   const axis = sum();
   const vector = vec(1, axis);
@@ -600,6 +602,16 @@ it('refuses distinct kit channels after stock arithmetic changes', () => {
   };
   for (const [changed, stock] of pairs) verify(changed, stock);
   verify(vector, vec(1, sum()));
+  const member = sum();
+  const packed = vec(2, member);
+  member.rest = 2;
+  verify(packed, vec(2, sum()));
+  const replaced = vec(2, sum());
+  replaced.rest = [1, 2];
+  verify(replaced, vec(2, sum()));
+  const mutated = vec(2, sum());
+  if (mutated.rest !== undefined) mutated.rest[1] = 2;
+  verify(mutated, vec(2, sum()));
 });
 
 it('refuses a replacement whole when removing its span child makes fit throw', () => {

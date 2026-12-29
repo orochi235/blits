@@ -104,40 +104,51 @@ const larger = (a: number, b: number): number => (a > b ? a : b);
 type StockNumeric = StockArithmetic & { numeric: Numeric; members?: readonly Channel<unknown>[] };
 const numerics = shared<object, StockNumeric>('numeric@2');
 type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
-type KindRule = StockArithmetic & {
-  bounds: Channel<unknown>['bounds'];
-  members: readonly Channel<unknown>[] | undefined;
-};
-const kindRules = shared<object, KindRule>('kind-rule@1');
+// A copier preserves the value; the label describes how values fold. The kind is the label itself.
+const kindFields = {
+  kind: 'ignore',
+  copy: 'ignore',
+  bounds: 'value',
+  rest: 'value',
+  equals: 'identity',
+  merge: 'identity',
+  scale: 'identity',
+  lerp: 'identity',
+  fold: 'identity',
+} satisfies Record<keyof Channel<unknown>, 'ignore' | 'value' | 'identity'>;
+const kindKeys = Object.keys(kindFields) as (keyof typeof kindFields)[];
+type KindRule = { values: unknown[]; members?: readonly Channel<unknown>[] };
+const kindRules = shared<object, KindRule>('kind-rule@2');
 
 /** Saves the arithmetic a stock channel's kind describes at construction. */
 export function rememberKind(
   channel: Channel<unknown>,
   members = kindRules.get(channel)?.members,
 ): void {
-  const { merge, scale, lerp, fold, bounds } = channel;
-  kindRules.set(channel, {
-    merge,
-    scale,
-    lerp,
-    fold,
-    bounds: bounds?.slice() as KindRule['bounds'],
-    members,
+  const values = kindKeys.map((key) => {
+    if (kindFields[key] === 'ignore') return undefined;
+    const value = channel[key];
+    return kindFields[key] === 'value' && Array.isArray(value) ? value.slice() : value;
   });
+  kindRules.set(channel, { values, members });
 }
 
 function currentKindRule(channel: Channel<unknown>): boolean {
   const rule = kindRules.get(channel);
   if (rule === undefined) return true;
-  const bounds = channel.bounds;
   return (
-    channel.merge === rule.merge &&
-    channel.scale === rule.scale &&
-    channel.lerp === rule.lerp &&
-    channel.fold === rule.fold &&
-    bounds?.[0] === rule.bounds?.[0] &&
-    bounds?.[1] === rule.bounds?.[1] &&
-    rule.members?.every(currentKindRule) !== false
+    kindKeys.every((key, i) => {
+      if (kindFields[key] === 'ignore') return true;
+      const saved = rule.values[i];
+      const live = channel[key];
+      if (kindFields[key] === 'value' && Array.isArray(saved))
+        return (
+          Array.isArray(live) &&
+          saved.length === live.length &&
+          saved.every((value, j) => Object.is(value, live[j]))
+        );
+      return Object.is(saved, live);
+    }) && rule.members?.every(currentKindRule) !== false
   );
 }
 
