@@ -1,11 +1,13 @@
 import type { FadeOptions, MuteOptions } from '../../types.js';
 import { rampTime } from '../time/clock.js';
+import type { DrivePoint } from '../time/transport/drive.js';
 
 /** A fade as the engine makes it: which of the three it is, told once where the host asked for it. */
-export type Fade<I> =
+export type Fade<I> = (
   | { readonly kind: 'voice'; readonly over?: number; readonly at?: number }
   | { readonly kind: 'rest'; readonly over?: number; readonly deadline?: number }
-  | { readonly kind: 'subject'; readonly subject: I; readonly over?: number };
+  | { readonly kind: 'subject'; readonly subject: I; readonly over?: number }
+) & { onDrive?: DrivePoint | null };
 
 /**
  * Reads which fade `opts` asks for, and refuses options of two of them. An option left undefined is

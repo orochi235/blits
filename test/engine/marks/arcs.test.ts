@@ -1,8 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { mix } from '../../../src/engine/mix/mixer.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
-import { at, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
+import { at, K, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
 
 describe('arc parts', () => {
   it('leaves no owner or child when a reused part has its own start anchor', () => {
@@ -615,3 +616,53 @@ it.each([undefined, { ms: 5000, tape }])(
     expect(m.inert).toBe(true);
   },
 );
+
+it('takes over an immediate arc enter before the first sync', () => {
+  const m = mix<Row, Pose>(K);
+  const donor = m.cue({ patch: part('a', 500), tags: ['donor'], subjects: [r] });
+  m.arc({
+    enter: {
+      patch: spring<Row, Pose>('a', { to: 1 }),
+      subjects: [r],
+      replaces: 'donor',
+      duration: 100,
+    },
+  });
+  at(m, 0);
+  expect(donor.weightOf(r)).toBe(0);
+});
+
+it.each([0, 40])('skips an enter takeover past its blend tail of %s', (blend) => {
+  const m = make();
+  const donor = m.cue({ patch: part('a', 500), tags: ['donor'], subjects: [r] });
+  at(m, 0);
+  m.arc({
+    seek: 120,
+    blend,
+    enter: {
+      patch: spring<Row, Pose>('a', { to: 1 }),
+      subjects: [r],
+      replaces: 'donor',
+      duration: 100,
+    },
+    active: { patch: part('b', 300) },
+  });
+  at(m, 20);
+  expect(donor.weightOf(r)).toBe(1);
+});
+it('lists a custom mark on the first forward run after a paused opening goes backward', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const voice = m.cue({
+    name: 'paused',
+    patch: part('a', 100),
+    rate: 0,
+    seek: 80,
+    marks: { hit: 50 },
+  });
+  at(m, 10);
+  voice.rate = -1;
+  at(m, 50);
+  voice.rate = 1;
+  at(m, 70);
+  expect(marksOf(m, 'paused').hit).toBe(60);
+});

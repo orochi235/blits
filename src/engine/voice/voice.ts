@@ -45,6 +45,7 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
+import type { ReducedSwitches } from '../time/reduced.js';
 import type { NextAnnouncement, ResolvedTime } from '../time/resolve.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
@@ -52,6 +53,7 @@ import type { Stalls } from '../time/stalls.js';
 import { forgetStart } from '../time/started.js';
 import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Woke } from '../time/transport/doze.js';
+import type { DrivePoint } from '../time/transport/drive.js';
 import type { Group } from './gone/filed.js';
 import { PartedSubjects } from './parted.js';
 import type { Early } from './records/early.js';
@@ -94,6 +96,7 @@ export interface Controls extends Clock {
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
   outSet: boolean;
+  outOnDrive?: DrivePoint;
   rebuilds: number;
   /** An arc's hold. */
   hold: number;
@@ -102,7 +105,7 @@ export interface Controls extends Clock {
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
-  stilled?: readonly number[] | null;
+  stilled?: ReducedSwitches | null;
   /** Made in a sleep: the anchor the wake moves to the next sync, and how many stints and rebuilds came before it. */
   dozedAt?: number;
   dozedStints?: number;
@@ -174,6 +177,8 @@ function written(
 export interface Release {
   readonly at: number;
   readonly past: boolean;
+  /** An exit waits for a forward crossing if its arc was reversing at release. */
+  readonly back?: true;
 }
 
 export interface Ramp {
@@ -399,7 +404,7 @@ export class Voice<I, O> {
   /** How many entries it has at `markToken`. */
   markCount = 0;
   /** Whether it waits in the mark index's list of voices to work out again. */
-  markDirty = false;
+  markDirty = -1;
   /** The mark index's epoch while it is in the mix's lists, -1 once it has left them. */
   marksIn = -1;
   /** Its records whose origin was still ahead when last worked out; null while none are. */
@@ -445,6 +450,8 @@ export class Voice<I, O> {
   parked = false;
   /** The mix time it was cued at; -Infinity before the first sync. */
   cuedAt = Number.NEGATIVE_INFINITY;
+  /** Where this cue first ran on the host clock of a drive. */
+  cuedOnDrive: DrivePoint | undefined;
   /** The owner's child clock when this voice was cued. */
   cueOwnerTime: number | undefined;
   /** The frame it was cued in. */
@@ -481,6 +488,7 @@ export class Voice<I, O> {
   outOver = Number.NaN;
   /** Whether the host set `outAt` with `fade({ at })`, which no anchor moves. */
   outSet = false;
+  outOnDrive: DrivePoint | undefined;
   /** The host time a pinned start was given at, NaN for none: a seek back pins it again. */
   pinned = Number.NaN;
   /** The mix's offset when it was cued: a timestamp in its anchor converts at this one. */
@@ -562,7 +570,7 @@ export class Voice<I, O> {
    * For an arc, the mix times the frames it played through found motion reduced after, then not, and so
    * on in turn: what a part's blend already over went by. Null while none has.
    */
-  stilled: readonly number[] | null = null;
+  stilled: ReducedSwitches | null = null;
   /**
    * For an arc's enter standing in for an active it lacks, where its arc's clock stops it to hold its pose,
    * the enter's end; Infinity for every other voice, and while a fade begun in the enter plays it on.
@@ -729,6 +737,7 @@ export class Voice<I, O> {
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
+    this.outOnDrive = c.outOnDrive;
     this.answers = c.answers == null ? null : new Map(c.answers);
     this.rebuilds = c.rebuilds;
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
@@ -1178,6 +1187,7 @@ export class Voice<I, O> {
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,
+      ...(this.outOnDrive === undefined ? {} : { outOnDrive: this.outOnDrive }),
       ...(this.answers !== null ? { answers: new Map(this.answers) } : {}),
       rebuilds: this.rebuilds,
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),

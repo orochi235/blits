@@ -17,7 +17,7 @@ import type { Snap, Subject } from '../../subject/subject.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
-import { unfixAhead } from '../../time/transport/announce.js';
+import { announcedOnDrive, unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
 import { dropRemade, restoreJoinOrder } from '../../time/transport/joined.js';
 import { HELD } from '../../time/transport/stamps.js';
@@ -660,11 +660,11 @@ function backTo(
     transport.undrop(seq, t === frame.at);
     // What history kept after the frame is let go; the tape holds the calls that made it.
     transport.announced = transport.announced.filter((mark) => {
-      const kept = stays(mark);
+      const kept = stays(mark) || (transport.driving && announcedOnDrive(mark, transport.drive));
       if (!kept && mark.seq === seq) transport.pager?.withdrawn.set(mark.order, seq);
       return kept;
     });
-    unfixAhead(transport.announced, u);
+    unfixAhead(transport.announced, u, transport.driving);
     transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
     if (transport.pacedSeq > seq) {
       transport.pace = null;

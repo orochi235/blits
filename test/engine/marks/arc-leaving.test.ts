@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import type { ArcHandle, Handle } from '../../../src/types.js';
 import { keys } from '../../../src/values/motion/patch.js';
 import { at, type M, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
@@ -245,6 +246,31 @@ describe('a release', () => {
     expect(marksOf(m, 'arc').end).toBe(250);
   });
 
+  it('ends at release while reversing inside the enter with no exit', async () => {
+    const m = make({ history });
+    const h = m.arc({ name: 'arc', enter: { patch: part('a', 100) }, hold: 'open' });
+    at(m, 150);
+    h.rate = -1;
+    at(m, 225);
+    h.release();
+    expect(marksOf(m, 'arc')).toMatchObject({ coast: 225, out: 225, end: 225 });
+    m.sync(230);
+    expect(h.state).toBe('done');
+    await expect(h.played).resolves.toBe(true);
+  });
+
+  it('dates a reversing release’s exit at its next forward crossing', () => {
+    const { m, h } = held(true);
+    at(m, 100);
+    h.rate = -1;
+    at(m, 120);
+    h.release();
+    expect(marksOf(m, 'exit').start).toBeUndefined();
+    h.ramp(1, 40);
+    expect(marksOf(m, 'exit').start).toBe(160);
+    expect(at(m, 170)[2]).toBe(1);
+  });
+
   it('reaches no exit on its way back to the start', () => {
     const { m, h } = held(true, 40);
     m.sync(200);
@@ -441,4 +467,118 @@ describe.each([true, false])('an enter its arc holds where it has no active, lan
     m.arc({ enter: { patch: climb, stagger: () => 50 }, hold: 300 });
     expect(pose(m, 320)).toBe(270);
   });
+});
+
+it('holds an enter at the reading reached at its boundary with a delayed seek', () => {
+  const m = make();
+  const climb = keys<Row, Pose>(100, [
+    { at: 0, delta: { a: 0 } },
+    { at: 1, delta: { a: 100 } },
+  ]);
+  m.arc({ enter: { patch: climb, seek: -50 }, hold: 300 });
+  expect(at(m, 100)[0]).toBe(50);
+  expect(at(m, 150)[0]).toBe(50);
+});
+
+it.each([true, false])(
+  'lists the opening of an active-only arc fading before it starts (history %s)',
+  (kept) => {
+    const m = make(kept ? { history } : {});
+    m.sync(0);
+    const h = m.arc({ start: 100, active: { name: 'active', patch: part('b', 300) } });
+    h.fade({ at: 50, over: 200 });
+    expect(marksOf(m, 'active').start).toBe(100);
+    expect(at(m, 150)[1]).toBe(0.5);
+  },
+);
+
+it('carries a surviving exit when a fade is backdated into a hold with no active', () => {
+  const m = make();
+  const h = m.arc({
+    name: 'arc',
+    enter: { patch: part('a', 100) },
+    hold: 300,
+    exit: { patch: part('c', 200) },
+  });
+  expect(at(m, 450)[2]).toBe(1);
+  h.fade({ at: 250, over: 300 });
+  expect(at(m, 475)[2]).toBe(0.25);
+});
+
+it('lists the end of an exit canceled while its arc is still open', () => {
+  const m = make({ history });
+  const h = m.arc({
+    active: { patch: part('b', 100) },
+    hold: 'open',
+    exit: { name: 'exit', tags: ['exit'], patch: part('c', 100) },
+  });
+  const exit = m.voices('exit')[0];
+  if (exit === undefined) throw new Error('missing exit');
+  expect(marksOf(m, 'exit')).toEqual({});
+  m.sync(50);
+  exit.fade({ at: 80, over: 20 });
+  expect(marksOf(m, 'exit')).toEqual({ out: 80, end: 100 });
+  m.sync(100);
+  expect(marksOf(m, 'exit').end).toBe(100);
+  h.release();
+  expect(marksOf(m, 'exit')).not.toHaveProperty('start');
+});
+
+it('keeps no reduced-motion history for an arc with no blend', () => {
+  let reduced = true;
+  const m = make({ history, reduce: () => reduced }) as Mixer<Row, Pose>;
+  m.arc({ active: { patch: part('b', 100) }, hold: 'open' });
+  for (let t = 1; t <= 200; t++) {
+    reduced = !reduced;
+    m.sync(t);
+  }
+  const arc = m.cued.find((voice) => voice.arc !== null);
+  expect(arc?.stilled).toBeNull();
+});
+
+it.each([0, 200])('leaves at the natural end when a fade of %s starts there', async (over) => {
+  const m = make({ history });
+  const voice = m.arc({ name: 'arc', active: { patch: part('b', 100) } });
+  m.sync(0);
+  voice.fade({ at: 100, over });
+  expect(marksOf(m, 'arc').end).toBe(100);
+  m.sync(150);
+  expect(voice.state).toBe('done');
+  await expect(voice.played).resolves.toBe(true);
+});
+
+it('uses the reduced-motion sample made at the paused time for a backdated fade', () => {
+  let reduced = false;
+  const m = make({ history, reduce: () => reduced }) as Mixer<Row, Pose>;
+  const h = m.arc({
+    enter: { patch: part('a', 100) },
+    active: { patch: part('b', 300) },
+    blend: 40,
+  });
+  at(m, 90);
+  m.rate = 0;
+  reduced = true;
+  m.stir();
+  at(m, 110);
+  m.rate = 1;
+  at(m, 130);
+  h.fade({ at: 90, over: 200 });
+  const arc = m.cued.find((voice) => voice.arc !== null);
+  expect(arc?.out?.arcPart).toBe(0);
+});
+
+it('keeps the enter’s handoff fixed once its arc is over', () => {
+  let reduced = true;
+  const m = make({ history, reduce: () => reduced });
+  m.arc({
+    enter: { name: 'enter', patch: part('a', 300), duration: 100, marks: { inside: 105 } },
+    active: { patch: part('b', 10) },
+    blend: 100,
+  });
+  at(m, 110);
+  expect(marksOf(m, 'enter').end).toBe(100);
+  reduced = false;
+  at(m, 130);
+  expect(marksOf(m, 'enter').end).toBe(100);
+  expect(marksOf(m, 'enter').inside).toBeUndefined();
 });

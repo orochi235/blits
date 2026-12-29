@@ -39,6 +39,43 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Facing keeps the endpoint heading when an easing goes beyond its segment.
 
 - Path-paced facing takes the final tangent when easing starts at the end.
+- A mark set by a cue or fade during rewind cannot borrow a date from before that cue or fade.
+
+- Announcements keep their host timestamps and debugger positions through a reversing mix clock and its return to forward playback.
+
+- A plain owner’s marks keep its natural departure when a fade is scheduled after its last child ends.
+
+- Custom marks follow the first forward crossing when a cue starts paused and then runs backward.
+
+- A reduced-motion change after an arc departs leaves its earlier handoff marks in place.
+
+- A fade at a paused arc’s mix time uses the reduced-motion preference sampled there.
+
+- An immediate arc enter can replace before the first sync. Skipped parts leave donors playing, and an open arc refuses a delayed exit replacement.
+
+- A cue canceled before opening has no start mark for listings or anchors, even when its fade ends exactly at the opening.
+
+- Releasing a reversing arc ends it at release if it has no exit. With an exit, its start mark waits for a forward crossing.
+
+- An arc leaves at its natural end when a fade is scheduled to begin at the same time.
+
+- Open arcs without blends keep no reduced-motion switch history. Blended arcs append switches without copying their history.
+
+- An arc exit canceled before release lists its fade and end marks.
+
+- Arc fades list an active-only opening they carry and keep a surviving exit visible through a backdated fade.
+
+- A named layered cue lists its layers’ custom marks at the same times its anchors use.
+
+- An arc with no active part holds its enter’s boundary pose when an initial seek delays the enter.
+
+- Arc changes release stale mark index entries even if marks are never queried again.
+
+- Timing reports pass lengths for clocks held under eased remaps and for voices that departed on a remap’s straight extension.
+
+- Pending voice timing uses the mix rate and ramp at the opening it will reach.
+
+- Timing uses consistent host dates for stretches across a reversing mix clock.
 
 - Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
   host type is unknown. Unrestricted patches also reject callbacks that need narrower subjects.

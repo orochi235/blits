@@ -53,6 +53,8 @@ export class HistoryMiss extends Error {
  * and the number that tells it apart.
  */
 interface GoneMark {
+  driveStart?: Announced['driveStart'];
+  playedAt?: Announced['playedAt'];
   at: number;
   time: number;
   seq: number;
@@ -227,11 +229,16 @@ function loadedExpired(transport: Transport, loaded: NonNullable<Pager['loaded']
   return Math.max(transport.now - loaded.now, transport.u - loaded.u) > ms;
 }
 
-function noteGone(pager: Pager, { score, slot, at, seq, order }: Announced, time: number): void {
+function noteGone(
+  pager: Pager,
+  { score, slot, at, seq, order, driveStart, playedAt }: Announced,
+  time: number,
+): void {
   const bySlot = score === undefined ? pager.markGaps.own : pager.markGaps.scored;
   const list = bySlot.get(slot);
-  if (list === undefined) bySlot.set(slot, [{ at, time, seq, order }]);
-  else list.splice(lastIndex(list, at, true) + 1, 0, { at, time, seq, order });
+  const mark = { at, time, seq, order, driveStart, playedAt };
+  if (list === undefined) bySlot.set(slot, [mark]);
+  else list.splice(lastIndex(list, at, true) + 1, 0, mark);
 }
 
 /**
@@ -258,7 +265,8 @@ export function pageTransport(transport: Transport): void {
   const pace = transport.pace;
   const timeOf = (a: Announced) => markAt(pace, a, transport.u);
   // Whether that is its time for good, not a guess by a clock set since, the one then being paged.
-  const timed = (a: Announced) => a.t !== undefined || pace === null || pace.holds(a.at);
+  const timed = (a: Announced) =>
+    a.t !== undefined || pace === null || pace.holds(a.placeAt ?? a.at);
   // One paged with a guess goes again once the clocks are back, now with its time.
   const isPaged = (a: Announced) => pager.marks.has(a) && (a.t !== undefined || !timed(a));
   const old = (a: Announced) => !(a.at > transport.u) && timeOf(a) < reach;

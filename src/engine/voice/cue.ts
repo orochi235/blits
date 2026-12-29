@@ -46,7 +46,7 @@ import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from 
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozes, sleepOf } from '../time/transport/doze.js';
-import { begunOffset } from '../time/transport/drive.js';
+import { begunOffset, drivePoint } from '../time/transport/drive.js';
 import { schedule } from './due.js';
 import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
@@ -170,12 +170,13 @@ function make<I, O>(
   const start = cueStart(mix, spec, owner, local, anchored);
   // Asks where the cue put it, not what its spec gives: any anchor, a span's fit, a start ahead and
   // a mix dozing until its next sync all leave it short of its cue.
-  if (spec.replaces !== undefined)
+  // Arc parts were checked together against their owner’s opening reading.
+  if (setup.part === undefined && spec.replaces !== undefined)
     checkReplaces(
       spec,
       anchor === undefined &&
         Number.isFinite(start) &&
-        startsNow(mix, owner, start, Number.isNaN(local) && owner === null ? 0 : local),
+        startsNow(mix, owner, start, firstCueTime(local, owner)),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),
@@ -193,6 +194,7 @@ function make<I, O>(
   );
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = begunOffset(mix.clock);
+  voice.cuedOnDrive = drivePoint(mix.clock.drive);
   if (setup.fitting !== undefined) voice.fitting = setup.fitting;
   if (setup.part !== undefined) {
     voice.part = setup.part;
@@ -202,7 +204,8 @@ function make<I, O>(
   if (setup.arc !== undefined) {
     voice.arc = setup.arc;
     voice.hold = setup.arc.hold;
-    if (mix.reduced) voice.stilled = [Number.NEGATIVE_INFINITY];
+    if (setup.arc.blend > 0 && mix.reduced)
+      voice.stilled = { list: [Number.NEGATIVE_INFINITY], n: 1 };
   }
   if (owner?.fitting) checkChild(spec, voice);
   if (
@@ -581,6 +584,11 @@ export function motionChannel<I, O, S, H>(
 
 function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {
   return hasStarted(voice, local, mix.sampled) && startsNow(mix, voice.owner, voice.start, local);
+}
+
+/** Before the first sync, a top-level cue is made at mix time zero. */
+export function firstCueTime<I, O>(local: number, owner: Voice<I, O> | null): number {
+  return Number.isNaN(local) && owner === null ? 0 : local;
 }
 
 /** Whether a voice cued now under `owner`, whose clock reads `local`, starts at once from `start`. */

@@ -153,14 +153,18 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
  * from there, or `back`: at an edge of its pass, its curve's speed going in and the average going out.
  */
 export function childSpeed(r: Remapped, t: number, back = false): number {
-  const inside = back ? t > 0 && t <= r.length : t >= 0 && t < r.length;
-  if (!inside) return slope(r);
+  if (!insideRemap(r, t, back)) return slope(r);
   const u = t / r.length;
   if (r.clips) {
     const s = sourceOf(r, u, back);
     if (s < r.from || s > r.to || (back ? s === r.from : s === r.to)) return 0;
   }
   return slopeAt(r.curve, u, back) * slope(r);
+}
+
+/** Whether the side of the reading selected by the direction lies in the remap's window. */
+export function insideRemap(r: Remapped, t: number, back: boolean): boolean {
+  return back ? t > 0 && t <= r.length : t >= 0 && t < r.length;
 }
 
 /**

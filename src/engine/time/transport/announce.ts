@@ -1,7 +1,7 @@
 import { record } from '../../history/tape/tape.js';
-import { markOf, voiceMarks } from '../../marks/marks.js';
+import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import { startOf } from '../place.js';
-import { begunOffset } from './drive.js';
+import { begunOffset, type Drive, readDriven } from './drive.js';
 import { markAt } from './pace.js';
 import type { Transport } from './transport.js';
 
@@ -14,6 +14,12 @@ export interface Announced {
   score: string | undefined;
   tags: readonly string[];
   at: number;
+  /** A drive's starting host coordinate, for calls made on its own host-time run. */
+  driveStart?: number;
+  /** The pace coordinate anchor placement used when the mark was announced on a drive. */
+  placeAt?: number;
+  /** The mix reading where this announcement passed on a drive. */
+  playedAt?: number;
   order: number;
   /** The frame it was announced in, for a read back to know what was known. */
   seq: number;
@@ -38,15 +44,27 @@ export function announce(
   mix: string | undefined,
 ): void {
   const { at: given, score, tags = [] } = opts;
-  // One still to come goes by the offset a drive ends on, which is also how it is dated: see `announcedAt`.
-  const off =
-    given !== undefined && given > transport.last ? begunOffset(transport) : transport.offset;
-  const at = given !== undefined ? given - off : transport.u;
+  const { drive } = transport;
+  const offset = begunOffset(transport);
+  const at =
+    given === undefined ? (drive === null ? transport.u : drive.u + drive.wall) : given - offset;
+  const placeAt =
+    given === undefined
+      ? transport.u
+      : given - (given > transport.last ? offset : transport.offset);
+  const playedAt =
+    drive === null || at < drive.u || at > drive.u + drive.wall
+      ? undefined
+      : given === undefined
+        ? transport.now
+        : readDriven(drive, at - drive.u);
   const mark: Announced = {
     name,
     score,
     tags,
     at,
+    ...(drive === null ? {} : { driveStart: drive.u, placeAt }),
+    ...(playedAt === undefined ? {} : { playedAt }),
     order: transport.takeId(),
     seq: transport.seq,
     slot,
@@ -59,10 +77,12 @@ export function announce(
   try {
     // Only a booker, or a voice yet to be placed, does anything at a mark.
     for (const m of transport.members) if (m.bookers !== null || m.anchored > 0) m.stir();
+    const recorded = { ...mark };
     record(transport, 'announce', (stage) => {
       const to = stage.transport(transport);
       if (to.pager?.withdrawn.get(mark.order) === to.seq) to.pager.withdrawn.delete(mark.order);
-      to.announced.push({ ...mark, seq: to.seq });
+      if (mark.driveStart === undefined || !to.announced.some((a) => a.order === mark.order))
+        to.announced.push({ ...recorded, seq: to.seq });
     });
   } finally {
     transport.unhush();
@@ -74,8 +94,24 @@ export function announce(
  * through the clocks in force there, not those a store fixed them by later. By host time, since a
  * clock run backward can read an earlier mix time at a mark still ahead.
  */
-export function unfixAhead(marks: readonly Announced[], u: number): void {
-  for (const a of marks) if (a.t !== undefined && a.at > u) a.t = undefined;
+export function unfixAhead(marks: readonly Announced[], u: number, driving = false): void {
+  for (const a of marks) {
+    if (a.t !== undefined && (a.placeAt ?? a.at) > u) a.t = undefined;
+    if (!driving && a.playedAt !== undefined && a.at > u) a.playedAt = undefined;
+  }
+}
+
+/** A call made on the current drive's host clock survives its internal mix-time seeks. */
+export function announcedOnDrive(a: Announced, drive: Drive | null): boolean {
+  return drive !== null && a.driveStart === drive.u;
+}
+
+/** Preserve the readings from the drive once, before its host interval becomes a pace hold. */
+export function landDriveAnnouncements(marks: readonly Announced[], drive: Drive): void {
+  const through = drive.u + drive.wall;
+  for (const a of marks)
+    if (a.playedAt === undefined && a.at >= drive.u && a.at <= through)
+      a.playedAt = readDriven(drive, a.at - drive.u);
 }
 
 /** Lands marks announced as now before the first sync. */
@@ -155,9 +191,7 @@ export function keptMarks(transport: Transport): Marked {
     for (const v of m.cued) {
       if (v.state === 'done' || !(startOf(v) <= until)) continue;
       for (const mark of voiceMarks) behind(markOf(m, v, mark), until, times);
-      const inner = v.spec.marks;
-      if (inner !== undefined)
-        for (const mark of Object.keys(inner)) behind(markOf(m, v, mark), until, times);
+      for (const mark of customMarksOf(v)) behind(markOf(m, v, mark), until, times);
     }
   const hosts: number[] = [];
   for (const a of transport.announced) if (a.t === undefined && a.at < from) hosts.push(a.at);

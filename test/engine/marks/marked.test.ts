@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../src/engine/history/paging.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { play } from '../../../src/show.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -388,4 +388,17 @@ it('updates sibling marks when a pending arc exit is canceled', () => {
   expect(end()).toBe(1000);
   exit?.fade({ over: 0 });
   expect(end()).toBe(1300);
+});
+
+it('releases the previous mark snapshot when an arc invalidates it', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  m.arc({ active: { patch: still }, hold: 400 });
+  const arc = m.cued.find((voice) => voice.arc !== null);
+  if (arc === undefined) throw new Error('missing arc');
+  const before = listed(m, 0, 1000);
+  expect(before.length).toBeGreaterThan(0);
+  m.markIx.touch(m, arc);
+  expect(m.markIx).toMatchObject({ base: [], fresh: [], dirty: [], boundaries: new Map() });
+  expect(listed(m, 0, 1000)).toEqual(before);
 });

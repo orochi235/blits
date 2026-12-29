@@ -524,6 +524,9 @@ describe('a show', () => {
     expect(marksOf(m, 'intro').in).toBe(100);
     expect(marksOf(m, 'ready').start).toBe(100);
     expect(marksOf(m, 'beat').start).toBe(60);
+    expect(marksOf(m, 'intro').beat).toBe(60);
+    at(m, 250);
+    expect(marksOf(m, 'intro').beat).toBe(60);
   });
 
   it.each([

@@ -59,3 +59,38 @@ describe.each([
     expect(at(m, 1050)).toBe(0.25);
   });
 });
+
+it.each([false, true])(
+  'waits for an anchored start canceled before opening (owner fade %s)',
+  (own) => {
+    const m = mix<string, { x: number }>({ x: sum() });
+    m.sync(0);
+    const owner = m.owns({});
+    const voice = m.cue({ name: 'pending', score: 'scene', owner, patch: patch(), start: 100 });
+    (own ? owner : voice).fade({ at: 50, over: own ? 40 : 50 });
+    m.cue({
+      name: 'follows',
+      patch: patch(),
+      anchor: { start: { of: { name: 'pending', score: 'scene' }, mark: 'start', by: -75 } },
+    });
+    const starts = m.marks(0, 200).filter((mark) => mark.mark === 'start');
+    expect(starts.map((mark) => mark.name)).not.toContain('pending');
+    expect(starts.map((mark) => mark.name)).not.toContain('follows');
+  },
+);
+
+it('keeps a plain owner’s natural end ahead of a later scheduled fade', () => {
+  const m = mix<string, { x: number }>({ x: sum() });
+  m.sync(0);
+  const owner = m.owns({ name: 'owner' });
+  m.cue({ owner, patch: patch() });
+  owner.fade({ at: 500, over: 100 });
+  const last = () =>
+    m
+      .marks(0, 1000)
+      .filter((mark) => mark.name === 'owner' && (mark.mark === 'out' || mark.mark === 'end'))
+      .map((mark) => mark.timestamp);
+  expect(last()).toEqual([400, 400]);
+  m.cue({ owner, patch: patch(), start: 250 });
+  expect(last()).toEqual([500, 600]);
+});

@@ -49,6 +49,7 @@ const NO_OWNER_FADES: NonNullable<Clip['ownerFades']> = [];
 export function clipsOf(c: Composition, subjects: readonly Subject[], opts: ScoreOptions): Score {
   const { built } = opts;
   const o: Laying = {
+    composition: c,
     built,
     placed: placedOf(built),
     ...(c.mix?.reduce ? { reduce: true } : {}),

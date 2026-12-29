@@ -1480,3 +1480,35 @@ A grid write can lower the sampled time while frame numbers continue to rise.
 A read from a sampled journal takes the newest entry in frame order that fits
 the frame cut and the sampled time. A coalesced entry keeps the time of its
 latest sample.
+
+### Timing stretches on a reversing clock use the run that played them
+
+When a reversing mix clock will not return to the end of a timing stretch,
+both ends use the dates from the run that played it. Its opening can have
+a different host date from the corresponding start in `marks`.
+
+### An arc’s early fade carries its first opening
+
+A fade begun before an arc opens carries its enter, or its active part if it
+has no enter. The part lists its start when it opens during the fade.
+An exit joins a fade only once it has started showing.
+
+### Only blended arcs keep reduced-motion switches
+
+A blended arc keeps one time for each switch during its life. A backdated fade
+can land in any earlier blend, as it can land in any earlier fade-in stall.
+An arc without a blend has no boundary that such a switch can change.
+
+### An announcement keeps the position where a drive passed it
+
+An announcement uses one host coordinate for its timestamp on either side
+of a reversal. Once a drive passes that timestamp, the debugger keeps the
+mix reading from the drive, including after the pace resumes. Marks already
+behind the clock on the pre-drive pace still follow its moved dates.
+
+### A cue canceled before it opens never answers for its start
+
+An anchor to the start of a voice let go of before it started waits, whether
+the voice is still pending, kept in history, or forgotten. Answering with the
+time it would have started places a cue by something that never plays, and
+`marks` lists no such start.

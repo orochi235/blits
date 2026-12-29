@@ -157,6 +157,8 @@ const UNMOVED: string[] = [
   'voice.floorSeenAt',
   'voice.returnFrom',
   'voice.returnsAt',
+  // No scene fades a voice while a drive runs its clock.
+  'voice.outOnDrive',
   // Moved only once history lets a voice go, or by a second seek.
   'mix.departed',
   'voice.spares',

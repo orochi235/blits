@@ -1,13 +1,13 @@
 import type { WatchedMark } from '../../types.js';
 import { pacesOf } from '../history/unpage.js';
 import type { Mixer } from '../mix/mixer.js';
-import type { Announced } from '../time/transport/announce.js';
+import { type Announced, announcedOnDrive } from '../time/transport/announce.js';
 import { readDriven } from '../time/transport/drive.js';
 import type { Pace } from '../time/transport/pace.js';
 import { timeRounding } from '../trace/trace-time.js';
 import { listedAnnounced, sees, withLoaded } from './listed.js';
 import { listedVoice } from './marks.js';
-import { announcedAt, playedStamp, reachOf, stampOf } from './stamp.js';
+import { announcedAt, markDrivePoint, playedStamp, reachOf, stampOf } from './stamp.js';
 
 /**
  * Every mark of `mix` from mix time `from` to `to`, earliest first, for a debugger that plots them
@@ -22,9 +22,10 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
   const reach = reachOf(mix);
 
   mix.markIx.within(mix, from, to, (voice, mark, at) => {
-    let timestamp = stampOf(mix, at, reach);
+    const since = markDrivePoint(voice, mark);
+    let timestamp = stampOf(mix, at, reach, since);
     // A dropped mix comes to nothing more.
-    if (mix.dropped && at > now && timestamp > last) timestamp = playedStamp(mix, at, reach);
+    if (mix.dropped && at > now && timestamp > last) timestamp = playedStamp(mix, at, reach, since);
     if (timestamp !== Number.POSITIVE_INFINITY)
       out.push({ ...listedVoice(mix, voice, mark, timestamp), at });
   });
@@ -34,9 +35,10 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
   // go on a copy, since a debugger's read leaves the live clock as it is.
   let whole: Pace | undefined;
   const playedAt = (a: Announced): number => {
-    if (a.t !== undefined) return a.t;
+    if (a.playedAt !== undefined) return a.playedAt;
     // Passed under the drive, it was read on the drive's own clock; before it, on the pace it turned back.
-    if (drive !== null && a.at > drive.u) return readDriven(drive, a.at - drive.u);
+    if (drive !== null && a.at >= drive.u) return readDriven(drive, a.at - drive.u);
+    if (a.t !== undefined) return a.t;
     const pace = reach === null ? clock.pace : reach.pace;
     if (pace === null) return a.at;
     if (pace.holds(a.at)) return pace.reading(a.at);
@@ -45,8 +47,12 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
   };
   for (const a of withLoaded(clock, mix.transport, records)) {
     // One a seek back took the mix to before is not announced yet.
-    if (!sees(mix, a) || a.seq > clock.seq) continue;
-    const timestamp = announcedAt(clock, a.at);
+    if (
+      !sees(mix, a) ||
+      (a.seq > clock.seq && a.playedAt === undefined && !announcedOnDrive(a, drive))
+    )
+      continue;
+    const timestamp = announcedAt(clock, a);
     const ahead = timestamp > last + timeRounding(timestamp, last);
     if (ahead && (mix.dropped || clock.restsBefore(timestamp))) continue;
     const at = ahead ? mix.time(timestamp) : playedAt(a);

@@ -8,6 +8,7 @@ import { timeRounding } from '../../trace/trace-time.js';
 import { type Clock, clampTime, elapsedWith, ended, rateWith, retime } from '../clock.js';
 import { crossingFrom, nextRead, runsThrough } from '../map.js';
 import { misplaced } from '../place.js';
+import { landDriveAnnouncements } from './announce.js';
 import { heldHost } from './drive-host.js';
 import type { Pace } from './pace.js';
 import { jumpFrom, type Stamp } from './stamps.js';
@@ -25,6 +26,16 @@ export interface Drive {
   readonly ran: Clock[];
   /** On a dropped mix's stopped copy, the earliest time it would have run back to: see `driveFloor`. */
   readonly floor?: number;
+}
+
+/** A host action's position on a drive, independent of the pace position it winds back. */
+export interface DrivePoint {
+  readonly origin: number;
+  readonly wall: number;
+}
+
+export function drivePoint(drive: Drive | null): DrivePoint | undefined {
+  return drive === null ? undefined : { origin: drive.u, wall: drive.wall };
 }
 
 /** A drive beginning now, on `clock`, whose `wall` starts at 0. */
@@ -54,14 +65,16 @@ export function readDriven({ ran, clock }: Drive, wall: number): number {
 }
 
 /** The `wall` at which `drive` first read mix time `time` or later; Infinity where it has yet to. */
-export function firstDriven(drive: Drive, time: number): number {
+export function firstDriven(drive: Drive, time: number, after?: number): number {
   const { ran, clock, wall } = drive;
   for (let i = 0; i <= ran.length; i++) {
     const c = ran[i] ?? clock;
-    // A seek the host made can jump over it.
-    if (time <= c.anchorElapsed) return c.anchorNow;
     const until = i === ran.length ? wall : (ran[i + 1] ?? clock).anchorNow;
-    const at = runsThrough(c, time, 1);
+    const from = Math.max(c.anchorNow, after ?? c.anchorNow);
+    if (from > until) continue;
+    // Without an action boundary, a seek the host made can jump over the mark.
+    if (after === undefined && time <= c.anchorElapsed) return from;
+    const at = after === undefined ? runsThrough(c, time, 1) : nextRead(c, from, time);
     // Infinite where this clock never reads it, which rounding would let through.
     if (at <= until || (Number.isFinite(at) && at <= until + timeRounding(at, until)))
       return Math.min(at, until);
@@ -134,6 +147,7 @@ export function driven(
   const steady = ended(c, drive.wall);
   const rate = rateWith(c, drive.wall);
   if (steady && rate >= 0 && !transport.callsAhead) {
+    landDriveAnnouncements(transport.announced, drive);
     transport.drive = null;
     // Host time went on under the drive while its seeks set `u` back; it resumes where host time
     // stands, the clock held across the gap, so a start pinned to host time lands on time.
