@@ -467,8 +467,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     try {
       handle.free();
     } catch (err) {
-      const { mixes } = handle;
-      if (!entries().some((e) => e.held && mixes.includes(e.mix))) throw err;
+      // A zero step is available for any live hold, including clocks with only unlisted mixes.
+      if (handle.canStep !== undefined) {
+        if (!handle.canStep(0)) throw err;
+      } else {
+        const { mixes } = handle;
+        if (!entries().some((e) => e.held && mixes.includes(e.mix))) throw err;
+      }
       queueMicrotask(
         delivery.unit(() => {
           try {

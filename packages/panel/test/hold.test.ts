@@ -448,3 +448,31 @@ it('delivers a dropped mix’s pending sample before a wake callback switches th
   expect(events[sampleAt]).toMatchObject({ samples: [{ values: { x: 11 } }] });
   expect(switchAt).toBeGreaterThan(sampleAt);
 });
+
+it('retries freeing a clock when an unlisted member is being read', async () => {
+  const show = transport();
+  const listed = on(show, 'listed');
+  const hidden = mix<string, { x: number }>(K, { transport: show, listed: false });
+  disposers.push(() => hidden.close());
+  let release = () => {};
+  hidden.cue({
+    patch: patch<string, { x: number }>(
+      1000,
+      () => {
+        release();
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+    subjects: ['s'],
+  });
+  show.sync(0);
+  const { a, holdOn } = setup();
+  holdOn('listed');
+  show.drop(listed);
+  release = () => a.send({ kind: 'hold', on: false });
+  expect(messages(thrownLater(() => hidden.probe('s')))).toEqual([]);
+  await settle();
+  show.sync(100);
+  expect(hidden.now).toBe(100);
+});

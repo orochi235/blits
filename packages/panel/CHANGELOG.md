@@ -49,6 +49,8 @@ section here.
 
 ### Fixed
 
+- Release a held clock after a read even when its remaining mixes are unlisted.
+
 - Let an unselected mix be collected when its subjects refer back to it.
 
 - Drop outlines for subjects that leave the selected mix, falling back to another hovered row.
