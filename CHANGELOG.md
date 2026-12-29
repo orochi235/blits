@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Coarse sample grids no longer expire stagger answers before their frames leave history.
+
 - Dropping a motion subject releases its queued sleeping writes when there is no history.
 
 - Retiring a shared motion voice no longer keeps dropped subject IDs indexed.

@@ -1219,3 +1219,18 @@ it('keeps the first answer reserved by a nested stagger read', () => {
     expect(delayOf(m, v, a)).toBe(20);
   }
 });
+
+it('keeps paged stagger answers by clock time on a coarse sample grid', () => {
+  const journal = new Staggers<string>();
+  const place = { k: -Infinity, t: 150, u: 150, seq: 2 };
+  journal.give('a', 0, 2, 20, 50, -Infinity, place);
+  journal.hold('b', 0, 2, 40, 50, -Infinity, true, false, place);
+  const restored = Staggers.unpack(
+    journal.pack((key) => key),
+    (key) => key,
+  );
+  restored.prune(60);
+  restored.back(1);
+  expect(restored.take('a')).toBe(20);
+  expect(journal.next('b')).toBe(40);
+});

@@ -93,6 +93,7 @@ export interface PackedStaggers<K> {
     key: K;
     at: number | null;
     seq: number;
+    clock?: number;
     delay: number | null | string;
     ahead: boolean;
     reserved?: true;
@@ -108,6 +109,8 @@ function placeOf([k, t, u, seq]: [number, number, number?, number?], leaves: boo
   if (u !== undefined && seq !== undefined) return { k, t, u, seq };
   return edge(k, t, leaves ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY);
 }
+
+const entryTime = (e: Entry<unknown>): number => (e.place === START ? e.at : e.place.t);
 
 const isLeaving = (e: Entry<unknown>): boolean => e.leaves;
 
@@ -146,6 +149,7 @@ export class Staggers<I> {
         key: keyOf(e.subject),
         at: Number.isNaN(e.at) ? null : e.at,
         seq: e.seq,
+        ...(Number.isFinite(entryTime(e)) ? { clock: entryTime(e) } : {}),
         delay: e.leaves ? null : Number.isFinite(e.delay) ? e.delay : String(e.delay),
         ahead: e.state === AHEAD,
         ...(reserved ? { reserved } : {}),
@@ -168,7 +172,8 @@ export class Staggers<I> {
       const delay = e.delay === null ? Number.NaN : Number(e.delay);
       const at = e.at ?? Number.NaN;
       const reach = Number.NEGATIVE_INFINITY;
-      const place = e.place === undefined ? START : placeOf(e.place, e.delay === null);
+      const place =
+        e.place === undefined ? { ...START, t: e.clock ?? at } : placeOf(e.place, e.delay === null);
       if (e.reserved)
         journal.hold(subject, at, e.seq, delay, reach, -Infinity, e.trace, false, place);
       else {
@@ -498,7 +503,11 @@ export class Staggers<I> {
       }
       this.reserved.delete(subject);
       const tail = list.at(-1);
-      if (tail !== undefined && (e.at < tail.at || e.seq < tail.seq)) this.ordered = false;
+      if (
+        tail !== undefined &&
+        (entryTime(e) < entryTime(tail) || e.seq < tail.seq || Number.isNaN(entryTime(e)))
+      )
+        this.ordered = false;
       list.push(e);
       move(e);
     }
@@ -538,9 +547,12 @@ export class Staggers<I> {
   ): Entry<I> {
     this.prune(reach, first);
     const tail = this.list.at(-1);
-    if (tail !== undefined && (at < tail.at || seq < tail.seq || Number.isNaN(at)))
-      this.ordered = false;
     const e: Entry<I> = { subject, at, seq, delay, state, leaves, place };
+    if (
+      tail !== undefined &&
+      (entryTime(e) < entryTime(tail) || seq < tail.seq || Number.isNaN(entryTime(e)))
+    )
+      this.ordered = false;
     this.list.push(e);
     this.size++;
     return e;
@@ -554,14 +566,16 @@ export class Staggers<I> {
     for (let i = this.head; i < list.length; i++) {
       const e = list[i];
       if (e === undefined) continue;
-      if (e.state === SPENT || Number.isNaN(e.at) || e.at <= reach || e.seq < first)
-        this.remove(i, e);
+      const t = entryTime(e);
+      if (e.state === SPENT || Number.isNaN(t) || t <= reach || e.seq < first) this.remove(i, e);
       else if (!compact) break;
     }
     while (this.head < list.length && list[this.head] === undefined) this.head++;
-    for (const [subject, e] of this.reserved)
-      if (e.trace && (Number.isNaN(e.at) || e.at <= reach || e.seq < first))
-        this.takeReservation(subject);
+    for (const [subject, e] of this.reserved) {
+      if (e.trace !== true) continue;
+      const t = entryTime(e);
+      if (Number.isNaN(t) || t <= reach || e.seq < first) this.takeReservation(subject);
+    }
     if (compact || (this.head >= SLACK && this.head * 2 >= list.length)) {
       this.list = list.filter((e) => e !== undefined);
       this.head = 0;
