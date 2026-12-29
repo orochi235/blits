@@ -182,6 +182,23 @@ describe('ordered blend modes on a color channel', () => {
     expect(m.probe(part).tint?.[1]).toBe(1);
   });
 
+  it.each([true, false])('collapses a lone ordered role with a custom lerp, lanes %s', (lanes) => {
+    for (const grouped of [false, true]) {
+      const tint = color(difference());
+      const lerp = tint.lerp;
+      tint.lerp = (a, b, u) => lerp(a, b, u * u);
+      const held = pose(tint, [
+        [0xffffff, 1],
+        [0xffffff, 1],
+      ]);
+      const channel = grouped ? vec([tint, sum()]) : tint;
+      const m = mix<Part, Pose>(kit({ tint: channel }), { lanes });
+      m.cue({ patch: holds(grouped ? [...held, 2] : held), role: 'one' });
+      m.sync(0);
+      expect(m.probe(part).tint?.[1]).toBe(1);
+    }
+  });
+
   it('gives css one layer at its opacity, for opacity and mix-blend-mode to lay on', () => {
     const p = pose(color(hardLight()), [[LAYER, 0.25]]);
     expect(css(p)).toMatch(/^oklab\([^/]+\/ 0\.25\)$/);
@@ -204,6 +221,7 @@ describe('ordered blend modes on a color channel', () => {
     expect(pose(color(overlay()), [])).toHaveLength(2 + 4 * 4);
     const two = color(difference({ layers: 2 }));
     expect(two.kind).toBe('color(difference, 2)');
+    expect(color({ ...difference({ layers: 2 }) }).rest).toHaveLength(10);
     expect(color(difference({ layers: 4 })).kind).toBe('color(difference)');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const p = pose(two, [
@@ -573,4 +591,33 @@ it('does not flash green when vivid light burns blue over nearly white', () => {
   const pose = channel.merge(channel.scale?.(oklab(0xffffff), 0.999999) ?? [], oklab(0x0000ff));
   expect(pose[7]).toBe(0);
   expect(((toHex(pose, 0x00fe00) as number) >> 8) & 0xff).toBe(0);
+});
+
+it('preserves exact white when a screen is followed by hard mix with black', () => {
+  const off = pose(color(hardMix()), [[0, 1]]);
+  const white = pose(color(screen()), [[0xffffff, 1]]);
+  expect(layHex([white, off], 0x010101)).toBe(0xffffff);
+  for (let byte = 0; byte < 256; byte++) {
+    const rgb = byte * 0x010101;
+    const gray = pose(color(screen()), [[rgb, 1]]);
+    expect(layHex([white, gray, off], 0)).toBe(0xffffff);
+    expect(layHex([gray, white, off], 0)).toBe(0xffffff);
+  }
+});
+
+it('keeps additive headroom and coverage when a traveled layer is reused', () => {
+  const white = oklab(0xffffff);
+  for (const make of [color, ink]) {
+    const additive = make(add());
+    const bright = additive.merge(white, white);
+    const fading = additive.lerp(bright, additive.rest as number[], 0.99);
+    expect(toHex(color(multiply()).scale?.(fading, 1) ?? [], 0xffffff)).toBe(0xffffff);
+    expect(toHex(color(screen()).scale?.(fading, 1) ?? [], 0)).toBe(0x191919);
+    const half = white.map((x) => x / 2);
+    const near = additive.lerp(bright, half, 1 - 1e-8);
+    expect(css(near)).toMatch(/\/ 0\.50000000\d+\)$/);
+    const other = color(difference());
+    const layer = (v: number[]) => toHex(other.scale?.(v, 1) ?? [], 0xbcbcbc);
+    expect(layer(near)).toBe(layer(half));
+  }
 });

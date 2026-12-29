@@ -296,6 +296,7 @@ export function copyHeld<I, O>(
     freed: h.freed,
     // In no store, so stamped by none: a store trusts its stamp to say a record is still its own.
     restored: null,
+    followersMoving: 0,
   } satisfies WholeRecord);
 }
 
@@ -366,6 +367,7 @@ export function copyHeldInto<I, O>(
   into.run = h.run;
   into.freed = h.freed;
   into.restored = null;
+  into.followersMoving = 0;
   // `probed`, `delta`, `phase`, `seeks`, `snaps`, `inputs`, `next`, `version` and `roles` as
   // `unread` leaves them.
   return unread(into);

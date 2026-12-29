@@ -139,6 +139,8 @@ describe('inert under a signal weight', () => {
       frame(200);
       expect(m.inert).toBe(true);
       k.set(1);
+      expect(m.project(60_000).probe(part).crawl).toBe(0);
+      expect(m.probe(part).crawl).toBe(0);
       expect(frame(60_000)).toBe(0);
       expect(m.inert).toBe(false);
       const at = frame(60_016);
@@ -150,7 +152,7 @@ describe('inert under a signal weight', () => {
       expect(m.inert).toBe(true);
     });
 
-    it(`stays awake while a ${name} is moving for any subject read`, () => {
+    it(`stays awake while a ${name} is moving for a subject omitted from the current frame`, () => {
       const on = new Set<Part>();
       const k = input<Part>((s) => (on.has(s) ? 1 : 0));
       const { m, frame } = rig(make(k));
@@ -163,8 +165,11 @@ describe('inert under a signal weight', () => {
       on.add(other);
       k.touch();
       both(216);
-      both(232);
+      frame(232);
       expect(m.inert).toBe(false);
+      m.drop(other);
+      frame(248);
+      expect(m.inert).toBe(true);
     });
   }
 

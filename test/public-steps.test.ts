@@ -45,6 +45,13 @@ describe('the pass math, from the public entry', () => {
 });
 
 describe('slewStep', () => {
+  it('lands under reduced motion even with an infinite rate', () => {
+    expect(slewStep(0, 1, Infinity, { riseMs: Infinity })).toBe(1);
+    expect(slewStep(1, 0, Infinity, { fallMs: Infinity })).toBe(0);
+    expect(slewStep(0, 1, Infinity, { riseMs: 100 })).toBe(1);
+    expect(slewStep(0, 1, 16, { riseMs: Infinity })).toBe(0);
+  });
+
   it('moves no faster than its rise and fall, and stops on the target', () => {
     expect(slewStep(0, 1, 50, { riseMs: 100 })).toBe(0.5);
     expect(slewStep(0, 1, 500, { riseMs: 100 })).toBe(1);

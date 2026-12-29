@@ -23,6 +23,39 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Keep steep linear easings on the CPU when rounding progress would change their output.
 
 - Clarify that the WGSL compositing helper traverses exactly the used layers of an ordered color pose.
+- Keep a mix awake while a held subject last read by a follower is still easing.
+
+- Measure blend selector dt from the last probe, skipping speculative lane fills.
+
+- Preserve coverage when an additive layer with headroom fades or is reused in another blend mode.
+
+- Keep shared blend selector state in dry reads and current-time projections after a member rebuilds.
+
+- Count a follower wake once across live and projected reads.
+
+- Include subjects at the rounded radius of a hard-edged ball in spatial weights and bounds.
+
+- Avoid rerunning spatial selectors when a ball coordinate changes only the sign of zero.
+
+- Keep bounded numeric-weight samplers from reading another subject’s position for the unit subject.
+
+- Keep a live handle read inside a historical projection on live spatial inputs.
+
+- Keep one layer per ordered color role when its channel uses custom interpolation.
+
+- Allow spread copies of ordered color rules to keep their layer capacity.
+
+- Keep an opaque white screen exactly white for subsequent threshold blends on CPU and GPU.
+
+- Keep the explicit slew or lag starting value on repeated finite reads at the starting timestamp.
+
+- Prevent NaN from the public slew step under reduced motion with an infinite rate.
+
+- Document how many layer slots a voice writing an already folded ordered color pose uses.
+
+- Document how the strength of a quiet contribution affects rounding in norm.
+
+- Explain how to set the ceiling of a minimum channel for radii and speed limits.
 
 - Document that a live hold can step by zero before the first sync.
 

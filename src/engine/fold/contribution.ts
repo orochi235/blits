@@ -63,6 +63,7 @@ function rebuild<I, O>(
   if (!keeps) return;
   held.state = state;
   held.kept = null;
+  held.followersMoving = 0;
   held.unkept = undefined;
   held.keepSpans = undefined;
   held.unkeptSpans = undefined;

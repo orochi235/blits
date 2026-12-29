@@ -1,4 +1,5 @@
 import type { Ball, Finder } from '../../../types.js';
+import { squaredRadius } from '../../../values/geometry/grid.js';
 import { production } from '../../../warn.js';
 import type { Places } from '../../history/seek/places.js';
 import { unbandAt } from '../../lanes/keys/fill.js';
@@ -183,8 +184,8 @@ function snap<I, O>(b: Bound<I, O>, mix: Mixer<I, O>): void {
     b.x = a.x;
     b.y = a.y ?? 0;
     b.z = a.z ?? 0;
+    if (b.r !== a.r) b.r2 = squaredRadius(a.r);
     b.r = a.r;
-    b.r2 = a.r * a.r;
     if (b.checks && b.frames % checkEvery === 0) {
       const places = mix.places as Places<I>;
       const count = places.ring(b.x, b.y, b.z, b.r);

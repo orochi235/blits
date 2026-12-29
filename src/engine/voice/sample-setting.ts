@@ -129,11 +129,12 @@ export class SelectorSetting implements Setting {
     readonly timestamp: number,
     dt: number,
     from: Setting<unknown>,
+    keep = from.keep,
   ) {
     this.elapsed = timestamp;
     this.dt = dt;
     this.host = from.host;
     this.send = from.send;
-    this.keep = from.keep;
+    this.keep = keep;
   }
 }

@@ -221,6 +221,7 @@ export function unrecord<I, O>(
   held: Subject<unknown>,
 ): void {
   voice.subjects.delete(subject);
+  if (voice.followersRebuilt === held.rebuilt) voice.followersMoving -= held.followersMoving ?? 0;
   if (voice.keepOn === held) {
     voice.keepOn = null;
     voice.setting.state = undefined;

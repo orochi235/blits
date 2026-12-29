@@ -256,6 +256,7 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   if (held.rebuilt !== owner.rebuilds) {
     held.rebuilt = owner.rebuilds;
     held.kept = null;
+    held.followersMoving = 0;
     held.unkept = undefined;
     held.keepSpans = undefined;
     held.unkeptSpans = undefined;
@@ -362,11 +363,20 @@ export function base<I, O>(
   if (steadyStep && held.stepWeightAt === now && held.probed === now && held.seeks === voice.seeks)
     return held.stepWeight;
   const was = held.replay && last(held.replay, now, true);
-  const base = was
-    ? was.value
-    : voice.blend === null
-      ? signal(subject, voice.setting as Setting)
-      : this.blended(voice, subject, held, slot);
+  let base: number;
+  if (was) base = was.value;
+  else {
+    const outer = reading.weight;
+    reading.weight = this.aside ? null : (voice as unknown as Voice<unknown, unknown>);
+    try {
+      base =
+        voice.blend === null
+          ? signal(subject, voice.setting as Setting)
+          : this.blended(voice, subject, held, slot);
+    } finally {
+      reading.weight = outer;
+    }
+  }
   if (steadyStep) {
     held.stepWeightAt = now;
     held.stepWeight = base;

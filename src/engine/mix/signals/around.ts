@@ -1,10 +1,15 @@
 import type { Ball, Easing, Signal } from '../../../types.js';
+import { withinDistance } from '../../../values/geometry/grid.js';
 import { curve } from '../../../values/motion/easing/easing.js';
 import type { Lanes } from '../../lanes/lanes.js';
-import { clampWeight, same } from '../../time/clock.js';
+import { clampWeight } from '../../time/clock.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
 import { partsOf } from './signals.js';
+
+/** Geometry treats signed zeros as one position and repeated NaNs as unchanged. */
+const sameGeometry = (a: number, b: number): boolean =>
+  a === b || (Number.isNaN(a) && Number.isNaN(b));
 
 /** Each `around` signal's ball, which a voice it weighs is bounded to as if cued `within` it. */
 export interface SpatialInput {
@@ -70,10 +75,10 @@ export function watchBalls(weight: unknown): ((remember?: boolean) => boolean) |
       const y = axis(before.input, 'y', 2);
       const z = axis(before.input, 'z', 3);
       if (
-        same(before.x, x) &&
-        same(before.y, y) &&
-        same(before.z, z) &&
-        same(before.r, r) &&
+        sameGeometry(before.x, x) &&
+        sameGeometry(before.y, y) &&
+        sameGeometry(before.z, z) &&
+        sameGeometry(before.r, r) &&
         before.revision === mix.placeRevision
       )
         continue;
@@ -116,10 +121,10 @@ export function ballsStand<I, O>(lanes: Lanes<I, O>): boolean {
     const input = list[i] as SpatialInput;
     const { ball: b, mix } = input;
     if (
-      !same(at[5 * i] as number, b.x) ||
-      !same(at[5 * i + 1] as number, axis(input, 'y', 2)) ||
-      !same(at[5 * i + 2] as number, axis(input, 'z', 3)) ||
-      !same(at[5 * i + 3] as number, b.r) ||
+      !sameGeometry(at[5 * i] as number, b.x) ||
+      !sameGeometry(at[5 * i + 1] as number, axis(input, 'y', 2)) ||
+      !sameGeometry(at[5 * i + 2] as number, axis(input, 'z', 3)) ||
+      !sameGeometry(at[5 * i + 3] as number, b.r) ||
       at[5 * i + 4] !== mix.placeRevision
     )
       return false;
@@ -159,11 +164,8 @@ export function around<I, O>(
       const dy = (places.xy[2 * i + 1] as number) - y;
       d2 = dx * dx + dy * dy;
     } else d2 = places.d2(i, ball.x, y, z);
-    const r2 = r >= 0 ? r * r : Number.NaN;
-    if (!(d2 <= r2)) return 0;
-    if (r > 0 && d2 < Number.POSITIVE_INFINITY) return shape(1 - Math.sqrt(d2) / r);
-    const distance = places.distance(i, ball.x, y, z);
-    return distance <= r ? shape(r === 0 ? 1 : 1 - distance / r) : 0;
+    const distance = places.radiusDistance(i, ball.x, y, z, d2, r * r);
+    return withinDistance(distance, r) ? shape(r === 0 ? 1 : 1 - distance / r) : 0;
   };
   balls.set(read, { ball, mix: this });
   return read as Signal<I>;

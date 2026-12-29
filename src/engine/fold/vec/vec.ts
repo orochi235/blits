@@ -13,6 +13,7 @@ import {
   type Numeric,
   numericOf,
   type Replacement,
+  refuseBareOrderedRule,
   type Vec,
   vouch,
   widen,
@@ -45,6 +46,7 @@ export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) 
 /** `vec(n, of)`: `n` numbers, each by `of`. */
 function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
   checkArrayWidth('vec', n);
+  refuseBareOrderedRule(of);
   const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
   const fill = of.rest ?? 0;
   const lerpTo = (out: number[] | undefined, a: number[], b: number[], u: number): number[] => {
@@ -202,6 +204,7 @@ export function vec(
   of?: Channel<number>,
 ): Channel<number[]> {
   if (typeof n === 'number') return vecOf(n, of as Channel<number>) as Channel<number[]>;
+  for (const member of n) refuseBareOrderedRule(member);
   const means = n.filter((m) => isMean(m as Channel<unknown>)).length;
   if (means > 0 && means < n.length)
     throw new Error('blits: a vec with a mean member takes means on every axis');

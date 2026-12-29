@@ -116,6 +116,7 @@ const kept: Record<string, string[]> = {
     'engine/lanes/keys/keyrows.ts: timed',
     'engine/mix/held-poses.ts: epochs',
     'engine/mix/move.ts: frames',
+    'engine/mix/signals/signals.ts: projectionWake',
     'engine/time/grid.ts: revision',
     'engine/time/stints.ts: written',
     'gpu/shader-patch.ts: made',

@@ -1350,3 +1350,17 @@ A paused clock can write several snapshots at the same time, and a late fade can
 record at an earlier time. A numbered preparation passes the frame to the store so its lower
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
+
+## Traveled additive layers keep coverage
+
+An additive layer traveling with headroom keeps premultiplied linear intensity and its coverage
+in four axes. The fourth axis from -3.5 up to -3 carries fractional coverage, while the exact add
+tag -3 means opaque. Reusing the layer in another mode uses its unweighted color and coverage.
+Laying it directly as add uses its stored intensity.
+
+## Easing weights keep a mix awake across omitted probes
+
+A live follower that last returned short of its target stays unsettled even if the
+host skips that subject for a frame. It settles on a later read that reaches its target.
+Dropping the subject or retiring the voice ends that obligation. A host that permanently
+stops reading an easing subject can drop it so the mix can sleep.

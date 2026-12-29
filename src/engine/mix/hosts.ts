@@ -43,7 +43,7 @@ import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
 import { UNREAD } from './signals/blend.js';
-import { reading } from './signals/reading.js';
+import { reading, readLive } from './signals/reading.js';
 import { landed, landsIn } from './signals/rests.js';
 import { heard } from './signals/signals.js';
 
@@ -294,6 +294,21 @@ export function handle<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Handle<I> {
 }
 
 function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
+  function readHandle<T>(read: () => T): T {
+    const outer = reading.mix;
+    const kept = reading.kept;
+    const resume = reading.copies !== null && !mix.projecting ? readLive() : null;
+    reading.mix = mix;
+    mix.readDepth++;
+    try {
+      return read();
+    } finally {
+      resume?.();
+      reading.mix = outer;
+      reading.kept = kept;
+      mix.endRead();
+    }
+  }
   const slept = new WeakMap<
     Voice<I, O>,
     { frame: number; wake: number; anchor: number; moved: number }
@@ -421,31 +436,13 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       if (held !== undefined) return held.weight;
       return mix.share === null ? 0 : mix.share.weightAt(voice, slot);
     },
-    landed: (voice) => {
-      mix.readDepth++;
-      try {
-        return landed(mix, voice, mix.sampled);
-      } finally {
-        mix.endRead();
-      }
-    },
-    landsIn: (voice) => {
-      mix.readDepth++;
-      try {
-        return landsIn(mix, voice, mix.sampled);
-      } finally {
-        mix.endRead();
-      }
-    },
-    read: (voice, subject, at) => {
-      mix.readDepth++;
-      try {
+    landed: (voice) => readHandle(() => landed(mix, voice, mix.sampled)),
+    landsIn: (voice) => readHandle(() => landsIn(mix, voice, mix.sampled)),
+    read: (voice, subject, at) =>
+      readHandle(() => {
         if (voice.motion !== undefined && !mix.aims(voice, subject)) return undefined;
         return readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
-      } finally {
-        mix.endRead();
-      }
-    },
+      }),
     taping: () => taping(mix),
     writable: (what) => {
       refuseInRead(mix, what);

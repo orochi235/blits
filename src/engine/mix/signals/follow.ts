@@ -7,6 +7,9 @@ interface Slewed {
   value: number;
   /** The timestamp this value was taken at; NaN until first sight. */
   seen: number;
+  starting?: boolean;
+  wake?: number | undefined;
+  moving?: boolean;
 }
 
 /**
@@ -20,7 +23,12 @@ const firstSight = (
 ): Slewed =>
   from === undefined || !Number.isFinite(setting.dt)
     ? { value: target, seen: Number.NaN }
-    : { value: from, seen: setting.timestamp };
+    : { value: from, seen: setting.timestamp, starting: true };
+
+/** The explicit start stays in effect for all finite reads at its timestamp. */
+function atStart(held: Slewed, setting: Setting<unknown, unknown>): boolean {
+  return held.starting === true && held.seen === setting.timestamp && Number.isFinite(setting.dt);
+}
 
 /** Notes a read that left a follower at `value`, heading for `target`. */
 function note(f: Followed | undefined, value: number, target: number): void {
@@ -30,12 +38,45 @@ function note(f: Followed | undefined, value: number, target: number): void {
   if (!Object.is(value, target)) f.movedAt = frame;
 }
 
+/** Records a change in an easing weight on the record that owns the follower. */
+function noteFollower(
+  f: Followed | undefined,
+  held: Slewed,
+  target: number,
+  setting: Setting<unknown, unknown>,
+): void {
+  note(f, held.value, target);
+  const voice = reading.weight;
+  if (voice === null || !reading.live || setting.keep !== voice.setting.keep) return;
+  const moving = !Object.is(held.value, target);
+  if (moving === (held.moving === true)) return;
+  held.moving = moving;
+  const change = moving ? 1 : -1;
+  if (voice.blend !== null) {
+    voice.blend.of.readMoving += change;
+    return;
+  }
+  const rec = voice.keepOn;
+  if (rec === null) return;
+  if (voice.followersRebuilt !== voice.rebuilds) {
+    voice.followersRebuilt = voice.rebuilds;
+    voice.followersMoving = 0;
+  }
+  rec.followersMoving = (rec.followersMoving ?? 0) + change;
+  voice.followersMoving += change;
+}
+
 /** Ms since a follower last moved on, less any its mix slept through. */
-const gapOf = (f: Followed | undefined, seen: number, setting: Setting<unknown, unknown>): number =>
-  Math.max(
-    0,
-    Math.min(setting.timestamp - Math.max(seen, f?.wokeAt ?? Number.NEGATIVE_INFINITY), setting.dt),
-  );
+function gapOf(f: Followed | undefined, held: Slewed, setting: Setting<unknown, unknown>): number {
+  const seen =
+    f !== undefined && f.wake !== (held.wake ?? 0) ? Math.max(held.seen, f.wokeAt) : held.seen;
+  return Math.max(0, Math.min(setting.timestamp - seen, setting.dt));
+}
+
+/** A projected stop before the pending wake must leave that wake for the next stop. */
+function sawWake(f: Followed | undefined, held: Slewed, timestamp: number): void {
+  if (f === undefined || f.wake >= 0 || timestamp >= f.wokeAt) held.wake = f?.wake;
+}
 
 /** Refuses a follower's times below 0 or NaN, and a start that is not a finite number. */
 function checkFollow(who: string, riseMs: number, fallMs: number, from: number | undefined): void {
@@ -78,7 +119,7 @@ export interface SlewOptions {
  * Where a value slewing toward `target` stands `ms` later, moving no faster than
  * {@link SlewOptions.riseMs | `riseMs`} per unit climbing or {@link SlewOptions.fallMs | `fallMs`}
  * draining, and never past `target`. The step {@link slew | `slew`} takes each read, for a host
- * limiting a value outside a mix.
+ * limiting a value outside a mix. An infinite `ms`, as under reduced motion, lands on the target.
  *
  * @category signal
  */
@@ -88,11 +129,14 @@ export function slewStep(
   ms: number,
   { riseMs = 0, fallMs = 0 }: Pick<SlewOptions, 'riseMs' | 'fallMs'> = {},
 ): number {
-  const gap = target - value;
-  const per = gap > 0 ? riseMs : fallMs;
-  if (!(per > 0)) return target;
+  const per = target > value ? riseMs : fallMs;
+  if (!(per > 0) || ms === Infinity || Number.isNaN(value)) return target;
+  return slewToward(value, target, ms, per);
+}
+
+function slewToward(value: number, target: number, ms: number, per: number): number {
   const step = ms / per;
-  return gap > 0 ? Math.min(target, value + step) : Math.max(target, value - step);
+  return target > value ? Math.min(target, value + step) : Math.max(target, value - step);
 }
 
 /**
@@ -111,28 +155,29 @@ export function slew<I, H = unknown>(
   const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
-    let first = false;
-    const held = setting.keep<Slewed>(read, () => {
-      first = true;
-      return firstSight(target, from, setting);
-    });
+    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
     const at = snaps(held, target, riseMs, fallMs, setting);
-    if (
-      (first && from !== undefined && Number.isFinite(setting.dt)) ||
-      (!at && setting.timestamp === held.seen)
-    ) {
+    if (atStart(held, setting) || (!at && setting.timestamp === held.seen)) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
-      note(f, held.value, target);
+      sawWake(f, held, setting.timestamp);
+      noteFollower(f, held, target, setting);
       return held.value;
     }
     // No longer than `dt`, which `maxDt` caps, as every step is.
     const next =
       at || Number.isNaN(held.seen)
         ? target
-        : slewStep(held.value, target, gapOf(f, held.seen, setting), { riseMs, fallMs });
+        : slewToward(
+            held.value,
+            target,
+            gapOf(f, held, setting),
+            target > held.value ? riseMs : fallMs,
+          );
+    held.starting = false;
+    sawWake(f, held, setting.timestamp);
     held.value = next;
     held.seen = setting.timestamp;
-    note(f, next, target);
+    noteFollower(f, held, target, setting);
     return next;
   };
   return following(read, of);
@@ -174,27 +219,26 @@ export function lag<I, H = unknown>(
   const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
-    let first = false;
-    const held = setting.keep<Slewed>(read, () => {
-      first = true;
-      return firstSight(target, from, setting);
-    });
+    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
     const at = snaps(held, target, riseMs, fallMs, setting);
-    if (first && from !== undefined && Number.isFinite(setting.dt)) {
-      note(f, held.value, target);
+    if (atStart(held, setting)) {
+      sawWake(f, held, setting.timestamp);
+      noteFollower(f, held, target, setting);
       return held.value;
     }
     let next = target;
     if (!at && !Number.isNaN(held.seen)) {
       const ms = target > held.value ? riseMs : fallMs;
-      const gap = gapOf(f, held.seen, setting);
+      const gap = gapOf(f, held, setting);
       // From the target, so a tail too small to add back to the start still shows.
       next = gap === 0 ? held.value : target - (target - held.value) * Math.exp(-gap / ms);
       if (Math.abs(target - next) <= floor) next = target;
     }
+    held.starting = false;
+    sawWake(f, held, setting.timestamp);
     held.value = next;
     held.seen = setting.timestamp;
-    note(f, next, target);
+    noteFollower(f, held, target, setting);
     return next;
   };
   return following(read, of);

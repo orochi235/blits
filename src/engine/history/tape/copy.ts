@@ -103,6 +103,7 @@ export function copyAhead<I, O>(
     pins,
     undefined,
     current,
+    true,
   );
   c.lastPoses = new Masked(mix.lastPoses);
   c.waking = mix.waking;
@@ -160,6 +161,7 @@ export function copyVoices<I, O>(
   pins: boolean,
   seq?: number,
   current = false,
+  ahead = false,
 ): void {
   mirror(mix, c);
   c.cued = voices.map((v) => {
@@ -169,7 +171,7 @@ export function copyVoices<I, O>(
     if (at !== undefined) pin(c, copy, at);
     return copy;
   });
-  ownBlends(c.cued, current ? { live: mix.frame, copy: c.frame } : undefined);
+  ownBlends(c.cued, current || ahead ? { live: mix, copy: c.frame, reuse: current } : undefined);
   if (mix.owners !== null) rewire(c.cued, seq);
 }
 
