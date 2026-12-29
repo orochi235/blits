@@ -1,11 +1,13 @@
 import type { SpanHandle } from '@msb235/blits';
 import type { Clip, Header } from '@pg/widgets/ScoreLanes';
+import { heldEnd } from './anchorFaults';
 import type { Built } from './compile';
-import type { Group } from './composition';
+import type { Composition, Group } from './composition';
 import { builtInOf, fadePeakOf, innerOf, type Placed, placedFall } from './placed';
 import type { Subject } from './stage';
 
 export interface Laying {
+  composition: Composition;
   built: Built;
   placed: Map<string, Placed>;
   /** The composition reduces motion, so blits snaps every fade. */
@@ -38,9 +40,15 @@ export function headerOf(
     end: t?.plays === undefined ? Infinity : (own?.at ?? p?.end ?? t.plays.to),
     folded,
   };
-  const { out, end } = g.anchor ?? {};
-  if (g.kind === 'owner' && clock > 0 && out === undefined && end === undefined)
-    h.endsWithMembers = true;
+  if (g.kind === 'owner' && clock > 0) {
+    const { out, end } = g.anchor ?? {};
+    const held = heldEnd(o.composition, g);
+    if (out === undefined && end === undefined) h.endsWithMembers = true;
+    else if (held !== undefined && held > h.end) {
+      h.endsWithMembers = true;
+      h.heldAt = held;
+    }
+  }
   if (owner) {
     h.fadeFrom = Math.max(owner.fadeFrom ?? owner.start, start);
     h.entry = t?.shows?.from ?? h.fadeFrom;
@@ -125,6 +133,9 @@ export function cutUnder(above: readonly Header[]): Clip['cut'] {
   };
 }
 
-/** The earliest end among the headers above a clip that no member moves; Infinity for none. */
+/** The earliest time the headers above a clip end however their members move; Infinity for none. */
 export const heldUnder = (above: readonly Header[]): number =>
-  above.reduce((ms, h) => (h.endsWithMembers ? ms : Math.min(ms, h.end)), Number.POSITIVE_INFINITY);
+  above.reduce(
+    (ms, h) => Math.min(ms, h.endsWithMembers ? (h.heldAt ?? Infinity) : h.end),
+    Number.POSITIVE_INFINITY,
+  );

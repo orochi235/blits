@@ -53,6 +53,36 @@ export const cuedIn = (c: Composition): readonly Item[] => settle(c).items;
 /** Marks the engine reached while settling an edit. */
 export const settledMarks = (c: Composition): Settled['marks'] => settle(c).marks;
 
+/**
+ * When group `g`'s own out or end takes it out if a member plays on, ms; undefined for none. blits
+ * lets a group go with its last member, so it is asked with one that never ends.
+ */
+export function heldEnd(c: Composition, g: Group): number | undefined {
+  if (g.anchor?.out === undefined && g.anchor?.end === undefined) return undefined;
+  let of = heldEnds.get(c);
+  if (of === undefined) heldEnds.set(c, (of = new Map()));
+  if (of.has(g.id)) return of.get(g.id);
+  let id = 'plays on';
+  while (everyItem(c).some((x) => x.id === id || x.name === id)) id += '+';
+  const endless: Voice = {
+    id,
+    name: id,
+    hue: 0,
+    patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: {} }] },
+    start: 0,
+    rate: 1,
+    loop: true,
+    weight: 1,
+    fade: {},
+    owner: g.id,
+  };
+  const end = settledMarks({ ...c, voices: [endless, ...c.voices] }).get(g.id)?.end;
+  of.set(g.id, end);
+  return end;
+}
+
+const heldEnds = new WeakMap<Composition, Map<string, number | undefined>>();
+
 /** Play through known answers while either edge can still be placed. */
 function marksIn(
   built: Built,

@@ -80,6 +80,7 @@ export interface Header {
   fadeFrom?: number; // actual opening for the incoming fade
   fadeEnd?: number; // own fade end, before any enclosing cut
   endsWithMembers?: true; // its end is its last member's, so an edit there moves it
+  heldAt?: number; // with endsWithMembers, the latest its own set end lets its members move it
   fadeIn?: number;
   /** A fade-out that began while the incoming weight was still rising. */
   fadePeak?: { at: number; weight: number };
