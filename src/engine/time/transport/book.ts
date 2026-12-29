@@ -76,14 +76,14 @@ interface Booking<I, O> {
   jumps: number;
   /** Outside-clock time it was booked for, before holding it to the clock's now. */
   at: number;
+  /** The outside clock time handed to take. */
+  when: number;
+  /** Whether the prediction was already due when handed over. */
+  immediate: boolean;
   taken: Taken | undefined;
   /** What it was taken for, to be taken again by. */
   item: Marked | BookedHit<unknown, I>;
-  /**
-   * The outside clock passed it, or it was handed over at that clock's now, late or as a prediction it
-   * had already passed, or its take threw and left nothing to play. Asked by `playedBy`, which alone
-   * decides it.
-   */
+  /** The outside clock passed it, or its take threw. Only playedBy checks playback. */
   played: boolean;
   /**
    * The voice whose item's take threw while the item was ahead, which holds the booking so the item
@@ -210,22 +210,25 @@ export class Book<I, O> implements Booker {
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = est + (d.time - now);
+      const immediate = (lateBy > 0 && d.again !== true) || at < c;
+      const when = immediate ? c : at;
       const booking: Booking<I, O> = {
         time: d.time,
         voice: d.voice,
         jumps: d.jumps,
         at,
+        when,
+        immediate,
         taken: undefined,
         item: d.item,
-        played: lateBy > 0 && d.again !== true,
+        played: false,
         failed: null,
         past: d.time <= now,
       };
-      const played = playedBy(booking, c);
       d.into.set(d.key, booking);
       took = true;
       try {
-        const taken = this.opts.take(d.item, played ? c : at, played ? lateBy : 0);
+        const taken = this.opts.take(d.item, when, immediate ? lateBy : 0);
         if (taken !== undefined) booking.taken = taken;
       } catch (err) {
         booking.played = true;
@@ -399,6 +402,7 @@ export class Book<I, O> implements Booker {
     key: number | string,
     b: Booking<I, O>,
   ): boolean {
+    if (b.immediate) return false;
     const moved = Math.abs(this.at(b.time) - b.at);
     if (moved <= RESYNC_MS || this.last - b.time > this.opts.late) return false;
     into.delete(key);
@@ -705,8 +709,8 @@ export class Book<I, O> implements Booker {
  * Whether the outside clock, reading `reads`, has played a booking: it plays them, so host time never
  * says. At its very time it is only about to. Once played it stays so, as that clock can go back.
  */
-function playedBy(b: { at: number; played: boolean }, reads: number): boolean {
-  if (b.at < reads) b.played = true;
+function playedBy(b: { when: number; played: boolean }, reads: number): boolean {
+  if (b.when < reads) b.played = true;
   return b.played;
 }
 

@@ -448,7 +448,7 @@ it('retracts only once when a hit cancels its own booker during retraction', () 
   expect(canceled).toBe(1);
 });
 
-it('does not retract an already played hit that canceled its booker during take', () => {
+it.each([0, 1])('cancels a take at the outside clock reading after %i ms', (advance) => {
   let outside = 0;
   let canceled = 0;
   const takes: number[] = [];
@@ -458,6 +458,7 @@ it('does not retract an already played hit that canceled its booker during take'
     take(item, when) {
       if (!('hit' in item)) return undefined;
       takes.push(when);
+      outside += advance;
       booker.cancel();
       return { cancel: () => canceled++ };
     },
@@ -467,7 +468,7 @@ it('does not retract an already played hit that canceled its booker during take'
   outside = 140;
   sync(100);
   expect(takes).toEqual([140]);
-  expect(canceled).toBe(0);
+  expect(canceled).toBe(advance === 0 ? 1 : 0);
 });
 
 it('does not retrigger an outside clock hit already played when host time restarts', () => {
@@ -791,4 +792,22 @@ describe('an outside clock apart from host time', () => {
       expect(b.now()).toEqual([{ name: 'now', when: 20, lateBy: 0, canceled: true }]);
     });
   });
+});
+
+it('cancels a late mark before the outside clock passes the time given to take', () => {
+  const taken: number[] = [];
+  let canceled = 0;
+  const { m, booker, sync } = booked({
+    late: 40,
+    take(_item, when) {
+      taken.push(when);
+      return { cancel: () => canceled++ };
+    },
+  });
+  sync(0);
+  m.announce('late', { at: 100 });
+  sync(120);
+  expect(taken).toEqual([1120]);
+  booker.cancel();
+  expect(canceled).toBe(1);
 });
