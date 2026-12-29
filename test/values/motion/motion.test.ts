@@ -1251,3 +1251,21 @@ it('keeps ticking after a handle seek before a committed retarget', () => {
   m.sync(1370);
   expect(m.probe(a).x).toBeGreaterThan(10);
 });
+
+it('rests a paused tween at its current pose and wakes when its clock resumes', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000, ease: 'linear' });
+  const h = m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  m.sync(500);
+  expect(m.probe(a).x).toBe(5);
+  h.rate = 0;
+  m.sync(516);
+  expect(m.probe(a).x).toBe(5);
+  expect(h.landed).toBe(false);
+  expect(m.inert).toBe(true);
+  h.rate = 1;
+  expect(m.inert).toBe(false);
+});

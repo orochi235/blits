@@ -170,8 +170,13 @@ export function still<I, O>(
   if (voice.holding !== null)
     return voice.arc === null ? !awaitsCoast(voice, now) : !awaitsArc(this, voice, now);
   if (voice.state === 'frozen') return !leavesEdge(voice, now);
-  if (voice.motion === undefined || !(voice.elapsedAt(now) >= voice.latest)) return false;
-  return !runs(voice, now, -1) && landed(this, voice, now, true, forecastGpu);
+  if (voice.motion === undefined) return false;
+  const ways = clockWays(voice, now);
+  return ways === 0 || (
+    ways === FORWARD &&
+    voice.elapsedAt(now) >= voice.latest &&
+    landed(this, voice, now, true, forecastGpu)
+  );
 }
 
 /**
@@ -205,6 +210,10 @@ function directions(rate: number, to: number): number {
 
 /** Whether the voice's chain of clocks can move it in the given direction. */
 function runs<I, O>(voice: Voice<I, O>, now: number, dir: 1 | -1): boolean {
+  return (clockWays(voice, now) & (dir === 1 ? FORWARD : BACKWARD)) !== 0;
+}
+
+function clockWays<I, O>(voice: Voice<I, O>, now: number): number {
   let ways = FORWARD;
   for (let v: Voice<I, O> | null = voice; v !== null && ways !== 0; v = v.owner) {
     const rate = v.rateAt(localAt(v, now));
@@ -214,7 +223,7 @@ function runs<I, O>(voice: Voice<I, O>, now: number, dir: 1 | -1): boolean {
     const reversed = ((ways & FORWARD) << 1) | ((ways & BACKWARD) >> 1);
     ways = (own & FORWARD ? ways : 0) | (own & BACKWARD ? reversed : 0);
   }
-  return (ways & (dir === 1 ? FORWARD : BACKWARD)) !== 0;
+  return ways;
 }
 
 /**

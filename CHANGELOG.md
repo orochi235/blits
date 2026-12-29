@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A motion voice with a stopped clock can let its mix sleep before reaching the target.
+
 - Seeking a voice before a committed retarget keeps its mix awake to play the later stretch.
 
 - Development cutoff diagnostics read at most four subjects per sample.
