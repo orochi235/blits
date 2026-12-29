@@ -589,33 +589,44 @@ it('dates a sleeping child write at wake even when its owner sought behind it', 
   expect(child.elapsed).toBeCloseTo(120);
 });
 
-it.each([false, true])(
-  'orders a wake and a later set on independent clocks (higher wake frame: %s)',
-  (higher) => {
-    const a = rig(true).m;
-    const b = rig(true).m;
+it.each([
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+])(
+  'orders a wake and later set across clocks (higher wake frame: %s, writing mix cued first: %s)',
+  (higher, reversed) => {
+    const options = { lanes: false, history: { ms: 100_000, tape } };
+    const a = mix<Part, Pose>(KIT, options);
+    const b = mix<Part, Pose>(KIT, options);
+    a.sync(0);
+    b.sync(0);
     const patch = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
-    const cue = (m: typeof a) => m.cue({ patch, subjects: [part] });
+    const keeper = { id: 'keeper' };
+    const cueB = () => b.cue({ patch, subjects: [part] });
+    if (reversed) cueB();
     if (!higher) {
       for (let t = 1; t <= 30; t++) b.sync(t);
     }
-    const h = cue(a);
-    a.probe(part);
+    const h = a.cue({ patch, subjects: reversed ? [part, keeper] : [part] });
+    const seen = reversed ? keeper : part;
+    a.probe(seen);
     if (higher) {
       for (let t = 1; t <= 30; t++) {
         a.sync(t);
-        a.probe(part);
+        a.probe(seen);
       }
     }
     a.sync(100);
-    a.probe(part);
+    a.probe(seen);
     expect(a.inert).toBe(true);
     h.set(part, 10);
     a.sync(2000);
-    cue(b);
+    if (!reversed) cueB();
     b.probe(part);
     patch.set(part, 20, 2000);
     expect(patch.read(part, 2000)?.value).toBe(20);
-    expect(b.project(higher ? 2000 : 2030).probe(part).x).toBe(20);
+    expect(b.project(reversed || higher ? 2000 : 2030).probe(part).x).toBe(20);
   },
 );
