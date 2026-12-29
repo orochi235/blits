@@ -570,6 +570,7 @@ export class Transport implements TransportApi {
   validateSync(timestamp: number): void {
     refuseInAnyRead(this.members, 'sync');
     if (calling.has(this)) throw new Error('blits: cannot sync a transport inside Mix.call');
+    if (this.booking) throw new Error('blits: cannot sync a transport during booking');
     checkHostTime(timestamp);
   }
 
@@ -590,6 +591,9 @@ export class Transport implements TransportApi {
    */
   syncChecked(timestamp: number, host = timestamp): void {
     const members = [...this.members];
+    const { syncing, replayJoins, syncedFrom } = this;
+    const memberSyncing = syncing ? new Map(members.map((m) => [m, m.syncing])) : null;
+    this.replayJoins = null;
     for (const m of members) m.syncing = true;
     this.syncing = true;
     const before = this.now;
@@ -654,7 +658,7 @@ export class Transport implements TransportApi {
         }
         throw error;
       } finally {
-        this.syncedFrom = Number.POSITIVE_INFINITY;
+        this.syncedFrom = syncedFrom;
       }
       pace?.endFrame(true);
       if (paced && !Number.isNaN(before) && this.now > before) this.played(before, members);
@@ -665,11 +669,11 @@ export class Transport implements TransportApi {
       if (this.gridsHeld) commitGrids(this);
       this.book();
     } finally {
-      this.syncing = false;
-      this.replayJoins = null;
+      this.syncing = syncing;
+      this.replayJoins = replayJoins;
       // A replay may have dropped some of them, or put others back.
-      for (const m of members) m.syncing = false;
-      for (const m of this.members) m.syncing = false;
+      for (const m of members) m.syncing = memberSyncing?.get(m) ?? false;
+      for (const m of this.members) m.syncing = memberSyncing?.get(m) ?? false;
     }
   }
 
@@ -728,10 +732,13 @@ export class Transport implements TransportApi {
    */
   hosting = false;
 
+  private booking = false;
+
   /** Hands each booker the sync. */
   private book(): void {
     const was = this.hosting;
     this.hosting = true;
+    this.booking = true;
     try {
       // A take may drop a mix, splicing the list.
       for (const m of [...this.members]) {
@@ -744,6 +751,7 @@ export class Transport implements TransportApi {
         if (m.unbooked.length > 0) m.unbooked = [];
       }
     } finally {
+      this.booking = false;
       this.hosting = was;
     }
   }

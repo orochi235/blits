@@ -1262,3 +1262,23 @@ it('keeps a replayed paused frame when the second mix rejects the next frame', (
   t.sync(base + 30);
   expect(t.now).toBe(0);
 });
+
+it('refuses to sync from a booking take before advancing the transport', () => {
+  const { t, runs } = stage();
+  t.sync(0);
+  const taken: number[] = [];
+  runs.book({
+    clock: () => 100,
+    ahead: 100,
+    late: 0,
+    take(item) {
+      taken.push(item.timestamp);
+      if (item.timestamp === 150) expect(() => t.sync(200)).toThrow(/book/);
+    },
+  });
+  runs.announce('first', { at: 150 });
+  runs.announce('second', { at: 160 });
+  t.sync(100);
+  expect(t.now).toBe(100);
+  expect(taken).toEqual([150, 160]);
+});

@@ -4,6 +4,10 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## A booking pass uses one sync time
+
+A booking callback cannot sync its transport. A seek listener may sync, and that nested sync restores the enclosing sync’s wake suppression.
+
 ## Input signals own their dependency and notification metadata
 
 Each call to `input` returns a fresh signal that forwards to the supplied reader.
