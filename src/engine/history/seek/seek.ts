@@ -712,7 +712,7 @@ function back<I, O>(
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];
   // Every motion patch takes back the changes made after `t`, which the tape makes again.
-  const motions = new Set<Motions<I>>();
+  const motions = new Set<Motions<I>>(mix.playedMotions ?? undefined);
   for (const voice of all) if (voice.motion !== undefined) motions.add(voice.motion);
   for (const journal of mix.staggerJournals.values()) {
     writesStaggers(mix, journal);
@@ -803,7 +803,9 @@ function back<I, O>(
   const woken: Dozed<I>[] = [];
   for (const motion of motions) {
     if (oldLanes !== null) motion.unwatchLanes(oldLanes);
-    for (const { subject, change } of motion.rewind(seq, clockOf(mix.transport))) {
+    const owner = motion.owner ?? motion.pagedBy;
+    if (owner !== null && owner !== mix.owner) continue;
+    for (const { subject, change } of motion.rewind(seq, clockOf(mix.transport), mix.owner)) {
       const { id, elapsed } = change.slept as Slept;
       woken.push({ id, motion, subject, change, elapsed });
     }

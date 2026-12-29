@@ -58,6 +58,8 @@ export function copyMix<I, O>(
 function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): void {
   standsFor(copy, mix);
   copy.projecting = true;
+  copy.playedMotions = mix.playedMotions;
+  copy.playedBy = mix.playedBy ?? mix.owner;
   copy.unmoved = mix.unmoved;
   copy.owesFit = mix.owesFit;
   copy.gained = mix.gained;

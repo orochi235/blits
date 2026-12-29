@@ -13,7 +13,15 @@ import {
   releasing,
   retimedOf,
 } from './chain.js';
-import { type Change, madeOnClock, numbers, RunFlag, type Segment, sameClock } from './stretch.js';
+import {
+  type Change,
+  madeOnClock,
+  type MotionOwner,
+  numbers,
+  RunFlag,
+  type Segment,
+  sameClock,
+} from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
 const OLDER = RunFlag.OLDER;
@@ -193,11 +201,12 @@ export function rewind<I>(
   this: Motions<I>,
   seq: number,
   clock?: object,
+  owner?: MotionOwner | null,
 ): { subject: I; change: Change }[] {
   const asleep: { subject: I; change: Change }[] = [];
   // The store forgets what came after the frame, and what is paged next is from a new future.
   this.paged = null;
-  this.unrelease(seq);
+  this.unrelease(seq, owner);
   for (let s = 0; s < this.numbers.size; s++) {
     const subject = this.numbers.subject(s);
     if (subject === absent) continue;

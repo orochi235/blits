@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Seeking restores dropped runs on retired motion patches, and projecting those drops refuses held runs.
+
 - Weak subject indexes release peak-sized storage once iteration resumes after large drops.
 
 - Coarse sample grids no longer expire stagger answers before their frames leave history.

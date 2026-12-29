@@ -33,6 +33,7 @@ import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { paceUpTo } from '../time/transport/pace.js';
+import { releaseMotion } from './drop.js';
 import { refile, schedule } from './due.js';
 import type { Fade } from './fade-options.js';
 import { PartedSubjects } from './parted.js';
@@ -154,7 +155,7 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   });
   mix.parters.add(voice);
   letGo(mix, voice, subject);
-  if (release) motion.release(subject, ...releasing(mix));
+  if (release) releaseMotion(mix, motion, subject, releasing(mix));
 }
 
 /** Brings a subject faded out of a voice back, to be met afresh on its next probe. */

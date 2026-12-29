@@ -20,16 +20,8 @@ import type { Voice } from '../voice.js';
 import { delayAhead } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
 
-// A held patch can still answer explicit-time reads after its last voice leaves.
-const played = new WeakMap<object, StraySubjects<object>>();
-
 export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
-  let patches = played.get(mix);
-  if (patches === undefined) {
-    patches = new StraySubjects();
-    played.set(mix, patches);
-  }
-  patches.add(motion);
+  (mix.playedMotions ??= new StraySubjects()).add(motion);
 }
 
 export function dropFromPlayed<I, O>(
@@ -37,9 +29,8 @@ export function dropFromPlayed<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  const patches = played.get(mix);
-  if (patches === undefined) return;
-  for (const patch of patches) mix.releaseIn(patch as Motions<I>, subject, kept);
+  if (mix.playedMotions === null) return;
+  for (const patch of mix.playedMotions) mix.releaseIn(patch, subject, kept);
 }
 
 /** Removes a motion voice from its mix’s playing count. */

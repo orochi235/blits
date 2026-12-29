@@ -213,12 +213,23 @@ export function releaseIn<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
+  const owner = motion.owner ?? motion.pagedBy;
+  if (owner !== null && owner !== (this.projecting ? this.playedBy : this.owner)) return;
   if (this.projecting) {
     if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
     return;
   }
-  const owner = motion.owner ?? motion.pagedBy;
-  if (owner === null || owner === this.owner) motion.release(subject, ...kept);
+  releaseMotion(this, motion, subject, kept);
+}
+
+export function releaseMotion<I, O>(
+  mix: Mixer<I, O>,
+  motion: Motions<I>,
+  subject: I,
+  kept: ReturnType<typeof releasing>,
+): void {
+  motion.release(subject, ...kept);
+  if (kept[0] !== undefined && motion.released.length !== 0) mix.releasedMotions.add(motion);
 }
 
 function recordDrop<I, O>(mix: Mixer<I, O>, subject: I): void {

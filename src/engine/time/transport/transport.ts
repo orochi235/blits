@@ -1189,7 +1189,10 @@ export class Transport implements TransportApi {
             m.endRead();
           }
         }
-        for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
+        for (const motion of m.releasedMotions) {
+          if (!expireReleased(motion, now - ms, this.frames, m.owner))
+            m.releasedMotions.delete(motion);
+        }
       }
     if (announcements) landAnnounced(this, now, asking);
     this.shedHistory(now);

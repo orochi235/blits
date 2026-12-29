@@ -122,14 +122,31 @@ export function release<I>(
 }
 
 /** Releases that no in-memory read reaches are paged before their runs are forgotten. */
-export function expireReleased<I>(motions: Motions<I>, reach: number, frames?: Frames): void {
-  if (motions.released.length === 0) return;
+export function expireReleased<I>(
+  motions: Motions<I>,
+  reach: number,
+  frames?: Frames,
+  owner = motions.owner ?? motions.pagedBy,
+): boolean {
+  if (motions.released.length === 0) return false;
   const out: Released<I>[] = [];
   const kept: Released<I>[] = [];
-  for (const e of motions.released) (e.at < reach || frames?.passed(e.seq) ? out : kept).push(e);
-  if (out.length === 0) return;
-  pageReleased(out);
-  motions.released = kept;
+  let pending = false;
+  for (const e of motions.released) {
+    if (e.owner === owner) {
+      if (e.at < reach || frames?.passed(e.seq)) {
+        out.push(e);
+        continue;
+      }
+      pending = true;
+    }
+    kept.push(e);
+  }
+  if (out.length !== 0) {
+    pageReleased(out);
+    motions.released = kept;
+  }
+  return pending;
 }
 
 /** Each subject the patch holds a run for, probed or only changed. */
@@ -209,10 +226,11 @@ export function forgetVoiceReleases<I>(
 }
 
 /** Puts back each subject released after frame `seq`, as it stood when released. */
-export function unrelease<I>(this: Motions<I>, seq: number): void {
-  const back = this.released.filter((e) => e.seq > seq).sort((a, b) => a.seq - b.seq);
+export function unrelease<I>(this: Motions<I>, seq: number, owner?: MotionOwner | null): void {
+  const after = (e: Released<I>) => e.seq > seq && (owner === undefined || e.owner === owner);
+  const back = this.released.filter(after).sort((a, b) => a.seq - b.seq);
   if (back.length === 0) return;
-  this.released = this.released.filter((e) => e.seq <= seq);
+  this.released = this.released.filter((e) => !after(e));
   const done = new Set<I>();
   for (const e of back) {
     if (done.has(e.subject)) continue;

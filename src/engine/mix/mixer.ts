@@ -511,6 +511,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** What an anchor can still find of voices that left without history, or past its reach. */
   readonly departed = new DepartedIndex();
   staggerJournals = new Map<number, Staggers<I>>();
+  /** A weak inventory of motion patches whose runs can outlive their voices. */
+  playedMotions: StraySubjects<Motions<I>> | null = null;
+  playedBy: MotionOwner | null = null;
+  /** Patches with releases still to expire, including after their voices leave. */
+  readonly releasedMotions = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();
   /** Whether a voice cued here ever `calls` its patch on lanes; never cleared, so never wrong. */
   anyCalls = false;
