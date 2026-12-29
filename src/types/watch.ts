@@ -85,7 +85,8 @@ export interface Watched<I = unknown, O = unknown> {
   /**
    * While anyone watches, the mix records what {@link Mix.probe | `probe`}, `pull`, and `drain`
    * give the host in each open frame. The next sync, seek, or held step hands those reads to `fn`
-   * before moving the mix and closes that frame. If the move then throws before a new frame begins,
+   * before moving the mix and closes that frame. A numbered seek to the current frame leaves it
+   * open. If the move then throws before a new frame begins,
    * reads where the mix still stands are left out until a new frame begins. Each watcher receives
    * its own frame records. Subjects, voice handles, and event payloads retain their
    * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
