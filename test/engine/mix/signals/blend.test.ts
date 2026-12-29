@@ -501,3 +501,40 @@ it.each([false, true])('counts blend selector time from the last probe, lanes %s
   m.sync(64);
   expect(m.probe(first).crawl).toBeCloseTo(32);
 });
+
+it.each([true, false])('settles a follower after its selector throws, lanes %s', (lanes) => {
+  for (const firstRead of [true, false]) {
+    const m = mix<Part, Pose>(K, { lanes });
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const target = level<Part>(firstRead ? 1 : 0);
+    const follow = slew(target, { from: 0, riseMs: 100 });
+    let fail = true;
+    const by = input<Part>((subject, setting) => {
+      const k = follow(subject, setting);
+      if (subject === a && fail && target(subject, setting) === 1) {
+        fail = false;
+        throw new Error('selector interrupted');
+      }
+      return k;
+    }, [follow]);
+    by.touch();
+    m.blend([holds(0), holds(10)], by);
+    m.sync(0);
+    if (!firstRead) {
+      m.probe(a);
+      target.set(1);
+      m.sync(16);
+    }
+    expect(() => m.probe(a)).toThrow('selector interrupted');
+    m.probe(b);
+    m.probe(a);
+    m.sync(50);
+    m.probe(a);
+    m.probe(b);
+    m.sync(200);
+    m.probe(a);
+    m.probe(b);
+    expect(blendIn(m).followersMoving).toBe(0);
+  }
+});

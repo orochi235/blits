@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Blend followers can settle after an interrupted selector read.
+
 - Reusing a dependency array leaves existing inputs subscribed to their original sources.
 
 - Derived inputs can let the mix rest once they report and their dependencies settle.

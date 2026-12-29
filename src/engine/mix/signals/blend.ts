@@ -292,14 +292,37 @@ export function blended<I, O>(
   const outerMoving = of.readMoving;
   const previousMoving = cell?.moving ?? 0;
   of.readMoving = previousMoving;
-  let moving: number;
+  let moving = previousMoving;
   try {
-    k = of.by(subject, new SelectorSetting(timestamp, dt, from));
-  } finally {
-    moving = of.readMoving;
-    of.readMoving = outerMoving;
-    const added = reading.kept - kept;
-    if (added !== 0 || of.hasKeeps) keeps = this.shareKept(of, voice, subject, held, added, keeps);
+    try {
+      k = of.by(subject, new SelectorSetting(timestamp, dt, from));
+    } finally {
+      moving = of.readMoving;
+      of.readMoving = outerMoving;
+      of.followersMoving += moving - previousMoving;
+      const added = reading.kept - kept;
+      if (added !== 0 || of.hasKeeps) keeps = this.shareKept(of, voice, subject, held, added, keeps);
+    }
+  } catch (error) {
+    // A failed selector leaves its kept state, but certifies no sample.
+    if (cell === undefined) {
+      of.reads.set(subject, {
+        frame: Number.NaN,
+        heard: Number.NaN,
+        value: Number.NaN,
+        timestamp: Number.NaN,
+        confirmed: Number.NaN,
+        provisional: false,
+        moving,
+        gap: Number.NaN,
+        capping: false,
+        keeps,
+      });
+    } else {
+      cell.moving = moving;
+      cell.keeps = keeps;
+    }
+    throw error;
   }
   if (slot < 0) {
     of.frame = frame;
@@ -311,7 +334,6 @@ export function blended<I, O>(
     of.inputs[slot] = heard;
     of.values[slot] = k;
   }
-  of.followersMoving += moving - previousMoving;
   if (cell === undefined)
     of.reads.set(subject, {
       frame,
