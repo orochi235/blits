@@ -63,7 +63,10 @@ export function remapStretches(remap: Remap, duration: number): readonly RemapSt
 }
 
 function place(r: Remapped, [u, y]: Point): { at: number; source: number } {
-  return { at: u * r.length, source: y === 1 ? r.to : r.from + y * (r.to - r.from) };
+  let at = u * r.length;
+  while (at < r.length && at / r.length < u)
+    at += at * Number.EPSILON || Number.MIN_VALUE;
+  return { at: Math.min(r.length, at), source: y === 1 ? r.to : r.from + y * (r.to - r.from) };
 }
 
 const ends = (c: Curve | null): Point[] => [

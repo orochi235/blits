@@ -176,3 +176,11 @@ describe('remapStretches', () => {
     }
   }
 });
+
+it('reports a packed reversal at a time that has reached its jump', () => {
+  const remap = { window: [0, 1000] as const, length: 96,
+    curve: { linear: [0, [1, 0.7], [0, 0.7], 1] } as const };
+  const jump = remapStretches(remap, 1000)[1]!;
+  expect(jump.at[0]).toBe(jump.at[1]);
+  expect(sourceAt(remap, jump.at[0], 1000)).toBe(0);
+});
