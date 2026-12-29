@@ -141,6 +141,7 @@ export function hold(t: Transport): Required<Hold> {
   };
 
   const lineAt = (ts: number) => {
+    if (freed) return ts;
     const gap = rate !== 0 && ts > t.hostLast ? (ts - t.hostLast) * rate : 0;
     return Number.isNaN(t.last) ? ts : t.last + gap;
   };
@@ -153,6 +154,7 @@ export function hold(t: Transport): Required<Hold> {
     },
     lineAt,
     deadline(at, line, timestamp) {
+      if (freed) return at;
       if (at <= line || Number.isNaN(t.last)) return timestamp;
       return rate === 0
         ? Number.POSITIVE_INFINITY

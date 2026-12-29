@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Use host deadlines for callbacks that run while a debugger hold is being released.
+
 - Stop the driver pause comparison when the scene resumes its clock.
 
 - Preserve history-free projections across a debugger step.

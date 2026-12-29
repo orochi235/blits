@@ -1104,3 +1104,21 @@ it('keeps an untaped projection available after a held step', () => {
     m.close();
   }
 });
+
+it.each([0, 0.5])('uses host deadlines inside release callbacks at hold rate %s', (rate) => {
+  const t = transport({ grid: 100, history: { ms: 1000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(100);
+  const h = entryOf(m).hold();
+  h.rate = rate;
+  let deadlines: number[] = [];
+  t.onSeek(() => {
+    deadlines = [t.next(100), m.next(100)];
+  });
+  t.seek(0);
+  h.free();
+  expect(deadlines).toEqual([t.next(100), m.next(100)]);
+  m.close();
+});
