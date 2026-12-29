@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
+import { run } from '../../../../src/engine/mix/debug/driver-run.js';
 import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
 import type { Transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
@@ -713,7 +714,12 @@ describe('checkDriver', () => {
   );
 
   it.each([1, -1])('ends the pause comparison when the scene resumes at rate %s', (rate) => {
-    const problems = checkDriver(turning(200, [[100, 0], [100, rate, 20]]));
+    const problems = checkDriver(
+      turning(200, [
+        [100, 0],
+        [100, rate, 20],
+      ]),
+    );
     expect(problems.filter((problem) => problem.startsWith('at rate 0'))).toEqual([]);
   });
 
@@ -1146,3 +1152,37 @@ it('preserves sharing and cycles through an error cause beside a callable', () =
   expect(held.error.cause).toBe(held.detail);
   expect(held.detail.error).toBe(held.error);
 });
+
+it.each([false, true])(
+  'keeps only surviving frame numbers after an explicit seek, shared %s',
+  (shared) => {
+    const played = run(
+      {
+        tape,
+        restores: true,
+        make(opts) {
+          const m = mixFor(opts);
+          const clock = opts.transport ?? m;
+          let first = 0;
+          return {
+            mix: m,
+            frame() {
+              if (m.now === 1000) first = clock.seq;
+              if (m.now === 1000 + 4 * 16 && clock.seq > first) clock.seek({ frame: first });
+            },
+            output: () => m.now,
+          };
+        },
+      },
+      shared,
+      60_000,
+    );
+    try {
+      for (let f = 0; f <= 6; f++) played.frame(f);
+      expect(played.line.map(({ f }) => f)).toEqual([0, 5, 6]);
+      expect(new Set(played.line.map(({ seq }) => seq)).size).toBe(3);
+    } finally {
+      played.r.mix.close();
+    }
+  },
+);

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep the driver checker’s replay line in step with explicit backward seeks as well as reversals.
+
 - Defer watcher-created sibling frames until after the outer transport move, even when a watcher syncs repeatedly.
 
 - Deliver sibling reads created by opening-flush watchers after the outer transport move.

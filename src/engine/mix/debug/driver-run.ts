@@ -34,6 +34,10 @@ export function run(scene: DriverScene, shared: boolean, ms: number) {
   const engine = (t ?? (r.mix as unknown as Mixer<unknown, unknown>).transport) as
     | Transport
     | undefined;
+  (t ?? r.mix).onSeek(({ back, frame }) => {
+    if (!back) return;
+    for (const stretch of stretches) while ((stretch.at(-1)?.seq ?? frame) > frame) stretch.pop();
+  });
   /** Whether a rate below 0 has the host's syncs seek the mix, till it runs forward on its own again. */
   const driven = () => (engine?.drive ?? null) !== null;
   const sync = () => {
@@ -66,7 +70,6 @@ export function run(scene: DriverScene, shared: boolean, ms: number) {
       earliest = Math.min(earliest, time);
       latest = Math.max(latest, time);
       if (before || driven()) {
-        for (const s of stretches) while ((s.at(-1)?.time ?? time) > time) s.pop();
         open = undefined;
       } else {
         if (open === undefined) {
