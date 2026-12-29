@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 import { memoryStore } from '../../../store.js';
@@ -210,4 +210,19 @@ it('counts host time once when a sync that threw while held is made again', () =
   expect(second.state).toBe('pending');
   m.sync(1000);
   expect(second.state).toBe('live');
+});
+
+it('plays forward under a drive without adding a jump in jump-seek mode', () => {
+  const t = transport({ history: { ms: 1000, tape }, seek: 'jump' });
+  const m = mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  t.rate = -1;
+  t.sync(120);
+  expect(m.now).toBe(80);
+  const depth = (t as Transport).tape?.undoDepth();
+  t.rate = 1;
+  t.sync(150);
+  expect(m.now).toBe(110);
+  expect((t as Transport).tape?.undoDepth()).toBe(depth);
 });
