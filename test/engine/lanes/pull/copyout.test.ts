@@ -215,11 +215,12 @@ it.each([
         expect(lanedIn(m)).toEqual(lanes ? ['x', 'tint'] : []);
         expect(out.x).toBe(3);
         expect(out.tint).toBeUndefined();
-        expect(Object.keys(out).sort()).toEqual(['tint', 'x']);
+        expect(Object.keys(out)).toEqual(['x']);
       }
       tint.weight = 1;
       frame(50);
       expect(out.tint).toEqual([...oklab(0x707070)]);
+      expect(Object.keys(out).sort()).toEqual(['tint', 'x']);
     } finally {
       vi.unstubAllGlobals();
     }
