@@ -234,6 +234,7 @@ export interface Track {
 
 export interface Built {
   tracks: Track[];
+  facing: Track | undefined;
   duration: number;
   /** Whether any track travels a path. */
   paths: boolean;
@@ -359,7 +360,7 @@ function build<O>(
         : channelAt(face.channel as Name<O>),
     );
   }
-  return { tracks, duration, paths: tracks.some((t) => t.path !== null) };
+  return { tracks, facing: tracks[faced], duration, paths: tracks.some((t) => t.path !== null) };
 }
 
 /** Paths use straight axes. Compare unregistered lerps on each authored span at construction. */
@@ -570,18 +571,29 @@ export function readKeys(
   turns?: readonly (readonly number[])[],
 ): Record<string, unknown> {
   const duration = built.duration;
+  // Sample the heading before any track can return a borrowed interpolation result.
+  const facing = built.facing;
+  const face = facing?.face;
+  const angle = facing !== undefined && face !== undefined
+    ? faceAt(
+        face,
+        shifted(facing, phase, duration),
+        base?.[face.along.channel],
+        leaving,
+        lerps?.[face.at],
+        intos?.[face.at],
+      )
+    : undefined;
   for (let i = 0; i < built.tracks.length; i++) {
     const track = built.tracks[i] as Track;
     const perMs = slopes?.[track.channel];
     const into = scratch === undefined ? undefined : intos?.[i];
-    const face = track.face;
-    const at = shifted(track, phase, duration);
     const value =
-      face !== undefined
-        ? faceAt(face, at, base?.[face.along.channel], leaving, lerps?.[face.at], intos?.[face.at])
+      track === facing
+        ? angle
         : read(
             track,
-            at,
+            shifted(track, phase, duration),
             base?.[track.channel],
             lerps?.[i],
             duration === 0 ? undefined : perMs,

@@ -236,6 +236,7 @@ it('takes a heading from a lerp that reuses its result', () => {
     },
   );
   expect(r(p, 0.5)).toBeCloseTo(90, 8);
+  expect(p.at(0.5, undefined, undefined as never).p).toEqual([0, 5]);
 });
 
 it.each([0.5, 0.4999, 0.4998])('keeps the heading when a member lerp probes at %s', (sample) => {
