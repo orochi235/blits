@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- The first GPU fold refreshes target answers that were asked in an earlier compilation frame.
+
 - Twin checks keep sampling when channel bounds or an extremum hide a runner value.
 
 - Delayed GPU keys check eased interpolation in the voice clock, including Béziers and extrapolated ramps.

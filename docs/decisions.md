@@ -179,7 +179,9 @@ runs at the precision of its runtime.
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
   keep an entry for every subject ever dropped. Without history, an answer a `trace` or `timing`
   asked for lasts only its frame (2026-12-28, scour `core.voice.stagger` D25), so a subject met in a
-  later frame is asked again.
+  later frame is asked again. Before a GPU fold first meets a subject, a provisional target
+  answer lasts only its frame. Under history the stagger journal can reserve a delay for that
+  first meeting.
 - **A GPU voice keeps its `target` answers over a drop for as long as history reaches** (2026-12-28, scour
   `core.gpu.answers` D44). A seek back gives each registered subject the answer that stood at the frame sought, and lets go
   of any made after it. One dropped before that frame and not met again by then is asked afresh. A record the CPU holds

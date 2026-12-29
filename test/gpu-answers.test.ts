@@ -189,3 +189,18 @@ it('gives back the answer that stood before a subject faded out and was brought 
   expect(answered(m)).toEqual([0]);
   m.close();
 });
+
+it('asks target in the first frame that can fold after compilation', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, side } = made([a, b]);
+  let included = false;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  expect(side.channel('y')).toBeNull();
+  included = true;
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
