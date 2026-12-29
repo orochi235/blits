@@ -411,6 +411,8 @@ runs at the precision of its runtime.
 - **Types are strict where a kit, a cue, and a blend take a channel or a patch, not on `Channel` and `Patch`** (2026-12-18).
   Making their callbacks function properties was tried first: it refused `vec(3, sum())` for a `number[]` pose and gave 440
   errors here, most of them correct code. `Merges` and `PatchFor` ask only for what would play wrong.
+  `PatchFor` checks the subjects and hosts of all playback callbacks. An explicitly limited arc
+  part leaves the subject to its list or predicate but still checks the host.
 - **A channel with a `scale` and no `rest` is refused when it is cued or folded, not by its type** (2026-12-22). With nothing to
   fade toward, a weight only switches the channel, so the `scale` never ran and a voice at 0.5 contributed in full. A
   union on `Channel` would break callers for a check made once where the kit is first used.
@@ -686,14 +688,16 @@ runs at the precision of its runtime.
 
 - **`NumberChannel` leaves out a channel that can never hold a number** (2026-12-23, scour `core.types.patch` D82). One
   typed only `null` or `undefined` traced as NaN throughout. It is refused by its type, and one typed `any`, or a number
-  that may be null or absent, is still taken.
+  that may be null or absent, is still taken. Mixed channels and unknown channels can also hold
+  numbers. Their other values trace as NaN.
 - **`Cloned` follows the copy a watched frame makes, not `structuredClone`** (2026-12-23, scour `core.types.watch` D21, D22,
   D25). The copy keeps functions, other values it cannot copy, and the symbol keys of plain records, so a debugger sees what
   the host was given. The type cannot tell a function a record holds from a class's method, so either may be absent. It
   cannot tell a class's getter from a field either: such a getter stays typed though the copy lacks it, since making every
   field optional would misstate plain data, and running getters in the copy would run host code. The symbol keys stand over a
   later ruling to leave them out (2026-12-28, scour `core.mix.debug.clone` D94, over its D91): a snapshot that lacks what the
-  probe returned is the less correct one.
+  probe returned is the less correct one. A native Error copy is typed as Error because its custom subclass fields
+  are dropped. The stack key keeps ordinary name/message records in the record branch.
 - **A debugger's `knows` leaves out what only a role probe read** (2026-12-23, scour `core.mix.debug.watch` D132). A probe
   with a `role` is a side read that keeps nothing for later frames. Knowing its subject would mean linking a chain or
   keeping a set for it, so `knows` says it does not count. `subjects()` lists it while watched, since the watch records the read.

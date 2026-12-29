@@ -10,7 +10,9 @@ export interface HistoryOptions {
   /**
    * How much stays in memory, ms of mix time. With a `store`, the rest is paged out, not dropped.
    * Frames held at one mix time, as rate 0 holds them, are let go once older than `ms` of host
-   * time instead, store or not, since mix time stands still there. Without a store, calls made
+   * time instead, store or not, since mix time stands still there. Age-based eviction waits until
+   * at least 32 frames are old enough to remove, so individual frames can stay longer. Without
+   * a store, calls made
    * while the clock holds at one mix time stay on the tape until mix time moves `ms` past them.
    * A host that normally makes calls on each sync can pause by stopping those syncs.
    */
@@ -108,8 +110,8 @@ export type PagedStream =
  */
 export interface Paged {
   /**
-   * The mix's {@link MixOptions.name | `name`}. It is '' for a mix made alone without one, and for the transport's own
-   * records.
+   * The mix's {@link MixOptions.name | `name`}. It is '' for an unnamed standalone mix and for
+   * records owned by the transport, including marks announced through a member mix.
    */
   mix: string;
   stream: PagedStream;

@@ -217,6 +217,7 @@ export type {
   GlideEdge,
   GlideOptions,
   Motion,
+  MotionInput,
   MotionOptions,
   Moving,
   PerSubject,

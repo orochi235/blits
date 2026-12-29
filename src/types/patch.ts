@@ -279,7 +279,8 @@ export interface Patch<I, O, S = void, H = unknown> {
   readonly form: 'fn' | 'keys' | 'motion';
   /**
    * Milliseconds one pass lasts, whether or not the voice loops. A duration of 0 keeps the
-   * patch phase at 0. The pass is also 0 unless the voice uses a remap with its own pass length.
+   * patch phase and pass at 0 unless a remap supplies its own pass length. For a positive
+   * duration, the pass follows the voice clock, starting at 0 and advancing across loops.
    */
   readonly duration: number;
   /**
@@ -378,16 +379,21 @@ export interface Patch<I, O, S = void, H = unknown> {
 }
 
 /**
- * A patch that plays for any subject `I`, which is what `cue` takes. `Patch` alone lets a patch
- * written for one kind of subject stand for a patch for all of them, as TypeScript compares a
- * method's parameters both ways.
+ * A patch whose callbacks can use any subject `I` and the mix's host `H`, as required by `cue`.
+ * TypeScript compares method parameters both ways on `Patch` alone.
  *
  * @category patch
  */
 // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
 export type PatchFor<I, O, H = unknown> = Patch<I, O, any, H> & {
-  // biome-ignore lint/suspicious/noExplicitAny: only the subject is checked here
-  readonly at: (phase: number, subject: I, setting: any) => Partial<O>;
+  // biome-ignore lint/suspicious/noExplicitAny: a patch owns its own state type
+  readonly at: (phase: number, subject: I, setting: Setting<any, H>) => Partial<O>;
+  // biome-ignore lint/suspicious/noExplicitAny: a patch owns its own state type
+  readonly state?: (subject: I) => any;
+  // biome-ignore lint/suspicious/noExplicitAny: a patch owns its own state type
+  readonly step?: (state: any, dt: number, subject: I, setting: Setting<any, H>) => void;
+  // biome-ignore lint/suspicious/noExplicitAny: a patch owns its own state type
+  readonly velocity?: (phase: number, subject: I, setting: Setting<any, H>) => Velocities<O>;
 };
 
 /**

@@ -1428,3 +1428,36 @@ it('delivers the final visit of a replayed drop once and records again after a s
   m.close();
   sibling.close();
 });
+
+it('copies a watched error as a native error without its custom fields', () => {
+  class CodedError extends Error {
+    readonly code = 'broken';
+  }
+  type Fault = { error?: CodedError };
+  const m = mix<Part, Fault>(kit<Fault>({ error: last() }));
+  const frames: WatchedFrame<Part, Fault>[] = [];
+  const stop = entryOf(m).watch((frame) => frames.push(frame));
+  m.cue({ patch: patch(0, () => ({ error: new CodedError('broken') }), { writes: ['error'] }) });
+  m.sync(0);
+  m.probe(a);
+  m.sync(1);
+  const error = frames.at(-1)?.probed[0]?.pose.error;
+  expect(error).toBeInstanceOf(Error);
+  expect(error).not.toHaveProperty('code');
+  stop();
+  m.close();
+
+  type RecordError = { name: string; message: string; code: number };
+  expectTypeOf<Cloned<Error>>().toEqualTypeOf<Error>();
+  expectTypeOf<Cloned<RangeError>>().toEqualTypeOf<Error>();
+  expectTypeOf<Cloned<CodedError>>().toEqualTypeOf<Error>();
+  expectTypeOf<Cloned<RecordError>>().toExtend<RecordError>();
+});
+
+it('types a copied DataView as a DataView', () => {
+  class LabelledView extends DataView<ArrayBuffer> {
+    readonly label = 'bytes';
+  }
+  expectTypeOf<Cloned<DataView>>().toEqualTypeOf<DataView>();
+  expectTypeOf<Cloned<LabelledView>>().toEqualTypeOf<DataView>();
+});

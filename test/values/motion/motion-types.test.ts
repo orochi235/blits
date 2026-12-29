@@ -20,6 +20,24 @@ describe("a motion's types", () => {
     expectTypeOf(g.read).returns.toEqualTypeOf<Motion<readonly [number, number]> | undefined>();
     const t = tween<Part, Pose, readonly [0 | 100, 0]>('p', { from: [0, 0], to: [100, 0], ms: 1 });
     expectTypeOf(t.read).returns.toEqualTypeOf<Motion<readonly [number, number]> | undefined>();
+
+    const subject = { id: 'panel' };
+    const scalar = s.read(subject);
+    if (scalar !== undefined) {
+      s.set(subject, scalar.value);
+      s.push(subject, scalar.velocity);
+      s.to(subject, scalar.value);
+    }
+    const glideReading = g.read(subject);
+    if (glideReading !== undefined) {
+      g.set(subject, glideReading.value);
+      g.push(subject, glideReading.velocity);
+    }
+    const tweenReading = t.read(subject);
+    if (tweenReading !== undefined) {
+      t.set(subject, tweenReading.value);
+      t.to(subject, tweenReading.value);
+    }
   });
 });
 

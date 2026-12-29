@@ -1,4 +1,5 @@
 import { track } from './fling/track.js';
+import type { MotionInput } from './types/motion.js';
 import type { Moving, Value, Widen } from './values/motion/motion.js';
 
 export { type Track, track } from './fling/track.js';
@@ -43,22 +44,16 @@ const SLOP = 4;
 /** The target whose drag holds each captured pointer, so nested flings do not take one from another. */
 const captors = new Map<number, PointerTarget>();
 
-/**
- * Any value a drag gives, however narrow `V` is. Naming `V` itself only lets it be inferred. Each
- * write is a property, not a method, so a motion that takes only some numbers does not fit.
- */
-type Dragged<V extends Value> = V | Widen<V>;
-
 interface FlingMotion<I, O, V extends Value> extends Pick<Moving<I, O, V>, 'read'> {
-  set: (subject: I, value: Dragged<V>) => void;
-  push: (subject: I, velocity: Dragged<V>) => void;
+  set: (subject: I, value: MotionInput<V>) => void;
+  push: (subject: I, velocity: MotionInput<V>) => void;
   bounds?(subject: I): readonly [min: V, max: V] | undefined;
-  to?: (subject: I, target: Dragged<V>) => void;
+  to?: (subject: I, target: MotionInput<V>) => void;
 }
 
 /** A motion with a target to send home, as a spring has and a glide does not. */
 interface TargetedMotion<I, O, V extends Value> extends FlingMotion<I, O, V> {
-  to: (subject: I, target: Dragged<V>) => void;
+  to: (subject: I, target: MotionInput<V>) => void;
 }
 
 /** Refuses a tuple known to be of another width than two. */

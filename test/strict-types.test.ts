@@ -283,6 +283,8 @@ it('traces only a channel that can hold a number', () => {
     x: number;
     maybe?: number | null;
     step: 1 | 2;
+    mixed: number | string;
+    unknown: unknown;
     // biome-ignore lint/suspicious/noExplicitAny: a channel typed any may hold a number.
     loose: any;
     label: string;
@@ -290,7 +292,9 @@ it('traces only a channel that can hold a number', () => {
     absent?: undefined;
     none: never;
   }
-  expectTypeOf<NumberChannel<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'step' | 'loose'>();
+  expectTypeOf<NumberChannel<Mixed>>().toEqualTypeOf<
+    'x' | 'maybe' | 'step' | 'loose' | 'mixed' | 'unknown'
+  >();
 });
 
 it('pulls only channels with a single numeric layout', () => {
@@ -326,4 +330,64 @@ it('requires interpolation for nonnumeric means and optional fields for omissibl
   // @ts-expect-error A vector of last channels is omitted too.
   expectTypeOf(() => kit<{ v: number[] }>({ v: vec([last<number>(), last<number>()]) }));
   expectTypeOf(kit<{ v?: number[] }>({ v: vec([vec(1, mean()), vec(1, mean())]) }));
+});
+
+it('traces numbers and NaN from a replacement channel', () => {
+  type Reading = { v?: number | string };
+  const m = mix<Animal, Reading>(kit<Reading>({ v: last() }));
+  m.cue({
+    patch: patch(100, (phase) => ({ v: phase < 0.5 ? 2 : 'label' }), { writes: ['v'] }),
+  });
+  m.sync(0);
+  const run = m.trace(0, 75, { grid: 25 }).of(dog, 'v');
+  expect(run.value[0]).toBe(2);
+  expect(run.value.at(-1)).toBeNaN();
+  m.close();
+});
+
+it('checks the patch host through cues, blends and limited arc parts', () => {
+  type Host = { a: number };
+  type RichHost = Host & { b: number };
+  const m = mix<Animal, Pose, Host>(K, { host: { a: 1 } });
+  const needsBoth = patch<Animal, Pose, void, RichHost>(
+    100,
+    (_p, _s, st) => ({ x: st.host.a + st.host.b }),
+    { writes: ['x'], reads: ['a', 'b'] },
+  );
+  unmade(() => {
+    // @ts-expect-error: the mix's host has no b.
+    m.cue({ patch: needsBoth });
+    // @ts-expect-error: the blend's host has no b either.
+    m.blend([needsBoth, still], () => 0);
+    // @ts-expect-error: subject limits do not change the host.
+    const limited: ArcSpec<Animal, Pose, Host> = { enter: { patch: needsBoth, subjects: [dog] } };
+    expect(limited).toBeDefined();
+    // @ts-expect-error: an unknown host cannot provide a and b.
+    mix<Animal, Pose>(K).cue({ patch: needsBoth });
+    m.cue({
+      patch: patch(100, (_p, subject, st) => ({ x: subject.name.length + st.host.a }), {
+        writes: ['x'],
+        reads: ['a'],
+      }),
+    });
+  });
+});
+
+it('checks the subject of each patch callback', () => {
+  const m = mix<Animal, Pose>(K);
+  const state = { ...still, state: (subject: Dog) => subject.bark };
+  const step = {
+    ...still,
+    step: (_state: unknown, _dt: number, subject: Dog) => void subject.bark,
+  };
+  const velocity = { ...still, velocity: (_p: number, subject: Dog) => ({ x: subject.bark }) };
+  unmade(() => {
+    // @ts-expect-error: a cat has no bark for state.
+    m.cue({ patch: state });
+    // @ts-expect-error: a cat has no bark for step.
+    m.cue({ patch: step });
+    // @ts-expect-error: a cat has no bark for velocity.
+    m.cue({ patch: velocity });
+    m.cue({ patch: state, subjects: [dog] });
+  });
 });

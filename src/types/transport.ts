@@ -12,9 +12,10 @@ export interface TransportOptions {
   history?: MixOptions['history'];
   /**
    * How a seek ahead moves the clock. `'play'` plays the mixes there under the rate, running out
-   * any ramp on the way, as a sync to there would; `'jump'` moves there at once, the rate and any
-   * ramp standing as they were. A bare clock without mixes or history jumps for either setting.
-   * Recorded calls on the way are
+   * its ramp as far as needed, as a sync to there would. When the clock cannot reach the target
+   * under its current pace, as with a ramp that stops short, it jumps there with the rate and
+   * remaining ramp intact. `'jump'` moves there at once, also preserving the rate and ramp. A
+   * bare clock without mixes or history jumps for either setting. Recorded calls on the way are
    * made either way. With calls still ahead on the tape, after a seek back, one that lands where
    * the recorded run never went plays on by mix time until it has made them, as a rate write there
    * does. Default `'play'`.
@@ -101,7 +102,8 @@ export interface Transport {
    * can leave one: the time may mean that frame, so it goes to the store, and can wait or fail as any
    * load does. Pass `{ frame }` where only the frame in memory is wanted. What it loads is kept until a seek or read takes it, or until
    * more than `history.ms` of mix time or of host time has passed since the load, whichever comes
-   * first. So it can expire while the clock is paused, and the time then needs `prepare` again. Use
+   * first. So it can expire while the clock is paused. A later preparation outside the loaded
+   * page can also replace it. Prepare again if the page is gone. Use
    * `{ frame }` to prepare a numbered frame, so the store selects records by frame order.
    */
   prepare(time: number | { readonly frame: number }): Promise<void>;
@@ -147,7 +149,8 @@ export interface Transport {
   marks(from: number, to: number): Marked[];
   /**
    * Every mix on it read together at another time. The time is mix time `at`, or the frame
-   * `{ frame }` names, and reading them together lets anchors across them answer. With history, a
+   * `{ frame }` names, and reading them together lets anchors across them answer. A numbered
+   * projection requires history even for the current frame. With history, a
    * read back before or at the frame of a drop reads the dropped mix too, as a seek there puts it
    * back, whether the frame was read before the drop or after it.
    */
@@ -169,7 +172,8 @@ export interface Transport {
   readonly inert: boolean;
   /**
    * Calls `fn` when its clock or a mix on it needs frames again after a sync. It fires once until
-   * the next sync.
+   * the next sync for ordinary wakes. A debugger hold can also wake listeners whenever a rate
+   * change moves the next frame deadline.
    */
   onWake(fn: () => void): () => void;
   /**

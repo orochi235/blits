@@ -19,6 +19,8 @@ export interface TraceOptions {
    * - On for only part of it, or on at all with a `grid` given here: the whole window is sampled at
    *   this interval, and is not exact.
    *
+   * A window covering one time gives one exact point regardless of either grid.
+   *
    * A trace of more than a million times is refused, the window's two ends counted. Between them it
    * counts the samples this interval gives, or, where the mix's steps are read, the boundaries of its
    * grid and the times of its recorded calls. A jump puts two or three points at one time, so a run
@@ -79,17 +81,12 @@ export interface Run {
 }
 
 /**
- * The channels of `O` that hold one number. One typed only `null` or `undefined` is left out.
+ * The channels of `O` that can hold a number. Other values in those channels trace as NaN.
  *
  * @category mix
  */
 export type NumberChannel<O> = {
-  // `never` extends everything, so a channel with nothing left once null is taken off is told first.
-  [K in keyof O]-?: [NonNullable<O[K]>] extends [never]
-    ? never
-    : NonNullable<O[K]> extends number
-      ? K
-      : never;
+  [K in keyof O]-?: number extends O[K] ? K : [Extract<O[K], number>] extends [never] ? never : K;
 }[keyof O];
 
 /**

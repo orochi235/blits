@@ -6,6 +6,39 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Cues, blends and arc parts reject patches requiring an incompatible host, including when the mix
+  host type is unknown. Unrestricted patches also reject callbacks that need narrower subjects.
+
+- Spring, glide and tween controls accept widened readings from motions authored with literal endpoints.
+
+- Trace accepts mixed and unknown channels, reporting NaN at nonnumeric readings.
+
+- Watched DataView snapshots are typed as DataView.
+
+- Watched Error snapshots expose the native Error fields in their type.
+
+- Patch duration documentation describes pass numbers on ordinary loops.
+
+- Channel documentation clarifies which fold rests require a custom copy.
+
+- Trace grid documentation covers exact single-time windows.
+
+- History stores are told to use the transport archive key for marks announced through a mix.
+
+- History retention documentation accounts for batched expiry of paused frames.
+
+- Debugger playback documentation covers replay from a recorded pause.
+
+- Watching documents that seeking to the current frame number leaves its reads pending.
+
+- Transport wake documentation covers debugger hold rate changes between syncs.
+
+- Numbered transport projections document their history requirement.
+
+- Transport preparation documents when a later load replaces the pending page.
+
+- The transport seek options describe the jump when a ramp stops short of the target.
+
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
 
 - Booking rechecks queued items after callbacks edit the timeline and takes them in updated timestamp order.

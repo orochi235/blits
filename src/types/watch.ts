@@ -85,7 +85,8 @@ export interface Watched<I = unknown, O = unknown> {
   /**
    * While anyone watches, the mix records what {@link Mix.probe | `probe`}, `pull`, and `drain`
    * give the host in each open frame. The next sync, seek, or held step hands those reads to `fn`
-   * before moving the mix and closes that frame. If the move then throws before a new frame begins,
+   * before moving the mix and closes that frame. A numbered seek to the current frame leaves it
+   * open. If the move then throws before a new frame begins,
    * reads where the mix still stands are left out until a new frame begins. Each watcher receives
    * its own frame records. Subjects, voice handles, and event payloads retain their
    * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
@@ -136,7 +137,8 @@ export interface Watched<I = unknown, O = unknown> {
   readonly canHold?: boolean;
   /**
    * Whether the mix's clock moves, or comes to a call its tape recorded, as frames go by: under a hold, at
-   * a `rate` above 0. False for one stopped at rate 0, and for a dropped mix. One with a rate that has
+   * a `rate` above 0. A clock stopped at rate 0 can still play if it can reach a recorded call.
+   * A dropped mix always reports false. One with a rate that has
    * never synced plays from its first sync. A rate the host sets under a hold counts once the hold is
    * freed. A copy of blits older than this one leaves it out.
    */
@@ -253,7 +255,8 @@ type MayBeCallable<T> = 0 extends 1 & T
  * A class instance is copied as `structuredClone` copies it, to its own fields without its class, or
  * kept as it is where `structuredClone` refuses it. So a callable field may be absent: a function a
  * record holds is kept, and a method of a class is lost, which the type cannot tell apart. Nor can it
- * tell a getter a class defines from a field: one is typed here, but absent from the copy.
+ * tell a getter a class defines from a field: one is typed here, but absent from the copy. An
+ * Error is copied as a native Error without fields its subclass adds.
  *
  * @category mix
  */
@@ -272,27 +275,28 @@ export type Cloned<T> = T extends
         : T extends ReadonlySet<infer V>
           ? ReadonlySet<Cloned<V>>
           : T extends ArrayBufferView
-            ? T extends { readonly [Symbol.toStringTag]: infer K }
-              ? Extract<
-                  | Int8Array
-                  | Uint8Array
-                  | Uint8ClampedArray
-                  | Int16Array
-                  | Uint16Array
-                  | Int32Array
-                  | Uint32Array
-                  | Float32Array
-                  | Float64Array
-                  | BigInt64Array
-                  | BigUint64Array
-                  | DataView,
-                  { readonly [Symbol.toStringTag]: K }
-                > extends infer V
-                ? [V] extends [never]
-                  ? T
-                  : V
-                : never
-              : T
+            ? T extends DataView
+              ? DataView
+              : T extends { readonly [Symbol.toStringTag]: infer K }
+                ? Extract<
+                    | Int8Array
+                    | Uint8Array
+                    | Uint8ClampedArray
+                    | Int16Array
+                    | Uint16Array
+                    | Int32Array
+                    | Uint32Array
+                    | Float32Array
+                    | Float64Array
+                    | BigInt64Array
+                    | BigUint64Array,
+                    { readonly [Symbol.toStringTag]: K }
+                  > extends infer V
+                  ? [V] extends [never]
+                    ? T
+                    : V
+                  : never
+                : T
             : T extends Date
               ? Date
               : T extends RegExp
@@ -301,19 +305,27 @@ export type Cloned<T> = T extends
                   ? ArrayBuffer
                   : T extends SharedArrayBuffer
                     ? SharedArrayBuffer
-                    : T extends readonly unknown[]
-                      ? { [K in keyof T]: Cloned<T[K]> }
-                      : T extends object
-                        ? {
-                            [K in keyof T as MayBeCallable<T[K]> extends true ? never : K]: Cloned<
-                              T[K]
-                            >;
-                          } & {
-                            [K in keyof T as MayBeCallable<T[K]> extends true ? K : never]?:
-                              | Cloned<T[K]>
-                              | undefined;
-                          }
-                        : T;
+                    : (
+                          T extends Error
+                            ? 'stack' extends keyof T
+                              ? true
+                              : false
+                            : false
+                        ) extends true
+                      ? Error
+                      : T extends readonly unknown[]
+                        ? { [K in keyof T]: Cloned<T[K]> }
+                        : T extends object
+                          ? {
+                              [K in keyof T as MayBeCallable<T[K]> extends true
+                                ? never
+                                : K]: Cloned<T[K]>;
+                            } & {
+                              [K in keyof T as MayBeCallable<T[K]> extends true ? K : never]?:
+                                | Cloned<T[K]>
+                                | undefined;
+                            }
+                          : T;
 
 /**
  * One pull a watched frame recorded.
