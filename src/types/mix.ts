@@ -746,8 +746,8 @@ export interface Mix<I, O, H = unknown> {
   touch(subject?: I): void;
   /**
    * The subject's index, which a {@link VoiceSpec.within | `within`} finder names it by. It is the one it has, or a new one.
-   * It keeps it until `drop`, or, for an object, until the host lets it go; then the index is
-   * handed to the next subject placed. A newly allocated index has no position until `put`
+   * It keeps it until `drop`, or, for an object, until the host lets it go. A dropped index
+   * stays reserved while history can still reach the drop and can be handed out afterward. A newly allocated index has no position until `put`
    * gives it one; an index reused in a plot can take the position already in the array.
    */
   place(subject: I): number;
@@ -756,9 +756,10 @@ export interface Mix<I, O, H = unknown> {
    * index is the subject's place in `subjects`, and `xy` holds {@link PlotOptions.axes | `axes`} numbers a subject, 2 by
    * default, `x`, then `y` and `z` where there are, in that order. It is read in place, so a host
    * moving its subjects writes into it and calls `moved`. Another call replaces the list and every
-   * index. A subject `place`d after it takes an index freed by `drop`, which reads whatever `xy`
-   * holds there, or one past the list, which has no position. Throws for an `xy` shorter than
-   * `axes` numbers a subject.
+   * index. See `place` for when an index can be reused. A reused index reads the position
+   * already in `xy`. A new index past the list has no position. Leave spare rows when replacing
+   * subjects under history, or `put` throws when the index is past the array. `plot` throws for
+   * an `xy` shorter than `axes` numbers a subject.
    */
   plot(subjects: readonly I[], xy: Float64Array, opts?: PlotOptions): void;
   /** Says the host wrote new positions into the array it gave `plot`. The next frame reads them. */
