@@ -1,15 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useId } from 'react';
-import {
-  barHeight,
-  barOf,
-  barTop,
-  INDENT,
-  rowPolygon,
-  type Scale,
-  WIDTH,
-} from './geometry';
+import { barHeight, barOf, barTop, INDENT, rowPolygon, type Scale, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
 import { InnerMarks, Notches } from './Marks';

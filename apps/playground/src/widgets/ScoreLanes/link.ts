@@ -29,7 +29,10 @@ export const isBuiltIn = (name: string): name is keyof BuiltIn =>
 function fallStart(c: Clip): number {
   const out = c.ends ? c.ends.at - c.ends.fade : outOf(c);
   if (c.ownerFades?.length)
-    return Math.max(bodyStart(c), c.ownerFades.reduce((at, fall) => Math.min(at, fall.at - fall.fade), out));
+    return Math.max(
+      bodyStart(c),
+      c.ownerFades.reduce((at, fall) => Math.min(at, fall.at - fall.fade), out),
+    );
   const cut = cutOf(c);
   return cut ? Math.max(bodyStart(c), Math.min(out, cut.at - cut.fade)) : out;
 }

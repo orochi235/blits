@@ -226,3 +226,10 @@ describe('an end that fades out', () => {
     expect(dragEdit(c, 'end', 400)).toEqual(to(2));
   });
 });
+
+it('snaps an open loop right of the view to the nearest allowed stop', () => {
+  const open = clip({ start: 0, pass: 1000, passes: Infinity, fadeOut: 0 });
+  expect(dragEdit(open, 'end', 1000, 4000)).toMatchObject({ passes: 5 });
+  expect(dragEdit({ ...open, stops: [2, 4, 6] }, 'end', 1900, 4000)).toMatchObject({ passes: 6 });
+  expect(dragEdit(open, 'end', 100, 4000)).toBeNull();
+});

@@ -106,6 +106,24 @@ const ASYNC: unknown = Object.getPrototypeOf(async () => {});
 const GENERATOR: unknown = Object.getPrototypeOf(function* () {});
 const ASYNC_GENERATOR: unknown = Object.getPrototypeOf(async function* () {});
 
+function syncFunction(value: unknown): void {
+  if (typeof value !== 'function') return;
+  const proto: unknown = Object.getPrototypeOf(value);
+  if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
+    throw new Error('must not be async or a generator');
+}
+
+/** Check raw functions at signal construction without replacing the signals they pass in. */
+function signalMaker<Args extends unknown[], Out>(make: (...args: Args) => Out) {
+  return (...args: Args): Out => {
+    for (const arg of args) {
+      syncFunction(arg);
+      if (Array.isArray(arg)) for (const part of arg) syncFunction(part);
+    }
+    return make(...args);
+  };
+}
+
 /**
  * `fn` itself, marked an input where any of `of` is one. `input` answers a signal, which hands on
  * only a subject and a setting, and a step or a fit takes more than those.
@@ -181,12 +199,12 @@ function compileIn<F extends (...args: never[]) => unknown>(
 
 /** The names compiled code sees, reading `scope`. */
 const namesOf = (scope: Scope) => ({
-  slew,
-  lag,
-  peak,
-  gate,
-  input,
-  share,
+  slew: signalMaker(slew),
+  lag: signalMaker(lag),
+  peak: signalMaker(peak),
+  gate: signalMaker(gate),
+  input: signalMaker(input),
+  share: signalMaker(share),
   level: (name: string) => scope.level(name),
   around: (r: number, opts?: { ease?: Easing }) => {
     if (scope.around === undefined) throw new Error('around needs a mix');

@@ -43,23 +43,25 @@ function AnchorRow({ row }: { row: LeafContext }) {
       const change = preset.make(target?.name ?? '', beat);
       const placement = mergePlacement(x.anchor, change);
       const fault =
-        (spanned && placesStart(placement) ? SPAN_PLACES_START : null) ??
+        placementFault(placement) ??
         (preset.beat && beat === undefined ? 'No reachable announcement named “beat”' : null) ??
-        presetFault(x, preset, target, false, beat) ??
-        placementFault(placement);
+        presetFault(x, preset, target, false, beat);
       const answer = fault === null ? placementAnswer(comp, x, placement, change) : 'never';
       if (answer === 'never')
-        return { value: k, label: k, disabled: true, disabledReason: fault ?? 'The requested mark never comes' };
+        return {
+          value: k,
+          label: k,
+          disabled: true,
+          disabledReason: fault ?? 'The requested mark never comes',
+        };
       made.set(k, placement);
       const label = preset.beat && authoredBeat === undefined ? `${k} (waits for a live beat)` : k;
       return { value: k, label };
     });
     return { it: target?.name, inserts, made };
-  }, [comp, x, placed, placementFault, spanned]);
+  }, [comp, x, placed, placementFault]);
   // One the field takes: the first the menu offers, else one that names no voice there is.
-  const example =
-    made.values().next().value ??
-    (spanned ? { out: 1000 } : { start: 1000 });
+  const example = made.values().next().value ?? (spanned ? { out: 1000 } : { start: 1000 });
   const refuse = useCallback(
     (text: string) => {
       const r = parsePlacement(text);
@@ -104,7 +106,12 @@ function AnchorRow({ row }: { row: LeafContext }) {
           }}
         />
         {x.anchor && (
-          <Button size="sm" variant="ghost" disabled={Boolean(clearFault)} onClick={() => replace(undefined)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={Boolean(clearFault)}
+            onClick={() => replace(undefined)}
+          >
             clear
           </Button>
         )}

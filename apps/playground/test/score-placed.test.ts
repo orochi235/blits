@@ -869,3 +869,36 @@ it('does not draw stagger spread for subjects entering beyond the cut', () => {
   ]);
   expect(drawn(c).clip('a')?.spread).toBe(0);
 });
+
+it.each([0, 100, 200, 300])('multiplies coincident voice and owner fades of %s ms', (fade) => {
+  const a = drawn(
+    comp(
+      [once('a', { owner: 'o', loop: true, fade: { out: 200 }, anchor: { end: 600 } })],
+      [group({ id: 'o', anchor: { end: 600 }, fade: { out: fade } })],
+    ),
+  ).clip('a');
+  expect(a?.ownerFades).toEqual(fade ? [{ at: 600, fade }] : []);
+  if (!a) throw new Error('missing clip');
+  const points = clipPolygon(a, scaleOf(1000, 1000, 0), 0, 12, 1000).split(' ');
+  const point =
+    fade === 100 ? '550,10.5' : fade === 300 ? '500,10' : fade === 200 ? '500,9' : '600,12';
+  expect(points).toContain(point);
+});
+
+it('keeps overlapping fades from owners with different anchored ends', () => {
+  const a = drawn(
+    comp(
+      [once('a', { owner: 'inner', loop: true })],
+      [
+        group({ id: 'outer', anchor: { end: 1000 }, fade: { out: 400 } }),
+        group({ id: 'inner', owner: 'outer', anchor: { end: 900 }, fade: { out: 200 } }),
+      ],
+    ),
+  ).clip('a');
+  expect(a?.ownerFades).toEqual([
+    { at: 1000, fade: 400 },
+    { at: 900, fade: 200 },
+  ]);
+  if (!a) throw new Error('missing clip');
+  expect(clipPolygon(a, scaleOf(1000, 1000, 0), 0, 12, 1000).split(' ')).toContain('800,9');
+});

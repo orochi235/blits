@@ -370,3 +370,58 @@ describe('mark labels', () => {
     }
   });
 });
+
+it('clips measured announcements at grapheme boundaries', () => {
+  const s = scaleOf(100, 1000, 0);
+  const width = (text: string) =>
+    Array.from(text).reduce((sum, char) => sum + (char === 'W' ? 8 : char === '😀' ? 6 : 1), 0);
+  const room = { from: 0, to: 20 };
+  const a = { at: 1, label: 'WW😀iiiiiiii' };
+  const b = { at: 1, label: 'iiiiiiiiiiiiiiiiiii' };
+  for (const marks of [[a], [a, b]])
+    expect(markLabels(marks, s, 'before', 0, room, width)).toEqual([
+      { text: 'WW…', from: 0, to: 17, x: 0, anchor: 'start' },
+    ]);
+  const joined = markLabels(
+    [
+      { at: 0, label: 'WW' },
+      { ...b, at: 0 },
+    ],
+    s,
+    'before',
+    0,
+    room,
+    width,
+  );
+  expect(joined[0]).toMatchObject({ text: 'WW · …', from: 0, to: 20 });
+});
+
+it('merges intersecting labels without taking a flipped neighbor or repeating a mark', () => {
+  const s = scaleOf(1000, 1000, 140);
+  const marks = [
+    { at: s.t(140), label: 'beat' },
+    { at: s.t(145), label: 'W'.repeat(25) },
+    { at: s.t(150), label: 'count' },
+  ];
+  expect(
+    rulerMarkLabels([...marks, marks[0] as (typeof marks)[number]], s, 1000).map((l) => l.text),
+  ).toEqual(['W'.repeat(25), 'beat · count']);
+});
+
+it('leaves room between interior ticks whose labels exceed their step', () => {
+  const duration = 12_000_000;
+  const s = scaleOf(duration, 1000, 276);
+  const ticks = clearTicks(rulerTicks(duration, 724), [], s);
+  expect(ticks).toContain(10_200_000);
+  expect(ticks).not.toContain(10_800_000);
+});
+
+it('pads only valid header bars and keeps a short fade anchored to its actual end', () => {
+  const s = scaleOf(12_000, 1000, 0);
+  expect(barOf(header({ start: -1000, end: -100 }), s, 12000)).toBeUndefined();
+  expect(barOf(header({ start: 900, end: 600 }), s, 12000)).toBeUndefined();
+  expect(barOf(header({ start: 0, end: 0 }), s, 12000)).toEqual({ start: 0, end: 48 });
+  expect(barOf(header({ start: 0, end: Infinity }), s, 12000)).toEqual({ start: 0, end: 12000 });
+  const short = headerExtent(header({ start: 0, end: 30, fadeOut: 30 }), s);
+  expect(slopePolygon(short, s, 0, 8, 12000)).toBe('0,8 0,0 2.5,7 4,7 4,8');
+});

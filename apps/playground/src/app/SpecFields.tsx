@@ -1,7 +1,7 @@
 import type { FitResult } from '@msb235/blits';
 import { placesStart } from '@pg/blits/anchor';
-import type { Built } from '@pg/blits/compile';
 import { blendOf } from '@pg/blits/blendSpec';
+import type { Built } from '@pg/blits/compile';
 import { type Composition, type Group, isMotion, type Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { tryDeleteGroup, tryDeleteVoice } from '@pg/blits/groupEdits';

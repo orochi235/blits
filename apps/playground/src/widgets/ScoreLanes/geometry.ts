@@ -117,6 +117,10 @@ export function markLabels(
         if (i > 0) {
           prefix += JOIN;
           used += widthOf(JOIN);
+          if (used + ellipsis <= most) {
+            text = prefix + ELLIPSIS;
+            w = used + ellipsis;
+          }
         }
         for (const part of labelPrefixes(name)) {
           const width = used + widthOf(part) + ellipsis;
@@ -147,7 +151,7 @@ export function markLabels(
   const ordered = [...unique.values()].sort((a, b) => a.at - b.at);
   const order = new Map(ordered.map((m, index) => [m, index]));
   for (const m of ordered) {
-    let of = [m];
+    const of = [m];
     let label = place(of);
     for (;;) {
       let merged = false;
@@ -356,8 +360,11 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
   if (c.empty) return '';
   const { cut, ends } = c;
   // A cut at the clip's own end is its own, but for a longer fade there, which is its group's.
-  const under = c.ownerFades ??
-    (cut && cut.fade > 0 && (!ends || cut.at < ends.at || cut.fade > ends.fade) ? [cut] : undefined);
+  const under =
+    c.ownerFades ??
+    (cut && cut.fade > 0 && (!ends || cut.at < ends.at || cut.fade > ends.fade)
+      ? [cut]
+      : undefined);
   return slopePolygon(
     {
       start: bodyStart(c),
