@@ -11,7 +11,13 @@ import {
   screen,
 } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
-import { difference, divide, hardMix, hue, overlay } from '../../../src/values/color/stack-rules.js';
+import {
+  difference,
+  divide,
+  hardMix,
+  hue,
+  overlay,
+} from '../../../src/values/color/stack-rules.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -305,7 +311,10 @@ it('keeps a folded ink hue vector continuous when leaving its stop', () => {
   const channel = ink();
   const folded = channel.merge(oklab(0xff0000), oklab(0x0000ff));
   const near = channel.lerp(folded, oklab(0xff0000), 1e-8);
-  expect(Math.hypot(near[1] ?? 0, near[2] ?? 0)).toBeCloseTo(Math.hypot(folded[1] ?? 0, folded[2] ?? 0), 6);
+  expect(Math.hypot(near[1] ?? 0, near[2] ?? 0)).toBeCloseTo(
+    Math.hypot(folded[1] ?? 0, folded[2] ?? 0),
+    6,
+  );
 });
 
 it('travels from a transparent ink pose without its residual axes', () => {
@@ -318,8 +327,13 @@ it('travels from a transparent ink pose without its residual axes', () => {
 it('keeps signed authored coverage from becoming a blend tag', () => {
   const channel = color(screen());
   for (const value of [oklab(0xffffff), oklab(0xff0000), oklab(0)]) {
-    for (const w of [-1,-2,-3,-3.25,-4,-5]) {
-      expect(channel.scale?.(value.map((axis) => axis * w), 1)).toEqual(channel.rest);
+    for (const w of [-1, -2, -3, -3.25, -4, -5]) {
+      expect(
+        channel.scale?.(
+          value.map((axis) => axis * w),
+          1,
+        ),
+      ).toEqual(channel.rest);
     }
   }
 });

@@ -61,12 +61,7 @@ export function cover(
     const { at, last, layer } = colors[c] as Covered;
     const w = xs[last] as number;
     if (!(w <= 0)) continue;
-    if (
-      layer &&
-      (w === to[g + last] || w === x0[x + last]) &&
-      isFreeLayer(xs, at, w)
-    )
-      continue;
+    if (layer && (w === to[g + last] || w === x0[x + last]) && isFreeLayer(xs, at, w)) continue;
     for (let i = at; i <= last; i++) xs[i] = 0;
   }
 }

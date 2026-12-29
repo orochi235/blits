@@ -462,7 +462,6 @@ const LAYER = 'let c = blits_shown(blits_linear(v[0] / cov, v[1] / cov, v[2] / c
 
 /** A role's next member sees a stack lerp's single layer converted back to OKLab. */
 const STORE_LAYER_WGSL = `fn blits_store_layer(v: array<f32, 4>) -> array<f32, 4> {
-  if (x[3] == y[3] && x[0] == y[0] && x[1] == y[1] && x[2] == y[2]) { return x; }
   let cov = v[3];
   if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   ${LAYER}

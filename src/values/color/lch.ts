@@ -1,6 +1,6 @@
 import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
-import { left, progress } from '../motion/easing/tweened.js';
+import { backward, left, progress, slope } from '../motion/easing/tweened.js';
 import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
 import type { ClosedIn, ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
 
@@ -126,7 +126,11 @@ export function motionPair(
   out[6] = ownsTarget ? radius(to, g, 1 / yw) : (out[1] as number);
   out[7] = h;
   out[8] = yw;
-  out[9] = ownsTarget ? (toWidth === 5 ? (to[g + 3] as number) / yw : (out[6] as number)) : (out[4] as number);
+  out[9] = ownsTarget
+    ? toWidth === 5
+      ? (to[g + 3] as number) / yw
+      : (out[6] as number)
+    : (out[4] as number);
 }
 
 /** The length of the `(a, b)` after `i` in `v`, its coverage divided out by `s`. */
@@ -305,7 +309,7 @@ function solveLch(
     );
     const still = drift ? law[1] !== 0 && rates.every((rate) => rate === 0) : landed;
     const exactEnd = measure === undefined && still && o === width;
-    if (exactEnd && law[0] !== EASED) {
+    if (exactEnd && !(law[0] === EASED && slope.now && backward.now && progress(t, at, ms) === 1)) {
       for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;

@@ -68,8 +68,6 @@ const partialAdd = (tag: number): boolean => tag >= ADD_ALPHA_BASE && tag < MODE
 const freeMode = (tag: number): Mode | undefined =>
   BY_TAG[-tag] ?? (partialAdd(tag) ? MODES.add : undefined);
 
-export const isFreeTag = (tag: number): boolean => freeMode(tag) !== undefined;
-
 const coverage = (tag: number): number => (partialAdd(tag) ? (tag - ADD_ALPHA_BASE) * 2 : 1);
 
 /** The mode a pose was folded by, or undefined for any other value. */
@@ -224,15 +222,18 @@ function inkColor(v: ArrayLike<number>): number[] | undefined {
   return [L, a * k, b * k, w];
 }
 
+// Read-only inputs to the stock interpolation functions can share the empty color.
+const NO_COLOR = [0, 0, 0, 0];
+
 /** A value as an OKLab contribution: a pose becomes its one layer at full coverage. */
 export function asColor(v: number[]): number[] {
   const m = tagged(v);
   if (m === undefined) {
     const color = stackColor(v) ?? inkColor(v) ?? v;
-    return (color[3] ?? 0) > 0 ? color : [0, 0, 0, 0];
+    return (color[3] ?? 0) > 0 ? color : NO_COLOR;
   }
   const cov = m === MODES.add ? coverage(v[3] as number) : 1;
-  if (!(cov > 0)) return [0, 0, 0, 0];
+  if (!(cov > 0)) return NO_COLOR;
   const layer = (i: number) => (m.invert ? 1 - (v[i] as number) : (v[i] as number) / cov);
   const lab = labOf(layer(0), layer(1), layer(2));
   return [(lab[0] as number) * cov, (lab[1] as number) * cov, (lab[2] as number) * cov, cov];
@@ -277,10 +278,22 @@ export function travelColor(
   a: number[],
   b: number[],
   u: number,
+  add = false,
 ): number[] {
-  if (u === 0) return endOf(a);
-  if (u === 1) return endOf(b);
-  return lerp(asColor(a), asColor(b), u);
+  if (u === 0 || u === 1) return endOf(u === 0 ? a : b);
+  const headroom = add && (hasHeadroom(a) || hasHeadroom(b));
+  if (
+    headroom &&
+    a.length === 4 &&
+    b.length === 4 &&
+    a[3] === b[3] &&
+    a[0] === b[0] &&
+    a[1] === b[1] &&
+    a[2] === b[2]
+  )
+    return endOf(a);
+  const v = lerp(asColor(a), asColor(b), u);
+  return headroom ? additiveLayer(v) : v;
 }
 
 /**
@@ -305,21 +318,22 @@ export function blending(
     scale: (v, w) => foldInto(m, doubles(4, 0), v, w),
     fold: (into, v, w) => {
       const tag = into[3] as number;
-      if (tag !== m.tag && (m !== MODES.add || !partialAdd(tag))) {
-        const base = foldInto(m, doubles(4, 0), into, 1);
-        into.length = 4;
-        for (let i = 0; i < 4; i++) into[i] = base[i] as number;
-      } else if (m === MODES.add) into[3] = m.tag;
-      return foldInto(m, into, v, w);
+      if (into.length === 4) {
+        if (tag === m.tag && isFreeLayer(into)) return foldInto(m, into, v, w);
+        if (tag === 0 && into[0] === 0 && into[1] === 0 && into[2] === 0)
+          return foldInto(m, into, v, w);
+        if (m === MODES.add && partialAdd(tag) && isFreeLayer(into)) {
+          foldInto(m, into, v, w);
+          into[3] = m.tag;
+          return into;
+        }
+      }
+      const base = foldInto(m, foldInto(m, doubles(4, 0), into, 1), v, w);
+      into.length = 4;
+      for (let i = 0; i < 4; i++) into[i] = base[i] as number;
+      return into;
     },
-    lerp: (a, b, u) => {
-      if (u === 0 || u === 1) return endOf(u === 0 ? a : b);
-      const headroom = m === MODES.add && (hasHeadroom(a) || hasHeadroom(b));
-      if (headroom && a[3] === b[3] && a[0] === b[0] && a[1] === b[1] && a[2] === b[2])
-        return endOf(a);
-      const v = lerp(asColor(a), asColor(b), u);
-      return headroom ? additiveLayer(v) : v;
-    },
+    lerp: (a, b, u) => travelColor(lerp, a, b, u, m === MODES.add),
   };
   vouch(channel, { op: 'own', axes: 4 });
   foldsInto(channel);
@@ -399,7 +413,6 @@ export function blendHex(
 export function blendCss(pose: ArrayLike<number>): string | undefined {
   const m = tagged(pose);
   if (m === undefined) return stackCss(pose);
-  let lab: number[];
   if (m === MODES.add) {
     const r = Math.min(1, pose[0] as number);
     const g = Math.min(1, pose[1] as number);
@@ -407,9 +420,10 @@ export function blendCss(pose: ArrayLike<number>): string | undefined {
     const alpha = Math.max(coverage(pose[3] as number), r, g, b);
     if (!(alpha > 0)) return 'oklab(0 0 0 / 0)';
     const shown = labOf(r / alpha, g / alpha, b / alpha);
-    lab = shown.map((axis) => axis * alpha);
-    lab.push(alpha);
-  } else lab = asColor(Array.from(pose));
+    const suffix = alpha === 1 ? '' : ` / ${alpha}`;
+    return `oklab(${shown[0]} ${shown[1]} ${shown[2]}${suffix})`;
+  }
+  const lab = asColor(Array.from(pose));
   const cov = lab[3] ?? 0;
   if (cov === 1) return `oklab(${lab[0]} ${lab[1]} ${lab[2]})`;
   return cov > 0

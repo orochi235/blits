@@ -242,12 +242,11 @@ export function stacking(
     merge: (a, b) => lay(lay(empty(tag, layers), a, 1), b, 1),
     scale: (v, w) => lay(empty(tag, layers), v, w),
     fold: (into, v, w) => {
-      if (into[0] !== tag || into.length !== 2 + 4 * layers) {
-        const base = lay(empty(tag, layers), into, 1);
-        into.length = base.length;
-        for (let i = 0; i < base.length; i++) into[i] = base[i] as number;
-      }
-      return lay(into, v, w);
+      if (into[0] === tag && into.length === 2 + 4 * layers) return lay(into, v, w);
+      const base = lay(lay(empty(tag, layers), into, 1), v, w);
+      into.length = base.length;
+      for (let i = 0; i < base.length; i++) into[i] = base[i] as number;
+      return into;
     },
     lerp: (a, b, u) => lay(empty(tag, layers), u === 0 ? a : u === 1 ? b : travel(a, b, u), 1),
   };
