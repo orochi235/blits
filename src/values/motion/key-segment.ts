@@ -146,13 +146,23 @@ export function authored(track: Track, base: unknown): number {
   return base === undefined ? 0 : track.all.length - track.tail.length - 1;
 }
 
+/** The phase span of whole-path pacing, or undefined when placement uses stop phases. */
+export function pathPhases(track: Track, path: KeyPath | null, base: unknown): number | undefined {
+  if (path === null || path.pace !== 'path') return undefined;
+  if (path.to.length === 1) return 0;
+  const all = track.all;
+  const first = base === undefined ? (all[0] as Point).at : 0;
+  return (all[all.length - 1] as Point).at - first;
+}
+
 /**
  * Finds where one track is at a phase, into `seg`, as `segment` does, for a track traveling `path`:
  * under a `'path'` pace, by the length of the whole of it. A value and the heading `face` gives it
  * are both placed here. `path` starts at `base` where there is one.
  */
 export function place(track: Track, path: KeyPath | null, phase: number, base: unknown): number {
-  if (path === null || path.pace !== 'path') return segment(track, phase, base);
+  const span = pathPhases(track, path, base);
+  if (span === undefined || path === null) return segment(track, phase, base);
   const all = track.all;
   const n = path.to.length;
   const first = base === undefined ? (all[0] as Point).at : 0;
@@ -172,7 +182,7 @@ export function place(track: Track, path: KeyPath | null, phase: number, base: u
   seg.u = u;
   seg.eased = f;
   seg.first = base !== undefined;
-  seg.len = last - first;
+  seg.len = span;
   seg.ease = path.ease;
   seg.k = k;
   return BETWEEN;

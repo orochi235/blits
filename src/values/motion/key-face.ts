@@ -13,7 +13,7 @@ import {
   tangentAt,
 } from './key-path.js';
 import { lerpSample } from './key-sample.js';
-import { AT, authored, NOTHING, place, seg } from './key-segment.js';
+import { AT, authored, NOTHING, pathPhases, place, seg } from './key-segment.js';
 import type { Point, Track } from './patch.js';
 
 /**
@@ -60,9 +60,11 @@ export interface Face {
   /** The followed track's index among the patch's. */
   at: number;
   path: KeyPath;
-  /** How far along each segment its easing starts and ends it, or at 0 the whole path under a `'path'` pace. */
+  /** How far along each segment its own easing starts and ends it. */
   starts: readonly number[];
   ends: readonly number[];
+  pathStart: number;
+  pathEnd: number;
   /** A full turn in the angle's unit. */
   turn: number;
   offset: number;
@@ -115,12 +117,7 @@ export function faceTrack<O>(
     along.path?.ease,
     true,
   ) as KeyPath;
-  const paced = path.pace === 'path';
-  const eased = (u: number) =>
-    along.all.map((pt, k) => {
-      const ease = k === 0 ? path.ease : paced ? undefined : pt.ease;
-      return ease === undefined ? u : ease(u);
-    });
+  const eased = (u: number) => along.all.map((pt) => pt.ease?.(u) ?? u);
   return {
     channel: face.channel,
     all: along.all,
@@ -139,6 +136,8 @@ export function faceTrack<O>(
       path,
       starts: eased(0),
       ends: eased(1),
+      pathStart: path.ease?.(0) ?? 0,
+      pathEnd: path.ease?.(1) ?? 1,
       turn: (channel === undefined ? undefined : numericOf(channel)?.turn) ?? 360,
       offset: face.offset ?? 0,
     },
@@ -186,32 +185,33 @@ function directionAt(
   if (found === NOTHING || seg.k === 0) return firstWay(face, by, into);
   let k = seg.k;
   let eased = seg.eased;
-  const paced = path !== null && path.pace === 'path';
+  const span = pathPhases(along, path, base);
   // Held at a stop, it keeps the way it came in, from as far along as its easing had brought it.
-  if (found === AT && paced) {
-    spotAt(path, ends[0] as number);
+  if (found === AT && span !== undefined && path !== null) {
+    spotAt(path, face.pathEnd);
     k = spot.k;
     eased = spot.f;
   }
   k += authored(along, base);
   if (k < 1) return firstWay(face, by, into);
-  if (found === AT && !paced) eased = ends[k] as number;
-  if (travels(face, k) && !still(heading(face, k, eased, true, by, into))) return way;
+  if (found === AT && span === undefined) eased = ends[k] as number;
+  if (travels(face, k, span) && !still(heading(face, k, eased, true, by, into))) return way;
   for (let j = k - 1; j >= 1; j--)
-    if (travels(face, j) && !still(heading(face, j, ends[j] as number, true, by, into))) return way;
-  return nextWay(face, k + 1, starts[k + 1] as number, by, into);
+    if (travels(face, j, span) && !still(heading(face, j, span === undefined ? ends[j] as number : 1, true, by, into))) return way;
+  return nextWay(face, k + 1, span === undefined ? starts[k + 1] as number : 0, by, into, span);
 }
 
 /** The first way the track heads, before it has moved. */
 function firstWay(face: Face, by: Lerp | undefined, into: LerpInto | undefined): number[] {
   const { path, starts } = face;
-  if (path.pace !== 'path') return nextWay(face, 1, starts[1] as number, by, into);
-  spotAt(path, starts[0] as number);
+  const span = pathPhases(face.along, face.along.path, undefined);
+  if (span === undefined) return nextWay(face, 1, starts[1] as number, by, into, span);
+  spotAt(path, face.pathStart);
   const { k, f } = spot;
   // Starting on a stop, it leaves along the segment after.
   return f >= 1 && k < face.along.all.length - 1
-    ? nextWay(face, k + 1, 0, by, into)
-    : nextWay(face, k, f, by, into);
+    ? nextWay(face, k + 1, 0, by, into, span)
+    : nextWay(face, k, f, by, into, span);
 }
 
 /** The first way the track heads from `eased` of the way along segment `k` on: all zero where it never moves. */
@@ -221,11 +221,12 @@ function nextWay(
   eased: number,
   by: Lerp | undefined,
   into: LerpInto | undefined,
+  span: number | undefined,
 ): number[] {
   const last = face.along.all.length - 1;
   for (let j = k; j <= last; j++) {
-    const from = j === k ? eased : (face.starts[j] as number);
-    if (travels(face, j) && !still(heading(face, j, from, false, by, into))) return way;
+    const from = j === k ? eased : span === undefined ? (face.starts[j] as number) : 0;
+    if (travels(face, j, span) && !still(heading(face, j, from, false, by, into))) return way;
   }
   way[0] = 0;
   way[1] = 0;
@@ -233,9 +234,9 @@ function nextWay(
 }
 
 /** Whether the subject travels segment `k`, and does not jump it, as it does two stops at one phase. */
-function travels(face: Face, k: number): boolean {
+function travels(face: Face, k: number, span: number | undefined): boolean {
   const all = face.along.all;
-  return face.path.pace === 'path' || (all[k] as Point).at > (all[k - 1] as Point).at;
+  return span === undefined ? (all[k] as Point).at > (all[k - 1] as Point).at : span > 0;
 }
 
 /** Segment `k`'s heading `eased` of the way along, into `way`: arriving there with `back`, else leaving. */

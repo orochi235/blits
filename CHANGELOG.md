@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Facing uses the phases and easing of the path actually traveled, including instantaneous jumps and incompatible retarget bases.
+
 - Backward remap velocity uses the source phase on the side it enters at a jump.
 
 - Linear easing landings reflect holds at the goal within the tween’s duration.

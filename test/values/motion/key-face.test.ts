@@ -297,3 +297,9 @@ it('faces in the playing mix’s angle unit', () => {
   expect(m.probe(subject).r).toBeCloseTo(Math.PI / 2);
 });
 
+
+it('takes no heading from a path-paced jump', () => {
+  const p = faced(north.map((stop) => ({ ...stop, at: 0.5 })), { pace: 'path' });
+  expect([r(p, 0.25), r(p, 0.75)]).toEqual([0, 0]);
+});
+
