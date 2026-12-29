@@ -206,3 +206,13 @@ it('lets a known answer move beyond the score while another branch waits forever
   };
   expect(tryVoice(c, { ...stop, start: 2000 }).refused).toBeNull();
 });
+
+it('keeps a speculative host beat from answering an unrelated tag query', () => {
+  const x = v('x', { tags: ['lead'] });
+  const c = comp([
+    x,
+    v('y', { anchor: { start: { with: { tag: 'lead', resolver: 'first' } } } }),
+    v('z', { anchor: { start: { with: { name: 'beat', tag: 'lead' } } } }),
+  ]);
+  expect(waitsOnSelf(c, x, { start: { with: 'y' } })).toBe(true);
+});
