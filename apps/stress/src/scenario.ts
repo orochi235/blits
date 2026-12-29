@@ -53,6 +53,7 @@ export interface Entry {
   /** Size and frames the page and a plain run use. */
   size: number;
   maxSize?: number;
+  fixedSize?: boolean;
   frames: number;
   /** Frames per aggregate record when `--window` isn't given; unset writes one record per frame. */
   window?: number;

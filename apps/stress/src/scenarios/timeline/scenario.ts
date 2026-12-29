@@ -24,7 +24,11 @@ const same = (a: number, b: number) =>
     Number.isFinite(b) &&
     Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b)));
 
+export const MAX_TIMELINE_SIZE = 20;
+
 export const timeline: Make = ({ seed, size, lanes }) => {
+  if (!(size > 0 && size <= MAX_TIMELINE_SIZE))
+    throw new RangeError(`timeline size must be greater than 0 and at most ${MAX_TIMELINE_SIZE}`);
   const t = build(seed, size, lanes);
   const ed = editor(seed, t);
   const width = t.clips.length * 6;
@@ -72,12 +76,14 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     framedAt = 0;
     const found: Finding[] = [...ed.findings()];
     const order = kept.slice().sort((a, b) => a.at - b.at || a.frame - b.frame);
-    const runs = STEPS.map((ms) => {
-      const fresh = build(seed, size, lanes);
-      fresh.m.sync(0);
-      return { ms, fresh, frame: 0, got: new Float64Array(width) };
-    });
+    const opened: ReturnType<typeof build>[] = [];
     try {
+      const runs = STEPS.map((ms) => {
+        const fresh = build(seed, size, lanes);
+        opened.push(fresh);
+        fresh.m.sync(0);
+        return { ms, fresh, frame: 0, got: new Float64Array(width) };
+      });
       const n0 = t.clips.length;
       let framed: Finding | undefined;
       for (const cp of order) {
@@ -129,7 +135,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
       if (framed) found.push(framed);
       return found;
     } finally {
-      for (const run of runs) run.fresh.m.close();
+      for (const fresh of opened) fresh.m.close();
     }
   }
 

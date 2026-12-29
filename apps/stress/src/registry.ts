@@ -5,8 +5,8 @@ import { feed, MAX_FEED_SIZE } from '@stress/scenarios/feed/scenario';
 import { heatmap, MAX_HEATMAP_SIZE } from '@stress/scenarios/heatmap/scenario';
 import { idle } from '@stress/scenarios/idle';
 import { kiosk } from '@stress/scenarios/kiosk/scenario';
-import { rig } from '@stress/scenarios/rig/scenario';
-import { timeline } from '@stress/scenarios/timeline/scenario';
+import { MAX_RIG_SIZE, rig } from '@stress/scenarios/rig/scenario';
+import { MAX_TIMELINE_SIZE, timeline } from '@stress/scenarios/timeline/scenario';
 
 /** Frames a run of `entry` at `size` plays when it isn't told how many. */
 export function defaultFrames(entry: Entry, size: number): number {
@@ -16,6 +16,7 @@ export function defaultFrames(entry: Entry, size: number): number {
 /** The reason a workload size is refused, or null if it can be made. */
 export function sizeFault(entry: Entry, size: number): string | null {
   if (!(Number.isFinite(size) && size > 0)) return 'size must be a finite positive number';
+  if (entry.fixedSize && size !== entry.size) return `size must be ${entry.size}`;
   if (entry.maxSize !== undefined && size > entry.maxSize)
     return `size must be at most ${entry.maxSize}`;
   return null;
@@ -30,6 +31,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
   {
     idle: {
       make: idle,
+      fixedSize: true,
       size: 1,
       frames: 600,
       blurb: 'One subject and one looping voice; the runner’s own smoke test.',
@@ -51,6 +53,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     },
     timeline: {
       make: timeline,
+      maxSize: MAX_TIMELINE_SIZE,
       size: 1,
       frames: 2400,
       blurb:
@@ -75,6 +78,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     },
     rig: {
       make: rig,
+      maxSize: MAX_RIG_SIZE,
       size: 5,
       frames: 3600,
       blurb:

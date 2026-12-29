@@ -1,4 +1,4 @@
-import { build, FRAME_MS, readInto } from '@stress/scenarios/deck/build';
+import { build, FRAME_MS, readInto, SLIDE_MS } from '@stress/scenarios/deck/build';
 import { deck } from '@stress/scenarios/deck/scenario';
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -241,17 +241,23 @@ test('a completion still pending when the frames stop is judged before the check
   const real = vi.mocked(build).getMockImplementation();
   if (!real) throw new Error('missing deck builder');
   let state = 'live';
+  let seekToEnd = () => {};
   vi.mocked(build).mockImplementationOnce((...args) => {
     const d = real(...args);
+    seekToEnd = () => d.m.seek(SLIDE_MS);
     const stuck = { id: -1, done: new Promise<void>(() => {}) };
     Object.defineProperty(stuck, 'state', { get: () => state });
-    return { ...d, handles: [...d.handles, stuck as unknown as (typeof d.handles)[number]] };
+    return {
+      ...d,
+      handles: [stuck as unknown as (typeof d.handles)[number], ...d.handles.slice(1)],
+    };
   });
   const live = make();
   try {
     play(live, 20);
-    state = 'done';
     live.step(20);
+    seekToEnd();
+    state = 'done';
     live.verify?.(20);
     const found = await live.check();
     expect(found).toEqual([
@@ -292,4 +298,75 @@ test('a failed replay does not hide nonfinite values in the live pose', async ()
   } finally {
     live.close();
   }
+});
+
+test.each([
+  [60, 'throws'],
+  [45, 'throws'],
+  [60, 'NaN'],
+  [45, 'NaN'],
+])('compares live with the surviving cadence when %i fps returns %s', async (fps, fault) => {
+  const real = vi.mocked(build).getMockImplementation();
+  const read = vi.mocked(readInto).getMockImplementation();
+  if (!real || !read) throw new Error('missing deck builder');
+  const live = make();
+  const fast = real(0, 0.05, undefined);
+  const slow = real(0, 0.05, undefined);
+  const bad = fps === 60 ? fast : slow;
+  vi.mocked(build).mockReturnValueOnce(fast).mockReturnValueOnce(slow);
+  if (fault === 'throws')
+    vi.spyOn(bad.m, 'seek').mockImplementation(() => {
+      throw new Error('bad seek');
+    });
+  vi.mocked(readInto).mockImplementation((d, out) => {
+    read(d, out);
+    out[0] = d === bad ? Number.NaN : d === fast ? 20 : d === slow ? 30 : 10;
+  });
+  try {
+    play(live, 1);
+    const found = await live.check();
+    expect(found).toHaveLength(2);
+    expect(found[1]?.what).toContain(
+      fps === 60 ? 'live 10 fresh 30 at 45 fps' : 'live 10 fresh 20 at 60 fps',
+    );
+    expect(live.stats()).toMatchObject({ checked: 0, checkedMid: 0 });
+  } finally {
+    live.close();
+  }
+});
+
+test('a debugger scrub before the target contributes no checkpoint', async () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const d = real(0, 0.05, undefined);
+  vi.mocked(build).mockReturnValueOnce(d);
+  const live = make();
+  try {
+    for (let f = 0; f <= 41; f++) live.step(f);
+    expect(d.m.now).toBeGreaterThan(0);
+    d.m.seek(0);
+    live.verify?.(42);
+    expect(await live.check()).toEqual([]);
+    expect(vi.mocked(build)).toHaveBeenCalledOnce();
+  } finally {
+    live.close();
+  }
+});
+
+test('closing the deck unsubscribes its seek listener', () => {
+  const real = vi.mocked(build).getMockImplementation();
+  if (!real) throw new Error('missing deck builder');
+  const d = real(0, 0.05, undefined);
+  const onSeek = d.m.onSeek.bind(d.m);
+  const unsubscribed = vi.fn();
+  vi.spyOn(d.m, 'onSeek').mockImplementation((listen) => {
+    const off = onSeek(listen);
+    return () => {
+      unsubscribed();
+      off();
+    };
+  });
+  vi.mocked(build).mockReturnValueOnce(d);
+  make().close();
+  expect(unsubscribed).toHaveBeenCalledOnce();
 });
