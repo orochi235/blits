@@ -162,3 +162,37 @@ it('offers a grid close to a preset beside it, under a name of its own', () => {
   }
   expect(presets.map(gridOption)).toEqual(['no grid', '30/s', '24/s', '12/s', '8/s', '6/s']);
 });
+
+it('distinguishes a mix dropped with its own grid from a clock held elsewhere', () => {
+  const t = transport();
+  const picked = mix<unknown, Pose>(K, { transport: t, grid: 40, name: 'grid-dropped' });
+  disposers.push(() => picked.close());
+  const { a, last } = setup();
+  const info = last('mixes')?.mixes.find((m) => m.name === 'grid-dropped');
+  if (info === undefined) throw new Error('missing mix');
+  a.send({ kind: 'mix', id: info.id });
+  const entry = watched()
+    .entries()
+    .find((m) => m.id === info.id);
+  if (entry === undefined) throw new Error('missing watch entry');
+  const hold = entry.hold();
+  try {
+    a.send({ kind: 'grid', grid: 50 });
+    expect(last('hold')?.hold).toMatchObject({
+      canHold: true,
+      canSetGrid: false,
+      gridFixed: 'elsewhere',
+    });
+  } finally {
+    hold.free();
+  }
+  expect(picked.grid).toBe(40);
+  t.drop(picked);
+  a.send({ kind: 'hold', on: true });
+  expect(last('hold')?.hold).toMatchObject({
+    canHold: false,
+    canSetGrid: false,
+    gridFixed: 'dropped',
+    grid: 40,
+  });
+});

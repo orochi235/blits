@@ -769,3 +769,60 @@ it('reverses an in-flight hold and consumes a refused numbered request', async (
   expect(host.querySelector('button[title="held elsewhere: try again"]')).not.toBeNull();
   await act(async () => root.unmount());
 });
+
+it.each(['filter', 'leave', 'unmount'])(
+  'clears both pointer outlines after one throws on %s',
+  async (when) => {
+    const { host, root, sent, source, emit } = await open(true);
+    const [ball, box] = host.querySelectorAll('.bp-item');
+    await act(async () => {
+      box?.dispatchEvent(
+        new PointerEvent('pointerover', { bubbles: true, pointerId: 2, pointerType: 'pen' }),
+      );
+    });
+    const first = new Error('clear failed');
+    let defer = false;
+    let thrown = false;
+    const tasks: (() => void)[] = [];
+    const queue = globalThis.queueMicrotask;
+    const microtasks = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) => {
+      if (defer) {
+        defer = false;
+        tasks.push(task);
+      } else queue(task);
+    });
+    vi.spyOn(source, 'send').mockImplementation((command) => {
+      sent.push(command);
+      if (!thrown && command.kind === 'outline' && command.subject === null) {
+        thrown = true;
+        defer = true;
+        throw first;
+      }
+    });
+    const before = sent.length;
+    try {
+      await act(async () => {
+        if (when === 'filter') {
+          const filter = host.querySelector('.bp-search') as HTMLInputElement;
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+            filter,
+            'absent',
+          );
+          filter.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (when === 'leave') {
+          ball?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
+          emit({ kind: 'subjects', subjects: [] });
+        } else root.unmount();
+      });
+      expect(sent.slice(before).filter((command) => command.kind === 'outline')).toEqual([
+        { kind: 'outline', subject: null, viewer: expect.stringMatching(/:0$/) },
+        { kind: 'outline', subject: null, viewer: expect.stringMatching(/:2$/) },
+      ]);
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0]).toThrow(first);
+    } finally {
+      microtasks.mockRestore();
+      if (when !== 'unmount') await act(async () => root.unmount());
+    }
+  },
+);

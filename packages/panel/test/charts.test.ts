@@ -445,3 +445,45 @@ it('shades and labels the side the mix is running toward', () => {
     expect(host.querySelector('figcaption')?.textContent).toContain(label);
   }
 });
+
+it('fits lane and tick labels using the actual SVG text advances when available', async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const proto = SVGElement.prototype;
+  const old = Object.getOwnPropertyDescriptor(proto, 'getComputedTextLength');
+  const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  let measurements = 0;
+  Object.defineProperty(proto, 'getComputedTextLength', {
+    configurable: true,
+    value(this: SVGElement) {
+      measurements++;
+      const unit = this.classList.contains('bp-plan-name') ? 12 : 15;
+      return Array.from(segments.segment(this.textContent ?? '')).length * unit;
+    },
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const name = '日'.repeat(35);
+  const marks = [
+    mark(0, 1, 'start', 'voice', name),
+    { at: 275, voice: null, mark: null, name: '🎬👩‍🎨', track: null, tags: [] },
+  ];
+  const render = (playhead: number) =>
+    act(async () =>
+      root.render(createElement(Plan, { marks, voices: [], range: [0, 320], playhead })),
+    );
+  try {
+    await render(0);
+    expect(host.querySelector('.bp-plan-name')?.textContent).toBe(`${'日'.repeat(25)}…`);
+    expect(
+      [...host.querySelectorAll('.bp-plan-text')].some((el) => el.textContent === '🎬👩‍🎨'),
+    ).toBe(true);
+    const first = measurements;
+    await render(1);
+    expect(measurements).toBe(first);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    if (old === undefined) Reflect.deleteProperty(proto, 'getComputedTextLength');
+    else Object.defineProperty(proto, 'getComputedTextLength', old);
+  }
+});

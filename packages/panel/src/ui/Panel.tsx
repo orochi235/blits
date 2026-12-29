@@ -176,7 +176,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           if (hold.now > frontier) frontier = hold.now;
         }
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
-        if (observe(hold) || pendingHold !== armNow.hold)
+        if (observe(hold) || e.answer != null || pendingHold !== armNow.hold)
           dispatch({ kind: 'hold', hold, frontier });
         later();
       } else if (e.kind === 'renewed') {
