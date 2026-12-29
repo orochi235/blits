@@ -18,11 +18,12 @@ import type { Marked } from './announce.js';
  */
 export function markAt(
   pace: Pace | null,
-  mark: { readonly at: number; readonly t?: number },
+  mark: { readonly at: number; readonly placeAt?: number; readonly t?: number },
   now: number,
 ): number {
   if (mark.t !== undefined) return mark.t;
-  return pace === null ? mark.at : pace.at(mark.at, now);
+  const at = mark.placeAt ?? mark.at;
+  return pace === null ? at : pace.at(at, now);
 }
 
 /** The mix clock while no rate has been set: host time itself. */

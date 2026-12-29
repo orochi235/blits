@@ -70,11 +70,7 @@ export function playedStamp<I, O>(mix: Mixer<I, O>, t: number, reach: Reach | nu
   return (reach.pace?.timeOf(t) ?? t) + begunOffset(clock);
 }
 
-/**
- * The host timestamp of a mark announced for host time `at` on `clock`: while a drive has the clock
- * back from it, the one the host gave, passed or still to come, as the seeks under the drive move
- * the offset on. One at or behind the clock goes by the moved offset, as a voice's mark does.
- */
+/** An announcement's host coordinate is relative to the offset the pace resumes on. */
 export function announcedAt(clock: Transport, at: number): number {
-  return at + (clock.drive !== null && at > clock.u ? begunOffset(clock) : clock.offset);
+  return at + begunOffset(clock);
 }

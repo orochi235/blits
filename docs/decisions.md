@@ -1496,3 +1496,9 @@ An exit joins a fade only once it has started showing.
 A blended arc keeps one time for each switch during its life. A backdated fade
 can land in any earlier blend, as it can land in any earlier fade-in stall.
 An arc without a blend has no boundary that such a switch can change.
+
+### An announcement keeps the position where a drive passed it
+
+An announcement uses one host coordinate for its timestamp on either side
+of a reversal. Once a drive passes that timestamp, the debugger keeps the
+mix reading from the drive, including after the pace resumes.

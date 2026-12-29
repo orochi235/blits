@@ -265,6 +265,40 @@ describe('an announced mark under a clock running back', () => {
     ]);
   });
 
+  it('dates a backdated announcement by the drive that passed it', () => {
+    const { clock, m } = announced();
+    clock.sync(1000);
+    clock.rate = -1;
+    clock.sync(1300);
+    m.announce('backdated', { at: 1200 });
+    clock.sync(1500);
+    expect(plotted(m)).toEqual([['backdated', 800, 1200]]);
+  });
+
+  it('keeps an announcement made as now on the forward leg of a reversing ramp', () => {
+    const { clock, m } = announced();
+    clock.sync(100);
+    clock.ramp(-1, 200);
+    clock.sync(150);
+    m.announce('now');
+    expect(plotted(m)).toEqual([['now', 137.5, 150]]);
+    clock.sync(280);
+    expect(plotted(m)).toEqual([['now', 137.5, 150]]);
+  });
+
+  it('keeps where a drive passed an announcement after handing off to the pace', () => {
+    const { clock, m } = announced(150);
+    clock.sync(100);
+    clock.rate = -1;
+    clock.sync(175);
+    expect(plotted(m)).toEqual([['150', 50, 150]]);
+    clock.rate = 0;
+    clock.sync(175);
+    expect(plotted(m)).toEqual([['150', 50, 150]]);
+    clock.drop(m);
+    expect(plotted(m)).toEqual([['150', 50, 150]]);
+  });
+
   it('is missed or found where it is dated, once only a store has it', async () => {
     const clock = transport({ history: { ms: 100, tape, store: memoryStore() } });
     const m = mix<string, Pose>(K, { transport: clock, name: 'paged' });

@@ -89,14 +89,9 @@ function announcements(
 ): readonly Announced[] {
   const { pager } = live;
   if (pager === null || to < from) return transport.announced;
-  // Under a drive a mark goes by either of two offsets, so the search covers the window by both, and
-  // what taking an offset off can round away. Each it finds is then held to the timestamp it is listed at.
-  const { offset } = transport;
-  const begun = begunOffset(transport);
-  const most = Math.max(offset, begun);
-  const least = Math.min(offset, begun);
-  const lo = from - most - timeRounding(from, most);
-  const hi = to - least + timeRounding(to, least);
+  const offset = begunOffset(transport);
+  const lo = from - offset - timeRounding(from, offset);
+  const hi = to - offset + timeRounding(to, offset);
   let missing = Number.POSITIVE_INFINITY;
   for (const [scope, bySlot] of Object.entries(pager.markGaps)) {
     for (const [origin, gone] of bySlot) {

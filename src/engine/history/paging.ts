@@ -258,7 +258,8 @@ export function pageTransport(transport: Transport): void {
   const pace = transport.pace;
   const timeOf = (a: Announced) => markAt(pace, a, transport.u);
   // Whether that is its time for good, not a guess by a clock set since, the one then being paged.
-  const timed = (a: Announced) => a.t !== undefined || pace === null || pace.holds(a.at);
+  const timed = (a: Announced) =>
+    a.t !== undefined || pace === null || pace.holds(a.placeAt ?? a.at);
   // One paged with a guess goes again once the clocks are back, now with its time.
   const isPaged = (a: Announced) => pager.marks.has(a) && (a.t !== undefined || !timed(a));
   const old = (a: Announced) => !(a.at > transport.u) && timeOf(a) < reach;

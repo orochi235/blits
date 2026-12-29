@@ -8,6 +8,7 @@ import { timeRounding } from '../../trace/trace-time.js';
 import { type Clock, clampTime, elapsedWith, ended, rateWith, retime } from '../clock.js';
 import { crossingFrom, nextRead, runsThrough } from '../map.js';
 import { misplaced } from '../place.js';
+import { landDriveAnnouncements } from './announce.js';
 import { heldHost } from './drive-host.js';
 import type { Pace } from './pace.js';
 import { jumpFrom, type Stamp } from './stamps.js';
@@ -134,6 +135,7 @@ export function driven(
   const steady = ended(c, drive.wall);
   const rate = rateWith(c, drive.wall);
   if (steady && rate >= 0 && !transport.callsAhead) {
+    landDriveAnnouncements(transport.announced, drive);
     transport.drive = null;
     // Host time went on under the drive while its seeks set `u` back; it resumes where host time
     // stands, the clock held across the gap, so a start pinned to host time lands on time.
