@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
+import { sameOutput } from '../../../../src/engine/history/host-equal.js';
 import { run } from '../../../../src/engine/mix/debug/driver-run.js';
 import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
 import type { Transport } from '../../../../src/engine/time/transport/transport.js';
@@ -1291,5 +1292,45 @@ it.each(['shared', 'paused', 'ordinary history', 'shared without limit'] as cons
               : /over its limit.*alone/,
       ),
     ]);
+  },
+);
+
+it('does not merge independent entries through prefixes at two paths', () => {
+  const baseline = new Baseline();
+  const shared = { n: 1 };
+  baseline.push({ a: [shared], b: [shared] });
+  const frame = { a: [{ n: 1 }], b: [{ n: 1 }, 2] };
+  baseline.push(frame);
+  expect(sameOutput(baseline.at(1), frame)).toBe(true);
+});
+
+it('keeps a reused prefix’s cycle pointing to the current log', () => {
+  const baseline = new Baseline();
+  const frame = (grow: boolean): unknown[] => {
+    const log: unknown[] = [];
+    log.push({ log });
+    if (grow) log.push(2);
+    return log;
+  };
+  baseline.push(frame(false));
+  const second = frame(true);
+  baseline.push(second);
+  expect(sameOutput(baseline.at(1), second)).toBe(true);
+});
+
+it.each([(value: object) => new Map([['entry', value]]), (value: object) => new Set([value])])(
+  'shares a growing collection log and preserves aliases into collections',
+  (collection) => {
+    const baseline = new Baseline();
+    baseline.push([collection({ n: 1 })]);
+    baseline.push([collection({ n: 1 }), collection({ n: 2 })]);
+    const first = baseline.at(0) as unknown[];
+    const second = baseline.at(1) as unknown[];
+    expect(second[0]).toBe(first[0]);
+
+    const values = [1, 2];
+    const shared = { values, collection: collection(values) };
+    baseline.push(shared);
+    expect(sameOutput(baseline.at(2), shared)).toBe(true);
   },
 );

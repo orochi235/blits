@@ -22,7 +22,7 @@ export function pairOutputPrefix(from: unknown[], to: unknown[]): Map<object, ob
   const right = new Map<object, object>([[to, from]]);
   for (let i = 0; i < from.length; i++) {
     const has = Object.hasOwn(from, i);
-    if (has !== Object.hasOwn(to, i) || (has && !equalOutput(from[i], to[i], left, right)))
+    if (has !== Object.hasOwn(to, i) || (has && !equalOutput(from[i], to[i], left, right, from)))
       return undefined;
   }
   right.delete(to);

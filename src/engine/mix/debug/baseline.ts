@@ -1,4 +1,4 @@
-import { pairOutputPrefix } from '../../history/host-equal.js';
+import { outputKeys, outputParts, pairOutputPrefix } from '../../history/host-equal.js';
 
 /** A snapshot keeps the shared prefix and its own length. A divergence starts a new prefix. */
 class ArrayFrame {
@@ -9,7 +9,7 @@ class ArrayFrame {
 }
 
 class RecordFrame {
-  readonly entries = new Map<string, unknown>();
+  readonly entries = new Map<PropertyKey, unknown>();
 
   constructor(readonly length: number | undefined) {}
 }
@@ -17,11 +17,11 @@ class RecordFrame {
 /** The previous array and its shared storage at one path in the output. */
 class Path {
   private prefix: Prefix | undefined;
-  private readonly children = new Map<string, Path>();
+  private readonly children = new Map<PropertyKey, Path>();
 
   constructor(private readonly saved: WeakMap<object, unknown>) {}
 
-  save(value: unknown, seen: Map<object, unknown>): unknown {
+  save(value: unknown, seen: Seen): unknown {
     if (typeof value !== 'object' || value === null) {
       this.prefix = undefined;
       this.children.clear();
@@ -41,8 +41,8 @@ class Path {
     const frame = new RecordFrame(Array.isArray(value) ? value.length : undefined);
     seen.set(value, frame);
     let changed = false;
-    for (const key of Object.keys(value)) {
-      const item = (value as Record<string, unknown>)[key];
+    for (const key of outputKeys(value)) {
+      const item = (value as Record<PropertyKey, unknown>)[key];
       const saved = this.saveChild(key, item, seen);
       changed ||= saved !== item;
       frame.entries.set(key, saved);
@@ -53,7 +53,7 @@ class Path {
     return value;
   }
 
-  private saveArray(value: unknown[], seen: Map<object, unknown>): ArrayFrame {
+  private saveArray(value: unknown[], seen: Seen): ArrayFrame {
     const prev = this.prefix;
     const shared = prev === undefined ? undefined : reusePrefix(prev, value, seen, this.saved);
     const entries = shared ?? new Array(value.length);
@@ -71,7 +71,7 @@ class Path {
     return frame;
   }
 
-  private saveChild(key: string, value: unknown, seen: Map<object, unknown>): unknown {
+  private saveChild(key: PropertyKey, value: unknown, seen: Seen): unknown {
     if (typeof value !== 'object' || value === null) {
       this.children.delete(key);
       return value;
@@ -99,18 +99,52 @@ interface Prefix {
 function reusePrefix(
   prev: Prefix,
   value: unknown[],
-  seen: Map<object, unknown>,
+  seen: Seen,
   saved: WeakMap<object, unknown>,
 ): unknown[] | undefined {
   const pairs = pairOutputPrefix(prev.value, value);
   if (pairs === undefined) return undefined;
   for (const [fresh, old] of pairs) {
-    const node = saved.get(old);
+    const node = saved.get(old) ?? old;
     const existing = seen.get(fresh);
-    if (node === undefined || (existing !== undefined && existing !== node)) return undefined;
+    const owner = seen.sources.get(node);
+    if ((existing !== undefined && existing !== node) || (owner !== undefined && owner !== fresh))
+      return undefined;
   }
-  for (const [fresh, old] of pairs) seen.set(fresh, saved.get(old));
+  for (const [fresh, old] of pairs) seen.set(fresh, saved.get(old) ?? old);
   return prev.entries;
+}
+
+/** One frame’s correspondence must be one-to-one in both directions, across all paths. */
+class Seen extends Map<object, unknown> {
+  readonly sources = new Map<unknown, object>();
+
+  override set(source: object, node: unknown): this {
+    this.sources.delete(this.get(source));
+    this.sources.set(node, source);
+    return super.set(source, node);
+  }
+}
+
+/**
+ * An opaque container is kept intact. If a reference crosses its boundary, rebuilding only the
+ * plain-data half could split that reference. Keep such snapshots intact as a whole.
+ */
+function canSave(value: unknown, owners: Map<object, object | undefined>, owner?: object): boolean {
+  if (typeof value !== 'object' || value === null) return true;
+  const traversable = Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype;
+  if (!traversable) owner ??= value;
+  if (owners.has(value)) return owners.get(value) === owner;
+  owners.set(value, owner);
+  if (!traversable) {
+    const native = outputParts(value);
+    if (native !== undefined)
+      for (const field of native.fields.values()) if (!canSave(field, owners, owner)) return false;
+  } else {
+    for (const key of outputKeys(value))
+      if (!canSave((value as Record<PropertyKey, unknown>)[key], owners, owner)) return false;
+  }
+  return true;
 }
 
 function rebuild(f: unknown, seen: Map<object, unknown>): unknown {
@@ -139,11 +173,16 @@ function rebuild(f: unknown, seen: Map<object, unknown>): unknown {
 /** A run’s outputs with append-only prefixes shared at every path. */
 export class Baseline {
   private readonly saved = new WeakMap<object, unknown>();
-  private readonly path = new Path(this.saved);
+  private path = new Path(this.saved);
   private readonly frames: unknown[] = [];
 
   push(value: unknown): void {
-    const seen = new Map<object, unknown>();
+    if (!canSave(value, new Map())) {
+      this.path = new Path(this.saved);
+      this.frames.push(value);
+      return;
+    }
+    const seen = new Seen();
     this.frames.push(this.path.save(value, seen));
     for (const [source, node] of seen) this.saved.set(source, node);
   }
@@ -155,7 +194,8 @@ export class Baseline {
 
 /** Checks for extra enumerable keys that a reconstructed array would lose. */
 function indexed(v: unknown[]): boolean {
-  return Object.keys(v).every((key) => {
+  return outputKeys(v).every((key) => {
+    if (typeof key !== 'string') return false;
     const i = Number(key);
     return Number.isInteger(i) && i >= 0 && i < v.length && String(i) === key;
   });

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Keep shared and cyclic references exact in driver baselines and reuse growing Map and Set log prefixes.
+
 - Show native output values, collection entries and shared-reference differences in driver check diagnostics.
 
 - Check driver size against each run’s own limit, including shared, paused and ordinary-history playback.
