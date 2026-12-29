@@ -110,13 +110,15 @@ it('does not read a spare plotted position when replay appends an index', () => 
   expect(p.positioned(p.replayPlace('b', 1, when, FOREVER))).toBe(false);
 });
 
-it('clears an owned position when a new placement takes a rewound reservation', () => {
+it('keeps the position reserved for a rewound call when the same subject is placed again', () => {
   const p = places<string>();
   const i = p.place('a', { seq: 2, t: 20, early: false, by: taped() });
   p.put(i, 4, 5, 0);
   p.back(1);
-  expect(p.place('a')).toBe(i);
-  expect(p.xy[i * p.axes]).toBeNaN();
+  const next = p.place('a');
+  expect(next).not.toBe(i);
+  expect(p.xy[next * p.axes]).toBeNaN();
+  expect(p.xy[i * p.axes]).toBe(4);
 });
 
 it('keeps a replayed late drop after the position read at its frame', () => {

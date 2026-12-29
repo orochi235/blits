@@ -62,8 +62,9 @@ interface Parked<I> extends When {
 
 /** A placement a seek back can undo. */
 interface Placed<I> extends Parked<I> {
-  /** The calls that place its subject here, one a tape branch, and `n`, the order they were first made in. */
-  readonly calls: readonly { readonly by: PlacedIn; readonly n: number }[];
+  /** The call that owns the index and the order in which it first placed the subject. */
+  readonly by: PlacedIn;
+  readonly n: number;
 }
 
 type Placement = { version: number; index: number | undefined };
@@ -206,7 +207,7 @@ export class Places<I> extends Grid {
     this.unpositioned.clear();
     this.parked = [];
     for (const placement of this.placed)
-      for (const { by } of placement.calls) by.replaced = placement.i;
+      placement.by.replaced = placement.i;
     this.placed = [];
     this.unplaced.clear();
     this.viewed = null;
@@ -225,19 +226,13 @@ export class Places<I> extends Grid {
   }
 
   /**
-   * `subject`'s index: the one it has, one a seek back took from it, or a new one, a freed index
+   * `subject`'s index: the one it has or a new one, a freed index
    * first. `when` is given under history, for a seek back to undo the placement.
    */
   place(subject: I, when?: When & { by: PlacedIn }): number {
     const had = this.at.get(subject);
     if (had !== undefined) return had;
-    let i: number | undefined;
-    for (const p of this.unplaced.values())
-      if (isOf(p, subject)) {
-        i = p.i;
-        break;
-      }
-    i ??= this.vacant(Number.NEGATIVE_INFINITY);
+    const i = this.vacant(Number.NEGATIVE_INFINITY);
     this.take(subject, i, when);
     if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
     return i;
@@ -279,8 +274,7 @@ export class Places<I> extends Grid {
     let first: number | undefined;
     let n = Number.POSITIVE_INFINITY;
     const orderOf = (p: Placed<I>): number =>
-      (isOf(p, subject) ? p.calls.find((c) => c.by === by)?.n : undefined) ??
-      Number.POSITIVE_INFINITY;
+      p.by === by && isOf(p, subject) ? p.n : Number.POSITIVE_INFINITY;
     if (this.unplaced.size > 0) {
       const reserved = wanted === undefined ? undefined : this.unplaced.get(wanted);
       // A call that is a placement alone made one.
@@ -294,7 +288,7 @@ export class Places<I> extends Grid {
       }
     }
     if (first !== undefined) return first;
-    return wanted !== undefined && this.opens(wanted, subject, reach) ? wanted : this.vacant(reach);
+    return wanted !== undefined && this.opens(wanted, reach) ? wanted : this.vacant(reach);
   }
 
   /** What a projection did to index `i` by this view's stage; undefined on the live places. */
@@ -303,13 +297,12 @@ export class Places<I> extends Grid {
     return c === undefined ? undefined : changeAt(c.state.byIndex.get(i), c.version);
   }
 
-  /** Whether index `i` can be given to `subject`, a drop before mix time `reach` holding none. */
-  private opens(i: number, subject: I, reach: number): boolean {
+  /** Whether index `i` can be given out, a drop before mix time `reach` holding none. */
+  private opens(i: number, reach: number): boolean {
     const seat = this.changed(i);
     if (seat !== undefined) return !seat.held && seat.t < reach;
     if (i >= this.n) return true;
-    const reserved = this.unplaced.get(i);
-    if (reserved !== undefined) return isOf(reserved, subject);
+    if (this.unplaced.has(i)) return false;
     return this.free.includes(i) || this.parked.some((p) => p.i === i && p.t < reach);
   }
 
@@ -344,7 +337,6 @@ export class Places<I> extends Grid {
   /** Gives `subject` index `i`, which `seat` or `place` chose, wherever it was held. */
   private take(subject: I, i: number, when: (When & { by: PlacedIn }) | undefined): void {
     const reserved = this.unplaced.get(i);
-    let calls = reserved?.calls ?? [];
     if (reserved !== undefined) this.unplaced.delete(i);
     else if (i >= this.n) {
       this.n = i + 1;
@@ -371,10 +363,8 @@ export class Places<I> extends Grid {
     this.viewed = null;
     if (when === undefined) return;
     const { by, seq, t, early } = when;
-    // Another branch's call that placed it here still finds it here.
-    calls = calls.filter((c) => c.by === by || playable(c));
-    if (!calls.some((c) => c.by === by)) calls = [...calls, { by, n: ++this.made }];
-    this.placed.push({ ref: reference(subject), i, seq, t, early, calls });
+    const n = reserved?.n ?? ++this.made;
+    this.placed.push({ ref: reference(subject), i, seq, t, early, by, n });
   }
 
   private hold(subject: I, i: number): void {
@@ -479,7 +469,7 @@ export class Places<I> extends Grid {
    */
   private lapse(reach: number): void {
     for (const p of this.unplaced.values())
-      if (p.t < reach || subjectOf(p) === collected || !p.calls.some(playable)) {
+      if (p.t < reach || subjectOf(p) === collected || !playable(p)) {
         this.release(p.i);
         this.unplaced.delete(p.i);
       }

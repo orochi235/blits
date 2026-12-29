@@ -203,7 +203,7 @@ it('a tape that lets a call go for good hands its index out again', () => {
   expect(seen.size).toBeLessThan(6);
 });
 
-it('a branch picked back finds its subject at its index and position', () => {
+it.each(['a', 'b'])('a branch picked back finds its index and position after placing %s', (subject) => {
   const m = taped();
   light(m);
   m.sync(0);
@@ -212,9 +212,9 @@ it('a branch picked back finds its subject at its index and position', () => {
   m.put('a', 0, 0);
   m.sync(32);
   m.seek({ frame: 1 });
-  const b = m.place('b');
+  const b = m.place(subject);
   expect(b).not.toBe(a);
-  m.put('b', 9, 9);
+  m.put(subject, 9, 9);
   m.sync(48);
   m.seek({ frame: 1 });
   const old = m.tape?.branches().find((x) => !x.current);
