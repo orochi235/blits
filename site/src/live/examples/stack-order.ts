@@ -252,7 +252,7 @@ export default gpuDemo((d, ready) => {
   const relabel = playPause(d, show, play);
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo): void {
+  function start(device: GpuDevice | null, d: Demo) {
     show.sync(frameTime());
     /** The two mixes a choice of mode and order makes, left then right, and their GPU sides. */
     interface Pair {
@@ -297,6 +297,7 @@ export default gpuDemo((d, ready) => {
       gpuDev: GpuDevice,
     ) =>
       gpuGrid({
+        fail: d.fail,
         canvas: v.el,
         cols: COLS,
         rows: ROWS,
@@ -329,6 +330,7 @@ export default gpuDemo((d, ready) => {
       gpuDev: GpuDevice,
     ) =>
       gpuGrid({
+        fail: d.fail,
         canvas: diff.el,
         cols: COLS,
         rows: ROWS,

@@ -211,7 +211,7 @@ export default gpuDemo((d, ready) => {
   d.on(auto, 'click', () => looks.run());
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo): void {
+  function start(device: GpuDevice | null, d: Demo) {
     show.sync(frameTime());
     const m = mix<Cell, Light>(
       BOARD,
@@ -229,6 +229,7 @@ export default gpuDemo((d, ready) => {
       // The GPU folds every channel for every cell, and lays gel, spots, and master over the set.
       gpuOf(m).subjects(CELLS, (c) => ({ x: c.x, y: c.y }));
       const grid = gpuGrid({
+        fail: d.fail,
         canvas: el,
         cols: COLS,
         rows: ROWS,

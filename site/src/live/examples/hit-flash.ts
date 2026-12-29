@@ -148,7 +148,7 @@ export default gpuDemo((d, ready) => {
 
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo): void {
+  function start(device: GpuDevice | null, d: Demo) {
     const show = transport({ history: d.history(4 * EVERY) });
     show.sync(frameTime());
     interface Pick {
@@ -163,6 +163,7 @@ export default gpuDemo((d, ready) => {
       grid?.destroy();
       if (device === null || side === undefined) return;
       grid = gpuGrid({
+        fail: d.fail,
         canvas: el,
         cols: COLS,
         rows: ROWS,

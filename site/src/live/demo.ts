@@ -48,6 +48,8 @@ export interface Demo {
   stops(fn: () => void): void;
   /** Uses a loaded value while this mount owns the stage, reporting any load or callback failure. */
   load<T>(pending: PromiseLike<T>, use: (value: T) => void | undefined): void;
+  /** Stops this scope and reports its failure to the host. */
+  fail(err: unknown): void;
 }
 
 /** The loop a demo's input paints through, once it has one. */
@@ -69,6 +71,7 @@ export function demo(
     const existing = new Set(root.childNodes);
     const undo: (() => void)[] = [];
     let stopped = false;
+    let drew = false;
     let clearFailure: (() => void) | undefined;
     const dispose = (fn: () => void) => {
       try {
@@ -108,13 +111,12 @@ export function demo(
       },
       frame: (clock, sync, paint, opts) => {
         if (stopped) return;
-        let drew = false;
         const guard = (fn: () => void) => {
           if (stopped) return;
           try {
             fn();
           } catch (err) {
-            fail(err, drew ? 'running' : 'startup');
+            fail(err);
           }
         };
         const mine = loop(
@@ -139,6 +141,7 @@ export function demo(
         for (const m of mixes) register(() => m.close());
       },
       stops: register,
+      fail: (err) => fail(err),
       load(pending, use) {
         void Promise.resolve(pending)
           .then((value) => {
@@ -154,11 +157,11 @@ export function demo(
       for (const fn of undo.splice(0).reverse()) dispose(fn);
       for (const child of [...root.childNodes]) if (!existing.has(child)) child.remove();
     };
-    const fail = (err: unknown, phase: 'startup' | 'running' = 'startup') => {
+    const fail = (err: unknown) => {
       if (stopped) return;
       stop();
       console.error(err);
-      clearFailure = report(root, err, phase);
+      clearFailure = report(root, err, drew ? 'running' : 'startup');
     };
     try {
       setup(d);
