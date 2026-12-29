@@ -49,6 +49,8 @@ section here.
 
 ### Fixed
 
+- Let an unselected mix be collected when its subjects refer back to it.
+
 - Drop outlines for subjects that leave the selected mix, falling back to another hovered row.
 
 - Finish publishing each pick, sample, snapshot and circle update before applying changes requested by app callbacks.

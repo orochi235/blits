@@ -9,7 +9,7 @@ import {
 import { Circles, type Ring, type Screen } from './circles.js';
 import { tellEach, throwLater } from './deliver.js';
 import { Delivery } from './delivery.js';
-import { Ids, sameSubject } from './ids.js';
+import { Ids, isObjectSubject, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
 import { offered } from './offer.js';
 import { picking } from './picking.js';
@@ -107,7 +107,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   /** The hold and voices last sent, for the poll to tell a change by; null to send them again. */
   let lastHold: HoldInfo | null = null;
   let lastVoices: VoiceInfo[] | null = null;
-  let owners = new Map<unknown, number>();
+  let objectOwners = new WeakMap<object, number>();
+  let primitiveOwners = new Map<unknown, number>();
   /** What each voice was cued with, by handle id; a voice's name, tags and track never change. */
   let named = new Map<
     number,
@@ -398,11 +399,17 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     // With no mix picked, an empty list, as a new subscriber is sent.
     const list = e === null ? [] : (prepared ?? subjectList(e));
     if (disposed) return;
-    const next = new Map<unknown, number>();
-    for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
-    if (e !== null) for (const s of e.subjects()) next.set(s, e.id);
-    owners = next;
-    ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
+    const objects = new WeakMap<object, number>();
+    const primitives = new Map<unknown, number>();
+    for (const x of entries())
+      for (const s of x.subjects()) {
+        if (isObjectSubject(s)) {
+          if (x.id === e?.id || !objects.has(s)) objects.set(s, x.id);
+        } else if (x.id === e?.id || !primitives.has(s)) primitives.set(s, x.id);
+      }
+    objectOwners = objects;
+    primitiveOwners = primitives;
+    ids.prune((s) => primitives.has(s) || (picked !== null && sameSubject(s, picked.subject)));
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;
@@ -620,7 +627,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       const e = current();
       if (e !== null && knows(e, subject)) return e.id;
       const live = entries();
-      const listed = live.find((x) => x.id === owners.get(subject));
+      const id = isObjectSubject(subject)
+        ? objectOwners.get(subject)
+        : primitiveOwners.get(subject);
+      const listed = live.find((x) => x.id === id);
       if (listed !== undefined && knows(listed, subject)) return listed.id;
       return live.find((x) => knows(x, subject))?.id;
     },
@@ -844,7 +854,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       } catch (err) {
         errors.push(err);
       }
-    owners.clear();
+    objectOwners = new WeakMap();
+    primitiveOwners.clear();
     named.clear();
     ids.prune(() => false);
     picked = null;

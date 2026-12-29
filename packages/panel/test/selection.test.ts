@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
@@ -230,4 +232,29 @@ it('drops a retired row outline and falls back to the latest surviving hover', (
   voice.fade({ over: 0 });
   vi.advanceTimersByTime(500);
   expect(box()?.style.left).toBe('10px');
+});
+
+it('lets an unselected mix and its self-referencing subject be collected', async () => {
+  setFlagsFromString('--expose_gc');
+  const gc = runInNewContext('gc') as () => void;
+  made('selected', []);
+  const { last, select } = setup();
+  const ref = (() => {
+    const m = mix<unknown, { x: number }>(K, { name: 'collectible' });
+    m.cue({
+      patch: patch<unknown, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      subjects: [{ mix: m }],
+    });
+    return new WeakRef(m);
+  })();
+  select('selected');
+  expect(last('mixes')?.mixes.some((m) => m.name === 'collectible')).toBe(true);
+  for (let i = 0; i < 20; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    gc();
+    vi.advanceTimersByTime(500);
+    if (ref.deref() === undefined) break;
+  }
+  expect(ref.deref()).toBeUndefined();
+  expect(last('mixes')?.mixes.map((m) => m.name)).toEqual(['selected']);
 });
