@@ -7,7 +7,7 @@ export interface VoiceDef<I, O> {
   name: string;
   /** A CSS color, or one of the voice slots, `v1`..`v5`. */
   color: string;
-  spec: VoiceSpec<I, O>;
+  spec: Omit<VoiceSpec<I, O>, 'name'>;
 }
 
 export interface SceneEvent<I, O> {

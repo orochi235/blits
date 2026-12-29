@@ -248,7 +248,7 @@ export default gpuDemo((d, ready) => {
 
   ready(start);
 
-  function start(device: GpuDevice | null, d: Demo): void {
+  function start(device: GpuDevice | null, d: Demo): undefined {
     const small = grid(48, 21);
     const large = grid(192, 84);
     const engine = device === null ? {} : { engine: gpu({ device }) };
@@ -285,6 +285,7 @@ export default gpuDemo((d, ready) => {
         side = gpuOf(mx),
       ) =>
         gpuGrid({
+          fail: d.fail,
           canvas: el,
           cols: el.width,
           rows: el.height,

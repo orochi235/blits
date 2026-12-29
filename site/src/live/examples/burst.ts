@@ -30,15 +30,13 @@ const FLY = 1200;
 const MAX_CLICKS = 32;
 const GONE = { dx: 0, dy: 0, alpha: 0 };
 /**
- * Out along its angle, pulled down, fading as it goes, over `FLY` ms of a pass `ms` long, starting
- * `EVERY` ms later for each later round.
+ * Out along its angle, pulled down, fading over the first `FLY` ms of a pass `ms` long.
  */
 const flying = (ms: number) =>
   patch<Spark, SparkPose>(
     ms,
     (phase, s) => {
-      const t = phase * ms - s.round * EVERY;
-      const q = (t < 0 ? t + ms : t) / FLY;
+      const q = (phase * ms) / FLY;
       if (q >= 1) return GONE;
       return {
         dx: Math.cos(s.angle) * s.speed * q,
@@ -49,7 +47,7 @@ const flying = (ms: number) =>
     { writes: ['dx', 'dy', 'alpha'] },
   );
 const fly = flying(FLY);
-/** Every one of Auto's bursts in turn, one every `EVERY` ms. */
+/** One flight padded to the length of Auto's cycle. */
 const rounds = flying(EVERY * ROUNDS);
 
 const sparksAt = (x: number, y: number, round = 0): Spark[] =>
@@ -80,7 +78,10 @@ export default demo((d) => {
   const auto = Array.from({ length: ROUNDS }, (_, r) =>
     sparksAt(0.2 + 0.6 * Math.random(), HEIGHT * (0.3 + 0.3 * Math.random()), r),
   ).flat();
-  sparksOf.set(m.cue({ patch: rounds, subjects: auto, loop: true }), auto);
+  sparksOf.set(
+    m.cue({ patch: rounds, subjects: auto, loop: true, stagger: (s) => s.round * EVERY }),
+    auto,
+  );
 
   // One voice per click, for one pass: when it ends the voice leaves the mix, and a seek back
   // brings it back.

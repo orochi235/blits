@@ -31,6 +31,30 @@ function ends(p: Player<string, Pose, object>): number[] {
 }
 
 describe('the explainer player', () => {
+  it('uses the declared voice name in the main and solo mixes', () => {
+    const named: Scene<string, Pose, object> = {
+      ...scene,
+      voices: () =>
+        scene.voices({}).map((voice) => {
+          const spec = { ...voice.spec, name: 'other' };
+          return { ...voice, spec };
+        }),
+      ledger: { subject: () => 's', channels: ['x'] },
+    };
+    const p = new Player(named, {}, { name: 'voice names', duration: 500 });
+    try {
+      p.at(100);
+      const entries = watched()
+        .entries()
+        .filter((entry) => entry.name?.startsWith('voice names'));
+      expect(
+        entries.map((entry) => entry.mix.voices().map((voice) => entry.voice(voice)?.name)),
+      ).toEqual([['rise'], ['rise']]);
+    } finally {
+      p.close();
+    }
+  });
+
   it('changes the ledger subject on the same held run', () => {
     const run: Scene<string, Pose, object> = {
       ...scene,
@@ -41,6 +65,11 @@ describe('the explainer player', () => {
       ...run,
       ledger: { ...run.ledger, subject: () => 'other', channels: ['x'] as const },
     };
+    const original = coursesOver(run, {}, 500, 'tracks');
+    const courses = coursesOver(run, {}, 500, 'tracks', (subjects) => subjects[1] as string);
+    expect(courses).toEqual(coursesOver(selected, {}, 500, 'tracks'));
+    expect(courses[0]?.values).not.toEqual(original[0]?.values);
+    expect(courses[0]?.weights).toEqual(original[0]?.weights);
     const p = new Player(run, {}, { name: 'select ledger', duration: 500 });
     const fresh = new Player(selected, {}, { name: 'other ledger', duration: 500 });
     try {

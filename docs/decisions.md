@@ -886,6 +886,9 @@ runs at the precision of its runtime.
 
 ## Site
 
+- **Live demo setup is synchronous** (2026-12-29). Use `d.load` for asynchronous assets so the
+  mount owns the continuation and reports failures through the demo’s retry notice.
+
 - **Priorities**: the vocabulary first, consumers' docs second, the npm pitch third. Astro, since
   it is mostly documents.
 - A live demo opened in an unfocused window settles to rest before it stops requesting frames,
@@ -908,7 +911,7 @@ runs at the precision of its runtime.
   on, resumed, or played on after a scrub in the middle of a chord or a sung note, it sounds what is left of it, as the
   stage shows it lit. What was struck at an onset already past, a count-in click or a bark, does not sound again.
 - **The Mix ledger follows the viewer’s selection** (2026-12-28): picking a subject reads the held run
-  again and the selection persists across seeks.
+  again and the selection persists across seeks. Timeline channel curves sample the selected subject.
 - **A plot of an explainer's run marks played values; only the stage's pucks, dots and lamps settle** (2026-12-27,
   scour `site.src.explainers.Home~b1` D34, D49, D50). A settled frame carries the poses as `played` beside the settled
   `poses`. D34 had put the fading weight in as the trace's last sample, which rewrote a recorded value at its recorded

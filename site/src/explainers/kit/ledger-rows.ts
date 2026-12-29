@@ -28,7 +28,7 @@ export function rows<I, O>(
       key: n === 0 ? `switch ${t.name}` : `voice ${i}`,
       i,
       name: t.name,
-      color: t.color,
+      color: voices[i].color,
       toggle: n === 0 ? t : undefined,
     }));
   });

@@ -36,9 +36,20 @@ export function ticksFor(from: number, to: number, most: number): number[] {
     return first <= to ? [first] : [];
   }
   const minimum = Math.max(1, span / (count - 1));
-  const base = 10 ** Math.floor(Math.log10(minimum));
-  const step = [1, 2, 5, 10].map((m) => m * base).find((s) => s >= minimum) ?? 10 * base;
-  const first = Math.ceil(from / step) * step;
+  let base = 10 ** Math.floor(Math.log10(minimum));
+  const multiples = [1, 2, 5, 10];
+  let index = multiples.findIndex((m) => m * base >= minimum);
+  if (index < 0) index = multiples.length - 1;
+  let step = multiples[index] * base;
+  let first = Math.ceil(from / step) * step;
+  while (first > to && step > 1) {
+    if (index === 0) {
+      base /= 10;
+      index = 3;
+    }
+    step = multiples[--index] * base;
+    first = Math.ceil(from / step) * step;
+  }
   const out: number[] = [];
   for (let i = 0; i < count; i++) {
     const v = first + i * step;
@@ -175,13 +186,14 @@ export function trace(
   ink: Ink,
   series: {
     color: string;
+    /** NaN marks a sample with no value. */
     points: [number, number][];
     width?: number;
     dash?: number[];
     /** Draw each new value as a jump at the time it was sampled. */
     step?: boolean;
     /** Times nothing read the series, drawn dotted through the first sample back. */
-    unread?: { from: number; to: number }[];
+    unread?: { from: number; to: number };
   }[],
   opts: { t: number; span: number; min?: number; max?: number; label?: string },
 ): void {
@@ -231,16 +243,27 @@ export function trace(
     };
     s.points.forEach(([t, v], i) => {
       const prev = s.points[i - 1];
-      if (prev === undefined) return;
+      if (prev === undefined || Number.isNaN(prev[1])) return;
+      const window = s.unread;
+      const gap = window && prev[0] < window.to && t > window.from ? window : undefined;
+      const missing = Number.isNaN(v);
+      if (missing && !gap) {
+        stroke();
+        path = undefined;
+        return;
+      }
       const [x0, y0, x1, y1] = [px(prev[0]), py(prev[1]), px(t), py(v)];
-      const gap = s.unread?.find(({ from, to }) => prev[0] < to && (prev[0] >= from || t > from));
       if (s.step || gap) {
         const x = gap ? px(Math.max(prev[0], gap.from)) : x1;
         if (x > x0) segment(x0, y0, x, y0, false);
         if (gap && x1 > x) segment(x, y0, x1, y0, true);
-        if (y0 !== y1) segment(x1, y0, x1, y1, !!gap && t < gap.to);
+        if (!missing && y0 !== y1) segment(x1, y0, x1, y1, !!gap && t < gap.to);
       } else {
         segment(x0, y0, x1, y1, false);
+      }
+      if (missing) {
+        stroke();
+        path = undefined;
       }
     });
     stroke();

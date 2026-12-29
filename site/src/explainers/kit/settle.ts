@@ -19,6 +19,8 @@ export class Settle {
   /** Set where something else, such as a debugger, sought the mix since it last synced. */
   private sought = false;
   private own = false;
+  private target = 1;
+  private lastShown = 1;
 
   constructor(name: string, now: number) {
     this.move = tween<object, Shown>('shown', { from: 1, to: 1, ms: SETTLE });
@@ -38,7 +40,8 @@ export class Settle {
     this.own = true;
     try {
       this.mix.rebase();
-      this.move.to(HELD, rest ? 0 : 1);
+      this.target = rest ? 0 : 1;
+      this.move.to(HELD, this.target);
     } finally {
       this.own = false;
     }
@@ -54,7 +57,8 @@ export class Settle {
       this.mix.rebase();
     }
     this.mix.sync(now);
-    return this.shown;
+    this.lastShown = this.shown;
+    return this.lastShown;
   }
 
   /** How much of the held frame shows where the mix stands, without moving it. */
@@ -81,7 +85,7 @@ export class Settle {
 
   /** Where it has nowhere left to go, so nothing need sync it. */
   get still(): boolean {
-    return this.mix.inert;
+    return this.mix.inert && (this.sought ? this.shown : this.lastShown) === this.target;
   }
 
   close(): void {
