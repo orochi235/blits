@@ -7,7 +7,7 @@ import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
-import { moveEach, passDepartures } from '../../mix/each.js';
+import { advances, moveEach, passDepartures } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
@@ -447,8 +447,15 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
       // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
       const replayed = transport.seq;
+      const was = transport.now;
       transport.tick(t);
-      if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
+      if (Number.isNaN(last) || was !== t)
+        moveEach(transport.members, t, (mix) => {
+          if (advances(mix, was, t, was === t || u <= (Number.isNaN(last) ? before.u : last)))
+            return true;
+          carryLeaps(mix, replayed);
+          return false;
+        });
       else for (const mix of transport.members) carryLeaps(mix, replayed);
       // With no mix on it, its clock still moves, as a sync's does.
       transport.now = t;
@@ -589,7 +596,7 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
   transport.u = u;
   transport.now = t;
   const asking = earliestSample(transport.members, t);
-  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t, asking);
+  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame, asking);
   passDepartures(transport.members, asking);
   cut(transport, seq, stays);
   return remade;
@@ -599,7 +606,7 @@ function backTo(transport: Transport, t: number, frame: Frame): Mixer<unknown, u
  * Puts one mix back as it stood at `t`, the time it samples at the end of frame `seq`, its
  * transport's clock already there; `on` past that frame's own time, where it moves on to `t`.
  */
-function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, asking: number): void {
+function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, frame: Frame, asking: number): void {
   mix.places?.back(seq);
   mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
@@ -733,7 +740,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean, askin
   mix.gpuBack?.(t, seq);
   // On the frame's own time its move is behind it: a second would land what the next frame does.
   // The move takes the exact clock, and rounds it onto the grid itself.
-  if (on) move(mix, mix.now);
+  if (frame.at < mix.now && advances(mix, frame.at, mix.now, false)) move(mix, mix.now);
   else {
     mix.frame = nextFrame();
     mix.reducedNow = mix.reduced;

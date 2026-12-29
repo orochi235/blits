@@ -347,3 +347,16 @@ it('retains a leap by its exact frame time on a coarse grid', () => {
   m.seek({ frame });
   expect(child.state).toBe('pending');
 });
+
+it.each([0, 100])('seeks within a sampling interval as playback does, grid %s', (grid) => {
+  const m = mix<string, Pose>(K, { grid, history: H });
+  m.sync(0);
+  const span = m.span({ duration: 1000 });
+  const child = m.cue({ patch: run(100), owner: span, earliest: 300 });
+  span.rate = 0;
+  span.seek(350);
+  m.sync(100);
+  expect(child.state).toBe('live');
+  m.seek(50);
+  expect(child.state).toBe(grid === 0 ? 'live' : 'pending');
+});
