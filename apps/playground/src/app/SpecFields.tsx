@@ -1,7 +1,8 @@
 import type { FitResult } from '@msb235/blits';
 import { placesStart } from '@pg/blits/anchor';
 import type { Built } from '@pg/blits/compile';
-import type { Composition, Group, Voice } from '@pg/blits/composition';
+import { blendOf } from '@pg/blits/blendSpec';
+import { type Composition, type Group, isMotion, type Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { tryDeleteGroup, tryDeleteVoice } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
@@ -176,18 +177,29 @@ function StartRow({ row }: { row: LeafContext }) {
 const freezeRow: LeafRenderer = (row) => <FreezeRow row={row} />;
 
 function FreezeRow({ row }: { row: LeafContext }) {
-  const { x, placed } = useSpec();
+  const { x, placed, comp } = useSpec();
+  const motion = 'patch' in x && isMotion(x.patch);
+  const members = motion ? blendOf(comp, x)?.members : undefined;
+  const applicable = members?.filter((v) => !isMotion(v.patch)) ?? [];
+  const onlyClear = motion && applicable.length === 0;
+  const hint = onlyClear
+    ? 'Motion already holds its target'
+    : motion
+      ? `Applies to ${applicable.map((v) => v.name).join(', ')}`
+      : undefined;
   const ownersFreeze = useMemo(() => {
     const cued = placed.handles.get(x.id) ?? placed.groupHandles.get(x.id);
     return cued && placed.mix.timing(cued).ownersFreeze;
   }, [placed, x.id]);
   return (
-    <Row row={row}>
+    <Row row={row} hint={hint}>
       <PropertyControl
         kind="enum"
         name={row.pref.name}
         value={row.value as string}
+        disabled={row.disabled || (onlyClear && !x.freeze)}
         options={['none', 'before', 'after', 'both'].map((value) => ({
+          disabled: onlyClear && value !== 'none',
           value,
           label:
             value === 'none' && ownersFreeze !== undefined
