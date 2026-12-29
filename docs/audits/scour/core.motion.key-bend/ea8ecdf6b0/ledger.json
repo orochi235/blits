@@ -1,0 +1,658 @@
+{
+ "area": "core.motion.key-bend",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "src/values/motion/key-bend.ts",
+  "src/values/motion/key-face.ts",
+  "src/values/motion/key-path.ts",
+  "src/values/motion/key-sample.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2662839,
+   "minutes": 1.7928499999999998,
+   "at": "2026-12-29T02:25:05.526Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.32216520000000004,
+   "minutes": 2.0938333333333334,
+   "at": "2026-12-29T02:27:18.242Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3516774,
+   "minutes": 2.8141833333333333,
+   "at": "2026-12-29T02:30:10.054Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2667926,
+   "minutes": 1.56175,
+   "at": "2026-12-29T02:31:48.030Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.32363129999999996,
+   "minutes": 2.6252166666666668,
+   "at": "2026-12-29T02:34:30.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Path pacing moves a track before its first stop is reached",
+   "where": "src/values/motion/key-path.ts:194 (alongPath)",
+   "severity": "medium",
+   "scenario": "Give a vector channel stops at phases 0.25 and 1, from [0, 0] to [100, 0], and use `pace: 'path'` with `ease: { steps: 2, jump: 'start' }`. At phase 0.1 the path evaluates the easing at clamped progress 0 and returns [50, 0]. The first stop should hold at [0, 0] until the track begins, as it does with stop pacing.",
+   "fix": [
+    "src/values/motion/patch.ts",
+    "src/values/motion/key-path.ts"
+   ],
+   "size": "function",
+   "cause": "easing applied outside the path's active interval",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.key-path",
+    "commit": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.motion",
+     "commit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+     "id": "D18",
+     "sightings": [
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Pacing drops easing overshoot on curved segments but keeps it on others",
+   "where": "src/values/motion/key-path.ts:171 (alongSpan)",
+   "severity": "medium",
+   "scenario": "Use `pace: 'stop'` and `ease: { linear: [0, 1.2, 1] }` between vector stops [0, 0] and [100, 0]. Halfway through, a straight span returns [120, 0]. Add collinear handles `out: [30, 0]` and `in: [-30, 0]`, which preserve the geometric path, and halfway through it returns [100, 0]. A change to the parameterization of the same paced line should preserve the effect of the easing.",
+   "fix": [
+    "src/values/motion/key-path.ts"
+   ],
+   "size": "function",
+   "cause": "inconsistent distance clamping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.key-path",
+    "commit": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.motion",
+     "commit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+     "id": "D19",
+     "sightings": [
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Facing turns early at the stationary point of a reversing Bézier span",
+   "where": "src/values/motion/key-path.ts:220 (tangentAt)",
+   "severity": "low",
+   "scenario": "Use `face` on a linear-eased vector track that starts and ends at [0, 0] with an outgoing and an incoming handle each offset by [10, 0]. The track travels right up to phase 0.5, stops at that instant, then heads left. At 0.5 the derivative is zero and the fallback returns [-10, 0], so facing is 180 degrees where the documented still-path behavior should preserve the incoming direction of 0 degrees.",
+   "fix": [
+    "src/values/motion/key-path.ts",
+    "src/values/motion/key-face.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint tangent fallback applied at an interior reversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.key-path",
+    "commit": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.motion",
+     "commit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+     "id": "D20",
+     "sightings": [
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Path pacing shows the last value before coincident stops are reached",
+   "where": "src/values/motion/key-path.ts:194 (alongPath)",
+   "severity": "low",
+   "scenario": "Put both vector stops at phase 0.5, from [0, 0] to [100, 0], with `pace: 'path'` and linear easing. At phase 0.25, the zero-width interval forces progress to 1, so the track is already at [100, 0]. The coincident stops should give an instantaneous change at their keyed phase and hold [0, 0] before it.",
+   "fix": [
+    "src/values/motion/key-path.ts"
+   ],
+   "size": "line",
+   "cause": "zero-width interval always selects the end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.key-path",
+    "commit": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.motion",
+     "commit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+     "id": "D24",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Whole-path pacing clips easing overshoot when the path's endpoint has a repeated stop",
+   "where": "src/values/motion/key-path.ts:405 (spotAt)",
+   "severity": "medium",
+   "scenario": "Give a path-paced position track the stops [0,0], [10,0], [10,0] and a back easing. Once eased progress exceeds 1, the search runs past the moving span to the final zero-length span and returns fraction 0. The position sticks at [10,0] during the overshoot, whereas removing the repeat lets it travel beyond [10,0]. A repeated opening stop likewise suppresses negative eased progress.",
+   "size": "function",
+   "cause": "extrapolation selects a zero-length boundary span",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Facing skips movement elsewhere in the current lerp segment during a hold",
+   "where": "src/values/motion/key-face.ts:200 (directionAt)",
+   "severity": "medium",
+   "scenario": "Use a supported position lerp that travels vertically in the first half of a single segment and returns the destination throughout its second half. At phase 0.75 all three samples match, so the code searches earlier segments and then later segments and returns 0 degrees. The rider should retain the 90-degree heading it had earlier in the same segment. A segment that initially holds and then travels has the equivalent problem when finding its first direction.",
+   "size": "design",
+   "cause": "a local standstill is treated as a stationary segment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Facing samples overwrite the position already read from a borrowed lerp result",
+   "where": "src/values/motion/key-face.ts:282 (lerpWay)",
+   "severity": "medium",
+   "scenario": "Use the reusable-result vertical lerp already exercised in key-face.test.ts, with the usual writes order of position then heading. At phase 0.5 readKeys stores the borrowed position [0,5], then the heading samples write into the same array at 0.5, 0.4999, and 0.4998. The returned position is [0,4.998]. Copying the individual samples protects the heading calculation but leaves the position exposed. At a held stop this corruption is absent, which makes the end of the segment jump.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "function",
+   "cause": "the position can remain borrowed across heading samples",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Facing throws when a nullable position lerp returns null between vector stops",
+   "where": "src/values/motion/key-face.ts:283 (lerpWay)",
+   "severity": "medium",
+   "scenario": "Define a pose with p: number[] | null and use lerpBy to return null over the middle third, for example to hide an actor while it switches tracks. Both stops hold [x,y], so the facing option passes validation and the lerp's declared result is valid. Reading the middle evaluates change with null samples and throws on p[i], instead of reading the pose and handling the absence of a direction.",
+   "size": "function",
+   "cause": "a lerp sample is assumed to have the shape of its authored endpoints",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   },
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Retargeting can mistake a continuous lerp with a delayed start for a step",
+   "where": "src/values/motion/key-bend.ts:69 (startDerivative)",
+   "severity": "medium",
+   "scenario": "Retarget a moving numeric value from current with a custom lerp that holds a through u = 0.8 and then linearly reaches b at 1. All the slope and intermediate samples equal a, so the code returns NaN as it would for a step. The continuous lerp has a finite zero departure slope and should receive the bend that carries the subject's incoming speed. An equivalent wait in the segment easing, with an ordinary linear lerp, receives the bend.",
+   "size": "design",
+   "cause": "endpoint-only samples conflate a continuous hold with a discrete lerp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/values/motion/key-bend.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Path-paced facing ignores a retarget bend after the first stop",
+   "where": "src/values/motion/key-face.ts:253 (heading)",
+   "severity": "medium",
+   "scenario": "Retarget eastward motion onto a path-paced right-angle path from [0,0] through [10,0] to [10,10] with a different initial speed. The bend spans the full track duration, so three quarters of the way through the position still has a horizontal correction with a nonzero derivative, while facing uses only the authored vertical span and reports 90 degrees. The exception for travel into the first stop has already ended.",
+   "fix": [
+    "src/values/motion/key-bend.ts",
+    "src/values/motion/patch.ts"
+   ],
+   "size": "design",
+   "cause": "heading samples the unbent path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Facing uses degrees when the playing mix supplies a radian angle",
+   "where": "src/values/motion/key-face.ts:143 (faceTrack)",
+   "severity": "medium",
+   "scenario": "Cue a keys patch with facing enabled and no patch kit into a mix whose heading channel is angle({ turn: 2 * Math.PI }). A northbound span produces 90 in that channel, which should receive Math.PI / 2. builtFor resolves the mix's channels, but faceTrack receives only the patch kit and defaults to 360.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "function",
+   "cause": "face resolves units from the patch options only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A diving easing bends a clamped lerp using the wrong side of its starting derivative",
+   "where": "src/values/motion/key-bend.ts:44 (startDerivative)",
+   "severity": "medium",
+   "scenario": "Use the diving key easing pattern from test/values/motion/keys.test.ts with a finite initial slope, for example ease(u) = 2*u*u - u. Retarget a moving scalar through a linear lerp that clamps its fraction to [0, 1]. The eased phase first goes negative, so the unbent position is stationary. The bend subtracts the derivative sampled at positive fractions multiplied by the negative ease slope, adding launch speed beyond the captured speed it was meant to preserve.",
+   "fix": [
+    "src/values/motion/patch.ts"
+   ],
+   "size": "function",
+   "cause": "derivative samples always use positive fractions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An unpaced cubic can face backward during an easing overshoot",
+   "where": "src/values/motion/key-path.ts:360 (tangentAt)",
+   "severity": "medium",
+   "scenario": "Give a northbound cubic explicit zero handles at both endpoints and apply an ease-out-back easing with facing enabled. Its tangent at parameter 1 points north by the incoming limit, but evaluating the derivative at parameter 1.1 makes the north component negative and turns the subject south during the overshoot. The face rule says easing overshoot leaves the heading alone.",
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ],
+   "size": "line",
+   "cause": "heading samples the extrapolated Bézier parameter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Retargeting a long sampled path can throw while copying its spans",
+   "where": "src/values/motion/key-path.ts:111 (pathFrom)",
+   "severity": "low",
+   "scenario": "Import a 45-minute motion capture as a vector path sampled at 60 Hz, then cue those keys from the current pose. Building the original path appends spans individually, but the retarget passes roughly 162,000 remaining spans as arguments to one push call. Engines with lower argument limits can throw a RangeError on the retarget read.",
+   "size": "line",
+   "cause": "unbounded spread into a function call",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A path-paced face defaults east when its easing starts at the final stop",
+   "where": "src/values/motion/key-face.ts:213 (firstWay)",
+   "severity": "low",
+   "scenario": "Take a northbound path-paced segment with ease { linear: [1, 0.5, 1] }. When queried at phase 0 the eased starting fraction is 1, so firstWay advances beyond the last span and returns 0 degrees. Just after phase 0 the same path faces north. There is no outgoing span at the end, so facing should take the endpoint tangent, as it does at the held final phase.",
+   "size": "line",
+   "cause": "endpoint join logic assumes a following span",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A path-paced face can turn to a segment the retarget never reached",
+   "where": "src/values/motion/key-face.ts:177 (directionAt)",
+   "severity": "medium",
+   "scenario": "Key [0, 0] → [10, 0] → [10, 10] with pace: 'path' and ease: { linear: [0, 0.6] }. Cue from: 'current' at [-90, 0], with zero captured speed, and freeze after. Just before the end, 60% of the rebuilt path is still on the leg into [10, 0], so the face points east. At the held end it points north, because 60% of the authored 20-unit path falls on the second leg. The held face should keep the incoming heading, as it does for a partial easing without a retarget.",
+   "size": "function",
+   "cause": "held-end heading locates the eased distance on the authored path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A face points backward at a stationary point on a monotone custom curve",
+   "where": "src/values/motion/key-face.ts:268 (lerpWay)",
+   "severity": "low",
+   "scenario": "Interpolate [0, 0] to [10, 0] with lerpBy returning [5 + 40 * (u - 0.5) ** 3, 0]. This curve always travels east, including on both sides of its momentary stop at u = 0.5. At that phase the one-sided three-point derivative estimate is negative, so the face reads 180 degrees and never tries the sample displacement that correctly points east.",
+   "size": "function",
+   "cause": "derivative truncation error is treated as movement at a stationary point",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A face treats a stock replacement-axis jump as diagonal motion",
+   "where": "src/values/motion/key-face.ts:268 (lerpWay)",
+   "severity": "low",
+   "scenario": "Follow [0, 0] → [10, 10] on a mix channel vec([last<number>(), sum()]). The subject travels north while x jumps at halfway. At u = 0.5 the backward samples straddle the x jump, producing an almost eastward heading, even though no diagonal segment is traveled. This is the same kind of jump that face skips for two authored stops at one phase.",
+   "size": "function",
+   "cause": "finite differences include axes the interpolator marks as discrete",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Facing samples a custom interpolator outside its stated sampling domain",
+   "where": "src/values/motion/key-face.ts:276 (lerpWay)",
+   "severity": "medium",
+   "scenario": "Use a custom 2D arc and an overshooting easing such as easeOutBack. At eased progress 1.08 all three heading samples are above 1. A curved interpolator continued as a polynomial can give a different heading from its endpoint, even though overshoot is meant to turn nothing and the sampler says it stays in 0..1.",
+   "size": "line",
+   "cause": "sample direction chosen without bounding the starting parameter",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A path-paced instantaneous jump supplies a heading despite traveling no segment",
+   "where": "src/values/motion/key-face.ts:237 (travels)",
+   "severity": "low",
+   "scenario": "Set two vector stops at phase 0.5, from [0,0] to [0,10], with pace 'path' and face. Placement jumps immediately from first to last at phase 0.5 because the endpoints share a phase. The face reports 90 degrees both before and after, although an instantaneous jump should supply no direction.",
+   "size": "line",
+   "cause": "path pace bypasses the duration check even when its total phase span is zero",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An antipodal quaternion key drops the incoming angular velocity on a retarget",
+   "where": "src/values/motion/key-bend.ts:182 (turnBy)",
+   "severity": "medium",
+   "scenario": "Retarget a rotating quaternion as it passes [0, 0, 0, 1] to the equivalent rotation [0, 0, 0, -1] with a linear keys span and a quat channel. The shortest-arc lerp represents the destination with the positive sign, so its w samples all equal the starting w even though the authored w values differ. The derivative heuristic marks that component discrete and turnBy abandons the entire quaternion bend, immediately stopping the rotation. It should continue at the inherited angular velocity before settling.",
+   "fix": [
+    "src/values/motion/key-bend.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint-only heuristic mistakes quaternion sign alignment for a discrete component",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A paced track with an incompatible base forgets its arrival heading at a hold",
+   "where": "src/values/motion/key-face.ts:122 (faceTrack)",
+   "severity": "low",
+   "scenario": "Use a three-axis vec channel as in the incompatible-base path test, with two-coordinate keys and `pace: 'path'`. Retarget from the live three-coordinate position. Give a later curved span an incoming handle and easing `{ linear: [0, 0.5] }` so travel approaches the held stop with the curve's halfway tangent. The failed rebasing uses per-stop placement and easing, but the facing track cached 1 as that span's end parameter. At the stop the heading changes to the final tangent instead of holding the halfway heading it arrived with.",
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint headings use authored pacing instead of effective placement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Facing picks the outgoing direction at an early reversal in a custom lerp",
+   "where": "src/values/motion/key-face.ts:276 (lerpWay)",
+   "severity": "low",
+   "scenario": "Use a vertical custom lerp `[0, 100 * (u - 0.0001) ** 2]`, with its corresponding endpoint values as stops. Read exactly at phase 0.0001 with linear easing. The track arrives heading down and then reverses upward. Even though the read asks for the arriving heading, the fixed stencil cannot fit to the left, so it samples the right side and returns +90 degrees instead of -90 degrees.",
+   "fix": [
+    "src/values/motion/key-face.ts"
+   ],
+   "size": "function",
+   "cause": "sampling switches sides instead of shortening the stencil near an endpoint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.motion.key-path",
+  "commit": "57ed88d5d906e0a6947a948ccff9a34613cfc380",
+  "reviewAt": "9fa882a1ed2c1afa917d31087f54c60a00be24ab",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "5728004ee43bad2b2104a184525ccce156c70c50",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "5728004ee43bad2b2104a184525ccce156c70c50",
+   "kept": 1
+  }
+ ],
+ "lines": 976
+}

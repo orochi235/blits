@@ -247,6 +247,66 @@
    "at": "2026-12-28T01:01:54.321Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.2569931,
+   "minutes": 2.065583333333333,
+   "at": "2026-12-29T04:46:03.546Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.2649313,
+   "minutes": 2.3442,
+   "at": "2026-12-29T04:48:47.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.2926502,
+   "minutes": 2.7296,
+   "at": "2026-12-29T04:51:54.811Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.292348,
+   "minutes": 2.2771833333333333,
+   "at": "2026-12-29T04:54:22.093Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.2956103,
+   "minutes": 2.652283333333333,
+   "at": "2026-12-29T04:57:34.157Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1633,8 +1693,14 @@
    "size": "design",
    "cause": "sampled monotonicity check for arbitrary callbacks",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   },
    "carried": {
     "area": "core.motion.easing.velocity",
     "commit": "e6856ffd296d0d87570914d072dcdd72d113eac9",
@@ -1642,7 +1708,8 @@
     "sightings": [
      3
     ]
-   }
+   },
+   "firstOccasion": 26
   },
   {
    "id": "D61",
@@ -1844,10 +1911,187 @@
      21
     ]
    }
+  },
+  {
+   "id": "D70",
+   "claim": "A tween's landing check misses a hold at 1 when later linear stops are outside the pass",
+   "where": "src/values/motion/easing/easing.ts:433 (linearCurve)",
+   "severity": "medium",
+   "scenario": "A 1000 ms tween uses `{ linear: [0, [1, 0.5, 1.05], [0.8, 1.2]] }`. Its sampled value reaches its target at 500 ms and stays there through the pass, but `lastStepOf` returns 1 because the last stop in the list has output 0.8. Landing is reported at 1000 ms instead of 500 ms.",
+   "fix": [
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "function",
+   "cause": "plateau detection scans the full stop list instead of the tween's sampled interval",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Backward velocity at a function remap jump uses the source on the wrong side",
+   "where": "src/values/motion/easing/easing.ts:190 (valueBelow)",
+   "severity": "medium",
+   "scenario": "Play a patch with `at: u => ({ x: u * u })` and `velocity: u => ({ x: 2 * u })` backward through a voice remap `u => u < 0.5 ? u / 2 : (1 + u) / 2` over its full duration. At phase 0.5, the leaving slope is taken below the jump, but the patch's velocity is evaluated at source phase 0.75 instead of the incoming side's limit 0.25. The reported velocity has three times the expected magnitude. Encoding the same remap with packed linear points selects 0.25.",
+   "fix": [
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "function",
+   "cause": "the one-sided value helper falls back to the point value for function easings",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A cosine release is treated as a stationary owner at the pass start",
+   "where": "src/values/motion/easing/easing.ts:224 (slopeAt)",
+   "severity": "low",
+   "scenario": "An owner remaps `[0, 1000]` through `u => 1 - Math.cos(u * Math.PI / 2)`, the ordinary ease-in already used in `test/values/motion/easing-data.test.ts`. At its start, `startSlope` returns 0 and the sample at `NEAREST` also rounds to 0. This makes `childStands` true even though the clock immediately leaves 0, and causes the owner path to treat children as held at that time.",
+   "fix": [
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "function",
+   "cause": "the resting-point check relies on a single sample too close to resolve the departure",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A slowly releasing function remap reports motion while still on its hold",
+   "where": "src/values/motion/easing/easing.ts:291 (sideSlope)",
+   "severity": "medium",
+   "scenario": "Use the hold-and-release function pattern from the owner remap tests with `u => 0.02 * Math.max(0, u - 0.5) + 3.96 * Math.max(0, u - 0.75)` on a 1000 ms owner mapping 0 to 1000. At 499.99 ms the children still read 0 and remain there up to 500 ms. Both probes in the first span cross the release. Their secants are about 0.016 and 0.02, so the absolute agreement tolerance accepts a slope of 0.014. The owner reports motion through `childSpeed` and `childStands` during the hold.",
+   "fix": [
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "function",
+   "cause": "absolute secant tolerance hides a nearby low-speed corner",
+   "confidence": "sure",
+   "recurs": "D63",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A clamped owner remap reports child motion along a flat clock",
+   "where": "src/values/motion/easing/remap.ts:149 (childSpeed)",
+   "severity": "medium",
+   "scenario": "Use the existing day-long owner-remap test's curve `u => u + (1 - u) * -5e-10` over `[0, 86400000]`. At owner time 0.02 ms the raw child clock is still below the window. `childTime` holds it at 0 until about 0.0432 ms, while `childSpeed` gives about 1 and `childStands` says it is moving. Velocity and heading queries therefore disagree with the clock the children actually read.",
+   "fix": [
+    "src/values/motion/easing/remap.ts"
+   ],
+   "size": "function",
+   "cause": "differentiates the raw curve after the child clock has been clamped",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A packed reversal can be reported before the source actually jumps",
+   "where": "src/values/motion/easing/stretches.ts:66 (place)",
+   "severity": "low",
+   "scenario": "A timeline uses a 96 ms pass over `[0, 1000]` with `{ linear: [0, [1, 0.7], [0, 0.7], 1] }`. The reversal stretch is reported at `0.7 * 96` (67.19999999999999 ms), but dividing that time by 96 yields a phase below 0.7. At the reported jump time `sourceAt` is still near 1000 and has yet to jump to 0. The documented timeline caller can dispatch marks crossed by the jump while its playhead still reads the departing side.",
+   "fix": [
+    "src/values/motion/easing/stretches.ts"
+   ],
+   "size": "function",
+   "cause": "phase-to-time conversion rounds to the departing side of the jump",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A tween with a linear easing can still report motion after it has reached its duration",
+   "where": "src/values/motion/easing/easing.ts:437 (linearCurve)",
+   "severity": "medium",
+   "scenario": "Tween a value from 0 to 100 in 1000 ms using `{ linear: [0, [1, 1.2], [1, 1.4]] }`. At 1000 ms the tween evaluator forces the goal, but the easing records 1.2 as its landing threshold. The landing check reports that the tween is still moving and gives 200 ms left even though the goal holds from 1000 ms onward.",
+   "size": "line",
+   "cause": "plateau threshold can exceed the tween's end",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26
+    ]
+   }
   }
  ],
  "lines": 828,
- "reviewAt": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+ "reviewAt": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
  "fixMoves": [
   {
    "run": 52,
@@ -1899,6 +2143,12 @@
    "kept": 0.831,
    "gained": 2,
    "lost": 1
+  },
+  {
+   "after": 21,
+   "from": "01f6692b4a214e59b8e9572342549c9f1550a614",
+   "to": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+   "kept": 0.962
   }
  ],
  "spotFixes": [
@@ -1946,6 +2196,15 @@
    "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
    "to": "e6856ffd296d0d87570914d072dcdd72d113eac9",
    "changed": false
+  },
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+   "to": "01f6692b4a214e59b8e9572342549c9f1550a614",
+   "changed": true
   }
  ]
 }
