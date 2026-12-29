@@ -223,17 +223,31 @@ export type ProbeOptions =
  * @category mix
  */
 export type Columns<O> = {
-  [K in keyof O as [Exclude<O[K], undefined>] extends [never]
-    ? never
-    : [Exclude<O[K], undefined>] extends [number]
-      ? K
-      : [Exclude<O[K], undefined>] extends [readonly number[]]
-        ? K
-        : never]?: Float64Array;
-} extends infer Eligible
-  ? [keyof Eligible] extends [never]
-    ? Record<PropertyKey, never>
-    : Eligible
+  [K in O extends unknown ? keyof O : never]?: (
+    O extends unknown
+      ? K extends keyof O
+        ? Exclude<O[K], undefined>
+        : never
+      : never
+  ) extends infer Value
+    ? [Value] extends [never]
+      ? never
+      : [Value] extends [number]
+        ? Float64Array
+        : [Value] extends [readonly number[]]
+          ? Value['length'] extends infer Width extends number
+            ? number extends Width
+              ? Float64Array
+              : false extends { [N in Width]: [Width] extends [N] ? true : false }[Width]
+                ? never
+                : Float64Array
+            : never
+          : never
+    : never;
+} extends infer Layout
+  ? Float64Array extends Layout[keyof Layout]
+    ? Layout
+    : Record<PropertyKey, never>
   : never;
 
 /**

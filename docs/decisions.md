@@ -556,7 +556,8 @@ runs at the precision of its runtime.
 - **`pull` takes no column for a channel that can be null** (2026-12-27, the agent's call, scour `core.types.mix` D86), over
   writing NaN for null: NaN says a subject has no value, and null is a value its pose holds, so the two would read alike.
   `Columns` strips only `undefined`, refuses scalar-or-vector channels because each column has one
-  layout, and accepts no columns when every channel is excluded. The throw stays for untyped callers. A trace still takes such a channel, since it
+  layout across all pose variants, including one fixed vector width where lengths are known. An excluded key
+  refuses a buffer even on a reused object, and no columns are accepted when every channel is excluded. The throw stays for untyped callers. A trace still takes such a channel, since it
   documents NaN wherever a channel holds no number.
 - **An outline names a blend by a number of its own, not by a role** (2026-12-27, the agent's call, scour
   `core.types.place` D119), over making the generated role string rarer: the engine folds a blend under a private key, so any

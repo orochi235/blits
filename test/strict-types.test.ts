@@ -307,7 +307,23 @@ it('pulls only channels with a single numeric layout', () => {
     none: never;
     label: string;
   }
-  expectTypeOf<keyof Columns<Mixed>>().toEqualTypeOf<'x' | 'maybe' | 'pair' | 'list'>();
+  const buffer = { x: new Float64Array(1), clears: new Float64Array(1) };
+  // @ts-expect-error A reusable buffer cannot carry a nullable channel.
+  expectTypeOf(buffer).toExtend<Columns<Mixed>>();
+  // @ts-expect-error A union pose cannot give the same key scalar and vector layouts.
+  expectTypeOf<{ value: Float64Array }>().toExtend<
+    Columns<{ value?: number } | { value?: [number, number] }>
+  >();
+  // @ts-expect-error Distinct tuple widths cannot share a column.
+  expectTypeOf<{ point: Float64Array }>().toExtend<
+    Columns<{ point: [number, number] | [number, number, number] }>
+  >();
+  expectTypeOf<Pick<Columns<Mixed>, 'x' | 'maybe' | 'pair' | 'list'>>().toEqualTypeOf<{
+    x?: Float64Array;
+    maybe?: Float64Array;
+    pair?: Float64Array;
+    list?: Float64Array;
+  }>();
   expectTypeOf<Columns<{ x?: number | null }>>().toEqualTypeOf<Record<PropertyKey, never>>();
   // biome-ignore lint/suspicious/noExplicitAny: This is the explicitly untyped channel case.
   expectTypeOf<Columns<{ loose: any }>>().toEqualTypeOf<{ loose?: Float64Array }>();
