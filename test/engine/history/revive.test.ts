@@ -454,6 +454,34 @@ it('keeps a paged target rejection without calling the target again', async () =
   expect(asked).toBe(before);
 });
 
+it('restores the cue-time stagger for an unread named subject', async () => {
+  const store = memoryStore();
+  let delay = 20;
+  let asked = 0;
+  const spec = {
+    patch: voice(1000),
+    subjects: ['a'],
+    stagger: () => {
+      asked++;
+      return delay;
+    },
+  };
+  const m = archive(store, () => spec);
+  m.sync(0);
+  const h = m.cue({ ...spec, as: as('named') });
+  m.sync(50);
+  m.sync(80);
+  h.fade({ over: 0 });
+  m.sync(250);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  delay = 80;
+  await m.prepare(50);
+  expect(m.project(50).probe('a').x).toBe(1);
+  m.seek(50);
+  expect(m.probe('a').x).toBe(1);
+  expect(asked).toBe(1);
+});
+
 it('revives each paged run independently when the reviver returns one idle motion', async () => {
   const store = memoryStore();
   const shared = motion();

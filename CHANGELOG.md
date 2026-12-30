@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Paged voices preserve cue-time stagger answers for named subjects.
+
 - Voices restored from immutable history stores can change rate and update their controls.
 
 - With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked

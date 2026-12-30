@@ -19,6 +19,7 @@ import { SentPages } from '../../history/sent-pages.js';
 import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { checkWithin, confine } from '../../mix/signals/bound.js';
+import { Named } from '../../subject/named.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
@@ -121,6 +122,7 @@ interface PackedVoice {
   runs: [Key, Run, boolean?][];
   /** Borrowed velocities whose subjects had yet to acquire a numbered run. */
   loans?: [Key, BorrowedVelocity, boolean?][];
+  namedDelays?: [Key, number | string][];
   weakKeys?: Key[];
   /** The fades are absent from a store written before a leaving kept them. */
   left: [
@@ -302,6 +304,15 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     if (isObjectSubject(subject)) weak.add(key);
     return key;
   };
+  const named = voice.named;
+  const ordered = named?.ordered;
+  const namedDelays =
+    named && ordered
+      ? named.list.map((subject, i): [Key, number | string] => {
+          const delay = ordered[i] as number;
+          return [keyOf(subject), Number.isFinite(delay) ? delay : String(delay)];
+        })
+      : undefined;
   const settled = voice.settled;
   return {
     as: voice.spec.as as Described,
@@ -387,6 +398,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     met: voice.met === null ? null : [...voice.met].map((s) => keyOf(s)),
     metRead: voice.metRead?.map((e) => [keyOf(e.subject), e.seq, e.met]) ?? null,
     staggers: voice.staggers?.pack((subject) => keyOf(subject)),
+    namedDelays,
     weakKeys: [...weak],
   };
 }
@@ -414,6 +426,19 @@ export function reviveVoice<I, O>(
   playable(mix, spec);
   motionChannel(mix.kit, spec.patch, false);
   checkWithin(mix, spec);
+  const keys = mix.keys as Keys;
+  const weak = new Set(d.weakKeys);
+  const subjectOf = (key: Key) => keys.subject(key, weak.has(key)) as I;
+  let named: Named<I> | null;
+  if (spec.subjects && d.namedDelays !== undefined) {
+    const delays = new Map(d.namedDelays.map(([key, delay]) => [subjectOf(key), Number(delay)]));
+    named = new Named(
+      spec.subjects,
+      (subject) => delays.get(subject) ?? spec.stagger?.(subject) ?? 0,
+      mix.recent,
+      mix,
+    );
+  } else named = namedOf(mix, spec);
   const voice = new Voice<I, O>(
     id,
     spec,
@@ -426,7 +451,7 @@ export function reviveVoice<I, O>(
     mix.opts.host,
     mix.send,
     null,
-    namedOf(mix, spec),
+    named,
   );
   confine(mix, voice);
   voice.stints = d.given === undefined ? stintsLeft(d) : (d.stints ?? null);
@@ -464,9 +489,6 @@ export function reviveVoice<I, O>(
   end(voice);
   if (d.played !== undefined) voice.play(d.played, d.playedAt, d.playedSeq);
   voice.resolve();
-  const keys = mix.keys as Keys;
-  const weak = new Set(d.weakKeys);
-  const subjectOf = (key: Key) => keys.subject(key, weak.has(key)) as I;
   const live = (key: Key) => keys.subject(key, weak.has(key)) !== GONE;
   const entries = <T extends [Key, ...unknown[]]>(rows: readonly T[]) =>
     rows.filter(([key]) => live(key));
