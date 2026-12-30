@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A subject holding its final frame during a stagger or fade keeps its elapsed time and stepping state at the end of its pass.
+
 - The playback completion reference covers reverse stagger, owners, spans, and arcs.
 
 - The velocity and replacement references explain when a starting voice contributes to a handoff.

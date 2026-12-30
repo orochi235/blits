@@ -30,7 +30,6 @@ import {
   backsWith,
   type Clock,
   elapsedWith,
-  frozenTime,
   passesOf,
   rateWith,
   rebaseWith,
@@ -1135,14 +1134,6 @@ export class Voice<I, O> {
     );
   }
 
-  /**
-   * Whether a subject past the end of its passes shows nothing: its clock runs back, so it has yet
-   * to reach them, and it does not freeze after.
-   */
-  get hidesPast(): boolean {
-    return !this.freezesAfter && this.backs !== (this.owner !== null && turnedBack(this));
-  }
-
   /** The direction of travel, retaining the clock's direction while it is held. */
   directionAt(now: number): number {
     return heading(this, now, false, true);
@@ -1169,10 +1160,10 @@ export class Voice<I, O> {
   shownAt(raw: number, now: number): number {
     // No first pass, but no time at all either while an owner's owner is back before its start.
     if (this.beginless) return raw === Number.NEGATIVE_INFINITY ? Number.NaN : raw;
-    if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
+    if (raw > this.span) return this.hidesPastAt(now) ? Number.NaN : this.span;
     // Asked only before its start: the call boxes `now`, 16 B a subject a frame (`rated`, 2026-12-16).
-    const before = !(raw >= 0) && this.holdsFirstAt(now);
-    return frozenTime(raw, before, this.freezesAfter, this.span);
+    if (!(raw >= 0)) return this.holdsFirstAt(now) ? 0 : Number.NaN;
+    return raw;
   }
 
   /** The time a subject at voice time `raw` shows, `early` as `before` says; NaN where it shows nothing. */

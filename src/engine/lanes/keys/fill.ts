@@ -371,9 +371,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
     : raw > voice.span
       ? voice.hidesPastAt(this.now)
         ? Number.NaN
-        : voice.freezesAfter
-          ? voice.span
-          : raw
+        : voice.span
       : raw;
   if (!(elapsed >= 0)) {
     data[o + Row.WEIGHT] = 0;

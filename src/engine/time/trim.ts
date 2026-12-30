@@ -445,10 +445,11 @@ function counts(leg: Leg, rebuiltAt: number): boolean {
   return leg.at >= rebuiltAt || leg.to > rebuiltAt;
 }
 
-/** The elapsed times a voice freezes its subjects after, where it does. */
+/** End crossings kept for an after freeze or for a step to a held last frame. */
 function endsOf<I, O>(voice: Voice<I, O>): Zone | null {
   const { span, soonest, latest } = voice;
-  if (!voice.freezesAfter || !Number.isFinite(span)) return null;
+  if ((!voice.freezesAfter && voice.patch.step === undefined) || !Number.isFinite(span))
+    return null;
   return [span + Math.min(0, soonest), span + latest];
 }
 

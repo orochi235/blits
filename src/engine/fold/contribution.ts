@@ -154,9 +154,6 @@ export function contribution<I, O>(
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
-  // A frozen subject's clock stands still at the edge it freezes at: -1 before, 1 after, 0 playing.
-  const still = early ? -1 : voice.freezesAfter && raw > voice.span ? 1 : 0;
-
   const duration = voice.duration;
   const pass = passAt(elapsed, duration, voice.passes);
   const remap = voice.remap;
@@ -227,7 +224,8 @@ export function contribution<I, O>(
     recordHost(this, subject, now);
 
   if (voice.patch.step && held.probed !== now) {
-    // Frozen after, it steps once more to where its last pass ended, and no further; run back
+    const still = early ? -1 : raw > elapsed ? 1 : 0;
+    // Held after, it steps once more to where its last pass ended, and no further; run back
     // past its start, to where it reached it. Before a start it has yet to reach, it does not step.
     // An edge is looked for from where it last stepped, or from where it started if that is later,
     // as for a record put back from a copy made while it waited, so a start crossed since counts.
