@@ -342,7 +342,21 @@ export function formOfParts(
   const loan = scratch.take();
   try {
     const still = solveParts(
-      loan, law, ease, at, ms, x0, x, v0, v, to, g, t, flips, undefined, !deferSettle,
+      loan,
+      law,
+      ease,
+      at,
+      ms,
+      x0,
+      x,
+      v0,
+      v,
+      to,
+      g,
+      t,
+      flips,
+      undefined,
+      !deferSettle,
     );
     if (still && !deferSettle) return 0;
     const { goal: last, start: aim, pose, rate } = loan;

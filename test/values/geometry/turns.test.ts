@@ -234,7 +234,13 @@ it('keeps the same direction when unequally weighted opposite angles switch orde
 
 it.each([360, 2 * Math.PI])('keeps the antipodal cut stable on a turn of %s', (turn) => {
   const weighted = (degrees: number[], weights: number[]) =>
-    meanTurn(degrees.map((d) => (d / 360) * turn), weights, 0, degrees.length, turn);
+    meanTurn(
+      degrees.map((d) => (d / 360) * turn),
+      weights,
+      0,
+      degrees.length,
+      turn,
+    );
   const weights = [0.125, 0.125, 0.125, 0.25];
   const degrees = [0, 45, 135, 225];
   const reference = weighted(degrees, weights);
