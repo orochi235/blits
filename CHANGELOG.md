@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Loading an older voice preserves the motion runs still held by a newer retired voice.
+
 - Paged voices preserve cue-time stagger answers for named subjects.
 
 - Voices restored from immutable history stores can change rate and update their controls.

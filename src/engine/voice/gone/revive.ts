@@ -420,8 +420,8 @@ export function reviveVoice<I, O>(
   const shared =
     supplied !== undefined &&
     (claimed.has(supplied as Motions<unknown>) ||
-      (supplied.owner !== null && (supplied.owner !== mix.owner || supplied.ownerId !== id)));
-  if (supplied !== undefined) claimed.add(supplied as Motions<unknown>);
+      (supplied.pagedBy !== null && (supplied.pagedBy !== mix.owner || supplied.ownerId !== id)));
+  if (supplied !== undefined && !shared) claimed.add(supplied as Motions<unknown>);
   if (shared) spec = { ...spec, patch: historyPatch(spec.patch, supplied.copyForHistory(false)) };
   playable(mix, spec);
   motionChannel(mix.kit, spec.patch, false);

@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { Store } from '../../../src/engine/history/seek/store.js';
+import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { type PackedVoice, reviveVoice } from '../../../src/engine/voice/gone/revive.js';
 import type { HistoryOptions, Paged } from '../../../src/types.js';
@@ -452,6 +453,31 @@ it('keeps a paged target rejection without calling the target again', async () =
   const before = asked;
   expect(m.probe('a').x).toBe(0);
   expect(asked).toBe(before);
+});
+
+it('preserves a retired motion when an older voice is loaded onto the same patch', async () => {
+  const store = memoryStore();
+  const shared = motion();
+  const m = archive(store, () => ({ patch: shared }));
+  m.sync(0);
+  const a = m.cue({ patch: shared, as: as('first') });
+  m.probe('a');
+  m.sync(20);
+  a.fade({ over: 0 });
+  m.sync(100);
+  const b = m.cue({ patch: shared, as: as('second') });
+  shared.set('a', 7);
+  m.sync(130);
+  expect(m.probe('a').x).toBe(7);
+  m.sync(140);
+  b.fade({ over: 0 });
+  m.sync(170);
+  expect(pages(store, 'voice', a.id)).toHaveLength(1);
+  expect(pages(store, 'voice', b.id)).toHaveLength(0);
+  await m.prepare(10);
+  cover((m as Mixer<string, P>).transport, 10);
+  m.seek(130);
+  expect(m.probe('a').x).toBe(7);
 });
 
 it('restores the cue-time stagger for an unread named subject', async () => {
