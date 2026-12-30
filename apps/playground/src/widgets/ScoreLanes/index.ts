@@ -58,6 +58,7 @@ export interface Cut {
   moves?: {
     until: number; // Infinity = nothing holds it
     grows?: true; // more passes push it later too: a group that ends with its last member
+    passesUntil?: number; // when more passes meet a different limit than moving
   };
 }
 

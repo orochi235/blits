@@ -57,11 +57,16 @@ export const settledMarks = (c: Composition): Settled['marks'] => settle(c).mark
  * When group `g`'s own out or end takes it out if a member plays on, ms; undefined for none. blits
  * lets a group go with its last member, so it is asked with one that never ends.
  */
-export function heldEnd(c: Composition, g: Group): number | undefined {
+export function heldEnd(
+  c: Composition,
+  g: Group,
+  probe?: { voice: Voice; edit: 'move' | 'passes' },
+): number | undefined {
   if (g.anchor?.out === undefined && g.anchor?.end === undefined) return undefined;
   const of = heldEnds.get(c) ?? new Map<string, number | undefined>();
   heldEnds.set(c, of);
-  if (of.has(g.id)) return of.get(g.id);
+  const key = JSON.stringify([g.id, probe?.voice.id, probe?.edit]);
+  if (of.has(key)) return of.get(key);
   let id = 'plays on';
   while (everyItem(c).some((x) => x.id === id || x.name === id)) id += '+';
   const endless: Voice = {
@@ -76,8 +81,18 @@ export function heldEnd(c: Composition, g: Group): number | undefined {
     fade: {},
     owner: g.id,
   };
-  const end = settledMarks({ ...c, voices: [endless, ...c.voices] }).get(g.id)?.end;
-  of.set(g.id, end);
+  const voices = probe === undefined ? c.voices : c.voices.map((voice): Voice => {
+    if (voice.id !== probe.voice.id) return voice;
+    if (probe.edit === 'move') {
+      const anchor = fixed(fixed(voice.anchor ?? {}, 'start'), 'in');
+      return { ...voice, start: LATE, anchor };
+    }
+    const { out: _out, end: _end, ...anchor } = voice.anchor ?? {};
+    return { ...voice, loop: true, anchor };
+  });
+  const at = settledMarks({ ...c, voices: [endless, ...voices] }).get(g.id)?.end;
+  const end = at !== undefined && (probe?.edit !== 'move' || at < LATE) ? at : undefined;
+  of.set(key, end);
   return end;
 }
 
