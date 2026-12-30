@@ -2770,6 +2770,24 @@
    "from": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
    "to": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
    "changed": false
+  },
+  {
+   "id": "D70",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 15,
+   "from": "0caba697a10f6d7aba464262f8e3d97e4e4a1f26",
+   "to": "0caba697a10f6d7aba464262f8e3d97e4e4a1f26",
+   "changed": false
+  },
+  {
+   "id": "D71",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 15,
+   "from": "0caba697a10f6d7aba464262f8e3d97e4e4a1f26",
+   "to": "0caba697a10f6d7aba464262f8e3d97e4e4a1f26",
+   "changed": false
   }
  ]
 }

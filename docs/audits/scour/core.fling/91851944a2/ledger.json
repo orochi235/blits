@@ -3,10 +3,7 @@
  "commit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
  "files": [
   "src/fling.ts",
-  "src/fling/track.ts",
-  "src/refuse.ts",
-  "src/testing/deep.ts",
-  "src/warn.ts"
+  "src/fling/track.ts"
  ],
  "occasions": [
   {
@@ -107,6 +104,66 @@
    "at": "2026-12-18T01:01:17.225Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2293076,
+   "minutes": 1.5311833333333333,
+   "at": "2026-12-27T06:20:52.473Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2564088,
+   "minutes": 2.07375,
+   "at": "2026-12-27T06:23:03.235Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2361346,
+   "minutes": 1.6208833333333332,
+   "at": "2026-12-27T06:24:44.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2982622,
+   "minutes": 2.1061166666666664,
+   "at": "2026-12-27T06:26:55.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2370114,
+   "minutes": 1.6204666666666667,
+   "at": "2026-12-27T06:28:36.864Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -142,6 +199,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D125"
    }
   },
   {
@@ -176,6 +237,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D126"
    }
   },
   {
@@ -209,6 +274,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D127"
    }
   },
   {
@@ -242,6 +311,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D128"
    }
   },
   {
@@ -276,6 +349,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D129"
    }
   },
   {
@@ -310,6 +387,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D130"
    }
   },
   {
@@ -344,6 +425,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D131"
    }
   },
   {
@@ -378,6 +463,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D132"
    }
   },
   {
@@ -412,6 +501,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D133"
    }
   },
   {
@@ -455,7 +548,11 @@
      }
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.index",
+    "id": "D134"
+   }
   },
   {
    "id": "D11",
@@ -489,6 +586,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D135"
    }
   },
   {
@@ -522,6 +623,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D136"
    }
   },
   {
@@ -554,6 +659,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D137"
    }
   },
   {
@@ -597,6 +706,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D138"
    }
   },
   {
@@ -638,6 +751,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D139"
    }
   },
   {
@@ -671,6 +788,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D140"
    }
   },
   {
@@ -702,6 +823,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D141"
    }
   },
   {
@@ -733,6 +858,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D142"
    }
   },
   {
@@ -764,6 +893,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D143"
    }
   },
   {
@@ -794,6 +927,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D144"
    }
   },
   {
@@ -824,6 +961,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D145"
    }
   },
   {
@@ -853,6 +994,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D146"
    }
   },
   {
@@ -882,6 +1027,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D147"
    }
   },
   {
@@ -903,6 +1052,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D148"
    }
   },
   {
@@ -924,6 +1077,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D149"
    }
   },
   {
@@ -944,6 +1101,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D150"
    }
   },
   {
@@ -969,6 +1130,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D151"
    }
   },
   {
@@ -989,6 +1154,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D152"
    }
   },
   {
@@ -1009,6 +1178,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D153"
    }
   },
   {
@@ -1053,7 +1226,11 @@
      9
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.index",
+    "id": "D154"
+   }
   },
   {
    "id": "D31",
@@ -1097,7 +1274,11 @@
      9
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.index",
+    "id": "D155"
+   }
   },
   {
    "id": "D32",
@@ -1140,7 +1321,11 @@
      9
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.index",
+    "id": "D156"
+   }
   },
   {
    "id": "D33",
@@ -1164,6 +1349,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D157"
    }
   },
   {
@@ -1202,7 +1391,11 @@
      8
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.index",
+    "id": "D158"
+   }
   },
   {
    "id": "D35",
@@ -1244,7 +1437,11 @@
    "firstOccasion": 7,
    "fix": [
     "test/values/motion/testing-deep.test.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.index",
+    "id": "D159"
+   }
   },
   {
    "id": "D36",
@@ -1271,6 +1468,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D160"
    }
   },
   {
@@ -1298,6 +1499,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D161"
    }
   },
   {
@@ -1325,6 +1530,10 @@
       11
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D162"
    }
   },
   {
@@ -1351,6 +1560,10 @@
       10
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D163"
    }
   },
   {
@@ -2951,6 +3164,284 @@
      8
     ]
    }
+  },
+  {
+   "id": "D96",
+   "claim": "A nested parent fling can move and fling on the pointerup that belongs to its child",
+   "where": "src/fling.ts:345 (up)",
+   "severity": "medium",
+   "scenario": "Put a horizontal fling inside a vertical fling. Press in the child, move 12 px horizontally and 1 px vertically so the child captures, then release at y = 5 without another pointermove. The captured pointerup bubbles to the parent. Its pending press passes the slop test in up and moves and flings the vertical subject even though the child won the drag. The parent should end its press at rest.",
+   "size": "design",
+   "cause": "pointerup bypasses drag ownership arbitration",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A primary pointer of another type replaces a live press",
+   "where": "src/fling.ts:257 (down)",
+   "severity": "medium",
+   "scenario": "On a touchscreen laptop, press the mouse button over the target and hold it still, then touch the same target with the first finger. The finger is primary among touch pointers even while the mouse is still pressed. Before the mouse crosses slop, down treats the touch as proof of a missed mouse release and replaces the mouse press, so subsequent mouse movement is ignored.",
+   "size": "design",
+   "cause": "primary status is scoped to pointer type",
+   "confidence": "sure",
+   "recurs": "D78",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Nested pointer stand-ins lose ownership of the drag when they omit the optional capture query",
+   "where": "src/fling.ts:233 (start)",
+   "severity": "medium",
+   "scenario": "Use nested PointerTarget stand-ins like stage() in test/fling.test.ts, with setPointerCapture but no hasPointerCapture. Dispatch a move first to the child and then to the parent, with both followed axes past slop. The child records its capture, but the parent's start deletes that record because the missing query returns undefined. Both flings start and move their subjects instead of the child retaining ownership.",
+   "size": "function",
+   "cause": "unknown capture status treated as lost",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A press can re-create a subject that its wake listener dropped",
+   "where": "src/fling.ts:300 (down)",
+   "severity": "medium",
+   "scenario": "Use the idle glide and onWake setup from the press teardown case in test/lifecycle.test.ts, but have onWake call m.drop(part) without unbinding the element. The initial zero push wakes the mix and the listener drops the subject. The drag record still matches, so down calls hold, whose set writes motion state for the forgotten subject again. The press should stop writing once the subject has been dropped.",
+   "size": "function",
+   "cause": "drag identity checked after a write without checking subject lifetime",
+   "confidence": "sure",
+   "recurs": "D95",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A target reinserted after losing pointer capture while detached can drag on hover",
+   "where": "src/fling.ts:327 (move)",
+   "severity": "medium",
+   "scenario": "Start a mouse drag on an element, detach it, release the mouse elsewhere, then reinsert the same element with its listeners still attached. As in the removed-captor case in test/fling.test.ts, the element does not hear lostpointercapture. On the next hover move with buttons = 0, the stored captured flag is still true. The handler moves the subject as if the mouse were held, although the browser no longer reports capture and the pointer is up.",
+   "size": "function",
+   "cause": "stale capture flag suppresses missed-release detection",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A primary mouse drag continues after the primary button is released if a secondary button is still held",
+   "where": "src/fling.ts:327 (move)",
+   "severity": "medium",
+   "scenario": "Start dragging with the left mouse button, hold the right button too, then release the left while keeping the right held. Pointer Events report the chord change as a move with buttons = 2 and defer pointerup until the last button goes up. The fling continues following movement and releases on the right button, even though the primary-button drag has already ended.",
+   "size": "function",
+   "cause": "release detection follows the pointer rather than the initiating button",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Moving an edge during a drag can leave a caught drag anchored at the original press",
+   "where": "src/fling.ts:220 (resize)",
+   "severity": "medium",
+   "scenario": "Catch a glide at 1060 with upper bound 1000 and give 120. Drag inward 20 px to 1040, then move the upper bound to 1010 while the pointer stays still. The resize sees carry still return 1040 and skips regripping. Drag back outward 10 px and the subject moves to 1050 because it is still anchored at 1060. The bounds-change and caught-drag decisions require it to stay at 1040 when dragged outward from the new grip.",
+   "size": "function",
+   "cause": "equal current output skips resetting the grip after the limiting edge changes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Sending a spring home on release can re-create a subject that was dropped during the release",
+   "where": "src/fling.ts:176 (letGo)",
+   "severity": "medium",
+   "scenario": "Drag a spring with home set, let the mix settle with the spring held, and release while an onWake listener drops the subject. The home write wakes the listener and drops the run. The following push still runs, and Motions.change takes a fresh slot and can revive the subject. The release should leave the dropped subject forgotten, just as it does when the drop happens before release.",
+   "size": "function",
+   "cause": "subject existence is checked before the home write but not after its wake listeners",
+   "confidence": "sure",
+   "recurs": "D95",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Recovering from a missed release can start a new press after the fling has been torn down",
+   "where": "src/fling.ts:269 (down)",
+   "severity": "medium",
+   "scenario": "Use a spring with home on a pointer target without capture. Drag it away from home, let the mix settle while it is held, and let the pointer up outside the target. On the next press, rest ends the stale drag and its writes wake a host that calls the returned teardown, as in the onWake teardown pattern in test/lifecycle.test.ts. At that point drag is already undefined. The still-running down handler then installs a fresh drag and holds the spring at the new press position with all listeners removed. The spring should finish letting go and head home.",
+   "size": "function",
+   "cause": "down resumes after synchronous teardown during stale-drag recovery",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "A detached captor stays strongly referenced after the browser ends its pointer capture",
+   "where": "src/fling.ts:44 (captors)",
+   "severity": "medium",
+   "scenario": "Start a drag on a DOM element and remove it during the drag. As the comment in start notes, the detached element doesn't hear the capture-loss event. Without a teardown call or another fling starting, the module map still retains the element and its listeners indefinitely, even after the pointer is released and the host has discarded the element.",
+   "size": "design",
+   "cause": "strong global capture entries depend on target events or a later drag",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Reversing a drag outward moves a subject that was caught beyond an edge",
+   "where": "src/fling.ts:196 (carry)",
+   "severity": "medium",
+   "scenario": "Catch a glide at 120 with a hard edge at 100 and the pointer at 0. Move the pointer inward to -10, putting the subject at 110, then reverse outward to -5. The subject moves back to 115 while it is still past the edge. The documented outward hold should keep it at 110.",
+   "size": "function",
+   "cause": "outward travel is measured from the press instead of the previous hold",
+   "confidence": "sure",
+   "recurs": "D76",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "A fixed-width track accepts a union-typed sample that includes another sample width",
+   "where": "src/fling/track.ts:41 (track)",
+   "severity": "low",
+   "scenario": "Create track<[number, number] | [number, number, number]>({ axes: 2 }) to consume positions from a source that can switch between planar and spatial coordinates. The options type permits axes 2 and the resulting add type permits the three-coordinate position, which then throws even though the configured track can only consume planar samples.",
+   "size": "design",
+   "cause": "a union of tuple lengths does not constrain the returned sample type",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
   }
  ],
  "carried": {
@@ -3080,10 +3571,51 @@
    }
   ],
   "after": 11,
-  "lines": 876
+  "lines": 876,
+  "earlier": [
+   {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3054072,
+      "minutes": 2.4853833333333335,
+      "at": "2026-12-07T02:37:31.836Z",
+      "findings": 22
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.32273560000000007,
+      "minutes": 2.8266833333333334,
+      "at": "2026-12-07T02:40:22.443Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 21
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.2772076,
+      "minutes": 2.1099666666666668,
+      "at": "2026-12-07T02:42:30.412Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 19
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
  "lines": 858,
- "reviewAt": "f0aec40cc000e78a93e988400b3b73874d491be8",
+ "reviewAt": "583c281cb0bce5b72333bcfd9311f1229fa5cf50",
  "drifts": [
   {
    "after": 3,
@@ -3092,6 +3624,41 @@
    "kept": 0.999,
    "gained": 2,
    "lost": 1
+  },
+  {
+   "after": 9,
+   "from": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+   "to": "583c281cb0bce5b72333bcfd9311f1229fa5cf50",
+   "kept": 0.853
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 403,
+   "after": 9,
+   "from": "f0aec40cc000e78a93e988400b3b73874d491be8",
+   "to": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+   "to": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+   "changed": false
+  },
+  {
+   "id": "D41",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+   "to": "93b2e4c54cf3ffa4c4f1d1d92bf954f31afcdaf6",
+   "changed": false
   }
  ]
 }

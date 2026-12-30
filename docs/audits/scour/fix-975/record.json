@@ -1,0 +1,511 @@
+{
+ "run": 975,
+ "areas": [
+  {
+   "area": "core.fling",
+   "ledgerCommit": "91851944a2b831e910a9113f8fee3cd5a4a0d1f1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "38e8ad20bcadaccfa39e6b5d37b0bd70e4dd41f8",
+     "defects": [
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": true,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": true,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": true,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "src/fling.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Detached captor retention (scour) | fixed 1501448c3",
+       "sha": "1501448c3"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Nested ownership without a capture query (scour) | fixed 1501448c3",
+       "sha": "1501448c3"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Parent drag on the child’s pointerup (scour) | fixed 1501448c3",
+       "sha": "1501448c3"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Spring release revives a dropped subject (scour) | fixed cba178fe5",
+       "sha": "cba178fe5"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Press revives a subject dropped by a wake listener (scour) | fixed cba178fe5",
+       "sha": "cba178fe5"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Reversal moves a caught subject outward (scour) | fixed f1e9f09b4",
+       "sha": "f1e9f09b4"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] A moved edge leaves the original grip in place (scour) | fixed f1e9f09b4",
+       "sha": "f1e9f09b4"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Another pointer type replaces a live press (scour) | fixed f8f85a7ea",
+       "sha": "f8f85a7ea"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Missed-release recovery restarts a torn-down fling (scour) | fixed 28ef81884",
+       "sha": "28ef81884"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Hover moves a reinserted target’s subject (scour) | fixed 214830b6e",
+       "sha": "214830b6e"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] A secondary button keeps the primary drag alive (scour) | fixed 214830b6e",
+       "sha": "214830b6e"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour975-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6342383500000001,
+     "minutes": 14.670441666666669
+    }
+   ]
+  },
+  {
+   "area": "core.color.blend-modes",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "38e8ad20bcadaccfa39e6b5d37b0bd70e4dd41f8",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/take.ts",
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "question",
+       "line": "[D39] Exact norm cancellation leaves a residual (scour) | question (implementation pending). The residual reproduced in a throwaway test. A scaled accumulator still needs to carry through scalar, vector, and role folds and take the root once.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Stationary packed motion loses layers (scour) | question (implementation and benchmark pending). Motion preparation still averages the authored stops in place. The endpoint-preserving solver change is open, and the fleet benchmark could not run with networking disabled.",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour975-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.color.color",
+   "ledgerCommit": "99595a446e62b6ac388c36d0b360e76225338a82",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "38e8ad20bcadaccfa39e6b5d37b0bd70e4dd41f8",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/values/color/blend-modes.ts",
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/spaces.ts",
+        "src/values/color/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Signed averaging coverage renders as a blend tag (scour) | not a defect (no longer applies). A throwaway check confirmed that the reported signed white poses leave the backdrop unchanged in `toHex` and `layHex` and emit transparent CSS.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "question",
+       "line": "[D42] Tween from a folded layer disappears (scour) | question (implementation pending). A throwaway check reproduced the disappearance. The solver still interpolates the layer tag as signed coverage.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Retarget can expose hidden coverage (scour) | question (implementation pending). Coverage still infers whether a retargeted sample is a layer from its numbers. The stretch needs to preserve which stops were authored as layers.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "question",
+       "line": "[D45] Hue solve treats a layer tag as coverage (scour) | question (implementation pending). The hue solver still receives the tagged stop and needs the decoded color coordinates.",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour975-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.057658031818181826,
+     "minutes": 1.3336765151515153
+    }
+   ]
+  },
+  {
+   "area": "core.fold.fold",
+   "ledgerCommit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "38e8ad20bcadaccfa39e6b5d37b0bd70e4dd41f8",
+     "defects": [
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts",
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts",
+        "src/engine/lanes/pull/copyout.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts",
+        "src/engine/lanes/pull/copyout.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/typed-bounds.ts",
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/typed-bounds.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/rest-equality.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/take.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D78",
+       "verdict": "not a defect",
+       "line": "[D78] `pose()` uses an old copy callback (scour) | not a defect (no longer applies). Blank poses call the current channel copy.",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "not a defect",
+       "line": "[D77] Reused output bypasses a replacement copy (scour) | not a defect (no longer applies). Fold, held-pose, and lane copy paths check the current channel’s reuse eligibility.",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "not a defect",
+       "line": "[D75] An absent inherited channel appears in spreads (scour) | not a defect (no longer applies). The absence mask is non-enumerable, and a later contribution restores enumerability.",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "not a defect",
+       "line": "[D72] A rested channel throws on an inherited getter (scour) | not a defect (no longer applies). Pose writes can shadow read-only inherited fields with own fields.",
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": "not a defect",
+       "line": "[D74] Failed cleanup leaves the lending stack populated (scour) | not a defect (no longer applies). Stack restoration runs in `finally`, and cleanup attempts each remaining field independently.",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "not a defect",
+       "line": "[D71] Frozen bounds clamping loses metadata (scour) | not a defect (no longer applies). A channel’s clamp callback receives the original value and its bounds.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "not a defect",
+       "line": "[D73] Bounds replace numeric-looking text (scour) | not a defect (no longer applies). Indexed clamping skips elements other than numbers and bigints.",
+       "sha": null
+      },
+      {
+       "id": "D80",
+       "verdict": "not a defect",
+       "line": "[D80] A mutating fold shares nested callable state (scour) | not a defect (no longer applies). Rest validation detects nested mutable data shared by the default copier and requires a channel copy.",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "not a defect",
+       "line": "[D70] A copied native rest compares unequal (scour) | not a defect (no longer applies). Rest equality compares regular expressions, errors, and boxed primitives by content.",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "not a defect",
+       "line": "[D76] A shared merge scratch object overwrites other fields (scour) | not a defect (no longer applies). The lending path saves each result before another merge can overwrite it.",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour975-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5765803181818182,
+     "minutes": 13.33676515151515
+    }
+   ]
+  }
+ ],
+ "commit": "38e8ad20bcadaccfa39e6b5d37b0bd70e4dd41f8",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T05:38:09.682Z",
+ "landing": "left out: scour975-group-b1 is not in main; red: batch/2026-12-30-scour975 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-30-scour975; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-975",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4,
+     "total": 4
+    }
+   },
+   "costUsd": 0.201908,
+   "at": "2026-12-30T06:17:21.692Z"
+  }
+ ]
+}
