@@ -902,3 +902,45 @@ it('compares both clones with the state they copy', () => {
     'clone() gives a state unequal to the one it was given',
   );
 });
+
+it.each([
+  [
+    'Map entry',
+    (good: boolean, capture: number) =>
+      new Map([
+        ['count', +good],
+        ['capture', capture],
+      ]),
+  ],
+  [
+    'alias',
+    (good: boolean) => {
+      const right = { n: 1 };
+      return { right, left: good ? right : { n: 0 } };
+    },
+  ],
+  ['empty object', (good: boolean) => (good ? {} : undefined)],
+  ['container kind', (good: boolean) => (good ? {} : [])],
+  ['extra key', (good: boolean) => (good ? { n: 1 } : { n: 1, extra: true })],
+] as const)('checks stable packed %s across unpack', (_name, encode) => {
+  class State {
+    constructor(privateValue: boolean) {
+      this.#good = privateValue;
+    }
+    #good: boolean;
+    packed(capture: number) {
+      return encode(this.#good, capture);
+    }
+  }
+  let capture = 0;
+  const p = patch<object, Pose, State>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => new State(true),
+    clone: () => new State(true),
+    pack: (state) => state.packed(++capture),
+    unpack: () => new State(false),
+  });
+  expect(checkPatch(p, { subject: {} }).some((problem) => problem.startsWith('unpack()'))).toBe(
+    true,
+  );
+});

@@ -397,7 +397,14 @@ export function checkPatch<I, O, S = void, H = unknown>(
         if (patch.clone === undefined) checkDefault(initial, note, attempt);
         else {
           const baseline = patch.pack === undefined ? failed : attempt('state()', fresh);
-          checkClone(patch.clone.bind(patch), patch.pack?.bind(patch), initial, baseline, note, attempt);
+          checkClone(
+            patch.clone.bind(patch),
+            patch.pack?.bind(patch),
+            initial,
+            baseline,
+            note,
+            attempt,
+          );
         }
         if (patch.pack && patch.unpack) {
           const record = attempt('state()', fresh);
@@ -420,7 +427,10 @@ function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
   const wave = wavePlanOf(patch);
   const channels = new Map(wave?.writes.map((key, i) => [key, wave.channels[i]]));
   return Object.fromEntries(
-    patch.writes.map((key) => [key, channels.get(key) ?? ownChannel(patch.kit, key as keyof O) ?? open]),
+    patch.writes.map((key) => [
+      key,
+      channels.get(key) ?? ownChannel(patch.kit, key as keyof O) ?? open,
+    ]),
   ) as unknown as Kit<O>;
 }
 
@@ -478,31 +488,72 @@ function packState<S>(
 
 /** Retain the fields stable across two encodings of the same state. */
 function matchesPacked(a: unknown, b: unknown, actual: unknown): boolean {
-  const pending = [[a, b, actual]];
-  const visited = new Set<object>();
-  const plain = (v: unknown): v is Record<PropertyKey, unknown> =>
-    typeof v === 'object' &&
-    v !== null &&
-    (Array.isArray(v) ||
-      Object.getPrototypeOf(v) === Object.prototype ||
-      Object.getPrototypeOf(v) === null);
+  const pending: [unknown, unknown, unknown][] = [[a, b, actual]];
+  const visited = new Map<object, Map<object, Set<object>>>();
+  const object = (v: unknown): v is object => typeof v === 'object' && v !== null;
+  const kind = (v: object) => {
+    if (Array.isArray(v)) return Array;
+    if (v instanceof Map) return Map;
+    if (v instanceof Set) return Set;
+    const proto = Object.getPrototypeOf(v);
+    return proto === Object.prototype ? Object : proto === null ? null : undefined;
+  };
+  const entries = (value: object): Map<unknown, unknown> => {
+    if (value instanceof Map) return value;
+    if (value instanceof Set)
+      return new Map([...value].filter((key) => !object(key)).map((key) => [key, key]));
+    return new Map(Reflect.ownKeys(value).map((key) => [key, Reflect.get(value, key)]));
+  };
   while (pending.length > 0) {
-    const [x, y, z] = pending.pop() as unknown[];
-    if (!plain(x)) {
-      if (equal(x, y) && !equal(x, z)) return false;
+    const [x, y, z] = pending.pop() as [unknown, unknown, unknown];
+    if (equal(x, y)) {
+      if (!equal(x, z)) return false;
       continue;
     }
-    if (visited.has(x)) continue;
-    visited.add(x);
-    if (!plain(y)) continue;
-    if (Array.isArray(x) && Array.isArray(y) && x.length === y.length) {
-      if (!Array.isArray(z) || z.length !== x.length) return false;
+    if (!object(x) || !object(y)) continue;
+    const container = kind(x);
+    if (container === undefined || container !== kind(y)) continue;
+    if (!object(z) || container !== kind(z)) return false;
+    let bySecond = visited.get(x);
+    if (bySecond === undefined) {
+      bySecond = new Map();
+      visited.set(x, bySecond);
     }
-    for (const key of Reflect.ownKeys(x)) {
-      if (!Object.hasOwn(y, key)) continue;
-      if ((!plain(z) || !Object.hasOwn(z, key)) && equal(x[key], y[key])) return false;
-      pending.push([x[key], y[key], plain(z) ? z[key] : undefined]);
+    let compared = bySecond.get(y);
+    if (compared === undefined) {
+      compared = new Set();
+      bySecond.set(y, compared);
     }
+    if (compared.has(z)) continue;
+    compared.add(z);
+
+    const first = entries(x);
+    const second = entries(y);
+    const actual = entries(z);
+    const objectKeys = (map: Map<unknown, unknown>) => [...map.keys()].filter(object);
+    const secondObjects = x instanceof Map ? objectKeys(second) : [];
+    const actualObjects = x instanceof Map ? objectKeys(actual) : [];
+    let ordinal = 0;
+    let common = 0;
+    for (const [key, value] of first) {
+      const positional = x instanceof Map && object(key);
+      const next = positional ? secondObjects[ordinal] : key;
+      const found = positional ? actualObjects[ordinal++] : key;
+      if (positional && next === undefined) continue;
+      if (!second.has(next)) continue;
+      if (positional && found === undefined) return false;
+      if (!actual.has(found)) return false;
+      common++;
+      if (positional) pending.push([key, next, found]);
+      pending.push([value, second.get(next), actual.get(found)]);
+    }
+    if (
+      !(x instanceof Set) &&
+      common === first.size &&
+      common === second.size &&
+      actual.size !== common
+    )
+      return false;
   }
   return true;
 }
@@ -517,26 +568,28 @@ function checkClone<S>(
 ): void {
   const copiesOf = (source: S) => {
     const origins = new WeakMap<object, object>();
-    const before = snapshot(source, origins);
+    const before = snapshot(source);
+    const identities = snapshot(source, origins);
     const copy = () => {
       const made = attempt('clone()', () => clone(source));
-      if (!equal(source, before, true, origins)) note('clone() changed the state it was given');
+      if (!equal(source, identities, true, origins)) note('clone() changed the state it was given');
       return made;
     };
     const copies = [copy(), copy()];
-    for (const made of copies) {
-      if (made === failed) continue;
+    const independent = copies.filter((made) => {
+      if (made === failed) return false;
       if (!equal(made, before, true)) note('clone() gives a state unequal to the one it was given');
       else if (typeof source === 'object' && source !== null && made === source)
         note('clone() hands back the state itself, not a copy');
       else {
         const at = sharedIn(made, source, 'state');
-        if (at !== undefined)
-          note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
+        if (at === undefined) return true;
+        note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
       }
-    }
-    const [first, second] = copies;
-    if (first !== failed && second !== failed && sharedIn(second, first, 'state') !== undefined)
+      return false;
+    });
+    const [first, second] = independent;
+    if (independent.length === 2 && sharedIn(second, first, 'state') !== undefined)
       note('clone() shares mutable state between copies');
     return copies;
   };
