@@ -15,7 +15,7 @@ export function hitsOn(
 ): void {
   if (!v.hits?.length || clock < 0) return;
   if (clock === 0) {
-    clip.ticks = v.hits.filter((hit) => hit.at <= elapsed).map(() => 0);
+    clip.ticks = v.hits.filter((hit) => Math.abs(hit.at - elapsed) <= 1e-9).map(() => 0);
     clip.tickStart = opens - clip.start;
     clip.tickFrom = opens;
     clip.tickPasses = 1;

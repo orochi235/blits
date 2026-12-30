@@ -10,6 +10,7 @@ import type {
 import type { Ref } from '../../voice/ref.js';
 import type { Voice } from '../../voice/voice.js';
 import { nextForward, ranOnFrom, shortOf } from '../map.js';
+import { placedAt } from '../started.js';
 import {
   clockBounds,
   keyOf,
@@ -20,6 +21,9 @@ import {
   runsOn,
 } from './book-items.js';
 import { throwLater } from './ticker.js';
+
+/** Ms within which a hit counts as reached where its voice starts. */
+const REACHED = 1e-9;
 
 /** A clock read further than this from the offset's prediction is a jump, not jitter. */
 const RESYNC_MS = 50;
@@ -433,6 +437,11 @@ export class Book<I, O> implements Booker {
     return true;
   }
 
+  /** Whether a played booking still falls where it did, as where a voice cued with a `seek` starts. */
+  private unmoved(b: Booking<I, O>, time: number | undefined): boolean {
+    return time !== undefined && Math.abs(time - b.time) <= RETIME_MS;
+  }
+
   /** Records the latest voice jump and reports a seek that could move a queued crossing. */
   private afterSeek(b: Booking<I, O>): boolean {
     const { voice } = b;
@@ -634,7 +643,8 @@ export class Book<I, O> implements Booker {
       } else if (
         (played || b.past) &&
         this.afterSeek(b) &&
-        (played || at > voice.elapsedAt(prev))
+        (played || at > voice.elapsedAt(prev)) &&
+        !(played && this.unmoved(b, this.timeOfHit(voice, hits, pass, i, end, prev)))
       ) {
         // The voice can come to it again from where the seek put it. One yet to start jumps only as its
         // start moves.
@@ -736,6 +746,9 @@ export class Book<I, O> implements Booker {
         : nextForward(voice, elapsed, shortOf(since ?? this.loAt));
     const stop = voice.state === 'done' ? Math.min(end ?? voice.doneAt, voice.doneAt) : end;
     if (!Number.isFinite(t) || (stop !== undefined && t >= stop)) return undefined;
+    // What a seek put behind it before it started, its own or an owner's, it never plays.
+    const opened = placedAt(voice);
+    if (t <= opened + REACHED && elapsed < voice.elapsedAt(opened) - REACHED) return undefined;
     return this.host.hostOf(t);
   }
 }

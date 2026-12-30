@@ -314,10 +314,8 @@ describe('compiling groups', () => {
       same(built, m);
       expect(took[0]).toEqual(took[1]);
       const events = took[1]?.map((t) => (t as unknown[])[0]);
-      // Behind its seek, 'up' is taken late, as a voice's is; running back, it books none.
-      expect(events?.filter((e) => e === 'up' || e === 'late')).toEqual(
-        over.rate === undefined ? ['up'] : [],
-      );
+      // Its seek skips 'up', as a voice's does; running back, it books none.
+      expect(events?.filter((e) => e === 'up' || e === 'late')).toEqual([]);
       const marks = (x: Mix<Subject, Mixed>) => x.marks(0, 5000).map((k) => [k.tags, k.score]);
       expect(marks(built.mix)).toEqual(marks(m));
     }

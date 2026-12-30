@@ -74,12 +74,19 @@ describe('a span header’s budget', () => {
 });
 
 describe('a group header’s hits', () => {
-  it('include one its seek passed, which the player books late', () => {
+  it('leave out one its seek passed, which the player skips', () => {
     const c = comp(
       [voice({ id: 'a', patch: keys, owner: 'o' })],
-      [group({ id: 'o', start: 1000, seek: 300, hits: [{ at: 100, event: 'x' }] })],
+      [
+        group({
+          id: 'o',
+          start: 1000,
+          seek: 300,
+          hits: [100, 300, 400].map((at) => ({ at, event: 'x' })),
+        }),
+      ],
     );
-    expect(laid(c).headers[0]?.ticks).toEqual([800]);
+    expect(laid(c).headers[0]?.ticks).toEqual([1000, 1100]);
   });
 });
 

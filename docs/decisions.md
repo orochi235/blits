@@ -1467,6 +1467,14 @@ out or the out cutting off a coast, can participate in a consistent cycle. Refus
 when its known offsets make it contradictory. Offsets through a variable owner clock or a query that
 chooses by time can be unknown, so those bounds alone do not justify refusing a cue.
 
+### A cue's `seek` skips the hits behind it
+
+A voice cued with a `seek`, or under an owner with one, never plays the hits the seek put behind it (Mike, 2026-12-29,
+scour `apps.playground.blits.clip` D109). A seek of a playing voice already skipped what it jumped over, and a named
+mark already went by the first pass that reaches it from the start. Hits did neither: one cued ahead sounded before its
+voice started, and a loop cued several passes in played every hit it had skipped together. A voice whose start has gone by
+still takes what it missed since that start late. The playground's score draws none before the cue, on clips and headers alike.
+
 ### Anchor joins order marks by mix time
 
 A mark carries its mix time alongside its reading on the owner’s clock. Apply an offset on

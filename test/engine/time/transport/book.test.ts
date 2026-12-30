@@ -550,3 +550,59 @@ it('does not book a child hit beyond its ancestor’s known fade end', () => {
   sync(10);
   expect(hits().some((hit) => hit.event === 'clunk')).toBe(false);
 });
+
+describe('hits a seek puts behind a voice before it starts', () => {
+  const pair = [
+    { at: 100, event: 'A' },
+    { at: 300, event: 'B' },
+  ];
+  type B = ReturnType<typeof booked>;
+  const voice = (b: B, spec: object) =>
+    b.m.cue({ patch: still, loop: false, hits: pair, ...spec } as Parameters<B['m']['cue']>[0]);
+  const cases: [string, (b: B) => unknown, [string, number][]][] = [
+    ['by its cue, ahead of its start', (b) => voice(b, { start: 500, seek: 200 }), [['B', 600]]],
+    ['by its cue, starting at once', (b) => voice(b, { seek: 200 }), [['B', 100]]],
+    ['but not one it starts on', (b) => voice(b, { start: 500, seek: 300 }), [['B', 500]]],
+    ['by its handle, still pending', (b) => voice(b, { start: 500 }).seek(200), [['B', 600]]],
+    [
+      'several passes in',
+      (b) => voice(b, { start: 500, seek: 1000, loop: 4 }),
+      [
+        ['B', 600],
+        ['A', 800],
+        ['B', 1000],
+      ],
+    ],
+    ['stopped past them', (b) => voice(b, { start: 500, seek: 200, rate: 0 }), []],
+    [
+      'by an owner’s cue',
+      (b) => voice(b, { owner: b.m.owns({ start: 500, seek: 200 }) }),
+      [['B', 600]],
+    ],
+    [
+      'as the owner itself',
+      (b) => {
+        const owner = b.m.owns({ start: 500, seek: 200, hits: pair });
+        b.m.cue({ owner, patch: still, loop: true });
+      },
+      [['B', 600]],
+    ],
+  ];
+  it.each(cases)('are skipped %s', (_name, cue, expected) => {
+    const b = booked({ late: Number.POSITIVE_INFINITY }, 0);
+    b.sync(0);
+    cue(b);
+    b.run(16, 1300);
+    const got = b.hits().filter((h) => !h.canceled);
+    expect(got.map((h) => [h.event, h.when])).toEqual(expected);
+  });
+
+  it('leaves late what a voice whose start has gone by missed since', () => {
+    const b = booked({ late: Number.POSITIVE_INFINITY }, 0);
+    b.sync(0);
+    b.sync(400);
+    voice(b, { start: 50, seek: 50 });
+    b.sync(416);
+    expect(b.hits()[0]).toMatchObject({ event: 'A', lateBy: 316 });
+  });
+});

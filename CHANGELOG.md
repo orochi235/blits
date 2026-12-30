@@ -6,6 +6,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- `book` skips the hits that a cue's `seek`, or its owner's, puts behind the voice. One cued ahead was booked before the voice started,
+  and one starting at once got them all late together. A voice whose start has gone by still takes what it missed late.
+
+- `book` no longer hands over a hit twice where it falls at the start of a voice cued with a `seek`.
+
 - With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked
   again at the next drop or late meeting, so a stagger that answers differently each time played on differently.
 - Let a watcher request a subject’s pose and voice weights as part of the watched visit.

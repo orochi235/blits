@@ -322,7 +322,7 @@ it('moves a clipped reverse clip to its requested position', () => {
   expect(drawn(moved).clip('a')?.start).toBe(150);
 });
 
-it('omits a hit before the cue even if the booker takes it late', () => {
+it('omits a hit its seek passed, which the booker skips', () => {
   const { clip } = drawn(
     comp([once('a', { start: 1000, seek: 200, hits: [{ at: 100, event: 'hit' }] })]),
   );
@@ -544,7 +544,7 @@ it('starts fading at the body when a negative seek delays an unfrozen voice', ()
   expect(clipPolygon(a, s, 0, 10, 2000)).toContain('1300,10 1500,0');
 });
 
-it('books all hits through a stationary voice and group’s initial seek at the cue', () => {
+it('books only the hit a stationary voice and group’s initial seek stands on', () => {
   const hits = [
     { at: 200, event: 'early' },
     { at: 400, event: 'exact' },
@@ -566,8 +566,8 @@ it('books all hits through a stationary voice and group’s initial seek at the 
   );
   const { clips, headers } = clipsOf(c, subjects, { built: compile(c, subjects) });
   const a = clips.find((v) => v.id === 'v');
-  expect(a && tickTimes(a, 1000)).toEqual([500, 500]);
-  expect(headers[0]?.ticks).toEqual([500, 500]);
+  expect(a && tickTimes(a, 1000)).toEqual([500]);
+  expect(headers[0]?.ticks).toEqual([500]);
 });
 
 it('draws a reverse-owned header from its chronological entry, preserving the cue mark', () => {
@@ -705,7 +705,7 @@ it('renders one hit pass at undelayed voice time even when the subjects spread a
   expect(a && tickTimes(a, 2000)).toEqual([100]);
 });
 
-it('books a held child’s reached hits and hides a child whose stationary owner starts past its end', () => {
+it('skips a held child’s hits behind its owner’s seek and hides a child whose stationary owner starts past its end', () => {
   const c = comp(
     [
       once('a', { owner: 'o', hits: [{ at: 100, event: 'hit' }], loop: 2 }),
@@ -715,7 +715,7 @@ it('books a held child’s reached hits and hides a child whose stationary owner
   );
   const { clip } = drawn(c);
   const a = clip('a');
-  expect(a && tickTimes(a, 2000)).toEqual([0]);
+  expect(a && tickTimes(a, 2000)).toEqual([]);
   expect(clip('b')).toMatchObject({ passes: 0, empty: true });
 });
 
@@ -906,7 +906,7 @@ it('keeps overlapping fades from owners with different anchored ends', () => {
 it.each([0, 100])('books hits with %s ms of delay on every subject', (delay) => {
   const hits = [{ at: 50, event: 'hit' }];
   const stagger = { code: `() => ${delay}` };
-  const stopped = drawn(comp([once('a', { start: 500, rate: 0, seek: 100, hits, stagger })])).clip(
+  const stopped = drawn(comp([once('a', { start: 500, rate: 0, seek: 50, hits, stagger })])).clip(
     'a',
   );
   expect(stopped && tickTimes(stopped, 2000)).toEqual([500]);

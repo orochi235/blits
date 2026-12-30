@@ -30,6 +30,15 @@ export function holdStart(owner: object, at: number | undefined): void {
 }
 
 /**
+ * The mix time a voice was placed to start, on its owners' clocks and no sooner than they were. One cued
+ * or first synced after that starts later, and what it missed since is late.
+ */
+export function placedAt<I, O>(voice: Voice<I, O>): number {
+  const { owner, start } = voice;
+  return owner === null ? start : Math.max(placedAt(owner), firstUnder(owner, start));
+}
+
+/**
  * The mix time a voice started, or will by its owners' controls now: where its owner's clock first read
  * its start, and no sooner than its owner started, though that clock is read on from before then.
  */

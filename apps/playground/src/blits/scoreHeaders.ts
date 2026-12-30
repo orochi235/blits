@@ -98,15 +98,15 @@ export function headerOf(
 
 /**
  * Score ms of each of `g`'s hits, its clock reading `elapsed` at `from` and running at `clock`: those
- * before its end, one its seek passed included, which the player's booker takes late. blits books
- * none while a clock runs back.
+ * before its end. blits skips one its seek passed, and books none while a clock runs back.
  */
 function hitTimes(g: Group, from: number, end: number, clock: number, elapsed: number): number[] {
   if (!g.hits?.length || clock < 0) return [];
-  if (clock === 0) return from < end ? g.hits.filter((x) => x.at <= elapsed).map(() => from) : [];
+  if (clock === 0)
+    return from < end ? g.hits.filter((x) => Math.abs(x.at - elapsed) <= 1e-9).map(() => from) : [];
   return g.hits
     .map((x) => from + (x.at - elapsed) / clock)
-    .filter((t) => t < end)
+    .filter((t) => t >= from - 1e-9 && t < end)
     .sort((a, b) => a - b);
 }
 
