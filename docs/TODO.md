@@ -271,6 +271,12 @@ Owner tags:
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
+- **[agent] A plain cue costs about 1.6× what it did in 3.1.1** (2026-12-29, msb-uai,
+  `bench/runs/2026-12-29-placement-shortcut.txt`): 100 cues at numbers, no owner and no anchor, take 0.82 ms against
+  0.52, about 3 µs more each. They never reach the placement check, so something else on the way through `cue` does it.
+  Never profiled or bisected. A child cued under an owner still to be placed (`waiting`) costs 10 µs against 2, which
+  is the check itself: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/placement.mjs`'s `free` is
+  within 5% of 3.1.1, or a README bullet says why not. Measure it before a release.
 - **[agent] The `spans` row costs 13.5 ms a frame at 1,000 subjects** (studio, 2026-12-22, `FRAMES` 100, 300 and
   1500 all 13.5–14.2, so nothing piles up): about 1,100 one-subject clips under 110 staggered spans of one owner, near
   60× `named`'s cost a voice. Never profiled. Closes when a `cpuprof.sh spans` run names what leads and it is cut, or
@@ -537,6 +543,10 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
+- **[waiting] GitHub's six `domutils` alerts, two of them high** (2026-12-29): it reaches only the site's build, through
+  `astro`, `svgo` and `css-select` 6, where it reads our own SVGs. No published package has a dependency. The patched
+  4.1.0 needs `css-select` 7, and `svgo` 4.1.0 asks for `^6`. Overriding both by hand gave a lockfile with no
+  `css-select` in it. Closes when an `svgo` that takes `css-select` 7 is installed through `astro` and the alerts clear.
 - **[agent] Check `/examples/blend-modes/` under `?panel`** (2026-12-09): headless Chrome lost the
   demo's GPU context, so it needs a real browser. Closes when someone picks two modes there, holds
   the clock, scrubs back past the second pick, and sees the large preview switch back.
