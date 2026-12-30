@@ -86,23 +86,23 @@ export function picking(
   };
   /** The latest hover left, letting go of any whose subject has gone meanwhile. */
   const newest = (): { subject: unknown } | null => {
-    for (const [viewer, hovered] of [...rows].reverse()) {
-      if (hovered === row || hooks.lists(hovered.subject)) return hovered;
-      rows.delete(viewer);
+    let latest: { subject: unknown } | null = null;
+    for (const [viewer, hovered] of rows) {
+      if (hooks.lists(hovered.subject)) latest = hovered;
+      else rows.delete(viewer);
     }
-    return null;
+    return latest;
   };
   const outline = (next: { subject: unknown } | null, viewer: string | undefined) => {
     if (next === null && viewer === undefined) rows.clear();
     rows.delete(viewer);
     if (next !== null) rows.set(viewer, next);
-    row = next ?? newest();
+    row = newest();
     hooks.follow();
     redraw();
   };
   /** Lets go of row hovers whose subjects the selected mix no longer knows. */
   const revalidateRows = () => {
-    for (const [viewer, hovered] of rows) if (!hooks.lists(hovered.subject)) rows.delete(viewer);
     const left = newest();
     if (left === row) return;
     row = left;
@@ -240,6 +240,13 @@ export function picking(
     /** Whether what is outlined can move with nothing to tell of it. */
     following: () => row !== null || pointer !== null,
     /** Finds the hover again and draws the outline where its subject is now. */
-    refresh: () => (pointer === null ? redraw() : hover(pointer, pathAt(pointer))),
+    refresh: () => {
+      if (row !== null && !hooks.lists(row.subject)) {
+        row = newest();
+        hooks.follow();
+      }
+      if (pointer === null) redraw();
+      else hover(pointer, pathAt(pointer));
+    },
   };
 }

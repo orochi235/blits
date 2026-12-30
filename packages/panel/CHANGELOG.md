@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Discard hover outlines for subjects the selected mix has dropped.
+
 - Keep the active page hover when a different pointer exits, and restore the latest remaining pointer when needed.
 
 - Consume Escape when it cancels page picking so the key does not also dismiss a page dialog.
