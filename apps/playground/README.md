@@ -355,7 +355,7 @@ holds, boxes nesting as the groups do; a span's children are chained by a dashed
 player's full mix each frame: a voice or group still `pending` has a dashed outline, one playing a
 heavy one, one `done` a faint one, and an edge is dim until what it waits on has happened. An edge
 that sets a mark is met when its own voice has passed that mark. One into a join or a query is met
-when its source's state says the awaited mark is behind it, which ignores the anchor's `by`.
+when the awaited mark, adjusted by the anchor's `by`, has been reached.
 
 ## Both
 
