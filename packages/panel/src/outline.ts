@@ -11,7 +11,7 @@ export class Outline {
     }
     if (this.overlay.el === null)
       Object.assign(this.overlay.open().style, {
-        border: '2px solid #e0457b',
+        boxShadow: 'inset 0 0 0 2px #e0457b',
         borderRadius: '2px',
         boxSizing: 'border-box',
       });

@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Fit the outline within the bounds of thin subjects.
+
 - Keep page backdrop styles from dimming the page under panel outlines and circles.
 
 - Restore active overlays to the top layer when the page hides their popovers.
