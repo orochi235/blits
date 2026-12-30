@@ -278,7 +278,7 @@ export class Places<I> extends Grid {
     wanted: number | undefined,
     when: When & { by: PlacedIn },
     reach: number,
-    effects: SeekEffects | null,
+    effects: SeekEffects | null = null,
   ): number {
     const had = this.at.get(subject);
     if (had !== undefined) return had;
@@ -403,7 +403,7 @@ export class Places<I> extends Grid {
               if (oldRelease === undefined) delete origin.released;
               else origin.released = oldRelease;
             }
-            this.xy.set(oldPosition, i * this.axes);
+            if (oldPosition.length > 0) this.xy.set(oldPosition, i * this.axes);
             if (unpositioned) this.unpositioned.add(i);
             else this.unpositioned.delete(i);
             this.dirty = true;

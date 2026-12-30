@@ -36,26 +36,31 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
       if (keys !== null) {
         const pages = new PagedLives();
         const batch = { collect: pages.add, sent: new SentPages() };
-        left.outgoing(first, frames, from, (e) => {
-          const key = keys.key(e.subject);
-          pageSends(mix, voice, e.subject, e.held, reach, batch);
-          pageOut(
-            mix,
-            'left',
-            voice.id,
-            key,
-            [e],
-            (x) => [
-              x.held === null ? null : packWhole(mix, voice, x.held),
-              x.sync,
-              x.ramp,
-              x.parted,
-            ],
-            reach,
-            e.order,
-            pages.add,
-          );
-        });
+        left.outgoing(
+          first,
+          frames,
+          (e) => {
+            const key = keys.key(e.subject);
+            pageSends(mix, voice, e.subject, e.held, reach, batch);
+            pageOut(
+              mix,
+              'left',
+              voice.id,
+              key,
+              [e],
+              (x) => [
+                x.held === null ? null : packWhole(mix, voice, x.held),
+                x.sync,
+                x.ramp,
+                x.parted,
+              ],
+              reach,
+              e.order,
+              pages.add,
+            );
+          },
+          from,
+        );
         const records = pages.packed();
         if (records.length > 0) {
           page(mix.transport, records, reach);

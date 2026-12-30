@@ -86,11 +86,13 @@ it('prepares frames paged after the store took its asynchronous snapshot', async
     },
   };
   const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
-  for (const t of [0, 100, 200]) m.sync(t);
+  m.sync(0);
+  const older = m.seq;
+  for (const t of [100, 200]) m.sync(t);
   const frame = m.seq;
   m.sync(300);
   await expect(m.prepare(Number.NaN)).rejects.toThrow(RangeError);
-  const pending = m.prepare({ frame });
+  const pending = m.prepare({ frame: older });
   await Promise.resolve();
   m.sync(500);
   expect(snapshot.some((p) => p.stream === 'frame' && p.seq === frame)).toBe(false);
@@ -143,7 +145,7 @@ it('projects the early control value when early and late weights share a paged f
   expect([...store.held.values()].some((p) => p.stream === 'controls' && p.seq === frame)).toBe(
     true,
   );
-  await m.prepare(16);
+  await m.prepare({ frame });
   expect(m.project({ frame }).probe('a').x).toBe(early);
 });
 

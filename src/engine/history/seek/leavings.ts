@@ -80,7 +80,12 @@ export class Leavings<I> {
   }
 
   /** Visits the records that are about to expire, without changing the live lists. */
-  outgoing(first: number, frames: Frames, reach: number, out: (e: Left<I>) => void): void {
+  outgoing(
+    first: number,
+    frames: Frames,
+    out: (e: Left<I>) => void,
+    reach = Number.NEGATIVE_INFINITY,
+  ): void {
     const head = this.front(first);
     for (let i = this.head; i < head; i++) out(this.list[i] as Left<I>);
     const holes = this.holes(head, frames, reach);

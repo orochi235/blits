@@ -648,8 +648,9 @@ describe('history with a store', () => {
           seen.push(m.probe('a').x);
           seqs.push(m.seq);
         }
-        await m.prepare(64);
-        m.seek({ frame: seqs[2] as number });
+        const frame = seqs[2] as number;
+        await m.prepare({ frame });
+        m.seek({ frame });
         expect(m.probe('a').x).toBe(seen[2]);
       });
 
@@ -843,6 +844,7 @@ describe('a read back and a seek to before a rate change, once a mark after it h
   it.each(['time', 'frame'])('answers the mark alike, by %s', async (by) => {
     const { m, frame } = await played();
     const to = by === 'time' ? 65 : { frame };
+    if (typeof to !== 'number') await m.prepare(to);
     let read: number | null | undefined;
     projectAll(m.transport, to, undefined, undefined, undefined, undefined, (copies) => {
       read = outOf(copies.get(m as never) as never);

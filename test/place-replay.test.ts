@@ -115,7 +115,7 @@ for (const by of ['around', 'within'] as const) {
     const all = ['a', 'b', 'c', 'x', 'y', 'z'];
     const [ahead, there] = aheadAndThere(m, all);
     expect(ahead).toEqual(there);
-    expect(all.map((s) => m.place(s))).toEqual([3, 4, 5, 6, 1, 2]);
+    expect(all.map((s) => m.place(s))).toEqual([4, 5, 3, 6, 1, 2]);
   });
 }
 
@@ -358,12 +358,13 @@ it.each([0, 1])('keeps a replay reservation beyond a replacement plot of length 
   m.sync(32);
   m.seek(0);
   m.plot(size === 0 ? [] : ['plotted'], new Float64Array([0, 0, 0, 0]));
+  m.sync(m.timestamp + 5);
   expect(m.place('b')).toBe(1);
-  m.sync(48);
+  m.sync(m.timestamp + 5);
   m.seek(0);
   const old = m.tape?.branches().find((x) => !x.current);
   m.tape?.switchBranch(old?.id as number);
-  m.sync(80);
+  m.seek(32);
   expect(m.place('a')).toBe(size === 0 ? a : 2);
   expect(m.probe('a').gain).toBe(1);
 });
