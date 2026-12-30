@@ -23,7 +23,7 @@ it('prepares paged frames even when their paused time is still in memory', async
   m.sync(220);
 
   expect([...store.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
-  await m.prepare(100);
+  await m.prepare({ frame });
   expect(m.project({ frame }).timestamp).toBe(100);
   m.seek({ frame });
   expect(m.now).toBe(100);
@@ -89,7 +89,7 @@ it('prepares frames paged after the store took its asynchronous snapshot', async
   const frame = m.seq;
   m.sync(300);
   await expect(m.prepare(Number.NaN)).rejects.toThrow(RangeError);
-  const pending = m.prepare(100);
+  const pending = m.prepare({ frame });
   await Promise.resolve();
   m.sync(500);
   expect(snapshot.some((p) => p.stream === 'frame' && p.seq === frame)).toBe(false);
@@ -309,6 +309,9 @@ it('asks a bounded store for the snapshot before a numbered paused frame', async
     { mix: '', stream: 'snap', voice: 1, subject: 'a', seq: frame - 1, at: 90, data: 1 },
     { mix: '', stream: 'snap', voice: 1, subject: 'a', seq: frame + 1, at: 100, data: 2 },
   ]);
+  await m.prepare(100);
+  expect(() => m.project({ frame })).toThrow(/prepare/);
+  expect(() => m.seek({ frame })).toThrow(/prepare/);
   await m.prepare({ frame });
   const archived = transport.pager?.loaded?.records;
   expect(archived?.filter((r) => r.stream === 'snap').map((r) => r.data)).toEqual([1, 2]);

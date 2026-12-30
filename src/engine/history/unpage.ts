@@ -83,7 +83,7 @@ function covering(transport: Transport, t: number, seq?: number): NonNullable<Pa
   if (
     loaded === null ||
     loaded.t > t ||
-    (seq !== undefined && loaded.seq !== undefined && seq < loaded.seq)
+    (seq !== undefined && (loaded.seq === undefined || seq < loaded.seq))
   ) {
     const last = pager.last;
     throw new HistoryMiss(last?.mix ?? '', last?.stream ?? 'history', t, seq);

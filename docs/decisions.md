@@ -1457,7 +1457,8 @@ and each probe and pull carries its own. The panel combines reads for a subject 
 A paused clock can write several snapshots at the same time, and a late fade can file a newer
 record at an earlier time. A numbered preparation passes the frame to the store so its lower
 bound is the last record at or before that frame for each archive key. A time preparation asks
-for the timestamp boundary and keeps subsequent frame records as well.
+for the timestamp boundary and keeps subsequent frame records as well. A numbered archive
+read requires a numbered preparation because time ordering can omit its earlier checkpoint.
 
 ### Placement cycles distinguish prerequisites from bounds
 
