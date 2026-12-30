@@ -8,8 +8,8 @@ import { CHANNELS, type ChannelName, KIT, type Mixed } from './kit';
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 /** How a channel's track samples between keys: a color as `kit`'s color channel travels. */
 function interpolateOf(ch: ChannelName, kit: Kit<Mixed> | undefined) {
-  if (ch === 'turn') return kit?.turn.lerp;
-  if (ch !== 'color') return undefined;
+  if (ch === 'offset') return undefined;
+  if (ch !== 'color') return (kit ?? KIT)[ch].lerp;
   const travel = kit?.color.lerp;
   return travel
     ? (a: number, b: number, u: number) => toHex(travel(oklab(a), oklab(b), u))
