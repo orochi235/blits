@@ -732,3 +732,33 @@ it('leaves an open stretch page unchanged when the store throws', () => {
   read();
   expect(pages(memory, 'stretch', h.id)).toHaveLength(1);
 });
+
+it.each([false, true])('rewinds a replaced but unread loan, paged %s', async (paged) => {
+  const store = memoryStore();
+  const p = glide<string, P>('x', { from: 0, velocity: 0 });
+  const make = () => ({ patch: glide<string, P>('x', { from: 0, velocity: 0 }), subjects: ['a'] });
+  const m = archive(store, make);
+  m.sync(0);
+  m.cue({
+    patch: glide<string, P>('x', { from: 0, velocity: 400 }),
+    subjects: ['a'],
+    tags: ['old'],
+  });
+  m.probe('a');
+  m.sync(20);
+  const h = m.cue({ patch: p, subjects: ['a'], as: as('loan'), replaces: 'old' });
+  m.sync(40);
+  const want = m.project(40).probe('a').x;
+  expect(want).toBeGreaterThan(1);
+  m.sync(60);
+  h.fade({ over: 0 });
+  m.sync(80);
+  m.cue({ patch: p, subjects: ['a'], replaces: 'old' });
+  m.sync(paged ? 250 : 100);
+  if (paged) {
+    expect(pages(store, 'voice', h.id)).toHaveLength(1);
+    await m.prepare(40);
+  }
+  m.seek(40);
+  expect(m.probe('a').x).toBeCloseTo(want, 10);
+});

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Rewinding a replacing cue recovers the previous voice’s unread borrowed velocity on a reused patch.
+
 - Retrying a failed stretch page no longer duplicates stretches in the stored record.
 
 - Held mixes continue to release dead groups of named subjects after their voices expire.
