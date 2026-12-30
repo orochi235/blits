@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.voice.gone.lives` (3 files, 877 lines) 
 `3e9260fb70`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: the next defect would cost about $0.42, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.42. `skulkr ledger report core.voice.gone.lives` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.43. `skulkr ledger report core.voice.gone.lives` rewrites this file from the ledger.
 
 ## Yield by occasion
 

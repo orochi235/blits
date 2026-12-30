@@ -71,6 +71,54 @@
    "at": "2026-12-09T02:11:26.425Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3704083,
+   "minutes": 2.146716666666667,
+   "at": "2026-12-27T09:06:28.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4130213,
+   "minutes": 2.5873833333333334,
+   "at": "2026-12-27T09:09:06.999Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3682546,
+   "minutes": 2.4383833333333333,
+   "at": "2026-12-27T09:11:35.468Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3193311,
+   "minutes": 2.2390666666666665,
+   "at": "2026-12-27T09:13:52.624Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -227,18 +275,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     6
+     3
     ]
    },
    "fix": [
     "src/engine/mix/signals/rests.ts"
+   ],
+   "late": [
+    6
    ]
   },
   {
@@ -300,19 +349,19 @@
    "sightings": [
     1,
     2,
-    3,
-    4,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4,
-     6
+     3
     ]
-   }
+   },
+   "late": [
+    4,
+    6
+   ]
   },
   {
    "id": "D9",
@@ -325,15 +374,16 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    6
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     6
+     1
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D10",
@@ -346,13 +396,11 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     5
+     1
     ]
    },
    "fix": [
@@ -360,6 +408,9 @@
     "src/engine/history/seek/seek.ts",
     "src/engine/history/unpage.ts",
     "src/engine/marks/scored.ts"
+   ],
+   "late": [
+    5
    ]
   },
   {
@@ -465,6 +516,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D38"
    }
   },
   {
@@ -505,6 +560,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D39"
    }
   },
   {
@@ -545,6 +604,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D40"
    }
   },
   {
@@ -585,6 +648,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D41"
    }
   },
   {
@@ -625,6 +692,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D42"
    }
   },
   {
@@ -665,6 +736,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D43"
    }
   },
   {
@@ -706,6 +781,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D44"
    }
   },
   {
@@ -744,6 +823,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D45"
    }
   },
   {
@@ -770,6 +853,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D46"
    }
   },
   {
@@ -801,6 +888,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D47"
    }
   },
   {
@@ -831,6 +922,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D48"
    }
   },
   {
@@ -863,6 +958,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D49"
    }
   },
   {
@@ -897,6 +996,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D50"
    }
   },
   {
@@ -927,6 +1030,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D51"
    }
   },
   {
@@ -952,6 +1059,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D52"
    }
   },
   {
@@ -972,6 +1083,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D53"
    }
   },
   {
@@ -992,6 +1107,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D54"
    }
   },
   {
@@ -1016,6 +1135,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.gone.lives",
+    "id": "D55"
    }
   },
   {
@@ -1081,22 +1204,186 @@
      5
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "A held mix strands dead subject groups after its gone voices expire",
+   "where": "src/engine/voice/gone/gone.ts:184 (expireGone)",
+   "severity": "medium",
+   "scenario": "Play a short voice naming at least 1024 object subjects with history enabled, let it finish during a held clock, and continue syncing at rate 0 until its last frame ages out. The held path calls forgetHeld and expires the voice, queuing the empty group in Filed.dead, but only moveTo runs the sweep. Once the mix has no gone voices or leavings, held syncs also stop calling forgetHeld. The retained mix's gone index can keep the entire named subject list indefinitely after history no longer reaches the voice. Held syncs should drain the queued sweep work even after the last gone voice has expired.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/voice/gone/filed.ts"
+   ],
+   "size": "design",
+   "cause": "held expiration queues index cleanup without scheduling a sweep",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Paused expiration removes voices still needed by earlier mix times",
+   "where": "src/engine/voice/gone/gone.ts:134 (expireGone)",
+   "severity": "high",
+   "scenario": "With a 100 ms in-memory history and a tape, play a voice through mix time 90, then let it reach its end at 100 and hold the clock at 100. Keep syncing long enough to trim the first frames of the pause. The voice's reachedTo is 100 and doneSeq precedes the first retained frame at 100, so expiry releases it. A seek to the retained frame at 90 restores from cued and gone, where the voice is now missing, although it was still playing at 90. Expiration needs to account for the earlier retained frames in which the voice was live.",
+   "size": "function",
+   "cause": "the first retained frame at the paused time is treated as the start of reachable history",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A gridded mix can expire a voice while frames that showed it remain seekable",
+   "where": "src/engine/voice/gone/gone.ts:134 (expireGone)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms grid and 65 ms of in-memory history with a tape. Keep a voice live through the transport frame at 140, fade it out immediately at 150, and sync at 151 and 200. The fade and retirement are stamped at the grid's sample time of 100. At 200 the transport's history cutoff is 135, so expiration removes the voice even though the frame at 140 still showed it and remains seekable. The time-based cutoff needs to compare the departure and the history window on the same clock.",
+   "size": "design",
+   "cause": "sampled departure time compared with an unrounded transport history boundary",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/fade.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Off-grid pauses prevent pageable voices from leaving memory",
+   "where": "src/engine/voice/gone/gone.ts:132 (expireGone)",
+   "severity": "medium",
+   "scenario": "Give a mix a 20 ms grid and a history store, then stop its transport clock at 55. Keep syncing and cue and cut short described voices during the pause, as a host can do at rate 0. Their departures are stamped at sample time 40. The normal paging cutoff remains below 40, and the paused cutoff asks for the first frame at 40 instead of the retained pause frames at 55. As the pause frames age out, the voices that existed only in them never page, so repeating the sequence grows the gone list. Frame-based expiry needs to follow the transport's held frames and the voice's lifetime by frame number.",
+   "size": "function",
+   "cause": "exact frame lookup uses the rounded sample time",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A store callback that projects while the gone list is mid-compaction sees a duplicate voice",
+   "where": "src/engine/voice/gone/gone.ts:173 (expireGone)",
+   "severity": "medium",
+   "scenario": "Use 100 ms of history with a store. Cue pageable A, B, C in that order and have them finish at mix times 10, 80, and 20 respectively. Seek to 85 from 90 so the restored gone list is in voice ID order, then sync forward to 150. Expiry pages A and copies B over A's slot before paging C, leaving B temporarily in two slots. A synchronous `HistoryStore.page` callback for C that reads `mix.project(60).probe(subject)` builds its projection with two copies of B, so a contributing B can be folded twice. The callback should see one B, as the same projection does outside expiry.",
+   "size": "function",
+   "cause": "in-place compaction exposes partially rewritten state to a host callback",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "carried": {
   "area": "core.voice.gone",
   "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
-  "occasions": [],
-  "after": 0
+  "passesOf": {
+   "area": "core.voice.gone.filed",
+   "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40"
+  },
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.34994080000000005,
+    "minutes": 2.7451833333333333,
+    "at": "2026-12-07T05:27:33.325Z",
+    "findings": 13
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.4715344,
+    "minutes": 3.1523833333333333,
+    "at": "2026-12-07T05:30:45.378Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.355916,
+    "minutes": 2.8083,
+    "at": "2026-12-07T05:33:34.576Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   }
+  ],
+  "after": 3
  },
  "lines": 470,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "2ab79df43dca8199fbd532a6a12dc98d2ddcf7b6",
  "fixMoves": [
   {
    "run": 119,
    "after": 3,
    "from": "881008916e32e19893b796ff39b3eeb21b1d62c2",
    "to": "dbb0ca997072e8e568a391404b9af1661df83275",
+   "changed": true
+  },
+  {
+   "run": 312,
+   "after": 6,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "bd512ced14bd44936dd28fd720eca6f364388ce9",
    "changed": true
   }
  ],
@@ -1109,6 +1396,14 @@
    "from": "dbb0ca997072e8e568a391404b9af1661df83275",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "bd512ced14bd44936dd28fd720eca6f364388ce9",
+   "to": "2ab79df43dca8199fbd532a6a12dc98d2ddcf7b6",
+   "kept": 0.993
   }
  ]
 }

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.voice.gone.revive` (1 file, 484 lines) 
 `3eb3111a3b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.86). The next defect should cost about $1.29. `skulkr scour report core.voice.gone.revive` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.58. `skulkr ledger report core.voice.gone.revive` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -17,7 +17,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        3 |   2 |        3 |   3 |   0 |          – |      – |        – | $0.42 |    $0.14 |     2.7 |
 |   2 | codex  |        2 |   0 |        4 |   3 |   1 |        4.8 |    0.8 |    36.0% | $0.35 |    $0.19 |     4.4 |
-|   3 | codex  |        4 |   1 |        6 |   3 |   3 |        7.0 |    1.0 |    16.7% | $0.38 |    $0.19 |     3.3 |
+|   3 | codex  |        4 |   1 |        6 |   4 |   2 |        8.7 |    2.7 |    33.3% | $0.38 |    $0.19 |     3.3 |
+|   4 | codex  |        2 |   2 |        8 |   6 |   2 |       14.8 |    6.8 |    49.1% | $0.43 |    $0.20 |     2.6 |
+|   5 | codex  |        4 |   3 |       11 |   8 |   3 |       19.5 |    8.5 |    48.1% | $0.35 |    $0.18 |     2.0 |
+|   6 | codex  |        2 |   1 |       12 |   9 |   2 |       28.9 |   16.9 |    51.7% | $0.32 |    $0.19 |     1.8 |
+|   7 | codex  |        3 |   0 |       12 |   8 |   3 |       21.1 |    9.1 |    39.5% | $0.39 |    $0.22 |     2.1 |
+|   8 | codex  |        2 |   0 |       12 |   7 |   4 |       17.4 |    5.4 |    30.1% | $0.49 |    $0.26 |     2.8 |
 
 ## Estimates
 
@@ -26,8 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |        8 |        8.4 |    0.4 |     6.9% |       – |
-| all sources | Chao2     |         6 |        8 |        3.0 |    0.4 |     6.9% |       – |
+| codex       | Chao2     |         5 |        6 |        7.8 |    1.8 |    18.8% |       – |
+| all sources | Chao2     |        23 |       28 |        8.0 |    2.0 |     9.3% |       – |
 
 ## Defects
 
@@ -44,13 +49,13 @@ Each source's column counts the occasions that found the defect.
 | D7  | Paging a retired voice can remove release history from a patch that still plays                      | src/engine/voice/gone/revive.ts:129 (pageVoice)                                                    |     – |     0 | medium   |
 | D8  | The missing paged voice check skips an earlier paused frame at the retirement timestamp              | src/engine/voice/gone/revive.ts:106 (Outs.missing)                                                 |     – |     0 | medium   |
 | D9  | A revived pending voice loses live updates to its start anchor                                       | src/engine/voice/gone/revive.ts:248 (reviveVoice)                                                  |     – |     0 | medium   |
-| D10 | A revived voice asks for stagger answers it already gave                                             | src/engine/voice/gone/revive.ts:162 (packVoice)                                                    |     1 |     2 | medium   |
+| D10 | A revived voice asks for stagger answers it already gave                                             | src/engine/voice/gone/revive.ts:162 (packVoice)                                                    |     1 |     1 | medium   |
 | D11 | Paging an earlier voice can save a later voice's motion run in its place.                            | src/engine/voice/gone/revive.ts:179 (packVoice)                                                    |     2 |     1 | medium   |
 | D12 | Paging a revived motion voice again can omit the release history of a subject dropped after revival. | src/engine/voice/gone/revive.ts:137 (pageVoice), src/engine/voice/gone/revive.ts:253 (reviveVoice) |     – |     0 | medium   |
 | D13 | Revived voices lose their explicit spatial bounds.                                                   | src/engine/voice/gone/revive.ts:266 (reviveVoice)                                                  |     – |     0 | medium   |
 | D14 | Revived motion patches lose their channel's geometry.                                                | src/engine/voice/gone/revive.ts:265 (reviveVoice)                                                  |     – |     0 | medium   |
 | D15 | Whole-voice paging drops the remaining send log of a departed subject.                               | src/engine/voice/gone/revive.ts:163 (pageSends)                                                    |     – |     0 | medium   |
-| D16 | Revival can split a motion patch that two voices originally shared.                                  | src/engine/voice/gone/revive.ts:264 (reviveVoice)                                                  |     – |     0 | medium   |
+| D16 | Revival can split a motion patch that two voices originally shared.                                  | src/engine/voice/gone/revive.ts:264 (reviveVoice)                                                  |     7 |     1 | medium   |
 | D17 | A revived voice that stays done can no longer archive new subject releases.                          | src/engine/voice/gone/revive.ts:315 (reviveVoice)                                                  |     – |     0 | medium   |
 | D18 | Seeking into a revived voice throws when its archived control log is immutable.                      | src/engine/voice/gone/revive.ts:299 (reviveVoice)                                                  |     – |     0 | medium   |
 | D19 | Reviving a voice can overwrite a live voice's motion run.                                            | src/engine/voice/gone/revive.ts:359 (reviveVoice)                                                  |     3 |     1 | medium   |
@@ -58,3 +63,9 @@ Each source's column counts the occasions that found the defect.
 | D21 | Two staged revivals using the same idle motion patch overwrite each other's runs.                    | src/engine/voice/gone/revive.ts:353 (reviveVoice), src/engine/voice/gone/revive.ts:461 (install)   |     1 |     2 | medium   |
 | D22 | Paging forgets a target predicate's cached rejection.                                                | src/engine/voice/gone/revive.ts:245 (packVoice)                                                    |     1 |     2 | medium   |
 | D23 | Paging a revived motion can save runs that a subject drop already removed.                           | src/engine/voice/gone/revive.ts:466 (reviveVoice)                                                  |     3 |     1 | medium   |
+| D24 | Loading an older paged voice can overwrite the motion runs of a newer retired voice.                 | src/engine/voice/gone/revive.ts:393 (reviveVoice)                                                  |     4 |     5 | medium   |
+| D25 | A paged voice is treated as optional, not missing, when its final frame was read before it left.     | src/engine/voice/gone/revive.ts:168 (Outs.missing)                                                 |     4 |     1 | low      |
+| D26 | A paged voice loses its cue-time stagger answers for named subjects                                  | src/engine/voice/gone/revive.ts:414 (reviveVoice)                                                  |     5 |     2 | medium   |
+| D27 | A motion voice that departs before an overlapping voice pages the surviving voice's runs             | src/engine/voice/gone/revive.ts:194 (archiveRuns)                                                  |     5 |     1 | medium   |
+| D28 | A handle clock write can throw after revival from an immutable store                                 | src/engine/voice/gone/revive.ts:417 (reviveVoice)                                                  |     5 |     2 | medium   |
+| D29 | Archiving a reused motion saves the next voice's unread replacement velocity                         | src/engine/voice/gone/revive.ts:196 (archiveRuns)                                                  |     6 |     1 | medium   |

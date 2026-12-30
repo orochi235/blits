@@ -37,6 +37,66 @@
    "at": "2026-12-10T01:47:56.545Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.42887410000000004,
+   "minutes": 2.6039333333333334,
+   "at": "2026-12-27T06:34:35.382Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35137740000000006,
+   "minutes": 2.0247333333333333,
+   "at": "2026-12-27T06:36:44.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.324615,
+   "minutes": 1.7890166666666665,
+   "at": "2026-12-27T06:38:35.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3899293,
+   "minutes": 2.1176833333333334,
+   "at": "2026-12-27T06:40:47.439Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4914478,
+   "minutes": 2.8028,
+   "at": "2026-12-27T06:43:42.076Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -507,13 +567,11 @@
    "cause": "stagger journal omitted from packed voice",
    "confidence": "sure",
    "sightings": [
-    1,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     3
+     1
     ]
    },
    "carried": {
@@ -542,7 +600,10 @@
      }
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    3
+   ]
   },
   {
    "id": "D11",
@@ -737,8 +798,14 @@
    "size": "design",
    "cause": "serialized voice data carries no shared motion identity",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
    "carried": {
     "area": "core.voice.gone.lives",
     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
@@ -752,7 +819,8 @@
       2
      ]
     }
-   }
+   },
+   "firstOccasion": 7
   },
   {
    "id": "D17",
@@ -933,6 +1001,153 @@
      3
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Loading an older paged voice can overwrite the motion runs of a newer retired voice.",
+   "where": "src/engine/voice/gone/revive.ts:393 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Cue two successive voices on the same motion patch and set a different value for the same subject while each voice plays. Retire the second voice and advance until only the first is paged. Seek to a frame where the second was still playing, with a store that returns all records and a reviver that returns the original patch. Since the second voice retired, motion.owner is null. Installing the first voice unpacks its run into the patch the second voice still uses, overwriting the second voice's value before the seek restores it. Loading the first voice should preserve the second voice's runs.",
+   "size": "function",
+   "cause": "sharing check ignores the retired motion's paging owner",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/history/unpage-voice.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "A paged voice is treated as optional, not missing, when its final frame was read before it left.",
+   "where": "src/engine/voice/gone/revive.ts:168 (Outs.missing)",
+   "severity": "low",
+   "scenario": "Probe a voice in a frame, then fade it out immediately in that same frame. Keep the handle and advance until the frame and voice are paged out. Prepare a projection at that exact mix time with a store that supplies the frame but has lost the voice record. The projection's strict cut should include the voice because it was still playing when the frame was read. Outs.missing treats equality as already done for a time-only read, so the projection silently omits the voice instead of throwing HistoryMiss.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "missing-voice check discards the ending frame's read phase",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A paged voice loses its cue-time stagger answers for named subjects",
+   "where": "src/engine/voice/gone/revive.ts:414 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Cue a described linear animation on a named subject with a stagger callback that reads a UI delay setting. Leave the subject unread, let the voice finish and page out, then change the setting from 20 ms to 80 ms. Prepare and seek to 50 ms into the voice and probe the subject for the first time. Revival calls namedOf again and the probe uses 80 ms, leaving the subject waiting instead of sampling the animation 30 ms in. In-memory history keeps the original answer on Named, and the packed Staggers ledger never records named subjects.",
+   "fix": [
+    "src/engine/subject/named.ts"
+   ],
+   "size": "design",
+   "cause": "named stagger answers are regenerated from the current callback",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A motion voice that departs before an overlapping voice pages the surviving voice's runs",
+   "where": "src/engine/voice/gone/revive.ts:194 (archiveRuns)",
+   "severity": "medium",
+   "scenario": "Cue described motion voice A, probe a subject, then cue voice B on the same patch while A is still live. Fade out A while B stays live. Drop and re-probe the subject in B after changing the value supplied by the patch's from callback. After A pages out, prepare and seek to A before B's cue with a fresh patch from history.revive. A starts from B's new run because the handoff at B's cue skipped the still-live A, packVoice falls back to the current run, and the intervening release was filed under B.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/phase.ts"
+   ],
+   "size": "design",
+   "cause": "the patch handoff archives only voices that have already departed",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A handle clock write can throw after revival from an immutable store",
+   "where": "src/engine/voice/gone/revive.ts:417 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Using the immutable-store fixture in test/engine/history/revive.test.ts, change a described voice's rate once, then fade it out and let it page. Prepare and seek to a frame after the rate change and before the fade, then change the revived handle's rate again. The restored control has the full saved stint count so stintsBy keeps the frozen array from the store. The clock write replaces an entry in that array in leaving() and throws instead of changing rate.",
+   "size": "line",
+   "cause": "the restored stint array aliases the store's frozen array",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Archiving a reused motion saves the next voice's unread replacement velocity",
+   "where": "src/engine/voice/gone/revive.ts:196 (archiveRuns)",
+   "severity": "medium",
+   "scenario": "Cue a described spring that replaces a moving voice on a named subject, then retire the spring before probing that subject. Reuse the spring in a later replacing cue on the same subject after the first spring voice is gone. The later cue's replace step runs before its ownership handoff calls archiveRuns, so it has already overwritten or cleared the unnumbered loan. When the earlier voice pages out and is revived, the subject starts with the later cue's velocity or with no borrowed velocity, instead of the one the earlier cue took.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "ownership handoff snapshots the loan after replacement mutates it",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -973,7 +1188,186 @@
     "findings": 6
    }
   ],
-  "after": 3
+  "after": 3,
+  "earlier": [
+   {
+    "area": "core.voice.gone.revive",
+    "commit": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3854012,
+      "minutes": 2.589233333333333,
+      "at": "2026-12-08T00:07:29.783Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.32098160000000003,
+      "minutes": 2.7752166666666667,
+      "at": "2026-12-08T00:10:17.258Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.34389800000000004,
+      "minutes": 2.45805,
+      "at": "2026-12-08T00:12:46.240Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 7
+     }
+    ],
+    "after": 3
+   },
+   {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.42273079999999996,
+      "minutes": 3.281566666666667,
+      "at": "2026-12-07T19:43:34.734Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.37914200000000003,
+      "minutes": 5.294666666666666,
+      "at": "2026-12-07T19:48:53.217Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.42481440000000004,
+      "minutes": 3.3859333333333335,
+      "at": "2026-12-07T19:52:17.147Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     }
+    ],
+    "after": 3
+   },
+   {
+    "area": "core.voice.gone.revive",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3363484,
+      "minutes": 2.5303,
+      "at": "2026-12-07T17:15:03.359Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 8
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.32331039999999994,
+      "minutes": 2.340416666666667,
+      "at": "2026-12-07T17:17:24.315Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 8
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.29387440000000004,
+      "minutes": 2.21645,
+      "at": "2026-12-07T17:19:37.964Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     }
+    ],
+    "after": 3
+   },
+   {
+    "area": "core.voice.gone.filed",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.34994080000000005,
+      "minutes": 2.7451833333333333,
+      "at": "2026-12-07T05:27:33.325Z",
+      "findings": 13
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.4715344,
+      "minutes": 3.1523833333333333,
+      "at": "2026-12-07T05:30:45.378Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 13
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.355916,
+      "minutes": 2.8083,
+      "at": "2026-12-07T05:33:34.576Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
- "lines": 484
+ "lines": 484,
+ "reviewAt": "00d2906e87ae464d8105c32e2d2864fff73effdd",
+ "fixMoves": [
+  {
+   "run": 338,
+   "after": 3,
+   "from": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "to": "0ed420940723cbea06ea64168a35519d351f8baa",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "0ed420940723cbea06ea64168a35519d351f8baa",
+   "to": "00d2906e87ae464d8105c32e2d2864fff73effdd",
+   "kept": 0.884
+  }
+ ]
 }

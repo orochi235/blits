@@ -1,0 +1,337 @@
+{
+ "run": 968,
+ "areas": [
+  {
+   "area": "core.voice.gone.revive",
+   "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fd2c2082307a4d47d6dfdcf2dd3c3e0da5fc24bf",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/voice/phase.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/subject/named.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/revive.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "question",
+       "line": "[D27] Wrong run after overlapping voices retire (scour) — question (Reproduced in a throwaway test. Fixing this requires shared paging ownership for runs, releases, and stretches across overlapping voices, beyond a retirement snapshot.)",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Unread replacement velocity overwritten (scour) — fixed 37a9e6d81, with replay follow-up 32480124f.",
+       "sha": "37a9e6d81"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Missing voice on its last visible frame (scour) — fixed cebd507f4.",
+       "sha": "cebd507f4"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Revival overwrites a newer retired run (scour) — fixed 8f48850dc.",
+       "sha": "8f48850dc"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Named stagger answers change on revival (scour) — fixed 8fe27512b.",
+       "sha": "8fe27512b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Clock writes fail after immutable revival (scour) — fixed 1316c8157.",
+       "sha": "1316c8157"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour968-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.107021029411765,
+     "minutes": 13.818411764705882
+    }
+   ]
+  },
+  {
+   "area": "core.voice.gone.filed",
+   "ledgerCommit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fd2c2082307a4d47d6dfdcf2dd3c3e0da5fc24bf",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/gone.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/gone.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/gone.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/voice/gone/filed.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Off-grid pauses strand pageable voices (scour) — not a defect (no longer applies). The pause lookup already uses the transport’s exact time, and the off-grid reproduction passed before the fix.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] A pause expires voices visible in earlier frames (scour) — fixed 12d91fd37, with interpolation follow-up c3a9bd3d6. Could transport trimming supply the frame boundary to avoid a binary search on each gone-list expiry pass?",
+       "sha": "12d91fd37"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Grid rounding expires voices before their live frames (scour) — fixed 12d91fd37, with interpolation follow-up c3a9bd3d6.",
+       "sha": "12d91fd37"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Store callbacks project duplicate gone voices (scour) — fixed a65353bd1. Could the expiry walk record compaction ranges to avoid a second pass over successful paging batches?",
+       "sha": "a65353bd1"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Held mixes strand dead subject groups (scour) — fixed f257b0982.",
+       "sha": "f257b0982"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour968-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.107021029411765,
+     "minutes": 13.818411764705882
+    }
+   ]
+  },
+  {
+   "area": "core.voice.gone.lives",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fd2c2082307a4d47d6dfdcf2dd3c3e0da5fc24bf",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/lives.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/lives.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/lives.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/departed.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/departed.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Dropping a subject erases its GPU-prepared first pose (scour) — fixed 7238d1dce.",
+       "sha": "7238d1dce"
+      },
+      {
+       "id": "D62",
+       "verdict": "not a defect",
+       "line": "[D62] Another transport expires a motion release (scour) — not a defect (no longer applies). Expiry and rewind already filter releases by their recording clock.",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Voice expiry erases a newer subject release (scour) — fixed 38e878366.",
+       "sha": "38e878366"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Stretch page retries duplicate records (scour) — fixed 5bedf2e88.",
+       "sha": "5bedf2e88"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A paused owner retimes a departed child’s marks (scour) — fixed cb5e26485.",
+       "sha": "cb5e26485"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] A departed child loses its absolute start floor (scour) — fixed cb5e26485.",
+       "sha": "cb5e26485"
+      },
+      {
+       "id": "D64",
+       "verdict": "not a defect",
+       "line": "[D64] Layered cues lose inherited marks on departure (scour) — not a defect (no longer applies). Departure snapshots already include custom marks inherited by a layered cue’s boundary.",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour968-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.949829441176471,
+     "minutes": 19.345776470588234
+    }
+   ]
+  }
+ ],
+ "commit": "fd2c2082307a4d47d6dfdcf2dd3c3e0da5fc24bf",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T03:09:11.674Z"
+}
