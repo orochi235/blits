@@ -180,7 +180,7 @@ export default gpuDemo((d, ready) => {
       for (const { n, b } of modeButtons) b.ariaPressed = String(n === pick.mode);
     });
     const choose = (mode: Mode) => {
-      if (picks.locked()) return;
+      if (picks.locked() || picks.current?.mode === mode) return;
       const on = picks.current === undefined || autoOn();
       // Room for eight flashes laid on one cell at once.
       const m = mix<Cell, Flash>(
