@@ -4,6 +4,7 @@ import type { Curve } from '../../../values/motion/easing/easing.js';
 import {
   COAST,
   closed,
+  DRIFT,
   EASED,
   landsAfter,
   SPEED,
@@ -89,6 +90,8 @@ export function spaceOfMembers(
   const width = parts.reduce((n, p) => n + p.axes, 0);
   const distances = new Float64Array(width);
   const speeds = new Float64Array(width);
+  const straightDistances = new Float64Array(widest);
+  const straightSpeeds = new Float64Array(widest);
   const last = members[members.length - 1] as Member;
   const inner = parts.filter((p) => p.space !== null).map((p) => (p.space as Space).is);
   const scratch = new Loans(() => ({
@@ -254,6 +257,8 @@ export function spaceOfMembers(
   const lands: LandsAfterIn = (law, x, xi, v, vi, to, ti) => {
     let most = 0;
     let axis = 0;
+    const length = (law[1] as number) < 0;
+    const spring = law[0] !== COAST && law[0] !== DRIFT;
     for (const p of parts) {
       const o = p.at;
       if (p.space !== null) {
@@ -261,15 +266,28 @@ export function spaceOfMembers(
           most,
           (p.space.landsAfter as LandsAfterIn)(law, x, xi + o, v, vi + o, to, ti + o),
         );
-        axis +=
-          p.space.landingCoordinates?.(x, xi + o, v, vi + o, to, ti + o, distances, speeds, axis) ??
-          0;
+        if (spring)
+          axis +=
+            p.space.landingCoordinates?.(
+              x,
+              xi + o,
+              v,
+              vi + o,
+              to,
+              ti + o,
+              distances,
+              speeds,
+              axis,
+            ) ?? 0;
         continue;
       }
       for (let i = 0; i < p.axes; i++) {
-        distances[axis] = (x[xi + o + i] as number) - (to[ti + o + i] as number);
-        speeds[axis++] = v[vi + o + i] as number;
+        distances[axis] = straightDistances[i] =
+          (x[xi + o + i] as number) - (to[ti + o + i] as number);
+        speeds[axis++] = straightSpeeds[i] = v[vi + o + i] as number;
       }
+      if (!length)
+        most = Math.max(most, landsAfter(law, p.axes, straightDistances, straightSpeeds));
     }
     return axis === 0 ? most : Math.max(most, landsAfter(law, axis, distances, speeds));
   };
