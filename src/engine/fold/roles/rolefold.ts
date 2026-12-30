@@ -57,8 +57,8 @@ export interface RoleFold {
 export function role(channel: Channel<number> | Channel<number[]>): RoleFold {
   const n = numericOf(channel as Channel<unknown>);
   if (membersOf(channel as Channel<unknown>) !== undefined && (n?.op === 'own' || n === undefined))
-    return byMember(channel as Channel<number[]>);
-  if (n?.op === 'own') return whole(channel as Channel<number[]>, n.axes);
+    return independentScratch(() => byMember(channel as Channel<number[]>));
+  if (n?.op === 'own') return independentScratch(() => whole(channel as Channel<number[]>, n.axes));
   if (n === undefined || n.op === 'last')
     throw new Error(`blits: role takes a channel with no band, not ${channel.kind}`);
   const op = n.op;
@@ -259,6 +259,12 @@ function byMember(channel: Channel<number[]>): RoleFold {
       for (let a = 0; a < axes; a++) taken[takenAt + a] = totals[a] as number;
     for (let a = 0; a < axes; a++) out[at + a] = results[a] as number;
   };
+  return Object.assign(fold, { axes }) as RoleFold;
+}
+
+/** Separates scratch when a custom callback reenters the same public fold. */
+function independentScratch(make: () => RoleFold): RoleFold {
+  const fold = make();
   let active = false;
   let nested: RoleFold | undefined;
   const read: (...args: Parameters<RoleFold>) => void = (
@@ -271,7 +277,7 @@ function byMember(channel: Channel<number[]>): RoleFold {
     takenAt,
   ) => {
     if (active) {
-      nested ??= byMember(channel);
+      nested ??= independentScratch(make);
       nested(values, weights, count, out, at, taken, takenAt);
       return;
     }
@@ -282,7 +288,7 @@ function byMember(channel: Channel<number[]>): RoleFold {
       active = false;
     }
   };
-  return Object.assign(read, { axes });
+  return Object.assign(read, { axes: fold.axes });
 }
 
 /** Plan the member walk once. Nested axes inherit the enclosing member's weight. */
