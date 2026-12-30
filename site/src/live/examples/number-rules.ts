@@ -219,7 +219,6 @@ export default gpuDemo((d, ready) => {
   const thumbs = NAMES.map((name) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.disabled = true;
     const el = canvas(48, 21);
     const text = document.createElement('span');
     text.textContent = TITLE[name];
@@ -229,12 +228,10 @@ export default gpuDemo((d, ready) => {
   });
   const play = document.createElement('button');
   play.type = 'button';
-  play.disabled = true;
   play.textContent = 'Play';
   play.className = 'switch';
   const scrub = document.createElement('input');
   scrub.type = 'range';
-  scrub.disabled = true;
   scrub.min = '0';
   scrub.max = String(PERIOD);
   scrub.step = 'any';
@@ -245,6 +242,19 @@ export default gpuDemo((d, ready) => {
   wrap.append(big, caption, scale, strip, controls);
   root.append(wrap);
   d.stops(() => wrap.remove());
+
+  play.disabled = true;
+  scrub.disabled = true;
+  let chosen: Rule = 'norm2';
+  let select: ((name: Rule) => void) | undefined;
+  for (const item of thumbs) {
+    item.button.ariaPressed = String(item.name === chosen);
+    d.on(item.button, 'click', () => {
+      if (select !== undefined) return select(item.name);
+      chosen = item.name;
+      for (const option of thumbs) option.button.ariaPressed = String(option.name === chosen);
+    });
+  }
 
   ready(start);
 
@@ -357,14 +367,11 @@ export default gpuDemo((d, ready) => {
       side?.subjects(large, fieldsOf);
       picks.keep({ name, mixes: [view], sweeps, side });
     };
-    for (const t of thumbs) {
-      d.on(t.button, 'click', () => choose(t.name));
-      t.button.disabled = false;
-    }
-    scrub.disabled = false;
-
     d.stops(() => picks.close());
-    choose('norm2');
+    select = choose;
+    play.disabled = false;
+    scrub.disabled = false;
+    choose(chosen);
     const paint = () => {
       picks.follow();
       const locked = picks.locked();

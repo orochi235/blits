@@ -126,6 +126,12 @@ const keepReasons: Record<string, string[]> = {
     'live/guides/status-lights.ts: fails',
   ],
   'where a choice made before the GPU is ready waits for its mix': [
+    'live/examples/blend-modes.ts: chosen',
+    'live/examples/blend-modes.ts: select',
+    'live/examples/hit-flash.ts: chosen',
+    'live/examples/hit-flash.ts: select',
+    'live/examples/number-rules.ts: chosen',
+    'live/examples/number-rules.ts: select',
     'live/examples/light-board.ts: looks',
     'live/examples/stack-order.ts: choose',
     'live/examples/threshold-wipe.ts: remix',

@@ -146,6 +146,19 @@ export default gpuDemo((d, ready) => {
       cells.push({ x: x / (COLS - 1), y: y / (ROWS - 1), base: s.base, cov: s.cov, who: s.who });
     }
 
+  double.disabled = true;
+  auto.disabled = true;
+  let chosen: Mode = 'difference';
+  let select: ((name: Mode) => void) | undefined;
+  for (const item of modeButtons) {
+    item.b.ariaPressed = String(item.n === chosen);
+    d.on(item.b, 'click', () => {
+      if (select !== undefined) return select(item.n);
+      chosen = item.n;
+      for (const option of modeButtons) option.b.ariaPressed = String(option.n === chosen);
+    });
+  }
+
   ready(start);
 
   function start(device: GpuDevice | null, d: Demo): undefined {
@@ -206,7 +219,6 @@ export default gpuDemo((d, ready) => {
       const at = after > 0 ? { start: show.timestamp + after } : {};
       m.cue({ patch: flash.with({ who }), subjects: cells, tags: ['hit'], ...at });
     };
-    for (const { n, b } of modeButtons) d.on(b, 'click', () => choose(n));
     d.on(double, 'click', () => {
       if (picks.locked()) return;
       hit(1);
@@ -248,7 +260,10 @@ export default gpuDemo((d, ready) => {
       grid?.destroy();
       picks.close();
     });
-    choose('difference');
+    select = choose;
+    double.disabled = false;
+    auto.disabled = false;
+    choose(chosen);
     const draw = device === null ? drawer(el, cells) : () => grid?.draw();
     const paint = () => {
       picks.follow();

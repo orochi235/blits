@@ -233,6 +233,19 @@ export default gpuDemo((d, ready) => {
   root.append(wrap);
   d.stops(() => wrap.remove());
 
+  play.disabled = true;
+  scrub.disabled = true;
+  let chosen: Mode = 'overlay';
+  let select: ((name: Mode) => void) | undefined;
+  for (const item of thumbs) {
+    item.button.ariaPressed = String(item.name === chosen);
+    d.on(item.button, 'click', () => {
+      if (select !== undefined) return select(item.name);
+      chosen = item.name;
+      for (const option of thumbs) option.button.ariaPressed = String(option.name === chosen);
+    });
+  }
+
   ready(start);
 
   function start(device: GpuDevice | null, d: Demo): undefined {
@@ -343,10 +356,12 @@ export default gpuDemo((d, ready) => {
       side?.subjects(large, fieldsOf);
       picks.keep({ name, mixes: [view], sweep, side });
     };
-    for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
 
     d.stops(() => picks.close());
-    choose('overlay');
+    select = choose;
+    play.disabled = false;
+    scrub.disabled = false;
+    choose(chosen);
     const paint = () => {
       picks.follow();
       const locked = picks.locked();
