@@ -1,6 +1,6 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { sampleOf } from '../time/grid.js';
+import { earliestSampleSince, sampleOf } from '../time/grid.js';
 import { nextPicks } from '../time/resolve.js';
 import { type Announced, bookingWindow } from '../time/transport/announce.js';
 import { markAt } from '../time/transport/pace.js';
@@ -279,6 +279,7 @@ export function pageTransport(transport: Transport): void {
     const { from: bookFrom, through, before } = bookingWindow(transport);
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const firstSeq = first?.seq ?? transport.seq;
+    const samplingFloor = earliestSampleSince(transport.members, first?.at ?? reach, transport.now);
     const ends = endMarks(transport.announced, timeOf, firstSeq);
     // Placement and span floor queries can still use marks from before memory's reach.
     for (const m of transport.members) {
@@ -305,7 +306,13 @@ export function pageTransport(transport: Transport): void {
           seq: a.seq,
           data: { ...saved, tags: [...saved.tags] },
         });
-      if (ends.has(a) || a.at >= bookFrom || a.at > through || a.order >= before) {
+      if (
+        ends.has(a) ||
+        t >= samplingFloor ||
+        a.at >= bookFrom ||
+        a.at > through ||
+        a.order >= before
+      ) {
         marked.push(saved);
         kept.push(saved);
       } else {

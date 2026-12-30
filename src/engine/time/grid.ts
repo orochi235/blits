@@ -422,3 +422,22 @@ export function earliestSample<I, O>(mixes: readonly Mixer<I, O>[], now: number)
   for (const mix of mixes) earliest = Math.min(earliest, sampleOf(mix, now));
   return earliest;
 }
+
+/** Earliest reading from the oldest seek landing through the current clock. Between grid
+ * settings sampling is monotone, so only the start and later setting changes can lower it.
+ */
+export function earliestSampleSince<I, O>(
+  mixes: readonly Mixer<I, O>[],
+  from: number,
+  now: number,
+): number {
+  let earliest = earliestSample(mixes, from);
+  for (const mix of mixes)
+    for (
+      let at = nextSettingAfter(mix.clock.grids, mix.grids, from);
+      at <= now;
+      at = nextSettingAfter(mix.clock.grids, mix.grids, at)
+    )
+      earliest = Math.min(earliest, sampleOf(mix, at));
+  return earliest;
+}

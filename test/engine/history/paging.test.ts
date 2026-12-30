@@ -987,6 +987,25 @@ it.each([true, false])(
   },
 );
 
+it.each([false, true])('keeps the next beat for a fresh cue (transport grid %s)', (shared) => {
+  const t = transport({ grid: shared ? 200 : 0, history: { ms: 20, tape, store: memoryStore() } });
+  const m = mix<string, P>(K, { name: 'listener', ...(!shared && { grid: 200 }), transport: t });
+  t.sync(0);
+  t.sync(200);
+  for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+  t.sync(220);
+  t.sync(380);
+  m.cue({
+    patch: ramp(1000),
+    anchor: { start: { after: { name: 'beat', score: 's', resolver: 'next' } } },
+  });
+  t.sync(400);
+  expect(m.probe('a').x).toBe(15);
+  t.sync(600);
+  t.sync(800);
+  expect((m as Mixer<string, P>).announced.some((a) => a.at === 250)).toBe(false);
+});
+
 it('keeps a paged announcement selected by a pending span floor', () => {
   const t = transport({ history: { ms: 20, tape, store: memoryStore() } });
   const m = mix<string, P>(K, { name: 'listener', grid: 200, transport: t }) as Mixer<string, P>;

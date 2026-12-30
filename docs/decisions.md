@@ -1491,6 +1491,10 @@ supply lower bounds in mix time so an `any` can wait for a potentially earlier m
 
 ### Pending `next` anchors keep their selected mark
 
+Paging also keeps marks from the earliest sampling time available to a fresh cue, including
+a cue made after seeking to a retained frame. Sampling is monotone between grid settings,
+so the oldest landing time and subsequent grid settings supply the floor.
+
 While the edge can still move, its `next` query searches from the previous placement sample.
 The first search begins at the cue or its earlier placed start. The last usable pick remains a
 candidate by identity even if the clock moves its date or its voice leaves. History restores the
