@@ -63,10 +63,7 @@ export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
     at = Math.max(
       voice.startFloor,
       open,
-      first < voice.cuedAt &&
-        voice.cueOwnerTime === voice.start
-        ? voice.cuedAt
-        : first,
+      first < voice.cuedAt && voice.cueOwnerTime === voice.start ? voice.cuedAt : first,
     );
   } else {
     at = openingFrom(owner, voice.start, Math.max(voice.startFloor, open, voice.cuedAt));
