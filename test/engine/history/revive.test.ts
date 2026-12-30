@@ -788,3 +788,18 @@ it.each([false, true])('keeps a release newer than its expired voice, store %s',
   m.cue({ patch: p });
   expect(m.probe('a').x).toBe(1);
 });
+
+it('lists the marks of a voice that left before the first sync until history passes them', () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape } }) as Mixer<string, P>;
+  m.cue({ patch: voice(100), name: 'early' }).fade({ over: 0 });
+  const listed = () => m.marks(-1e3, 1e3).some((k) => k.name === 'early');
+  m.sync(0);
+  expect(listed()).toBe(true);
+  m.sync(50);
+  expect(listed()).toBe(true);
+  m.seek(0);
+  m.sync(60);
+  expect(listed()).toBe(true);
+  for (let t = 70; t <= 400; t += 10) m.sync(t);
+  expect(m.gone).toHaveLength(0);
+});

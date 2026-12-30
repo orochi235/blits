@@ -1,4 +1,3 @@
-import { doneEarly } from '../../history/seek/cut.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
 import { Filed } from './filed.js';
@@ -22,7 +21,8 @@ export class GoneIndex<I, O> {
   /** How many at the front of `of` history no longer reaches and that stay for good, unpaged. */
   settled = 0;
   settledGeneral = 0;
-  sweptCuts = -1;
+  /** `Frames.cuts` at the last sweep, or 0 where each voice has to be checked against any cut. */
+  sweptCuts = 0;
 }
 
 function add<I, O>(ix: GoneIndex<I, O>, voice: Voice<I, O>): void {
@@ -69,7 +69,7 @@ export function resetGoneIndex<I, O>(mix: Mixer<I, O>): void {
   ix.slack = 0;
   ix.settled = 0;
   ix.settledGeneral = 0;
-  ix.sweptCuts = -1;
+  ix.sweptCuts = 0;
 }
 
 /** The index caught up with `mix.gone`. */
@@ -109,7 +109,7 @@ export function keepGone<I, O>(mix: Mixer<I, O>, keep: (v: Voice<I, O>) => boole
     ix.of = kept;
     ix.count = kept.length;
     ix.settled = 0;
-    ix.sweptCuts = -1;
+    ix.sweptCuts = 0;
     ix.latest = Number.NEGATIVE_INFINITY;
     ix.slack = 0;
     for (const v of kept) {
@@ -142,10 +142,12 @@ export function expireGone<I, O>(
   const gaps = frames.cuts !== ix.sweptCuts;
   const through = gaps ? frames.cutThrough + 1 : -Infinity;
   const expired = (v: Voice<I, O>): boolean => {
-    if (v.doneSeq < first) return true;
-    if (v.doneSeq === first) return seedBeforeReach || doneEarly(v);
+    // Where no frame has aged out, one that left before the first sync is still within history.
+    if (v.doneSeq < first) return seed !== undefined || v.doneSeq < first - 1;
+    if (v.doneSeq === first) return seedBeforeReach;
     if (v.doneSeq > through) return false;
-    return !frames.landsBetween(Math.max(first, v.cuedSeq), v.doneSeq + Number(!doneEarly(v)));
+    // Its marks stay listed while the frame it left in is held, even where that frame never drew it.
+    return !frames.landsBetween(Math.max(first, v.cuedSeq), v.doneSeq + 1);
   };
   const list = mix.gone;
   // In chronological in-memory history, compact once the expired front is a share of the list.
