@@ -1,6 +1,7 @@
 import { Grid } from '../../../values/geometry/grid.js';
 import { absent } from '../../subject/numbers.js';
 import type { Made } from '../../time/transport/stamps.js';
+import type { Frame } from '../../time/transport/transport.js';
 import type { Frames } from '../frames.js';
 import { type Cut, within } from './cut.js';
 import { isReference, Store } from './store.js';
@@ -141,12 +142,6 @@ function note<K, C>(logs: Map<K, C[]>, key: K, change: C): void {
   const log = logs.get(key);
   if (log === undefined) logs.set(key, [change]);
   else log.push(change);
-}
-
-function firstInReach(frames: Frames, reach: number): number {
-  const oldest = frames.first;
-  const edge = oldest !== undefined && oldest.at < reach ? frames.at(reach) : oldest;
-  return edge === undefined ? Number.POSITIVE_INFINITY : edge.seq + (edge.at < reach ? 1 : 0);
 }
 
 /** Registers skipped indices in reverse order so allocation takes the lowest gap first. */
@@ -494,17 +489,16 @@ export class Places<I> extends Grid {
 
   prune(reach: number, frames: Frames, paused?: { at: number; seq: number }): void {
     this.prunedAt = paused?.seq;
-    let first: number | undefined;
+    let anchor: Frame | undefined;
     const pastPause = (p: Parked<I>): boolean =>
       paused !== undefined && p.t === paused.at && p.seq < paused.seq;
     if (this.parked.length > 0)
       this.parked = this.parked.filter((p) => {
         if (p.t >= reach && subjectOf(p) !== collected) {
           if (!pastPause(p)) return true;
-          first ??= firstInReach(frames, reach);
-          const from = Math.max(first, p.origin?.seq ?? first);
-          const to = p.seq + (p.early ? 0 : 1);
-          if (from < to && frames.landsBetween(from, to)) return true;
+          anchor ??= frames.landingAt(reach);
+          if (frames.landsBeforeChange(anchor, reach, p.origin?.seq ?? -Infinity, p.seq, !p.early))
+            return true;
         }
         if (p.origin !== undefined) p.origin.released = true;
         this.release(p.i);
@@ -515,8 +509,8 @@ export class Places<I> extends Grid {
       this.placed = this.placed.filter((p) => {
         if (p.released || p.t < reach) return false;
         if (!pastPause(p)) return true;
-        first ??= firstInReach(frames, reach);
-        return first < p.seq + (p.early ? 0 : 1);
+        anchor ??= frames.landingAt(reach);
+        return frames.landsBeforeChange(anchor, reach, -Infinity, p.seq, !p.early);
       });
     this.lapse(reach);
   }

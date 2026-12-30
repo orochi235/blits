@@ -48,8 +48,9 @@ export class Leavings<I> {
   }
 
   /** Finds entries whose entire readable lifetime is in gaps between retained frames. */
-  private holes(first: number, head: number, frames: Frames): Set<Left<I>> | undefined {
+  private holes(head: number, frames: Frames, reach: number): Set<Left<I>> | undefined {
     if (frames.cuts === this.sweptCuts) return undefined;
+    const anchor = frames.landingAt(reach);
     const previous = new Map<I, number>();
     let holes: Set<Left<I>> | undefined;
     for (let i = head; i < this.list.length; i++) {
@@ -65,9 +66,12 @@ export class Leavings<I> {
               e.parted?.ramp?.seq ?? Infinity,
               e.parted?.ramp?.asked?.ramp.seq ?? Infinity,
             );
-      const prior = previous.get(e.subject) ?? first;
+      const prior = previous.get(e.subject) ?? -Infinity;
       previous.set(e.subject, e.seq);
-      if (!Number.isFinite(start) || frames.landsBetween(Math.max(first, start, prior), e.seq + 1))
+      if (
+        !Number.isFinite(start) ||
+        frames.landsBeforeChange(anchor, reach, Math.max(start, prior), e.seq, true)
+      )
         continue;
       holes ??= new Set();
       holes.add(e);
@@ -76,10 +80,10 @@ export class Leavings<I> {
   }
 
   /** Visits the records that are about to expire, without changing the live lists. */
-  outgoing(first: number, frames: Frames, out: (e: Left<I>) => void): void {
+  outgoing(first: number, frames: Frames, reach: number, out: (e: Left<I>) => void): void {
     const head = this.front(first);
     for (let i = this.head; i < head; i++) out(this.list[i] as Left<I>);
-    const holes = this.holes(first, head, frames);
+    const holes = this.holes(head, frames, reach);
     if (holes !== undefined) for (const e of holes) out(e);
   }
 
@@ -87,7 +91,12 @@ export class Leavings<I> {
    * Lets go of what `outgoing` visits, handing each to `out` first. One `out` throws at stays,
    * with those after it.
    */
-  expire(first: number, out: ((e: Left<I>) => void) | null = null, frames?: Frames): void {
+  expire(
+    first: number,
+    out: ((e: Left<I>) => void) | null = null,
+    frames?: Frames,
+    reach = Number.NEGATIVE_INFINITY,
+  ): void {
     const list = this.list;
     const head = this.front(first);
     while (this.head < head) {
@@ -95,7 +104,7 @@ export class Leavings<I> {
       this.head++;
     }
     if (frames !== undefined && frames.cuts !== this.sweptCuts) {
-      const holes = this.holes(first, head, frames);
+      const holes = this.holes(head, frames, reach);
       if (holes !== undefined) {
         let read = head;
         let write = head;

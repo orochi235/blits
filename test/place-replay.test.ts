@@ -232,11 +232,12 @@ for (const grid of [undefined, 100]) {
   it(`reclaims a dropped index after idle paused frames expire, grid ${grid}`, () => {
     const t = transport({ grid, history: { ms: 50, tape } });
     const m = mix<string, Pose>(K, { transport: t });
-    m.plot(['a'], new Float64Array(2));
     t.sync(0);
     t.sync(130);
     t.rate = 0;
     t.sync(140);
+    m.place('a');
+    t.sync(145);
     m.drop('a');
     for (let u = 150; u < 1500; u += 10) t.sync(u);
     expect(m.place('b')).toBe(0);
@@ -366,3 +367,25 @@ it.each([0, 1])('keeps a replay reservation beyond a replacement plot of length 
   expect(m.place('a')).toBe(size === 0 ? a : 2);
   expect(m.probe('a').gain).toBe(1);
 });
+
+it.each([undefined, 100])(
+  'keeps placement history for the anchor before the cutoff (grid %s)',
+  (grid) => {
+    const t = transport({ grid, history: { ms: 25, tape } });
+    const m = mix<string, Pose>(K, { transport: t });
+    light(m);
+    m.plot(['a'], new Float64Array(4));
+    t.sync(0);
+    t.sync(440);
+    t.sync(475);
+    t.rate = 0;
+    t.sync(485);
+    m.drop('a');
+    m.place('b');
+    m.put('b', 0, 0);
+    for (let u = 495; u < 1500; u += 10) t.sync(u);
+    t.seek(460);
+    expect(m.probe('a').gain).toBe(2);
+    expect(m.probe('b').gain).toBe(1);
+  },
+);

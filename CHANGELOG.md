@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Paused placement and leaving history still serves time seeks that land on the frame just before the retention boundary.
+
 - Repacking nested keeps after an owner is collected preserves the next owner’s saved value.
 
 - Restoring a batch of departed subjects checks for duplicate leavings without scanning the batch for each row.

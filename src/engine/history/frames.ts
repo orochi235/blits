@@ -157,6 +157,25 @@ export class Frames {
     return lo < list.length && (list[lo] as Frame).seq < to;
   }
 
+  /** A time seek can still land on the frame just before reach, after that entire frame. */
+  landingAt(reach: number): Frame | undefined {
+    return this.at(reach) ?? this.first;
+  }
+
+  /** Whether a retained landing still needs the state before a change. */
+  landsBeforeChange(
+    anchor: Frame | undefined,
+    reach: number,
+    from: number,
+    seq: number,
+    late: boolean,
+  ): boolean {
+    if (anchor === undefined) return false;
+    const first = Math.max(anchor.seq, from);
+    const end = seq + (late && (seq !== anchor.seq || anchor.at >= reach) ? 1 : 0);
+    return first < end && this.landsBetween(first, end);
+  }
+
   /** Whether memory has passed a numbered frame it no longer holds, even inside a paused run. */
   passed(seq: number): boolean {
     const last = this.list[this.list.length - 1];
