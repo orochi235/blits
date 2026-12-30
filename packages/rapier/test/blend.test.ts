@@ -94,6 +94,21 @@ it('carries the speed of an authored voice into the simulation it hands back to'
   expect((b - a) / (10 / 60)).toBeCloseTo(6, 1);
 });
 
+it('shows the last authored pose when a moving body is handed back between steps', () => {
+  const { sim, ball } = falling();
+  const slide = patch<object, Pose2>(10_000, (u) => ({ position: [u * 60, 0] }), {
+    writes: ['position'],
+  });
+  const voice = ball.cue({ patch: slide, role: sim.role });
+  ball.simulated.weight = 0;
+  for (let f = 0; f <= 30; f++) sim.sync(at(f));
+  const shown = sim.mix.probe(ball).position;
+  voice.fade({ over: 0 });
+  ball.simulated.weight = 1;
+  expect(sim.mix.probe(ball).position).toEqual(shown);
+  sim.close();
+});
+
 it('carries the spin of an authored voice into the simulation about the axis it turned on', () => {
   /** `b` then `a`, as Rapier's `[x, y, z, w]`: `a · b`. */
   const times = (a: number[], b: number[]): [number, number, number, number] => {
