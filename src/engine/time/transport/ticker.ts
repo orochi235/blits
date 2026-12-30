@@ -116,15 +116,15 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   /** Asks for the next frame, and starts a stopped loop, without saying anything new shows on it. */
   const rouse = () => {
     if (closed) return;
+    schedule();
     stopped = false;
     until = Number.NEGATIVE_INFINITY;
     unsleep();
-    schedule();
   };
   const wake = () => {
     if (closed) return;
-    woken = true;
     rouse();
+    woken = true;
   };
   /** Waits on what comes next: a frame, a timer to just before `until`, or nothing. */
   const settle = () => {
@@ -259,8 +259,21 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         // Closed meanwhile, with no unsubscribe yet for the close to call.
         if (closed) held.unwake();
       } else held.adds++;
-      wake();
       const mine = held;
+      try {
+        wake();
+      } catch (err) {
+        if (unwakes.get(mix) === mine && --mine.adds === 0) {
+          unwakes.delete(mix);
+          dues.delete(mix);
+          try {
+            mine.unwake();
+          } catch (cleanup) {
+            throwLater(cleanup);
+          }
+        }
+        throw err;
+      }
       let removed = false;
       return () => {
         if (removed || unwakes.get(mix) !== mine) return;
@@ -289,8 +302,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     },
     hold() {
       open('hold');
-      holds++;
       rouse();
+      holds++;
       let released = false;
       return () => {
         if (released || closed) return;

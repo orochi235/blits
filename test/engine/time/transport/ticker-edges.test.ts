@@ -480,4 +480,42 @@ describe('ticker registrations and clocks', () => {
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledTimes(1);
   });
+  it.each(['add', 'add again', 'hold'])(
+    'rolls back a failed %s while preserving a sleeping mix',
+    (action) => {
+      vi.useFakeTimers();
+      const { step, queued } = frames();
+      // Use a clock read between frames so a grid boundary can own the wait.
+      const sleeping = { ...busy(), next: () => 100 };
+      const timed = ticker({
+        now: () => clock,
+        raf(cb) {
+          if (broken) throw new Error('no frames');
+          return queued.push(cb);
+        },
+      });
+      let clock = 0;
+      let broken = false;
+      const unwake = vi.fn();
+      const other = { ...busy(), inert: true, onWake: () => unwake };
+      timed.add(sleeping);
+      const off = action === 'add again' ? timed.add(other) : undefined;
+      step(0);
+      broken = true;
+      const take = () => (action === 'hold' ? timed.hold() : timed.add(other));
+      expect(take).toThrow('no frames');
+      broken = false;
+      clock = 80;
+      vi.advanceTimersByTime(80);
+      expect(queued).toHaveLength(1);
+      clock = 100;
+      step(100);
+      expect(sleeping.synced).toEqual([0, 100]);
+      off?.();
+      expect(unwake).toHaveBeenCalledTimes(action === 'hold' ? 0 : 1);
+      const release = take();
+      release();
+      timed.close();
+    },
+  );
 });

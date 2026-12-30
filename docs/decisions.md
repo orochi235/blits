@@ -682,6 +682,9 @@ runs at the precision of its runtime.
   In that configuration, `Ticker.now()` reads the latest accepted frame's timestamp, including skipped frames,
   and returns NaN before the first frame (scour `core.time.transport.ticker` D15).
 
+- **A failed ticker request leaves the previous schedule and registrations in place** (scour
+  `core.time.transport.ticker` D13). A failed `add` releases only its own registration, and a failed
+  `hold` acquires nothing. An existing grid wait is superseded only after a frame request succeeds.
 - **A debugger takes a transport's calls from inside the engine** (2026-12-23, scour `core.mix.debug.watch` D123, D124).
   `Transport.sync` hands the timestamp to `Transport.debug` where one watches or holds it, and `seek`, `ramp`, `rebase` and `setGrid` ask
   the hold whether to wait. Assigning over the public methods, as before, missed a method the host had bound earlier and threw
