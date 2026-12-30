@@ -215,8 +215,9 @@ export function projectAll(
   let stood = c;
   let earlier: Map<Mixer<unknown, unknown>, Stages> | null = null;
   if (ahead && t !== transport.now) {
-    earlier = new Map();
-    stood = playAhead(transport, c, copies, t, earlier);
+    const stages = new Map<Mixer<unknown, unknown>, Stages>();
+    stood = readingEach(members, () => playAhead(transport, c, copies, t, stages));
+    earlier = stages;
   }
   stillAsleep(stood, t);
   stand?.(copies);

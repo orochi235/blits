@@ -68,7 +68,7 @@ function placedCopies(transport: Transport): Copies | null {
 
 function placed(transport: Transport): Copies {
   const { on, copies } = standingCopies(transport);
-  placeTogether(on.members);
+  readingEach(transport.members, () => placeTogether(on.members));
   return copies;
 }
 
