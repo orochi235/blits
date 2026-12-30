@@ -75,6 +75,7 @@ function placed(transport: Transport): Copies {
 /** Copies of a transport's mixes as they stand, on a transport of their own. */
 export function standingCopies(transport: Transport): { on: Transport; copies: Copies } {
   const on = restage(transport);
+  on.past ??= transport.frames;
   if (transport.drive !== null) on.drive = { ...transport.drive };
   const copies: Copies = new Map();
   // Copying a record runs its patch's `clone`, a read of the live mixes like any other of its callbacks.

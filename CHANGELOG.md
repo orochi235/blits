@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Timing can preview pinned starts when catch-up uses recorded frames.
+
 - Historical assessment accounts for changing references shared across declared host fields.
 
 - Drop settlement preserves the pose and assessment from one projected sample.
