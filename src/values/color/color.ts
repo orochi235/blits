@@ -235,8 +235,18 @@ function lerpColorReplacement(a: number[], b: number[], u: number): number[] {
 coverageLerps.set(lerpColorReplacement, true);
 
 /** A `last` color channel, which replaces and travels by `lerp`. */
-function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<number[]> {
-  const channel: Channel<number[]> = { kind, merge: (_a, b) => b, lerp };
+function replacing(
+  kind: 'color(last)' | 'ink(last)',
+  lerp: Channel<number[]>['lerp'],
+): Channel<number[]> {
+  const channel: Channel<number[]> = {
+    kind,
+    merge: (_a, b) => {
+      checkFour(kind, b.length);
+      return b;
+    },
+    lerp,
+  };
   widen(channel, 4);
   vouch(channel, { op: 'last', axes: 4 });
   return channel;

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Direct replacement color merges enforce the four-number incoming color contract.
+
 - Patch checks infer channels declared by a copied wave.
 
 - Patch checks play warmup reads and watch state hooks on keys and motion patches, while preserving the receiver of patch accessors.

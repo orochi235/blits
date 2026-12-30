@@ -206,9 +206,11 @@ it.each([false, true])('a replacing color refuses any length but four (lanes=%s)
     for (const pose of [gray, stack]) {
       expect(() => probed(fn(pose))).toThrow(/four-number color/);
       expect(() => probed(one(pose))).toThrow(/four-number color/);
+      expect(() => k.tint.merge(oklab(RED), pose)).toThrow(/four-number color/);
       expect(() => k.tint.lerp(oklab(RED), pose, 0.5)).toThrow(/four-number color/);
       expect(() => fold(k, [{ tint: pose }])).toThrow(/four-number color/);
     }
     expect(probed(fn(layer))).toEqual(layer);
+    expect(k.tint.merge(oklab(RED), layer)).toBe(layer);
   }
 });
