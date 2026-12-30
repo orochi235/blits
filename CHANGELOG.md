@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Packed roles honor custom vector interpolation and folding at equal axis weights. Zero-weight axes no longer change how the other writers blend.
+
 - An easing that reads another packed tween preserves the outer tween’s sample and velocity.
 
 - Packed roles preserve intermediate samples from custom interpolation callbacks that reuse an array.

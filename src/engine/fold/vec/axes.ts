@@ -3,10 +3,27 @@ import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry, stableLerpResult } from '../channels.js';
 import type { RoleScratch } from '../roles/role.js';
 import { checkWidth, copyMemberValue, foldMemberValue, memberValue } from './member-value.js';
-import { isWide, type Member, membersOf, memberTurns } from './members.js';
+import {
+  customVecFold,
+  customVecLerp,
+  isWide,
+  type Member,
+  membersOf,
+  memberTurns,
+} from './members.js';
 
 /** By kit slot, the weight a voice gives each axis of a `vec` channel; undefined at full weight. */
-export type AxisWeights = (readonly number[] | undefined)[];
+type AxisWeight = readonly number[] & { uniform?: number };
+export type AxisWeights = (AxisWeight | undefined)[];
+
+function uniform(weights: readonly number[]): number | undefined {
+  const first = weights[0] ?? 1;
+  return weights.every((weight) => weight === first) ? first : undefined;
+}
+
+export function roleWeight(axes: AxisWeight | undefined, weight: number): number {
+  return weight * (axes?.uniform ?? 1);
+}
 
 /**
  * A voice's `axes` by kit slot, checked: each names a `vec` channel the patch writes whose axes
@@ -44,7 +61,9 @@ export function axisWeights(
           throw new RangeError(
             `blits: axes gives ${name} different weights across the ${m.axes} axes of one member, which weighs as a whole`,
           );
-    out[slotOf.get(name) as number] = ws.slice();
+    const copy: AxisWeight = ws.slice();
+    copy.uniform = uniform(ws);
+    out[slotOf.get(name) as number] = copy;
   }
   return out;
 }
@@ -78,8 +97,11 @@ export function foldAxesApart(
   into: number[],
   v: ArrayLike<number>,
   w: number,
-  ws: readonly number[] | undefined,
+  ws: AxisWeight,
 ): number[] {
+  if (ws.uniform === 0) return into;
+  if (ws.uniform !== undefined && customVecFold(channel))
+    return foldWhole(channel, into, v, w * ws.uniform);
   if (isWide(channel)) return foldMembersApart(channel, into, v, w, ws);
   for (let a = 0; a < into.length; a++) {
     const wa = ws === undefined ? w : w * (ws[a] as number);
@@ -89,6 +111,19 @@ export function foldAxesApart(
     into[a] = of.merge(into[a] as number, scale.call(of, v[a] ?? (of.rest as number), wa));
   }
   return into;
+}
+
+function foldWhole(
+  channel: Channel<unknown>,
+  into: number[],
+  value: ArrayLike<number>,
+  weight: number,
+): number[] {
+  return (
+    channel.fold === undefined
+      ? channel.merge(into, channel.scale?.(value, weight))
+      : channel.fold(into, value, weight)
+  ) as number[];
 }
 
 /** `foldAxesApart` for a `vec` with a wide member, which folds whole at its first axis's weight. */
@@ -134,14 +169,27 @@ export function together<I, O>(k: RoleScratch<I, O>, slot: number, byMember: boo
 }
 
 /** Marks in `k.axial` each slot a member of role `group` weighs axis by axis; true if any. */
-export function markAxial<I, O>(k: RoleScratch<I, O>, group: number): boolean {
+export function markAxial<I, O>(
+  k: RoleScratch<I, O>,
+  group: number,
+  names: readonly string[],
+): boolean {
   let any = false;
   for (let m = 0; m < k.m; m++) {
-    if (k.mGroups[m] !== group) continue;
+    if (k.mGroups[m] !== group || !((k.mWeights[m] as number) > 0)) continue;
     const axes = k.mVoices[m]?.axes;
     if (axes === null || axes === undefined) continue;
-    any = true;
-    for (let s = 0; s < axes.length; s++) if (axes[s] !== undefined) k.axial[s] = 1;
+    for (let s = 0; s < axes.length; s++) {
+      const ws = axes[s];
+      if (
+        ws === undefined ||
+        ws.uniform !== undefined ||
+        k.mDeltas[m]?.[names[s] as string] === undefined
+      )
+        continue;
+      any = true;
+      k.axial[s] = 1;
+    }
   }
   return any;
 }
@@ -195,7 +243,11 @@ function resolveMembers<I, O>(
   for (const m of members) {
     const at = offset + m.at;
     const children = membersOf(m.of);
-    if (children !== undefined && (m.nestedLast || memberTurns(m.of) !== undefined)) {
+    if (
+      children !== undefined &&
+      !customVecLerp(m.of) &&
+      (m.nestedLast || memberTurns(m.of) !== undefined)
+    ) {
       resolveMembers(k, slot, name, children, at, out, taken);
       continue;
     }
@@ -253,6 +305,11 @@ export function foldTaken(
   taken: readonly number[],
   gain: number,
 ): number[] {
+  if (customVecFold(channel)) {
+    const weight = uniform(taken);
+    if (weight !== undefined)
+      return weight > 0 ? foldWhole(channel, into, value, Math.min(weight, gain)) : into;
+  }
   if (isWide(channel)) {
     for (const m of membersOf(channel) as readonly Member[]) {
       const t = taken[m.at] as number;

@@ -1,7 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { orderedRole } from '../../../values/color/stacked-modes.js';
 import { memberValue } from '../vec/member-value.js';
-import { membersOf } from '../vec/members.js';
+import { customVecLerp, membersOf } from '../vec/members.js';
 
 /** How a channel's roles take their members, where its own `lerp` alone would not do. */
 export interface RoleTravel {
@@ -18,6 +18,7 @@ export interface RoleTravel {
 export function roleTravelOf(channel: Channel<unknown>): RoleTravel | undefined {
   const ordered = orderedRole(channel);
   if (ordered !== undefined) return ordered;
+  if (customVecLerp(channel)) return undefined;
   const members = membersOf(channel) ?? [];
   const held = members.filter((m) => m.role !== undefined);
   if (held.length === 0) return undefined;

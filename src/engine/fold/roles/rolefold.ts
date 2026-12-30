@@ -2,7 +2,13 @@ import type { Channel } from '../../../types.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
 import { foldNumber, lerpInto, lerpNumber, numericOf, stableLerpResult } from '../channels.js';
 import { foldMemberValue, memberValue } from '../vec/member-value.js';
-import { type Member, membersOf, memberTurns } from '../vec/members.js';
+import {
+  customVecFold,
+  customVecLerp,
+  type Member,
+  membersOf,
+  memberTurns,
+} from '../vec/members.js';
 import { roleTravelOf } from './first.js';
 
 /**
@@ -50,7 +56,7 @@ export interface RoleFold {
  */
 export function role(channel: Channel<number> | Channel<number[]>): RoleFold {
   const n = numericOf(channel as Channel<unknown>);
-  if (n?.op === 'own' && membersOf(channel as Channel<unknown>) !== undefined)
+  if (membersOf(channel as Channel<unknown>) !== undefined && (n?.op === 'own' || n === undefined))
     return byMember(channel as Channel<number[]>);
   if (n?.op === 'own') return whole(channel as Channel<number[]>, n.axes);
   if (n === undefined || n.op === 'last')
@@ -189,6 +195,10 @@ function byMember(channel: Channel<number[]>): RoleFold {
     throw new Error(`blits: role takes a channel with no band, not ${channel.kind}`);
   const results = new Float64Array(axes);
   const totals = new Float64Array(axes);
+  const customLerp = customVecLerp(channel as Channel<unknown>);
+  const customFold = customVecFold(channel as Channel<unknown>);
+  const wholeFold = customLerp ? whole(channel, axes) : undefined;
+  const averageValues: number[] = customFold ? new Array<number>(axes).fill(0) : [];
   const fold = (
     values: ArrayLike<number>,
     weights: ArrayLike<number>,
@@ -198,18 +208,41 @@ function byMember(channel: Channel<number[]>): RoleFold {
     taken?: Float64Array,
     takenAt = 0,
   ): void => {
+    if (wholeFold !== undefined) {
+      let even = true;
+      for (let a = 1; a < axes && even; a++)
+        for (let i = 0; i < count && even; i++)
+          even = Math.max(0, weights[a * count + i] ?? 0) === Math.max(0, weights[i] ?? 0);
+      if (even) {
+        wholeFold(values, weights, count, out, at, taken, takenAt);
+        return;
+      }
+    }
     for (const { m, average } of members) {
       if (m.axes === 0) continue;
       const of = m.of;
       tally.total = 0;
       const acc = average(values, weights, count, m.at, m.at * count);
       const total = tally.total;
-      if (taken !== undefined) totals.fill(total, m.at, m.at + m.axes);
+      if (taken !== undefined || customFold) totals.fill(total, m.at, m.at + m.axes);
+      if (customFold)
+        for (let a = 0; a < m.axes; a++)
+          averageValues[m.at + a] =
+            (m.array ? (acc as number[] | undefined)?.[a] : (acc as number | undefined)) ?? 0;
       const rest = !m.array ? of.rest : (of.rest as number[]).slice();
       const held = total > 1 ? 1 : total;
       const r = total > 0 ? foldMemberValue(of, rest, acc, held) : rest;
       if (!m.array) results[m.at] = r as number;
       else for (let a = 0; a < m.axes; a++) results[m.at + a] = (r as number[])[a] as number;
+    }
+    if (customFold && (totals[0] ?? 0) > 0 && totals.every((total) => total === totals[0])) {
+      const value = foldMemberValue(
+        channel,
+        (channel.rest as number[]).slice(),
+        averageValues,
+        Math.min(1, totals[0] as number),
+      );
+      results.set(value);
     }
     // Read every member before writing to either possibly overlapping buffer.
     if (taken !== undefined)
@@ -231,7 +264,7 @@ function memberAverage(
   weightFrom: number,
 ) => unknown {
   const children = membersOf(m.of);
-  if (children !== undefined && memberTurns(m.of) !== undefined) {
+  if (children !== undefined && !customVecLerp(m.of) && memberTurns(m.of) !== undefined) {
     const parts = children.map((child) => ({ child, average: memberAverage(child, tally) }));
     return (values, weights, count, axis, weightFrom) => {
       const out = new Array<number>(m.axes);

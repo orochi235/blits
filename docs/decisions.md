@@ -1593,3 +1593,11 @@ the saved value when the fold closes.
 
 No arguments invalidates every subject. A single argument selects that subject, including
 undefined when the mix admits it. A caller resolves an optional lookup before it touches.
+
+
+### Packed role arithmetic
+
+A packed role uses a vector's custom interpolation when each writer contributes evenly across
+its axes. This also applies to a nested vector containing a heading. Stock interpolation in a
+packed role still resolves headings by circular mean. A custom vector fold takes the whole
+result whenever every axis took the same total weight.
