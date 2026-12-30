@@ -2,7 +2,6 @@
  "area": "core.types.mix",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/types/arc.ts",
   "src/types/mix.ts"
  ],
  "occasions": [
@@ -323,6 +322,78 @@
    "at": "2026-12-28T01:05:06.341Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.42394770000000004,
+   "minutes": 2.8558666666666666,
+   "at": "2026-12-29T04:53:54.841Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.48333970000000004,
+   "minutes": 3.007966666666667,
+   "at": "2026-12-29T04:57:33.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.49700890000000003,
+   "minutes": 3.2130666666666667,
+   "at": "2026-12-29T05:01:17.179Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.5822502,
+   "minutes": 3.7420666666666667,
+   "at": "2026-12-29T05:05:34.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.5751511,
+   "minutes": 3.329283333333333,
+   "at": "2026-12-29T05:09:24.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.4250285,
+   "minutes": 2.4344166666666665,
+   "at": "2026-12-29T05:12:12.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -2328,11 +2399,13 @@
    "recurs": "D22",
    "firstOccasion": 21,
    "sightings": [
-    21
+    21,
+    33
    ],
    "sources": {
     "codex": [
-     21
+     21,
+     33
     ]
    }
   },
@@ -3254,6 +3327,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D129"
    }
   },
   {
@@ -3302,6 +3379,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D130"
    }
   },
   {
@@ -3353,6 +3434,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D131"
    }
   },
   {
@@ -3396,6 +3481,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D132"
    }
   },
   {
@@ -3435,6 +3524,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D133"
    }
   },
   {
@@ -3470,11 +3563,314 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D134"
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "A reusable pull buffer can include a nullable channel the declaration promises to exclude",
+   "where": "src/types/mix.ts:224 (Columns)",
+   "severity": "medium",
+   "scenario": "Give a mix pose fields `x: number` and `label: number | null` and a kit whose label rests at null. Build a reusable buffer object with a Float64Array for each field and pass that variable to `pull`. The numeric x makes the variable structurally assignable because Columns removes the label key entirely. Pull sees both keys and throws when it writes the null label. The buffer should be rejected at compile time.",
+   "fix": [
+    "test/strict-types.test.ts"
+   ],
+   "size": "design",
+   "cause": "excluded keys are erased instead of forbidden",
+   "confidence": "sure",
+   "recurs": "D86",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "The close contract omits that closing a GPU mix permanently ends GPU output",
+   "where": "src/types/mix.ts:723 (Mix.close)",
+   "severity": "medium",
+   "scenario": "A host using the GPU engine calls close to remove the mix from the debugger and continues syncing, relying on the documented promise that the mix still plays. CPU probes continue, but unregister calls the GPU close hook, which closes the GPU side and its buffers. The close contract should identify this teardown so a host does not use close solely to unlist a mix it still draws from.",
+   "size": "line",
+   "cause": "close documentation describes the registry effect only",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "A typed optional subject can silently turn a global touch into a no-op",
+   "where": "src/types/mix.ts:743 (Mix.touch)",
+   "severity": "medium",
+   "scenario": "A driver for a `Mix<string, Pose>` wraps table updates in `refresh(subject?: string) { mix.touch(subject); }` so an omitted subject can refresh every cached pose. `refresh()` passes one explicit undefined argument, which typechecks and invalidates only the undefined subject, leaving existing string subjects' cached deltas stale. The signature should distinguish no arguments from one actual subject. Explicit undefined can still select that subject on a mix whose subject type includes it, as the touch tests exercise.",
+   "fix": [
+    "test/strict-types.test.ts"
+   ],
+   "size": "design",
+   "cause": "optional parameter conflates omission with a subject value",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "The around contract incorrectly bounds the first blend alternative",
+   "where": "src/types/mix.ts:779 (Mix.around)",
+   "severity": "low",
+   "scenario": "Blend two constant patches with deltas 4 and 9 using `mix.around({ x: 0, r: 2 })`, then probe a subject at x = 3. The result is 4, as the existing around test requires, because selector zero chooses the first patch. The around contract says the ball bounds any voice it weighs, so it gives callers the wrong expectation that the outside subject will get no contribution.",
+   "size": "line",
+   "cause": "automatic bound documentation omits the blend exception",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "The current-time projection docs incorrectly defer same-frame host changes",
+   "where": "src/types/mix.ts:488 (Mix.project)",
+   "severity": "low",
+   "scenario": "Sync a mix with a sum channel and a contributing voice, then set `mix.gain = 0` and call `mix.project(mix.now).probe(subject)` before syncing again. The projection uses zero gain immediately because the projection copy takes the live gain. The claim that host changes since the last sync land at the next sync conflicts with both this behavior and the next-read guarantee on `Mix.gain`.",
+   "size": "line",
+   "cause": "current projection docs overstate next-frame deferral",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "The around contract promises unit weight at the center even when a custom easing attenuates it",
+   "where": "src/types/mix.ts:774 (Mix.around)",
+   "severity": "low",
+   "scenario": "Use `mix.around({ x: 0, y: 0, r: 10 }, { ease: u => u * 0.5 })` as a weight and probe a subject plotted at the center. The doc says the weight is 1 there. The reader instead applies the custom easing at 1, returning 0.5. Document the clamped easing result at the center, as the comment already does for radius zero.",
+   "size": "line",
+   "cause": "default linear endpoint stated for custom easings",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "A projection calls a pose exact when it holds a moving ball's current geometry rather than its geometry at the projected time",
+   "where": "src/types/mix.ts:159 (Doubt)",
+   "severity": "medium",
+   "scenario": "Use an off-lane mix with a steady patch writing x weighted by `mix.around(ball)`. Plot a subject halfway from the ball's center to its edge and project ahead before the host moves the ball. The projection uses today's geometry and contributes a positive weight, but `assess(subject).x` reports exact. If the host has moved the ball away by that time, the live read has no contribution. This external input has no recorded future and should meet the declared definition of held. The signal's ball dependency is tracked separately from the input flag that the doubt calculation checks.",
+   "fix": [
+    "src/engine/history/tape/doubt.ts"
+   ],
+   "size": "function",
+   "cause": "doubt calculation omits spatial signal dependencies",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "The listed option promises to skip default history even when the mix inherits history from a transport",
+   "where": "src/types/mix.ts:36 (MixOptions.listed)",
+   "severity": "low",
+   "scenario": "Set a registry history default, create a transport with no explicit history, then attach a mix with `listed: false`. The mix stays off the registry but still retains history, since the transport captured the default at creation and supplies all member history. A caller relying on the option to avoid recording or retention still pays for it. Document that skipping the default applies to standalone mixes.",
+   "size": "line",
+   "cause": "the option description omits inherited transport history",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Columns lets one branch of a union pose make a mixed-layout key eligible for pull",
+   "where": "src/types/mix.ts:224 (Columns)",
+   "severity": "medium",
+   "scenario": "Define `type Pose = { value?: number } | { value?: string }` and make a `Mix<string, Pose>` with a `last<string>()` channel for `value`. The mapped type distributes over the union, so its numeric branch admits `{ value: new Float64Array(1) }`. After a patch supplies the string `'idle'`, a general-path pull throws in `writeValue`. The public eligibility rule should inspect the full value type at the key and exclude that column.",
+   "size": "design",
+   "cause": "the mapped type filters each pose variant independently",
+   "confidence": "likely",
+   "recurs": "D101",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "The mean-channel gain guarantee omits patches whose output reads the scaled weight",
+   "where": "src/types/mix.ts:400 (Mix.gain)",
+   "severity": "low",
+   "scenario": "Cue a function patch returning `{ x: setting.weight }` at full weight into a numeric mean channel. After a probe returns 1, set gain to 0.5 and probe again. The patch reads 0.5 and the mean of one contribution gives that value, although the documentation says the mean holds until gain reaches zero. The guarantee applies when only the merge weights change.",
+   "size": "line",
+   "cause": "the documentation assumes gain cannot change the contributions themselves",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "The placement contract promises immediate reuse of indices that history still reserves",
+   "where": "src/types/mix.ts:755 (Mix.plot)",
+   "severity": "low",
+   "scenario": "Plot a subject into a two-element XY buffer on a mix with retained history and a tape. After syncing, drop the subject and place its replacement before the drop ages out. The old index is parked for recovery, so the replacement receives index 1 and `put` throws because the given array has no row there. The placement documentation should explain that a dropped index remains unavailable while history reserves it.",
+   "size": "line",
+   "cause": "the public placement description omits history's index reservation",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "The around contract promises an implicit bound even when the selector is used on a different mix",
+   "where": "src/types/mix.ts:779 (Mix.around)",
+   "severity": "low",
+   "scenario": "Plot a dot at the ball's center on a source mix and outside the ball on a receiver, then cue a receiver voice weighted by `source.around(ball)`. The cross-mix test shows that it contributes by the source's positions and the receiver has zero bounds. The documentation promises the equivalent of a receiver `within` bound, which would exclude that dot.",
+   "size": "line",
+   "cause": "the bound description omits the same-mix condition",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "Columns accepts a channel whose value can alternate between two vector widths",
+   "where": "src/types/mix.ts:230 (Columns)",
+   "severity": "medium",
+   "scenario": "Use a replacement channel made by spreading last and adding rest: [0, 0], with pose field point: readonly [number, number] | readonly [number, number, number]. A patch can return a 2D or 3D point according to the subject. Probing can show either, but pull accepts a point buffer and reserves two positions per subject from the rest. The general pull path throws on the first 3D value, even if the buffer is large enough. The column type should exclude a union of distinct fixed widths.",
+   "size": "design",
+   "cause": "column eligibility checks array element type without checking conflicting tuple lengths",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "BlendSpec accepts both ways of selecting subjects in one spec",
+   "where": "src/types/mix.ts:246 (BlendSpec)",
+   "severity": "low",
+   "scenario": "With two patches for the full subject type, call blend with a spec containing subjects: selected and target: isVisible. The broad overload accepts the inline spec and readSpec refuses the first member before the blend can play. BlendSpec can express the same exclusivity as NarrowTo so this error is reported at the call site.",
+   "size": "design",
+   "cause": "both subject selection fields are inherited as independent options",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
    }
   }
  ],
  "lines": 907,
- "reviewAt": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+ "reviewAt": "358856179e2c0a8fa816cd970326867034dad479",
  "fixMoves": [
   {
    "run": 57,
@@ -3516,6 +3912,13 @@
    "after": 23,
    "from": "06cf411592c3db745443b83f7ba71983dc13a1e7",
    "to": "f92a50e9f3936ee0d52f531690528517f76e064c",
+   "changed": true
+  },
+  {
+   "run": 833,
+   "after": 28,
+   "from": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+   "to": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
    "changed": true
   }
  ],
@@ -3573,6 +3976,15 @@
    "from": "f92a50e9f3936ee0d52f531690528517f76e064c",
    "to": "f92a50e9f3936ee0d52f531690528517f76e064c",
    "changed": false
+  },
+  {
+   "id": "D87",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "changed": false
   }
  ],
  "drifts": [
@@ -3594,6 +4006,12 @@
    "from": "f92a50e9f3936ee0d52f531690528517f76e064c",
    "to": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
    "kept": 0.981
+  },
+  {
+   "after": 28,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "358856179e2c0a8fa816cd970326867034dad479",
+   "kept": 0.999
   }
  ]
 }

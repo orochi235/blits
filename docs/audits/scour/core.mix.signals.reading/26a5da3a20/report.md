@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.mix.signals.reading` (4 files, 853 line
 `26a5da3a20`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.43, or 40 occasions have run.
-Stopped: the next defect would cost about $0.46, over the limit of $0.43 (4× the $0.11 going rate). The next defect should cost about $0.46. `skulkr ledger report core.mix.signals.reading` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: D49 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.48. `skulkr ledger report core.mix.signals.reading` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,11 +15,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        5 |   5 |        5 |   5 |   0 |          – |      – |        – | $0.58 |    $0.12 |     3.2 |
-|   2 | codex  |        3 |   3 |        8 |   8 |   0 |       22.0 |   14.0 |    77.8% | $0.59 |    $0.15 |     4.5 |
-|   3 | codex  |        4 |   3 |       11 |  10 |   1 |       26.0 |   15.0 |    75.8% | $0.64 |    $0.16 |     4.3 |
-|   4 | codex  |        3 |   0 |       11 |   8 |   2 |       23.0 |   12.0 |    45.7% | $0.47 |    $0.21 |     3.2 |
-|   5 | codex  |        3 |   0 |       12 |   8 |   3 |       20.5 |    8.5 |    37.4% | $0.53 |    $0.23 |     3.6 |
+|   1 | codex  |        5 |   5 |        4 |   4 |   0 |          – |      – |        – | $0.58 |    $0.14 |     3.2 |
+|   2 | codex  |        3 |   3 |        7 |   7 |   0 |       17.5 |   10.5 |    75.0% | $0.59 |    $0.17 |     4.5 |
+|   3 | codex  |        4 |   3 |       10 |   9 |   1 |       22.0 |   12.0 |    73.6% | $0.64 |    $0.18 |     4.3 |
+|   4 | codex  |        3 |   0 |       10 |   8 |   1 |       20.5 |   10.5 |    56.8% | $0.47 |    $0.23 |     3.2 |
+|   5 | codex  |        3 |   0 |       11 |   8 |   2 |       23.8 |   12.8 |    44.4% | $0.53 |    $0.26 |     3.6 |
+|   6 | codex  |        3 |   3 |       14 |  11 |   2 |       39.2 |   25.2 |    54.0% | $0.42 |    $0.23 |     2.4 |
+|   7 | codex  |        4 |   2 |       16 |  12 |   3 |       36.6 |   20.6 |    50.3% | $0.55 |    $0.24 |     3.3 |
+|   8 | codex  |        3 |   1 |       17 |  12 |   3 |       38.0 |   21.0 |    44.8% | $0.43 |    $0.25 |     2.6 |
+|   9 | codex  |        3 |   0 |       17 |  10 |   5 |       25.9 |    8.9 |    31.7% | $0.54 |    $0.28 |     3.8 |
+|  10 | codex  |        3 |   1 |       18 |  10 |   6 |       25.5 |    7.5 |    28.5% | $0.37 |    $0.28 |     2.4 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        20 |       21 |       38.1 |   17.1 |    31.3% |       – |
-| all sources | Chao2     |        20 |       21 |        5.0 |   17.1 |    31.3% |       – |
+| codex       | Chao2     |         5 |        7 |        7.4 |    0.4 |     6.7% |       – |
+| all sources | Chao2     |        25 |       27 |       10.0 |   13.4 |    26.9% |       – |
 
 ## Defects
 
@@ -72,7 +77,7 @@ Each source's column counts the occasions that found the defect.
 | D33 | Lag skips its landing floor when the input moves at a paused timestamp                         | src/engine/mix/signals/follow.ts:160 (lag)                                              |     – |     0 | low      |
 | D34 | The public slew step disagrees with the follower under reduced motion                          | src/engine/mix/signals/follow.ts:94 (slewStep)                                          |     – |     0 | low      |
 | D35 | A follower with a starting value can jump on its second read at the same timestamp             | src/engine/mix/signals/follow.ts:120 (slew), src/engine/mix/signals/follow.ts:183 (lag) |     5 |     1 | medium   |
-| D36 | A current-time projection loses the selector sample if the live mix probes a later frame first | src/engine/mix/signals/blend.ts:119 (ownBlend)                                          |     1 |     2 | medium   |
+| D36 | A current-time projection loses the selector sample if the live mix probes a later frame first | src/engine/mix/signals/blend.ts:119 (ownBlend)                                          |     1 |     3 | medium   |
 | D37 | A dry blend read can restart the selector on a sibling that has yet to sample                  | src/engine/mix/signals/blend.ts:311 (blendedAhead)                                      |     1 |     1 | medium   |
 | D38 | A follower can put the mix to sleep while another subject is still easing                      | src/engine/mix/signals/follow.ts:29 (note)                                              |     1 |     1 | medium   |
 | D39 | Projecting the first frame after a follower wakes counts the sleep as movement                 | src/engine/mix/signals/follow.ts:34 (gapOf)                                             |     1 |     4 | medium   |
@@ -83,3 +88,10 @@ Each source's column counts the occasions that found the defect.
 | D44 | A bounded lane can make around read another subject's position for the undefined subject       | src/engine/mix/signals/around.ts:148 (around)                                           |     3 |     1 | low      |
 | D45 | A current-time projection can reset the selector after a rebuilt blend member takes over       | src/engine/mix/signals/blend.ts:227 (blended)                                           |     3 |     2 | medium   |
 | D46 | Signed zero can advance a spatial blend selector without any change in position                | src/engine/mix/signals/around.ts:73 (watchBalls)                                        |     3 |     1 | low      |
+| D47 | Blend projections lose the prototype of a selector's kept class instance                       | src/engine/mix/signals/blend.ts:391 (copySelectorKeeps)                                 |     6 |     2 | medium   |
+| D48 | A callback crossing out of a role probe can still route back into the role copy                | src/engine/mix/signals/reading.ts:70 (readLive)                                         |     6 |     2 | medium   |
+| D49 | A throwing blend selector can leave its follower count permanently negative                    | src/engine/mix/signals/blend.ts:297 (blended)                                           |     6 |     5 | medium   |
+| D50 | A blend selector can take over state that a member patch keeps under the same owner            | src/engine/mix/signals/blend.ts:400 (putKeeps)                                          |     7 |     2 | medium   |
+| D51 | A follower spends time from before a seek on the first new input after it                      | src/engine/mix/signals/follow.ts:70 (gapOf)                                             |     7 |     1 | medium   |
+| D52 | An isolated blend weight read gives the patch a second copy of the same kept entry             | src/engine/mix/signals/blend.ts:368 (blendedAhead)                                      |     8 |     2 | medium   |
+| D53 | An isolated follower sample can mark the live mix as moving                                    | src/engine/mix/signals/follow.ts:34 (note)                                              |    10 |     1 | low      |

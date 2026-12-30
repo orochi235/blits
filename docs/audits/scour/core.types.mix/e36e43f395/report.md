@@ -1,11 +1,11 @@
 # core.types.mix: saturation
 
-Repeated blind reviews of the area `core.types.mix` (2 files, 907 lines) at the frozen commit
+Repeated blind reviews of the area `core.types.mix` (1 file, 907 lines) at the frozen commit
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: D87 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr ledger report core.types.mix` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: D122 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr ledger report core.types.mix` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -35,14 +35,20 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  18 | codex  |        5 |   4 |       72 |  47 |  14 |      146.5 |   74.5 |    39.8% | $0.38 |    $0.11 |     2.0 |
 |  19 | codex  |        6 |   4 |       76 |  49 |  16 |      147.1 |   71.1 |    39.4% | $0.47 |    $0.11 |     2.6 |
 |  20 | codex  |        5 |   2 |       78 |  50 |  15 |      157.2 |   79.2 |    38.8% | $0.34 |    $0.11 |     2.0 |
-|  21 | codex  |        4 |   3 |       80 |  52 |  14 |      172.0 |   92.0 |    39.6% | $0.34 |    $0.12 |     2.0 |
-|  22 | codex  |        5 |   3 |       82 |  54 |  14 |      181.4 |   99.4 |    40.2% | $0.42 |    $0.12 |     2.0 |
-|  23 | codex  |        5 |   1 |       83 |  54 |  15 |      176.0 |   93.0 |    39.0% | $0.36 |    $0.12 |     1.6 |
-|  24 | codex  |        8 |   6 |       89 |  60 |  15 |      204.0 |  115.0 |    41.6% | $0.46 |    $0.12 |     3.1 |
-|  25 | codex  |        5 |   4 |       93 |  63 |  16 |      212.1 |  119.1 |    42.3% | $0.55 |    $0.12 |     3.3 |
-|  26 | codex  |        5 |   2 |       95 |  63 |  17 |      207.2 |  112.2 |    40.8% | $0.41 |    $0.12 |     3.0 |
-|  27 | codex  |        4 |   2 |       97 |  64 |  18 |      206.6 |  109.6 |    40.4% | $0.48 |    $0.12 |     3.5 |
-|  28 | codex  |        6 |   3 |      100 |  65 |  20 |      201.9 |  101.9 |    39.5% | $0.60 |    $0.13 |     4.4 |
+|  21 | codex  |        4 |   3 |       79 |  51 |  14 |      167.5 |   88.5 |    39.1% | $0.34 |    $0.12 |     2.0 |
+|  22 | codex  |        5 |   3 |       81 |  53 |  14 |      176.8 |   95.8 |    39.8% | $0.42 |    $0.12 |     2.0 |
+|  23 | codex  |        5 |   1 |       82 |  53 |  15 |      171.6 |   89.6 |    38.6% | $0.36 |    $0.12 |     1.6 |
+|  24 | codex  |        8 |   6 |       88 |  59 |  15 |      199.2 |  111.2 |    41.2% | $0.46 |    $0.12 |     3.1 |
+|  25 | codex  |        5 |   4 |       92 |  62 |  16 |      207.3 |  115.3 |    41.9% | $0.55 |    $0.12 |     3.3 |
+|  26 | codex  |        5 |   2 |       94 |  62 |  17 |      202.7 |  108.7 |    40.4% | $0.41 |    $0.12 |     3.0 |
+|  27 | codex  |        4 |   2 |       96 |  63 |  18 |      202.2 |  106.2 |    40.0% | $0.48 |    $0.12 |     3.5 |
+|  28 | codex  |        6 |   3 |       99 |  64 |  20 |      197.7 |   98.7 |    39.1% | $0.60 |    $0.13 |     4.4 |
+|  29 | codex  |        2 |   2 |      101 |  66 |  20 |      206.1 |  105.1 |    39.9% | $0.42 |    $0.13 |     2.9 |
+|  30 | codex  |        5 |   3 |      104 |  67 |  22 |      202.6 |   98.6 |    39.2% | $0.48 |    $0.13 |     3.0 |
+|  31 | codex  |        4 |   2 |      106 |  68 |  22 |      207.7 |  101.7 |    38.9% | $0.50 |    $0.13 |     3.2 |
+|  32 | codex  |        7 |   5 |      111 |  71 |  24 |      212.7 |  101.7 |    39.0% | $0.58 |    $0.13 |     3.7 |
+|  33 | codex  |        6 |   2 |      113 |  72 |  24 |      217.7 |  104.7 |    38.5% | $0.58 |    $0.13 |     3.3 |
+|  34 | codex  |        2 |   0 |      113 |  72 |  23 |      222.4 |  109.4 |    38.2% | $0.43 |    $0.14 |     2.4 |
 
 ## Estimates
 
@@ -51,8 +57,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       17 |       26.7 |    9.7 |    34.5% |       – |
-| all sources | Chao2     |        28 |      100 |       28.0 |  101.9 |    39.5% |       – |
+| codex       | Chao2     |         6 |       14 |       22.9 |    8.9 |    27.8% |       – |
+| all sources | Chao2     |        34 |      113 |       34.0 |  109.4 |    38.2% |       – |
 
 ## Defects
 
@@ -141,7 +147,7 @@ Each source's column counts the occasions that found the defect.
 | D79  | Mix.prepare documentation wrongly says the method throws on a standalone mix                                                    | src/types/mix.ts:527 (Mix.prepare)                |    20 |     1 | low      |
 | D80  | Mix.grid promises a held write survives replay even when the recorded transport grid wins                                       | src/types/mix.ts:376 (Mix.grid)                   |    21 |     1 | medium   |
 | D81  | An arc part accepts a paging descriptor that cannot page the part                                                               | src/types/arc.ts:32 (ArcFields)                   |    21 |     4 | low      |
-| D82  | MixOptions permits two mutually exclusive history sources in the same typed configuration                                       | src/types/mix.ts:95 (MixOptions.history)          |    21 |     1 | low      |
+| D82  | MixOptions permits two mutually exclusive history sources in the same typed configuration                                       | src/types/mix.ts:95 (MixOptions.history)          |    21 |     2 | low      |
 | D83  | Arc parts accept narrow patches paired with unrelated subjects                                                                  | src/types/arc.ts:23 (ArcVoice)                    |    22 |     3 | medium   |
 | D84  | Blend cue loses member error details when a named subject's stagger throws                                                      | src/types/mix.ts:251 (Mix.blend)                  |    22 |     1 | low      |
 | D85  | Mix.trace documentation describes interval sampling for traces that emit grid steps                                             | src/types/mix.ts:470 (Mix.trace)                  |    22 |     1 | low      |
@@ -181,3 +187,17 @@ Each source's column counts the occasions that found the defect.
 | D119 | Timing.shows docs promise that a fade extends the shown time in wording that also reads as applying to a subject fade           | src/types/timing.ts:79 (Timing.shows)             |     – |     0 | medium   |
 | D120 | Timing.rate documentation omits that a completed voice reports its last-played rate                                             | src/types/timing.ts:65 (Timing.rate)              |     – |     0 | low      |
 | D121 | The timing loop override cannot take the documented single-pass loop setting                                                    | src/types/timing.ts:20 (TimingOptions.loop)       |     – |     0 | low      |
+| D122 | A reusable pull buffer can include a nullable channel the declaration promises to exclude                                       | src/types/mix.ts:224 (Columns)                    |    29 |     5 | medium   |
+| D123 | The close contract omits that closing a GPU mix permanently ends GPU output                                                     | src/types/mix.ts:723 (Mix.close)                  |    29 |     2 | medium   |
+| D124 | A typed optional subject can silently turn a global touch into a no-op                                                          | src/types/mix.ts:743 (Mix.touch)                  |    30 |     2 | medium   |
+| D125 | The around contract incorrectly bounds the first blend alternative                                                              | src/types/mix.ts:779 (Mix.around)                 |    30 |     3 | low      |
+| D126 | The current-time projection docs incorrectly defer same-frame host changes                                                      | src/types/mix.ts:488 (Mix.project)                |    30 |     1 | low      |
+| D127 | The around contract promises unit weight at the center even when a custom easing attenuates it                                  | src/types/mix.ts:774 (Mix.around)                 |    31 |     3 | low      |
+| D128 | A projection calls a pose exact when it holds a moving ball's current geometry rather than its geometry at the projected time   | src/types/mix.ts:159 (Doubt)                      |    31 |     1 | medium   |
+| D129 | The listed option promises to skip default history even when the mix inherits history from a transport                          | src/types/mix.ts:36 (MixOptions.listed)           |    32 |     1 | low      |
+| D130 | Columns lets one branch of a union pose make a mixed-layout key eligible for pull                                               | src/types/mix.ts:224 (Columns)                    |    32 |     1 | medium   |
+| D131 | The mean-channel gain guarantee omits patches whose output reads the scaled weight                                              | src/types/mix.ts:400 (Mix.gain)                   |    32 |     1 | low      |
+| D132 | The placement contract promises immediate reuse of indices that history still reserves                                          | src/types/mix.ts:755 (Mix.plot)                   |    32 |     1 | low      |
+| D133 | The around contract promises an implicit bound even when the selector is used on a different mix                                | src/types/mix.ts:779 (Mix.around)                 |    32 |     2 | low      |
+| D134 | Columns accepts a channel whose value can alternate between two vector widths                                                   | src/types/mix.ts:230 (Columns)                    |    33 |     1 | medium   |
+| D135 | BlendSpec accepts both ways of selecting subjects in one spec                                                                   | src/types/mix.ts:246 (BlendSpec)                  |    33 |     1 | low      |

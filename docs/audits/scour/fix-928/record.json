@@ -1,0 +1,379 @@
+{
+ "run": 928,
+ "areas": [
+  {
+   "area": "core.mix.signals.reading",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/signals/follow.ts",
+        "src/engine/mix/signals/blend.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts",
+        "src/engine/voice/sample-setting.ts",
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/blend.ts",
+        "src/engine/voice/setting.ts",
+        "src/engine/voice/sample-setting.ts",
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/reading.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Throwing selectors lose follower counts (scour) fixed `62507c9ae`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Isolated blend reads mix selector and patch state (scour) fixed `ed5d1a32e`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Selectors overwrite patch state under a shared owner (scour) fixed `ed5d1a32e`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Isolated samples mark live followers as moving (scour) fixed `5eab73a7f`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Nested live reads inherit role routing (scour) fixed `6cfdb78d1`",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour928-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5350580263157895,
+     "minutes": 5.793574561403508
+    }
+   ]
+  },
+  {
+   "area": "core.mix.signals.bound",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound-check.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Projection reenters an active finder (scour) fixed `58c6cba5f`",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Zero-weight rows retain active replacement bands outside the bound (scour) fixed `2954ea52f`. Is the added band-record scan on zero-weight exits acceptable?",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Cutoff diagnostic exceeds four samples (scour) fixed `f90df19cb`",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Unresolved finder reads consume a step at zero weight (scour) fixed `490834204`",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour928-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4280464210526316,
+     "minutes": 4.634859649122807
+    }
+   ]
+  },
+  {
+   "area": "core.mix.signals.signals",
+   "ledgerCommit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts",
+        "src/values/motion/landing.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/sleepers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Handle seek sleeps before a retained retarget (scour) fixed `e1c1dec62`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Paused tween keeps the ticker running (scour) fixed `9a3f8ee60`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Owner rewind misses a child’s earlier ramp (scour) fixed `df1a713d9`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] CPU numbering hides the pre-dispatch GPU landing estimate (scour) fixed `948383ccc`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] `landsIn` builds an unread stretch twice (scour) fixed `e298486bb`, with meeting cleanup preserved in `91dbc904d`",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Reusing a dependency array changes an existing input (scour) fixed `0f95c4908`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Shared peak graphs evaluate exponentially (scour) fixed `ef985c3f1`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Solo shares use the voice clock (scour) fixed `58139840c`. Is one cached adapter lookup per read of a subject-dependent selector acceptable?",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] A reporting derived input keeps the mix awake (scour) fixed `242331199`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Stable subscriber counts retain collected sleepers (scour) fixed `897954d59`",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour928-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.070116052631579,
+     "minutes": 11.587149122807016
+    }
+   ]
+  }
+ ],
+ "commit": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T18:03:01.771Z",
+ "landing": "main merged ff9574208d by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": false,
+   "why": "its repair's verify failed",
+   "verify": {
+    "ok": false,
+    "why": "1 of 11217 tests failed, in 1 of 508 test files",
+    "files": 26,
+    "testFiles": {
+     "failed": 1,
+     "passed": 507,
+     "total": 508
+    },
+    "failedFiles": [
+     "test/owners.test.ts"
+    ]
+   },
+   "costUsd": 0,
+   "at": "2026-12-29T18:36:18.515Z"
+  }
+ ],
+ "finished": "2026-12-29T18:36:18.621Z",
+ "landedAt": "2026-12-29T18:25:07.000Z"
+}

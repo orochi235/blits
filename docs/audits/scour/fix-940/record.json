@@ -1,0 +1,290 @@
+{
+ "run": 940,
+ "areas": [
+  {
+   "area": "core.motion.patch",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts",
+        "src/values/motion/key-bend.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Reused host-read declarations (scour) | fixed 0421053bc",
+       "sha": "0421053bc"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Hidden orphan handles (scour) | fixed 4dfd4ba4b",
+       "sha": "4dfd4ba4b"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Inherited partial-kit channels (scour) | fixed 440042d62. Verified standalone and with `face`. Mix kits reject `__proto__` as a channel name.",
+       "sha": "440042d62"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Single-stop retarget handles (scour) | fixed bc38c93e2",
+       "sha": "bc38c93e2"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Paced lerp overshoot clamp (scour) | fixed bc38c93e2",
+       "sha": "bc38c93e2"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Shared custom lerp results (scour) | fixed 8e52e2683. Can custom lerps afford a copy per interpolated mutable result? Stock channels keep their existing allocation behavior.",
+       "sha": "8e52e2683"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Mutable values nested in keyframes (scour) | fixed f924d77b2",
+       "sha": "f924d77b2"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Overshoot past repeated endpoints (scour) | fixed 7e1f65791",
+       "sha": "7e1f65791"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Detached channel lerp methods (scour) | fixed 450030566",
+       "sha": "450030566"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour940-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "4 of 12324 tests failed, in 1 of 513 test files",
+      "files": 23,
+      "testFiles": {
+       "failed": 1,
+       "passed": 512,
+       "total": 513
+      },
+      "failedFiles": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.5018958,
+     "minutes": 7.1710875000000005
+    }
+   ]
+  },
+  {
+   "area": "core.motion.easing.easing",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/remap.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/stretches.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Backward velocity at function jumps (scour) | fixed 6ee426d89",
+       "sha": "6ee426d89"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Cosine start mistaken for a hold (scour) | fixed 7cba3eb20",
+       "sha": "7cba3eb20"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Motion reported before a slow release (scour) | fixed 7cba3eb20",
+       "sha": "7cba3eb20"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Landing hold hidden by later stops (scour) | fixed e3fbe052e",
+       "sha": "e3fbe052e"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Landing threshold beyond the pass (scour) | fixed e3fbe052e",
+       "sha": "e3fbe052e"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Motion reported on a clamped owner clock (scour) | fixed 520e4cdbf",
+       "sha": "520e4cdbf"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Reversal time rounded before the jump (scour) | fixed 63c6c35a8",
+       "sha": "63c6c35a8"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour940-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "4 of 12324 tests failed, in 1 of 513 test files",
+      "files": 23,
+      "testFiles": {
+       "failed": 1,
+       "passed": 512,
+       "total": 513
+      },
+      "failedFiles": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.39036339999999997,
+     "minutes": 5.5775125
+    }
+   ]
+  }
+ ],
+ "commit": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T20:00:32.107Z",
+ "finished": "2026-12-29T20:18:02.256Z",
+ "landing": "main merged fa9280e324 by hand",
+ "landedAt": "2026-12-29T20:18:01.000Z"
+}

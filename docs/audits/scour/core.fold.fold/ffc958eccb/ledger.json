@@ -6,7 +6,7 @@
   "src/engine/fold/fold.ts",
   "src/engine/fold/rest-equality.ts",
   "src/engine/fold/stack.ts",
-  "src/engine/fold/step-sends.ts",
+  "src/engine/fold/take.ts",
   "src/engine/fold/typed-bounds.ts"
  ],
  "occasions": [
@@ -119,6 +119,66 @@
    "at": "2026-12-23T01:39:30.277Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3475005,
+   "minutes": 2.233416666666667,
+   "at": "2026-12-27T05:05:00.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5108815000000001,
+   "minutes": 3.9402000000000004,
+   "at": "2026-12-27T05:09:07.908Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.46233019999999997,
+   "minutes": 2.9121166666666665,
+   "at": "2026-12-27T05:12:07.805Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.46205579999999996,
+   "minutes": 3.177833333333333,
+   "at": "2026-12-27T05:15:22.838Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.31981360000000003,
+   "minutes": 2.00425,
+   "at": "2026-12-27T05:17:27.617Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1294,13 +1354,20 @@
    "fix": [
     "src/types/channel.ts",
     "src/engine/fold/channels.ts",
-    "src/engine/fold/stack.ts"
+    "src/engine/fold/stack.ts",
+    "src/engine/fold/mean.ts"
    ],
    "size": "design",
    "cause": "kit and return types erase which channels have no rest",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   },
    "carried": {
     "area": "core.fold.channels",
     "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
@@ -1326,7 +1393,8 @@
       ]
      }
     }
-   }
+   },
+   "firstOccasion": 12
   },
   {
    "id": "D41",
@@ -1494,6 +1562,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D33"
    }
   },
   {
@@ -1521,6 +1593,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D34"
    }
   },
   {
@@ -1553,6 +1629,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D35"
    }
   },
   {
@@ -1580,6 +1660,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D36"
    }
   },
   {
@@ -1607,6 +1691,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D37"
    }
   },
   {
@@ -1640,6 +1728,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D38"
    }
   },
   {
@@ -1666,6 +1758,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D39"
    }
   },
   {
@@ -1692,6 +1788,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fold.channels",
+    "id": "D40"
    }
   },
   {
@@ -1734,13 +1834,15 @@
    "sightings": [
     4,
     5,
-    7
+    7,
+    12
    ],
    "sources": {
     "codex": [
      4,
      5,
-     7
+     7,
+     12
     ]
    }
   },
@@ -1791,7 +1893,8 @@
     5,
     8,
     9,
-    10
+    10,
+    12
    ],
    "sources": {
     "codex": [
@@ -1799,7 +1902,8 @@
      5,
      8,
      9,
-     10
+     10,
+     12
     ]
    },
    "fix": [
@@ -2072,6 +2176,449 @@
      10
     ]
    }
+  },
+  {
+   "id": "D70",
+   "claim": "Rest comparison treats a copied regular expression as different from its rest, so an empty mix reports that it is active",
+   "where": "src/engine/fold/rest-equality.ts:51 (nativeNear)",
+   "severity": "medium",
+   "scenario": "Give a custom channel a plain-object rest such as `{ pattern: /draft/i }`, with a scale and merge for the channel. With no voices, the pose contains a copy of that rest, including a distinct RegExp. The equality walk reaches the two RegExps and returns false, so `atRest` rejects the pose made entirely from rest values.",
+   "size": "function",
+   "cause": "native rest comparison omits RegExp",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Clamping a frozen array loses metadata that the channel's copy preserved",
+   "where": "src/engine/fold/fold.ts:221 (bound)",
+   "severity": "medium",
+   "scenario": "Combine the custom array examples in `test/engine/fold/take.test.ts`: `copy` transfers the array's unit from a WeakMap and freezes the result, and the channel has bounds [0, 2.5]. Fold a tagged [2, 3]. The first copy keeps the tag, but clamping makes a generic mutable array, then calls the channel's copy with that untagged array. The result is frozen and contains [2, 2.5], but its unit is gone.",
+   "fix": [
+    "src/engine/fold/typed-bounds.ts",
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "clamped reconstruction loses the source array's identity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A rested channel cannot probe into a getter-only output that a rest-less channel accepts",
+   "where": "src/engine/fold/fold.ts:335 (foldWith)",
+   "severity": "medium",
+   "scenario": "Follow the class-output pattern in `test/engine/fold/stack.test.ts`, with `class Output { get x(): number { return 7; } }` and a kit with `x: sum()`. Probe into `new Output()` with no voices and lanes disabled. Initializing the rest by assignment throws on the inherited getter. The rest-less path already knows how to shadow an inherited getter with a writable own field.",
+   "fix": [
+    "src/engine/fold/blank.ts",
+    "src/engine/lanes/pull/copyout.ts"
+   ],
+   "size": "function",
+   "cause": "only rest-less initialization handles inherited accessors",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Bounds replace numeric-looking text elements in plain array channels",
+   "where": "src/engine/fold/typed-bounds.ts:76 (clampIndexed)",
+   "severity": "medium",
+   "scenario": "Fold a `last<[number, string]>()` channel with bounds [0, 100] and a delta of [120, '2026'], where the second field is a display label. The numeric bounds coerce '2026' in the comparison and replace it with the number 100. The pose should hold [100, '2026'] and retain the declared tuple type. The bounded rest check in `fold.ts` already tests the element's type before comparing it against the bounds.",
+   "size": "line",
+   "cause": "unchecked cast treats nonnumeric elements as numeric",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A failed cleanup can leave the lending stack holding channels permanently",
+   "where": "src/engine/fold/take.ts:37 (closeLent)",
+   "severity": "medium",
+   "scenario": "Probe into a sealed output with an existing writable field for a rested object channel. Its custom copy accepts the rest and throws for the selected contribution, which is lent until the fold ends. The cleanup tries deleting the nonconfigurable field and throws again before restoring the stack lengths or the ambient start. An unrelated subsequent fold starts after the abandoned entries, so the shared stack keeps the failed channel and repeated failures can grow it.",
+   "fix": [
+    "src/engine/fold/blank.ts"
+   ],
+   "size": "function",
+   "cause": "fallible pose cleanup precedes stack restoration",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Masking an absent inherited channel on a reused output leaves an own property, so a spread of the pose includes the channel",
+   "where": "src/engine/fold/blank.ts:80 (clearAbsent)",
+   "severity": "low",
+   "scenario": "Probe a mix with an idle `last<string>()` channel into a class output with an inherited `get label() { return 'idle'; }`, following the existing getter-output tests. The returned field reads as undefined, but `{ label: 'previous', ...out }` now clears the previous label. Spreading a fresh probe leaves the previous label in place because the channel has no contribution. The two probe forms should both omit the absent channel from enumerable pose fields.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/lanes/pull/copyout.ts"
+   ],
+   "size": "function",
+   "cause": "an absence mask is enumerable like a contributed field",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Two fields can both get the last value when a channel's merge returns a reused scratch object",
+   "where": "src/engine/fold/take.ts:60 (take)",
+   "severity": "medium",
+   "scenario": "Use a custom channel on two object fields. Its merge returns the sum in a reusable plain object with a numeric n field, and its copy makes a fresh object. Fold a delta writing n = 2 to the first field and n = 7 to the second. The second merge overwrites the first result before closeLent copies either, so both fields end up at 7. Each field should receive the result of its own merge.",
+   "size": "design",
+   "cause": "a mutable merge result stays borrowed across independent channel merges",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A reused output bypasses a custom copy installed on the channel after the mix was constructed",
+   "where": "src/engine/fold/fold.ts:325 (foldWith)",
+   "severity": "medium",
+   "scenario": "Combine the post-construction channel customization in test/engine/fold/stack.test.ts with the WeakMap-backed copy and fold in test/engine/fold/channels.test.ts. Construct a lanes-disabled mix with vec(2, sum()), install the custom copy and fold, and probe into an ordinary output holding [0, 0]. The cached reuse decision writes into an array the copy never registered, yielding NaN with that test's arithmetic. The installed copy should make the array given to fold.",
+   "size": "function",
+   "cause": "array reuse eligibility outlives the callbacks on which it depends",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/fold/blank.ts",
+    "src/engine/mix/mixer.ts"
+   ]
+  },
+  {
+   "id": "D78",
+   "claim": "pose() keeps using the old copy callback after a channel is customized",
+   "where": "src/engine/fold/blank.ts:29 (blanks)",
+   "severity": "low",
+   "scenario": "Construct a mix with a stock vector and then install the WeakSet-tagging channel copy used in test/engine/lanes/pull/copyout.test.ts. The mix's pose() still makes untagged arrays with the original copy. The standalone fold with no deltas uses the installed copy. Both should use the current rest-copy arithmetic.",
+   "size": "function",
+   "cause": "blank poses capture the copy callback at mix construction",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A same-time rest read at zero weight leaves hysteresis switched on",
+   "where": "src/engine/fold/fold.ts:364 (foldWith)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, a `last<string>()` channel and band `{ on: 0.6, off: 0.4 }`, probe at a level weight of 0.7, then set the level to 0 and call `atRest` at the same mix time. The cached-delta dry read puts the newly computed zero in `this.w` and leaves the earlier 0.7 in `held.weight`. The fold reports rest but skips clearing the band. Raise the level to 0.5 and probe again. The tag reappears below its on threshold, although it was just read at rest. A regular probe at zero, or a dry read at a positive weight below the off threshold, clears the latch.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "dry fold tests the previous weight for the zero transition",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A mutating fold can change callback state inside its declared rest",
+   "where": "src/engine/fold/blank.ts:41 (checkFold)",
+   "severity": "medium",
+   "scenario": "Extend the mutable callable rest in test/engine/fold/stack.test.ts to a record such as `{ gain: Object.assign(() => {}, { count: 0 }) }`. A custom fold that increments `into.gain.count` passes validation with no copy because the outer record is copyable. The default copy shares its function, so the first probe mutates the declared rest and a second probe begins with the first probe's count. This callback carries data, which docs/decisions.md distinguishes from shared code.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "validation checks only the outer shape for a rest copied for mutation",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Paused send history retains frames the transport removes from the middle of a run",
+   "where": "src/engine/fold/step-sends.ts:122 (trimHeldFrames)",
+   "severity": "medium",
+   "scenario": "Pause a history-enabled mix after probing a stateful sender, then repeatedly seek its voice, sync at the same later host timestamp, and probe again while the mix time stays fixed. Use alternating voice seeks that rebuild and send, as in the paused sender test in test/engine/history/unpage-voice.test.ts. The transport's Frames.push keeps the earlier host timestamp and the newest 32 frames at the repeated timestamp, cutting older frames of that timestamp from the middle. The earliest retained frame never changes, so the send log skips trimming and grows one entry or more per iteration. With a store, those counts also stay in memory instead of paging when their frames expire.",
+   "fix": [
+    "src/engine/history/frames.ts"
+   ],
+   "size": "design",
+   "cause": "earliest retained sequence used as the only indicator of paused frame eviction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D1",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A pause off the sampling grid never trims its expired send frames",
+   "where": "src/engine/fold/step-sends.ts:121 (trimHeldFrames)",
+   "severity": "medium",
+   "scenario": "Pause a history-enabled gridded mix at an exact transport time between grid points. On successive host frames, seek a fixed-step voice between positions that rebuild it and probe a sender. The frame list ages out the earlier frames at the exact pause time, but firstAt looks for the rounded sampling time. If no retained transport frame has that time, the send triples accumulate indefinitely because the normal time cutoff also stands still.",
+   "size": "function",
+   "cause": "using a rounded sample timestamp to locate exact transport frames",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/frames.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D2",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A coarse sampling grid can evict send counts for frames still in history",
+   "where": "src/engine/fold/step-sends.ts:94 (trimSendLog)",
+   "severity": "medium",
+   "scenario": "Use a sampling interval longer than history.ms, with a fixed-step sender whose voice is sought and probed on successive transport frames within one grid interval. Once the exact transport clock has advanced by history.ms past the grid point, every count stamped with that grid point compares older than reach. Trimming keeps only the last send frame even when several of the preceding transport frames still lie within history. A seek to one of those frames reads the trimmed-log marker in place of its recorded count and falls back to event timestamps when deciding which sends to suppress.",
+   "size": "function",
+   "cause": "comparing sampled timestamps with an exact transport-time cutoff",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/unpage-voice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D3",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A failed history write can leave a replayed rebuild logged with zero sends",
+   "where": "src/engine/fold/step-sends.ts:79 (logSend)",
+   "severity": "medium",
+   "scenario": "Use a fixed-step sender with a history store and snapshots spaced far enough apart that a mix seek restores a snapshot from before a handle seek. The handle seek's rebuild and sends have already been read once. Seek the mix back to that frame after earlier send rows have become eligible for paging. On the first probe after the mix seek, let the store throw while logSend trims those earlier rows. The rebuild marker has already replaced the frame's original count, and the exception interrupts rebuild before it can put the restored positive count back. Retrying the probe skips rebuild because held.rebuilt was already updated. The restored count suppresses the replayed sends in that probe, so those steps do not repair the log. A subsequent seek to that frame reads zero and can emit the same events again.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "paging can interrupt recording the rebuild marker and its restored count",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D4",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A grid-rounded send row can hide the count needed by an earlier archived frame",
+   "where": "src/engine/fold/step-sends.ts:78 (logSend)",
+   "severity": "medium",
+   "scenario": "Use a 25 ms grid, a fixed-step sender, and a HistoryStore that returns the documented timestamp predecessor and later rows. Probe at transport time 60 (sample 50), sync to 76 without probing, then probe at 90 (sample 75). Keep probing as playback advances until both send rows and the frame at 76 page out. On prepare and seek to 76 the store returns the frame-90 send row as the predecessor because its timestamp is 75, omitting the frame-60 count at timestamp 50. The seek excludes the frame-90 count by sequence and falls back to the seek timestamp for suppression. A probe can then suppress steps through sample 75 that had not yet sent by frame 76. The frame-60 count should be the predecessor.",
+   "size": "function",
+   "cause": "archive lookup compares sampled send times with exact transport times",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D5",
+    "sightings": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "An active send log stops shedding expired frames when the paused pose is cached",
+   "where": "src/engine/fold/step-sends.ts:86 (trimSendLog)",
+   "severity": "low",
+   "scenario": "Use the paused fixed-step sender from test/engine/history/step-sends.test.ts. Make a burst of handle seeks and probes within the host-time history window, so many numbered frames at the paused mix time log rebuilds and counts. Stop seeking the handle but keep syncing and probing the subject while paused. Once the burst ages out, Frames.push cuts its frames, but the cached contribution returns before the fixed-step path that calls trimSendLog, and no new send calls it either. The live subject retains the burst's send history for the rest of the pause. Expired entries should be released or paged as they are when stepping continues, while preserving the count and rebuild needed by held frames.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "send log trimming depends on the contribution stepping or rebuilding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.step-sends",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D6",
+    "sightings": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D22"
+   }
   }
  ],
  "carried": {
@@ -2112,10 +2659,51 @@
     "findings": 5
    }
   ],
-  "after": 3
+  "after": 3,
+  "earlier": [
+   {
+    "area": "core.fold.fold",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.2409172,
+      "minutes": 1.8914666666666666,
+      "at": "2026-12-10T01:21:31.496Z",
+      "findings": 7
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2687988,
+      "minutes": 3.487366666666667,
+      "at": "2026-12-10T01:25:01.427Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 7
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.2827832,
+      "minutes": 3.55305,
+      "at": "2026-12-10T01:28:35.327Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 8
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
  "lines": 994,
- "reviewAt": "12ce789a8c5c8eb14f7e8de66fb8b6e5f4eb623d",
+ "reviewAt": "0caba697a10f6d7aba464262f8e3d97e4e4a1f26",
  "fixMoves": [
   {
    "run": 343,
@@ -2130,6 +2718,13 @@
    "from": "e756c9abe993b12f06b46dedde22a232bdcbbe05",
    "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
    "changed": true
+  },
+  {
+   "run": 453,
+   "after": 10,
+   "from": "12ce789a8c5c8eb14f7e8de66fb8b6e5f4eb623d",
+   "to": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2140,6 +2735,41 @@
    "kept": 0.942,
    "gained": 3,
    "lost": 1
+  },
+  {
+   "after": 10,
+   "from": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "to": "0caba697a10f6d7aba464262f8e3d97e4e4a1f26",
+   "kept": 0.926
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D56",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "to": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "changed": false
+  },
+  {
+   "id": "D57",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "to": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "changed": false
+  },
+  {
+   "id": "D58",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "to": "c767b75aa4e7b9e3528d756e2d5dd2770c17eb2d",
+   "changed": false
   }
  ]
 }

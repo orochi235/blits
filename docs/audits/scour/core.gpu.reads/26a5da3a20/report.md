@@ -1,11 +1,11 @@
 # core.gpu.reads: saturation
 
-Repeated blind reviews of the area `core.gpu.reads` (4 files, 916 lines) at the frozen commit
+Repeated blind reviews of the area `core.gpu.reads` (2 files, 916 lines) at the frozen commit
 `26a5da3a20`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
-Stopped: the next defect would cost about $0.51, over the limit of $0.44 (4× the $0.11 going rate). The next defect should cost about $0.51. `skulkr ledger report core.gpu.reads` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.51. `skulkr ledger report core.gpu.reads` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,7 +30,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        4 |        5.0 |    1.0 |    45.0% |       – |
 | all sources | Chao2     |        25 |       30 |        7.0 |   15.4 |    25.2% |       – |
 
 ## Defects
@@ -91,3 +90,21 @@ Each source's column counts the occasions that found the defect.
 | D50 | A second drop of a subject in the same tape frame keeps the first drop's reuse stamp instead of updating it                           | src/gpu/reads.ts:234 (Reads.drop)                                              |     5 |     1 | medium   |
 | D51 | A hosted shader can throw after replacing its subject registration                                                                    | src/gpu/hosted.ts:175 (Hosted.values)                                          |     6 |     1 | medium   |
 | D52 | A seek calls stagger for newly registered subjects before any fold                                                                    | src/gpu/reads.ts:174 (Reads.back)                                              |     7 |     1 | medium   |
+| D53 | Values admission leaves out staggered fade curves                                                                                     | src/gpu/prepare.ts:46 (roomOf)                                                 |     – |     0 | medium   |
+| D54 | Hosted channel masks can put the values binding over its limit                                                                        | src/gpu/prepare.ts:62 (prepare)                                                |     – |     0 | medium   |
+| D55 | The host fallback allocates and samples rows before checking their size                                                               | src/gpu/prepare.ts:97 (prepare)                                                |     – |     0 | medium   |
+| D56 | One refused hosted voice suppresses unrelated GPU channels                                                                            | src/gpu/prepare.ts:104 (prepare)                                               |     – |     0 | medium   |
+| D57 | Motion mirror setup initializes subjects excluded by the voice.                                                                       | src/gpu/prepare.ts:71 (prepare)                                                |     – |     0 | medium   |
+| D58 | A rejected stand-in can commit live motion changes                                                                                    | src/gpu/prepare.ts:85 (prepare)                                                |     – |     0 | medium   |
+| D59 | A motion that reaches none of the registered subjects can overflow the dispatch stack                                                 | src/gpu/prepare.ts:107 (prepare)                                               |     – |     0 | high     |
+| D60 | A staggered motion commits a future retarget while its arc still holds the first frame                                                | src/gpu/prepare.ts:98 (prepare)                                                |     – |     0 | medium   |
+| D61 | A stand-in that gets rejected can still commit motion retargets                                                                       | src/gpu/prepare.ts:88 (prepare)                                                |     – |     0 | medium   |
+| D62 | A staggered motion can consume a change while its arc still holds the first frame                                                     | src/gpu/prepare.ts:90 (prepare)                                                |     – |     0 | medium   |
+| D63 | A fresh motion that targets none of the registered subjects makes prepare recurse until the stack overflows                           | src/gpu/prepare.ts:107 (prepare)                                               |     – |     0 | high     |
+| D64 | A fold can commit a due motion retarget even though the subject upload after it fails                                                 | src/gpu/prepare.ts:161 (prepare, returned place callback)                      |     – |     0 | medium   |
+| D65 | When prepare rejects a stand-in because its table does not fit, a narrower stand-in that would fit cannot fold                        | src/gpu/prepare.ts:158 (prepare)                                               |     – |     0 | medium   |
+| D66 | A staggered incoming motion commits changes past its frozen first frame                                                               | src/gpu/prepare.ts:98 (prepare)                                                |     – |     0 | medium   |
+| D67 | An unusable wide stand-in can throw before a viable narrow one is tried                                                               | src/gpu/prepare.ts:140 (prepare)                                               |     – |     0 | medium   |
+| D68 | The native values budget rules out shaders whose hosted rows fit                                                                      | src/gpu/prepare.ts:52 (roomOf)                                                 |     – |     0 | low      |
+| D69 | Closing during a due motion release can allocate GPU buffers after teardown                                                           | src/gpu/prepare.ts:174 (prepare's place callback)                              |     – |     0 | medium   |
+| D70 | Stand-ins that cannot fit still call initializers for previously unseen motion subjects                                               | src/gpu/prepare.ts:90 (prepare)                                                |     – |     0 | medium   |

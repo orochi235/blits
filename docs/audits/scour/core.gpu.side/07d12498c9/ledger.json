@@ -2,10 +2,10 @@
  "area": "core.gpu.side",
  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
  "files": [
-  "src/gpu/readback.ts",
+  "src/gpu/mirrors.ts",
   "src/gpu/reasons.ts",
   "src/gpu/side.ts",
-  "src/gpu/stack-warnings.ts"
+  "src/gpu/submit.ts"
  ],
  "occasions": [
   {
@@ -165,6 +165,66 @@
    "at": "2026-12-27T09:03:43.735Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3848669,
+   "minutes": 2.220416666666667,
+   "at": "2026-12-29T07:24:25.638Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.39769319999999997,
+   "minutes": 2.186116666666667,
+   "at": "2026-12-29T07:26:39.050Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.45522450000000003,
+   "minutes": 2.472033333333333,
+   "at": "2026-12-29T07:29:09.499Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.31794049999999996,
+   "minutes": 1.7423,
+   "at": "2026-12-29T07:30:56.699Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.44613210000000003,
+   "minutes": 2.4822333333333337,
+   "at": "2026-12-29T07:33:29.898Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1432,6 +1492,10 @@
      11,
      12
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.runner",
+    "id": "D53"
    }
   },
   {
@@ -1548,11 +1612,1234 @@
      13,
      14
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.runner",
+    "id": "D54"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A motion mirror can remain subscribed after GPU folding stops",
+   "where": "src/gpu/mirrors.ts:42 (Mirrors)",
+   "severity": "medium",
+   "scenario": "GPU-fold a motion on the mix's only channel, then cue a CPU-only patch on that channel and retire the motion while the CPU-only patch stays active. Dispatch returns with zero eligible channels before calling Mirrors.place, so the retired motion's mirror, rows, and watch remain indefinitely while the side stays open.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "mirror pruning depends on a successful placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.webgpu",
+      "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.timings",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D5",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D90"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A mirror that throws during construction leaves an orphaned motion watch.",
+   "where": "src/gpu/mirrors.ts:81 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a subject for which a motion's initial-value callback throws. Mirror installs its watch before numbering runs the callback. The constructor throws before Mirrors.of stores the mirror, so clearing the collection or closing the GPU side cannot detach that watch. A caller retaining the motion patch also retains the failed mirror and its subject list.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts",
+    "src/gpu/mirrors.ts"
+   ],
+   "size": "design",
+   "cause": "watch installed before fallible initialization",
+   "confidence": "sure",
+   "late": [
+    2,
+    3
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D8",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "core.gpu.webgpu",
+      "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.timings",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D11",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D91"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Clearing mirrors retains their previous subject list and size.",
+   "where": "src/gpu/mirrors.ts:121 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "After folding a large registered population with a spring, replace the population with an empty list or a list used only by shader patches. clear detaches the mirrors but leaves their old subject list strongly referenced and their old length exposed. The list is only replaced by the next motion mirror, which these registrations never create.",
+   "size": "line",
+   "cause": "clear leaves the cached subject list and length intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.webgpu",
+      "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+      "id": "D11",
+      "sightings": [
+       2
+      ],
+      "from": {
+       "area": "core.gpu.timings",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D15",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D92"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A failed incremental mirror upload drops the rows that a retry needs to re-upload",
+   "where": "src/gpu/mirrors.ts:117 (Mirrors.upload)",
+   "severity": "low",
+   "scenario": "After a successful motion fold, retarget a subject on a mix without history and let the device queue throw once on the incremental mirror write. The due change has already committed and `take()` has drained the dirty rows. The next channel read retries with the same buffer and unchanged layout, so it uploads no rows for the now-settled change and dispatches with the old run. A failed write should leave the rows pending or force a full mirror upload on retry.",
+   "fix": [
+    "src/gpu/submit.ts"
+   ],
+   "size": "line",
+   "cause": "dirty ranges drained before upload succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D18",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D93"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The motion registry grows for the life of the GPU side while the subject list stays stable",
+   "where": "src/gpu/mirrors.ts:88 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a fixed object pool once and repeatedly cue fresh short-lived motion patches over it. After their voices and patches are collected, their WeakRef entries remain in the side's Set. The only sweep is in relist, so normal frame preparation with a fixed subject list accumulates an entry per patch indefinitely.",
+   "size": "function",
+   "cause": "weak reference entries are swept only on registration changes",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/mirrors.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D36",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D94"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Closing after a failed shared motion fold can leave a motion watch attached",
+   "where": "src/gpu/mirrors.ts:94 (Mirrors.of), src/gpu/mirrors.ts:151 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "Cue the same bounded glide in two ordinary voices and schedule a push on a numbered subject. Make its bounds callback throw at release. The earlier mirror leaves the registry when the later one is built. During the placement callbacks the earlier mirror retakes the watch, then the release throws before the later mirror can take it back. Closing the GPU side detaches only the later mirror, leaving the externally retained patch listening to the earlier mirror and retaining its registered subjects.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "a placed mirror can own a watch after leaving the teardown registry",
+   "confidence": "sure",
+   "recurs": "D5",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D37",
+     "sightings": [
+      4,
+      5,
+      6,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D95"
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A mirror constructor that fails can leave an unregistered subject cached on the patch",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register two subjects for a fresh spring whose from callback succeeds for the first subject and throws for the second. Numbering caches the first stretch before construction fails. Close the GPU side or unregister the subjects immediately after catching the error. The motion was never added to the registry consulted by relist, so the still-live patch retains the first subject and can reuse its stale initial stretch on a later registration.",
+   "size": "function",
+   "cause": "first-stretch cache ownership is registered after fallible initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D38",
+     "sightings": [
+      4
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D96"
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Removing a subject from one GPU mix evicts another mix's shared first stretch",
+   "where": "src/gpu/mirrors.ts:143 (Mirrors.relist)",
+   "severity": "medium",
+   "scenario": "Cue the same spring on two mixes using the same subject, with a from initializer that reads the subject's current position. Both GPU mixes fold without a CPU probe, so the spring still has only a cached first stretch. Change the position field and unregister the subject on the first mix. This deletes the spring's cached stretch globally and the second mix rebuilds it from the new position even though its registration and voice never changed. Its subject should retain the first stretch.",
+   "size": "design",
+   "cause": "registration cleanup ignores other sides using a shared motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D43",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D97"
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A motion initializer can attach a watch after the GPU side closes",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "A spring's from callback closes its GPU side when the first GPU fold meets a registered subject. Mirror construction calls the initializer before installing its watch and before Mirrors registers it. Close therefore misses the new mirror, and construction then attaches a listener to a patch the host may retain and reuse. The closed side should leave that patch unwatched.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "mirror published after callback-triggered teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.hosted",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D46",
+     "sightings": [
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D98"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A voice's first warning suppresses later warnings about different CPU fallback reasons.",
+   "where": "src/gpu/reasons.ts:38 (Reasons.note)",
+   "severity": "low",
+   "scenario": "A GPU voice is first kept on the CPU because its role blends three angle contributors, then later trips a different exclusion such as buffer room. The new reason appears in the list and is recorded as told, but warnOnce still sees the same voice object and suppresses it. A later voice with the same channels and new reason cannot warn either.",
+   "size": "line",
+   "cause": "warning deduplication keyed by voice instead of reason",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.side",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.table",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D13",
+       "sightings": [],
+       "from": {
+        "area": "core.gpu.runner",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D17",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.runner",
+    "id": "D55"
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "GPU reasons list channels that the GPU is still folding",
+   "where": "src/gpu/reasons.ts:30 (Reasons.note)",
+   "severity": "medium",
+   "scenario": "Cue three shaders in one role, each writing a scalar angle and an opacity sum. The angle's three-way mean stays on the CPU while opacity can still fold on the GPU. Each angle reason lists both angle and opacity because Reasons.note takes its channel list from the whole patch.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility reasons do not carry the affected channel subset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.side",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.table",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "core.gpu.runner",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D33",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.runner",
+    "id": "D56"
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Fade curves can push the values buffer over its storage binding limit",
+   "where": "src/gpu/submit.ts:42 (submit)",
+   "severity": "medium",
+   "scenario": "A staggered shader's parameter tables fit the device's storage binding limit with 16 bytes to spare. Give it a non-linear staggered fade-in whose packed curve takes 20 bytes. The room check counts the shader's values but not the curve, and region compaction still leaves the live values over the limit. Submission binds the entire oversized buffer and WebGPU rejects it. Subsequent smaller folds reuse the oversized allocation and can fail too.",
+   "fix": [
+    "src/gpu/prepare.ts",
+    "src/gpu/side.ts",
+    "src/gpu/buffers.ts"
+   ],
+   "size": "function",
+   "cause": "storage budget omits fade curve entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Output buffer reuse can prevent overflow flags from being reset",
+   "where": "src/gpu/submit.ts:43 (submit)",
+   "severity": "low",
+   "scenario": "In a Node WebGPU host, start under NODE_ENV=production so the output buffer is allocated without COPY_DST. Switch to development and cue a different shader for an ordered color channel so its new kernel includes overflow flags. When the existing output capacity fits, Buffers.sized reuses the production buffer and the flag reset writeBuffer fails WebGPU validation because COPY_DST is missing. The development fold should allocate an output buffer that supports resetting the flags.",
+   "fix": [
+    "src/gpu/buffers.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "output buffer reuse checks capacity without checking usage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D66",
+    "sightings": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A motion initializer can cache a first stretch after its subject is unregistered",
+   "where": "src/gpu/mirrors.ts:121 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register string subject \"a\" for a spring, then have its first `from` callback replace the GPU registration with [\"b\"] via `side.subjects()`. The relist tries to forget \"a\" while its initializer is still running. Once the initializer returns, the abandoned mirror caches \"a\"'s first stretch. The rebuilt fold and eventual close only see \"b\", so the old stretch survives and registering \"a\" later reuses it instead of initializing again.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/numbering.ts",
+    "src/values/motion/motions.ts",
+    "src/gpu/mirrors.ts"
+   ],
+   "size": "design",
+   "cause": "relist cleanup precedes cache writes from the abandoned fold",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D99"
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A field callback can recursively dispatch the same dirty motion fold",
+   "where": "src/gpu/side.ts:286 (GpuSide.refresh)",
+   "severity": "medium",
+   "scenario": "Fold a motion and a shader over registered subjects, retarget the motion, then call `mix.touch()` to update a shader field. Have the registered field callback query `side.channel('x')`, as a host can do when fetching related GPU state. The outer refresh has already claimed the frame, but its mirror stays dirty until `place()`, after the field callback. The nested query therefore starts the same refresh and invokes the same field callback before the upload cache is set. It recurses to a stack overflow instead of bounding the query while the fold is in progress.",
+   "size": "function",
+   "cause": "refresh cache guard permits same-registration reentry while mirrors are dirty",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The requested shader's fields can block a stand-in kernel that would fit",
+   "where": "src/gpu/side.ts:379 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "Compile a kernel for one scalar channel with no subject fields. On a device with a 128 MiB storage binding limit, register 100,000 subjects and cue a shader on that channel that declares 400 numeric fields and has a stateless JS fallback. The new kernel needs 160 MB for its subject fields, but the old kernel can host the shader by uploading its sampled values. The requested-layout check returns before stand-in selection, so the channel stays on the CPU even though the compiled stand-in fits.",
+   "fix": [
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "requested-kernel binding checks gate all stand-in candidates",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A stand-in refusal outlives the registration that caused it",
+   "where": "src/gpu/side.ts:444 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "While a replacement shader compiles, let its JS `at` use `setting.keep` only for subjects with a particular flag. One flagged subject makes the stand-in refuse that voice. Re-register only unflagged subjects while compilation is pending. The same voice is still excluded from hosting, so its channel stays on the CPU even though the stand-in can sample every remaining subject without state.",
+   "size": "function",
+   "cause": "subject-dependent hosting refusal cached for the voice's lifetime",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A fold without stack diagnostics can leave a fake overflow flag for the next diagnostic fold",
+   "where": "src/gpu/submit.ts:49 (submit)",
+   "severity": "low",
+   "scenario": "In development, fold a one-subject RGBA stack channel twice while its first diagnostic copy is mapping. The second fold leaves its unread flag at word 4. Next fold only an ordinary vec(4) and scalar channel over the same subject. Both layouts need five words and Buffers.sized reuses the output and its COPY_DST usage, so the scalar can write a nonzero float into word 4. Return to the original stack layout after the map settles. StackWarnings.before sees the retained unread record and skips zeroing word 4. The diagnostic interprets the scalar's bits as stack overflow even if the stack never exceeded its layer limit.",
+   "fix": [
+    "src/gpu/stack-warnings.ts"
+   ],
+   "size": "function",
+   "cause": "non-diagnostic submissions skip invalidating the diagnostic flag layout",
+   "confidence": "sure",
+   "recurs": "D66",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "An abandoned fold logs CPU fallback warnings and consumes their deduplication keys",
+   "where": "src/gpu/reasons.ts:45 (Reasons.note)",
+   "severity": "low",
+   "scenario": "Cue a CPU-only voice alongside a GPU shader, then have the shader's fieldsOf callback throw. The failed attempt leaves the published reasons unchanged, but logs the new CPU fallback and adds it to told before the field callback runs. After fieldsOf is repaired, the first completed fold with that fallback cannot emit its warning. A registration replaced during the fold can similarly log a warning for channels the replacement registration folds successfully.",
+   "size": "function",
+   "cause": "warnings are emitted before fold reasons are committed",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.runner",
+    "id": "D57"
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A projection callback can make a live GPU mix fall back for the rest of its frame",
+   "where": "src/gpu/side.ts:296 (GpuSide.refresh)",
+   "severity": "medium",
+   "scenario": "Between sync and the first GPU query, sample a projection of mix A whose patch asks for a spring channel from a separate live GPU mix B. B's fold inherits the projection's `reading.live = false`, so eligibility refuses the spring. Back outside the projection, asking B for the channel at the same frame returns the cached null even though the spring can fold live. The projection must not publish a fallback under B's live frame key.",
+   "size": "function",
+   "cause": "the live GPU fold inherits its caller's projection context",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A failed repeat fold can still be read as the preceding frame",
+   "where": "src/gpu/side.ts:318 (refresh)",
+   "severity": "medium",
+   "scenario": "Successfully call channel('x'), then report an input change on an unrelated live mix, which invalidates GPU folds through the global input count without moving this mix's frame. Have an existing per-subject weight callback now throw on read('x'). That read returns null, but turn() skipped the same-frame attempt and discardSource() leaves Readback.last intact. On the next sync, let the callback succeed and read 'x' again. With a free staging slot, the pending request can copy the earlier successful output as the preceding frame even though the last attempt for that frame failed. The failed attempt should leave no source for the next frame.",
+   "fix": [
+    "src/gpu/readback.ts"
+   ],
+   "size": "function",
+   "cause": "failure only invalidates the deferred-copy source",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "The WebGPU device interface rejects the browser device it documents",
+   "where": "src/gpu/webgpu.ts:72 (GpuDevice.createBindGroupLayout)",
+   "severity": "medium",
+   "scenario": "Pass the result of a typed browser requestDevice() directly to gpu() → native bind group layout entries allow an optional buffer and restrict its type to GPUBufferBindingType, while GpuDevice requires a buffer with an unrestricted string. Neither descriptor is assignable to the other, so the method's structural compatibility fails and the documented call needs a cast.",
+   "fix": [
+    "src/gpu/webgpu.ts",
+    "src/gpu/compile.ts"
+   ],
+   "size": "function",
+   "cause": "structural descriptor diverges from WebGPU",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.side",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Missing subject fields can upload NaN instead of the default zero",
+   "where": "src/gpu/buffers.ts:57 (Buffers.subjects)",
+   "severity": "low",
+   "scenario": "Declare a shader subject field named constructor and use a normal object from fieldsOf with that field omitted. The field name passes shaderPatch validation. The lookup finds Object.prototype.constructor instead of an absent field, so the Float32Array converts the function to NaN where the upload would ordinarily default an omitted number to zero.",
+   "size": "line",
+   "cause": "inherited properties treated as field values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D11",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A closed mix keeps its GPU side and its last host allocations alive",
+   "where": "src/gpu/engine.ts:43 (gpu.create)",
+   "severity": "medium",
+   "scenario": "Register many subjects, fold GPU voices, and close the mix while retaining it in application state → the installed close wrapper still strongly references the side after deleting its WeakMap entry. The side retains the registration and fields callback, its values backing store, and any hosted rows left from the last fold. Those allocations remain reachable for the lifetime of the retained mix.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "installed teardown closure retains the closed side",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D17",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Touching a changed subject leaves its GPU shader fields stale",
+   "where": "src/gpu/buffers.ts:51 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register an object with a numeric field used by both halves of a shader patch, fold, mutate the field, and call mix.touch(subject) → CPU probing reads the new field, and GPU channel access dispatches a new fold, but the subject upload returns early because the list and field names match. The GPU continues to read the old field until the host registers the subjects again or switches field layouts.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/submit.ts"
+   ],
+   "size": "design",
+   "cause": "subject upload cache ignores explicit host invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D18",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The documented GPU side lookup throws after the mix closes.",
+   "where": "src/gpu/engine.ts:45 (gpu)",
+   "severity": "low",
+   "scenario": "A caller closes a GPU mix while a frame callback still holds the mix and uses gpuOf(m).read(name). A previously retrieved side resolves the read to null after close, but looking up the side on the same GPU-created mix now throws synchronously. The gpuOf contract says it returns the side for a mix this engine made, and the read contract specifies null after close.",
+   "size": "line",
+   "cause": "close deletes the mix's GPU side association",
+   "confidence": "sure",
+   "fix": [
+    "docs/schema.html"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D19",
+    "sightings": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "The engine documentation incorrectly promises previous-frame readback on the first read.",
+   "where": "src/gpu/engine.ts:28 (gpu)",
+   "severity": "low",
+   "scenario": "Register subjects, allow the kernel to compile, and make the first successful read of a channel. The read can wait on the current fold and return its values, while the engine overview describes the values as coming from the previous frame. The overview should describe the startup exception.",
+   "size": "line",
+   "cause": "overview omits the first-read exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Registry listeners are told about a GPU mix before its side and close handler exist",
+   "where": "src/gpu/engine.ts:40 (gpu.create)",
+   "severity": "medium",
+   "scenario": "Use the synchronous close-on-add listener from test/engine/mix/debug/registry.test.ts with a GPU mix. made() emits add before gpu.create installs its close wrapper. The listener closes the stock mix, then gpu.create attaches a live GPU side and installs its hooks on that closed mix. A listener that calls gpuOf(change.entry.mix) during add also gets an exception.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "registration publishes the mix before GPU initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.side",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D25",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Closing a GPU mix makes gpuOf throw for a mix the GPU engine made",
+   "where": "src/gpu/engine.ts:45 (gpu)",
+   "severity": "low",
+   "scenario": "A renderer uses the documented gpuOf(m).channel(name) each frame and makes a last call after m.close(). Close deletes the GPU side lookup, so gpuOf throws as if the mix came from a different engine. A renderer that obtained the side before close gets null for the same call. The documented lookup for GPU-made mixes should expose the side's closed behavior consistently.",
+   "size": "function",
+   "cause": "engine identity stored in the deleted side entry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D33",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "core.gpu.side",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D29",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "The documented device request dereferences an adapter that can be null",
+   "where": "src/gpu/engine.ts:21 (GpuOptions)",
+   "severity": "low",
+   "scenario": "Copy the documented device expression into a strict TypeScript WebGPU app. requestAdapter can return null, so the chained requestDevice access fails type checking. On a system that exposes WebGPU but cannot supply an adapter, the JavaScript expression also throws before it can construct the engine.",
+   "size": "line",
+   "cause": "device example omits the adapter availability check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D34",
+    "sightings": [
+     5
+    ],
+    "from": {
+     "area": "core.gpu.side",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D30",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A close that is refused while a read is in progress still tears down the GPU side",
+   "where": "src/gpu/engine.ts:43 (gpu)",
+   "severity": "medium",
+   "scenario": "In a GPU mix's CPU patch callback, call the documented mix.close() method and catch the error → the wrapper has already removed the side from gpuOf and destroyed its buffers before Mixer.close refuses the call. The mix remains registered, but later GPU reads cannot use its side. A refused close should leave both halves usable.",
+   "size": "line",
+   "cause": "GPU teardown runs before the stock close guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.side",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D31",
+     "sightings": [
+      6,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "The GpuBuffer type for GPU channel buffers needs a cast before typed WebGPU renderers can bind it",
+   "where": "src/gpu/webgpu.ts:4 (GpuBuffer)",
+   "severity": "low",
+   "scenario": "Take gpuOf(m).channel('x') and pass its buffer as the resource buffer in a native GPUDevice.createBindGroup call. Although the object is a native GPUBuffer at runtime, its declared type lacks fields such as usage, label and mapState, as well as the WebGPU brand in TypeScript WebGPU declarations. The documented draw-from-buffer path needs a cast even with a native device. A caller using the native device should receive a buffer type assignable to the native binding descriptor.",
+   "fix": [
+    "src/gpu/engine.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "the structural subset for internal operations is also the public output type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D41",
+    "sightings": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Buffer growth can pick a size that cannot be bound when the device's storage binding limit is not aligned",
+   "where": "src/gpu/buffers.ts:38 (Buffers.sized)",
+   "severity": "low",
+   "scenario": "Request a supported maxStorageBufferBindingSize of 150000001 bytes on a native device, then fold a shader table whose packed data uses 140000000 bytes. The payload fits, but growth rounds up to the next power of two and clamps to 150000001. bind() binds the entire allocation, so WebGPU rejects the storage binding because its size is not divisible by four. The allocation should leave a four-byte-aligned binding that covers the payload.",
+   "size": "line",
+   "cause": "growth caps capacity at an unaligned binding limit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D42",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Growing a storage buffer can pick a size larger than the device's buffer allocation limit",
+   "where": "src/gpu/buffers.ts:37 (Buffers.sized)",
+   "severity": "low",
+   "scenario": "A device exposes a 512 MiB storage binding limit and a 300 MiB maximum buffer allocation. A fold that needs 280 MiB for packed shader tables fits both limits, but sized rounds up to 512 MiB under the binding cap alone. The device rejects the allocation, invalidating the GPU fold. Growth should stay within both limits, with CPU fallback when even the requested bytes exceed the allocation limit.",
+   "fix": [
+    "src/gpu/webgpu.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "allocation growth uses the binding limit as its only cap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D45",
+    "sightings": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "The subject upload cache keeps references to old subjects alive after device loss",
+   "where": "src/gpu/buffers.ts:73 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register a large list of subject objects, fold it, then lose the GPU device and continue using the same mix on the CPU. The loss path calls `GpuSide.release()`, which drops its registered list, but leaves `Buffers.uploaded.list` pointing to that list. The side stays reachable through the live mix and can never upload again. The old subjects stay retained until the mix itself closes.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "device loss bypasses upload-cache teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D49",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A lost device keeps the last uploaded subject list alive",
+   "where": "src/gpu/buffers.ts:62 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register a list of scene objects, fold once, then lose the device while keeping the mix and its GPU side alive. The loss handler releases the side's subject list and disables folding, but the buffer cache still holds the uploaded list and bind group. Dropping the host's scene references cannot release the registered objects through this path until the host separately calls close or drops the GPU side.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "device-loss teardown bypasses the buffer cache reset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D17",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Touching a subject does not refresh its uploaded GPU fields, so they stay stale",
+   "where": "src/gpu/buffers.ts:51 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register objects and a shader patch whose WGSL and JS implementations both read an object's numeric x field. Fold once, change x in place, then call mix.touch(subject) and fold again. The CPU reads the new x and the GPU dispatch runs, but the uploaded fields are reused because the list and field names are unchanged.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/submit.ts"
+   ],
+   "size": "design",
+   "cause": "upload cache ignores subject-data invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D18",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Clearing the registration leaves the previous subject list retained by the upload cache",
+   "where": "src/gpu/buffers.ts:62 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Fold a large registered list of objects, then replace it with an empty registration and leave the GPU side open. Dispatch exits before calling submit for an empty list, so Buffers.uploaded holds the old objects for the lifetime of the empty registration. Clearing the registration should release them.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "cache retains the registration across empty dispatches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D19",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Subject uploads replace inherited numeric fields with zero instead of reading them",
+   "where": "src/gpu/buffers.ts:57 (Buffers.subjects)",
+   "severity": "low",
+   "scenario": "Register a subject class with a numeric index signature, an own numeric field rawX, and a pure prototype getter x that returns rawX. Use gpuOf(m).subjects(cells, (cell) => cell) and a shader declaring x whose CPU at reads cell.x. At rawX = 12 the CPU reads 12, but the GPU upload writes zero because x is inherited. The documented field lookup should read x by name.",
+   "size": "line",
+   "cause": "own-property check excludes declared prototype accessors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.table",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D22",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Re-registering subjects from the field callback dispatches with mismatched rows",
+   "where": "src/gpu/buffers.ts:69 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "A host's field callback registers a replacement list once, for example when the first field is requested after a scene swap. The upload continues with the old list, and dispatch subsequently uses the replacement list and its length with the old table and subject data. The current fold should be abandoned and rebuilt for the replacement registration.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "upload checks closure but not registration changes during callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D68",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A registry close listener can still read and dispatch GPU work on the closing mix",
+   "where": "src/gpu/engine.ts:54 (gpu)",
+   "severity": "low",
+   "scenario": "A watched().on listener handles the mix's synchronous gone notification by checking a retained side's channel while detaching a renderer. The wrapper calls the stock close first, which delivers gone before side.close runs. The listener can receive a live buffer or trigger a new dispatch during close, and the wrapper then destroys that buffer. The close notification should observe a side whose reads already return null, while a close refused inside a read should still leave the side usable.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "GPU teardown follows synchronous close notification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.webgpu",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D70",
+    "sightings": [
+     11
+    ]
    }
   }
  ],
  "lines": 984,
- "reviewAt": "c0995dc5e41d55e862476fee7d7d6cf15a6fff7b",
+ "reviewAt": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
  "fixMoves": [
   {
    "run": 35,
@@ -1580,6 +2867,13 @@
    "after": 9,
    "from": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
    "to": "8cb827404459236f2aab751685883e41bb6d6d19",
+   "changed": true
+  },
+  {
+   "run": 825,
+   "after": 14,
+   "from": "c0995dc5e41d55e862476fee7d7d6cf15a6fff7b",
+   "to": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
    "changed": true
   }
  ],
@@ -1628,6 +2922,42 @@
    "from": "cb7ce365ef2c8af37d88455ad5cc18ec93bbc44b",
    "to": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
    "changed": true
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "to": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "changed": false
+  },
+  {
+   "id": "D46",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 14,
+   "from": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "to": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "changed": false
+  },
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 14,
+   "from": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "to": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "changed": false
+  },
+  {
+   "id": "D67",
+   "run": null,
+   "verdict": "moved",
+   "after": 19,
+   "from": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
+   "to": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1638,6 +2968,12 @@
    "kept": 0.969,
    "gained": 2,
    "lost": 3
+  },
+  {
+   "after": 14,
+   "from": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "to": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
+   "kept": 0.995
   }
  ]
 }

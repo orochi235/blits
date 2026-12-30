@@ -67,6 +67,66 @@
    "at": "2026-12-28T15:41:50.831Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.41730890000000004,
+   "minutes": 2.3902333333333337,
+   "at": "2026-12-29T07:20:35.571Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5456515000000001,
+   "minutes": 3.3447333333333336,
+   "at": "2026-12-29T07:23:57.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.43122400000000005,
+   "minutes": 2.5504666666666664,
+   "at": "2026-12-29T07:26:32.424Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5384013,
+   "minutes": 3.8328833333333336,
+   "at": "2026-12-29T07:30:26.007Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3674735,
+   "minutes": 2.4199333333333333,
+   "at": "2026-12-29T07:32:57.307Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1041,16 +1101,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    4
+    4,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     4
+     4,
+     7
     ]
    },
    "fix": [
-    "src/engine/history/tape/copy.ts"
+    "src/engine/history/tape/copy.ts",
+    "src/engine/mix/signals/blend.ts"
    ]
   },
   {
@@ -1283,6 +1346,181 @@
      3
     ]
    }
+  },
+  {
+   "id": "D47",
+   "claim": "Blend projections lose the prototype of a selector's kept class instance",
+   "where": "src/engine/mix/signals/blend.ts:391 (copySelectorKeeps)",
+   "severity": "medium",
+   "scenario": "A blend selector keeps an instance with a method via `setting.keep(owner, () => new Calibration())` and calls that method to compute its weight. Probe once, then project to a later time. The projection hydrates the selector's saved state with `cloneApart`, which flattens the instance, and `putKeeps` installs that flattened value before the selector runs. The method call throws. The engine's copy rule says the instance should retain its class and be kept by reference. A kept plain record with a callback can also make this copy throw directly.",
+   "size": "function",
+   "cause": "selector state uses the structured-clone copier instead of the engine's state copier",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "A callback crossing out of a role probe can still route back into the role copy",
+   "where": "src/engine/mix/signals/reading.ts:70 (readLive)",
+   "severity": "medium",
+   "scenario": "A role probe of mix A calls an ordinary probe of mix B on a separate transport. B's callback probes a different subject of A. Entering B clears the spatial projection context and sets `live` to true, but leaves the role-copy map installed. A's inner probe is routed to the isolated copy by `roleCopy`, so B can read A's copied state while that copy's callbacks run with live-read bookkeeping. B's ordinary live read should see A's live state, with the role context restored when B returns.",
+   "size": "line",
+   "cause": "live-read suspension omits roleCopies",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A throwing blend selector can leave its follower count permanently negative",
+   "where": "src/engine/mix/signals/blend.ts:297 (blended)",
+   "severity": "medium",
+   "scenario": "Use a reporting `input` as a blend selector that reads a `slew` from 0 toward 1, then throws once after reading it. The follower sets its kept `moving` flag and increments the in-progress count. The `finally` preserves the kept state but the throw bypasses the count commit. Retry the probe and advance until the follower reaches 1. The retry sees the flag already set and adds nothing, then landing subtracts one. Even after the selector has settled, `steadyWeight` rejects the blend because its follower count is -1.",
+   "fix": [
+    "src/engine/mix/signals/follow.ts",
+    "src/engine/mix/signals/blend.ts"
+   ],
+   "size": "function",
+   "cause": "selector failure preserves follower state without its matching count",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A blend selector can take over state that a member patch keeps under the same owner",
+   "where": "src/engine/mix/signals/blend.ts:400 (putKeeps)",
+   "severity": "medium",
+   "scenario": "Reuse a helper that calls setting.keep under a stable owner key in a selector and in a member patch. For example, let the helper increment a counter, use that count as a member's output, and scale it to 0–1 for the selector. A member gets the selector's counter in its own record, so running its patch advances the selector and edits what the other members see. The selector's once-per-blend state and the patch's per-voice state are supposed to advance independently.",
+   "fix": [
+    "src/engine/mix/signals/blend.ts",
+    "src/engine/voice/setting.ts",
+    "src/engine/voice/sample-setting.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "selector and patch keep entries use the same owner namespace",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A follower spends time from before a seek on the first new input after it",
+   "where": "src/engine/mix/signals/follow.ts:70 (gapOf)",
+   "severity": "medium",
+   "scenario": "Use the default history copy interval, play a slew or lag with a steady level, and seek back to a frame between copies. Without probing at the landing, change the level and sync one frame. The follower takes the new input over the elapsed time since the restored copy instead of only the frame since the seek. The between-copies cases in test/follower-seek.test.ts exercise this sequence, and docs/TODO.md records the measured discrepancy.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "restored follower has no input transitions between saved copies",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An isolated blend weight read gives the patch a second copy of the same kept entry",
+   "where": "src/engine/mix/signals/blend.ts:368 (blendedAhead)",
+   "severity": "medium",
+   "scenario": "Use the setup from the blend test for a read ahead after an interrupted frame. Have the first member throw after the selector has sampled, and let the second member's patch return the counter held under the same `setting.keep` key the selector increments. Change the reported input and call the unsampled second member's `read(subject, 10)`. Its selector increments a private copy of the counter, then the patch reads the original sample setting's separate keep map and gets the old or newly initialized counter. A live probe uses one kept entry for both calls. The isolated sample should also use one entry while leaving the live counter alone.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/voice/sample-setting.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "design",
+   "cause": "selector and patch are given separate keep maps within one sample",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An isolated follower sample can mark the live mix as moving",
+   "where": "src/engine/mix/signals/follow.ts:34 (note)",
+   "severity": "low",
+   "scenario": "Use an input-backed follower as a frozen voice's weight and let the mix come to rest after probing a settled subject. Give the follower a finite from and explicitly read the voice's function patch with velocity for a different subject that has never been probed. The handle sample creates a moving follower in scratch state, but note stamps movedAt on the live mix's current frame. Asking inert then treats the mix as moving even though the only real read was settled and the handle sample created no live subject state.",
+   "fix": [
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "isolated weight sample records live follower notes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -1465,14 +1703,29 @@
   "after": 15,
   "lines": 499
  },
- "reviewAt": "f01ec73148d126be72629dfe1e708fd5d59e906a",
+ "reviewAt": "c3ecb831ceed351f9bb50bfc09cd09d2e536796f",
  "drifts": [
   {
    "after": 0,
    "from": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
    "to": "f01ec73148d126be72629dfe1e708fd5d59e906a",
    "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+   "to": "c3ecb831ceed351f9bb50bfc09cd09d2e536796f",
+   "kept": 0.994
   }
  ],
- "lines": 853
+ "lines": 853,
+ "fixMoves": [
+  {
+   "run": 843,
+   "after": 5,
+   "from": "f01ec73148d126be72629dfe1e708fd5d59e906a",
+   "to": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+   "changed": true
+  }
+ ]
 }

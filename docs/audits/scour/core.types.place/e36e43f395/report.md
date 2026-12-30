@@ -1,11 +1,11 @@
 # core.types.place: saturation
 
-Repeated blind reviews of the area `core.types.place` (6 files, 568 lines) at the frozen commit
+Repeated blind reviews of the area `core.types.place` (5 files, 568 lines) at the frozen commit
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.40, or 40 occasions have run.
-Stopped: the next defect would cost about $0.45, over the limit of $0.40 (4× the $0.10 going rate). The next defect should cost about $0.45. `skulkr ledger report core.types.place` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.46. `skulkr ledger report core.types.place` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -52,7 +52,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        9 |       14.0 |    5.0 |    23.1% |       – |
 | all sources | Chao2     |        29 |       94 |       29.0 |   69.5 |    33.0% |       – |
 
 ## Defects
@@ -185,3 +184,40 @@ Each source's column counts the occasions that found the defect.
 | D122 | An empty composite anchor produced by filtering candidates strands a voice                                                   | src/types/place.ts:54 (Anchor)                                         |    26 |     1 | low      |
 | D123 | The trace time limit leaves both endpoints out of its count on the mix-grid path, so a trace can exceed the documented limit | src/types/trace.ts:23 (TraceOptions.grid)                              |    28 |     1 | low      |
 | D124 | Preparing by time can load from the store even while that time remains in memory                                             | src/types/transport.ts:81 (Transport.prepare)                          |    29 |     1 | low      |
+| D125 | ArcSpec.hold documentation does not say that loop false prevents the hold from repeating                                     | src/types/arc.ts:77 (ArcSpec.hold)                                     |     – |     0 | low      |
+| D126 | Fading during the first half of the exit blend moves the out mark, which the ArcSpec.exit documentation does not account for | src/types/arc.ts:71 (ArcSpec.exit)                                     |     – |     0 | medium   |
+| D127 | ArcHandle.release documentation omits what a release does on a reversing arc                                                 | src/types/arc.ts:97 (ArcHandle.release)                                |     – |     0 | low      |
+| D128 | An arc part accepts a paging descriptor that cannot page the part                                                            | src/types/arc.ts:32 (ArcFields)                                        |     – |     0 | low      |
+| D129 | Arc parts accept narrow patches paired with unrelated subjects                                                               | src/types/arc.ts:23 (ArcVoice)                                         |     – |     0 | medium   |
+| D130 | An explicit open hold loops the active patch even without a numeric hold                                                     | src/types/arc.ts:86 (ArcSpec.hold)                                     |     – |     0 | low      |
+| D131 | Release without an exit can still wait for the enter to finish                                                               | src/types/arc.ts:108 (ArcHandle.release)                               |     – |     0 | low      |
+| D132 | Reversing an arc can leave its earlier part missing                                                                          | src/types/arc.ts:58 (ArcSpec.rate)                                     |     – |     0 | medium   |
+| D133 | A zero-duration arc exit can cut short a fade that should skip it                                                            | src/types/arc.ts:70 (ArcSpec.exit)                                     |     – |     0 | low      |
+| D134 | Cue accepts both kind and arc fields in a single object                                                                      | src/types/show.ts:112 (Cue)                                            |     – |     0 | medium   |
+| D135 | ArcCue accepts a cue with no parts                                                                                           | src/types/show.ts:97 (ArcCue)                                          |     – |     0 | medium   |
+| D136 | ShowHandle hides release on the handles returned for arcs                                                                    | src/types/show.ts:167 (ShowHandle.cues)                                |     – |     0 | medium   |
+| D137 | Json admits numbers that change on a JSON round trip                                                                         | src/types/show.ts:11 (Json)                                            |     – |     0 | low      |
+| D138 | KindCue accepts length and end together even though play rejects that combination.                                           | src/types/show.ts:65 (KindCue.length)                                  |     – |     0 | medium   |
+| D139 | A kind cue's reported length can exceed the duration of its actual voices.                                                   | src/types/show.ts:61 (KindCue.length)                                  |     – |     0 | medium   |
+| D140 | The KindVoice factory type omits the fallback fade supported at runtime.                                                     | src/types/show.ts:131 (KindVoice)                                      |     – |     0 | low      |
+| D141 | KindCue accepts an explicit end together with freeze set to after.                                                           | src/types/show.ts:74 (KindCue.freeze)                                  |     – |     0 | medium   |
+| D142 | A cue's explicit length silently stops limiting playback when freeze is after                                                | src/types/show.ts:72 (KindCue.length)                                  |     – |     0 | medium   |
+| D143 | ShowHandle exposes per-subject fades that its owner rejects                                                                  | src/types/show.ts:175 (ShowHandle)                                     |     – |     0 | medium   |
+| D144 | A kind cue's name points at its first layer's end                                                                            | src/types/show.ts:43 (CueBase.name)                                    |     – |     0 | medium   |
+| D145 | KindVoice accepts anchor settings that play silently replaces for a kind cue                                                 | src/types/show.ts:144 (KindVoice)                                      |     – |     0 | medium   |
+| D146 | KindCue.ease documentation promises a phase curve for endless patches, which have none                                       | src/types/show.ts:77 (KindCue.ease)                                    |     – |     0 | low      |
+| D147 | KindCue.ease documentation forbids an endless patch with ease, but play accepts that combination                             | src/types/show.ts:78 (KindCue.ease)                                    |     – |     0 | low      |
+| D148 | Setting an optional cue field to undefined can make a show fail before playback                                              | src/types/show.ts:56 (KindCue), src/types/show.ts:108 (ArcCue)         |     – |     0 | low      |
+| D149 | Kind accepts a bare patch that needs a different host type                                                                   | src/types/show.ts:179 (Kind)                                           |     – |     0 | medium   |
+| D150 | A show cue's after-freeze is silently ignored for motions                                                                    | src/types/show.ts:85 (KindCue.freeze)                                  |     – |     0 | low      |
+| D151 | A kind can supply an arc duration through its return value that the KindVoice type does not declare                          | src/types/show.ts:147 (KindVoice)                                      |     – |     0 | medium   |
+| D152 | A kind can return an arc-only duration for an ordinary cue                                                                   | src/types/show.ts:157 (KindVoice)                                      |     – |     0 | medium   |
+| D153 | Anchoring to a layered cue's out mark waits until its fade has finished                                                      | src/types/show.ts:52 (KindCue)                                         |     – |     0 | medium   |
+| D154 | A show's default duration also reaches factories for cues with no scheduled end                                              | src/types/show.ts:139 (Show.duration)                                  |     – |     0 | low      |
+| D155 | KindInput describes a scheduling limit as the cue's actual duration                                                          | src/types/show.ts:166 (KindInput)                                      |     – |     0 | low      |
+| D156 | Show duration documentation omits the end imposed on a motion that freezes after                                             | src/types/show.ts:146 (Show.duration)                                  |     – |     0 | low      |
+| D157 | A show nested under a freezing owner still schedules its inherited-freeze cues to end                                        | src/types/show.ts:73 (KindCue.length)                                  |     – |     0 | medium   |
+| D158 | The length documented for a kind factory differs from the one it gets when the cue starts beyond the show's duration         | src/types/show.ts:175 (KindInput.length)                               |     – |     0 | low      |
+| D159 | A kind's layer name can redirect a show anchor away from its named cue                                                       | src/types/show.ts:47 (CueBase.name)                                    |     – |     0 | medium   |
+| D160 | Voices made from a show's arc pieces keep names that are reserved for cues, so a piece's name can collide with a cue's name  | src/types/show.ts:35 (CueBase.name)                                    |     – |     0 | medium   |
+| D161 | Cues on a named show owner still play on the unnamed score                                                                   | src/types/show.ts:183 (Kind)                                           |     – |     0 | medium   |

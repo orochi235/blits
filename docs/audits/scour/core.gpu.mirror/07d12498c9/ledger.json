@@ -3,10 +3,10 @@
  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
  "files": [
   "src/gpu/anchors.ts",
-  "src/gpu/met.ts",
   "src/gpu/mirror.ts",
   "src/gpu/numbering.ts",
-  "src/gpu/unread.ts"
+  "src/gpu/region.ts",
+  "src/gpu/run-row.ts"
  ],
  "occasions": [
   {
@@ -1115,6 +1115,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D58"
    }
   },
   {
@@ -1157,6 +1161,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D59"
    }
   },
   {
@@ -1199,6 +1207,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D60"
    }
   },
   {
@@ -1240,6 +1252,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D61"
    }
   },
   {
@@ -1282,6 +1298,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D62"
    }
   },
   {
@@ -1322,6 +1342,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D63"
    }
   },
   {
@@ -1361,6 +1385,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D64"
    }
   },
   {
@@ -1399,6 +1427,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D65"
    }
   },
   {
@@ -1437,6 +1469,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D66"
    }
   },
   {
@@ -1469,6 +1505,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D67"
    }
   },
   {
@@ -1498,6 +1538,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D68"
    }
   },
   {
@@ -1521,11 +1565,165 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D69"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Closed GPU sides retain the last frame's value-region owners and backing array.",
+   "where": "src/gpu/region.ts:25 (Regions)",
+   "severity": "low",
+   "scenario": "Fold a frame with voices and close the mix or lose the device while the mix remains reachable. GPU-side release clears mirrors and timing blocks, but Regions still holds the last frame's owners and packed values and keeps its peak-sized backing array. The retained mix's close closure still references the GPU side, so these allocations outlive teardown.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "value-region storage has no teardown path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Rebasing a long stagger against the undelayed clock loses motion time.",
+   "where": "src/gpu/run-row.ts:38 (putRun)",
+   "severity": "low",
+   "scenario": "Give a registered subject a delay of 2^27 ms and a 10 ms linear tween starting at its voice time 0. Jump the voice clock to 2^27 + 8 ms, forcing a full re-anchor. The packed release offset -2^27 - 8 rounds to -2^27 in f32. The runner also subtracts the 2^27 ms lag from the rebased clock of 0, making the tween's age zero although its CPU age is 8 ms.",
+   "fix": [
+    "src/gpu/anchors.ts",
+    "src/gpu/mirror.ts",
+    "src/gpu/runners/motion.ts"
+   ],
+   "size": "design",
+   "cause": "large delay and release offsets cancel after independent f32 rounding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D9",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A length-settled spring can snap to its goal on the release frame",
+   "where": "src/gpu/run-row.ts:78 (putRun)",
+   "severity": "low",
+   "scenario": "Cue a two-axis spring with from [1.00000003, 0], to [0, 0], zero initial velocity, settle 1 and settleBy 'length'. At release the CPU keeps the initial position because the distance exceeds 1. The negative law threshold bypasses clearOf, so the GPU gets a displacement of exactly [1, 0], computes a length of 1 and outputs the goal [0, 0] immediately.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "the length settle test loses the f64 boundary decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D20",
+     "sightings": [
+      9,
+      10,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Rounding a hard-edge crossing can snap the other axis a frame early",
+   "where": "src/gpu/run-row.ts:61 (putRun)",
+   "severity": "low",
+   "scenario": "Take the two-axis hard-stop glide used by the GPU motion tests and set its release to `[0, 50]`, velocity to `[100, 0.05]`, upper bounds to `[9.516258467855266, 100]`, friction time to 1000 ms, and settle to 0.1. At 100 ms the CPU is still coasting on the first axis because the crossing is at 100.000003 ms. The packed crossing and the shader's elapsed seconds round to the same f32, so the shader applies the hard stop and snaps both axes. The second axis returns about 50.05 instead of 50.00476.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "hard-stop comparison loses the crossing-time residual",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D21",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Unregistering the last GPU subjects leaves the last fold's voice owners retained",
+   "where": "src/gpu/region.ts:25 (Regions)",
+   "severity": "medium",
+   "scenario": "Fold a GPU voice naming a list of object subjects, end and drop the voice, and unregister the subjects with `side.subjects([], fieldsOf)` before another fold. Keep the mix open. Regions still strongly references the departed voice and its packed values, so it can retain the named subject list. Empty registration bypasses frame placement, which would discard the old owners, and only closing the GPU side clears the cache.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "subject teardown bypasses packed-region eviction",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D22",
+     "sightings": [
+      12
+     ]
+    }
    }
   }
  ],
  "lines": 607,
- "reviewAt": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+ "reviewAt": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
  "fixMoves": [
   {
    "run": 162,
@@ -1546,6 +1744,13 @@
    "after": 13,
    "from": "53a571c83ac75555904042493b62d19f4f12563c",
    "to": "ed1479063b94a932a808ffaaae5962878cf24aab",
+   "changed": true
+  },
+  {
+   "run": 936,
+   "after": 13,
+   "from": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+   "to": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
    "changed": true
   }
  ],
