@@ -220,9 +220,9 @@ export function register(mix: Any): void {
           };
     },
     label: (subject) => labelOf(mix, subject),
-    watch: (fn) => {
+    watch: (fn, selection) => {
       open();
-      return tap(mix, fn);
+      return tap(mix, fn, selection);
     },
     subjects: () => subjectsOf(mix),
     knows: (subject) =>

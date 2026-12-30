@@ -5,6 +5,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
+import { picking } from '../src/picking.js';
 import { flatten } from '../src/pose.js';
 import type { Event } from '../src/protocol.js';
 import { Samples } from '../src/store.js';
@@ -1126,4 +1127,71 @@ it('keeps the unreported clock position in the frontier when seeking back', () =
   expect(last('hold')?.hold.frontier).toBe(100);
   a.send({ kind: 'seek', to: 50 });
   expect(last('hold')?.hold).toMatchObject({ now: 50, frontier: 200 });
+});
+
+describe('page picking hover ownership', () => {
+  function picker() {
+    const left = document.body.appendChild(document.createElement('button'));
+    const right = document.body.appendChild(document.createElement('button'));
+    document.elementFromPoint = (x) => (x < 10 ? left : right);
+    const listed = new Set<unknown>([left, right]);
+    const page = picking(
+      { outline: (subject) => new DOMRect(subject === left ? 1 : 11, 2, 4, 8) },
+      {
+        owner: (subject) => (listed.has(subject) ? 1 : undefined),
+        lists: (subject) => listed.has(subject),
+        arming: () => {},
+        picked: () => {},
+        follow: () => {},
+        unit: (fn) => fn,
+      },
+    );
+    disposers.push(() => {
+      page.arm(false);
+      page.outline(null, undefined);
+    });
+    const location = () =>
+      document.querySelector<HTMLElement>('[data-blits-panel="outline"]')?.style.left;
+    return { page, left, right, listed, location };
+  }
+
+  it('consumes an armed Escape before the page can dismiss a dialog', () => {
+    const { page } = picker();
+    page.arm(true);
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    expect(document.dispatchEvent(event)).toBe(false);
+    expect(page.armed()).toBe(false);
+  });
+
+  it('keeps the newest pointer on other exits and falls back when that pointer leaves', () => {
+    const { page, location } = picker();
+    const pointer = (type: string, pointerId: number, clientX = 0) =>
+      document.dispatchEvent(new PointerEvent(type, { pointerId, clientX }));
+    page.arm(true);
+    pointer('pointermove', 1, 5);
+    pointer('pointermove', 2, 15);
+    pointer('pointerout', 1);
+    expect(location()).toBe('11px');
+    pointer('pointermove', 1, 5);
+    pointer('pointercancel', 1);
+    expect(location()).toBe('11px');
+    pointer('pointerout', 2);
+    expect(page.following()).toBe(false);
+    expect(location()).toBeUndefined();
+  });
+
+  it.each(['refresh', 'background exit'])('releases a dropped foreground row on %s', (action) => {
+    const { page, left, right, listed, location } = picker();
+    page.outline({ subject: left }, 'left');
+    page.outline({ subject: right }, 'right');
+    expect(location()).toBe('11px');
+    listed.delete(right);
+    if (action === 'refresh') {
+      page.refresh();
+      expect(location()).toBe('1px');
+      page.outline(null, 'left');
+    } else page.outline(null, 'left');
+    expect(page.following()).toBe(false);
+    expect(location()).toBeUndefined();
+  });
 });

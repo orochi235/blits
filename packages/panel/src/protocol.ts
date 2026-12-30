@@ -180,6 +180,7 @@ export type Command =
 
 /** One side of the seam: events come up from the page, commands go down to it. */
 export interface Source {
-  subscribe(fn: (event: Event) => void): () => void;
+  /** The optional second argument says whether the event belongs to the opening snapshot. */
+  subscribe(fn: (event: Event, opening?: boolean) => void): () => void;
   send(command: Command): void;
 }

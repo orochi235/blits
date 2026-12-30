@@ -16,10 +16,13 @@ export interface Wire {
 /** `opening`: the event is part of the state that answers a hello. An older `serve` leaves it out. */
 type Message = { e: Event; opening?: boolean } | { c: Command } | { hello: true };
 
-/** JSON, keeping the numbers JSON has no word for: NaN and the infinities. */
+/** JSON, keeping NaN, the infinities and signed zero. */
 export function encode(value: unknown): string {
   return JSON.stringify(value, (_k, v: unknown) => {
-    if (typeof v === 'number' && !Number.isFinite(v)) return { $n: String(v) };
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) return { $n: String(v) };
+      if (Object.is(v, -0)) return { $n: '-0' };
+    }
     if (!record(v)) return v;
     const entries = Object.entries(v);
     return entries.some(([k]) => k.startsWith('$'))
@@ -34,7 +37,7 @@ export function decode<T>(text: string): T {
     const entries = Object.entries(v);
     if (entries.length === 1 && entries[0]?.[0] === '$n') {
       const marked = v.$n;
-      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity')
+      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity' || marked === '-0')
         return Number(marked);
     }
     return entries.some(([k]) => k.startsWith('$$'))
@@ -109,9 +112,12 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
   let closed = false;
   /** Whether a hello is being sent: what arrives meanwhile answers it, flagged or not. */
   let asking = false;
+  let awaiting = false;
   const hear = delivery.unit(({ e, opening }: { e: Event; opening?: boolean }) => {
     keep(e);
-    delivery.emit(e, asking || opening === true);
+    const state = opening ?? asking;
+    if (state) awaiting = false;
+    delivery.emit(e, state || (awaiting ? 'before-state' : false));
   });
   const stop = wire.listen((text) => {
     const m = message(text);
@@ -122,6 +128,7 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     if (closed) return;
     forget();
     delivery.renew({ kind: 'renewed' });
+    awaiting = true;
     asking = true;
     try {
       wire.send(encode({ hello: true }));
@@ -159,8 +166,8 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
 
 /**
  * The page's side of a wire: hands `source`'s events across and its commands back. What `source`
- * sends while its `subscribe` runs goes as the state a panel opens with. One that sends its state
- * later than that has it taken for changes, so a panel that throws from it stays subscribed.
+ * identifies as opening state is flagged even when delivery is deferred. For sources without
+ * that information, events sent during `subscribe` are treated as opening state.
  */
 export function serve(source: Source, wire: Wire): () => void {
   let off: (() => void) | undefined;
@@ -187,12 +194,20 @@ export function serve(source: Source, wire: Wire): () => void {
     let unsent: { error: unknown } | undefined;
     try {
       previous?.();
-      const unsubscribe = source.subscribe((e) => {
+      const unsubscribe = source.subscribe((e, opening = subscribing) => {
         if (closed || version !== epoch || unsent !== undefined) return;
         try {
-          wire.send(encode(subscribing ? { e, opening: true } : { e }));
+          wire.send(encode({ e, opening }));
         } catch (error) {
-          if (!subscribing) throw error;
+          if (!subscribing) {
+            if (opening && version === epoch) {
+              epoch++;
+              const unsubscribe = off;
+              off = undefined;
+              unsubscribe?.();
+            }
+            throw error;
+          }
           // Thrown through `subscribe`, it would lose what unsubscribes.
           unsent = { error };
         }
@@ -212,15 +227,27 @@ export function serve(source: Source, wire: Wire): () => void {
       throw error;
     }
   };
+  let registering = true;
+  let failed: { error: unknown } | undefined;
   stop = wire.listen((text) => {
-    if (closed) return;
+    if (closed || failed !== undefined) return;
     const m = message(text);
     if (m === null) return;
-    if ('hello' in m && m.hello === true) listen();
-    else if ('c' in m && record(m.c)) source.send(m.c);
+    try {
+      if ('hello' in m && m.hello === true) listen();
+      else if ('c' in m && record(m.c)) source.send(m.c);
+    } catch (error) {
+      if (!registering) throw error;
+      failed = { error };
+    }
   });
+  registering = false;
   if (closed) stop();
-  else if (epoch === 0) listen();
+  if (failed !== undefined) {
+    close();
+    throw (failed as { error: unknown }).error;
+  }
+  if (epoch === 0) listen();
   served = true;
   return close;
 }

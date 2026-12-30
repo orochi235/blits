@@ -23,42 +23,31 @@ export const sampleOf = (
     probe === undefined
       ? frame.pulled
       : frame.pulled.filter((p) => since !== undefined && (p.order ?? since) > since);
-  const pull = pulledPose(e, pulls, subject, frame.now);
+  const pull = pulledPose(e, pulls, subject, frame.now, probe?.pose);
   const pulled = pull?.fields;
   const probeTime = probe?.sampled ?? frame.now;
   const at = pull?.at ?? probeTime;
+  if (!Number.isFinite(at)) return null;
   const sameSample = Object.is(at, probeTime);
-  // A watcher called before this one can have moved the mix on since the frame.
-  const moved = e.mix.seq !== frame.seq;
+  const captured = frame.observed?.get(subject);
+  const observed = captured?.sampled === at ? captured : undefined;
   let pose: unknown = sameSample ? probe?.pose : undefined;
-  let read = false;
-  let readKeys: string[] | undefined;
-  if (
+  const read =
     probe === undefined &&
-    Object.is(at, frame.now) &&
-    (moved || e.sampled === undefined || Object.is(at, e.sampled)) &&
-    (pulled === undefined || e.channels.some((name) => !Object.hasOwn(pulled, name)))
-  )
-    try {
-      pose = moved ? e.mix.project({ frame: frame.seq }).probe(subject) : e.read(subject);
-      read = true;
-      if (pulled !== undefined) {
-        const rest = Object.entries(pose as object).filter(([k]) => !Object.hasOwn(pulled, k));
-        const { values, colors } = readPose(Object.fromEntries(rest), e);
-        readKeys = [...Object.keys(values), ...Object.keys(colors)];
-      }
-    } catch {
-      if (pulled === undefined) return null;
+    observed?.pose !== undefined &&
+    (pulled === undefined || e.channels.some((name) => !Object.hasOwn(pulled, name)));
+  let readKeys: string[] | undefined;
+  if (read) {
+    pose = observed?.pose;
+    if (pulled !== undefined) {
+      const rest = Object.entries(pose as object).filter(([k]) => !Object.hasOwn(pulled, k));
+      const { values, colors } = readPose(Object.fromEntries(rest), e);
+      readKeys = [...Object.keys(values), ...Object.keys(colors)];
     }
+  }
   if (pulled !== undefined) pose = { ...(pose as object | undefined), ...pulled };
-  // A handle gives its weight as the mix stands now, and no history says what it was.
-  const weights: Record<number, number> = {};
-  if (!moved)
-    for (const h of frame.voices)
-      try {
-        weights[h.id] = h.weightOf(subject);
-      } catch {}
-  const sample: Sample = { now: at, ...readPose(pose, e), weights, read };
+  if (pose === undefined) return null;
+  const sample: Sample = { now: at, ...readPose(pose, e), weights: observed?.weights ?? {}, read };
   if (readKeys !== undefined) sample.readKeys = readKeys;
   return sample;
 };

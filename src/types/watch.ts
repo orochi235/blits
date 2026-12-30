@@ -91,9 +91,17 @@ export interface Watched<I = unknown, O = unknown> {
    * its own frame records. Subjects, voice handles, and event payloads retain their
    * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
    * watchers continue. Returns a function that stops watching. Throws once the mix is closed,
-   * which an entry kept from before can outlive.
+   * which an entry kept from before can outlive. Set `selection.picked` to request pose and
+   * voice weights for a subject before the frame is handed to any watcher.
    */
-  watch(fn: (frame: WatchedFrame<I, O>) => void): () => void;
+  watch(
+    fn: (frame: WatchedFrame<I, O>) => void,
+    selection?: {
+      readonly picked: { readonly subject: I } | null;
+      /** Optional synchronous scope around a projected read, for deferring reentrant commands. */
+      capture?(read: () => void): void;
+    },
+  ): () => void;
   /**
    * The subjects named by its voices that have not finished, those yet to start included. It also
    * lists those the host read in the last two frames while watched.
@@ -213,6 +221,16 @@ export interface WatchedFrame<I, O> {
   /** What `drain` handed the host. */
   sent: Sent<I, unknown>[];
   voices: Handle<I>[];
+  /** Captures for requested subjects. Older copies of blits may omit them. */
+  observed?: Map<
+    I,
+    {
+      sampled: number;
+      weights: Record<number, number>;
+      /** A pose filled in by the engine where the host did not read every channel. */
+      pose?: Cloned<O>;
+    }
+  >;
 }
 
 /**

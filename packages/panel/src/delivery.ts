@@ -2,9 +2,10 @@ import { tellEach, throwLater } from './deliver.js';
 import type { Event } from './protocol.js';
 
 interface Subscriber {
-  readonly fn: (event: Event) => void;
+  readonly fn: (event: Event, opening?: boolean) => void;
   live: boolean;
-  /** Whether nothing newer than the state it opens with has reached it, or been asked for. */
+  ready: boolean;
+  /** Whether nothing newer than its opening state has reached it. */
   opening: boolean;
   heard: boolean;
   /** Lets it go for what it threw from that state. */
@@ -15,6 +16,7 @@ interface Pending {
   readonly event: Event;
   readonly to: readonly Subscriber[];
   /** Hears what a subscriber threw from an event that is state, not a change to it. */
+  readonly beforeState?: true;
   readonly failed?: (error: unknown, sub: Subscriber) => void;
 }
 
@@ -22,11 +24,11 @@ const refuse = (error: unknown, sub: Subscriber) => sub.refuse(error);
 const refuseOpening = (error: unknown, sub: Subscriber) =>
   sub.opening ? sub.refuse(error) : throwLater(error);
 
-const tell = (sub: Subscriber, { event, failed }: Pending) => {
-  if (!sub.live) return;
+const tell = (sub: Subscriber, { event, failed, beforeState }: Pending) => {
+  if (!sub.live || !sub.ready) return;
   sub.heard = true;
-  if (failed === undefined) sub.opening = false;
-  sub.fn(structuredClone(event));
+  if (failed === undefined && !beforeState) sub.opening = false;
+  sub.fn(structuredClone(event), failed !== undefined);
 };
 
 /**
@@ -53,10 +55,16 @@ export class Delivery {
    * Sends `event` to every subscriber. `state`: it is part of the state as it stands, sent from
    * elsewhere, so it belongs to the first snapshot of one that has heard nothing newer.
    */
-  emit(event: Event, state = false): void {
+  emit(event: Event, state: boolean | 'before-state' = false): void {
     if (this.ended || this.subscribers.length === 0) return;
     const to = this.subscribers;
-    this.pending.push(state ? { event, to, failed: refuseOpening } : { event, to });
+    this.pending.push(
+      state === true
+        ? { event, to, failed: refuseOpening }
+        : state === 'before-state'
+          ? { event, to, beforeState: true }
+          : { event, to },
+    );
   }
 
   /**
@@ -64,8 +72,8 @@ export class Delivery {
    * `event` goes ahead of it.
    */
   renew(event: Event): void {
-    const to = this.subscribers.filter((sub) => sub.heard);
-    for (const sub of to) sub.opening = false;
+    const queued = new Set(this.pending.flatMap(({ to }) => to));
+    const to = this.subscribers.filter((sub) => sub.heard || queued.has(sub));
     if (!this.ended && to.length > 0) this.pending.push({ event, to });
   }
 
@@ -108,7 +116,7 @@ export class Delivery {
    * Where `snapshot` itself throws, `fn` is never called.
    */
   subscribe(
-    fn: (event: Event) => void,
+    fn: (event: Event, opening?: boolean) => void,
     snapshot: (send: (event: Event) => void) => void,
   ): () => void {
     let subscribing = true;
@@ -116,6 +124,7 @@ export class Delivery {
     const sub: Subscriber = {
       fn,
       live: true,
+      ready: false,
       opening: true,
       heard: false,
       refuse: (error) => {
@@ -141,7 +150,10 @@ export class Delivery {
           this.remove(sub);
           throw error;
         }
-        if (!this.ended) this.pending.splice(waiting, 0, ...state);
+        if (!this.ended) {
+          sub.ready = true;
+          this.pending.splice(waiting, 0, ...state);
+        }
       })();
       if (refused !== null) throw (refused as { error: unknown }).error;
     } catch (error) {

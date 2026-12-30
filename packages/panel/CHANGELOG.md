@@ -8,6 +8,40 @@ section here.
 
 ## Unreleased
 
+- Keep live plot channels and weights tied to the watched visit, including when other watchers move the mix or the host never probes the picked subject.
+
+- Discard hover outlines for subjects the selected mix has dropped.
+
+- Keep the active page hover when a different pointer exits, and restore the latest remaining pointer when needed.
+
+- Consume Escape when it cancels page picking so the key does not also dismiss a page dialog.
+
+- Omit untimed pre-sync reads from the time series.
+
+- Keep one-component custom channels on the same plot when older engines omit pull shapes.
+
+- Use engine-placed plan marks and keep canceled cues visible beside paged-out announcements. Older engines without the marks query show no plan marks.
+
+- Fit the outline within the bounds of thin subjects.
+
+- Keep page backdrop styles from dimming the page under panel outlines and circles.
+
+- Restore active overlays to the top layer when the page hides their popovers.
+
+- Preserve opening error handling when wire traffic is already in flight at subscription.
+
+- Report opening state through the optional second `Source.subscribe` callback argument, including deferred wire snapshots.
+
+- Release a wire listener when a buffered hello fails during connection setup.
+
+- Deliver wire renewals in order after queued state, including during opening callbacks.
+
+- Keep unfinished subscription snapshots silent when a label callback disposes the agent.
+
+- Plot numeric pose values nested in maps with string keys.
+
+- Preserve signed zero in values sent across the panel wire.
+
 - Fit wide lane names and compact emoji tick labels to the available plot space.
 
 - Start plan shading at the raw mix clock and leave room ahead during reverse playback.

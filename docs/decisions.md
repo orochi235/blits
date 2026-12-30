@@ -653,7 +653,8 @@ runs at the precision of its runtime.
   and each fix there covered one more course of the clock. The query leaves out an announced mark only the
   store has, where `marks` throws: a plot missing one old mark is still worth drawing, while a host asking
   `marks` acts on the answer. A mark already played past stays listed as the clock runs back, since it is
-  still in history; one ahead that the clock never gets to is left out, as for a paused mix.
+  still in history; one ahead that the clock never gets to is left out, as for a paused mix. A copy of
+  blits without this query has no plan marks.
 - **`marks` lists a mark the mix played and is running back from at the host time it was played** (2026-12-24, the
   agent's call, scour `core.marks.listed` D24). Each sync under a rate below 0 is a seek back, which moves the host
   offset on, so by that offset the mark would lie ahead, and a booker would take it again. Marks at or behind
@@ -978,7 +979,7 @@ runs at the precision of its runtime.
 - **The panel's plan gives a cue canceled before it began ticks and no bar** (2026-12-23, scour `panel.ui.Plots~b1`
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
-  Where those are paged out it still reads as a start before the window: the panel does not guess at a cancellation.
+  The page asks `Watched.marks` for those starts too, so a paged-out announcement cannot hide them.
 - **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
   D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
   An arc is halved until its middle is within half the stroke's width of its chord and neither half is much the longer,
@@ -1007,6 +1008,8 @@ runs at the precision of its runtime.
 - **A watched pull says which of its channels are arrays** (2026-12-23, scour `panel.protocol~b1` ids D30), as
   `Pulled.arrays`. A column one number wide looks the same for a number and an array of one. The panel guessed from
   the channel's `kind`, which is a label the kit's author picks; the engine knows it from the rest and the channel.
+  When an older pull omits shapes, the panel learns them from a probe or an engine pose read
+  and caches them for that mix's kit.
 - **The panel's outline and circles are popovers in the top layer** (2026-12-23, scour `panel.protocol~b1` ids D29,
   D34). There the viewport places them whatever the page's root does, and a dialog cannot cover them. The top layer is
   stacked in the order things enter it, so they enter again when a dialog, popover or fullscreen element opens, on its
@@ -1614,3 +1617,16 @@ end of that pass. This applies while staggered subjects finish, during a fade
 after the last pass, and during an explicit after freeze. A stepping patch
 takes its last step to that edge. A reverse clock approaching the end from
 outside the pass still hides the subject unless the voice freezes after.
+
+- **A panel source identifies its opening state**. Delivery can queue a snapshot behind the
+  event that caused a subscription. The wire uses the source's opening flag and uses synchronous
+  subscription timing for older sources that omit it.
+
+- **Each page pointer keeps its own hover while picking is armed**. The most recently moved
+  pointer shows. When it leaves, the previous pointer still on the page shows again.
+
+- **A picked subject's pose and weights are captured in its watched visit**. A watcher can
+  request a subject along with its frame. The engine keeps the weights from host reads and
+  fills in missing pose channels before calling any watcher. A subject only the panel reads
+  gets its pose and weights from the projection that folded it. A visit that has already ended
+  can only report the host reads it kept. Older copies of blits can still plot their host reads.

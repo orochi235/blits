@@ -50,10 +50,13 @@ function plotted(reads: ((m: Mix<string, Pose>, set: (v: number) => void) => voi
     role: 'leg',
   });
   const out: (number | boolean | undefined)[][] = [];
-  e.watch((frame) => {
-    const sample = sampleOf(e, frame as WatchedFrame<unknown, unknown>, s);
-    out.push([sample?.values.x, sample?.values.y, sample?.read]);
-  });
+  e.watch(
+    (frame) => {
+      const sample = sampleOf(e, frame as WatchedFrame<unknown, unknown>, s);
+      out.push([sample?.values.x, sample?.values.y, sample?.read]);
+    },
+    { picked: { subject: s } },
+  );
   m.sync(0);
   for (const read of reads) {
     read(m, set);
@@ -179,7 +182,7 @@ describe('a frame heard after another watcher moved the mix on', () => {
       m.probe(s);
     });
     const out: ReturnType<typeof sampleOf>[] = [];
-    e.watch((frame) => out.push(sampleOf(e, frame, s)));
+    e.watch((frame) => out.push(sampleOf(e, frame, s)), { picked: { subject: s } });
     m.sync(0);
     m.sync(100);
     read(m);
@@ -192,11 +195,11 @@ describe('a frame heard after another watcher moved the mix on', () => {
     expect(sample?.now).toBe(100);
     expect(sample?.values.x).toBeCloseTo(100, 6);
     expect(sample?.values.y).toBeCloseTo(100, 6);
-    expect(sample?.weights).toEqual({});
+    expect(Object.values(sample?.weights ?? {})).toEqual([1]);
   });
 
-  it('leaves them out where the mix keeps no history to read it from', () => {
-    expect(Object.keys(late(false, pullX)?.values ?? {})).toEqual(['x']);
+  it('captures missing channels before the watcher runs even without history', () => {
+    expect(late(false, pullX)?.values.y).toBeCloseTo(100, 6);
   });
 });
 
@@ -258,4 +261,81 @@ describe('the history a pick is plotted from', () => {
     const old = Object.create(e, { sampledAt: { value: undefined } }) as Watched;
     expect(backfill(old, s).map((p) => p.now)).toEqual([0, 100, 200]);
   });
+});
+
+it.each(['touch', 'paused visit', 'held visit'] as const)(
+  'fills partial pulls before an earlier watcher makes a %s',
+  (kind) => {
+    const { m, e } = made();
+    let value = 1;
+    m.cue({
+      patch: patch<string, Pose>(1000, () => ({ x: value, y: value * 10 }), {
+        writes: ['x', 'y'],
+      }),
+      subjects: [s],
+    });
+    m.sync(0);
+    if (kind === 'paused visit') m.rate = 0;
+    const hold = kind === 'held visit' ? e.hold() : undefined;
+    let changed = false;
+    e.watch(() => {
+      if (changed) return;
+      changed = true;
+      if (kind !== 'touch') m.sync(100);
+      value = 2;
+      m.touch(s);
+    });
+    const samples: ReturnType<typeof sampleOf>[] = [];
+    e.watch((frame) => samples.push(sampleOf(e, frame, s)), { picked: { subject: s } });
+    try {
+      pullX(m);
+      m.sync(10);
+      expect(samples[0]?.values).toEqual({ x: 1, y: 10 });
+    } finally {
+      hold?.free();
+    }
+  },
+);
+
+it('keeps the weights from the host probe despite another watcher probing at a new weight', () => {
+  const { m, e } = made({ lanes: false });
+  const h = m.cue({
+    patch: patch<string, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }),
+    subjects: [s],
+  });
+  m.sync(0);
+  e.watch(() => {
+    h.weight = 0.25;
+    m.probe(s);
+  });
+  const samples: ReturnType<typeof sampleOf>[] = [];
+  e.watch((frame) => samples.push(sampleOf(e, frame, s)), { picked: { subject: s } });
+  m.probe(s);
+  m.sync(10);
+  expect(samples[0]?.values.x).toBe(4);
+  expect(samples[0]?.weights[h.id]).toBe(1);
+});
+
+it('takes the panel-only pose and weights from the same projected fold', () => {
+  const { m, e } = made({ lanes: false });
+  const h = m.cue({
+    patch: patch<string, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }),
+    subjects: [s, 'host'],
+  });
+  const samples: ReturnType<typeof sampleOf>[] = [];
+  e.watch((frame) => samples.push(sampleOf(e, frame, s)), { picked: { subject: s } });
+  m.sync(0);
+  m.probe('host');
+  m.sync(10);
+  expect(samples[0]?.values.x).toBe(4);
+  expect(samples[0]?.weights[h.id]).toBe(1);
+});
+
+it('omits the untimed visit recorded by a probe before the first sync', () => {
+  const { m, e } = made();
+  const samples: ReturnType<typeof sampleOf>[] = [];
+  e.watch((frame) => samples.push(sampleOf(e, frame, s)), { picked: { subject: s } });
+  m.probe(s);
+  m.sync(0);
+  expect(samples).toEqual([null]);
 });
