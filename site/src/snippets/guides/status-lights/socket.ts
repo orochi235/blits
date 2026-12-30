@@ -21,6 +21,11 @@ export function watchSocket(
   );
   socket.addEventListener('error', () => lights.show(light, 'error', false), { signal });
   socket.addEventListener('message', () => lights.flash(light), { signal });
-  if (socket.readyState === WebSocket.OPEN) lights.show(light, 'success', false);
+  const state = socket.readyState;
+  lights.show(
+    light,
+    state === WebSocket.OPEN ? 'success' : state === WebSocket.CONNECTING ? 'pending' : 'paused',
+    false,
+  );
   return () => listeners.abort();
 }

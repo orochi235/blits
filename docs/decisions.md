@@ -1658,3 +1658,8 @@ outside the pass still hides the subject unless the voice freezes after.
 
 Every view using a mix shares its one tint voice and pulse tag namespace. Separate controllers
 would blend the tint twice and could take over each other's pulse tags.
+
+## A socket light starts from the current connection state
+
+A watcher attached during or after closing shows paused until it sees a close event with a reason.
+A closed socket exposes no close code, so its initial color cannot establish that it failed.
