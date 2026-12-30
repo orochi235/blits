@@ -56,6 +56,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   if (fps !== undefined && !(fps > 0 && fps < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a ticker's fps is a finite number above 0, not ${fps}`);
   const interval = fps === undefined ? 0 : 1000 / fps;
+  const earliest = Math.max(0, interval - SLACK);
 
   /** Each mix's registration, in the order added, and how many of the removes `add` handed out for it are uncalled. */
   const unwakes = new Map<Ticked, { unwake: () => void; adds: number }>();
@@ -173,7 +174,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     // and so does a clock that went back.
     if (!back && interval > 0 && !Number.isNaN(last)) {
       const gap = t - last;
-      if (gap < interval - SLACK) {
+      if (gap < earliest) {
         ask();
         return;
       }

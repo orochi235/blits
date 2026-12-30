@@ -420,6 +420,19 @@ describe('ticker registrations and clocks', () => {
     for (const at of [0, 50, 45, 78, 78.2, 112]) step(at);
     expect(mix.synced).toEqual([0, 50, 45, 78, 112]);
   });
+  it('requests a timer immediately when its clock goes behind the last sync', () => {
+    vi.useFakeTimers();
+    const readings = [0, 0, 50, 45, 45];
+    const loop = ticker({ grain: 'timer', fps: 30, now: () => readings.shift() ?? 45 });
+    const mix = busy();
+    loop.add(mix);
+    vi.advanceTimersByTime(33);
+    expect(mix.synced).toEqual([0, 50]);
+    vi.advanceTimersByTime(1);
+    expect(mix.synced).toEqual([0, 50, 45]);
+    loop.close();
+  });
+
   it.each(['remove', 'close'])('stops polling when inert calls %s', (action) => {
     const { loop, step, queued } = frames();
     const next = vi.fn(() => 0);
