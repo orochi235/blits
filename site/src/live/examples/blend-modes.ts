@@ -54,7 +54,7 @@ interface Cell {
   base: number;
 }
 
-const MODES = {
+export const MODES = {
   plain: color(),
   multiply: color(multiply()),
   screen: color(screen()),
@@ -86,31 +86,16 @@ type Mode = keyof typeof MODES;
 /** Each mode's color, keyed by name, so a mix may hold any of them. */
 type Tint = Record<string, number[] | undefined>;
 const NAMES = Object.keys(MODES) as Mode[];
-/** The modes whose two crossings differ, because each layer works on what is under it. */
-const ORDERED = new Set<Mode>([
-  'overlay',
-  'softLight',
-  'hardLight',
-  'colorDodge',
-  'colorBurn',
-  'darkerColor',
-  'lighterColor',
-  'difference',
-  'subtract',
-  'vividLight',
-  'linearLight',
-  'pinLight',
-  'hardMix',
-  'hue',
-  'saturation',
-  'colorMode',
-  'luminosity',
-]);
 /** The modes that lay one layer, `[x, y, z, tag]`, rather than a stack. */
 const FREE = new Set<Mode>(['multiply', 'screen', 'add', 'lighten', 'darken']);
+// Plain averages its colors and free modes fold before compositing. Exclusion also commutes
+// at partial coverage: each layer multiplies 1 - 2 * under by its own factor.
+const ORDERED = new Set(
+  NAMES.filter((name) => name !== 'plain' && !FREE.has(name) && name !== 'exclusion'),
+);
 /** A mode's name as the page shows it; channel names have to be WGSL identifiers. */
 const title = (name: Mode) => (name === 'plain' ? 'no mode' : name);
-const label = (name: Mode) => (ORDERED.has(name) ? `${name} · ordered` : title(name));
+export const label = (name: Mode) => (ORDERED.has(name) ? `${title(name)} · ordered` : title(name));
 
 const ORANGE = oklab(0xf08a24);
 const BLUE = oklab(0x2f8fd8);
