@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A frozen voice can let its mix go inert as soon as its fade-in easing reaches its final plateau.
+
 - A voice fade dated before a recovery starts without that recovery’s attenuation.
 
 - Legacy stored owner clocks keep the dates of repeated writes, including when a write returns to an earlier rate.

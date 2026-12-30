@@ -123,6 +123,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   // still finds the records in them.
   left: { back: 'logged', copy: 'share' },
   ease: { back: 'fixed', copy: 'share' },
+  fadeInMoving: { back: 'fixed', copy: 'share' },
   passes: { back: 'fixed', copy: 'share' },
   duration: { back: 'fixed', copy: 'share' },
   remap: { back: 'fixed', copy: 'share' },

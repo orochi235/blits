@@ -1,5 +1,5 @@
 import type { Channel, FadeSpec, FitResult, Handle, OffLane, Patch } from '../../types.js';
-import { type Curve, curve } from '../../values/motion/easing/easing.js';
+import { type Curve, curve, lastStepOf } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
@@ -381,6 +381,8 @@ export class Voice<I, O> {
    */
   left: Leavings<I> | null = null;
   readonly ease: Curve | undefined;
+  /** How long the fade in can change weight before the curve's final plateau. */
+  readonly fadeInMoving: number;
   /** How many passes its `loop` plays, worked out once. */
   readonly passes: number;
   /** Ms one pass lasts on its clock: its patch's, or its remap's length. */
@@ -913,6 +915,7 @@ export class Voice<I, O> {
         ? this.slots.map((slot) => rotationsOf(channels[slot] as Channel<unknown>))
         : undefined;
     this.ease = fade.ease === undefined ? undefined : curve(fade.ease);
+    this.fadeInMoving = (fade.in ?? 0) * lastStepOf(this.ease);
     this.passes = passesOf(spec.loop);
     const owns = patch === ownerPatch;
     this.remap = spec.remap === undefined ? null : remapFor(spec.remap, patch.duration, owns);
