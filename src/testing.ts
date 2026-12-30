@@ -581,7 +581,7 @@ function checkClone<S>(
       if (!equal(source, identities, true, origins)) note('clone() changed the state it was given');
       return made;
     };
-    const copies = [copy(), copy()];
+    const copies: (S | typeof failed)[] = [copy(), copy()];
     const independent = copies.filter((made) => {
       if (made === failed) return false;
       if (!equal(made, before, true)) note('clone() gives a state unequal to the one it was given');
