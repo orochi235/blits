@@ -420,4 +420,20 @@ describe('ticker registrations and clocks', () => {
     for (const at of [0, 50, 45, 78, 78.2, 112]) step(at);
     expect(mix.synced).toEqual([0, 50, 45, 78, 112]);
   });
+  it.each(['remove', 'close'])('stops polling when inert calls %s', (action) => {
+    const { loop, step, queued } = frames();
+    const next = vi.fn(() => 0);
+    const off = loop.add({
+      ...busy(),
+      get inert() {
+        if (action === 'close') loop.close();
+        else off();
+        return false;
+      },
+      next,
+    });
+    step(0);
+    expect(next).not.toHaveBeenCalled();
+    expect(queued).toHaveLength(0);
+  });
 });

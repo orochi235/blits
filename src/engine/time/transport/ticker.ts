@@ -18,20 +18,6 @@ export function throwLater(err: unknown): void {
   });
 }
 
-/**
- * The host time a mix next shows something new, seen from `t`: Infinity while inert, and `t` where it
- * has no `next` or needs host frames with its grid off. One that throws needs every frame.
- */
-function dueOf(mix: Ticked & { [tickerNext]?(t: number): number }, t: number): number {
-  try {
-    if (mix.inert) return Number.POSITIVE_INFINITY;
-    return mix[tickerNext]?.(t) ?? mix.next?.(t) ?? t;
-  } catch (err) {
-    throwLater(err);
-    return t;
-  }
-}
-
 /** Slack under a capped loop's interval that still counts as due, for a display whose frames jitter. */
 const SLACK = 1;
 /**
@@ -228,9 +214,19 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     // even past one that decides it: once that one is removed, the rest are judged by their answers.
     for (const [mix, reg] of held) {
       if (unwakes.get(mix) !== reg) continue;
-      const due = dueOf(mix, t);
-      // Its `next` may have taken it off.
-      if (unwakes.get(mix) === reg) dues.set(mix, due);
+      let due = t;
+      try {
+        if (mix.inert) due = Number.POSITIVE_INFINITY;
+        else {
+          if (reg.adds === 0) continue;
+          const ticked: Ticked & { [tickerNext]?(t: number): number } = mix;
+          due = ticked[tickerNext]?.(t) ?? mix.next?.(t) ?? t;
+        }
+      } catch (err) {
+        throwLater(err);
+      }
+      // Either callback may have taken it off.
+      if (reg.adds !== 0) dues.set(mix, due);
     }
     // Once all have answered, since one's `next` may take off another.
     const at = soonest();
@@ -317,6 +313,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       } catch (err) {
         throwLater(err);
       }
+      for (const reg of unwakes.values()) reg.adds = 0;
       for (const { unwake } of unwakes.values())
         try {
           unwake();

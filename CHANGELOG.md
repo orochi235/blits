@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A ticker stops polling a mix if its inert getter removes it or closes the ticker.
+
 - A capped ticker syncs immediately when its clock goes behind its last sync and skips early frames while the clock advances.
 
 - A ticker with only an injected animation frame source reports its latest frame timestamp, or NaN before its first frame.
