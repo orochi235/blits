@@ -573,7 +573,10 @@ export class Places<I> extends Grid {
         this.clearIndex(p.i);
       }
       if (p.undoReuse === undefined) this.unplaced.set(p.i, p);
-      else p.undoReuse();
+      else {
+        this.unplaced.delete(p.i);
+        p.undoReuse();
+      }
     }
     const parked = this.parked;
     // Latest first, so a subject dropped twice since ends at the index it had before the first.
