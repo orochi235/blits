@@ -893,7 +893,7 @@ it('refuses a clone that splits or joins memory held through two shared buffers'
 
 it('compares both clones with the state they copy', () => {
   let calls = 0;
-  const p = patch<Part, Pose, { n: number }>(100, () => ({ x: 1 }), {
+  const p = patch<{ id: string }, Pose, { n: number }>(100, () => ({ x: 1 }), {
     writes: ['x'],
     state: () => ({ n: 7 }),
     clone: (state) => (++calls % 2 === 0 ? { n: 0 } : { ...state }),
