@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Patch checks recognize corresponding nested keep owners in fresh records.
+
 - Patch checks compare stable packed shapes, aliases and Map entries through clone and unpack.
 
 - Patch checks compare both clones and check packed data against the specific record copied, including before the first step.

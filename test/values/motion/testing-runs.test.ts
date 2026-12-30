@@ -366,3 +366,21 @@ it('reports a subject mutation that changes own-key order', () => {
   );
   expect(checkPatch(p, { subject })).toContain(changed);
 });
+
+it('pairs nested keep owners across fresh records', () => {
+  const p = patch<Part, Pose, { cache: object }>(
+    100,
+    (_phase, _subject, setting) => {
+      setting.keep(setting.state.cache, () => ({ count: 0 }));
+      return { x: 1 };
+    },
+    {
+      writes: ['x'],
+      state: () => ({ cache: {} }),
+      step: (state, _dt, _subject, setting) => {
+        setting.keep(state.cache, () => ({ count: 0 })).count++;
+      },
+    },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+});

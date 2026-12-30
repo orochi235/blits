@@ -642,22 +642,27 @@ function storages(): (x: object, kind?: string) => object {
   };
 }
 
+/** References reachable through data properties and collection entries. */
+export function referencesIn(root: unknown): Set<object> {
+  const seen = new Set<object>();
+  const pending = [root];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (!reference(value) || seen.has(value)) continue;
+    seen.add(value);
+    for (const [part] of partsOf(value, '')) pending.push(part);
+  }
+  return seen;
+}
+
 /**
  * Where a copy holds an object reachable from its source rather than its own, as a path from
  * `name`; undefined when it holds none. A frozen object can be shared, as nothing can change it,
  * but what it holds is looked through, and a frozen map, set, date or buffer still changes.
  */
 export function sharedIn(copy: unknown, source: unknown, name: string): string | undefined {
-  const theirs = new Set<object>();
-  const buffers: object[] = [];
-  const reachable = [source];
-  while (reachable.length > 0) {
-    const x = reachable.pop();
-    if (!reference(x) || theirs.has(x)) continue;
-    theirs.add(x);
-    if (brand(x) === '[object SharedArrayBuffer]') buffers.push(x);
-    for (const [part] of partsOf(x, '')) reachable.push(part);
-  }
+  const theirs = referencesIn(source);
+  const buffers = [...theirs].filter((x) => brand(x) === '[object SharedArrayBuffer]');
   const met = new Set<object>();
   const root = function* (): Generator<[unknown, string]> {
     yield [copy, name];

@@ -4,7 +4,7 @@ import { mix } from './engine/mix/mixer.js';
 import { fitsKit, hostLacks, motionChannel, waveWrites } from './engine/voice/cue.js';
 import { VoiceHandle } from './engine/voice/handle.js';
 import { keepIn, SampleSetting } from './engine/voice/sample-setting.js';
-import { equal, roundTrip, sharedIn, snapshot } from './testing/deep.js';
+import { equal, referencesIn, roundTrip, sharedIn, snapshot } from './testing/deep.js';
 import type { Channel, Kit, Patch, Setting } from './types.js';
 import { wavePlanOf } from './values/motion/easing/wave.js';
 import { historyPatch, motionOf } from './values/motion/motion.js';
@@ -81,7 +81,8 @@ export interface CheckOptions<I, O, H = unknown> {
  * A custom clone's packed data is also compared where `pack` is given. Private fields go unchecked
  * without `pack`, and so do the values a callback closes over or is bound to: where `state` holds a
  * function that carries data, such as a `count`, the copy may hold another function of the same
- * source with an equal `count`. A frozen class instance with mutable private state can be shared without a
+ * source with an equal `count`. Keep owners held only in private fields are compared by identity.
+ * A frozen class instance with mutable private state can be shared without a
  * diagnostic, and weak collection entries go unchecked. A change that shows only through a proxy, an
  * object from another realm, replaced built-in methods, or a getter whose answer changes may be
  * missed. A subject that holds a view but not its buffer answers only for the bytes viewed, so a
@@ -198,16 +199,13 @@ export function checkPatch<I, O, S = void, H = unknown>(
     let value: unknown = failed;
     let kept = () => new Map<object, unknown>();
     // What the first read starts from, taken before it can keep anything more.
-    let before: { start: unknown; owners: unknown[] } | undefined;
+    let before: ReturnType<typeof keepState> | undefined;
     let state = undefined as S;
     let start: unknown;
     const built = patch.form === 'keys' && patch.keys !== undefined;
     const copy = motion === undefined ? undefined : new Motions(motion.shape);
     const captureStart = () => {
-      before ??= {
-        start: snapshot([state, ...kept().values()]),
-        owners: keepOwners(kept(), state),
-      };
+      before ??= keepState(kept(), state);
     };
     const motionPatch = copy === undefined ? undefined : historyPatch(patch, copy);
     const fromVoice = built || copy !== undefined;
@@ -313,17 +311,13 @@ export function checkPatch<I, O, S = void, H = unknown>(
     }
   };
 
-  const read = () => {
-    const r = run(false, true);
-    return r === failed ? failed : { ...r, start: r.before?.start, owners: r.before?.owners ?? [] };
-  };
+  const read = () => run(false, true);
   const first = read();
   const second = read();
   for (const key of stray) note(`at() writes ${String(key)}, which is not in writes`);
   if (first !== failed && second !== failed) {
     if (
-      sameOwners(first.owners, second.owners) &&
-      equal(first.start, second.start) &&
+      sameKeepState(first.before, second.before) &&
       first.samples.some((delta, i) => !equal(delta, second.samples[i]))
     )
       note('at() gives a different delta for the same phase, subject and state');
@@ -356,14 +350,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
     const step = patch.step !== undefined && steps > 0;
     const a = run(step);
     // Copy the first landing before the second run can change anything they share.
-    const landed = a === failed || !step ? failed : snapshot([a.state, ...a.kept.values()]);
-    const owners = a === failed ? [] : keepOwners(a.kept, a.state);
+    const landed = a === failed || !step ? undefined : keepState(a.kept, a.state);
     const b = step ? run(true) : a;
-    if (a !== failed && landed !== failed && b !== failed && equal(a.start, b.start)) {
-      if (
-        !sameOwners(owners, keepOwners(b.kept, b.state)) ||
-        !equal(landed, [b.state, ...b.kept.values()])
-      )
+    if (a !== failed && landed !== undefined && b !== failed && equal(a.start, b.start)) {
+      if (!sameKeepState(landed, keepState(b.kept, b.state)))
         note('step() lands somewhere else from the same start and steps');
     }
     if (step && a !== failed && b !== failed) {
@@ -437,12 +427,22 @@ function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
 const failed: unique symbol = Symbol('failed');
 type Attempt = <T>(what: string, f: () => T) => T | typeof failed;
 
-const stateOwner = Symbol();
-const keepOwners = (kept: Map<object, unknown>, state: unknown) =>
-  [...kept.keys()].map((owner) => (owner === state ? stateOwner : owner));
+function keepState(kept: Map<object, unknown>, state: unknown) {
+  const reachable = kept.size === 0 ? undefined : referencesIn(state);
+  const owners = [...kept.keys()];
+  const local = owners.map((owner) => (reachable?.has(owner) ? owner : undefined));
+  return {
+    owners,
+    graph: snapshot([state, local, [...kept.values()]]),
+  };
+}
 
-const sameOwners = (a: readonly unknown[], b: readonly unknown[]): boolean =>
-  a.length === b.length && a.every((owner, i) => owner === b[i]);
+function sameKeepState(a: ReturnType<typeof keepState> | undefined, b: typeof a): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  if (!equal(a.graph, b.graph)) return false;
+  const local = a.graph[1] as (object | undefined)[];
+  return a.owners.every((owner, i) => local[i] !== undefined || owner === b.owners[i]);
+}
 
 function checkDefault(
   state: unknown,
