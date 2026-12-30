@@ -152,7 +152,7 @@ supported.
 ## Marks, hits, and events
 
 `announced` holds the marks the composition puts on a score: `compile` calls `mix.announce(name,
-{ at })` for each on every mix before it cues, so `{"start": {"with": "beat"}}` waits for one. A
+{ at })` for each on every mix before it cues, so `{"start": 0, "anchor": {"start": {"with": "beat"}}}` waits for one. A
 voice's `anchor` is blits' `Placement` as data, typed as JSON in the voice or group panel and
 checked by `placementFault` in `src/blits/anchor.ts`, which `load` uses too: `start` or `in`, and
 `out` or `end`, each a time or an anchor by `of` and `mark`, `after`, `with`, `before`, `all`, or
