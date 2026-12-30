@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Legacy stored owner clocks keep the dates of repeated writes, including when a write returns to an earlier rate.
+
 - An owner opened by a seek in its cue frame fades from that opening. An owner cued on a moving clock at a repeated crossing inherits the first start.
 
 - Repeated fades and rises during one uninterrupted hold keep a single fade-in stall.

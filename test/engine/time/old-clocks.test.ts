@@ -153,3 +153,14 @@ it('dates an owned voice’s clocks from an old store by the controls it logged 
     -Infinity,
   ]);
 });
+
+it('dates an equal legacy clock anew after a write replaced it', () => {
+  const base = { anchorNow: 0, anchorElapsed: 0, rate: 1, ramp: null, rebuilds: 0, skipped: false };
+  const earlier = { ...base, prev: null };
+  const a = { ...base, earlier, anchorNow: 100, anchorElapsed: 100, rate: 2, at: 100 };
+  const b = { ...a, rate: 3, at: 110 };
+  const again = { ...a, at: 300 };
+  const log = structuredClone([{ ...base, at: 0 }, a, b, again]);
+  expect(stintsGiven(a, null, log)?.stints.map((s) => s.since)).toEqual([-Infinity, 100]);
+  expect(stintsGiven(again, null, log)?.stints.map((s) => s.since)).toEqual([-Infinity, 300]);
+});

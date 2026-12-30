@@ -37,6 +37,7 @@ interface OldControls extends Clock {
   earlier?: Earlier | null;
   later?: Earlier | null;
   past?: number;
+  at?: number;
 }
 
 /** Those a voice logged, with the mix time they were made. */
@@ -74,16 +75,16 @@ export function stintsGiven(
     const rebuilt = c.rebuilds > 0 ? kept.find(({ rebuilds }) => rebuilds === c.rebuilds) : null;
     return { stints: kept, stint: past, rebuiltAt: rebuilt?.since ?? Number.NEGATIVE_INFINITY };
   }
-  const before: Earlier[] = [];
-  for (let e = c.earlier ?? null; e !== null; e = e.prev) before.unshift(e);
-  const after: Earlier[] = [];
-  for (let e = c.later ?? null; e !== null; e = e.prev) after.push(e);
-  if (before.length + after.length === 0) return null;
-  const written = log === null ? null : datesOf(log);
+  const { clocks, stint } = chainOf(c);
+  if (clocks.length === 1) return null;
+  const key = chainKey(clocks.map(keyOf));
+  const dates = log === null ? undefined : datesOf(log);
+  const written =
+    (c.at === undefined ? undefined : dates?.get(entryKey(c.at, key))) ?? dates?.get(key);
   let since = Number.NEGATIVE_INFINITY;
-  const stints = [...before, c, ...after].map((e, n): Stint => {
+  const stints = clocks.map((e, n): Stint => {
     // One no controls date goes by the order alone, with the one before it.
-    since = Math.max(since, written?.get(keyOf(e)) ?? Number.NEGATIVE_INFINITY);
+    since = Math.max(since, written?.[n] ?? Number.NEGATIVE_INFINITY);
     return {
       ...standingOf({ ...e, rebuilds: e.rebuilds ?? c.rebuilds }),
       from: n === 0 ? Number.NEGATIVE_INFINITY : clockBoundary(e),
@@ -93,7 +94,7 @@ export function stintsGiven(
       soughtBy: Number.NEGATIVE_INFINITY,
     };
   });
-  return { stints, stint: before.length, rebuiltAt: Number.NEGATIVE_INFINITY };
+  return { stints, stint, rebuiltAt: Number.NEGATIVE_INFINITY };
 }
 
 /** A clock by what it reads, as a store does not keep which two were one. */
@@ -101,30 +102,51 @@ function keyOf({ anchorNow, clockSince, anchorElapsed, rate, ramp }: Clock): str
   return [anchorNow, clockSince, anchorElapsed, rate, ramp?.from, ramp?.to, ramp?.over].join();
 }
 
-/**
- * Kept for each log, as every read back takes controls from one. An old store's all come first in it,
- * so what a voice logs after them dates none of theirs.
- */
-const dated = new WeakMap<readonly Logged[], Map<string, number>>();
+/** The whole chain, whichever clock the owner is running the voice through now. */
+function chainOf(c: OldControls): { clocks: OldControls[]; stint: number } {
+  const clocks: OldControls[] = [];
+  for (let e = c.earlier ?? null; e !== null; e = e.prev) clocks.push(e);
+  clocks.reverse();
+  const stint = clocks.length;
+  clocks.push(c);
+  for (let e = c.later ?? null; e !== null; e = e.prev) clocks.push(e);
+  return { clocks, stint };
+}
 
-/**
- * When each clock of an owned voice was written: at the first controls that hold it, as the voice's own
- * or among those they list. One the oldest controls hold was written by then, at no time they say.
- */
-function datesOf(log: readonly Logged[]): Map<string, number> {
+function chainKey(keys: string[]): string {
+  return keys.join('|');
+}
+
+function entryKey(at: number, key: string): string {
+  return `${at}:${key}`;
+}
+
+/** The history log is shared by the controls restored from it. */
+const dated = new WeakMap<readonly Logged[], Map<string, number[]>>();
+
+function datesOf(log: readonly Logged[]): Map<string, number[]> {
   const known = dated.get(log);
   if (known !== undefined) return known;
-  const dates = new Map<string, number>();
+  const dates = new Map<string, number[]>();
   dated.set(log, dates);
-  const date = (clock: Clock, at: number) => {
-    const key = keyOf(clock);
-    if (!dates.has(key)) dates.set(key, at);
-  };
+  let previous: string[] = [];
+  let previousDates: number[] = [];
   log.forEach((c, i) => {
     const at = i === 0 ? Number.NEGATIVE_INFINITY : c.at;
-    date(c, at);
-    for (let e = c.earlier ?? null; e !== null; e = e.prev) date(e, at);
-    for (let e = c.later ?? null; e !== null; e = e.prev) date(e, at);
+    const keys = chainOf(c).clocks.map(keyOf);
+    let from = 0;
+    const written = keys.map((key) => {
+      // Old stores could thin the middle of the chain. Match the retained clocks in order.
+      const same = previous.indexOf(key, from);
+      if (same < 0) return at;
+      from = same + 1;
+      return previousDates[same] as number;
+    });
+    const key = chainKey(keys);
+    dates.set(entryKey(c.at, key), written);
+    dates.set(key, written);
+    previous = keys;
+    previousDates = written;
   });
   return dates;
 }
