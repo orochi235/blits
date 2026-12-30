@@ -1,0 +1,323 @@
+{
+ "run": 973,
+ "areas": [
+  {
+   "area": "core.history.unpage-voice",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d243a0622fff30211abd88354c1e018f21396f8a",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts",
+        "src/engine/history/seek/restored.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/release.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/leavings.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts",
+        "src/types/history.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "question",
+       "line": "[D51] Resident snapshots decoded again (scour) — question (select rows before decoding). Staging still calls `unpack` before matching snapshots to subject lives and discarding resident copies.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "question",
+       "line": "[D46] Lazy restore can leave history partially installed (scour) — question (transactional subject lookup). Resolving a lazy record can still mutate live records and journals. Staging needs a lookup that can see merged leavings and defer those writes until installation.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Quadratic duplicate checks for leavings (scour) — fixed 30834ed78. Verified with a throwaway comparison-count reproduction.",
+       "sha": "30834ed78"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Reused shared buffers corrupt archived state (scour) — fixed 72fc24b09.",
+       "sha": "72fc24b09"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Collected keep owners leave stale subtree spans (scour) — fixed 3c08f3266.",
+       "sha": "3c08f3266"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Leaving monitor retains released voices (scour) — fixed 1a85a0a53.",
+       "sha": "1a85a0a53"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Unprobed fades accumulate during a pause (scour) — fixed cd10b4cd2.",
+       "sha": "cd10b4cd2"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Callable and class-instance pose values fail to round-trip (scour) — fixed 0618036ff and 6c7de3ad1. The transport holds references until their rows are replaced or cut.",
+       "sha": "0618036ff"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Archive callbacks can re-enter restoration (scour) — fixed 6b737031c.",
+       "sha": "6b737031c"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Time preparation can supply the wrong numbered checkpoint (scour) — fixed 90706bbf2 and e009c5fb9.",
+       "sha": "90706bbf2"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour973-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 513,
+       "total": 513
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.8790211428571433,
+     "minutes": 27.604104761904765
+    }
+   ]
+  },
+  {
+   "area": "core.history.paging",
+   "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d243a0622fff30211abd88354c1e018f21396f8a",
+     "defects": [
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paged-marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Paging drops the next beat for a fresh gridded cue (scour) — fixed 58e47f4dd. Compaction checks retained grid-setting boundaries.",
+       "sha": "58e47f4dd"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour973-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 513,
+       "total": 513
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3598776428571429,
+     "minutes": 3.4505130952380956
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.places",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d243a0622fff30211abd88354c1e018f21396f8a",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/entry.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/entry.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts",
+        "src/engine/mix/plot.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Queued seek loses a frame number after paging (scour) — fixed 79908bb69.",
+       "sha": "79908bb69"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Current-frame seek clears the remaining replay pause (scour) — fixed 402cf43ad.",
+       "sha": "402cf43ad"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Pruning misses the retained time-seek anchor (scour) — fixed 822a954ca.",
+       "sha": "822a954ca"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Replacement plot clears replay reservations (scour) — fixed c1611de62.",
+       "sha": "c1611de62"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Failed forward seek loses a placement (scour) — fixed f5d21479b and 5cb9d2880.",
+       "sha": "f5d21479b"
+      },
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Mix-drop seek retains later sibling changes (scour) — question (shared tape-order cut). The tape rewinds to the drop’s call, while placement and other state journals still cut by frame number.",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour973-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 513,
+       "total": 513
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7993882142857145,
+     "minutes": 17.252565476190476
+    }
+   ]
+  }
+ ],
+ "commit": "d243a0622fff30211abd88354c1e018f21396f8a",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T05:05:37.829Z"
+}

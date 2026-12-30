@@ -1,11 +1,11 @@
 # core.history.seek.places: saturation
 
-Repeated blind reviews of the area `core.history.seek.places` (1 file, 674 lines) at the frozen commit
+Repeated blind reviews of the area `core.history.seek.places` (2 files, 674 lines) at the frozen commit
 `ea8ecdf6b0`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.43, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.94). The next defect should cost about $0.33. `skulkr ledger report core.history.seek.places` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.34. `skulkr ledger report core.history.seek.places` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.33 |    $0.33 |     2.7 |
 |   2 | codex  |        2 |   1 |        3 |   3 |   0 |        4.5 |    1.5 |    50.0% | $0.29 |    $0.21 |     1.8 |
 |   3 | codex  |        2 |   1 |        4 |   3 |   1 |        5.0 |    1.0 |    45.0% | $0.31 |    $0.23 |     2.2 |
+|   4 | codex  |        3 |   3 |        7 |   6 |   1 |       12.6 |    5.6 |    67.5% | $0.42 |    $0.19 |     3.5 |
+|   5 | codex  |        3 |   1 |        8 |   5 |   3 |       11.3 |    3.3 |    35.0% | $0.46 |    $0.23 |     3.5 |
+|   6 | codex  |        4 |   2 |       10 |   6 |   3 |       15.0 |    5.0 |    33.3% | $0.62 |    $0.24 |     4.7 |
+|   7 | codex  |        2 |   1 |       11 |   7 |   3 |       18.0 |    7.0 |    36.0% | $0.40 |    $0.26 |     2.8 |
 
 ## Estimates
 
@@ -26,8 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        18 |       17 |       27.1 |   10.1 |    21.3% |       – |
-| all sources | Chao2     |        18 |       17 |        3.0 |   10.1 |    21.3% |       – |
+| codex       | Chao2     |         4 |        7 |       10.0 |    3.0 |    25.0% |       – |
+| all sources | Chao2     |        22 |       24 |        7.0 |   13.7 |    24.0% |       – |
 
 ## Defects
 
@@ -68,3 +72,10 @@ Each source's column counts the occasions that found the defect.
 | D31 | Placing the same subject on a new branch overwrites the position reserved for its old branch                                                                     | src/engine/history/seek/places.ts:187 (place)                                                                  |     2 |     1 | medium   |
 | D32 | Grouped replay loses the recorded index of a NaN subject                                                                                                         | src/engine/history/seek/places.ts:46 (matchesPlace)                                                            |     2 |     2 | low      |
 | D33 | Replaying a drop made before a replacement plot removes the newly plotted subject                                                                                | src/engine/history/seek/places.ts:207 (set)                                                                    |     3 |     1 | medium   |
+| D34 | Pruning paused placements ignores the frame a numeric seek can still land on                                                                                     | src/engine/history/seek/places.ts:146 (firstInReach)                                                           |     4 |     4 | medium   |
+| D35 | A failed forward seek can permanently discard a subject from the frame it restores                                                                               | src/engine/history/seek/places.ts:483 (prune)                                                                  |     4 |     1 | medium   |
+| D36 | A watched seek can mistake a replacement for the paged frame it pinned                                                                                           | src/engine/history/seek/entry.ts:99 (pin)                                                                      |     4 |     2 | medium   |
+| D37 | A replacement plot frees an unused index that is still reserved for a rewound tape branch                                                                        | src/engine/history/seek/places.ts:233 (Places.set)                                                             |     5 |     2 | medium   |
+| D38 | Seeking to a mix drop keeps sibling placement changes that came after it                                                                                         | src/engine/history/seek/places.ts:525 (back)                                                                   |     6 |     1 | medium   |
+| D39 | Seeking to the current frame erases the remaining pause from a replayed rebase                                                                                   | src/engine/history/seek/entry.ts:132 (seekUntold)                                                              |     6 |     1 | medium   |
+| D40 | A deferred numbered seek loses the paused frame it pinned when that frame pages out before the seek runs                                                         | src/engine/history/seek/entry.ts:106 (pin)                                                                     |     7 |     1 | low      |

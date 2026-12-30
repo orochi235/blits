@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.history.unpage-voice` (4 files, 995 lin
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: the next defect would cost about $0.53, over the limit of $0.41 (4× the $0.10 going rate). The next defect should cost about $0.53. `skulkr ledger report core.history.unpage-voice` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: the next defect would cost about $0.50, over the limit of $0.44 (4× the $0.11 going rate). The next defect should cost about $0.50. `skulkr ledger report core.history.unpage-voice` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        2 |   1 |        8 |   5 |   3 |       11.3 |    3.3 |    35.0% | $0.56 |    $0.28 |     3.5 |
 |   6 | codex  |        3 |   1 |        9 |   5 |   3 |       12.5 |    3.5 |    28.8% | $0.49 |    $0.30 |     3.1 |
 |   7 | codex  |        2 |   0 |        9 |   4 |   4 |       10.7 |    1.7 |    18.8% | $0.47 |    $0.35 |     2.7 |
+|   8 | codex  |        2 |   2 |       11 |   6 |   4 |       14.9 |    3.9 |    28.0% | $0.55 |    $0.34 |     3.2 |
+|   9 | codex  |        3 |   3 |       14 |   9 |   4 |       23.0 |    9.0 |    38.6% | $0.46 |    $0.30 |     2.7 |
+|  10 | codex  |        4 |   2 |       17 |  11 |   5 |       27.9 |   10.9 |    40.0% | $0.57 |    $0.28 |     3.4 |
+|  11 | codex  |        2 |   2 |       19 |  13 |   5 |       34.4 |   15.4 |    44.7% | $0.69 |    $0.29 |     4.4 |
+|  12 | codex  |        3 |   1 |       20 |  13 |   5 |       35.5 |   15.5 |    40.5% | $0.70 |    $0.31 |     4.9 |
+|  13 | codex  |        4 |   1 |       21 |  12 |   6 |       32.1 |   11.1 |    32.6% | $0.47 |    $0.32 |     2.6 |
+|  14 | codex  |        3 |   1 |       22 |  13 |   6 |       35.1 |   13.1 |    32.8% | $0.62 |    $0.33 |     3.9 |
 
 ## Estimates
 
@@ -30,8 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        5 |        6.1 |    1.1 |    27.3% |       – |
-| all sources | Chao2     |        13 |       21 |        7.0 |    7.7 |    23.9% |       – |
+| codex       | Chao2     |         7 |       14 |       22.7 |    8.7 |    37.3% |       – |
+| all sources | Chao2     |        20 |       33 |       14.0 |   28.6 |    31.2% |       – |
 
 ## Defects
 
@@ -39,7 +46,7 @@ Each source's column counts the occasions that found the defect.
 
 | id  | defect                                                                                                                            | where                                                                                                | first | codex | severity |
 |-----|-----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|------:|------:|----------|
-| D1  | A live subject's send page can overwrite a previous life in the same frame.                                                       | src/engine/history/leave-expiry.ts:29 (watchLeavings)                                                |     – |     0 | medium   |
+| D1  | A live subject's send page can overwrite a previous life in the same frame.                                                       | src/engine/history/leave-expiry.ts:29 (watchLeavings)                                                |    10 |     2 | medium   |
 | D2  | Leavings accumulate for the entire duration of a stored pause.                                                                    | src/engine/history/leave-expiry.ts:27 (watchLeavings)                                                |     – |     0 | medium   |
 | D3  | Historical projection recomputes the bounds of an already committed glide.                                                        | src/engine/history/then.ts:34 (sampleThen)                                                           |     – |     0 | medium   |
 | D4  | Retrying a failed leaving pack loses earlier lives' archived send counts.                                                         | src/engine/history/sent-pages.ts:48 (pageSent)                                                       |     – |     0 | medium   |
@@ -75,8 +82,20 @@ Each source's column counts the occasions that found the defect.
 | D34 | Batched history records can all retain the last state serialized by a patch.                                                      | src/engine/history/pack.ts:113 (packHeld)                                                            |     2 |     2 | medium   |
 | D35 | Re-paging a partially restored keep record loses identities already rebound to the live patch.                                    | src/engine/history/pack.ts:97 (packHeld)                                                             |     2 |     1 | medium   |
 | D36 | Re-paging a restored send row can append the same life repeatedly.                                                                | src/engine/history/sent-pages.ts:75 (pageSent)                                                       |     3 |     1 | low      |
-| D37 | Store-backed history can lose numbered frames from the middle of a long pause.                                                    | src/engine/history/unpage.ts:124 (preparedFrame), src/engine/history/unpage.ts:213 (unpageTransport) |     3 |     2 | medium   |
+| D37 | Store-backed history can lose numbered frames from the middle of a long pause.                                                    | src/engine/history/unpage.ts:124 (preparedFrame), src/engine/history/unpage.ts:213 (unpageTransport) |     3 |     4 | medium   |
 | D38 | A compact archive can restore a prior subject life's send count onto a later life                                                 | src/engine/history/unpage-voice.ts:309 (lives)                                                       |     4 |     1 | medium   |
 | D39 | An archived announcement made after a drop returns after a seek to before the drop                                                | src/engine/history/unpage.ts:165 (cut)                                                               |     4 |     4 | medium   |
 | D40 | A reset-only send row can retain the step count from the row it replaced                                                          | src/engine/history/unpage-voice.ts:244 (unlog)                                                       |     5 |     1 | medium   |
 | D41 | A retained snapshot seed blocks restoration of newer snapshots from a pause                                                       | src/engine/history/unpage-voice.ts:138 (unpageVoice)                                                 |     6 |     2 | medium   |
+| D42 | A patch whose pack reuses a shared buffer corrupts the patch state already archived                                               | src/engine/history/pack.ts:134 (packHeld)                                                            |     8 |     2 | medium   |
+| D43 | Restoring a crowd of departed subjects blocks on quadratic duplicate checks                                                       | src/engine/history/unpage-voice.ts:108 (unpageVoice)                                                 |     8 |     1 | medium   |
+| D44 | Fades of subjects that are never probed leave unbounded leaving history during a pause                                            | src/engine/history/leave-expiry.ts:56 (watchLeavings)                                                |     9 |     1 | medium   |
+| D45 | An archive callback can re-enter the same restore through a historical projection                                                 | src/engine/history/unpage.ts:26 (restore)                                                            |     9 |     4 | medium   |
+| D46 | A lazy subject restore can throw after archive installation has started, leaving history partially restored                       | src/engine/history/unpage-voice.ts:330 (lives)                                                       |     9 |     2 | medium   |
+| D47 | A callable pose value makes a history store fail while paging a snapshot                                                          | src/engine/history/pack.ts:136 (packHeld)                                                            |    10 |     1 | medium   |
+| D48 | Repacking after a nested keep owner is collected can consume the next owner's value on revival                                    | src/engine/history/pack.ts:219 (restoreKeeps)                                                        |    10 |     1 | low      |
+| D49 | A numbered frame missing from a completed load is reported as needing preparation again                                           | src/engine/history/unpage.ts:132 (preparedFrame)                                                     |    11 |     1 | medium   |
+| D50 | The leaving monitor can retain a paged-out voice for the rest of a pause                                                          | src/engine/history/leave-expiry.ts:25 (watchLeavings)                                                |    11 |     1 | medium   |
+| D51 | Restoring a wider page decodes snapshots that are already in memory                                                               | src/engine/history/unpage-voice.ts:57 (stageMix)                                                     |    12 |     1 | low      |
+| D52 | A time-based preparation can be picked for a numbered paused-frame read and supply the wrong checkpoint                           | src/engine/history/unpage.ts:89 (covering)                                                           |    13 |     1 | medium   |
+| D53 | A failed seek into the archive still installs the prepared history                                                                | src/engine/history/unpage.ts:16 (cover), src/engine/history/unpage.ts:50 (coverFrame)                |    14 |     1 | medium   |
