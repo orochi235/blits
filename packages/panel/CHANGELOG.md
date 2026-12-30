@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Preserve opening error handling when wire traffic is already in flight at subscription.
+
 - Report opening state through the optional second `Source.subscribe` callback argument, including deferred wire snapshots.
 
 - Release a wire listener when a buffered hello fails during connection setup.

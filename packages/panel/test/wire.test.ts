@@ -542,6 +542,28 @@ describe('a subscriber that throws from the state it is first sent', () => {
     }
   });
 
+  it('still refuses opening state after an older update arrives in flight', () => {
+    const { page, panel, flush } = delayed();
+    const a = agent();
+    const stop = serve(a, page);
+    const source = wireSource(panel);
+    const heard: Event['kind'][] = [];
+    try {
+      flush();
+      a.send({ kind: 'circles', on: true });
+      source.subscribe((e) => {
+        heard.push(e.kind);
+        if (e.kind === 'mixes') throw new Error('opening after traffic');
+      });
+      expect(messages(thrownLater(flush))).toEqual(['opening after traffic']);
+      expect(heard).toEqual(['circles', 'mixes']);
+    } finally {
+      source.close();
+      stop();
+      a.dispose();
+    }
+  });
+
   it('is kept once that state is behind it, through a refresh too', () => {
     const { page, panel, flush } = delayed();
     const a = agent();

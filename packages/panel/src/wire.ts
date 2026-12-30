@@ -112,9 +112,12 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
   let closed = false;
   /** Whether a hello is being sent: what arrives meanwhile answers it, flagged or not. */
   let asking = false;
+  let awaiting = false;
   const hear = delivery.unit(({ e, opening }: { e: Event; opening?: boolean }) => {
     keep(e);
-    delivery.emit(e, asking || opening === true);
+    const state = opening ?? asking;
+    if (state) awaiting = false;
+    delivery.emit(e, state || (awaiting ? 'before-state' : false));
   });
   const stop = wire.listen((text) => {
     const m = message(text);
@@ -125,6 +128,7 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
     if (closed) return;
     forget();
     delivery.renew({ kind: 'renewed' });
+    awaiting = true;
     asking = true;
     try {
       wire.send(encode({ hello: true }));

@@ -16,6 +16,7 @@ interface Pending {
   readonly event: Event;
   readonly to: readonly Subscriber[];
   /** Hears what a subscriber threw from an event that is state, not a change to it. */
+  readonly beforeState?: true;
   readonly failed?: (error: unknown, sub: Subscriber) => void;
 }
 
@@ -23,10 +24,10 @@ const refuse = (error: unknown, sub: Subscriber) => sub.refuse(error);
 const refuseOpening = (error: unknown, sub: Subscriber) =>
   sub.opening ? sub.refuse(error) : throwLater(error);
 
-const tell = (sub: Subscriber, { event, failed }: Pending) => {
+const tell = (sub: Subscriber, { event, failed, beforeState }: Pending) => {
   if (!sub.live || !sub.ready) return;
   sub.heard = true;
-  if (failed === undefined) sub.opening = false;
+  if (failed === undefined && !beforeState) sub.opening = false;
   sub.fn(structuredClone(event), failed !== undefined);
 };
 
@@ -54,10 +55,16 @@ export class Delivery {
    * Sends `event` to every subscriber. `state`: it is part of the state as it stands, sent from
    * elsewhere, so it belongs to the first snapshot of one that has heard nothing newer.
    */
-  emit(event: Event, state = false): void {
+  emit(event: Event, state: boolean | 'before-state' = false): void {
     if (this.ended || this.subscribers.length === 0) return;
     const to = this.subscribers;
-    this.pending.push(state ? { event, to, failed: refuseOpening } : { event, to });
+    this.pending.push(
+      state === true
+        ? { event, to, failed: refuseOpening }
+        : state === 'before-state'
+          ? { event, to, beforeState: true }
+          : { event, to },
+    );
   }
 
   /**
