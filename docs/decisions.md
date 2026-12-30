@@ -949,6 +949,9 @@ runs at the precision of its runtime.
 - **The time explainer's twin stays a mix of its own** (2026-11-21), not on a shared `transport()`
   with the main mix: it shows a mix that does not call `rebase()` beside one that does, and a
   shared transport would rebase both.
+- **A restored status-light reply settles at its recorded reply time.** If a new branch
+  cuts off the recorded status change, the reply refreshes the lights and status text from the
+  live query cache when it lands.
 - **The frame-loop guide's capped lane keeps a ticker of its own** (2026-12-21, the agent's call, scour
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
   `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix

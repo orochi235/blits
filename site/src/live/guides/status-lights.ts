@@ -1,5 +1,5 @@
 import { css, type Handle, mix, patch } from '@msb235/blits';
-import { hashKey, onlineManager, QueryClient } from '@tanstack/react-query';
+import { hashKey, onlineManager, type Query, QueryClient } from '@tanstack/react-query';
 import {
   LIGHT,
   type Light,
@@ -100,7 +100,14 @@ export default demo((d) => {
               if (finish()) reject(signal.reason);
             };
             const send = () => {
-              if (!finish()) return;
+              if (!finish()) {
+                if (!hasFuture(m)) {
+                  queryWatch.refresh();
+                  const query = client.getQueryCache().find({ queryKey: [name] });
+                  if (query !== undefined) showStatus(query);
+                }
+                return;
+              }
               if (fails) reject(new Error('the server said no'));
               else resolve(m.now);
             };
@@ -151,30 +158,30 @@ export default demo((d) => {
   }
 
   const lights = statusLights(m);
-  d.stops(watchQueries(client, lights, (query) => byQuery.get(hashKey(query.queryKey))));
+  const queryWatch = watchQueries(client, lights, (query) => byQuery.get(hashKey(query.queryKey)));
+  d.stops(queryWatch);
   // Each status is a voice that draws nothing and plays until the next one, so a seek back puts the
   // text back with the light.
   const said = new WeakMap<Handle<Light>, string>();
   const saying = (key: string) =>
     m.voices(`state:${key}`).findLast((voice) => voice.state !== 'fading');
-  d.stops(
-    client.getQueryCache().subscribe(({ query }) => {
-      const key = hashKey(query.queryKey);
-      if (!states.has(key)) return;
-      const text = `${query.state.status}, ${query.state.fetchStatus}`;
-      const last = saying(key);
-      if (last !== undefined && said.get(last) === text) return;
-      last?.fade({ over: 0 });
-      const voice = m.cue({
-        patch: status,
-        subjects: [],
-        freeze: 'after',
-        name: text,
-        tags: [`state:${key}`],
-      });
-      said.set(voice, text);
-    }),
-  );
+  const showStatus = (query: Query) => {
+    const key = hashKey(query.queryKey);
+    if (!states.has(key)) return;
+    const text = `${query.state.status}, ${query.state.fetchStatus}`;
+    const last = saying(key);
+    if (last !== undefined && said.get(last) === text) return;
+    last?.fade({ over: 0 });
+    const voice = m.cue({
+      patch: status,
+      subjects: [],
+      freeze: 'after',
+      name: text,
+      tags: [`state:${key}`],
+    });
+    said.set(voice, text);
+  };
+  d.stops(client.getQueryCache().subscribe(({ query }) => showStatus(query)));
 
   d.on(failing, 'click', () => {
     fails = !fails;
