@@ -29,6 +29,16 @@ describe('tracksOf / stopsOf', () => {
     expect(tracks[1]?.keys.map((k) => k.t)).toEqual([0, 200, 400]);
   });
 
+  it('keeps authored phases editable when the period is zero', () => {
+    const tracks = tracksOf(stops, 0);
+    const scale = tracks.find((track) => track.label === 'scale');
+    expect(scale?.keys.map((key) => key.t)).toEqual([0, 500, 1000]);
+    expect(stopsOf(tracks, 0)).toEqual(stops);
+    const middle = scale?.keys[1];
+    if (middle) middle.t = 600;
+    expect(stopsOf(tracks, 0).map((stop) => stop.at)).toEqual([0, 0.6, 1]);
+  });
+
   it('round-trips', () => {
     const back = stopsOf(tracksOf(stops, 400), 400);
     expect(back).toEqual([
@@ -338,7 +348,7 @@ describe('a channel whose delay lasts the whole patch', () => {
     expect(heldChannels(before, 1000, { scale: 1000 })).toEqual(['scale']);
     expect(heldChannels(before, 1000, { scale: 999 })).toEqual([]);
     expect(heldChannels(before, 1000, { glow: 1000 })).toEqual([]);
-    expect(heldChannels(before, 0, { scale: 10 })).toEqual([]);
+    expect(heldChannels(before, 0, { scale: 10 })).toEqual(['scale']);
   });
 });
 

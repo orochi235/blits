@@ -9,6 +9,7 @@ import {
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
 import {
+  editingPeriod,
   heldChannels,
   isDisplayKey,
   seedEmptyTracks,
@@ -341,7 +342,7 @@ export function PatchPanel({
         >
           <Timeline
             tracks={tracks}
-            duration={p.period || 1}
+            duration={editingPeriod(p.period)}
             playhead={phase}
             mode={mode}
             onModeChange={setMode}
@@ -407,8 +408,9 @@ export function PatchPanel({
         </div>
         {held.length > 0 && (
           <p className={m.held}>
-            {held.join(', ')} {held.length > 1 ? 'wait' : 'waits'} the whole period: the first value
-            holds until the end, and the keys between never play.
+            {p.period === 0
+              ? 'The period is 0: only the first value plays.'
+              : `${held.join(', ')} ${held.length > 1 ? 'wait' : 'waits'} the whole period: the first value holds until the end, and the keys between never play.`}
           </p>
         )}
       </>

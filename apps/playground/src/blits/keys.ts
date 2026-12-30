@@ -22,12 +22,15 @@ const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
 /** What a keys patch's tracks sample by besides their stops. */
 type Delays = Partial<Record<ChannelName, number>>;
 
-/** Whether a channel waits out its whole patch: it holds its first value and jumps at the end. */
-const holds = (period: number, delay: number) => period > 0 && delay >= period;
+/** The authored editing scale, including when playback has no duration. */
+export const editingPeriod = (period: number) => period || 1000;
+
+/** Whether a channel holds its first value throughout playback. */
+const holds = (period: number, delay: number) => delay >= period;
 
 /** When a key plays, or where it was authored in a channel that holds and plays none between its ends. */
 const timeOf = (at: number, period: number, delay: number) =>
-  period === 0 ? 0 : holds(period, delay) ? at * period : delay + at * (period - delay);
+  holds(period, delay) ? at * editingPeriod(period) : delay + at * (period - delay);
 
 /** The keyed channels whose delay lasts the whole patch, so the keys between their ends never play. */
 export const heldChannels = (
@@ -144,7 +147,7 @@ export function tracksOf(
       }
     }
     const interpolate = held
-      ? (_: unknown, b: unknown, u: number) => (u === 1 ? b : first)
+      ? (_: unknown, b: unknown, u: number) => (period > 0 && u === 1 ? b : first)
       : ch === 'offset'
         ? (a: number[], b: number[], u: number) => {
             const segment = segments.get(b);
@@ -201,15 +204,15 @@ export function stopsOf(
       const at =
         prior !== undefined && timeOf(prior.at, period, delay) === key.t
           ? prior.at
-          : period === 0
-            ? 0
-            : Math.max(
-                0,
-                Math.min(
-                  1,
-                  holds(period, delay) ? key.t / period : (key.t - delay) / (period - delay),
-                ),
-              );
+          : Math.max(
+              0,
+              Math.min(
+                1,
+                holds(period, delay)
+                  ? key.t / editingPeriod(period)
+                  : (key.t - delay) / (period - delay),
+              ),
+            );
       const entries = byAt.get(at) ?? [];
       let entry = entries.find(
         ({ source, stop }) => source === prior && stop.delta[ch] === undefined,
