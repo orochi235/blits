@@ -158,6 +158,66 @@
    "at": "2026-12-09T20:38:37.729Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.45795450000000004,
+   "minutes": 2.31855,
+   "at": "2026-12-27T09:23:49.065Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5114901000000001,
+   "minutes": 2.687316666666667,
+   "at": "2026-12-27T09:26:33.516Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.45855860000000004,
+   "minutes": 2.217566666666667,
+   "at": "2026-12-27T09:28:48.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5023207,
+   "minutes": 2.833083333333333,
+   "at": "2026-12-27T09:31:40.723Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4475587,
+   "minutes": 2.3752,
+   "at": "2026-12-27T09:34:05.384Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -179,10 +239,7 @@
     5,
     6,
     7,
-    8,
-    12,
-    13,
-    14
+    8
    ],
    "sources": {
     "codex": [
@@ -193,10 +250,7 @@
      5,
      6,
      7,
-     8,
-     12,
-     13,
-     14
+     8
     ]
    },
    "fix": [
@@ -206,7 +260,16 @@
     "src/types/mix.ts",
     "test/engine/history/paging-frames.test.ts",
     "src/engine/history/tape/project.ts"
-   ]
+   ],
+   "late": [
+    12,
+    13,
+    14
+   ],
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D12"
+   }
   },
   {
    "id": "D2",
@@ -251,7 +314,11 @@
    },
    "fix": [
     "src/types/mix.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D13"
+   }
   },
   {
    "id": "D4",
@@ -358,25 +425,22 @@
    "sightings": [
     1,
     2,
-    3,
-    6,
-    8,
-    11,
-    13,
-    14
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     6,
-     8,
-     11,
-     13,
-     14
+     3
     ]
-   }
+   },
+   "late": [
+    6,
+    8,
+    11,
+    13,
+    14
+   ]
   },
   {
    "id": "D8",
@@ -483,16 +547,17 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
      2,
-     3,
-     6
+     3
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D13",
@@ -605,17 +670,18 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    9
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     9
+     3
     ]
    },
    "fix": [
     "src/types/voice.ts"
+   ],
+   "late": [
+    9
    ]
   },
   {
@@ -634,19 +700,18 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    8,
-    9,
-    10
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     8,
-     9,
-     10
+     3
     ]
-   }
+   },
+   "late": [
+    8,
+    9,
+    10
+   ]
   },
   {
    "id": "D20",
@@ -839,6 +904,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D14"
    }
   },
   {
@@ -921,15 +990,16 @@
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7,
-    14
+    7
    ],
    "sources": {
     "codex": [
-     7,
-     14
+     7
     ]
-   }
+   },
+   "late": [
+    14
+   ]
   },
   {
    "id": "D32",
@@ -1024,6 +1094,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D15"
    }
   },
   {
@@ -1139,6 +1213,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D16"
    }
   },
   {
@@ -1179,15 +1257,16 @@
    "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11,
-    12
+    11
    ],
    "sources": {
     "codex": [
-     11,
-     12
+     11
     ]
-   }
+   },
+   "late": [
+    12
+   ]
   },
   {
    "id": "D43",
@@ -1209,6 +1288,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D17"
    }
   },
   {
@@ -1318,6 +1401,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D52"
    }
   },
   {
@@ -1339,6 +1426,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D53"
    }
   },
   {
@@ -1362,6 +1453,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D54"
    }
   },
   {
@@ -1385,6 +1480,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D55"
    }
   },
   {
@@ -1408,6 +1507,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D56"
    }
   },
   {
@@ -1428,6 +1531,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D57"
    }
   },
   {
@@ -1452,6 +1559,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D58"
    }
   },
   {
@@ -1478,6 +1589,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D59"
    }
   },
   {
@@ -1504,6 +1619,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D60"
    }
   },
   {
@@ -1528,6 +1647,10 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D61"
    }
   },
   {
@@ -1551,11 +1674,2892 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.types.place",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Arc and show voice restrictions can admit subjects the patch cannot read",
+   "where": "src/types/voice.ts:347 (Limited)",
+   "severity": "medium",
+   "scenario": "In a mix of text and image subjects, build a text patch whose at callback reads subject.text.length. Use it in an arc part with subjects containing the image subject. Limited's fallback compares Patch methods bivariantly and checks the subject list against the entire mix union, so the part typechecks. When the arc probes the image, the text patch throws. The patch and the restriction should be checked against the same narrowed subject type, as they are for a direct cue.",
+   "fix": [
+    "src/types/arc.ts",
+    "src/types/show.ts",
+    "src/types/mix.ts",
+    "src/types/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the restricted patch falls back to bivariant Patch without relating its subject to the restriction",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Owner specs accept a ballast flag that the parent fit always discards",
+   "where": "src/types/voice.ts:403 (OwnerSpec)",
+   "severity": "low",
+   "scenario": "Nest an owner, arc, or span inside a budgeted span and give the nested owner ballast: true. The spec accepts the flag through SpanHints, but planFit forces ballast false for children that hold voices, so the flag can never influence the fit. The owner spec should reject the flag at compile time, consistent with the rule that an owner is never skipped.",
+   "size": "design",
+   "cause": "owners inherit a skip hint that applies only to leaf voices",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A function patch reports velocity while a staggered subject holds its last frame",
+   "where": "src/types/voice.ts:729 (Handle.read)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms function patch that moves linearly and reports a constant nonzero velocity. Name two subjects and stagger one by 80 ms. On successive frames between 100 and 180 ms, the earlier subject holds the last pose while the other finishes. handle.read on the earlier subject returns the last pose but still reports the patch's nonzero velocity. fnRead only zeros velocity after the end for a remap or freeze-after, so the read disagrees with the held pose.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "line",
+   "cause": "the end-of-pass speed check omits an ordinary stagger hold",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "The played promise documentation omits how owner handles resolve",
+   "where": "src/types/voice.ts:760 (Handle.played)",
+   "severity": "low",
+   "scenario": "Cue a plain owner with two finite child voices and await the owner's played promise. It resolves true when both children have played, although the owner itself has no passes. The inherited documentation describes only a finite voice's last pass and its stagger, leaving out the owner's completion rule.",
+   "size": "line",
+   "cause": "owner handles inherit the leaf voice's promise documentation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Owner handles expose motion methods that always throw",
+   "where": "src/types/voice.ts:525 (OwnerHandle)",
+   "severity": "medium",
+   "scenario": "Create a plain owner with mix.owns and call owner.to(subject, 100), owner.push(subject, 100), or owner.set(subject, 100). All three typecheck through Handle, but the owner has no motion patch and each call throws. The owner type should expose only controls applicable to an owner.",
+   "fix": [
+    "src/types/voice.ts",
+    "src/types/arc.ts",
+    "src/types/show.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "owner inherits motion-only controls",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The subject-fade type accepts an absent (undefined) subject from a lookup",
+   "where": "src/types/voice.ts:620 (SubjectFade.subject)",
+   "severity": "low",
+   "scenario": "A host using the default unknown subject type passes handle.fade({ subject: selection.get(id), over: 100 }) after a selection has been removed. The lookup can return undefined, which SubjectFade permits, but handleFade throws for the explicitly supplied field. The fade type should require a defined subject, while preserving valid falsy subjects.",
+   "size": "design",
+   "cause": "subject type includes explicitly forbidden undefined",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A store following the documented load contract can discard the snapshot a numbered seek needs",
+   "where": "src/types/history.ts:60 (HistoryStore.load)",
+   "severity": "medium",
+   "scenario": "Page an accumulator's snapshot at mix time 400, then pause at 480. Select an early frame at 480 with no snapshot of its own, and let a later paused frame write a new snapshot at 480, for example after rebuilding the handle's state. Resume and let all those frames page out. The documented prepare(480) followed by seek({ frame: early }) loads the later 480 snapshot under the documented timestamp filter and omits the 400 snapshot. Restore rejects the later snapshot by sequence, leaving it without the earlier state it needs.",
+   "fix": [
+    "src/types/history.ts",
+    "src/types/mix.ts",
+    "src/types/transport.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "timestamp-only lower bound for sequence-sensitive restoration",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A forward stagger can keep sampling a finished subject past its promised last frame",
+   "where": "src/types/voice.ts:187 (VoiceSpec.stagger)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms function patch that computes position from setting.elapsed, naming two subjects staggered at 0 and 100 ms. At mix time 150 the first subject is documented to hold its frame from 100 while the other finishes. Without freeze: 'after', shownAt leaves its raw time at 150. The phase clamps to 1 but contribution passes 150 to setting.elapsed, so the subject keeps moving. A stateful patch can also continue stepping past that subject's endpoint.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/fold/contribution.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "design",
+   "cause": "finite-pass hold clamps phase only",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The remap documentation conflates clamped phase with elapsed source time",
+   "where": "src/types/voice.ts:174 (VoiceSpec.remap)",
+   "severity": "low",
+   "scenario": "Cue a 100 ms function patch with remap.window [0, 200]. At 150 ms the patch sees phase 1 but setting.elapsed 150. The VoiceSpec description says the patch is held to its pass and setting.elapsed is that same time, leading a caller to expect 100. Setting and Patch.velocity explicitly describe the unclamped source time that the implementation supplies.",
+   "size": "line",
+   "cause": "one sentence describes two different clock readings",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Widening an owner handle to the shared handle type makes fades that owners do not support typecheck",
+   "where": "src/types/voice.ts:525 (OwnerHandle.fade)",
+   "severity": "medium",
+   "scenario": "Put the results of mix.owns and mix.cue in a Handle array for a group-level control. Calling h.fade({ at: 'rest' }) on each typechecks because OwnerHandle extends Handle, but the owner entry throws. The same happens for a subject-only fade. The shared handle type needs to expose the common whole-voice fade or preserve the distinction when accepting the wider options.",
+   "fix": [
+    "src/types/voice.ts",
+    "src/types/mix.ts",
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "design",
+   "cause": "subtype narrows a bivariant method parameter",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A host touch can carry a voice ID even though the paging contract says it cannot",
+   "where": "src/types/history.ts:113 (Paged.voice)",
+   "severity": "medium",
+   "scenario": "A host records per-subject field changes using touch and advances until those changes page out. Subject host-touch records use the host stream with a reserved voice value, while ordinary host-field records omit voice. A store following the field documentation can strip voice from host records, causing restore to treat a subject touch as ordinary host state and skip restoreHostTouch.",
+   "size": "line",
+   "cause": "stream documentation omits the host-touch discriminator",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "src/types/history.ts"
+   ],
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The voice start documentation omits that an owned voice's start is on its owner's clock",
+   "where": "src/types/voice.ts:123 (VoiceSpec.start)",
+   "severity": "low",
+   "scenario": "Cue an owner at host time 1000 and give its child start: 1100 expecting the child to begin 100 ms later, following the start field's host-time instructions. The child is scheduled at owner time 1100 and begins at host time 2100 at rate 1. The owner field describes this distinction, but the start field gives an unconditional host-time rule.",
+   "size": "line",
+   "cause": "the start field describes only top-level cue timing",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Reverse playback of a staggered voice resolves played at the earliest stagger",
+   "where": "src/types/voice.ts:760 (Handle.played)",
+   "severity": "low",
+   "scenario": "Cue a 200 ms keys patch backward over named subjects delayed by 0 and 50 ms. At voice time 50 the later-staggered subject reaches its first frame, but played still waits until voice time 0, when the earlier-staggered subject finishes. Voice.edge and the move loop use soonest when reversing. The promise documentation identifies the latest-staggered subject without limiting that rule to forward playback.",
+   "size": "line",
+   "cause": "forward completion rule documented for both directions",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "An after-frozen voice can leave its frozen state without a fade",
+   "where": "src/types/voice.ts:196 (VoiceSpec.freeze)",
+   "severity": "low",
+   "scenario": "Let a finite keys voice with freeze: 'after' finish, set its handle rate to -1, and sync into its pass. The voice returns to live and runs backward. Without a before freeze it leaves at the start. The freeze field says it stays frozen until a fade or anchored out and that every such voice must be faded.",
+   "size": "line",
+   "cause": "freeze documentation omits reopening the pass by changing the clock",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Widening an arc handle lets it typecheck as a cue owner",
+   "where": "src/types/voice.ts:307 (VoiceSpec.owner)",
+   "severity": "low",
+   "scenario": "Pass the result of `mix.arc(...)` to a helper taking `OwnerHandle<Subject>` that cues a child with `mix.cue({ patch, owner })`. The helper and its call both typecheck because widening erases `release`, so the optional `release?: never` constraint no longer distinguishes the arc. `holderOf` then throws because arcs accept only the parts supplied to `mix.arc`. The parent type should positively identify handles that accept separately cued children.",
+   "fix": [
+    "src/types/arc.ts",
+    "src/types/mix.ts",
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "design",
+   "cause": "a negative structural constraint disappears when the handle is upcast",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The replacement documentation promises a preview that mix.velocity does not give",
+   "where": "src/types/voice.ts:257 (VoiceSpec.replaces)",
+   "severity": "medium",
+   "scenario": "Sync a mix and cue a tagged spring with initial velocity 400 for a named subject. Before probing, ask mix.velocity for that subject, tag and channel, then cue a replacement spring with initial velocity zero. The query returns undefined, but the replacement inherits 400. The replaces documentation says both read the same sum, so code using the query to preview the handoff gets the wrong answer.",
+   "size": "line",
+   "cause": "documentation omits the replacement-only first-frame read",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Cue accepts both kind and arc fields in a single object",
+   "where": "src/types/show.ts:112 (Cue)",
+   "severity": "medium",
+   "scenario": "Assign const cue = { kind: 'pulse', active: { kind: 'glow' } } and use it in a Show. The object is structurally assignable to KindCue, then play selects that branch and throws because active is an arc-only field.",
+   "size": "design",
+   "cause": "cue variants overlap structurally",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D9",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D134"
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "ArcCue accepts a cue with no parts",
+   "where": "src/types/show.ts:97 (ArcCue)",
+   "severity": "medium",
+   "scenario": "Construct a typed show with cues: [{ name: 'pause', hold: 500 }]. The type accepts it with all three part fields omitted, then play throws that the cue names no kind and no enter, active or exit.",
+   "size": "design",
+   "cause": "all required alternatives are optional",
+   "confidence": "sure",
+   "late": [
+    7,
+    9,
+    10
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D10",
+    "sightings": [
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D135"
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "ShowHandle hides release on the handles returned for arcs",
+   "where": "src/types/show.ts:167 (ShowHandle.cues)",
+   "severity": "medium",
+   "scenario": "Play a show with one open arc, then call handle.cues[0][0].release() to finish its hold. The underlying handle supports release, but the returned Handle type exposes no release or discriminator, so callers have to supply a cast.",
+   "size": "design",
+   "cause": "show handle erases the arc handle type",
+   "confidence": "sure",
+   "fix": [
+    "src/show.ts",
+    "docs/show.md"
+   ],
+   "late": [
+    5,
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D136"
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Json admits numbers that change on a JSON round trip",
+   "where": "src/types/show.ts:11 (Json)",
+   "severity": "low",
+   "scenario": "Pass Infinity as a cue parameter to represent an unbounded limit. The value satisfies Json and reaches the factory as Infinity when played directly, but serialization changes it to null and the same factory receives null after parsing.",
+   "size": "line",
+   "cause": "number includes values JSON cannot preserve",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D12",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D137"
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "KindCue accepts length and end together even though play rejects that combination.",
+   "where": "src/types/show.ts:65 (KindCue.length)",
+   "severity": "medium",
+   "scenario": "Pass a typed show containing { kind: 'move', length: 500, end: 800 }. It type-checks even though play rejects it before calling the kind. The declared shape does not encode the documented mutual exclusion.",
+   "size": "design",
+   "cause": "incompatible timing options are independent optional fields",
+   "confidence": "sure",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "late": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D14",
+    "sightings": [
+     2,
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D138"
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A kind cue's reported length can exceed the duration of its actual voices.",
+   "where": "src/types/show.ts:61 (KindCue.length)",
+   "severity": "medium",
+   "scenario": "Give a cue length 1000 and fade.out 100, and use a kind returning a fixed 200 ms one-pass patch. play gives the voice an anchored fade at 900, but visitOne fades it at its natural end at 200 and retires it at 300. The documented fade end is 1000. The same happens when the length comes from Show.duration.",
+   "size": "line",
+   "cause": "the duration contract describes an exact end where the implementation supplies an upper bound",
+   "confidence": "sure",
+   "late": [
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D139"
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "The KindVoice factory type omits the fallback fade supported at runtime.",
+   "where": "src/types/show.ts:131 (KindVoice)",
+   "severity": "low",
+   "scenario": "A kind that returns a typed layer array cannot declare a default fade on one layer even when its KindCue omits fade. playKind spreads the layer spec into the actual cue and overrides fade only when the show supplies one, so the option works at runtime. KindVoice inherits the ArcVoice restriction that excludes fade for arc pieces.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "design",
+   "cause": "kind cues and arc pieces share a voice type despite different fade handling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D16",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D140"
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "KindCue accepts an explicit end together with freeze set to after.",
+   "where": "src/types/show.ts:74 (KindCue.freeze)",
+   "severity": "medium",
+   "scenario": "`{ kind: 'idle', freeze: 'after', end: 1000 }` is assignable to KindCue, but play throws before scheduling the show. A KindCue with `length` and `end` is likewise assignable and explicitly rejected. The timing fields should express the combinations play accepts.",
+   "size": "design",
+   "cause": "independent optional properties allow mutually exclusive timing options",
+   "confidence": "sure",
+   "late": [
+    10
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D20",
+    "sightings": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D141"
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A cue's explicit length silently stops limiting playback when freeze is after",
+   "where": "src/types/show.ts:72 (KindCue.length)",
+   "severity": "medium",
+   "scenario": "Set `length: 200, freeze: 'after'` on a cue whose factory returns a 1000 ms keys patch. The kind receives 200, but `playKind` sets no end and the patch keeps advancing past 200 until its own endpoint. The type documentation promises a playback limit. It should state that the length only informs the factory in this combination, or the implementation should enforce the declared playback limit.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "freeze skips the scheduled end",
+   "confidence": "sure",
+   "late": [
+    10
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D26",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D142"
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "ShowHandle exposes per-subject fades that its owner rejects",
+   "where": "src/types/show.ts:175 (ShowHandle)",
+   "severity": "medium",
+   "scenario": "A host uses the handle returned by `play` and calls `show.fade({ subject: sprite, over: 200 })`. The call typechecks through `Handle`, then throws because the returned handle owns the show and can only fade as a whole. The return type should expose the owner's fade signature.",
+   "size": "line",
+   "cause": "show handle extends the ordinary voice handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D27",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D143"
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A kind cue's name points at its first layer's end",
+   "where": "src/types/show.ts:43 (CueBase.name)",
+   "severity": "medium",
+   "scenario": "Name a two-layer cue `intro`, with a 100 ms first layer and a 500 ms second layer. A following cue with `start: { after: 'intro' }` starts after 100 ms, while the named cue is still playing. The type describes the name as identifying the cue and its layers as placed and faded together, but `playKind` assigns the name only to the first voice.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "design",
+   "cause": "first layer stands in for the cue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D28",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D144"
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "KindVoice accepts anchor settings that play silently replaces for a kind cue",
+   "where": "src/types/show.ts:144 (KindVoice)",
+   "severity": "medium",
+   "scenario": "A factory returns a voice with `anchor: { end: 500 }` under a kind cue with no explicit limit. It typechecks, but `playKind` replaces its anchor with the cue's placement and the factory's end is discarded. The factory return type should express the placement restrictions for the kind cue path.",
+   "size": "design",
+   "cause": "factory return type inherits placement controlled by the cue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D33",
+    "sightings": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D145"
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "KindCue.ease documentation promises a phase curve for endless patches, which have none",
+   "where": "src/types/show.ts:77 (KindCue.ease)",
+   "severity": "low",
+   "scenario": "Use the endless patch with ease from test/values/motion/show.test.ts. The declaration promises remapping for any patch except a motion, but eased returns the original patch when it has no finite positive duration and no remap window. The test confirms it stays at phase zero. Piece.ease inherits the same claim.",
+   "size": "line",
+   "cause": "phase documentation omits the no-window exception",
+   "confidence": "sure",
+   "late": [
+    10
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D38",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D146"
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "KindCue.ease documentation forbids an endless patch with ease, but play accepts that combination",
+   "where": "src/types/show.ts:78 (KindCue.ease)",
+   "severity": "low",
+   "scenario": "Give a kind cue `ease: 'ease-in'` and return a function patch of duration `Infinity` with no remap window. The declared comment says this requires a positive finite duration or a window. The existing endless-patch show test demonstrates that the cue plays at phase zero, with ease ignored. The comment should describe that behavior, including where the Piece documentation refers to it.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "line",
+   "cause": "missing phase-zero exception in the ease contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D40",
+    "sightings": [
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D147"
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Setting an optional cue field to undefined can make a show fail before playback",
+   "where": "src/types/show.ts:56 (KindCue), src/types/show.ts:108 (ArcCue)",
+   "severity": "low",
+   "scenario": "A cue builder returns a typed `{ kind: 'pulse', enter: undefined }` after spreading a template. The optional `never` field permits this under the repository's TypeScript configuration. `play` selects the kind branch and rejects the own key `enter`, while serializing and parsing the same show drops that key and makes it playable. Explicitly undefined variant fields should have the same effect as absent ones.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "key validation checks presence while optional variant fields accept undefined",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D41",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D148"
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Kind accepts a bare patch that needs a different host type",
+   "where": "src/types/show.ts:179 (Kind)",
+   "severity": "medium",
+   "scenario": "Reuse a kind that returns a patch reading `setting.host.label.toUpperCase()` and declares `reads: ['label']`. Its bare patch return type fits a Kind for a mix whose host has `label: number`, because the return erases H. Cue validation finds the field by name and the first probe throws. The kind's bare patch return should preserve the mix's host type.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "line",
+   "cause": "host type erased from bare patch return",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D47",
+    "sightings": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D149"
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A show cue's after-freeze is silently ignored for motions",
+   "where": "src/types/show.ts:85 (KindCue.freeze)",
+   "severity": "low",
+   "scenario": "A show asks for `freeze: 'after'` and `length: 500` on a cue whose kind returns a tween. playKind treats the cue as frozen when it chooses placement, so it drops the length-based end and forwards freeze to the voice. The voice explicitly ignores freeze for motions. The cue should either honor its stated freeze or specify the motion exception and keep placement consistent with the effective freeze.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "end scheduling uses requested freeze while the voice uses effective freeze",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D48",
+    "sightings": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D150"
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A kind can supply an arc duration through its return value that the KindVoice type does not declare",
+   "where": "src/types/show.ts:147 (KindVoice)",
+   "severity": "medium",
+   "scenario": "Return a reusable voice object with a 100 ms patch and `duration: 500` from a kind, then use the kind both in a regular cue and as an arc's active piece with no `length`. Structural typing accepts it. The regular cue ignores `duration`, but `playArc` forwards it and extends the arc hold to 500 ms. The type should reserve duration for the piece's length setting.",
+   "size": "line",
+   "cause": "KindVoice omits duration without forbidding it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D51",
+    "sightings": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D151"
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A kind can return an arc-only duration for an ordinary cue",
+   "where": "src/types/show.ts:157 (KindVoice)",
+   "severity": "medium",
+   "scenario": "A kind returns a finite patch with `duration: 500` and a show uses that kind as an ordinary cue. The kind and show typecheck, but `voicesOf` throws because duration is accepted only for arc pieces. A factory that uses duration for arc pieces has no matching result constraint for ordinary cues.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "design",
+   "cause": "one factory result type for two cue contexts",
+   "confidence": "sure",
+   "recurs": "D51",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D66",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D152"
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Anchoring to a layered cue's out mark waits until its fade has finished",
+   "where": "src/types/show.ts:52 (KindCue)",
+   "severity": "medium",
+   "scenario": "Give a named kind cue two 1000 ms layers with a shared 500 ms length and a 100 ms fade-out, then start another cue at `{ of: 'intro', mark: 'out' }`. Both layers begin fading at 400 ms, but the anchor starts the next cue at 500 ms. The synthetic voice that carries the name tracks the layers' end and has no fade of its own, so its out mark answers with that end even when the layers agree on their fade start.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "layered out mark uses the synthetic voice's fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D71",
+    "sightings": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D153"
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A show's default duration also reaches factories for cues with no scheduled end",
+   "where": "src/types/show.ts:139 (Show.duration)",
+   "severity": "low",
+   "scenario": "Play a 1000 ms show with a kind cue at 250 ms that freezes after and has no explicit length or end. Its non-motion factory receives `input.length === 750` even though the cue remains until the show stops. A factory relying on the documented claim that duration is read only for a default end may treat the supplied length as an explicit cue limit. Document the default factory length and its interaction with freeze.",
+   "size": "line",
+   "cause": "duration documentation omits factory input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D72",
+    "sightings": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D154"
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "KindInput describes a scheduling limit as the cue's actual duration",
+   "where": "src/types/show.ts:166 (KindInput)",
+   "severity": "low",
+   "scenario": "A cue starts at 100 with an explicitly anchored end at another cue's mark. The show specifies its end, but `lengthOf` passes undefined because the end is an anchor. Conversely a factory given 1000 for a cue that freezes after may receive a finite length even though the cue remains until the show stops. The factory needs the documented distinction between a numeric construction length and resolved playback duration.",
+   "size": "line",
+   "cause": "factory construction length documented as playback duration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D75",
+    "sightings": [
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D155"
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Show duration documentation omits the end imposed on a motion that freezes after",
+   "where": "src/types/show.ts:146 (Show.duration)",
+   "severity": "low",
+   "scenario": "A show supplies duration 1000 and a kind cue starting at 200 with freeze 'after'. If the factory returns a motion, playKind gives the factory length 800 and keeps the placement end at 1000. The Show.duration contract says the cue gets no end, although KindCue.length and playKind distinguish motions.",
+   "size": "line",
+   "cause": "missing motion exception in the duration contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D80",
+    "sightings": [
+     17,
+     24
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D156"
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "A show nested under a freezing owner still schedules its inherited-freeze cues to end",
+   "where": "src/types/show.ts:73 (KindCue.length)",
+   "severity": "medium",
+   "scenario": "Create an owner with freeze after and play a show under it with the show owner's freeze unset. Give a non-motion kind cue length 100 and a patch that runs at least that long. The show owner and cue inherit the outer owner's after freeze, but playKind sees only the immediate show options and schedules an end at 100. Playing the same cue with the show owner's freeze set explicitly to after omits the scheduled end and holds the last frame.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "show placement checks the immediate freeze option instead of effective inheritance",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D88",
+    "sightings": [
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D157"
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "The length documented for a kind factory differs from the one it gets when the cue starts beyond the show's duration",
+   "where": "src/types/show.ts:175 (KindInput.length)",
+   "severity": "low",
+   "scenario": "Play a show with `duration: 1000` and a cue starting at 1200 with neither length nor end, for example after shortening the show without moving its last cue. The factory gets length 0, while the documented time from the cue's start to the show's duration is -200. The contract should describe the zero clamp that makes the cue an instant.",
+   "size": "line",
+   "cause": "length contract omits the zero clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D91",
+    "sightings": [
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D158"
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A kind's layer name can redirect a show anchor away from its named cue",
+   "where": "src/types/show.ts:47 (CueBase.name)",
+   "severity": "medium",
+   "scenario": "Play a cue named intro, then a layered cue named bridge whose factory names one layer intro. Place a third cue at { after: 'intro' }. The bridge layer keeps its name because playKind only strips names equal to bridge, so the last resolver sees that layer as the newer intro and follows its end. The anchor should follow the cue named intro.",
+   "fix": [
+    "src/show.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "factory layer names and public cue names share an anchor lookup namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D94",
+    "sightings": [
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D159"
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Voices made from a show's arc pieces keep names that are reserved for cues, so a piece's name can collide with a cue's name",
+   "where": "src/types/show.ts:35 (CueBase.name)",
+   "severity": "medium",
+   "scenario": "A kind used for an arc's enter piece returns `{ patch, name: 'intro' }`, and the show also has a cue named `intro`. The documented reservation says the piece's voice loses that name. The ordinary kind path strips it, but `playArc` forwards the piece voice and `cueParts` keeps the name. `mix.describe()` exposes both under the reserved name, and a score-qualified query across owners can select the piece.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "cue-name reservation applied only to ordinary kind cues",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D116",
+    "sightings": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D160"
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Cues on a named show owner still play on the unnamed score",
+   "where": "src/types/show.ts:183 (Kind)",
+   "severity": "medium",
+   "scenario": "Call `play(mix, show, kinds, {score: 'scene'})` with a cue named \"intro\", then anchor a voice in a second mix on the same transport to `{with: {score: 'scene', name: 'intro'}}`. The intro cue has no score, so the query never finds it. The documented score inheritance should make the cue available on \"scene\".",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "play assigns the score only to the show owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.place",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D121",
+    "sightings": [
+     26,
+     29
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.patch",
+    "id": "D161"
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Trace rejects long windows on a coarse mix grid before checking that grid",
+   "where": "src/types/trace.ts:11 (TraceOptions.grid)",
+   "severity": "medium",
+   "scenario": "Trace a two-hour window on a mix with a 100 ms grid and omit the trace grid. The mix grid calls for about 72,001 samples, but trace throws based on 1,440,001 samples from the unused 5 ms fallback. The documented mix-grid path should accept the window.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "point limit checked against fallback before selecting the effective grid",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D99",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D64",
+      "sightings": [
+       11,
+       12
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D92"
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "An exact gridded trace returns the old value at a right endpoint that falls on a grid boundary",
+   "where": "src/types/trace.ts:43 (Run)",
+   "severity": "medium",
+   "scenario": "Trace 0 to 100 on a mix with grid 100 and a numeric tween that changes between 0 and 100. Probing at 100 reads the new grid cell, but the boundary list excludes 100 and stepRun appends the old value there while reporting exact: true.",
+   "fix": [
+    "src/engine/trace/trace-steps.ts"
+   ],
+   "size": "line",
+   "cause": "right endpoint reuses the previous cell value",
+   "confidence": "sure",
+   "recurs": "D55",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D100",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D67",
+      "sightings": [
+       12,
+       14
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D93"
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "A trace spanning a switch to or from a grid treats ungridded time as constant",
+   "where": "src/types/trace.ts:8 (TraceOptions.grid)",
+   "severity": "medium",
+   "scenario": "Play a numeric tween on a mix with a grid, turn its grid off at 100 ms, and trace from 50 to 200 without a grid override. Because boundariesIn found a grid in the window, traceMix uses stepRun for the entire window. The tween still changes from 100 to 200, but the run holds it constant and reports exact: true.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "design",
+   "cause": "window-wide step planning for a piecewise grid",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D101",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D68",
+      "sightings": [
+       12,
+       14
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D94"
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Trace accepts numeric channel keys that its lookup rejects",
+   "where": "src/types/trace.ts:65 (NumberChannel)",
+   "severity": "low",
+   "scenario": "A pose typed as `{ 0: number }` with a `sum()` channel permits `trace.of(subject, 0)`. The mix builds its channel map from Object.keys and stores the string \"0\", and trace's cast to string leaves the argument as the number 0 at runtime. The declared call throws \"the mix has no channel 0\" instead of returning the run.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "a type assertion substitutes for runtime key conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D102",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D100",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D67",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D1",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D52",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D48",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D1",
+           "sightings": [
+            1,
+            2,
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D95"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Approximate trace documentation promises uniform point spacing",
+   "where": "src/types/trace.ts:50 (Run.exact)",
+   "severity": "low",
+   "scenario": "A sampled trace from 0 through 12 with grid 5 contains points at 0, 5, 10 and 12. A reader that reconstructs the times from the documented spacing places the last value at 15. The grid sets the sampling interval, with endpoints and any extra knots at their own times.",
+   "size": "line",
+   "cause": "grid interval described as spacing between all points",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D103",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D101",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D68",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D2",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D53",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D49",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D3",
+           "sightings": [
+            1,
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D96"
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "The trace grid limit is documented in points but enforced in intervals.",
+   "where": "src/types/trace.ts:9 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "A sampled trace over 0 through 1000000 with grid 1 passes the guard because the quotient equals 1000000, then includes both endpoints for 1000001 points despite the documented refusal.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "point limit is checked against interval count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D104",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D102",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D69",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D3",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D54",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D50",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D12",
+           "sightings": [
+            2
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D97"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "An exact trace can omit a jump at the end of its window",
+   "where": "src/types/trace.ts:47 (Run.exact)",
+   "severity": "medium",
+   "scenario": "Trace a sum channel with a two-step key easing through the timestamp of its midpoint jump, using that timestamp as `to`. The planner excludes the endpoint from its interior knots and the exact linear path extrapolates from two samples before the jump. The returned last value is the left-hand value even though probing at `to` gives the post-jump value, and the run claims exactness.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "exact path omits endpoint samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D105",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D103",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D70",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D4",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D55",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D51",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D18",
+           "sightings": [
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D98"
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Exact traces erase small jumps inside the window",
+   "where": "src/types/trace.ts:47 (Run.exact)",
+   "severity": "low",
+   "scenario": "Trace a steps-eased sum channel whose contribution jumps from 0 to 0.0000005 inside the window. The planner finds the breakpoint and the neighboring stretches supply different values at the same time, but the trace coalesces them under its 0.000001 tolerance. The output connects the previous point to the post-jump value as a slope and still reports exact.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "jump deduplication uses a value tolerance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D106",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D104",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D71",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D5",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D56",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D52",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D21",
+           "sightings": [
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D99"
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Run's interpolation instructions leave out bends, so a reader interpolates traces wrongly",
+   "where": "src/types/trace.ts:37 (Run)",
+   "severity": "low",
+   "scenario": "Ask for a trace with bends over the ease-in from 10 to 0 in the trace tests. The run reports exact and gives only the stretch endpoints and its bend. Following the Run description and drawing a straight line between those points gives the wrong midpoint. The interpolation instructions should include the bend offset.",
+   "size": "line",
+   "cause": "straight-line contract predates bends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D107",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D105",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D72",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D6",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D57",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D53",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D24",
+           "sightings": [
+            4
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D100"
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "A sampled trace draws a slope into a known jump at the window end",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Cue a looping 100 ms square wave with depth 1 on a sum channel bounded to [-1, 1], and trace from 10 ms through its falling edge at 50 ms with the default grid. Bounds force sampling. The trace keeps +1 at 45 ms and only -1 at 50 ms, so it draws a ramp across the final five milliseconds. It should keep the left limit and the endpoint value as two points at 50 ms.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "sampled endpoint uses only the post-jump value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D108",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D106",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D73",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D7",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D58",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D54",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D29",
+           "sightings": [
+            5
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D101"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A trace covering a single timestamp marks an exact sample as approximate",
+   "where": "src/types/trace.ts:53 (Run.exact)",
+   "severity": "medium",
+   "scenario": "Cue a function patch on a sum channel, sync, and inspect trace(now, now).of(subject, 'x'). The run contains the actual projected value at its sole timestamp, but exact is false because the planner cannot certify the function's shape. There is no interval to approximate, so the run agrees with the mix everywhere in the window.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
+   ],
+   "size": "line",
+   "cause": "single-point exactness inherits interval shape eligibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D109",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D107",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D74",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D8",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D59",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D55",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D35",
+           "sightings": [
+            6,
+            8,
+            9
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D102"
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Trace can mix cached values from before a touch with fresh values from after it in one result",
+   "where": "src/types/trace.ts:73 (Trace)",
+   "severity": "medium",
+   "scenario": "Use the documented Mix.touch pattern for a patch reading an external subject table. Create a trace, call of for subject A, update the table for subjects A and B and call touch() without syncing or cueing. The same trace returns old values for subject A from its per-subject cache and reads the updated table for subject B on its first read. Its documented lifetime permits this sequence, but it does not read one consistent set of values.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "lazily cached poses with no touch invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D110",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D108",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D75",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D9",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D60",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D56",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D42",
+           "sightings": [
+            7,
+            9,
+            10
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D103"
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "The trace point format gives a left-continuous jump the wrong value at the jump time",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Trace a square wave with phase 0.75 and cycles -1 over 0–90 ms. At its 25 ms jump the run has two points, with a left limit of -1 and a right limit of 1, but the mix still reads -1 at 25 ms. The stated two-point convention tells a reader to return 1 at that exact time.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
+   ],
+   "size": "function",
+   "cause": "no encoded distinction between left- and right-continuous two-point jumps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D111",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D109",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D76",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D10",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D61",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D57",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D47",
+           "sightings": [
+            9
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D104"
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "A pair of square waves yields an exactly representable trace that is marked inexact",
+   "where": "src/types/trace.ts:56 (Run.exact)",
+   "severity": "low",
+   "scenario": "Sum two 100 ms square waves of depth 1 on one channel, one with one forward cycle and the other with one backward cycle starting at phase 1. With both voices starting together, trace the window 25 to 75 ms. Their sum is 0 on either side of 50 ms and -2 at 50 ms. The run can express this exactly with the three documented points at the jump, but its builder explicitly clears `exact` when the value at the knot differs from both limits.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "an isolated knot value is treated as approximation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D112",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D110",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D77",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D11",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D62",
+         "sightings": [],
+         "from": {
+          "area": "core.types.voice",
+          "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+          "id": "D58",
+          "sightings": [],
+          "from": {
+           "area": "core.types.mix",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D55",
+           "sightings": [
+            10
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D105"
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Inexact historical traces on the mix grid do not sample on the documented grid",
+   "where": "src/types/trace.ts:57 (Run.exact)",
+   "severity": "low",
+   "scenario": "On a mix with history and a continuously enabled 16 ms grid, trace a window that starts before the mix's current time without setting `TraceOptions.grid`. `stepsIn` marks the run inexact and `stepRun` emits endpoints and changed step boundaries only. The `exact` field's documentation says an inexact run samples on `TraceOptions.grid` (default 5 ms), contradicting the inherited-grid behavior described on `TraceOptions.grid`.",
+   "size": "line",
+   "cause": "sampling description omits inherited-grid runs",
+   "confidence": "sure",
+   "fix": [
+    "src/types/trace.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D86",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D113",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D111",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D78",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D12",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D106"
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "The bends option promises curved stretches that the fitter deliberately samples",
+   "where": "src/types/trace.ts:17 (TraceOptions.bends)",
+   "severity": "low",
+   "scenario": "Cue nine sine wave voices on the same sum channel and trace a window over a shared curved stretch with `bends: true`. The option says the stretch is represented by its endpoints and a bend, but `traceMix` skips fitting beyond eight overlapping bends and samples the stretch on the grid. The option documentation should carry the eligibility limits already described on `Mix.trace`.",
+   "size": "line",
+   "cause": "unconditional promise for a conditional fit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D87",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D114",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D112",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D79",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D13",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D107"
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Inheriting the mix grid can return more than the documented million-point limit",
+   "where": "src/types/trace.ts:9 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "Trace ten minutes of a continuously changing numeric channel on a 1 ms mix grid with no trace-specific grid. `boundariesIn` counts the 599,999 interior boundaries against the cap, but `stepRun` emits two points at every changed interior boundary. The returned run has about 1.2 million points even though the option says windows and grids producing more than a million points are refused.",
+   "fix": [
+    "src/engine/trace/trace-steps.ts"
+   ],
+   "size": "function",
+   "cause": "grid cap counts boundaries instead of emitted points",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D115",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D113",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D80",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D14",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D108"
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Omitting the trace grid can fall back to 5 ms sampling even when the mix has its own grid",
+   "where": "src/types/trace.ts:10 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "Start an ungridded mix with history, turn on a 50 ms grid at mix time 100, and at time 300 call trace(0, 300) without options. The description says a trace given no grid reads the mix's held steps, qualifying when the result is exact. In this case the engine instead samples the entire window at the default 5 ms interval. The existing partial-grid test checks samples at 60 and 160, neither of which is a boundary of the 50 ms grid. The option documentation should specify that a partially gridded window falls back to sampling.",
+   "size": "line",
+   "cause": "missing grid fallback condition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D116",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D114",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D81",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D15",
+        "sightings": [
+         3,
+         4
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D109"
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "Channels whose value type is only null qualify as numeric trace channels",
+   "where": "src/types/trace.ts:73 (NumberChannel)",
+   "severity": "low",
+   "scenario": "Give a pose a numeric x and an optional marker?: null channel backed by last<null>(). The declared trace type accepts of(subject, 'marker') because NonNullable<null | undefined> is never and never extends number in this check. The channel can never supply a number, so every read produces the missing-number sentinel. The numeric channel selector should exclude it while still admitting numeric channels with an optional or nullable value.",
+   "size": "design",
+   "cause": "stripped never passes numeric assignability check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D90",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D117",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D115",
+      "sightings": [],
+      "from": {
+       "area": "core.types.patch",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D82",
+       "sightings": [],
+       "from": {
+        "area": "core.types.trace",
+        "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+        "id": "D16",
+        "sightings": [
+         3,
+         4
+        ]
+       }
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D110"
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "The trace time limit leaves both endpoints out of its count on the mix-grid path, so a trace can exceed the documented limit",
+   "where": "src/types/trace.ts:23 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "Sync a mix with grid 5 at 0 and trace from 0 to 5,000,000 with its grid, without a trace grid override. The 999,999 interior boundaries pass the count and the two endpoints bring it to 1,000,001 distinct times. An ungridded trace with a 5 ms sample interval over the same window refuses that count, as the limit promises.",
+   "fix": [
+    "src/engine/trace/trace-steps.ts"
+   ],
+   "size": "line",
+   "cause": "grid boundary budget excludes the endpoints",
+   "confidence": "sure",
+   "recurs": "D113",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.history",
+    "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "core.types.patch",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D118",
+     "sightings": [],
+     "from": {
+      "area": "core.types.place",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D123",
+      "sightings": [
+       28
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.history",
+    "id": "D111"
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "The Stretch documentation sends callers to an API that returns individual timestamps",
+   "where": "src/types/timing.ts:19 (Stretch)",
+   "severity": "low",
+   "scenario": "A caller looking for a voice's from/to stretch follows the API reference to Mix.marks. That method returns Marked entries with one timestamp each. Mix.timing supplies the documented Stretch values through plays, shows, and subjects.",
+   "fix": [
+    "src/types/timing.ts"
+   ],
+   "size": "line",
+   "cause": "the type links to the mark listing instead of the timing query",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D119",
+    "sightings": [],
+    "from": {
+     "area": "core.types.history",
+     "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D83",
+      "sightings": [],
+      "from": {
+       "area": "core.types.place",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D90",
+       "sightings": [
+        19
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.mix",
+    "id": "D116"
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "Timing documents subject-filtered playback bounds as voice-wide",
+   "where": "src/types/timing.ts:71 (Timing.plays)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch on two named subjects with staggers of 0 and 50 ms. Default timing reports passes through 150 ms after the start. Asking with `{ subjects: [first] }` reports passes through 100 ms, so a caller using the documented voice-wide bound stops drawing 50 ms early. The timing tests expect subject-scoped bounds, and the public documentation needs to describe that scope.",
+   "fix": [
+    "docs/schema.html"
+   ],
+   "size": "line",
+   "cause": "aggregate timing documentation omits the subject filter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D120",
+    "sightings": [],
+    "from": {
+     "area": "core.types.history",
+     "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D84",
+      "sightings": [],
+      "from": {
+       "area": "core.types.place",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D97",
+       "sightings": [
+        23,
+        24
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.mix",
+    "id": "D117"
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "Timing reports passes for other subjects when the requested subjects reach none",
+   "where": "src/types/timing.ts:13 (TimingOptions.subjects)",
+   "severity": "medium",
+   "scenario": "In the target-filtering case in test/timing.test.ts, ask for subject 0 alone when the voice targets only subjects other than 0. Timing reports never and an empty subject list, yet its plays covers the voice's default pass interval and elapsed comes from that interval. The documented subject filter says both fields answer for subject 0 alone, which has no passes.",
+   "fix": [
+    "src/engine/marks/timing.ts",
+    "src/types/timing.ts"
+   ],
+   "size": "function",
+   "cause": "an empty set of reached subjects uses the unfiltered timing fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D121",
+    "sightings": [],
+    "from": {
+     "area": "core.types.history",
+     "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D89",
+      "sightings": [
+       14,
+       15,
+       16,
+       17
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.mix",
+    "id": "D118"
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Timing.shows docs promise that a fade extends the shown time in wording that also reads as applying to a subject fade",
+   "where": "src/types/timing.ts:79 (Timing.shows)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch with two named subjects and fade one subject at 350 ms over 100 ms. Ask timing for that subject. The docs say a host fade starting within the passes counts through its end, which gives 450 ms. Timing only enables that extension using the voice-wide fade, and clips subject fades against the pass window, so the requested subject's shows.to is 400 ms. The declaration needs to distinguish the two fade rules if the clipping is intentional.",
+   "size": "function",
+   "cause": "documented fade extension omits voice-wide scope",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D122",
+    "sightings": [],
+    "from": {
+     "area": "core.types.history",
+     "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+     "id": "D10",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D94",
+      "sightings": [
+       16
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.mix",
+    "id": "D119"
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Timing.rate documentation omits that a completed voice reports its last-played rate",
+   "where": "src/types/timing.ts:65 (Timing.rate)",
+   "severity": "low",
+   "scenario": "Let a 100 ms child finish at owner rate 1, then change the owner's rate to 2 while a longer sibling keeps it alive. `timing(child)` deliberately reports rate 1 and pass 100. The public field description reads as the rate of the current chain, which would lead a timeline inspector to expect 2 and 50 in that scenario. The description should say which point in the clock's history is used.",
+   "size": "line",
+   "cause": "the public contract omits the completed-voice case",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D123",
+    "sightings": [],
+    "from": {
+     "area": "core.types.history",
+     "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D98",
+      "sightings": [
+       17,
+       18
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.types.mix",
+    "id": "D120"
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "The timing loop override cannot take the documented single-pass loop setting",
+   "where": "src/types/timing.ts:20 (TimingOptions.loop)",
+   "severity": "low",
+   "scenario": "An editor previews the timing of a looping cue using the same loop option it can commit to VoiceSpec. Its toggle generates false for one pass, which is the documented VoiceSpec value, but timing rejects passing that setting through. The equivalent numeric override 1 works, despite the timing docs presenting the override as using VoiceSpec.loop's counting convention.",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "line",
+   "cause": "timing's override and validation omit a supported single-pass spelling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D124",
+    "sightings": [],
+    "from": {
+     "area": "core.types.history",
+     "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+     "id": "D63",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.types.mix",
+    "id": "D121"
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "The Stretch documentation sends callers to an API that returns individual timestamps",
+   "where": "src/types/timing.ts:19 (Stretch)",
+   "severity": "low",
+   "scenario": "A caller looking for a voice's from/to stretch follows the API reference to Mix.marks. That method returns Marked entries with one timestamp each. Mix.timing supplies the documented Stretch values through plays, shows, and subjects.",
+   "fix": [
+    "src/types/timing.ts"
+   ],
+   "size": "line",
+   "cause": "the type links to the mark listing instead of the timing query",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D116",
+    "sightings": [],
+    "from": {
+     "area": "core.types.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D123",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D119",
+      "sightings": [],
+      "from": {
+       "area": "core.types.history",
+       "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+       "id": "D7",
+       "sightings": [],
+       "from": {
+        "area": "core.types.patch",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D83",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D90",
+         "sightings": [
+          19
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Timing documents subject-filtered playback bounds as voice-wide",
+   "where": "src/types/timing.ts:71 (Timing.plays)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch on two named subjects with staggers of 0 and 50 ms. Default timing reports passes through 150 ms after the start. Asking with `{ subjects: [first] }` reports passes through 100 ms, so a caller using the documented voice-wide bound stops drawing 50 ms early. The timing tests expect subject-scoped bounds, and the public documentation needs to describe that scope.",
+   "fix": [
+    "docs/schema.html"
+   ],
+   "size": "line",
+   "cause": "aggregate timing documentation omits the subject filter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D117",
+    "sightings": [],
+    "from": {
+     "area": "core.types.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D124",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D120",
+      "sightings": [],
+      "from": {
+       "area": "core.types.history",
+       "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+       "id": "D8",
+       "sightings": [],
+       "from": {
+        "area": "core.types.patch",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D84",
+        "sightings": [],
+        "from": {
+         "area": "core.types.place",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D97",
+         "sightings": [
+          23,
+          24
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "Timing reports passes for other subjects when the requested subjects reach none",
+   "where": "src/types/timing.ts:13 (TimingOptions.subjects)",
+   "severity": "medium",
+   "scenario": "In the target-filtering case in test/timing.test.ts, ask for subject 0 alone when the voice targets only subjects other than 0. Timing reports never and an empty subject list, yet its plays covers the voice's default pass interval and elapsed comes from that interval. The documented subject filter says both fields answer for subject 0 alone, which has no passes.",
+   "fix": [
+    "src/engine/marks/timing.ts",
+    "src/types/timing.ts"
+   ],
+   "size": "function",
+   "cause": "an empty set of reached subjects uses the unfiltered timing fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D118",
+    "sightings": [],
+    "from": {
+     "area": "core.types.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D125",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D121",
+      "sightings": [],
+      "from": {
+       "area": "core.types.history",
+       "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+       "id": "D9",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ],
+       "from": {
+        "area": "core.types.patch",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D89",
+        "sightings": [
+         14,
+         15,
+         16,
+         17
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Timing.shows docs promise that a fade extends the shown time in wording that also reads as applying to a subject fade",
+   "where": "src/types/timing.ts:79 (Timing.shows)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms patch with two named subjects and fade one subject at 350 ms over 100 ms. Ask timing for that subject. The docs say a host fade starting within the passes counts through its end, which gives 450 ms. Timing only enables that extension using the voice-wide fade, and clips subject fades against the pass window, so the requested subject's shows.to is 400 ms. The declaration needs to distinguish the two fade rules if the clipping is intentional.",
+   "size": "function",
+   "cause": "documented fade extension omits voice-wide scope",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D119",
+    "sightings": [],
+    "from": {
+     "area": "core.types.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D126",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D122",
+      "sightings": [],
+      "from": {
+       "area": "core.types.history",
+       "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+       "id": "D10",
+       "sightings": [
+        1
+       ],
+       "from": {
+        "area": "core.types.patch",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D94",
+        "sightings": [
+         16
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "Timing.rate documentation omits that a completed voice reports its last-played rate",
+   "where": "src/types/timing.ts:65 (Timing.rate)",
+   "severity": "low",
+   "scenario": "Let a 100 ms child finish at owner rate 1, then change the owner's rate to 2 while a longer sibling keeps it alive. `timing(child)` deliberately reports rate 1 and pass 100. The public field description reads as the rate of the current chain, which would lead a timeline inspector to expect 2 and 50 in that scenario. The description should say which point in the clock's history is used.",
+   "size": "line",
+   "cause": "the public contract omits the completed-voice case",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D120",
+    "sightings": [],
+    "from": {
+     "area": "core.types.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D127",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D123",
+      "sightings": [],
+      "from": {
+       "area": "core.types.history",
+       "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "core.types.patch",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D98",
+        "sightings": [
+         17,
+         18
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "The timing loop override cannot take the documented single-pass loop setting",
+   "where": "src/types/timing.ts:20 (TimingOptions.loop)",
+   "severity": "low",
+   "scenario": "An editor previews the timing of a looping cue using the same loop option it can commit to VoiceSpec. Its toggle generates false for one pass, which is the documented VoiceSpec value, but timing rejects passing that setting through. The equivalent numeric override 1 works, despite the timing docs presenting the override as using VoiceSpec.loop's counting convention.",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "line",
+   "cause": "timing's override and validation omit a supported single-pass spelling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D121",
+    "sightings": [],
+    "from": {
+     "area": "core.types.voice",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D128",
+     "sightings": [],
+     "from": {
+      "area": "core.types.patch",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D124",
+      "sightings": [],
+      "from": {
+       "area": "core.types.history",
+       "commit": "c2f7b733566175096ac969b6eaad4d51416bf6e1",
+       "id": "D63",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
    }
   }
  ],
  "lines": 835,
- "reviewAt": "67a499293fb59da02d606c2e5232d703420599a0",
+ "reviewAt": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
  "fixMoves": [
   {
    "run": 68,
@@ -1583,6 +4587,13 @@
    "after": 14,
    "from": "aa5aba25a0c9eda73d69e92421eb5c13ce08a1eb",
    "to": "67a499293fb59da02d606c2e5232d703420599a0",
+   "changed": true
+  },
+  {
+   "run": 375,
+   "after": 14,
+   "from": "67a499293fb59da02d606c2e5232d703420599a0",
+   "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
    "changed": true
   }
  ],
@@ -1640,6 +4651,23 @@
    "from": "96d00d7f6e8862560fce6d4b3550c747b2735360",
    "to": "aa5aba25a0c9eda73d69e92421eb5c13ce08a1eb",
    "changed": false
+  },
+  {
+   "id": "D59",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 19,
+   "from": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
+   "to": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 14,
+   "from": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "to": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
+   "kept": 0.91
   }
  ]
 }
