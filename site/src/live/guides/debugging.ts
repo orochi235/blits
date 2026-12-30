@@ -115,9 +115,9 @@ export default demo((d) => {
   for (const el of lamps) d.on(el, 'click', () => pick(el));
   pick(picked);
 
-  const controls = recordedControls(d, m);
+  const recorded = recordedControls(d, m);
   // Starts 400 ms from now, so it is listed as pending first.
-  controls.on(hopButton, 'click', () => {
+  recorded.on(hopButton, 'click', () => {
     m.cue({
       patch: hop,
       subjects: [picked],
@@ -132,7 +132,7 @@ export default demo((d) => {
     const text = idling() ? 'Stop idle' : 'Start idle';
     if (idleButton.textContent !== text) idleButton.textContent = text;
   };
-  controls.on(idleButton, 'click', () => {
+  recorded.on(idleButton, 'click', () => {
     if (!idling()) idle();
     else for (const h of m.voices('idle')) if (h.state !== 'fading') h.fade({ over: 1200 });
   });
@@ -160,7 +160,7 @@ export default demo((d) => {
   const pose = m.pose();
   const paint = () => {
     showIdle();
-    controls.paint();
+    recorded.paint();
     for (const el of lamps) {
       m.probe(el, pose);
       el.style.setProperty('--y', `${pose.y.toFixed(2)}px`);

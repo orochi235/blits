@@ -3,8 +3,8 @@ import { keys, kit, patch } from '@msb235/blits';
 import { channels2, type Pose2, physics } from '@msb235/blits-rapier';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
-import { spotsFor } from './physics-spots';
 import { recordedControls } from '../play';
+import { spotsFor } from './physics-spots';
 
 const HEIGHT = 260;
 const SCALE = 40; // pixels per meter
