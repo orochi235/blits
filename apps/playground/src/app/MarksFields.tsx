@@ -253,11 +253,18 @@ export const marksConfig = (x: Voice | Group) => ({
 });
 
 /** The paths these rows write, and how each lands on the spec. */
-export function writtenMarks<T extends Voice | Group>(
-  x: T,
+export function writtenMarks(x: Voice, path: string, value: unknown): Voice | undefined;
+export function writtenMarks(x: Group, path: string, value: unknown): Group | undefined;
+export function writtenMarks(
+  x: Voice | Group,
   path: string,
   value: unknown,
-): T | undefined {
+): Voice | Group | undefined;
+export function writtenMarks(
+  x: Voice | Group,
+  path: string,
+  value: unknown,
+): Voice | Group | undefined {
   switch (path) {
     case 'tags':
       return withKey(x, 'tags', value as string[] | undefined);

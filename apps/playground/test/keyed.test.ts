@@ -10,3 +10,12 @@ describe('withKey', () => {
     expect(without(o, 'b')).toEqual({ a: 1 });
   });
 });
+
+it('preserves required keys and can remove dictionary entries', () => {
+  const o = { a: 1 };
+  // @ts-expect-error This operation must be rejected by the type checker.
+  withKey(o, 'a', undefined);
+  expect(withKey(o, 'a', 2)).toEqual({ a: 2 });
+  const byName: Record<string, number> = { a: 1 };
+  expect(withKey(byName, 'a', undefined)).toEqual({});
+});

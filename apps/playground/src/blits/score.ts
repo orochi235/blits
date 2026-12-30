@@ -1,7 +1,7 @@
 import type { Mark, Placement } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
 import { waitOn } from './anchor';
-import { anchorsFault, cuedIn, heldEnd, waitsOnSelf } from './anchorFaults';
+import { anchorsFault, cuedIn, heldEnd, heldVoiceEnd } from './anchorFaults';
 import { newBlendFault, syncBlend } from './blend';
 import { blendOf } from './blendSpec';
 import {
@@ -106,7 +106,18 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
           return Math.min(until, bound);
         }, Infinity);
       const moveLimit = limit('move');
-      if (clip.cut && endMoves(c, v)) clip.cut.moves = { until: moveLimit };
+      if (clip.cut) {
+        const end = v.anchor?.end ?? v.anchor?.out;
+        const held = typeof end === 'object' ? heldVoiceEnd(c, v, end) : undefined;
+        const bound =
+          typeof end === 'number'
+            ? clip.cut.at
+            : held === undefined
+              ? Infinity
+              : held + (v.anchor?.out === undefined ? 0 : clip.cut.fade);
+        const until = Math.min(moveLimit, bound);
+        if (until > clip.cut.at) clip.cut.moves = { until };
+      }
       const cut = cutUnder(above, moveLimit, limit('passes'));
       if (owner) clip.ownerFades = owner.memberFades ?? NO_OWNER_FADES;
       if (cut && (!clip.cut || cut.at < clip.cut.at)) clip.cut = cut;
@@ -122,14 +133,6 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
   const links = linksOf(c, built);
   const marks = (c.announced ?? []).map((a) => ({ at: a.at, label: a.name }));
   return { clips, links, headers, marks };
-}
-
-/** Whether voice `v`'s end moves with its start: no anchor sets it, or one that waits on that start. */
-function endMoves(c: Composition, v: Voice): boolean {
-  const ends = [v.anchor?.out, v.anchor?.end].filter((a) => a !== undefined);
-  return (
-    ends.length === 0 || ends.some((a) => typeof a === 'object' && waitsOnSelf(c, v, { start: a }))
-  );
 }
 
 /** A role no voice holds and no saved blend is keyed by. */
