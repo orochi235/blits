@@ -64,6 +64,7 @@ export function picking(
   let row: { subject: unknown } | null = null;
   let page: { subject: unknown } | null = null;
   /** Where the page's hover is found again as the page, or the panel, moves under a still pointer. */
+  const points = new Map<number, Point>();
   let pointer: Point | null = null;
   const redraw = () => {
     let rect: DOMRect | undefined;
@@ -146,6 +147,7 @@ export function picking(
     if (pointer === p) hoveredPage(hit === undefined ? null : { subject: hit[0] });
   };
   const leave = () => {
+    points.clear();
     pointer = null;
     hooks.follow();
     hoveredPage(null);
@@ -153,11 +155,21 @@ export function picking(
   // By the point, not the event's own path, which under pointer capture is the element capturing.
   const onMove = hooks.unit((ev: PointerEvent) => {
     pointer = { x: ev.clientX, y: ev.clientY };
+    points.delete(ev.pointerId);
+    points.set(ev.pointerId, pointer);
     hooks.follow();
     hover(pointer, pathAt(pointer));
   });
   const onExit = hooks.unit((ev: PointerEvent) => {
-    if (ev.relatedTarget === null) leave();
+    if (ev.relatedTarget !== null && ev.type !== 'pointercancel') return;
+    const leaving = points.get(ev.pointerId);
+    points.delete(ev.pointerId);
+    if (leaving !== pointer) return;
+    pointer = null;
+    for (const point of points.values()) pointer = point;
+    hooks.follow();
+    if (pointer === null) hoveredPage(null);
+    else hover(pointer, pathAt(pointer));
   });
   const onClick = hooks.unit((ev: MouseEvent) => {
     const own = ev.composedPath();
@@ -202,11 +214,13 @@ export function picking(
     if (on) {
       document.addEventListener('pointermove', onMove, true);
       document.addEventListener('pointerout', onExit, true);
+      document.addEventListener('pointercancel', onExit, true);
       document.addEventListener('click', onClick, true);
       document.addEventListener('keydown', onKey, true);
     } else {
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('pointerout', onExit, true);
+      document.removeEventListener('pointercancel', onExit, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
     }

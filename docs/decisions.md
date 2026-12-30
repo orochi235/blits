@@ -1619,3 +1619,6 @@ outside the pass still hides the subject unless the voice freezes after.
 - **A panel source identifies its opening state**. Delivery can queue a snapshot behind the
   event that caused a subscription. The wire uses the source's opening flag and uses synchronous
   subscription timing for older sources that omit it.
+
+- **Each page pointer keeps its own hover while picking is armed**. The most recently moved
+  pointer shows. When it leaves, the previous pointer still on the page shows again.
