@@ -415,7 +415,7 @@ function keptBy(was: Settled): Extract<Settled, { kept: unknown[] }> {
 /** A mix's copy for a read back to `t`, cut at `cut`: its voices then, from the controls and copies kept. */
 function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): void {
   c.backward = true;
-  assessHostChanges(mix, c, cut.seq);
+  const touched = assessHostChanges(mix, c, cut.seq);
   // Copied as the frame's first probe began, so its own frame shows it.
   const was = lastWithin(mix.hostLog, { seq: cut.seq, strict: false });
   const host = mix.opts.host;
@@ -424,7 +424,6 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       ? Object.create(host, ownFields(was.fields))
       : undefined;
   if (was) c.hostThen = was;
-  const touched = mix.hostTouches.get(cut.seq);
   if (touched !== undefined && typeof host === 'object' && host !== null) {
     const scoped = new Store<I, object>();
     c.hostFor = (subject) => {

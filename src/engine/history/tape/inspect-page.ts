@@ -5,6 +5,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
+import { captureTouches } from '../host-touches.js';
 import {
   begunEarly,
   cuedEarly,
@@ -15,7 +16,6 @@ import {
   shareClock,
 } from '../seek/cut.js';
 import { Leavings } from '../seek/leavings.js';
-import { Filled } from '../seek/store.js';
 import { pageForRead, restore } from '../unpage.js';
 import { copyMix, recordOf } from './copy.js';
 import { projectAll } from './project.js';
@@ -112,14 +112,7 @@ function historySource(
   source.keys = live.keys;
   source.hostLog = live.hostLog;
   source.hostTouches = new Map(
-    [...live.hostTouches].map(([seq, frame]) => [
-      seq,
-      {
-        ...frame,
-        pages: frame.pages === null ? null : new Map(frame.pages),
-        subjects: new Filled((subject) => frame.subjects.get(subject)),
-      },
-    ]),
+    [...live.hostTouches].map(([seq, frame]) => [seq, captureTouches(frame)]),
   );
   source.lastPoses = live.lastPoses;
   source.reducedNow = live.reducedNow;

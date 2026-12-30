@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Numbered projections retain the scoped host fields and assessment that stood when the projection was made.
+
 - Dropping a subject preserves its projected pose on other mixes whose weights read its position.
 
 - Read-ahead waits for a sibling mix’s recorded pre-read calls before sampling its frame.
