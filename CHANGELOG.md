@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- History stores own a copy of shared-memory values when packing and restoring records.
+
 - Seeking to the current frame preserves the remaining pause of a replayed rebase.
 
 - Numbered reads past memory require a numbered preparation so paused frames restore the right checkpoint.

@@ -296,24 +296,37 @@ it('pages the sends of a pause’s earlier frames before memory lets go of them'
   for (const [seq, n] of counts) expect([seq, last.get(seq)]).toEqual([seq, n]);
 });
 
-it('packs each state apart when a patch’s pack hands back one object it reuses', () => {
+it.each([false, true])('packs each state apart from reused output (shared %s)', (shared) => {
   const store = memoryStore();
-  const scratch = { n: 0 };
+  const scratch = shared ? new Int32Array(new SharedArrayBuffer(4)) : { n: 0 };
   const m = mix<string, { x: number }>(K, {
     history: { ms: 30, every: 0, tape, store },
     stepMs: 10,
   }) as Mixer<string, { x: number }>;
   m.sync(0);
-  m.cue({ patch: sender((state) => Object.assign(scratch, state)) });
+  m.cue({
+    patch: sender((state) => {
+      if (scratch instanceof Int32Array) {
+        scratch[0] = state.n;
+        return scratch;
+      }
+      return Object.assign(scratch, state);
+    }),
+  });
   m.sync(50);
   expect([m.probe('a').x, m.probe('b').x]).toEqual([5, 10]);
   m.drop('a');
   m.drop('b');
   m.sync(150);
   const left = [...store.held.values()].filter((r) => r.stream === 'left');
-  expect(left.map((r) => [r.subject, (lifeData(r).data as [PackedRecord])[0].state])).toEqual([
-    ['a', { n: 5 }],
-    ['b', { n: 10 }],
+  expect(
+    left.map((r) => {
+      const { state } = (lifeData(r).data as [PackedRecord])[0];
+      return [r.subject, state instanceof Int32Array ? state[0] : (state as { n: number }).n];
+    }),
+  ).toEqual([
+    ['a', 5],
+    ['b', 10],
   ]);
 });
 

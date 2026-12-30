@@ -1,5 +1,5 @@
 import { type PackedBatches, packBatches, unpackBatches } from '../fold/step-batches.js';
-import { clone } from '../mix/debug/clone.js';
+import { cloneApart } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import { isRested, wholeRecord } from '../voice/records/record.js';
@@ -113,7 +113,7 @@ export function packHeld<I, O>(
     stepped: h.stepped,
     ticks: h.ticks,
     rebuilt: h.rebuilt,
-    kept: kept.length === 0 ? null : clone(kept),
+    kept: kept.length === 0 ? null : cloneApart(kept),
   };
   if (h.kept !== null && h.kept.size > 0) {
     let owners = keepOwners.get(patch);
@@ -131,9 +131,9 @@ export function packHeld<I, O>(
   }
   if (isRested(h) && Number.isFinite(h.restedSeq)) p.restedSeq = h.restedSeq;
   if (h.rests !== undefined) p.rests = h.rests;
-  if (h.state !== undefined) p.state = clone(patch.pack ? patch.pack(h.state) : h.state);
+  if (h.state !== undefined) p.state = cloneApart(patch.pack ? patch.pack(h.state) : h.state);
   if (sample && h.delta !== null) {
-    p.sample = clone(h.delta);
+    p.sample = cloneApart(h.delta);
     if (known(h.deltaWeight)) p.sampleWeight = h.deltaWeight;
     if (known(h.steppedFrom)) p.sampleFrom = h.steppedFrom;
   }
@@ -141,8 +141,8 @@ export function packHeld<I, O>(
   if (sample && h.seeks !== 0) p.seeks = h.seeks;
   if (h.metSeq >= 0) p.metSeq = h.metSeq;
   if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
-  if (h.base !== undefined) p.base = clone(h.base);
-  if (h.slope !== undefined) p.slope = clone(h.slope);
+  if (h.base !== undefined) p.base = cloneApart(h.base);
+  if (h.slope !== undefined) p.slope = cloneApart(h.slope);
   if (h.snaps !== undefined)
     p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held, true)]);
   if (h.inputs !== undefined) p.inputs = h.inputs.map((e) => ({ ...e }));
@@ -167,10 +167,14 @@ export function unpackHeld<I, O>(
   const h = wholeRecord(
     voice,
     p.reaches,
-    'state' in p ? (patch.unpack ? patch.unpack(clone(p.state)) : clone(p.state)) : undefined,
+    'state' in p
+      ? patch.unpack
+        ? patch.unpack(cloneApart(p.state))
+        : cloneApart(p.state)
+      : undefined,
   );
   if (p.sample !== undefined) {
-    h.delta = clone(p.sample);
+    h.delta = cloneApart(p.sample);
     h.deltaWeight = p.sampleWeight ?? p.weight;
     h.steppedFrom = p.sampleFrom ?? Number.NaN;
   }
@@ -189,9 +193,9 @@ export function unpackHeld<I, O>(
   if (p.seeks !== undefined) h.seeks = p.seeks;
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
   h.lifeOrder = p.lifeOrder;
-  if (p.kept !== null) restoreKeeps(patch, h, p, clone(p.kept));
-  if (p.base !== undefined) h.base = clone(p.base);
-  if (p.slope !== undefined) h.slope = clone(p.slope);
+  if (p.kept !== null) restoreKeeps(patch, h, p, cloneApart(p.kept));
+  if (p.base !== undefined) h.base = cloneApart(p.base);
+  if (p.slope !== undefined) h.slope = cloneApart(p.slope);
   if (p.snaps !== undefined)
     h.snaps = p.snaps.map(([at, seq, held]) => ({ at, seq, held: unpackHeld(voice, held, mix) }));
   if (p.inputs !== undefined) h.inputs = p.inputs.map((e) => ({ ...e }));
