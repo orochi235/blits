@@ -1612,3 +1612,7 @@ end of that pass. This applies while staggered subjects finish, during a fade
 after the last pass, and during an explicit after freeze. A stepping patch
 takes its last step to that edge. A reverse clock approaching the end from
 outside the pass still hides the subject unless the voice freezes after.
+
+- **A panel source identifies its opening state**. Delivery can queue a snapshot behind the
+  event that caused a subscription. The wire uses the source's opening flag and uses synchronous
+  subscription timing for older sources that omit it.

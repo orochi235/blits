@@ -162,8 +162,8 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
 
 /**
  * The page's side of a wire: hands `source`'s events across and its commands back. What `source`
- * sends while its `subscribe` runs goes as the state a panel opens with. One that sends its state
- * later than that has it taken for changes, so a panel that throws from it stays subscribed.
+ * identifies as opening state is flagged even when delivery is deferred. For sources without
+ * that information, events sent during `subscribe` are treated as opening state.
  */
 export function serve(source: Source, wire: Wire): () => void {
   let off: (() => void) | undefined;
@@ -190,12 +190,20 @@ export function serve(source: Source, wire: Wire): () => void {
     let unsent: { error: unknown } | undefined;
     try {
       previous?.();
-      const unsubscribe = source.subscribe((e) => {
+      const unsubscribe = source.subscribe((e, opening = subscribing) => {
         if (closed || version !== epoch || unsent !== undefined) return;
         try {
-          wire.send(encode(subscribing ? { e, opening: true } : { e }));
+          wire.send(encode({ e, opening }));
         } catch (error) {
-          if (!subscribing) throw error;
+          if (!subscribing) {
+            if (opening && version === epoch) {
+              epoch++;
+              const unsubscribe = off;
+              off = undefined;
+              unsubscribe?.();
+            }
+            throw error;
+          }
           // Thrown through `subscribe`, it would lose what unsubscribes.
           unsent = { error };
         }

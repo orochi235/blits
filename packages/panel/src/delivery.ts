@@ -2,7 +2,7 @@ import { tellEach, throwLater } from './deliver.js';
 import type { Event } from './protocol.js';
 
 interface Subscriber {
-  readonly fn: (event: Event) => void;
+  readonly fn: (event: Event, opening?: boolean) => void;
   live: boolean;
   ready: boolean;
   /** Whether nothing newer than its opening state has reached it. */
@@ -27,7 +27,7 @@ const tell = (sub: Subscriber, { event, failed }: Pending) => {
   if (!sub.live || !sub.ready) return;
   sub.heard = true;
   if (failed === undefined) sub.opening = false;
-  sub.fn(structuredClone(event));
+  sub.fn(structuredClone(event), failed !== undefined);
 };
 
 /**
@@ -109,7 +109,7 @@ export class Delivery {
    * Where `snapshot` itself throws, `fn` is never called.
    */
   subscribe(
-    fn: (event: Event) => void,
+    fn: (event: Event, opening?: boolean) => void,
     snapshot: (send: (event: Event) => void) => void,
   ): () => void {
     let subscribing = true;

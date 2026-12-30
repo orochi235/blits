@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Report opening state through the optional second `Source.subscribe` callback argument, including deferred wire snapshots.
+
 - Release a wire listener when a buffered hello fails during connection setup.
 
 - Deliver wire renewals in order after queued state, including during opening callbacks.

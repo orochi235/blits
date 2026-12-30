@@ -662,3 +662,28 @@ it('releases a buffered wire listener when its first hello cannot be answered', 
     a.dispose();
   }
 });
+it('flags an agent snapshot queued behind the event that requested it', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  let calls = 0;
+  try {
+    a.subscribe((e) => {
+      if (e.kind === 'circles' && e.on)
+        source.subscribe(() => {
+          calls++;
+          throw new Error('deferred opening');
+        });
+    });
+    expect(messages(thrownLater(() => a.send({ kind: 'circles', on: true })))).toEqual([
+      'deferred opening',
+    ]);
+    a.send({ kind: 'circles', on: false });
+    expect(calls).toBe(1);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
+});
