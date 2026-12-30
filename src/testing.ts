@@ -125,8 +125,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
   );
 
   let kit: Kit<O> | undefined;
+  let wave: ReturnType<typeof wavePlanOf>;
   try {
     waveWrites(patch);
+    wave = wavePlanOf(patch);
     if (opts.kit !== undefined) {
       fitsKit(patch, opts.kit);
       kit = opts.kit;
@@ -260,7 +262,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
         return typeof value === 'function' ? value.bind(patch) : value;
       },
     });
-    const m = mix<I, O, H>(kit ?? openKit(patch), {
+    const m = mix<I, O, H>(kit ?? openKit(patch, wave), {
       name: 'checkPatch',
       lanes: false,
       host: host as H,
@@ -412,14 +414,18 @@ export function checkPatch<I, O, S = void, H = unknown>(
 }
 
 /** A kit for a patch checked without one: its own channels, else ones that take any value. */
-function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
+function openKit<I, O, S, H>(
+  patch: Patch<I, O, S, H>,
+  wave: ReturnType<typeof wavePlanOf>,
+): Kit<O> {
   const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
-  const wave = wavePlanOf(patch);
   const channels = new Map(wave?.writes.map((key, i) => [key, wave.channels[i]]));
   return Object.fromEntries(
     patch.writes.map((key) => [
       key,
-      channels.get(key) ?? ownChannel(patch.kit, key as keyof O) ?? open,
+      (typeof key === 'symbol' ? undefined : channels.get(String(key))) ??
+        ownChannel(patch.kit, key as keyof O) ??
+        open,
     ]),
   ) as unknown as Kit<O>;
 }
@@ -570,7 +576,7 @@ function checkClone<S>(
     const origins = new WeakMap<object, object>();
     const before = snapshot(source);
     const identities = snapshot(source, origins);
-    const copy = () => {
+    const copy = (): S | typeof failed => {
       const made = attempt('clone()', () => clone(source));
       if (!equal(source, identities, true, origins)) note('clone() changed the state it was given');
       return made;
