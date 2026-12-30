@@ -2,7 +2,6 @@
  "area": "apps.playground.blits.score",
  "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
  "files": [
-  "apps/playground/src/blits/clip.ts",
   "apps/playground/src/blits/keyed.ts",
   "apps/playground/src/blits/placed.ts",
   "apps/playground/src/blits/score.ts",
@@ -107,6 +106,78 @@
    "at": "2026-12-08T18:47:45.568Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.46475410000000006,
+   "minutes": 2.3948833333333335,
+   "at": "2026-12-27T05:49:31.962Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5561164000000001,
+   "minutes": 2.94225,
+   "at": "2026-12-27T05:52:32.311Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4423315,
+   "minutes": 2.1186,
+   "at": "2026-12-27T05:54:43.296Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5166773,
+   "minutes": 2.749216666666667,
+   "at": "2026-12-27T05:57:32.711Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5794357,
+   "minutes": 3.0427000000000004,
+   "at": "2026-12-27T06:00:39.284Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6708588999999999,
+   "minutes": 3.7598666666666665,
+   "at": "2026-12-27T06:04:29.441Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1298,6 +1369,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.timing",
+    "id": "D71"
    }
   },
   {
@@ -1320,6 +1395,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.timing",
+    "id": "D72"
    }
   },
   {
@@ -1342,6 +1421,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.timing",
+    "id": "D73"
    }
   },
   {
@@ -1367,6 +1450,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.timing",
+    "id": "D74"
    }
   },
   {
@@ -2598,6 +2685,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D132"
    }
   },
   {
@@ -2823,6 +2914,3404 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.stamps",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Moving a backward voice into a span leaves it unplayable",
+   "where": "apps/playground/src/blits/groupEdits.ts:12 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Set a keys voice's rate to -1, then choose a span as its owner. The edit clears the start and may shorten the loop, but it keeps the negative rate. Blits rejects children cued backward, so the voice vanishes from playback. Switching an owner holding the same voice to a span has the same result. The edit should refuse the incompatible move or convert the child to a forward rate as part of fitting it.",
+   "size": "function",
+   "cause": "refitting omits the span child's rate restriction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D1",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D4",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Adding a level can create a duplicate name that prevents reloading",
+   "where": "apps/playground/src/blits/edit.ts:91 (addLevel)",
+   "severity": "medium",
+   "scenario": "Open a composition with one level named `\" level 2 \"`. Load accepts it. Add a level and the editor generates `\"level 2\"` because its name set compares raw strings. The next open or reload rejects the composition because levelsOk compares trimmed names. The generated name should follow the same uniqueness rule.",
+   "size": "line",
+   "cause": "untrimmed name lookup",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D9",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A loaded backward span silently drops unrelated edits",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "medium",
+   "scenario": "Open a composition with a span at rate -1. The README allows it to load with a field error. Rename the span or correct a different field, and setGroup returns the original composition because the preexisting rate is still negative. Unrelated edits should commit while the rate error remains visible.",
+   "size": "line",
+   "cause": "rate guard rejects existing errors on unrelated edits",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D10",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Moving a blend into a group can leave the stored voices out of cue order",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "low",
+   "scenario": "Start with voices in order A, X, B, where A and B share a blend and X is unrelated. Join A to an empty owner using its panel. joinGroup sorts while only A is under the owner, then the panel's syncBlend moves B under it without sorting again. The stored order stays A, X, B while rowsOf and the cue path use A, B, X. The stored order should match the resulting tree's cue order.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "sorting before synchronizing shared ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D11",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Deleting a group leaves other clips waiting on its marks.",
+   "where": "apps/playground/src/blits/groupEdits.ts:73 (deleteGroup)",
+   "severity": "medium",
+   "scenario": "At the top level, wire a voice to start after a finite span named `intro`. Delete `intro`. Its children are promoted, but the dependent voice still has `start: { after: 'intro' }` in its anchor, so it waits for a mark that can no longer occur. Deleting a group should resolve or explicitly refuse edits that would leave its dependents stranded.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "deletion rewrites owner links only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D13",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Moving a clip into an owner can strand its sibling-scoped anchor.",
+   "where": "apps/playground/src/blits/groupEdits.ts:98 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Two top-level voices are named `intro` and `follow`, and `follow` starts after `intro` by plain name. Move only `follow` into an owner. The edit retains the start anchor, but the query now looks among members of that owner and can no longer find `intro`. The edit should resolve or refuse the broken dependency.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "reparenting changes anchor scope without checking existing references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D15",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Moving a blend into a group can reverse its stops",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Put C in a group, followed by top-level blend members A then B. Using B's owner control to move the blend into C's group first sorts the partially moved tree to C, B, A. The caller then propagates B's new owner to A and leaves B ahead of A. The same signal value of 0 now selects B instead of A even though the user only changed the owner.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts",
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "cue order computed before moving the whole blend",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.groupEdits",
+       "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+       "id": "D6",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Moving a reverse-playing voice into a span leaves it uncued.",
+   "where": "apps/playground/src/blits/groupEdits.ts:14 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Select a finite voice with rate -1 and move it into a span, or switch its existing owner to a span. The edit clears the placement fields but preserves the negative rate. Blits rejects the child, so it disappears from playback. The move should be refused or the rate made compatible with the span.",
+   "size": "function",
+   "cause": "span placement omits the forward-rate constraint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D8",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.groupEdits",
+       "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+       "id": "D7",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D40"
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Adding a level can make a loadable composition fail to reload",
+   "where": "apps/playground/src/blits/edit.ts:93 (addLevel)",
+   "severity": "low",
+   "scenario": "Load a composition with one level named \" level 2 \". This name passes levelsOk. Click Add Level. addLevel checks the raw spelling and creates \"level 2\", but load checks uniqueness after trimming and refuses the saved result. The generated name should pass the same check as a typed name.",
+   "size": "line",
+   "cause": "generated names bypass trimmed uniqueness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D18",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.groupEdits",
+       "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+       "id": "D11",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D41"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "A combined reparent and kind change is rejected against the old parent",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "low",
+   "scenario": "Set a span nested under another span to kind owner and move it to the top in the same edit. The recursive update checks the new kind under the old span and refuses it before the move. The requested final tree is valid and should be accepted.",
+   "size": "function",
+   "cause": "intermediate tree validated as final",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.score",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Renaming a level can duplicate a displayed name when an imported name has padding.",
+   "where": "apps/playground/src/blits/edit.ts:104 (nameFree)",
+   "severity": "medium",
+   "scenario": "Import a saved level named \" gain \" and a second level named \"amount\". The loader accepts the padded name. Rename \"amount\" to \"gain\" and the edit succeeds because it compares the trimmed new name with the untrimmed existing name. Reloading the resulting composition fails levelsOk when it trims \" gain \" and finds \"gain\".",
+   "size": "function",
+   "cause": "inconsistent name normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.score",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D17",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Level validation accepts names that differ only in leading or trailing whitespace.",
+   "where": "apps/playground/src/blits/edit.ts:114 (levelsOk)",
+   "severity": "low",
+   "scenario": "Import two levels both named \" speed \" with valid bounds. The distinct-name check searches for \"speed\" among untrimmed names, so the import succeeds and the expression scope's Map keeps only the second level. Duplicate names should be rejected.",
+   "size": "function",
+   "cause": "trimmed lookup compared with raw names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.score",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D25",
+       "sightings": [
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D44"
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Turning a backward owner into a span leaves it unable to compile",
+   "where": "apps/playground/src/blits/groupEdits.ts:113 (setGroup)",
+   "severity": "medium",
+   "scenario": "Set an owner to rate -1, then select span in the kind menu. The menu allows the switch when the owner holds only voices, but the edit retains the negative rate and the compiler rejects the span and leaves out its descendants.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "kind switch preserves an incompatible rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.score",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D29",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D45"
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Moving a voice can create a cycle between two previously working anchors.",
+   "where": "apps/playground/src/blits/groupEdits.ts:119 (joinGroup)",
+   "severity": "medium",
+   "scenario": "On score `main`, put A inside owner group G and B and C at the top. Tag A and C `lead`. Give A a start anchor explicitly naming B on `main` and B a start anchor querying the sibling tag `lead`. B initially follows C. Move B into G and its query now selects A, so A and B wait on each other. Both anchors still have candidates, so the edit passes the lost-target check even though cueing rejects the cycle.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "regrouping checks target existence without checking changed dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D17",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D46"
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Renaming a group strands voices anchored to its name",
+   "where": "apps/playground/src/blits/groupEdits.ts:147 (setGroup)",
+   "severity": "medium",
+   "scenario": "Place a voice after the end of a sibling group named `intro`, then rename the group to `opening` in its fields → the edit succeeds because its owner did not change, and the dependent voice still asks for `intro` and waits indefinitely. Deleting or moving the group is refused when it would strand that same anchor. A rename should preserve the reference or be refused as well.",
+   "size": "function",
+   "cause": "anchor preservation is checked only for owner changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D20",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D47"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Editing a group's tags or marks can leave an existing anchor that refers to them unresolved",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Give a group named Intro a custom mark named peak and anchor a sibling with `{\"start\":{\"of\":\"Intro\",\"mark\":\"peak\"}}`. Remove peak in the group panel. The edit skips the dependency checks and leaves the sibling waiting for a mark that no longer exists, even though deleting Intro itself would be refused. Removing the group's only matching tag strands a tag-based anchor the same way.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "dependency validation only runs for owner, name, and score changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D71",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D107",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Group edits can place an aperiodic function voice inside a span, which cannot play it",
+   "where": "apps/playground/src/blits/groupEdits.ts:112 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Create a function patch with period 0 and put it in an otherwise empty span through the owner menu. The move is offered and accepted, but a period of 0 remains endless even when the loop is reduced to one pass. The engine refuses the span child and the voice disappears from playback. Converting a plain owner that already holds this voice also fails to catch the endless child in `spanFault` at line 33.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "span eligibility assumes non-motion patches have a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D108",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "Setting a group's anchor in the panel accepts a wait that wiring later refuses",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Create sibling groups A and B and anchor A's start with B. With the JSON anchor field, set B's start to `{\"start\":{\"with\":\"A\"}}`. The edit commits a cycle. During the rebuild blits refuses the second group at cue, leaving the first pending on a group that never cues. The diagram refuses the same edit before committing it, while `setGroup` skips that check on an anchor-only edit.",
+   "size": "function",
+   "cause": "dependency validation skips anchor-only writes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D111",
+     "sightings": [
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "The letter limit still segments and allocates for the whole of a large paste before truncating",
+   "where": "apps/playground/src/blits/edit.ts:42 (lettersOf)",
+   "severity": "low",
+   "scenario": "Paste a large text selection into the letters stage and commit it. `lettersIn` materializes an array of every grapheme before the editor slices off all but the first 200. Opening a composition with oversized stage text does the same work before rejecting it at load.ts:211. Both paths can stop segmenting as soon as they have enough graphemes to decide the result.",
+   "fix": [
+    "apps/playground/src/blits/stage.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "letter limits checked after eager segmentation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D112",
+     "sightings": [
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Adding an empty group can break a working last-match anchor",
+   "where": "apps/playground/src/blits/groupEdits.ts:67 (addGroup)",
+   "severity": "medium",
+   "scenario": "Give a top-level source voice a custom mark named peak and anchor a second top-level voice to it with `{\"start\":{\"of\":{\"resolver\":\"last\"},\"mark\":\"peak\"}}`. Add an empty top-level owner. It cues after the voices and becomes the last match, but has no peak, so the anchored voice loses its start. Adding the group should protect the working anchor, as the other group tree edits do.",
+   "size": "function",
+   "cause": "group creation bypasses the anchor-loss check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D113",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "The mixer desk can report no color for an active subtract layer",
+   "where": "apps/playground/src/blits/desk.ts:84 (readoutOf)",
+   "severity": "medium",
+   "scenario": "Play a red color voice under the subtract rule and inspect the color bus. Subtract has no CSS mode, so blendMode returns normal. The coverage check reads the first layer's blue component at index 4, sees zero, and reports none despite a live layer. The stack's layer count and opacity define whether it is active.",
+   "size": "function",
+   "cause": "blend stack interpreted as an ink pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.flow",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D10",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D133"
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "The mixer desk shows empty ordered color stacks as active.",
+   "where": "apps/playground/src/blits/desk.ts:82 (readoutOf)",
+   "severity": "low",
+   "scenario": "Select the overlay color rule and pick a subject excluded by every color voice. The folded rest is a stack with zero layers, yet the desk shows “overlay” with a transparent swatch in the value column. The bus should show “none” for a subject with no color.",
+   "size": "function",
+   "cause": "blend-mode label returned before checking for active layers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.flow",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D13",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D134"
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Anchor presets can select a voice outside the asker's group",
+   "where": "apps/playground/src/blits/groups.ts:39 (waitableOf)",
+   "severity": "medium",
+   "scenario": "Put Intro at the top and Lead and Tail under an owner, all with the default score and Intro first in cue order. Lead's “start after it ends” preset uses Intro's plain name. Blits looks only among Lead's siblings for that name, so Lead can stay pending even after Intro ends. The preset should offer Tail.",
+   "size": "line",
+   "cause": "candidate search omits sibling scope",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/test/groups.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D103",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.timing",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D135"
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "An empty imported group ID bypasses cycle detection",
+   "where": "apps/playground/src/blits/groups.ts:53 (treeFault)",
+   "severity": "low",
+   "scenario": "Import owners with IDs \"\" and \"g1\", each naming the other as owner. Empty IDs pass the loader's string check, but treeFault stops following a link to \"\". The load succeeds and rowsOf draws neither group. The cycle should reject the import. The same traversal rule at line 30 lets joinGroup miss ancestors through that ID.",
+   "size": "function",
+   "cause": "owner ID tested for truthiness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.timing",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D136"
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "The ancestor walk stops before an owner with an empty ID",
+   "where": "apps/playground/src/blits/groups.ts:30 (ancestorsOf)",
+   "severity": "low",
+   "scenario": "Import a top-level group with id \"\", a child group, and a grandchild group. Move the top-level group into the grandchild. The ancestor walk stops at the child, so the move creates a cycle and removes the subtree from the score.",
+   "size": "line",
+   "cause": "truthiness check on an ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D105",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.timing",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D28",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D137"
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Group-only branches can leave empty groups ahead of groups with members",
+   "where": "apps/playground/src/blits/groups.ts:73 (rowsOf)",
+   "severity": "low",
+   "scenario": "In a composition with no voices, list an empty top-level group first, then a top-level owner containing one group. The empty group appears above the owner and its child. The documented score and cue order places groups with no members last at their level. The same inversion occurs inside an owner when none of its descendant groups contains a voice.",
+   "size": "function",
+   "cause": "the final pass treats input order as member order for branches with no voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.timing",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+      "id": "D21",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D138"
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "The color bus swatch averages stacked colors instead of applying their blend mode.",
+   "where": "apps/playground/src/blits/desk.ts:85 (readoutOf)",
+   "severity": "medium",
+   "scenario": "Pick a subject with two opaque overlay layers. The desk takes css(c), which averages the layers, and the SVG uses it as a plain fill. The stage applies the ordered overlay operation. The desk swatch can therefore show a different color from the folded result it represents.",
+   "fix": [
+    "apps/playground/src/app/DeskPanel.tsx",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "function",
+   "cause": "a representative CSS color is rendered without the blend operation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D18",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D139"
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "A fitted subgroup's score header uses a seek that its parent fit reset.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:54 (headerOf)",
+   "severity": "medium",
+   "scenario": "Put a span with a 500 ms budget and a saved 100 ms seek directly under another span that fits it as a pending child. The engine sets the fitted child's elapsed time at its start to zero, but its header puts the budget 100 local ms early and shifts its hit notches by the same amount.",
+   "fix": [
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "function",
+   "cause": "subgroup headers use the saved seek after fitting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D26",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D82"
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "A group's hit notches can extend past the end of its enclosing group.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:45 (headerOf)",
+   "severity": "medium",
+   "scenario": "End an outer owner at 300 ms, with an inner owner that has an open-ended child and a hit at 500 ms. The inner owner's header has no own end and still draws the notch at 500 ms. The engine releases the inner owner with the outer one, so the score should stop its header and hits at the enclosing end.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor cuts are applied only to voice clips",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D27",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D83"
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Fitted nested spans place their budget and hits using the authored seek.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:54 (headerOf)",
+   "severity": "medium",
+   "scenario": "Put a span with a 500 ms budget, a hit at 200 ms and seek set to 100 ms inside another span. When the parent lays out the pending inner span, the fitter sets its start reading to zero. At effective rate 1, the score puts the budget and hit 400 ms and 100 ms after the inner span starts, while its fitted clock reaches them at 500 ms and 200 ms.",
+   "size": "function",
+   "cause": "the header uses authored seek after fitting replaces the clock origin",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/types/voice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D90",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.compile",
+      "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+      "id": "D9",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D84"
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "An outer owner masks an inner group's fade when both end together.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:82 (cutUnder)",
+   "severity": "medium",
+   "scenario": "Put a freezing child clip inside a group that fades out from 800 to 1000 ms. Make that group the last child of an owner with no separate fade. The outer owner ends at 1000 ms too. Since its header comes first, the child clip is drawn with a hard cut at 1000 ms even though the inner group fades it from 800 ms.",
+   "size": "function",
+   "cause": "equal end times keep the first header regardless of fade length",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D45",
+     "sightings": [
+      8
+     ],
+     "from": {
+      "area": "apps.playground.blits.compile",
+      "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+      "id": "D10",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D85"
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "A group header misdraws a fade-in interrupted by a fade-out.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:39 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a group starting at 0 a linear 1000 ms fade-in and anchor its 400 ms fade-out to begin at 400 ms. The engine leaves the in mark absent and fades from the weight reached at 400 ms. The header falls back to the 1000 ms fade-in and draws intersecting ramps that keep rising after 400 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "the header has no representation for the weight where a fade reverses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D92",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.compile",
+      "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+      "id": "D11",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D86"
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "A stopped group's hit at its initial reading is booked but omitted from the score.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:71 (hitTimes)",
+   "severity": "low",
+   "scenario": "Start a rate-zero owner at time zero with a hit at local time zero and a child that stays held. The initial booker scan reaches local time zero and timeAt returns the owner's start for that hit. The header rejects every hit at rate zero, so it shows no tick for the booked hit.",
+   "size": "function",
+   "cause": "positive-rate gate excludes the stopped clock's initial hit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D93",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.compile",
+      "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+      "id": "D13",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D87"
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "A subgroup under a reverse owner is drawn starting at the point where it stops owning its children.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:25 (headerOf)",
+   "severity": "medium",
+   "scenario": "Cue an outer owner at rate -1 with seek 1000 and put an inner owner at local start 400. A 200 ms child at local 100 under the inner owner plays from score ms 300 to 500. The inner owner's local start is crossed backward at score ms 600. Its header uses that exit as the left edge of its bar, leaving the entire playing child interval without a corresponding group bar.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "design",
+   "cause": "a reverse crossing is treated as the start of the visible extent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D70",
+     "sightings": [
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D88"
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "A waiting group is drawn as an open-ended bar at its authored start",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:25 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a span a start anchor to a cue that does not exist. The compiled placement has no start, yet the header falls back to g.start and Infinity for its end. HeaderLane draws the bar through the rest of the score even though the group is waiting and the same function withholds its budget and ticks.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "design",
+   "cause": "pending placement falls back to a playing extent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D102",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D75",
+     "sightings": [
+      5,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D89"
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "A reverse group's header takes its extent from the closing cue mark",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:33 (headerOf)",
+   "severity": "medium",
+   "scenario": "Start an outer owner at 100 ms with rate -1 and seek 600, and give it an inner owner at local 200 with a finite child already playing during the rewind. The inner owner's nominal start mark is at score 500, but its children can play from score 100. The header computes an entry of 100 separately, while HeaderLane draws from start and shows no group extent during those first 400 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "function",
+   "cause": "header bar uses the anchor mark as the chronological entry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D82",
+     "sightings": [
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D90"
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "A frozen child makes its group look cut at the child's coast",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:32 (headerOf)",
+   "severity": "medium",
+   "scenario": "Put a finite patch with freeze-after inside an otherwise unbounded owner. The child has a coast mark and keeps contributing afterward. The owner has a coast and no end, but the header substitutes coast for end and passes that cutoff down to the child lane.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "line",
+   "cause": "coast treated as a terminal mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D126",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D30",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D5",
+       "sightings": [
+        1,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D91"
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "Group headers draw fade ramps with reduced motion enabled",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:35 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a group a 300 ms fade-in and turn on reduced motion in the mix panel. Its placed in mark equals its start and playback snaps to weight, but the header still draws a 300 ms ramp from the raw setting.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "function",
+   "cause": "authored fade displayed in place of effective fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D127",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3,
+        4
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D92"
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "Group headers draw hits before a waiting start anchor resolves",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:37 (headerOf)",
+   "severity": "medium",
+   "scenario": "Anchor a group to a host mark that has yet to be announced and give it a hit at 50 ms. The compiled group has no placed start, but the header draws a tick at authored start plus 50 ms. No hit can be booked there while the group is waiting.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "function",
+   "cause": "hit placement uses an unresolved start fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D128",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D7",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D93"
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "A span's budget marker is late when the span starts partway through its clock",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:43 (headerOf)",
+   "severity": "medium",
+   "scenario": "Start a rate-1 span at score time 100 ms with a 500 ms budget and seek 200 ms into it. The engine has 300 ms of budget left and reaches its budget at score time 400 ms, but the header puts the marker at 600 ms. Any overrun overlay is shifted by the same amount.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "function",
+   "cause": "full budget added to start despite initial seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D129",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D9",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D94"
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "Group hit ticks omit hits the playground books late",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:61 (hitTimes)",
+   "severity": "low",
+   "scenario": "Set a forward owner's initial seek to 300 ms and give it a hit at 100 ms. The playground booker allows unlimited lateness and takes that hit, as covered by the owner compile test. The score drops it before computing its timestamp, so the tick is missing even when that timestamp falls within the visible score.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "line",
+   "cause": "hit preview applies a seek cutoff the booker does not",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D130",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D10",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D95"
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Group headers draw a fade at a natural end that has no fade.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:36 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a span a 1000 ms duration and a 200 ms fade-out, with no explicit fade or end anchor → blits' out and end marks coincide at the fit's end. The header and cutUnder still draw a 200 ms fade before that end.",
+   "size": "function",
+   "cause": "authored fade used in place of resolved out and end marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D131",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.load",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.score",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D19",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D96"
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "A subgroup's fade is drawn as if it finishes at an enclosing hard cutoff",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:46 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a subgroup a linear 400 ms fade out anchored to begin at 400 ms, with a still-playing member and an enclosing owner that ends abruptly at 600 ms. The subgroup's placed end is clipped to 600 ms, so the header draws a 200 ms fade reaching zero there. The subgroup's own fade is only halfway through when the owner cuts it.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts"
+   ],
+   "size": "design",
+   "cause": "clipped end used to infer fade duration",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D97"
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "Future announcements appear at the playhead while the transport is paused",
+   "where": "apps/playground/src/blits/placed.ts:47 (placedAnnouncements)",
+   "severity": "medium",
+   "scenario": "Author a host announcement at 1000 ms, anchor a voice to it, and pause at 200 ms before the announcement. The score puts the announcement line at 200 ms and the Timing tab reports that score position. The engine leaves the future announcement's placement unresolved while the clock is stopped, so the anchored voice is still waiting.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/blits/timingLive.ts",
+    "src/types/transport.ts"
+   ],
+   "size": "design",
+   "cause": "transport clock sample used as announcement placement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D98"
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "A group fade disappears on a member that naturally ends at the same time",
+   "where": "apps/playground/src/blits/score.ts:87 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Put a single 400 ms pass with no fade inside an owner whose fade starts at 200 ms and ends at 400 ms. The score gives the clip a group cut at 400 ms, but the clip renderer ignores cuts at its own end, so the clip stays at full height through the owner's fade. The member's weight falls with the owner over those last 200 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "line",
+   "cause": "clip rendering drops equal-end group cuts",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "A clip under a stopped owner can be dragged even though its position cannot move",
+   "where": "apps/playground/src/blits/score.ts:84 (clipsOf)",
+   "severity": "medium",
+   "scenario": "A rate-zero owner starts at 100 ms with a seek into its unanchored child's first pass. Drag the child's visible bar later. The score previews the move, then the bar snaps back on release because startOf multiplies the requested movement by the owner's zero rate. A clip whose score-time position is fixed by that owner should refuse the body drag.",
+   "size": "line",
+   "cause": "zero owner rate omitted from the clip's move lock",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "A joined end anchor is previewed as moving when its fixed member wins",
+   "where": "apps/playground/src/blits/score.ts:102 (endMoves)",
+   "severity": "medium",
+   "scenario": "Give A long playback and an end anchor that waits for `all` of B's end and C's end. B starts with A and ends at 400 ms. C is independent and ends at 800 ms. Drag A 100 ms later. The engine still places A's end at 800 ms, but the score labels the cut as translating with A and previews it at 900 ms. The fixed winning member should keep the cut at 800 ms for this drag.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts",
+    "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+   ],
+   "size": "design",
+   "cause": "cycle detection used to decide how a resolved join moves",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "An unresolved owner end anchor prevents extending its last member in the score",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:41 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give an owner one 400 ms child and an end anchor waiting for a voice whose start still waits for an announcement. The engine projects the owner's end at 400 ms from its sole child, since no anchored end has been placed. The header treats that 400 ms as fixed merely because the owner has an authored end anchor. Dragging the child's right edge to add a pass is blocked at 400 ms, although setting the child to two passes extends the projected owner to 800 ms. The score should allow the resize while the projected end follows the child.",
+   "size": "function",
+   "cause": "authored anchor presence substituted for resolved end source",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D99"
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "A subgroup that can never start still gets a visible bar in the score",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:71 (headerOf)",
+   "severity": "low",
+   "scenario": "End an outer owner at 300 ms and set a subgroup to start at 500 ms under it. Put a looping voice in the subgroup. The timing query can give the subgroup a nominal play start but no visible interval. The header combines a 500 ms entry with a 300 ms end and remains drawable, so headerExtent renders a minimum-width bar at 500 ms, after the outer owner has already ended.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "function",
+   "cause": "nominal placement is treated as a visible interval",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D100"
+   }
+  },
+  {
+   "id": "D147",
+   "claim": "Removing a required key leaves it required in the result type",
+   "where": "apps/playground/src/blits/keyed.ts:12 (withKey)",
+   "severity": "low",
+   "scenario": "Use the helper's documented undefined-to-delete operation on a voice's required start field. withKey(voice, 'start', undefined).start.toFixed(0) typechecks with start still declared as a number, then throws because start was removed. The deletion result needs a type that reflects the missing key, or the helper needs to reject deleting required fields.",
+   "size": "design",
+   "cause": "casting the deletion branch back to the input type",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D148",
+   "claim": "A score link can anchor a group to its own child, which needs the group to start first, creating a circular placement",
+   "where": "apps/playground/src/blits/score.ts:178 (linkedAnchor)",
+   "severity": "medium",
+   "scenario": "Give group G and its ordinary child V the same explicit score name. Drag G's start onto V's start. itemQueryFor can qualify the cross-owner target with that score, and the cycle check sees no authored start anchor on V. The edit is accepted, but V's projected start requires G's clock and G now waits for V. The group and child stay pending instead of rejecting the link.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "cycle checks omit the owner clock dependency",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D149",
+   "claim": "Returning a fade-in drag to its starting position can rewrite the fade",
+   "where": "apps/playground/src/blits/score.ts:139 (edited)",
+   "severity": "medium",
+   "scenario": "Give a voice a 1000 ms linear fade-in and anchor its 400 ms fade-out to begin at 400 ms. Its clip shows a 400 ms rise to 0.4. Drag the fade-in handle away and back before releasing. The gesture submits the displayed 400 ms, and edited replaces the authored 1000 ms with 400 ms. The voice now reaches full weight at the turn even though the drag ended where it began.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "line",
+   "cause": "zero-displacement drag submits a displayed duration as an authored duration",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D150",
+   "claim": "An enclosing cut erases a subgroup's earlier fade reversal in its score header",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:58 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give an inner owner a 1000 ms linear fade-in and a 400 ms fade-out anchored to start at 400 ms. Give its outer owner an end at 600 ms with no fade and keep a member playing through the cut. The inner group turns at 40% weight, then fades until the outer cut. Its header truncates fadeIn to 400 ms, then loses fadePeak and the fade-out when the outer end wins. The bar rises to full height and stays there until the cut.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts"
+   ],
+   "size": "design",
+   "cause": "enclosing cut replaces fade geometry after truncating the rise",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.clip",
+    "id": "D101"
+   }
+  },
+  {
+   "id": "D151",
+   "claim": "Setting an unused blend role can change another blend.",
+   "where": "apps/playground/src/blits/blend.ts:92 (setBlend)",
+   "severity": "low",
+   "scenario": "Import a composition with a valid empty-string voice ID and an existing blend whose shared fields differ, such as after hand-editing one member's rate. Call setBlend for a role with no members. The fallback empty ID selects that unrelated voice as the lead and copies its rate over the other blend members before pruning the unused role. Setting an unused role should leave other voices alone.",
+   "size": "line",
+   "cause": "missing lead represented by a valid voice ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D12",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D152",
+   "claim": "Joining a blend can copy a self-referential anchor onto the joining voice.",
+   "where": "apps/playground/src/blits/blend.ts:104 (withVoice)",
+   "severity": "medium",
+   "scenario": "Put voice A in a blend and set it to start after ordinary sibling B ends. Edit B's role to join A's blend. The edit copies A's start-after-B anchor to B. The cue rejects B's anchor as waiting on itself and neither blend member is cued. The role change should preserve a playable blend or be refused.",
+   "size": "function",
+   "cause": "role changes propagate anchors without checking the resulting dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D14",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D153",
+   "claim": "Sharing a blend mark can make a composition impossible to reload.",
+   "where": "apps/playground/src/blits/blend.ts:61 (follow)",
+   "severity": "medium",
+   "scenario": "Enable a blend on a 1000 ms voice with a mark at 800 ms and a 500 ms voice of the same role. The second voice inherits the mark while keeping its shorter patch. The saved composition now fails the loader's per-patch mark range check. Editing a shared mark on the longer voice can produce the same result.",
+   "fix": [
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "shared marks copied without checking member patch lengths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D16",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D154",
+   "claim": "Blending a keys voice can copy its current-value option onto an incompatible patch.",
+   "where": "apps/playground/src/blits/blend.ts:61 (follow)",
+   "severity": "medium",
+   "scenario": "Give a keys voice `from: 'current'` and blend its role with a function-patch voice. Enabling the blend from that first voice copies the setting to the function patch. The engine rejects the complete blend because only keys patches take this setting. Both voices could play before the edit.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "blend edits apply patch-specific options without checking every member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D17",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D155",
+   "claim": "The reserved role `__proto__` cannot be made into a blend",
+   "where": "apps/playground/src/blits/blend.ts:81 (setBlend)",
+   "severity": "medium",
+   "scenario": "Give two voices the role `__proto__` and select a blend signal. Assigning that key to the ordinary object sets its prototype, so pruning sees no own entry and discards the blend.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "role keys assigned through an inherited setter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.cueGroups",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D19",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "apps.playground.blits.composition",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D156",
+   "claim": "Undeclared roles can be mistaken for blends",
+   "where": "apps/playground/src/blits/blend.ts:36 (blendOf)",
+   "severity": "medium",
+   "scenario": "With a blend configured for another role, give a voice the role `constructor`. The inherited constructor passes the undefined check, so callers see a blend with no valid signal even though the role was never configured.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "blend lookup reads inherited properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.cueGroups",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D20",
+     "sightings": [
+      1,
+      3
+     ],
+     "from": {
+      "area": "apps.playground.blits.composition",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D157",
+   "claim": "Equivalent blend settings depend on JSON property order",
+   "where": "apps/playground/src/blits/blend.ts:46 (strayOf)",
+   "severity": "medium",
+   "scenario": "Import two members of the same blend with identical fades written as `{\"in\":100,\"out\":200}` and `{\"out\":200,\"in\":100}`. The loader accepts the file, but the blend compiler reports a stray fade and skips the second member even though the fade values match.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "equality compares order-sensitive serialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.cueGroups",
+     "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+     "id": "D21",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "apps.playground.blits.composition",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D10",
+      "sightings": [
+       1,
+       3,
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D158",
+   "claim": "Enabling a blend can turn a valid anchor into a self-wait and silence the blend",
+   "where": "apps/playground/src/blits/blend.ts:92 (setBlend)",
+   "severity": "medium",
+   "scenario": "Give two sibling voices A and B the same role, with A first in cue order and anchored to start after B ends. Enable blending for that role. The edit copies A's anchor onto B, so B now waits on its own end. The engine refuses the blend before cueing either member. The blend edit should reject the incompatible placement before applying it.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "shared anchors are copied without checking the resulting blend dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.wire",
+     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D159",
+   "claim": "Activating a blend under a default span can silence every voice in the role",
+   "where": "apps/playground/src/blits/blend.ts:112 (blendActivationFault)",
+   "severity": "medium",
+   "scenario": "Put two finite voices of one role under a span with its default queue order and click “blend role”. The button is enabled and setBlend saves the blend, but Mixer.blend rejects every member because its owner is not a together span. The activation should be refused while this span order is in effect, with the reason shown in the blend field.",
+   "size": "function",
+   "cause": "activation ignores the owning span's order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D61",
+    "sightings": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D160",
+   "claim": "Turning a blend off can create a placement cycle through a last-match query",
+   "where": "apps/playground/src/blits/blend.ts:139 (setBlend)",
+   "severity": "medium",
+   "scenario": "In authored order A, X, B, Y, make A and B a blend whose shared start waits on Y. Tag X and B as lead, give X a fixed start, and make Y wait on the last lead start. While blended, the cue order A, B, X, Y makes Y follow X and both blend members can start. Unblend and B becomes the last lead, so B and Y now wait on each other and the engine rejects Y's cue. The edit should guard against the new cycle just as blending does.",
+   "size": "function",
+   "cause": "cycle guard skipped when removing a blend",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D63",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D161",
+   "claim": "Activating a blend moves a member to a new owner, so a voice waiting on that member is stranded",
+   "where": "apps/playground/src/blits/blend.ts:138 (setBlend)",
+   "severity": "medium",
+   "scenario": "Give top-level A and grouped B the same ordinary role. Give B's sibling C a start anchor of { after: 'B' }. Enable blending with A first. B inherits A's top-level owner setting, while C stays grouped and its unqualified query can only see siblings. C loses its only placement target and stays pending. The owner change should preserve or reject the existing link, as joinGroup does.",
+   "size": "function",
+   "cause": "copied owner bypasses anchor-loss validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D65",
+    "sightings": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D162",
+   "claim": "Joining a span-owned blend by role can make every member of the blend unplayable",
+   "where": "apps/playground/src/blits/blend.ts:151 (withVoice)",
+   "severity": "medium",
+   "scenario": "Start with a playing blend of finite key voices inside a together span and a spring voice outside it. Give the spring the blend's role in the voice editor. withVoice copies the lead's owner to the spring and accepts it because capture, shared marks, and anchors pass their checks. A span cannot fit the spring, so cueMembers then omits the whole blend. The role edit should refuse the incompatible join and keep the current blend playing.",
+   "size": "function",
+   "cause": "implicit blend reparenting skips span child validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D68",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D163",
+   "claim": "Joining a blend moves the joining voice to a new owner, stranding a sibling-scoped anchor that waits on it",
+   "where": "apps/playground/src/blits/blend.ts:151 (withVoice)",
+   "severity": "medium",
+   "scenario": "Put the first voice of a role inside an owner and leave a second voice of that role at the top level. Give a third top-level voice a plain-name start anchor to the second. Activating the blend copies the first voice's owner to the second, so the third voice's sibling-scoped query can no longer find it. The same happens when editing the second voice's role to join an already active blend. Group moves already refuse edits that lose an existing anchor target.",
+   "size": "line",
+   "cause": "owner synchronization checks cycles but skips target loss",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D69",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D164",
+   "claim": "The blend button offers an activation that its handler silently rejects",
+   "where": "apps/playground/src/blits/blend.ts:142 (blendActivationFault)",
+   "severity": "medium",
+   "scenario": "Give two unblended voices A and B the same role and anchor the first voice A to start with B. Activating the blend would copy the anchor to B and make B wait on itself. BlendField enables the button because blendActivationFault only checks for lost targets on unchanged anchors. setBlend rejects the activation and clicking the button does nothing. The activation check should give the reason before the click.",
+   "size": "function",
+   "cause": "activation diagnostics omit the self-wait check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D77",
+    "sightings": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D165",
+   "claim": "Blend activation checks for lost anchors before applying the blend's cue order, so anchors broken by the reorder pass the check",
+   "where": "apps/playground/src/blits/blend.ts:141 (blendActivationFault)",
+   "severity": "medium",
+   "scenario": "In cue order A, C, B, reply, give A and B the same unblended role. Give C and B the tag lead and a mark peak, and anchor reply to peak of the last voice tagged lead. The reply initially follows B. Activating the blend would remove B's peak and cue B next to A, so C would become the last match and supply a valid peak. Activation is instead blocked because the precheck copies A's marks to B while still treating B as the last match.",
+   "size": "function",
+   "cause": "activation validation evaluates the intermediate unblended order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D79",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D166",
+   "claim": "Setting a member's rate to reverse can drop the whole blend out of its span",
+   "where": "apps/playground/src/blits/blend.ts:119 (blendSpanFault)",
+   "severity": "medium",
+   "scenario": "Cue two finite keys voices as a blend under a span with order set to together. Change one member's rate from 1 to -1 using the Voice panel's rate field. The edit copies -1 to every member and accepts the result because blendSpanFault checks only the order and patch kinds. The engine then refuses the backward span children, so the whole blend disappears. The edit should preserve the playable blend when the requested rate cannot be applied.",
+   "size": "function",
+   "cause": "shared span validation ignores the child rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D80",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D167",
+   "claim": "Renaming an ordinary voice can strand a follower's start anchor",
+   "where": "apps/playground/src/blits/blend.ts:192 (withVoice)",
+   "severity": "medium",
+   "scenario": "Wire a follower's start to the end of a finite voice called intro, then rename intro to opening in the voice panel. The rename succeeds and leaves the follower waiting for intro. The corresponding group rename is refused while an unchanged anchor uses its old name, and a voice rename receives that protection only if the voice belongs to a blend.",
+   "size": "line",
+   "cause": "anchor protection gated on blend membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D92",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D168",
+   "claim": "Blend activation offers an endless child as the lead of a together-span blend",
+   "where": "apps/playground/src/blits/blend.ts:125 (blendSpanFault)",
+   "severity": "medium",
+   "scenario": "Open a composition JSON with two finite keys voices in a together span, sharing an unblended role, with the first saved as `loop: true` and the second playing once. Load accepts the composition and the inspector offers to blend the role. Activating it copies the endless loop from the invalid first voice to the previously playable second voice, so both are omitted. Activation should be disabled while the shared options make the span's children endless.",
+   "size": "line",
+   "cause": "span validation checks patch period without checking the shared loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D96",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D169",
+   "claim": "Moving a backward voice into a span leaves it unplayable",
+   "where": "apps/playground/src/blits/groupEdits.ts:12 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Set a keys voice's rate to -1, then choose a span as its owner. The edit clears the start and may shorten the loop, but it keeps the negative rate. Blits rejects children cued backward, so the voice vanishes from playback. Switching an owner holding the same voice to a span has the same result. The edit should refuse the incompatible move or convert the child to a forward rate as part of fitting it.",
+   "size": "function",
+   "cause": "refitting omits the span child's rate restriction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D98",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D1",
+       "sightings": [
+        1
+       ],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D4",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D170",
+   "claim": "Adding a level can create a duplicate name that prevents reloading",
+   "where": "apps/playground/src/blits/edit.ts:91 (addLevel)",
+   "severity": "medium",
+   "scenario": "Open a composition with one level named `\" level 2 \"`. Load accepts it. Add a level and the editor generates `\"level 2\"` because its name set compares raw strings. The next open or reload rejects the composition because levelsOk compares trimmed names. The generated name should follow the same uniqueness rule.",
+   "size": "line",
+   "cause": "untrimmed name lookup",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D99",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D38",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D2",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D9",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D171",
+   "claim": "A loaded backward span silently drops unrelated edits",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "medium",
+   "scenario": "Open a composition with a span at rate -1. The README allows it to load with a field error. Rename the span or correct a different field, and setGroup returns the original composition because the preexisting rate is still negative. Unrelated edits should commit while the rate error remains visible.",
+   "size": "line",
+   "cause": "rate guard rejects existing errors on unrelated edits",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D100",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D3",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D10",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D172",
+   "claim": "Moving a blend into a group can leave the stored voices out of cue order",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "low",
+   "scenario": "Start with voices in order A, X, B, where A and B share a blend and X is unrelated. Join A to an empty owner using its panel. joinGroup sorts while only A is under the owner, then the panel's syncBlend moves B under it without sorting again. The stored order stays A, X, B while rowsOf and the cue path use A, B, X. The stored order should match the resulting tree's cue order.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "sorting before synchronizing shared ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D101",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D40",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D4",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D11",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D173",
+   "claim": "Deleting a group leaves other clips waiting on its marks.",
+   "where": "apps/playground/src/blits/groupEdits.ts:73 (deleteGroup)",
+   "severity": "medium",
+   "scenario": "At the top level, wire a voice to start after a finite span named `intro`. Delete `intro`. Its children are promoted, but the dependent voice still has `start: { after: 'intro' }` in its anchor, so it waits for a mark that can no longer occur. Deleting a group should resolve or explicitly refuse edits that would leave its dependents stranded.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "deletion rewrites owner links only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D102",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D41",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D5",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D13",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D174",
+   "claim": "Moving a clip into an owner can strand its sibling-scoped anchor.",
+   "where": "apps/playground/src/blits/groupEdits.ts:98 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Two top-level voices are named `intro` and `follow`, and `follow` starts after `intro` by plain name. Move only `follow` into an owner. The edit retains the start anchor, but the query now looks among members of that owner and can no longer find `intro`. The edit should resolve or refuse the broken dependency.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "reparenting changes anchor scope without checking existing references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D103",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D6",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D15",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D175",
+   "claim": "Moving a blend into a group can reverse its stops",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Put C in a group, followed by top-level blend members A then B. Using B's owner control to move the blend into C's group first sorts the partially moved tree to C, B, A. The caller then propagates B's new owner to A and leaves B ahead of A. The same signal value of 0 now selects B instead of A even though the user only changed the owner.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts",
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "cue order computed before moving the whole blend",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D104",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D43",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D7",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D16",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.groupEdits",
+         "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+         "id": "D6",
+         "sightings": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D176",
+   "claim": "Moving a reverse-playing voice into a span leaves it uncued.",
+   "where": "apps/playground/src/blits/groupEdits.ts:14 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Select a finite voice with rate -1 and move it into a span, or switch its existing owner to a span. The edit clears the placement fields but preserves the negative rate. Blits rejects the child, so it disappears from playback. The move should be refused or the rate made compatible with the span.",
+   "size": "function",
+   "cause": "span placement omits the forward-rate constraint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D105",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D44",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D8",
+       "sightings": [
+        1
+       ],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D17",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.groupEdits",
+         "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+         "id": "D7",
+         "sightings": [
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D177",
+   "claim": "Adding a level can make a loadable composition fail to reload",
+   "where": "apps/playground/src/blits/edit.ts:93 (addLevel)",
+   "severity": "low",
+   "scenario": "Load a composition with one level named \" level 2 \". This name passes levelsOk. Click Add Level. addLevel checks the raw spelling and creates \"level 2\", but load checks uniqueness after trimming and refuses the saved result. The generated name should pass the same check as a typed name.",
+   "size": "line",
+   "cause": "generated names bypass trimmed uniqueness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D106",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D45",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D18",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.groupEdits",
+         "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+         "id": "D11",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D178",
+   "claim": "A combined reparent and kind change is rejected against the old parent",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "low",
+   "scenario": "Set a span nested under another span to kind owner and move it to the top in the same edit. The recursive update checks the new kind under the old span and refuses it before the move. The requested final tree is valid and should be accepted.",
+   "size": "function",
+   "cause": "intermediate tree validated as final",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D107",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D46",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D10",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D19",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.score",
+         "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+         "id": "D2",
+         "sightings": [
+          1,
+          2,
+          3,
+          4,
+          5
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D179",
+   "claim": "Renaming a level can duplicate a displayed name when an imported name has padding.",
+   "where": "apps/playground/src/blits/edit.ts:104 (nameFree)",
+   "severity": "medium",
+   "scenario": "Import a saved level named \" gain \" and a second level named \"amount\". The loader accepts the padded name. Rename \"amount\" to \"gain\" and the edit succeeds because it compares the trimmed new name with the untrimmed existing name. Reloading the resulting composition fails levelsOk when it trims \" gain \" and finds \"gain\".",
+   "size": "function",
+   "cause": "inconsistent name normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D108",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D47",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D20",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.score",
+         "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+         "id": "D17",
+         "sightings": [
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D180",
+   "claim": "Level validation accepts names that differ only in leading or trailing whitespace.",
+   "where": "apps/playground/src/blits/edit.ts:114 (levelsOk)",
+   "severity": "low",
+   "scenario": "Import two levels both named \" speed \" with valid bounds. The distinct-name check searches for \"speed\" among untrimmed names, so the import succeeds and the expression scope's Map keeps only the second level. Duplicate names should be rejected.",
+   "size": "function",
+   "cause": "trimmed lookup compared with raw names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D109",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D48",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D12",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D21",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.score",
+         "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+         "id": "D25",
+         "sightings": [
+          4,
+          5
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D181",
+   "claim": "Turning a backward owner into a span leaves it unable to compile",
+   "where": "apps/playground/src/blits/groupEdits.ts:113 (setGroup)",
+   "severity": "medium",
+   "scenario": "Set an owner to rate -1, then select span in the kind menu. The menu allows the switch when the owner holds only voices, but the edit retains the negative rate and the compiler rejects the span and leaves out its descendants.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "kind switch preserves an incompatible rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D110",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D49",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D13",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.load",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D22",
+        "sightings": [],
+        "from": {
+         "area": "apps.playground.blits.score",
+         "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+         "id": "D29",
+         "sightings": [
+          5
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D182",
+   "claim": "Moving a voice can create a cycle between two previously working anchors.",
+   "where": "apps/playground/src/blits/groupEdits.ts:119 (joinGroup)",
+   "severity": "medium",
+   "scenario": "On score `main`, put A inside owner group G and B and C at the top. Tag A and C `lead`. Give A a start anchor explicitly naming B on `main` and B a start anchor querying the sibling tag `lead`. B initially follows C. Move B into G and its query now selects A, so A and B wait on each other. Both anchors still have candidates, so the edit passes the lost-target check even though cueing rejects the cycle.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "regrouping checks target existence without checking changed dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D111",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D50",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D17",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D183",
+   "claim": "Renaming a group strands voices anchored to its name",
+   "where": "apps/playground/src/blits/groupEdits.ts:147 (setGroup)",
+   "severity": "medium",
+   "scenario": "Place a voice after the end of a sibling group named `intro`, then rename the group to `opening` in its fields → the edit succeeds because its owner did not change, and the dependent voice still asks for `intro` and waits indefinitely. Deleting or moving the group is refused when it would strand that same anchor. A rename should preserve the reference or be refused as well.",
+   "size": "function",
+   "cause": "anchor preservation is checked only for owner changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D112",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D51",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D20",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D184",
+   "claim": "Editing a group's tags or marks can leave an existing anchor that refers to them unresolved",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Give a group named Intro a custom mark named peak and anchor a sibling with `{\"start\":{\"of\":\"Intro\",\"mark\":\"peak\"}}`. Remove peak in the group panel. The edit skips the dependency checks and leaves the sibling waiting for a mark that no longer exists, even though deleting Intro itself would be refused. Removing the group's only matching tag strands a tag-based anchor the same way.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "dependency validation only runs for owner, name, and score changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D113",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D71",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D107",
+       "sightings": [
+        4,
+        5,
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D185",
+   "claim": "Group edits can place an aperiodic function voice inside a span, which cannot play it",
+   "where": "apps/playground/src/blits/groupEdits.ts:112 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Create a function patch with period 0 and put it in an otherwise empty span through the owner menu. The move is offered and accepted, but a period of 0 remains endless even when the loop is reduced to one pass. The engine refuses the span child and the voice disappears from playback. Converting a plain owner that already holds this voice also fails to catch the endless child in `spanFault` at line 33.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "span eligibility assumes non-motion patches have a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D114",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D72",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D108",
+       "sightings": [
+        4,
+        5,
+        6,
+        7,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D186",
+   "claim": "Setting a group's anchor in the panel accepts a wait that wiring later refuses",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Create sibling groups A and B and anchor A's start with B. With the JSON anchor field, set B's start to `{\"start\":{\"with\":\"A\"}}`. The edit commits a cycle. During the rebuild blits refuses the second group at cue, leaving the first pending on a group that never cues. The diagram refuses the same edit before committing it, while `setGroup` skips that check on an anchor-only edit.",
+   "size": "function",
+   "cause": "dependency validation skips anchor-only writes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D115",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D73",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D111",
+       "sightings": [
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D187",
+   "claim": "The letter limit still segments and allocates for the whole of a large paste before truncating",
+   "where": "apps/playground/src/blits/edit.ts:42 (lettersOf)",
+   "severity": "low",
+   "scenario": "Paste a large text selection into the letters stage and commit it. `lettersIn` materializes an array of every grapheme before the editor slices off all but the first 200. Opening a composition with oversized stage text does the same work before rejecting it at load.ts:211. Both paths can stop segmenting as soon as they have enough graphemes to decide the result.",
+   "fix": [
+    "apps/playground/src/blits/stage.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "letter limits checked after eager segmentation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D116",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D74",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D112",
+       "sightings": [
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D188",
+   "claim": "Adding an empty group can break a working last-match anchor",
+   "where": "apps/playground/src/blits/groupEdits.ts:67 (addGroup)",
+   "severity": "medium",
+   "scenario": "Give a top-level source voice a custom mark named peak and anchor a second top-level voice to it with `{\"start\":{\"of\":{\"resolver\":\"last\"},\"mark\":\"peak\"}}`. Add an empty top-level owner. It cues after the voices and becomes the last match, but has no peak, so the anchored voice loses its start. Adding the group should protect the working anchor, as the other group tree edits do.",
+   "size": "function",
+   "cause": "group creation bypasses the anchor-loss check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D117",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.blend",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D75",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.load",
+       "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+       "id": "D113",
+       "sightings": [
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D189",
+   "claim": "Deleting a nested span can leave a blend in an incompatible parent span",
+   "where": "apps/playground/src/blits/groupEdits.ts:98 (deleteGroup)",
+   "severity": "medium",
+   "scenario": "Put two short voices in a blend inside a together span, and nest that span in a sequential span. Delete the inner span. The edit promotes both blend members into the sequential span and accepts the composition. A span holding a blend must play its children together, and moving the same blend directly with joinGroup is refused.",
+   "size": "function",
+   "cause": "promotion bypasses blend validation",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D53",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D190",
+   "claim": "Resubmitting an unchanged level bound rebuilds a score with recorded moves",
+   "where": "apps/playground/src/blits/edit.ts:204 (tuneLevel)",
+   "severity": "low",
+   "scenario": "Record moves on a level with maximum 1, then submit `1` again in its maximum field. The move values stay the same, but their new array makes `withLevels` return a new composition. The app recompiles and replays to the playhead for an edit that changed no authored value.",
+   "fix": [
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "size": "line",
+   "cause": "unchanged automation is copied before the identity comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.course",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D59",
+    "sightings": [
+     4
+    ]
    }
   }
  ],
@@ -2867,7 +6356,7 @@
   "after": 3
  },
  "lines": 728,
- "reviewAt": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+ "reviewAt": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
  "fixMoves": [
   {
    "run": 79,
@@ -2881,6 +6370,13 @@
    "after": 8,
    "from": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
    "to": "f77e1e4dc43f796dc5fc79aecee212b9c2d60f24",
+   "changed": true
+  },
+  {
+   "run": 232,
+   "after": 9,
+   "from": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+   "to": "24c790218f7a29f73cbd545c954748e402d41a68",
    "changed": true
   }
  ],
@@ -2902,6 +6398,15 @@
    "from": "3918dab7a67ba921308d79d5a6d22fb8eb13e33e",
    "to": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "24c790218f7a29f73cbd545c954748e402d41a68",
+   "to": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
+   "kept": 0.472,
+   "lost": 1
   }
  ]
 }

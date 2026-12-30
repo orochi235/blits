@@ -1,0 +1,117 @@
+{
+ "run": 980,
+ "areas": [
+  {
+   "area": "apps.playground.blits.score",
+   "ledgerCommit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D144",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/anchor.ts",
+        "apps/playground/src/widgets/ScoreLanes/clip-edit.ts"
+       ]
+      },
+      {
+       "id": "D148",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D147",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/keyed.ts"
+       ]
+      },
+      {
+       "id": "D143",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/score.ts"
+       ]
+      },
+      {
+       "id": "D142",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D149",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D144",
+       "verdict": "fixed",
+       "line": "[D144] Joined clip end movement (scour) | fixed 18c7bc5db",
+       "sha": "18c7bc5db"
+      },
+      {
+       "id": "D148",
+       "verdict": "not a defect",
+       "line": "[D148] Group start linked to its own child (scour) | not a defect (no longer applies). The anchor checker already rejects the scored child link as a cycle.",
+       "sha": null
+      },
+      {
+       "id": "D147",
+       "verdict": "fixed",
+       "line": "[D147] Deleting a required key (scour) | fixed edcc4a09e",
+       "sha": "edcc4a09e"
+      },
+      {
+       "id": "D143",
+       "verdict": "fixed",
+       "line": "[D143] Drag under a stopped owner (scour) | fixed 0fea9532b",
+       "sha": "0fea9532b"
+      },
+      {
+       "id": "D142",
+       "verdict": "not a defect",
+       "line": "[D142] Group fade at a coincident clip end (scour) | not a defect (no longer applies). The renderer applies the owner’s fade independently of the clip cut.",
+       "sha": null
+      },
+      {
+       "id": "D149",
+       "verdict": "not a defect",
+       "line": "[D149] Fade drag returned to its origin (scour) | not a defect (no longer applies). Returning to the starting coordinate clears the preview and submits no edit.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour980-apps.playground.blits.score-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 77,
+       "total": 77
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8237538000000001,
+     "minutes": 9.187116666666666
+    }
+   ]
+  }
+ ],
+ "commit": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+ "on": "main",
+ "started": "2026-12-30T06:21:18.765Z"
+}
