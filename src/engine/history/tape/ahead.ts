@@ -2,6 +2,7 @@ import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { latestFrame } from '../../mix/move.js';
+import { nextBoundary, sampleOf } from '../../time/grid.js';
 import { commitGrids } from '../../time/grid-set.js';
 import { placeFrame, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
@@ -155,12 +156,17 @@ function nextEvent(transport: Transport, c: Transport, t: number, carrying: bool
   const sooner = (at: number | undefined): void => {
     if (at !== undefined && at > now && at < e && at <= reach) e = at;
   };
-  for (const m of c.members)
+  for (const m of c.members) {
+    const sample = (at: number | undefined): void => {
+      if (at === undefined || !Number.isFinite(at)) return;
+      sooner(sampleOf(m, at) < at ? nextBoundary(c.grids, m.grids, at, 1) : at);
+    };
     for (const v of m.cued) {
       if (v.state === 'done') continue;
-      for (const mark of voiceMarks) sooner(markOf(m, v, mark));
-      for (const mark of customMarksOf(v)) sooner(markOf(m, v, mark));
+      for (const mark of voiceMarks) sample(markOf(m, v, mark));
+      for (const mark of customMarksOf(v)) sample(markOf(m, v, mark));
     }
+  }
   for (const a of c.announced) if (c.keeps(a)) sooner(markAt(c.pace, a, c.u));
   return e < t ? e : Number.POSITIVE_INFINITY;
 }
