@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { sum } from '../../../src/engine/fold/channels.js';
 import { checkPatch } from '../../../src/testing.js';
 import type { Patch } from '../../../src/types.js';
+import { wave } from '../../../src/values/motion/easing/wave.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -404,4 +406,40 @@ it('checks the live state of a keys patch after stepping', () => {
   expect(checkPatch(p, { subject: { id: 'a' } })).toContain(
     'clone() gives a state unequal to the one it was given',
   );
+});
+
+it('folds a copied wave through its own declared channel', () => {
+  const p = wave<Part, Pose>(100, { depth: { x: 1 } });
+  const bases: number[] = [];
+  const x = {
+    ...sum(),
+    rest: 10,
+    fold: (base: number, value: number, weight: number) => {
+      bases.push(base);
+      return base + value * weight;
+    },
+  };
+  const copy = { ...p, wave: { depth: { x: 1 }, kit: { x } } };
+  expect(checkPatch(copy, { subject: { id: 'a' } })).toEqual([]);
+  expect(bases).toContain(10);
+});
+
+it('runs the first read before later steps use its keep cache', () => {
+  const p = patch<Part, Pose, object>(
+    100,
+    (_phase, _subject, setting) => {
+      setting.keep(setting.state, () => ({ n: 0 }));
+      return { x: 1 };
+    },
+    {
+      writes: ['x'],
+      state: () => ({}),
+      step: (state, _dt, _subject, setting) => {
+        setting.keep(state, () => {
+          throw new Error('first read has not initialized keep');
+        });
+      },
+    },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
 });
