@@ -135,8 +135,12 @@ it('draws instant spill as a conditional turn and leaves a bypassed turn dark', 
 });
 
 it('only labels instant spill on forward leaf voices', () => {
+  const patch = { kind: 'keys' as const, period: 1000, stops: [] };
   const c = comp(
-    [voice({ id: 'first', owner: 'queue' }), voice({ id: 'backward', owner: 'queue', rate: -1 })],
+    [
+      voice({ id: 'first', patch, owner: 'queue' }),
+      voice({ id: 'backward', patch, owner: 'queue', rate: -1 }),
+    ],
     [
       group({ id: 'queue', kind: 'span', span: { duration: 400 } }),
       group({ id: 'nested', kind: 'span', owner: 'queue' }),

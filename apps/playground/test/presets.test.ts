@@ -236,13 +236,13 @@ describe('logo', () => {
     const weight = () => p.built.handles.get('rainbow')?.weightOf(dot);
     const off = color();
     p.setLevel('hover', 1);
-    p.sync(p.clock.now + FRAME);
+    p.sync(p.host + FRAME);
     expect(weight()).toBe(1);
     expect(color()).not.toBe(off);
-    for (let i = 0; i < 12; i++) p.sync(p.clock.now + FRAME);
+    for (let i = 0; i < 12; i++) p.sync(p.host + FRAME);
     const on = color();
     p.setLevel('hover', 0);
-    p.sync(p.clock.now + FRAME);
+    p.sync(p.host + FRAME);
     expect(weight()).toBe(0);
     expect(color()).not.toBe(on);
     expect(p.columns.glow[dot.index]).toBeGreaterThan(0);
