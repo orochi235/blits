@@ -2332,3 +2332,20 @@ it('carries a cue wake into an ahead read in the same paced grid cell', () => {
   expect(m.probe(a).x).toBe(4);
   expect(projected).toBe(4);
 });
+
+it('requires history to read a spatial weight back after its ball moved', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const ball = { x: 0, r: 10 };
+  m.plot([a], new Float64Array([0, 0]));
+  m.cue({
+    patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }),
+    weight: m.around(ball),
+  });
+  m.sync(20);
+  expect(m.probe(a).x).toBe(4);
+  ball.x = 20;
+  m.sync(40);
+  expect(m.project(40).probe(a).x).toBe(0);
+  expect(m.project(50).probe(a).x).toBe(0);
+  expect(() => m.project(20)).toThrow(/spatial input/);
+});

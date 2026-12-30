@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- History-free reads back refuse spatial weights and bounds whose earlier geometry cannot be recovered.
+
 - Read-ahead wakes newly cued voices even within a paced grid cell.
 
 - With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked
