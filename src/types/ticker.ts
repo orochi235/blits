@@ -61,7 +61,8 @@ export interface Ticker {
   /**
    * Syncs `mix` every frame from now on, and wakes the loop on its {@link Ticked.onWake | `onWake`}. Asks for a frame, even
    * for a mix it already holds. Returns a remove. Each `add` hands out its own, so a mix added
-   * twice stays until both are called. Throws once the ticker is closed.
+   * twice stays until both are called. Throws once the ticker is closed. To tick a mix on a shared
+   * transport, add its transport. Adding the mix itself throws.
    */
   add(mix: Ticked): () => void;
   /**

@@ -685,6 +685,8 @@ runs at the precision of its runtime.
 - **A failed ticker request leaves the previous schedule and registrations in place** (scour
   `core.time.transport.ticker` D13). A failed `add` releases only its own registration, and a failed
   `hold` acquires nothing. An existing grid wait is superseded only after a frame request succeeds.
+- **A ticker only registers clocks it can sync** (scour `core.time.transport.ticker` D12). A mix on a
+  shared transport refuses registration. Adding the transport syncs all its mixes through one clock.
 - **A debugger takes a transport's calls from inside the engine** (2026-12-23, scour `core.mix.debug.watch` D123, D124).
   `Transport.sync` hands the timestamp to `Transport.debug` where one watches or holds it, and `seek`, `ramp`, `rebase` and `setGrid` ask
   the hold whether to wait. Assigning over the public methods, as before, missed a method the host had bound earlier and threw

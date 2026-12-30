@@ -975,3 +975,16 @@ it('checks a long queue whose voices follow one another without walking every wa
     m.cue({ owner, patch: one, name: 'last', rank: -1, earliest: { with: 'v39' } }),
   ).toThrow(/itself/);
 });
+
+it('refuses to tick a mix whose clock belongs to a shared transport', () => {
+  const clock = transport();
+  const member = mix(kit({ x: sum() }), { transport: clock });
+  let requests = 0;
+  const loop = ticker({ raf: () => ++requests });
+  expect(() => loop.add(member)).toThrow(/add.*transport/);
+  expect(requests).toBe(0);
+  const off = loop.add(clock);
+  expect(requests).toBe(1);
+  off();
+  loop.close();
+});

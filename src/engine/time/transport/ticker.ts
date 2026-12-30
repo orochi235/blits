@@ -36,6 +36,9 @@ const LEAD = 20;
 /** The longest a `setTimeout` waits, ms: past it, one fires at once. */
 const LONGEST = 2 ** 31 - 1;
 
+/** Checks that an engine registration can move its own clock. */
+export const tickerAdd = Symbol();
+
 /**
  * One frame loop for any number of mixes. It runs while a mix would still change or something
  * holds it, and sleeps otherwise, until a mix wakes it. A mix or `after` callback that throws stops
@@ -242,6 +245,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   return {
     add(mix) {
       open('add');
+      const ticked: Ticked & { [tickerAdd]?(): void } = mix;
+      ticked[tickerAdd]?.();
       let held = unwakes.get(mix);
       if (held === undefined) {
         // On before its `onWake` runs, which may close the ticker or add the mix again.
