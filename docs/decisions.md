@@ -533,7 +533,8 @@ runs at the precision of its runtime.
 - **A subject caught past an edge follows an inward drag exactly, and stays put outward** (Mike, 2026-12-24, scour
   `core.fling` D92), however far past it is. The drag used to be worked back through `resist`, which grows without limit
   near `give`: one caught 118 past with a `give` of 120 barely moved, and one at 120 followed the pointer. This holds
-  too where the edges change mid-drag, since the drag starts over from where the subject is.
+  too where the edges change mid-drag. Each inward move advances the grip, and movement resumes
+  once the pointer gets back to that grip.
 - **A fling captures the pointer once its press is a drag, 4 px along its axis** (Mike, 2026-12-24, scour `core.fling`
   D86). A capture on the press took the click from links and buttons inside the target. The press still stops the subject.
   Once the drag starts the subject is under the pointer, those 4 px included, so the drag has no lasting lag. A pointer that

@@ -924,3 +924,36 @@ it('lets the first nested press to slip on release own the drag', () => {
   expect(inner.value).toBe(10);
   expect(outer.value).toBe(0);
 });
+
+it.each([
+  [120, 1, 0, -20, -10, -5, -12, 108],
+  [-20, -1, 0, -20, -10, -5, -12, -8],
+])('holds a caught subject at %s when the pointer reverses', (from, scale, lo, inward, first, reverse, back, final) => {
+  const { motion } = stub<number>(from, [lo, 100]);
+  const { target, fire } = stage();
+  fling(target, motion, page, { give: 0, scale });
+  fire('pointerdown', 0, inward);
+  fire('pointermove', 10, inward + first);
+  expect(motion.value).toBe(from + first * scale);
+  fire('pointermove', 20, inward + reverse);
+  expect(motion.value).toBe(from + first * scale);
+  fire('pointermove', 30, inward + back);
+  expect(motion.value).toBe(final);
+  fire('pointerup', 30, inward + back);
+});
+
+it('holds only the caught axis on reversal after an edge moves', () => {
+  const { motion } = stub<number[]>([1060, 100]);
+  let upper = 1000;
+  motion.bounds = () => [[0, 0], [upper, 1000]];
+  const { target, fire } = stage();
+  fling(target, motion, page, { axis: 'xy' });
+  fire('pointerdown', 0, 0, 0);
+  fire('pointermove', 10, 10, -20);
+  expect(motion.value).toEqual([1040, 110]);
+  upper = 1010;
+  fire('pointermove', 20, 10, -20);
+  fire('pointermove', 30, 20, -10);
+  expect(motion.value).toEqual([1040, 120]);
+  fire('pointerup', 30, 20, -10);
+});

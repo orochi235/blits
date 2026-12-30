@@ -204,8 +204,13 @@ export function fling<I, O, V extends Value>(
       const aim = from + ((p[k] as number) - (current.p0[k] as number)) * scale;
       const lo = least(current.edges, k);
       const hi = greatest(current.edges, k);
-      if (current.far[k] === 1 && from > hi && aim > hi) return Math.min(from, aim);
-      if (current.far[k] === -1 && from < lo && aim < lo) return Math.max(from, aim);
+      const far = current.far[k];
+      if ((far === 1 && from > hi && aim > hi) || (far === -1 && from < lo && aim < lo)) {
+        if (far * (aim - from) >= 0) return from;
+        current.from[k] = aim;
+        current.p0[k] = p[k] as number;
+        return aim;
+      }
       current.far[k] = 0;
       return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
     });
