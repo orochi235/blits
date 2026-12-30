@@ -64,7 +64,9 @@ export function tracksOf(
   period: number,
   cx: TrackContext = {},
 ): SampledTrack<unknown>[] {
-  const chronological = stops.map((stop, index) => ({ stop, index })).sort((a, b) => a.stop.at - b.stop.at);
+  const chronological = stops
+    .map((stop, index) => ({ stop, index }))
+    .sort((a, b) => a.stop.at - b.stop.at);
   const sorted = chronological.map(({ stop }) => stop);
   const keyed = CHANNELS.filter((ch) => stops.some((s) => s.delta[ch] !== undefined));
   const ordered = [...keyed].sort(
@@ -78,7 +80,7 @@ export function tracksOf(
     // Weasel passes only values to interpolate. The destination's ease identifies its segment,
     // including equal color values on different stops and keys copied during editing.
     let destination = -1;
-    const handles: (NonNullable<Stop['handles']>[ChannelName])[] = [];
+    const handles: NonNullable<Stop['handles']>[ChannelName][] = [];
     const keys = chronological.flatMap(({ stop, index }) => {
       const authored = stop.delta[ch];
       if (authored === undefined) return [];
@@ -114,7 +116,8 @@ export function tracksOf(
         if (key.t > 0) displayPoints.push(display(key.t - step, initial.value));
         if (key.t < end) displayPoints.push(display(key.t + step, initial.value));
       }
-      if (final.t < end) displayPoints.push(display(end, period === 0 ? initial.value : final.value));
+      if (period === 0 || final.t < end)
+        displayPoints.push(display(end, period === 0 ? initial.value : final.value));
       keys.push(...displayPoints);
       keys.sort((a, b) => a.t - b.t);
     }
@@ -200,6 +203,19 @@ export function stopsOf(
     const delay = delayBy[ch] ?? 0;
     for (const key of track.keys) {
       if (isDisplayKey(key.easing)) continue;
+      const value = key.value;
+      const delta: Stop['delta'] | undefined =
+        ch === 'offset'
+          ? Array.isArray(value) &&
+            value.length === 2 &&
+            typeof value[0] === 'number' &&
+            typeof value[1] === 'number'
+            ? { offset: [value[0], value[1]] }
+            : undefined
+          : typeof value === 'number'
+            ? { [ch]: value }
+            : undefined;
+      if (delta === undefined) continue;
       const origin = typeof key.easing === 'function' ? sources.get(key.easing) : undefined;
       const prior = origin?.stop;
       const at =
@@ -227,7 +243,7 @@ export function stopsOf(
         entries.push(entry);
         byAt.set(at, entries);
       }
-      (entry.stop.delta as Record<string, unknown>)[ch] = key.value;
+      entry.stop = { ...entry.stop, delta: { ...entry.stop.delta, ...delta } };
       const handles = prior?.handles?.[ch];
       if (handles !== undefined)
         entry.stop = { ...entry.stop, handles: { ...entry.stop.handles, [ch]: handles } };

@@ -3,12 +3,13 @@ import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { heldChannels, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { kitOf, type Mixed } from '@pg/blits/kit';
+import { mixedStop } from '@pg/blits/spec';
 import { resolveKeyEasing, sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { setting } from '../../../src/testing';
 
-const stops = [
+const stops: Stop[] = [
   { at: 0, delta: { scale: 1, offset: [0, 0] } },
   { at: 0.5, delta: { scale: 2 }, ease: 'ease-in' as const },
   { at: 1, delta: { scale: 1, offset: [10, 0] } },
@@ -369,4 +370,43 @@ it('draws the terminal jump after an early last key without saving display point
   expect(sampleTrack(track, 999)).toBe(1);
   expect(sampleTrack(track, 1000)).toBe(2);
   expect(stopsOf([track], 1000, delayBy)).toEqual(stops);
+});
+
+it('uses Last to sample scale, opacity, and glow', () => {
+  const kit = kitOf({ scale: { rule: 'last' }, opacity: { rule: 'last' }, glow: { rule: 'last' } });
+  const stops: Stop[] = [
+    { at: 0, delta: { scale: 1, opacity: 1, glow: 1 } },
+    { at: 1, delta: { scale: 2, opacity: 2, glow: 2 } },
+  ];
+  for (const track of tracksOf(stops, 1000, { kit }).filter((track) => track.keys.length)) {
+    expect(sampleTrack(track, 250)).toBe(1);
+    expect(sampleTrack(track, 750)).toBe(2);
+  }
+});
+
+it.each(['color', 'ink'] as const)('samples a whole handled color path under %s', (type) => {
+  const kit = kitOf({ color: { rule: 'replace', type } });
+  const stops: Stop[] = [
+    { at: 0, delta: { color: 0xff0000 }, handles: { color: { out: [0.2, 0, 0, 0] } } },
+    { at: 0.5, delta: { color: 0xff0000 } },
+    { at: 1, delta: { color: 0x0000ff }, ease: 'easeOutBack' },
+  ];
+  const delayBy = { color: 200 };
+  const track = tracksOf(stops, 1000, { kit, delayBy })[0];
+  if (!track) throw new Error('missing color track');
+  const patch = keys(1000, stops.map(mixedStop), { delayBy: () => 200 });
+  for (const at of [100, 400, 700, 800, 950])
+    expect(sampleTrack(track, at)).toBe(toHex(patch.at(at / 1000, undefined, setting()).color));
+});
+
+it('uses the chronologically earliest held key and keeps the authored phases', () => {
+  const stops: Stop[] = [
+    { at: 1, delta: { scale: 3 } },
+    { at: 0, delta: { scale: 1 } },
+    { at: 0.5, delta: { scale: 2 } },
+  ];
+  const track = tracksOf(stops, 1000, { delayBy: { scale: 1000 } })[0];
+  if (!track) throw new Error('missing scale track');
+  expect(track.keys.map((key) => key.t)).toEqual([0, 500, 1000]);
+  expect(sampleTrack(track, 250)).toBe(1);
 });

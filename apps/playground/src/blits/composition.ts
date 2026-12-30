@@ -27,7 +27,8 @@ export type StageSpec =
   | { kind: 'letters'; text: string };
 
 /** One stop of a keys patch, its ease as data. */
-export type Stop = Omit<Keyframe<Pose>, 'ease'> & { ease?: Ease };
+type AuthoredPose = Omit<Pose, 'offset'> & { offset: readonly [number, number] };
+export type Stop = Omit<Keyframe<AuthoredPose>, 'ease'> & { ease?: Ease };
 
 export type MotionOption = number | number[] | [number[], number[]] | Expr;
 

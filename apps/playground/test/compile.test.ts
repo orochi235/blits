@@ -1,6 +1,6 @@
 import { glide, keys, mix, patch, spring, toHex, tween, watched, wave } from '@msb235/blits';
 import { close, compile, mixOptionsOf } from '@pg/blits/compile';
-import type { PatchSource, Voice } from '@pg/blits/composition';
+import type { PatchSource, Stop, Voice } from '@pg/blits/composition';
 import { compileNumberSignal } from '@pg/blits/expr';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, kitOf, type Mixed } from '@pg/blits/kit';
@@ -58,8 +58,11 @@ describe('kitOf', () => {
 });
 
 describe('compile', () => {
+  // @ts-expect-error A saved offset needs both coordinates.
+  void ({ at: 0, delta: { offset: [12] } } satisfies Stop);
+
   it('a keys voice gives the poses the hand-written cue gives', () => {
-    const stops = [
+    const stops: Stop[] = [
       { at: 0, delta: { scale: 1, offset: [0, 0] } },
       { at: 1, delta: { scale: 2, offset: [10, -5] } },
     ];
@@ -76,7 +79,12 @@ describe('compile', () => {
       subjects,
     );
     const hand = mix<(typeof subjects)[0], Mixed>(KIT, { stepMs: FRAME });
-    hand.cue({ patch: keys(500, stops), loop: 2, stagger: (s) => s.col * 100, fade: { in: 200 } });
+    hand.cue({
+      patch: keys<Subject, Mixed>(500, stops.map(mixedStop)),
+      loop: 2,
+      stagger: (s) => s.col * 100,
+      fade: { in: 200 },
+    });
     expect(built.errors).toEqual([]);
     same(built, hand);
   });
