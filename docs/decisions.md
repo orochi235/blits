@@ -539,6 +539,7 @@ runs at the precision of its runtime.
   Once the drag starts the subject is under the pointer, those 4 px included, so the drag has no lasting lag. A pointer that
   leaves the target first starts the drag too, or its release would be missed. Of nested flings the first to start keeps
   the pointer, so a sideways one works inside one that scrolls; the outer one always took it before.
+  Ownership survives release as it bubbles, even on a target without browser capture.
 - **A layered cue's marks are its last layer's** (2026-12-22, the agent's call, scour `core.types.place` D71): its `out`
   is when the last layer begins to fade and its `coast` when the last one coasts, as its `in` is when the last is in and
   its `end` when the last leaves. Each is unknown while any layer's is. The earliest was as defensible for `out`, but

@@ -41,8 +41,13 @@ const REACH = 0.99;
 /** How far a pressed pointer moves along the followed axes before the press is a drag, px. */
 const SLOP = 4;
 
-/** The target whose drag holds each captured pointer, so nested flings do not take one from another. */
-const captors = new Map<number, PointerTarget>();
+interface Claim {
+  target: WeakRef<PointerTarget>;
+  ended: boolean;
+}
+
+/** A drag owns a contact independently of browser capture. */
+const claims = new Map<number, Claim>();
 
 interface FlingMotion<I, O, V extends Value> extends Pick<Moving<I, O, V>, 'read'> {
   set: (subject: I, value: MotionInput<V>) => void;
@@ -153,7 +158,6 @@ export function fling<I, O, V extends Value>(
     if (drag === current) motion.to?.(subject, target);
   };
   const release = (id: number) => {
-    if (captors.get(id) === target) captors.delete(id);
     try {
       if (target.hasPointerCapture?.(id) !== false) target.releasePointerCapture?.(id);
     } catch {
@@ -161,9 +165,14 @@ export function fling<I, O, V extends Value>(
     }
   };
   /** The one end of a drag, however it ends: does nothing for one already over. */
-  const letGo = (ended: Drag, velocity: Widen<V>) => {
+  const letGo = (ended: Drag, velocity: Widen<V>, up = false) => {
     if (drag !== ended) return;
     drag = undefined;
+    const claim = claims.get(ended.id);
+    if (claim?.target.deref() === target) {
+      if (up) claim.ended = true;
+      else claims.delete(ended.id);
+    }
     if (ended.captured) release(ended.id);
     // A write to a subject the motion let go of would make its state again.
     if (motion.read(subject) === undefined) return;
@@ -222,16 +231,26 @@ export function fling<I, O, V extends Value>(
       grip(current, k);
     }
   };
-  /** Makes the press a drag and captures its pointer, unless a nested fling's drag has it. */
-  const start = (e: PointerLike, current: Drag) => {
-    // An element taken off the page mid-drag loses its capture without hearing so.
-    for (const [id, captor] of captors)
-      if (captor.hasPointerCapture?.(id) !== true) captors.delete(id);
-    if (captors.has(e.pointerId) && captors.get(e.pointerId) !== target) {
-      rest();
-      return;
+  /** Lets only the first nested press to slip own the contact, through its release. */
+  const claim = (current: Drag) => {
+    for (const [id, record] of claims) {
+      const owner = record.target.deref();
+      if (
+        owner === undefined ||
+        (record.ended ? id !== current.id : owner.hasPointerCapture?.(id) === false)
+      )
+        claims.delete(id);
     }
+    if (claims.has(current.id)) {
+      rest();
+      return false;
+    }
+    claims.set(current.id, { target: new WeakRef(target), ended: false });
     current.started = true;
+    return true;
+  };
+  const start = (e: PointerLike, current: Drag) => {
+    if (!claim(current)) return;
     if (target.setPointerCapture === undefined) return;
     try {
       target.setPointerCapture(e.pointerId);
@@ -240,7 +259,6 @@ export function fling<I, O, V extends Value>(
         return;
       }
       current.captured = true;
-      captors.set(e.pointerId, target);
     } catch (error) {
       letGo(current, zero);
       throw error;
@@ -263,6 +281,7 @@ export function fling<I, O, V extends Value>(
         return;
       rest();
     }
+    claims.delete(e.pointerId);
     const now = motion.read(subject);
     if (now === undefined) return;
     const here = flat(now.value);
@@ -342,13 +361,13 @@ export function fling<I, O, V extends Value>(
     const current = drag;
     let velocity = zero;
     // The pointer is up, so there is nothing left to capture.
-    if (slipped(e, current)) current.started = true;
+    if (!current.started && slipped(e, current) && !claim(current)) return;
     try {
       // An unchanged pointer adds no sample, preserving the stillness measured by `stop`.
       follow(e, current);
       velocity = value(path.velocity(e.timeStamp));
     } finally {
-      letGo(current, velocity);
+      letGo(current, velocity, true);
     }
   };
   const cancel = (e: PointerLike) => {

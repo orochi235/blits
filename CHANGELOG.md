@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Nested flings keep the first drag through release even without browser pointer capture, and detached targets can be collected.
+
 - `book` skips the hits that a cue's `seek`, or its owner's, puts behind the voice. One cued ahead was booked before the voice started,
   and one starting at once got them all late together. A voice whose start has gone by still takes what it missed late.
 

@@ -889,3 +889,38 @@ it('starts a drag of a pointer whose captor was taken off the page mid-drag', ()
   fire('pointermove', 30, 10);
   expect(motion.value).toBe(10);
 });
+
+it.each([true, false])('keeps the first nested drag through release with capture support %s', (capture) => {
+  const child = stage();
+  const parent = stage();
+  if (!capture) delete child.target.setPointerCapture;
+  const inner = stub<number>(0).motion;
+  const outer = stub<number>(0).motion;
+  fling(child.target, inner, page, { axis: 'x' });
+  fling(parent.target, outer, page);
+  child.fire('pointerdown', 0, 0);
+  parent.fire('pointerdown', 0, 0);
+  child.fire('pointermove', 10, 1, 12);
+  parent.fire('pointermove', 10, 1, 12);
+  child.fire('pointerup', 20, 6, 18);
+  parent.fire('pointerup', 20, 6, 18);
+  expect(inner.value).toBe(18);
+  expect(outer.value).toBe(0);
+  parent.fire('pointerdown', 30, 0);
+  parent.fire('pointermove', 40, 10);
+  expect(outer.value).toBe(10);
+  parent.fire('pointerup', 50, 10);
+});
+
+it('lets the first nested press to slip on release own the drag', () => {
+  const child = stage();
+  const parent = stage();
+  const inner = stub<number>(0).motion;
+  const outer = stub<number>(0).motion;
+  fling(child.target, inner, page);
+  fling(parent.target, outer, page);
+  for (const target of [child, parent]) target.fire('pointerdown', 0, 0);
+  for (const target of [child, parent]) target.fire('pointerup', 10, 10);
+  expect(inner.value).toBe(10);
+  expect(outer.value).toBe(0);
+});
