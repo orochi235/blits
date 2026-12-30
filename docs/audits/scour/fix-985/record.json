@@ -1,0 +1,286 @@
+{
+ "run": 985,
+ "areas": [
+  {
+   "area": "core.time.transport.ticker",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9b3aa6a422cabb535b74faa8a748550901689124",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/types/ticker.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/types/ticker.ts",
+        "src/types/mix.ts",
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/ticker.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Polling after removal from `inert` (scour) | fixed fef20906f",
+       "sha": "fef20906f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Injected frames expose an unrelated clock (scour) | fixed 5b5b7119e",
+       "sha": "5b5b7119e"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Frame cap skips a clock rollback (scour) | fixed 75e68d9cc",
+       "sha": "75e68d9cc"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Shared-transport mix registration fails asynchronously (scour) | fixed c639613d0",
+       "sha": "c639613d0"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Self-removal hides the final sync from `after` (scour) | fixed ade1a77a0",
+       "sha": "ade1a77a0"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] A stale wake restarts the ticker (scour) | fixed 0219490ed",
+       "sha": "0219490ed"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Failed scheduling leaks a registration or hold (scour) | fixed c5a97c614",
+       "sha": "c5a97c614"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Closing can unsubscribe a mix twice (scour) | fixed 16b323c6f",
+       "sha": "16b323c6f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] A failed clock read skips unsubscription (scour) | fixed 5ed22b88a",
+       "sha": "5ed22b88a"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour985-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 509,
+       "total": 509
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.47852976,
+     "minutes": 9.22158
+    }
+   ]
+  },
+  {
+   "area": "core.time.transport.stamps",
+   "ledgerCommit": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9b3aa6a422cabb535b74faa8a748550901689124",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/engine/time/transport/joined.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/history/tape/stagger-branches.ts",
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/engine/history/tape/stagger-branches.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/types/history.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "[D34] Forking rewrites the saved fade wake (scour) | not a defect (no longer applies). Wake history retains the wake on each branch, and the saved fade passes both seek and projection tests.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A paused fade wakes on its replayed call frame (scour) | fixed 147d51b8e",
+       "sha": "147d51b8e"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A replayed motion wakes early within one grid cell (scour) | fixed 147d51b8e",
+       "sha": "147d51b8e"
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] A cut retains a join from a later frame at the same timestamp (scour) | not a defect (no longer applies). Numbered landings distinguish the two frames, and the existing seek, sync, and branch-cut tests pass.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "question",
+       "line": "[D31] Selecting a saved branch leaves its mix detached (scour) | question (branch membership across replay and projection). I reproduced the failure. The fix remains open and needs branch-owned membership that survives switching and rolls back after a failed seek.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] Legacy stamp keys collide across branches (scour) | not a defect (no longer applies). The stamp allocator checks the pair across retained branches, and the existing tape-without-IDs regression passes.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] A legacy tape retains discarded stamp metadata (scour) | not a defect (no longer applies). Tape operations own their stamps, and the index holds them weakly when eviction notices are absent.",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour985-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 509,
+       "total": 509
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.31901984000000005,
+     "minutes": 6.147720000000001
+    }
+   ]
+  }
+ ],
+ "commit": "9b3aa6a422cabb535b74faa8a748550901689124",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T06:43:27.455Z"
+}

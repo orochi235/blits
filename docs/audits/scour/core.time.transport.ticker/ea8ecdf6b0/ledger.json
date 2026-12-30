@@ -1,0 +1,577 @@
+{
+ "area": "core.time.transport.ticker",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "src/engine/time/transport/ticker.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.26910880000000004,
+   "minutes": 2.1483,
+   "at": "2026-12-29T02:35:36.550Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1505569,
+   "minutes": 1.0825333333333333,
+   "at": "2026-12-29T02:37:02.002Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1780827,
+   "minutes": 1.3124333333333333,
+   "at": "2026-12-29T02:38:37.302Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2165773,
+   "minutes": 1.5581166666666666,
+   "at": "2026-12-29T02:40:21.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Closing a ticker during wake registration leaves a listener attached",
+   "where": "src/engine/time/transport/ticker.ts:230 (ticker.add)",
+   "severity": "low",
+   "scenario": "A custom Ticked registers the supplied wake listener and closes the ticker from inside onWake before returning its unsubscribe. close sees no entry for that mix. add then inserts it into the closed ticker and never calls the unsubscribe, leaving the listener and mix registration attached until the caller explicitly removes it.",
+   "size": "function",
+   "cause": "registration published after reentrant teardown",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D54",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A fresh ticker calls after on a hold-only frame",
+   "where": "src/engine/time/transport/ticker.ts:111 (ticker)",
+   "severity": "low",
+   "scenario": "Register `after` on a fresh ticker and take a `hold`, with no mixes or wake calls. The first frame calls `after` because the initial `woken` flag is true. A hold alone should only keep frames and syncs coming.",
+   "size": "line",
+   "cause": "initial hold is treated as a wake",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D57",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An exception while checking inert stops all ticker frames",
+   "where": "src/engine/time/transport/ticker.ts:198 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "A mix's `inert` check throws once while evaluating a motion parameter, with another mix on the same ticker still moving. The exception exits the frame after the pending request was cleared, before the other mix's due check and before scheduling another frame. The ticker should forward the error and continue ticking.",
+   "size": "function",
+   "cause": "the inert read is outside the per-mix error boundary",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D60",
+      "sightings": [
+       5,
+       6,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A gridded ticker can draw before the grid crossing",
+   "where": "src/engine/time/transport/ticker.ts:153 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "Run a changing mix with a 100 ms grid by injected animation frames. After syncing at 0, deliver a frame at 99.5 and then one at 116. The 1 ms slack admits the first frame and calls `after` with the old grid sample, then calls it again at 116 when the boundary really has passed. The first frame should be skipped.",
+   "size": "function",
+   "cause": "frame pacing slack also applies to semantic grid boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D61",
+      "sightings": [
+       5,
+       6,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A backward clock reset can strand a gridded ticker at the old boundary",
+   "where": "src/engine/time/transport/ticker.ts:153 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "Drive a gridded mix with injected animation-frame timestamps and no separate clock, as in the ticker grid tests. After a sync at 10000 that predicts the next boundary at 10100, restart the timestamp source at 0. Frames at 0, 16, and onward are discarded before the ticker's backward-clock handling or the transport's rebase can run. The ticker should sync the reset frame and compute a new boundary.",
+   "size": "function",
+   "cause": "old boundary filtering precedes clock reset detection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D62",
+      "sightings": [
+       5,
+       6,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A mix removed during a later scheduling callback can keep the ticker running",
+   "where": "src/engine/time/transport/ticker.ts:206 (frame)",
+   "severity": "low",
+   "scenario": "Add an always-active mix first and a second mix whose `next` removes the first mix and returns Infinity. The first mix has already set the frame's minimum deadline to the current timestamp. Removing it deletes its cached deadline but leaves that local minimum intact, so the ticker runs another sync even though the sole remaining mix needs no frame.",
+   "size": "function",
+   "cause": "deadline minimum computed across registrations removed before scheduling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D64",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The frame cap can suppress the first sync after the clock goes backward",
+   "where": "src/engine/time/transport/ticker.ts:184 (frame)",
+   "severity": "medium",
+   "scenario": "Run a 30 fps ticker with a clock supplied by now. A busy mix syncs at 0 and 50, leaving the cap's grid at about 33.33. If the next frame reads 45 after the clock is rewound, the cap measures about 11.67 against the grid and skips it. The ticker should sync at 45 and restart the grid because its last actual sync was at 50.",
+   "size": "line",
+   "cause": "cap tests rollback against the grid instead of the last sync",
+   "confidence": "sure",
+   "recurs": "D14",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D36",
+    "sightings": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "A mix that removes itself during its last sync can lose that frame's after callback",
+   "where": "src/engine/time/transport/ticker.ts:208 (frame)",
+   "severity": "medium",
+   "scenario": "Register a Ticked that stays active until its sync publishes its final state and calls the remove from add. On that final frame, with no wake pending and all other mixes inert, the loop excludes the removed registration from the draw check. after never sees the final change even though the mix synced on a frame where it could show something new.",
+   "size": "function",
+   "cause": "draw eligibility checked after registrations can be removed",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D37",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D9",
+   "claim": "Closing a ticker can invoke a wake unsubscribe twice",
+   "where": "src/engine/time/transport/ticker.ts:273 (ticker)",
+   "severity": "medium",
+   "scenario": "Add a Ticked with an onWake unsubscribe that runs shared teardown, which also calls the remove returned by add. When close calls the unsubscribe, that remove still finds the registration and calls the same unsubscribe again. The documented remove should do nothing once close has started.",
+   "size": "function",
+   "cause": "remove checks registration without checking closed state",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D38",
+    "sightings": [
+     1,
+     3,
+     4
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A ticker can call a mix's next after its inert getter closes the ticker",
+   "where": "src/engine/time/transport/ticker.ts:26 (dueOf)",
+   "severity": "low",
+   "scenario": "A custom Ticked detects a disposed source from its inert getter, closes the ticker, and returns false. The ticker closes and unsubscribes the mix, then calls that mix's next against the disposed source. Closing during the getter should end polling the registration.",
+   "size": "function",
+   "cause": "registration is checked only after both callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.stamps",
+    "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+    "id": "D40",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A removed mix can restart a stopped ticker through an in-flight wake",
+   "where": "src/engine/time/transport/ticker.ts:262 (ticker.add)",
+   "severity": "medium",
+   "scenario": "Register a mix onWake listener before adding the mix to a ticker. Have that listener call the remove returned by add and then stop the ticker. Cue the mix after a sync. Mixer.wake iterates a snapshot, so it still calls the ticker listener after removal and stop. That listener schedules a frame and calls after even though the removed mix no longer owns a registration. The ticker should stay stopped.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "line",
+   "cause": "wake listener does not check that its registration is still current",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Adding a mix on a shared transport produces repeated asynchronous sync errors",
+   "where": "src/engine/time/transport/ticker.ts:203 (frame)",
+   "severity": "medium",
+   "scenario": "Create a gridless mix on a shared transport, cue a looping patch, and pass the mix to ticker.add. The mix satisfies Ticked and add subscribes successfully. Every attempted sync throws because only the transport can move its clock. The ticker forwards the error on a microtask, then the still-stirred mix asks for another frame and the cycle repeats. The incompatible registration should be rejected at add, or excluded by the types, with the caller directed to add the transport.",
+   "fix": [
+    "src/types/ticker.ts",
+    "src/types/mix.ts",
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "design",
+   "cause": "accepted Ticked shape does not guarantee ownership of the clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A failed frame request can leave an add or hold with no way to release it",
+   "where": "src/engine/time/transport/ticker.ts:270 (ticker.add), src/engine/time/transport/ticker.ts:300 (ticker.hold)",
+   "severity": "low",
+   "scenario": "Supply a custom raf adapter that throws when its backing scheduler is temporarily unavailable. Call add or hold when no frame is pending. Both throw before returning their cleanup function, but add has already subscribed to the mix and counted its registration, and hold has already incremented its count. Once the adapter recovers and the ticker wakes, the failed add still syncs its mix or the failed hold keeps pulling frames indefinitely. The failed operation should leave no registration or hold behind.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "design",
+   "cause": "registration and hold changes are committed before requesting a frame without rollback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Removing a sleeping mix can leave its wake subscription attached",
+   "where": "src/engine/time/transport/ticker.ts:282 (remove returned by ticker.add)",
+   "severity": "low",
+   "scenario": "Give the ticker an injected now clock and two gridded mixes with different upcoming boundaries. Let the ticker sleep, then remove the earlier mix while the clock adapter throws because its source is temporarily unavailable. The remove deletes the mix from the maps and settles toward the later boundary. When settle reads now and throws, remove never calls the earlier mix's unsubscriber. Retrying remove and closing the ticker both miss the deleted registration. The mix's subscription should be released even if replanning the wait fails.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "line",
+   "cause": "replanning the wait can throw before listener cleanup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A ticker with injected frame timestamps exposes a different clock through now()",
+   "where": "src/engine/time/transport/ticker.ts:85 (ticker)",
+   "severity": "low",
+   "scenario": "Use the documented raf-only test clock with timestamps starting at 0. Follow site/src/snippets/guides/frame-loop/ticker.ts and initialize the mix with m.sync(loop.now()). The initialization uses performance.now(), while the first injected frame uses 0. The mix sees a clock rollback where both calls were intended to use the ticker's clock. An injected frame source needs a matching now for callers that read between frames, or an API that makes the absence of that clock explicit.",
+   "fix": [
+    "src/types/ticker.ts"
+   ],
+   "size": "design",
+   "cause": "public clock falls back to an unrelated time origin",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.time.transport.stamps",
+  "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.35910169999999997,
+    "minutes": 3.0582000000000003,
+    "at": "2026-12-28T06:26:27.315Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3719547,
+    "minutes": 4.155483333333334,
+    "at": "2026-12-28T06:31:19.079Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.32869590000000004,
+    "minutes": 2.8222,
+    "at": "2026-12-28T06:34:37.088Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3356091,
+    "minutes": 3.2662333333333335,
+    "at": "2026-12-28T06:38:14.257Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 0,
+  "lines": 955,
+  "kept": 0.988
+ },
+ "reviewAt": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+   "kept": 1
+  }
+ ],
+ "lines": 332
+}

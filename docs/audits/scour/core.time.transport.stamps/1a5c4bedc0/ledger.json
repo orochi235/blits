@@ -1,0 +1,2046 @@
+{
+ "area": "core.time.transport.stamps",
+ "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+ "files": [
+  "src/engine/time/transport/doze.ts",
+  "src/engine/time/transport/joined.ts",
+  "src/engine/time/transport/stamps.ts",
+  "src/engine/time/transport/ticker.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.35910169999999997,
+   "minutes": 3.0582000000000003,
+   "at": "2026-12-28T06:26:27.315Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3719547,
+   "minutes": 4.155483333333334,
+   "at": "2026-12-28T06:31:19.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.32869590000000004,
+   "minutes": 2.8222,
+   "at": "2026-12-28T06:34:37.088Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3356091,
+   "minutes": 3.2662333333333335,
+   "at": "2026-12-28T06:38:14.257Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A canceled clock edit can still reanchor a voice at the next wake",
+   "where": "src/engine/time/transport/doze.ts:74 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Start a voice at mix time 0 with the transport paused and sync several host frames at 0. After reading `inert`, change the voice's rate and seek back to an earlier paused frame where the voice had its original clock. Make a host call such as announcing a mark to branch away from that rate edit, then seek ahead to mix time 50. Restoring the old controls leaves the voice's deferred wake fields set, and the original clock still shares the discarded edit's anchor time of 0. The wake reanchors that old clock at 50, so the voice reads its starting position instead of advancing to 50.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "deferred wake survives rewind and is matched only by anchor time",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D56",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D1",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D1",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.transport",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D39",
+         "sightings": [
+          5
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Replaying multiple rate writes from one sleep moves the voice to the wrong elapsed time.",
+   "where": "src/engine/time/transport/doze.ts:36 (doze)",
+   "severity": "medium",
+   "scenario": "Let a taped mix with a settled motion voice sleep at mix time 100. Set the handle's rate to 2 and then 3 before waking at mix time 200. Live, both writes anchor at 100 and the wake moves the final anchor to 200 without changing its elapsed time. On replay the first write immediately moves its anchor to 200. The second write still runs at mix time 100, so it computes elapsed by running rate 2 backward for 100 ms before its own anchor gets moved to 200. The replayed voice wakes 200 voice ms behind the original.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "replay reanchors each edit before subsequent edits in the same sleep",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D57",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D8",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D21",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A sleeping motion edit can replay in the opposite order from live playback",
+   "where": "src/engine/time/transport/doze.ts:109 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "On a taped mix with a resting motion voice that started at 0 and has already met its subject, sync to 100 and read inert. Set the subject to 1 without a time, then set it to 2 explicitly at voice time 200. Wake at 200. Retiming removes the first change and inserts it after the second at the same timestamp, so the live value is 1. Seek back before the edits and replay them. The tape now supplies time 200 for both and inserts them in host call order, so the value is 2.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "wake-time reinsertion loses the original tie order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D58",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D22",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Waking a sleeping voice rewrites the pose of a frame already read.",
+   "where": "src/engine/time/transport/doze.ts:81 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "On a taped mix, cue a 100 ms patch that rises from 0 to 10 and freezes after. Sync at 500 and 1000, then read inert before probing frame 1000. Seek the handle to 50, then probe that frame and get 5. Sync at 2000 to wake the voice. Projecting the numbered frame at 1000 now reads 0 because its early seek record has anchorNow 2000 and evaluates at negative elapsed. The numbered projection should still show 5 as it did on the original read.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "wake shifts the anchor in a historical control instead of recording a separate wake-time change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D59",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D10",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D23",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An unseen staggered subject can wait an extra stagger interval after a sleeping retarget",
+   "where": "src/engine/time/transport/doze.ts:107 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "Cue a constant tween from 0 to 0 with no subject list and a stagger of 150 ms. Start at 0, sync at 100 without probing the subject, and read inert. Retarget that subject to 10 while asleep, then sync at 200. The change's firstAt was clamped to 0 at the sleeping frame. Wake adds the full 100 ms of voice advancement, stamping the retarget at subject time 100 even though the subject is at time 50 on wake. The first 50 ms of the tween are therefore delayed by 50 ms.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "a subject-local time clamped at its start is shifted by an unclamped voice-time delta",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D60",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D13",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A sleeping child clock write takes effect too early when its owner rewinds",
+   "where": "src/engine/time/transport/doze.ts:67 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Give an owner a 100 ms child that freezes after its pass. Sync at 0 and 1000, read inert, set the child's rate to 0, then sync at 2000. Seek the owner back to elapsed 1500 and read the child's rate. The child still reports 0 although the write counted from owner time 2000 and the prior rate of 1 should be restored. The wake moves anchorNow to 2000 but leaves clockSince at 1000, and unfit chooses the segment by clockSince.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "wake moves the clock anchor and leaves the owned clock's segment boundary behind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D61",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D14",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Waking can retime a motion call that a seek already took back",
+   "where": "src/engine/time/transport/doze.ts:96 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "With history, let a met motion voice settle, read inert, and retarget it without a time. Before the waking sync, seek back to a frame where the voice already existed but the retarget did not. When that seek moves the mix, wakeMotions still finds the voice by ID and calls retime on the removed change. Retime rewrites the tape's linked copy even though the change is absent from the live motion, so the old future replays with a time computed from the seek destination.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "deferred motion changes survive the rewind that removes them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D62",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D20",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.book",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D24",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.transport",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D14",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reading ahead writes a subject's deferred fade into the live voice",
+   "where": "src/engine/time/transport/doze.ts:61 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Let a voice rest, read inert as true, and request a fade of one subject over 100 ms. Without syncing, project ahead on a mix with no tape. The projection copies the ramp object but writes it into the parts map it shares with the live voice. The real waking sync then sees waking already cleared and leaves the fade anchored to the projection time instead of the sync time.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "function",
+   "cause": "copying the ramp does not isolate the map entry that holds it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D63",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D21",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.book",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D25",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.transport",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D20",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Waking an already sampled retarget can reverse its order relative to an explicit change.",
+   "where": "src/engine/time/transport/doze.ts:96 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "On a resting motion whose subject was met in an earlier frame, sync at 100 and read inert before probing that frame. Make an untimed retarget and probe so it commits at the old time. Queue another retarget explicitly for the subject's time corresponding to 150, then wake at 200. The slept retarget should execute after the explicit one. Instead, retime moves the already committed stretch in place. Without history, the pending explicit retarget subsequently replaces that stretch, leaving the explicit target last.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "retiming an applied stretch changes its timestamp without reapplying changes in order",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.book",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D64",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.pace",
+       "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+       "id": "D22",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.book",
+        "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+        "id": "D26",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.transport",
+         "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+         "id": "D28",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Closing a ticker during wake registration leaves a listener attached",
+   "where": "src/engine/time/transport/ticker.ts:230 (ticker.add)",
+   "severity": "low",
+   "scenario": "A custom Ticked registers the supplied wake listener and closes the ticker from inside onWake before returning its unsubscribe. close sees no entry for that mix. add then inserts it into the closed ticker and never calls the unsubscribe, leaving the listener and mix registration attached until the caller explicitly removes it.",
+   "size": "function",
+   "cause": "registration published after reentrant teardown",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D54",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D1"
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A fresh ticker calls after on a hold-only frame",
+   "where": "src/engine/time/transport/ticker.ts:111 (ticker)",
+   "severity": "low",
+   "scenario": "Register `after` on a fresh ticker and take a `hold`, with no mixes or wake calls. The first frame calls `after` because the initial `woken` flag is true. A hold alone should only keep frames and syncs coming.",
+   "size": "line",
+   "cause": "initial hold is treated as a wake",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D57",
+     "sightings": [
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An exception while checking inert stops all ticker frames",
+   "where": "src/engine/time/transport/ticker.ts:198 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "A mix's `inert` check throws once while evaluating a motion parameter, with another mix on the same ticker still moving. The exception exits the frame after the pending request was cleared, before the other mix's due check and before scheduling another frame. The ticker should forward the error and continue ticking.",
+   "size": "function",
+   "cause": "the inert read is outside the per-mix error boundary",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D60",
+     "sightings": [
+      5,
+      6,
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D3"
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A gridded ticker can draw before the grid crossing",
+   "where": "src/engine/time/transport/ticker.ts:153 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "Run a changing mix with a 100 ms grid by injected animation frames. After syncing at 0, deliver a frame at 99.5 and then one at 116. The 1 ms slack admits the first frame and calls `after` with the old grid sample, then calls it again at 116 when the boundary really has passed. The first frame should be skipped.",
+   "size": "function",
+   "cause": "frame pacing slack also applies to semantic grid boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D61",
+     "sightings": [
+      5,
+      6,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A backward clock reset can strand a gridded ticker at the old boundary",
+   "where": "src/engine/time/transport/ticker.ts:153 (ticker.frame)",
+   "severity": "medium",
+   "scenario": "Drive a gridded mix with injected animation-frame timestamps and no separate clock, as in the ticker grid tests. After a sync at 10000 that predicts the next boundary at 10100, restart the timestamp source at 0. Frames at 0, 16, and onward are discarded before the ticker's backward-clock handling or the transport's rebase can run. The ticker should sync the reset frame and compute a new boundary.",
+   "size": "function",
+   "cause": "old boundary filtering precedes clock reset detection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D62",
+     "sightings": [
+      5,
+      6,
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D5"
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A mix removed during a later scheduling callback can keep the ticker running",
+   "where": "src/engine/time/transport/ticker.ts:206 (frame)",
+   "severity": "low",
+   "scenario": "Add an always-active mix first and a second mix whose `next` removes the first mix and returns Infinity. The first mix has already set the frame's minimum deadline to the current timestamp. Removing it deletes its cached deadline but leaves that local minimum intact, so the ticker runs another sync even though the sole remaining mix needs no frame.",
+   "size": "function",
+   "cause": "deadline minimum computed across registrations removed before scheduling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D64",
+     "sightings": [
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The first retained tape call loses its frame after pruning",
+   "where": "src/engine/time/transport/stamps.ts:58 (Stamps.of)",
+   "severity": "high",
+   "scenario": "Record calls at host times 100 and 200 with an intermediate frame at 150. Advance until the pruning boundary is that intermediate frame and the tape drops the call at 100. Seek back to 150. The first retained call still has its stamp indexed under predecessor 100, while replay looks it up with predecessor -Infinity. It gets the unsynced fallback and replays before its original time, for example on a sync to 160.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "stamp lookup requires a predecessor that the tape has evicted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D36",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D2",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D1",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D1",
+          "sightings": [
+           2,
+           3
+          ],
+          "from": {
+           "area": "core.time.transport.transport",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D11",
+           "sightings": [
+            1,
+            2
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Calls in consecutive sync frames overwrite each other's stamp at a repeated host time",
+   "where": "src/engine/time/transport/stamps.ts:53 (Stamps.mint)",
+   "severity": "medium",
+   "scenario": "After a sync at 100, record two separate calls. Sync at 100 again and record a third call. The second and third entries both use the stamp key \"100 100\", so replay sees the third call's frame for both and begins the later frame before the second call instead of between them.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "a timestamp pair is not a unique tape entry identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D37",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D3",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D2",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D2",
+          "sightings": [],
+          "from": {
+           "area": "core.time.transport.transport",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D12",
+           "sightings": [
+            1,
+            2,
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Tape pruning can discard a call at the next representable host timestamp",
+   "where": "src/engine/time/transport/stamps.ts:8 (above)",
+   "severity": "low",
+   "scenario": "With a frame whose last call stamp is 1000, record a call in a later frame stamped 1000.0000000000001. When the earlier frame becomes the pruning boundary, above(1000) returns 1000.0000000000002. The later call falls strictly below the cutoff and disappears even though it is ahead of the boundary frame.",
+   "size": "function",
+   "cause": "an epsilon-scaled addition can advance by two representable numbers",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D38",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D4",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D3",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D3",
+          "sightings": [],
+          "from": {
+           "area": "core.time.transport.transport",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D13",
+           "sightings": [
+            1,
+            2,
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A fixed held step rounds away at large finite host timestamps.",
+   "where": "src/engine/time/transport/stamps.ts:5 (HELD)",
+   "severity": "low",
+   "scenario": "Sync a taped transport at a finite timestamp of 2 ** 44, then rebase and sync again. Adding HELD rounds to the same host time. An ordinary call before the rebase and one after it can share a tape stamp despite belonging to separate frames, so a seek cannot reliably distinguish them. Jumps rely on the same fixed increment.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "fixed increment is smaller than the host timestamp's spacing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D39",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D5",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D4",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D4",
+          "sightings": [],
+          "from": {
+           "area": "core.time.transport.transport",
+           "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+           "id": "D25",
+           "sightings": [
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A late call overwrites the replay phase of earlier calls in the same frame.",
+   "where": "src/engine/time/transport/stamps.ts:89 (Stamps.mint)",
+   "severity": "medium",
+   "scenario": "After a sync, make two taped control calls before reading the mix and a third after reading it, all at host time 100. The second and third entries both use the pair (100, 100), so the third overwrites the second's early flag. A read-ahead replay that stops at the frame read stops before the second call as well, producing the frame without a control change that the live frame included.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "multiple tape entries share one metadata key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D71",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D40",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D6",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D5",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D5",
+          "sightings": [
+           1,
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A held jump that crosses a host-time power of two replays from the wrong origin.",
+   "where": "src/engine/time/transport/stamps.ts:12 (held)",
+   "severity": "low",
+   "scenario": "Jump from host time 2 ** 43 - 2 ** -10 on a taped transport. The forward hold is 2 ** -10 and lands at 2 ** 43. Replay subtracts held(2 ** 43), which is 2 ** -9, so a seek followed by a sync can replay the jump one host tick early and add twice the original hold to the replay lag.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "design",
+   "cause": "hold length is recomputed from its endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D41",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D7",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D6",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D6",
+          "sightings": [
+           1,
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A new branch overwrites the first call's frame metadata on a saved branch.",
+   "where": "src/engine/time/transport/stamps.ts:95 (Stamps.put)",
+   "severity": "medium",
+   "scenario": "Record a call at host time 100, sync again at 100, then record two calls in that second frame. Seek back to the first frame by frame number and record a new call at its host time of 100. Both futures' first calls use (100, above(100)), so the new one replaces the saved one's stamp. Switch back to the saved branch and replay it. Its two calls now carry different frame numbers, so replay inserts another frame between calls that originally ran together. When the first call is before the frame read and the second is after, this also prevents read-ahead from recognizing the second call as late in that same frame.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "tape timestamps do not identify branches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D29",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D42",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D8",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D7",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D7",
+          "sightings": [
+           1,
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Pruning can give the surviving branch a discarded branch's stamp.",
+   "where": "src/engine/time/transport/stamps.ts:110 (Stamps.prune)",
+   "severity": "medium",
+   "scenario": "Record branch A with calls stamped 50 and 100. Fork before both and record branch B with calls stamped 40 and 100. On B, pause at host time 40 so its second call has mix time 40. Switch back to A and let history prune at a stamp between 50 and 100. The tape drops B with its fork point and retains A's second call. The stamp map instead rekeys both second calls to (-Infinity, 100), and the later-recorded B stamp wins. Seeking back and projecting ahead can now apply A's retained call before mix time 100 because the due check sees B's mix time 40.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "pruning rekeys discarded entries as though the tape retained them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D30",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D43",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D9",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D8",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D8",
+          "sightings": [
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Stamp metadata persists after the bounded tape evicts the corresponding entries.",
+   "where": "src/engine/time/transport/stamps.ts:66 (Stamps.made)",
+   "severity": "medium",
+   "scenario": "Supply a tape created with historyLimit: 10, pause the mix, and keep syncing advancing host times while recording one cue or control change per frame. The tape evicts its oldest entries, while the mix-time pruning threshold stays fixed. Every new host timestamp adds a map entry, and none is released with the tape eviction, so metadata grows indefinitely even though the tape holds only ten calls.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "metadata cleanup relies on time pruning instead of tape entry lifetime",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D44",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D10",
+        "sightings": [
+         1,
+         2
+        ],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D9",
+         "sightings": [
+          2,
+          3
+         ],
+         "from": {
+          "area": "core.time.transport.stamps",
+          "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+          "id": "D9",
+          "sightings": [
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A recorded jump can replay one frame after its source timestamp",
+   "where": "src/engine/time/transport/stamps.ts:43 (jumpFrom)",
+   "severity": "low",
+   "scenario": "Use a taped transport with seek set to 'jump'. Sync at 0, save that frame number, sync at 0.0001 ms, and seek ahead to 10. The jump stores 0.0001 + HELD as its host time. Seek back to the saved frame, then sync at 0.0002 ms, advancing the restored host clock to 0.0001. The replay due check compares against (0.0001 + HELD) - HELD, which rounds above 0.0001. The jump is still pending in the frame that originally made it.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "subtracting the held step cannot recover discarded timestamp bits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D45",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D13",
+        "sightings": [],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D12",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Pruning a branch's predecessor erases the stamp of a branch the tape still holds",
+   "where": "src/engine/time/transport/stamps.ts:120 (Stamps.prune)",
+   "severity": "medium",
+   "scenario": "Use the bounded tape from test/taperate.test.ts with a mix history long enough to retain the fork frame. Record A, then record B on a later frame. Seek to the frame after A and branch with C. Record enough calls on C's path for A to be evicted from the bottom. The tape retains B as a future of its new floor, but stamp pruning keeps only the selected path's first surviving entry and deletes B's stamp. Seek back to the fork frame and switch to B. Its first call now looks unsynced to replay and can run on a sync before its recorded mix time.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "inferring branch eviction from predecessor timestamps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D46",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D15",
+        "sightings": [
+         1,
+         2
+        ],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D14",
+         "sightings": [
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Pruning a tape prefix erases the replay timing a surviving alternate branch still needs",
+   "where": "src/engine/time/transport/stamps.ts:119 (Stamps.prune)",
+   "severity": "medium",
+   "scenario": "Record A, then B. Seek back to a frame after A but before B, and record C, preserving B as an alternate future from A. Advance until the transport prunes through A but before either B or C. The tape retains the fork at its new floor, but stamp pruning only rekeys C and deletes B's stamp because its predecessor was A. Seek to that floor and switch to B's branch. Replay now treats B as an unsynced call, so it can run on the first sync after the seek instead of waiting for the host time originally recorded for B.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "pruning preserves timing only for the selected branch at the new tape floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D47",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D19",
+        "sightings": [
+         1,
+         2
+        ],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D18",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.transport",
+          "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+          "id": "D30",
+          "sightings": [
+           4,
+           7
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The stamp map can grow without bound even when the tape is bounded",
+   "where": "src/engine/time/transport/stamps.ts:71 (Stamps)",
+   "severity": "medium",
+   "scenario": "Use a history tape with a finite entry limit. Repeatedly seek to the same retained fork point and make a different call at the same point in the run. The tape evicts old alternate branches at its branch limit while its oldest selected entry stays put. Stamps retains each evicted branch's metadata because pruning is by timestamp or predecessor and no cutoff advances past those calls. Memory grows with each edit even though the number of tape entries stays bounded.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "stamp lifetime is disconnected from branch eviction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core.time.transport.pace",
+      "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "core.time.transport.book",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D48",
+       "sightings": [],
+       "from": {
+        "area": "core.time.transport.stamps",
+        "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+        "id": "D20",
+        "sightings": [
+         1,
+         2
+        ],
+        "from": {
+         "area": "core.time.transport.drive",
+         "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+         "id": "D19",
+         "sightings": [],
+         "from": {
+          "area": "core.time.transport.transport",
+          "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+          "id": "D33",
+          "sightings": [
+           4,
+           5,
+           7
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A branch cut at a repeated host timestamp keeps a mix that joined on the discarded future",
+   "where": "src/engine/time/transport/joined.ts:40 (joinedHere)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport twice at timestamp 100, join a mix in the second frame, and cue it there. Seek to the first frame by number, then cue a voice on an existing mix to replace the future. The join and the replacement call have the same host time, and the tape prefix before the join is still present. Both strict host-time comparisons pass, so `has` says the future mix already joined and `dropReplaced` leaves it attached. The mix joined in the discarded second frame.",
+   "size": "design",
+   "cause": "join records omit the frame",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/time/transport/joined.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D23",
+     "sightings": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D30",
+   "claim": "A discarded future can leave stamp metadata growing on a tape without eviction notices",
+   "where": "src/engine/time/transport/stamps.ts:168 (Stamps.prune)",
+   "severity": "medium",
+   "scenario": "Use the bounded tape with no retained alternate branches from test/taperate.test.ts, wrapped as a legacy TapeMaker that omits the optional onEvict hook. Record a root, then repeatedly seek to the fork and replace the future, using a cue after the fork at a host time later than a new call at the fork. Each iteration discards the previous future while the root and time-pruning boundary stay put. The discarded future has a stamp above the fork and stays in the strong map, so repeated branch edits can grow metadata beyond the tape's entry limit.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "legacy cleanup only observes changes at the tape floor",
+   "confidence": "sure",
+   "recurs": "D22",
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D28",
+     "sightings": [
+      5
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D31",
+   "claim": "Choosing a saved branch cannot restore a mix detached when that branch was replaced",
+   "where": "src/engine/time/transport/joined.ts:67 (dropReplaced)",
+   "severity": "medium",
+   "scenario": "Follow has.test.ts by joining a mix on the future, seeking back before it joined, and making a host call that creates another branch. Pick the original saved future with tape.switchBranch and play it. dropReplaced detached the joined mix and deleted its join metadata, with no restorable membership record. Its recorded cue cannot put it back on the transport as replay of the saved future requires.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/stagger-branches.ts",
+    "src/types/transport.ts"
+   ],
+   "size": "design",
+   "cause": "branch replacement treated as permanent branch eviction",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D30",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D32",
+   "claim": "Separate branches can overwrite each other's call stamps on a tape without entry IDs",
+   "where": "src/engine/time/transport/stamps.ts:129 (Stamps.put)",
+   "severity": "medium",
+   "scenario": "With a branching tape that omits optional idAt, record calls at host times 100, 200, and 300. Seek to a frame before 100 and fork with a call before 100, then record calls at 200 and 300 on the new branch too. The calls at 300 both use the key \"200 300\". The sibling check only sees alternatives at the current fork, so it does not prevent this collision several calls down. Switch back to the original branch and replay it. Its third operation is replayed with the new branch's stamp, which can carry a different frame, mix time, and read phase.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/history/tape/stagger-branches.ts"
+   ],
+   "size": "design",
+   "cause": "adjacent timestamps do not identify a call across branches",
+   "confidence": "sure",
+   "recurs": "D16",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.pace",
+    "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.drive",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D31",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Waking a fade overwrites the pending fade saved in history",
+   "where": "src/engine/time/transport/doze.ts:83 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "On a history mix, fade a frozen voice over 100 ms while asleep at mix time 1000, then wake at 2000. Seek to the frame where the fade was requested and branch with a taped host write before syncing again at an earlier mix time. The saved controls share the fade object that the original wake changed to `at: 2000, waking: false`. Restoring that frame therefore loses the pending wake, and the new branch still waits for the old start time instead of starting the fade on its own waking sync.",
+   "fix": [
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "function",
+   "cause": "wake mutates a ramp shared with historical controls",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.drive",
+    "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "core.time.transport.pace",
+     "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+     "id": "D66",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Forking a sleeping fade rewrites its wake on the saved branch",
+   "where": "src/engine/time/transport/doze.ts:50 (cutWakes)",
+   "severity": "medium",
+   "scenario": "Start a fade while asleep at 1000, sync to wake it at 2000, then seek to 1500 and announce a mark to fork the tape. The restored ramp shares its Woke object with the original fade entry. Forking overwrites that object's wake with 1500, and waking on the new branch overwrites it again. Select the saved future and replay the fade from before its call. Its entry now reads the fork's wake instead of 2000.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "mutable wake metadata shared across branches",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A replayed fade can wake on its call frame while the mix clock is paused",
+   "where": "src/engine/time/transport/doze.ts:133 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Begin a fade in a sleeping frame at rate 0 and wake it with a later sync at the same mix time. Seek to a frame before the fade call and replay the call. The replay gives the original sleep frame a fresh sequence number greater than the old sleep sequence in Woke. The guard treats the fade as awake on the call frame, even though the replay has yet to reach the sync that woke it.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "replay frame compared with original frame numbering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The frame cap can suppress the first sync after the clock goes backward",
+   "where": "src/engine/time/transport/ticker.ts:184 (frame)",
+   "severity": "medium",
+   "scenario": "Run a 30 fps ticker with a clock supplied by now. A busy mix syncs at 0 and 50, leaving the cap's grid at about 33.33. If the next frame reads 45 after the clock is rewound, the cap measures about 11.67 against the grid and skips it. The ticker should sync at 45 and restart the grid because its last actual sync was at 50.",
+   "size": "line",
+   "cause": "cap tests rollback against the grid instead of the last sync",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A mix that removes itself during its last sync can lose that frame's after callback",
+   "where": "src/engine/time/transport/ticker.ts:208 (frame)",
+   "severity": "medium",
+   "scenario": "Register a Ticked that stays active until its sync publishes its final state and calls the remove from add. On that final frame, with no wake pending and all other mixes inert, the loop excludes the removed registration from the draw check. after never sees the final change even though the mix synced on a frame where it could show something new.",
+   "size": "function",
+   "cause": "draw eligibility checked after registrations can be removed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Closing a ticker can invoke a wake unsubscribe twice",
+   "where": "src/engine/time/transport/ticker.ts:273 (ticker)",
+   "severity": "low",
+   "scenario": "Add a Ticked with an onWake unsubscribe that runs shared teardown, which also calls the remove returned by add. When close calls the unsubscribe, that remove still finds the registration and calls the same unsubscribe again. The documented remove should do nothing once close has started.",
+   "size": "function",
+   "cause": "remove checks registration without checking closed state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Replaying a sleeping motion can wake it in an earlier frame with the same sampled time",
+   "where": "src/engine/time/transport/doze.ts:259 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "With a gridded taped mix running at a steady rate of 0.5, call a tween's untimed set while asleep, then wake it on a later sync in the same grid cell. Seek back before the request and then forward to an exact mix time between the request and the wake sync. The seek's move still samples the same grid cell. It applies the set because the saved wake time equals the sample, although the wake frame has not been reached.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "function",
+   "cause": "wake comparison omits frame identity",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A ticker can call a mix's next after its inert getter closes the ticker",
+   "where": "src/engine/time/transport/ticker.ts:26 (dueOf)",
+   "severity": "low",
+   "scenario": "A custom Ticked detects a disposed source from its inert getter, closes the ticker, and returns false. The ticker closes and unsubscribes the mix, then calls that mix's next against the disposed source. Closing during the getter should end polling the registration.",
+   "size": "function",
+   "cause": "registration is checked only after both callbacks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.ticker",
+    "id": "D10"
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.time.transport.drive",
+  "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+  "reviewAt": "b88ef13dca84f2c70c6b3954b668bbde6d780ff3",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2617817,
+    "minutes": 1.4396666666666667,
+    "at": "2026-12-23T04:05:47.896Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2297545,
+    "minutes": 1.38185,
+    "at": "2026-12-23T04:07:17.560Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2618728,
+    "minutes": 1.7549000000000001,
+    "at": "2026-12-23T04:09:09.963Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.38978090000000004,
+    "minutes": 2.3032,
+    "at": "2026-12-27T09:41:14.081Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.36491179999999995,
+    "minutes": 2.1937,
+    "at": "2026-12-27T09:43:28.735Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4004765,
+    "minutes": 2.592416666666667,
+    "at": "2026-12-27T09:46:08.034Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3983702,
+    "minutes": 2.4737833333333334,
+    "at": "2026-12-27T09:48:39.785Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.4289786,
+    "minutes": 2.44115,
+    "at": "2026-12-27T09:51:08.427Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   }
+  ],
+  "after": 3,
+  "lines": 153,
+  "earlier": [
+   {
+    "area": "core.time.transport.stamps",
+    "commit": "22aa61bfedb7a00460f042cec431a47da614374f",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3850676,
+      "minutes": 4.030383333333333,
+      "at": "2026-12-09T19:54:14.931Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.312442,
+      "minutes": 2.2485166666666667,
+      "at": "2026-12-09T19:56:31.021Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 5
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.4370208,
+      "minutes": 3.658916666666667,
+      "at": "2026-12-09T20:00:14.313Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 4
+     }
+    ],
+    "after": 3,
+    "kept": 0.976
+   }
+  ],
+  "kept": 0.714
+ },
+ "lines": 955
+}
