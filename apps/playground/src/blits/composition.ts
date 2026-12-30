@@ -1,6 +1,6 @@
 import type { Hit, Keyframe, Order, Placement, Strength, WaveShape } from '@msb235/blits';
 import type { Ease } from './easing';
-import type { ChannelName, Pose, Rules, SwingName } from './kit';
+import type { ChannelName, Mixed, Pose, Rules, SwingName } from './kit';
 
 /** Source of a function: `(s) => …` for a subject, a signal such as `slew(level('x'), …)`. */
 export interface Expr {
@@ -28,7 +28,10 @@ export type StageSpec =
 
 /** One stop of a keys patch, its ease as data. */
 type AuthoredPose = Omit<Pose, 'offset'> & { offset: readonly [number, number] };
-export type Stop = Omit<Keyframe<AuthoredPose>, 'ease'> & { ease?: Ease };
+export type Stop = Omit<Keyframe<AuthoredPose>, 'ease' | 'handles'> & {
+  ease?: Ease;
+  handles?: Keyframe<Mixed>['handles'];
+};
 
 export type MotionOption = number | number[] | [number[], number[]] | Expr;
 

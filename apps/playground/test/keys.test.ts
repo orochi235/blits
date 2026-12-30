@@ -356,6 +356,23 @@ describe('a channel whose delay lasts the whole patch', () => {
   });
 });
 
+it('seeds a key inserted after the last authored key with the held value', () => {
+  const stops: Stop[] = [
+    { at: 0, delta: { scale: 1 } },
+    { at: 0.8, delta: { scale: 2 } },
+  ];
+  const delayBy = { scale: 1000 };
+  const kit = kitOf();
+  const tracks = tracksOf(stops, 1000, { kit, delayBy });
+  const next = tracks.map((track) =>
+    track.label === 'scale' ? { ...track, keys: [...track.keys, { t: 900, value: 2 }] } : track,
+  );
+  expect(stopsOf(seedEmptyTracks(next, tracks, kit, ['scale']), 1000, delayBy)).toEqual([
+    ...stops,
+    { at: 0.9, delta: { scale: 1 } },
+  ]);
+});
+
 it('draws the terminal jump after an early last key without saving display points', () => {
   const stops: Stop[] = [
     { at: 0, delta: { scale: 1 } },
@@ -395,8 +412,11 @@ it.each(['color', 'ink'] as const)('samples a whole handled color path under %s'
   const track = tracksOf(stops, 1000, { kit, delayBy })[0];
   if (!track) throw new Error('missing color track');
   const patch = keys(1000, stops.map(mixedStop), { delayBy: () => 200 });
-  for (const at of [100, 400, 700, 800, 950])
-    expect(sampleTrack(track, at)).toBe(toHex(patch.at(at / 1000, undefined, setting()).color));
+  for (const at of [100, 400, 700, 800, 950]) {
+    const color = patch.at(at / 1000, undefined, setting()).color;
+    if (!color) throw new Error('missing sampled color');
+    expect(sampleTrack(track, at)).toBe(toHex(color));
+  }
 });
 
 it('uses the chronologically earliest held key and keeps the authored phases', () => {
