@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkPatch } from '../../../src/testing.js';
+import type { Patch } from '../../../src/types.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -386,8 +387,14 @@ it('pairs nested keep owners across fresh records', () => {
 });
 
 it('checks the live state of a keys patch after stepping', () => {
-  const p = {
-    ...keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]),
+  const source = keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]);
+  const { form, duration, writes, keys: tracks } = source;
+  const p: Patch<Part, Pose, { count: number }> = {
+    form,
+    duration,
+    writes,
+    keys: tracks,
+    at: () => ({ x: 1 }),
     state: () => ({ count: 0 }),
     step: (state: { count: number }) => {
       state.count++;
