@@ -1,4 +1,5 @@
 import { shared } from '../../shared.js';
+import type { StoredWidth } from '../../types/channel.js';
 import type { Channel, Omissible } from '../../types.js';
 import { owned } from './blank.js';
 import {
@@ -29,7 +30,10 @@ export type StagedDelta = Record<string, unknown> & { [meansOwned]?: true };
 
 declare const widthlessMean: unique symbol;
 
-/** An omissible mean whose options do not guarantee a stored width. */
+/**
+ * An omissible mean whose options do not guarantee a stored width.
+ * @internal
+ */
 export type WidthlessMean<V> = Omissible<V> & { readonly [widthlessMean]: true };
 
 const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
@@ -48,7 +52,7 @@ const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
 export function mean(opts?: MeanOptions<number>): Omissible<number>;
 export function mean<V extends readonly number[]>(
   opts: MeanOptions<V> & { width: V['length']; lerp: NonNullable<MeanOptions<V>['lerp']> },
-): Omissible<V>;
+): Omissible<V> & StoredWidth;
 export function mean<V>(
   opts: MeanOptions<V> & Required<Pick<MeanOptions<V>, 'lerp'>>,
 ): WidthlessMean<V>;

@@ -1,4 +1,5 @@
 import { shared } from '../../../shared.js';
+import type { StoredWidth } from '../../../types/channel.js';
 import type { Channel, Omissible } from '../../../types.js';
 import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
@@ -160,10 +161,10 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
     ? []
     : number[];
 
-declare const sizedVec: unique symbol;
-type SizedVec = { readonly [sizedVec]: true };
-
-/** Finds any possible array member for which a stored width is missing. */
+/**
+ * Finds any possible array member for which a stored width is missing.
+ * @internal
+ */
 type WithoutWidth<C> = C extends Replacement<infer V> | WidthlessMean<infer V>
   ? Extract<V, readonly number[]>
   : C extends Channel<number[]>
@@ -201,15 +202,18 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
   axes: A & {
     readonly [K in keyof A]: [WithoutWidth<A[K]>] extends [never] ? A[K] : never;
   },
-): Extract<A[number], Omissible<unknown>> extends never ? Channel<VecOf<A>> : Omissible<VecOf<A>>;
+): (Extract<A[number], Omissible<unknown>> extends never
+  ? Channel<VecOf<A>>
+  : Omissible<VecOf<A>>) &
+  StoredWidth;
 /**
  * A channel of `n` numbers, each combined by the arithmetic of `of`: `vec(3, sum())` is a 3D
  * position whose offsets add axis by axis.
  *
  * @category channel
  */
-export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>> & SizedVec;
-export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> & SizedVec;
+export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>> & StoredWidth;
+export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> & StoredWidth;
 export function vec(
   n: number | readonly (Channel<number> | Channel<number[]>)[],
   of?: Channel<number>,

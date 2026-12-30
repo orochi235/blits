@@ -713,6 +713,8 @@ it('requires a stored width for an array replacement member at the type boundary
     // @ts-expect-error an optional width does not guarantee storage
     vec([mean({ lerp, width: snap ? 2 : undefined }), sum()]);
     vec([mean({ lerp, width: 2 }), sum()]);
+    // @ts-expect-error the widthless mean still needs a width when the other arm has one
+    vec([snap ? mean({ lerp, width: 2 }) : mean({ lerp }), sum()]);
     vec([snap ? vec(2, last<number>()) : vec(2, sum()), mean()]);
     // @ts-expect-error a tuple typed as a replacement does not carry a stored width
     vec([last<[number, number]>(), sum()]);

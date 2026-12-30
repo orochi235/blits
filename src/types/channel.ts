@@ -60,6 +60,10 @@ export interface Channel<V> {
 
 declare const replacement: unique symbol;
 declare const omissible: unique symbol;
+declare const storedWidth: unique symbol;
+
+/** @internal A channel maker guarantees its result carries a stored width. */
+export type StoredWidth = { readonly [storedWidth]: true };
 
 /**
  * A channel that can omit its field when no voice writes it.
