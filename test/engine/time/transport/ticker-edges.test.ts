@@ -413,4 +413,11 @@ describe('ticker registrations and clocks', () => {
     expect(mix.synced).toEqual([0]);
     expect(ticker({ grain: 'timer', raf: () => 0 }).now()).toBeGreaterThanOrEqual(0);
   });
+  it('caps forward frames but restarts at a rollback within its grid cell', () => {
+    const { loop, step } = frames(30);
+    const mix = busy();
+    loop.add(mix);
+    for (const at of [0, 50, 45, 78, 78.2, 112]) step(at);
+    expect(mix.synced).toEqual([0, 50, 45, 78, 112]);
+  });
 });

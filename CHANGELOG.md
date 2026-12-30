@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A capped ticker syncs immediately when its clock goes behind its last sync and skips early frames while the clock advances.
+
 - A ticker with only an injected animation frame source reports its latest frame timestamp, or NaN before its first frame.
 
 - A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.

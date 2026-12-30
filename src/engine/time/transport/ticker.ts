@@ -91,12 +91,9 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       ((cb: (t: number) => void) =>
         (g.requestAnimationFrame as NonNullable<Clocks['requestAnimationFrame']>)(cb)))
     : (cb: (t: number) => void) => {
-        // Over a whole interval to wait, the clock went back past the grid: due at once.
-        const wait = Number.isNaN(last) ? 0 : last + interval - now();
-        return g.setTimeout(
-          () => cb(now()),
-          wait > interval ? 0 : Math.min(LONGEST, Math.max(0, wait)),
-        );
+        const at = Number.isNaN(last) ? last : now();
+        const wait = at < synced || Number.isNaN(last) ? 0 : last + interval - at;
+        return g.setTimeout(() => cb(now()), Math.min(LONGEST, Math.max(0, wait)));
       };
   const cancel = byFrame
     ? (opts.caf ??
@@ -185,13 +182,13 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     // A capped loop skips a frame that comes early, and steps a grid so its rate does not drift
     // with the display's or with a timer's rounding. A long gap, as after sleeping, starts it again,
     // and so does a clock that went back.
-    if (interval > 0 && !Number.isNaN(last)) {
+    if (!back && interval > 0 && !Number.isNaN(last)) {
       const gap = t - last;
-      if (gap >= 0 && gap < interval - SLACK) {
+      if (gap < interval - SLACK) {
         ask();
         return;
       }
-      last = gap < 0 || gap >= 2 * interval ? t : last + interval;
+      last = gap >= 2 * interval ? t : last + interval;
     } else last = t;
     synced = t;
     until = Number.NEGATIVE_INFINITY;
