@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Patch checks infer channels declared by a copied wave.
+
 - Patch checks play warmup reads and watch state hooks on keys and motion patches, while preserving the receiver of patch accessors.
 
 - Packed roles honor custom vector interpolation and folding at equal axis weights. Zero-weight axes no longer change how the other writers blend.

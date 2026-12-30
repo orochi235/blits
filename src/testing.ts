@@ -6,6 +6,7 @@ import { VoiceHandle } from './engine/voice/handle.js';
 import { keepIn, SampleSetting } from './engine/voice/sample-setting.js';
 import { equal, roundTrip, sharedIn, snapshot } from './testing/deep.js';
 import type { Channel, Kit, Patch, Setting } from './types.js';
+import { wavePlanOf } from './values/motion/easing/wave.js';
 import { historyPatch, motionOf } from './values/motion/motion.js';
 import { Motions } from './values/motion/motions.js';
 
@@ -410,8 +411,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
 /** A kit for a patch checked without one: its own channels, else ones that take any value. */
 function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
   const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
+  const wave = wavePlanOf(patch);
+  const channels = new Map(wave?.writes.map((key, i) => [key, wave.channels[i]]));
   return Object.fromEntries(
-    patch.writes.map((key) => [key, ownChannel(patch.kit, key as keyof O) ?? open]),
+    patch.writes.map((key) => [key, channels.get(key) ?? ownChannel(patch.kit, key as keyof O) ?? open]),
   ) as unknown as Kit<O>;
 }
 
