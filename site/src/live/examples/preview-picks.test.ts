@@ -97,23 +97,28 @@ test('every pick made while paused can be restored by frame', () => {
     const pick = make(x);
     const close = vi.spyOn(pick.mixes[0], 'close');
     picks.keep(pick);
-    show.sync(40 + 20 * x);
+    show.sync(40 + 40 * x);
     picks.follow();
-    return { pick, close, frame: show.seq };
+    const frame = show.seq;
+    show.sync(60 + 40 * x);
+    return { pick, close, frame };
   });
   const kept = vi.spyOn(played.mixes[0], 'close');
   expect(made.map(({ close }) => close.mock.calls.length)).toEqual([0, 0, 0, 0]);
-  for (const { pick, frame } of made) {
-    show.seek({ frame });
+  const hold = watched()
+    .entries()
+    .find((entry) => entry.mix === made[3]?.pick.mixes[0])
+    ?.hold();
+  expect(hold).toBeDefined();
+  for (const { pick, frame } of made.toReversed()) {
+    hold?.seek({ frame });
     picks.follow();
-    expect(draw.mock.lastCall?.[0]).toBe(pick);
+    expect(picks.current).toBe(pick);
   }
-  show.seek(20);
+  hold?.seek(20);
   picks.follow();
   expect(draw.mock.lastCall?.[0]).toBe(played);
-  show.seek(40);
-  picks.follow();
-  expect(draw.mock.lastCall?.[0]).toBe(made[3]?.pick);
+  hold?.free();
   expect(kept).not.toHaveBeenCalled();
   picks.close();
 });
@@ -178,5 +183,32 @@ test.each([0, 1])('restores a pick at the current focus gain (%s) before drawing
   show.seek({ frame: before });
   picks.follow();
   expect(draw.mock.lastCall?.[0]).toBe(first);
+  picks.close();
+});
+
+test('a host call on a paused branch releases the abandoned pick', () => {
+  const { show, make, picks } = setup(100);
+  const first = make(1);
+  picks.keep(first);
+  show.sync(20);
+  show.rate = 0;
+  show.sync(40);
+  const before = show.seq;
+  show.sync(60);
+  show.sync(80);
+  const second = make(2);
+  const closed = vi.spyOn(second.mixes[0], 'close');
+  picks.keep(second);
+  show.sync(100);
+  picks.follow();
+  show.seek({ frame: before });
+  expect(show.has(first.mixes[0])).toBe(true);
+  expect(show.has(second.mixes[0])).toBe(false);
+  first.mixes[0].cue({ patch: patch(500, () => ({ x: 4 }), { writes: ['x'] }) });
+  show.rate = 1;
+  show.sync(200);
+  picks.follow();
+  expect(picks.current).toBe(first);
+  expect(closed).toHaveBeenCalledOnce();
   picks.close();
 });
