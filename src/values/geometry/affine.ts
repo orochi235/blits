@@ -1,4 +1,4 @@
-import { doubles, keepsEnds, type Vec, vouch } from '../../engine/fold/channels.js';
+import { doubles, foldsInto, keepsEnds, type Vec, vouch } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
 import {
@@ -100,6 +100,7 @@ export function affine(): Channel<Vec<6>> {
   vouch(channel as Channel<unknown>, { op: 'own', axes: 6 });
   movesIn(channel as Channel<unknown>, PARTS);
   keepsEnds(channel.lerp);
+  foldsInto(channel as Channel<unknown>);
   return channel;
 }
 

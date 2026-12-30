@@ -1126,3 +1126,24 @@ it.each([undefined, 'alternatives'])(
     close(Array.from(flat), [0, 10]);
   },
 );
+
+it.each([false, true])('gives each custom packed fold its own accumulator (lane=%s)', (lane) => {
+  const member = vec(2, sum());
+  const seen = new WeakSet<number[]>();
+  const channel = vec([member, sum()]);
+  member.fold = (out, value) => {
+    expect(seen.has(out)).toBe(false);
+    seen.add(out);
+    out[0] += value[0];
+    out[1] += value[1];
+    return out;
+  };
+  const foldAt = foldAtOf(channel as Channel<unknown>);
+  for (let i = 0; i < 2; i++) {
+    if (lane) {
+      const out = new Float64Array(3);
+      foldAt?.(out, 0, [3, 4, 5], 1);
+      expect(Array.from(out)).toEqual([3, 4, 5]);
+    } else expect(channel.fold?.([0, 0, 0], [3, 4, 5], 1)).toEqual([3, 4, 5]);
+  }
+});
