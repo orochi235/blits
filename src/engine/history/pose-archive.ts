@@ -1,7 +1,7 @@
 import type { Paged } from '../../types.js';
 import { builtIn, cloneApart, plainObject } from '../mix/debug/clone.js';
 import type { PackedRecord } from './pack.js';
-import { lifeData, pagedLives } from './page-records.js';
+import { lifeData, pagedLives, pageKey } from './page-records.js';
 
 type Channels = {
   sample?: Record<string, unknown> | undefined;
@@ -59,7 +59,8 @@ export class ArchivePoses {
   private readonly scope = `${session}:${++scope}`;
   private next = 0;
   private readonly pending = new WeakMap<object, unknown>();
-  private readonly held = new Map<number, { value: unknown; seq: number }>();
+  private readonly held = new Map<number, unknown>();
+  private readonly rows = new Map<string, { seq: number; ids: Set<number> }>();
 
   pack(channels: Channels): ArchivedPose {
     const refs: ArchivedPose['refs'] = [];
@@ -93,8 +94,8 @@ export class ArchivePoses {
     const copy = cloneApart(pose);
     const refs = new Map<unknown, unknown>();
     for (const [token, id] of copy.refs) {
-      const entry = copy.scope === this.scope ? this.held.get(id) : undefined;
-      refs.set(token, entry === undefined ? missing : entry.value);
+      const value = copy.scope === this.scope && this.held.has(id) ? this.held.get(id) : missing;
+      refs.set(token, value);
     }
     const channels = copy.channels;
     const seen = new Map<object, unknown>();
@@ -133,32 +134,52 @@ export class ArchivePoses {
   }
 
   paged(row: Paged): void {
-    if (row.stream === 'snap') this.remember(lifeData(row).data as PackedRecord, row.seq);
+    let ids: Set<number> | undefined;
+    if (row.stream === 'snap') ids = this.remember(lifeData(row).data as PackedRecord, ids);
     else if (row.stream === 'left') {
       for (const entry of pagedLives(row))
-        this.remember((lifeData(entry).data as [PackedRecord | null])[0], row.seq);
+        ids = this.remember((lifeData(entry).data as [PackedRecord | null])[0], ids);
     } else if (row.stream === 'voice') {
       const voice = row.data as {
         records: [unknown, PackedRecord][];
         left: [unknown, number, number, PackedRecord | null][];
       };
-      for (const [, record] of voice.records) this.remember(record, row.seq);
-      for (const [, , , record] of voice.left) this.remember(record, row.seq);
-    }
+      for (const [, record] of voice.records) ids = this.remember(record, ids);
+      for (const [, , , record] of voice.left) ids = this.remember(record, ids);
+    } else return;
+
+    if (ids === undefined && this.rows.size === 0) return;
+    const key = pageKey(row);
+    const previous = this.rows.get(key);
+    if (previous !== undefined)
+      for (const id of previous.ids) if (!ids?.has(id)) this.held.delete(id);
+    if (ids === undefined) this.rows.delete(key);
+    else this.rows.set(key, { seq: row.seq, ids });
   }
 
-  private remember(record: PackedRecord | null, seq: number): void {
-    if (record === null) return;
+  private remember(
+    record: PackedRecord | null,
+    ids: Set<number> | undefined,
+  ): Set<number> | undefined {
+    if (record === null) return ids;
     if (record.pose?.scope === this.scope)
       for (const [token, id] of record.pose.refs) {
-        if (!this.pending.has(token)) continue;
-        this.held.set(id, { value: this.pending.get(token), seq });
-        this.pending.delete(token);
+        if (this.pending.has(token)) {
+          this.held.set(id, this.pending.get(token));
+          this.pending.delete(token);
+        } else if (!this.held.has(id)) continue;
+        ids ??= new Set();
+        ids.add(id);
       }
-    for (const snap of record.snaps ?? []) this.remember(snap[2], seq);
+    for (const snap of record.snaps ?? []) ids = this.remember(snap[2], ids);
+    return ids;
   }
 
   cut(seq: number): void {
-    for (const [id, entry] of this.held) if (entry.seq > seq) this.held.delete(id);
+    for (const [key, entry] of this.rows) {
+      if (entry.seq <= seq) continue;
+      for (const id of entry.ids) this.held.delete(id);
+      this.rows.delete(key);
+    }
   }
 }

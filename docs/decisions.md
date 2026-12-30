@@ -1456,7 +1456,7 @@ and each probe and pull carries its own. The panel combines reads for a subject 
 
 A pose's emitted sample, base and slope follow the same copying rules in an archive as in a
 resident snapshot. The store receives plain placeholders for callable values and class instances.
-The transport retains the exact references strongly until the archived rows are cut or the
+The transport retains the exact references strongly until the archived rows are replaced or cut, or the
 transport goes away. A row from another session can restore its plain data, but drops a sample
 or individual base or slope channel that needs a reference that session no longer holds.
 

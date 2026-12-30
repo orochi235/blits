@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { noteControls, restedBy } from '../../../../src/engine/history/history.js';
+import { ArchivePoses } from '../../../../src/engine/history/pose-archive.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
@@ -289,6 +290,24 @@ describe('project back', () => {
       expect(restored.count).toBe(live.count);
     },
   );
+
+  it('releases pose references when their row is replaced or cut', () => {
+    const poses = new ArchivePoses();
+    const old = () => 'old';
+    const next = () => 'new';
+    const record = { mix: '', stream: 'snap' as const, voice: 1, subject: 'a', at: 10, seq: 2 };
+    const first = poses.pack({ sample: { value: old } });
+    poses.paged({ ...record, data: { pose: first } });
+    expect(poses.unpack(first).sample?.value).toBe(old);
+
+    const second = poses.pack({ base: { value: next, count: 3 } });
+    poses.paged({ ...record, data: { pose: second } });
+    expect(poses.unpack(first).sample).toBeUndefined();
+    expect(poses.unpack(second).base?.value).toBe(next);
+
+    poses.cut(1);
+    expect(poses.unpack(second).base).toEqual({ count: 3 });
+  });
 
   it('needs history for a voice that keeps state, and only reaches as far back as it keeps', () => {
     const a = { id: 'a' };

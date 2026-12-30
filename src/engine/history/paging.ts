@@ -7,7 +7,7 @@ import { markAt } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
 import { SUBJECT_HOST } from './host-touches.js';
 import type { PackedRecord } from './pack.js';
-import { lifeData } from './page-records.js';
+import { lifeData, pageKey } from './page-records.js';
 import { endMarks } from './paged-marks.js';
 import { ArchivePoses } from './pose-archive.js';
 import { lastIndex } from './sorted.js';
@@ -469,8 +469,6 @@ function scopedHistoryFrom(
 /** A store may include writes that arrived while it loaded. Keep one record per key and frame. */
 function merged(records: readonly Paged[], pending: readonly Paged[]): Paged[] {
   const byKey = new Map<string, Paged>();
-  for (const list of [records, pending])
-    for (const r of list)
-      byKey.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+  for (const list of [records, pending]) for (const r of list) byKey.set(pageKey(r), r);
   return [...byKey.values()];
 }
