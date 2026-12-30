@@ -699,3 +699,36 @@ it.each([2048, 5000])('sweeps a held mix’s dead gone group of %i subjects', (c
   expect(m.gone).toHaveLength(0);
   expect(m.goneIx.named).toMatchObject({ dead: [] });
 });
+
+it('leaves an open stretch page unchanged when the store throws', () => {
+  const memory = memoryStore();
+  let fail = true;
+  const store = {
+    ...memory,
+    page(records: readonly Paged[]) {
+      if (fail && records.some((r) => r.stream === 'stretch'))
+        throw new Error('stretch write failed');
+      memory.page(records);
+    },
+  };
+  const m = mix<string, P>(K, { history: { ms: 100, tape, store } });
+  const p = motion();
+  const runs = motionOf<string>(p);
+  m.sync(0);
+  const h = m.cue({ patch: p });
+  m.probe('a');
+  m.sync(20);
+  p.set('a', 2, 30);
+  p.set('a', 3, 1000);
+  m.sync(40);
+  m.probe('a');
+  const read = () => {
+    m.sync(200);
+    m.probe('a');
+  };
+  expect(read).toThrow('stretch write failed');
+  expect(runs?.paged?.get('a')).toBeUndefined();
+  fail = false;
+  read();
+  expect(pages(memory, 'stretch', h.id)).toHaveLength(1);
+});

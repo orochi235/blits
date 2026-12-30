@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Retrying a failed stretch page no longer duplicates stretches in the stored record.
+
 - Held mixes continue to release dead groups of named subjects after their voices expire.
 
 - Paused and gridded mixes retain gone voices while their live frames remain reachable.

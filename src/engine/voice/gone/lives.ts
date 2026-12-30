@@ -604,11 +604,11 @@ export function prune<I>(this: Motions<I>, s: number): void {
     const still = new Map<number, Paging>();
     if (before !== undefined) for (const [seq, r] of before) if (open.has(seq)) still.set(seq, r);
     for (const [seq, r] of records) if (open.has(seq)) still.set(seq, r);
+    owner.page(this.ownerId, 'stretch', subject, [...records.values()]);
     if (still.size > 0) {
       this.paged ??= new Store();
       this.paged.set(subject, still);
     } else this.paged?.delete(subject);
-    owner.page(this.ownerId, 'stretch', subject, [...records.values()]);
   }
   for (let i = paused.length - 1; i >= 0; i--) list.splice(paused[i] as number, 1);
   list.splice(0, n);
