@@ -9,6 +9,7 @@ import {
 import { watchQueries } from '../../snippets/guides/status-lights/queries';
 import { demo } from '../demo';
 import { frameTime, hasFuture } from '../loop';
+import { recordedControls } from '../play';
 
 /** The queries, and how long the pretend server takes over each, ms of mix time. */
 const QUERIES = [
@@ -115,6 +116,7 @@ export default demo((d) => {
       .catch(() => {});
   };
 
+  const controls = recordedControls(d, m);
   for (const { name, wait } of QUERIES) {
     const line = document.createElement('div');
     line.className = 'status-row';
@@ -126,7 +128,7 @@ export default demo((d) => {
     state.className = 'status-state';
     const fetcher = button('Fetch');
     fetcher.setAttribute('aria-label', `Fetch ${name}`);
-    d.on(fetcher, 'click', () => fetchIt(name, wait));
+    controls.on(fetcher, 'click', () => fetchIt(name, wait));
     const actions = document.createElement('span');
     actions.className = 'rig-row';
     actions.append(fetcher);
@@ -183,7 +185,7 @@ export default demo((d) => {
       showOnline(online);
     }),
   );
-  d.on(offline, 'click', () => {
+  controls.on(offline, 'click', () => {
     const was = before ?? onlineManager.isOnline();
     onlineManager.setOnline(!onlineManager.isOnline());
     before = was;
@@ -199,6 +201,7 @@ export default demo((d) => {
     m,
     (now) => m.sync(now),
     () => {
+      controls.paint();
       settleReplies();
       for (const [key, el] of states) {
         const voice = saying(key);

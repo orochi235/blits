@@ -119,6 +119,32 @@ export function unrecorded(mix: Pick<Mix<never, never>, 'tape'>): () => boolean 
   return () => debug?.held === true && hasFuture(mix);
 }
 
+/** Registers controls whose actions must be recorded, and updates their state after a seek. */
+export function recordedControls(d: Pick<Demo, 'on'>, mix: Pick<Mix<never, never>, 'tape'>) {
+  const locked = unrecorded(mix);
+  const controls = new Set<HTMLElement>();
+  return {
+    on<K extends keyof HTMLElementEventMap>(
+      control: HTMLElement,
+      type: K,
+      action: (event: HTMLElementEventMap[K]) => void,
+    ) {
+      controls.add(control);
+      d.on(control, type, (event) => {
+        if (!locked()) action(event);
+      });
+    },
+    paint() {
+      const off = locked();
+      for (const control of controls) {
+        if (control instanceof HTMLButtonElement) {
+          if (control.disabled !== off) control.disabled = off;
+        } else if (control.ariaDisabled !== String(off)) control.ariaDisabled = String(off);
+      }
+    },
+  };
+}
+
 /**
  * A slider over `mix`'s own time, until demo `d` stops: moving it seeks the mix to its value past
  * `from`, or what `from` answers then, no earlier than history reaches. While it is `held` the demo's sync leaves the mix alone, so nothing

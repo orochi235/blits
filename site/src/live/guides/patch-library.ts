@@ -10,6 +10,7 @@ import {
 } from '../../snippets/guides/patch-library/glow';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { recordedControls } from '../play';
 
 interface Bulb extends Lamp {
   el: HTMLElement;
@@ -182,8 +183,9 @@ export default demo((d) => {
     });
     cued.set(voice, { faults, checked: check(faults) });
   };
+  const controls = recordedControls(d, m);
   for (const [fault, b] of toggles)
-    d.on(b, 'click', () => {
+    controls.on(b, 'click', () => {
       const faults = new Set(current()?.faults);
       if (!faults.delete(fault)) faults.add(fault);
       recue(faults);
@@ -206,6 +208,7 @@ export default demo((d) => {
 
   const pose = m.pose();
   const paint = () => {
+    controls.paint();
     const now = current();
     for (const [fault, b] of toggles)
       b.setAttribute('aria-pressed', String(now?.faults.has(fault) ?? false));
