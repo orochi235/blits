@@ -138,9 +138,8 @@ nothing from any member for that subject. The field shows the count and the firs
 bad subject cannot take down a frame. A syntax error is marked on its line,
 found by parsing with acorn because V8's stack does not carry it.
 
-Eases are stored as data blits can keep: a CSS name or `{ bezier }` points. The keys timeline's
-picker offers more, and a curve with no bezier form, such as bounce or elastic, is refused, leaving
-the stop's old ease in place.
+Eases are stored as data blits can keep: a CSS name, a named Penner curve such as bounce or elastic, or
+`{ bezier }` points. An unrecognized picker function leaves the stop's old ease in place.
 
 A subject is `{ index, row, col, x, y, char }`, with `x` and `y` from 0 to 1. Dots fill `row`, `col`,
 `x` and `y`. Letters fill `index`, the letter's place in reading order, and `col`, its column on screen
