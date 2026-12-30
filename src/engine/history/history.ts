@@ -494,7 +494,7 @@ export function recordInput<I, O>(
 
 /**
  * Under `history`, keeps a record's band state as this frame leaves it, once it has changed: its
- * own, and with `role`, its role's, for a role's first member; without, the role's as last kept.
+ * own, and with `role`, its role's; without, the role's as last kept.
  */
 export function recordBands<I, O>(
   mix: Mixer<I, O>,
@@ -531,7 +531,7 @@ export function recordBands<I, O>(
     );
 }
 
-/** The role band state a role's first member last kept, under `history`; undefined for none. */
+/** The role band state this member last kept, under `history`; undefined for none. */
 export function roleKept(held: Subject<unknown>): Uint8Array | null | undefined {
   const log = held.bandLog;
   return log === undefined ? undefined : log[log.length - 1]?.role;

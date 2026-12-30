@@ -1667,3 +1667,9 @@ outside the pass still hides the subject unless the voice freezes after.
 A weighted heading uses a wrapped reference. When a member is opposite the mean within the
 rounding error of the resultant direction, its offset is the negative half turn, the same
 convention as an exact half turn.
+
+### Role bands in history
+
+A role’s band state is written to all its members on a switch. Any of them can lead after a
+seek or a projection and must restore the same latch. A member cued since the last switch
+can restore it from the newest mark kept by a peer.

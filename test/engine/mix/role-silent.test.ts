@@ -267,3 +267,38 @@ test('seeks back to a frame that switched off a role with no showing members', (
   m.sync(60);
   expect(m.probe(a).tag).toBeUndefined();
 });
+
+test('keeps the recorded role band on a member that did not lead the switch', () => {
+  type Pose = { tag?: string };
+  const m = mix<S, Pose>(kit<Pose>({ tag: last() }), {
+    lanes: false,
+    band: { on: 0.6, off: 0.4 },
+    history: { ms: 1000, tape },
+  });
+  m.sync(0);
+  const first = m.cue({
+    role: 'r',
+    stagger: () => 30,
+    weight: 0,
+    patch: patch<S, Pose>(1000, () => ({ tag: 'first' }), { writes: ['tag'] }),
+  });
+  const weight = level<S>(0.8);
+  m.cue({
+    role: 'r',
+    weight,
+    patch: patch<S, Pose>(1000, () => ({ tag: 'second' }), { writes: ['tag'] }),
+  });
+  m.sync(16);
+  expect(m.probe(a).tag).toBe('second');
+  m.sync(40);
+  weight.set(0.2);
+  expect(m.probe(a).tag).toBeUndefined();
+  const head = (m as Mixer<S, Pose>).chain(a);
+  expect(head.next?.bandLog?.at(-1)?.role?.[0]).toBe(2);
+  first.rate = -1;
+  m.sync(56);
+  weight.set(0.5);
+  m.sync(72);
+  expect(m.project(72).probe(a).tag).toBeUndefined();
+  expect(m.probe(a).tag).toBeUndefined();
+});

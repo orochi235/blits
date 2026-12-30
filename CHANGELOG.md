@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Historical reads preserve a role’s band across changes in which member leads it.
+
 - Retargeting an affine inside a moving vector retains its overshot form until the vector settles.
 
 - Nested channel folds and interpolation no longer overwrite the lane values of the outer role.
