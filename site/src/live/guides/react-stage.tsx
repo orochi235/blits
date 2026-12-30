@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -264,17 +265,22 @@ function BreatheSwitch() {
   );
 }
 
-const RenderCount = createContext<() => void>(() => {});
+const RenderCount = createContext<{ dirty: boolean; count(): void } | null>(null);
 
-/** Counts each commit of the calling component, once even where StrictMode runs effects twice. */
+/** Layout effects mark the commit, and its first passive effect counts it. */
 function useRendered() {
-  const counted = useContext(RenderCount);
+  const counter = useContext(RenderCount);
   const commit = {};
   const last = useRef<object | null>(null);
-  useEffect(() => {
-    if (last.current === commit) return;
+  useLayoutEffect(() => {
+    if (counter === null || last.current === commit) return;
     last.current = commit;
-    counted();
+    counter.dirty = true;
+  });
+  useEffect(() => {
+    if (!counter?.dirty) return;
+    counter.dirty = false;
+    counter.count();
   });
 }
 
@@ -287,8 +293,9 @@ export function Demo({
   onRender: () => void;
   onFrame: () => void;
 }) {
+  const counter = useMemo(() => ({ dirty: false, count: onRender }), [onRender]);
   return (
-    <RenderCount.Provider value={onRender}>
+    <RenderCount.Provider value={counter}>
       <StageProvider root={root} onFrame={onFrame}>
         <div className="cards">
           {TITLES.map((title) => (
