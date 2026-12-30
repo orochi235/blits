@@ -1,6 +1,6 @@
-import { kit, type Mix, mix, patch, sum, ticker, transport } from '@msb235/blits';
+import { kit, type Mix, mix, patch, sum, ticker, transport, watchedOf } from '@msb235/blits';
 import { demo } from '../demo';
-import { frameTime } from '../loop';
+import { type Clock, frameTime } from '../loop';
 
 interface Bar {
   el: HTMLElement;
@@ -118,9 +118,34 @@ export default demo((d) => {
   });
   d.stops(() => frames.close());
 
-  d.on(rate, 'input', () => {
-    for (const c of clocks) c.rate = Number(rate.value);
-  });
+  const rawDebug = watchedOf(raw.mix);
+  const cappedDebug = watchedOf(capped.mix);
+  const catchUp = () => {
+    if (rawDebug?.held || cappedDebug?.held) return;
+    if (capped.mix.timestamp < show.timestamp) capped.mix.sync(show.timestamp);
+  };
+  const cappedClock: Clock = {
+    sync: (now) => capped.mix.sync(now),
+    rebase: () => {
+      catchUp();
+      capped.mix.rebase();
+    },
+    get timestamp() {
+      return capped.mix.timestamp;
+    },
+    get inert() {
+      return capped.mix.inert;
+    },
+    onWake: (wake) => capped.mix.onWake(wake),
+    onSeek: (seek) => capped.mix.onSeek(seek),
+  };
+  const applyRate = () => {
+    const next = Number(rate.value);
+    if (clocks.every((clock) => clock.rate === next)) return;
+    catchUp();
+    for (const clock of clocks) if (clock.rate !== next) clock.rate = next;
+  };
+  d.on(rate, 'input', applyRate);
 
   const pose = { x: 0 };
   const draw = (lane: Lane, now?: number) => {
@@ -151,7 +176,7 @@ export default demo((d) => {
   // At rate 0 frames keep coming until every pose counted is a `WINDOW` old, so the readout ends at 0.
   const sleep = () => all.every((l) => l.changes.length === 0);
   d.frame(
-    clocks,
+    [cappedClock, show],
     (now) => {
       show.sync(now);
       const tick = queued;

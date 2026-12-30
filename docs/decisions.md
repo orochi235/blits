@@ -952,7 +952,8 @@ runs at the precision of its runtime.
 - **The frame-loop guide's capped lane keeps a ticker of its own** (2026-12-21, the agent's call, scour
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
   `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix
-  it holds together. Its raw and grid lanes share one transport.
+  it holds together. Its raw and grid lanes share one transport. Before rate changes and rebases,
+  the capped clock catches up to that transport so the lanes keep the same phase.
 - **A dot in the scrubbing guide takes one hop at a time** (2026-12-27, the agent's call, scour
   `site.src.live.guides.in-order` D27): a press while it is hopping does nothing, as a push in the physics guide does.
   Hops sum, so a second would carry the dot off the stage, and handing over to a new one would snap it in mid-air.
