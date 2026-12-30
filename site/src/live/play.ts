@@ -15,7 +15,7 @@ type Rated = { rate: number } & Partial<Pick<Transport, 'has'>>;
  * Whether a debugger holds `clock`, which puts a write of its rate off until it is freed. A hold
  * takes the whole clock, so any mix on it answers for the rest, and one is looked for only until found.
  */
-function heldBy(clock: Rated): () => boolean {
+export function heldBy(clock: Rated): () => boolean {
   let entry: Watched | undefined;
   const on = ({ mix }: Watched) => Object.is(mix, clock) || clock.has?.(mix) === true;
   return () => {

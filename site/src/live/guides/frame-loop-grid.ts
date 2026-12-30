@@ -1,6 +1,7 @@
-import { kit, type Mix, mix, patch, sum, ticker, transport, watchedOf } from '@msb235/blits';
+import { kit, type Mix, mix, patch, sum, ticker, transport } from '@msb235/blits';
 import { demo } from '../demo';
 import { type Clock, frameTime } from '../loop';
+import { heldBy } from '../play';
 
 interface Bar {
   el: HTMLElement;
@@ -106,22 +107,16 @@ export default demo((d) => {
   for (const c of clocks) c.sync(start);
   for (const l of all) l.mix.cue({ patch: sweep, subjects: [l.bar], loop: true, name: 'sweep' });
   let cappedTicked = false;
-  frames.add({
-    sync(now) {
-      capped.mix.sync(now);
-      cappedTicked = true;
-    },
-    get inert() {
-      return capped.mix.inert;
-    },
-    onWake: (wake) => capped.mix.onWake(wake),
+  frames.add(capped.mix);
+  frames.after(() => {
+    cappedTicked = true;
   });
   d.stops(() => frames.close());
 
-  const rawDebug = watchedOf(raw.mix);
-  const cappedDebug = watchedOf(capped.mix);
+  const rawHeld = heldBy(raw.mix);
+  const cappedHeld = heldBy(capped.mix);
   const catchUp = () => {
-    if (rawDebug?.held || cappedDebug?.held) return;
+    if (rawHeld() || cappedHeld()) return;
     if (capped.mix.timestamp < show.timestamp) capped.mix.sync(show.timestamp);
   };
   const cappedClock: Clock = {
@@ -136,8 +131,8 @@ export default demo((d) => {
     get inert() {
       return capped.mix.inert;
     },
-    onWake: (wake) => capped.mix.onWake(wake),
-    onSeek: (seek) => capped.mix.onSeek(seek),
+    onWake: capped.mix.onWake.bind(capped.mix),
+    onSeek: capped.mix.onSeek.bind(capped.mix),
   };
   const applyRate = () => {
     const next = Number(rate.value);
@@ -148,7 +143,18 @@ export default demo((d) => {
   d.on(rate, 'input', applyRate);
   d.on(rate, 'click', applyRate);
   d.on(rate, 'keyup', ({ key }) => {
-    if (['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key))
+    if (
+      [
+        'Home',
+        'End',
+        'PageUp',
+        'PageDown',
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+      ].includes(key)
+    )
       applyRate();
   });
 
@@ -164,10 +170,14 @@ export default demo((d) => {
     const now = playback;
     playback = undefined;
     for (const lane of all) {
-      if (now === undefined || lane !== capped || cappedTicked || (capped.mix.gain === 0 && lane.shown !== 0))
+      if (
+        now === undefined ||
+        lane !== capped ||
+        cappedTicked ||
+        (capped.mix.gain === 0 && lane.shown !== 0)
+      )
         draw(lane, now);
-      if (now !== undefined)
-        while ((lane.changes[0] ?? now) <= now - WINDOW) lane.changes.shift();
+      if (now !== undefined) while ((lane.changes[0] ?? now) <= now - WINDOW) lane.changes.shift();
     }
     // The panel seeks one clock at a time, so their rates can differ.
     const rates = [...new Set(clocks.map((c) => c.rate))];
