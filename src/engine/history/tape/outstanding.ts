@@ -39,6 +39,6 @@ export function settleOutstanding<I, O>(mix: Mixer<I, O>, subject: I): void {
     transport.outstanding = null;
     return;
   }
-  for (const ref of outstanding.made)
+  for (const ref of outstanding.made.slice())
     ref.deref()?.settle(mix as unknown as Mixer<unknown, unknown>, subject);
 }

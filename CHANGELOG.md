@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A subject drop completes when a projection callback creates another projection.
+
 - History-free reads back refuse spatial weights and bounds whose earlier geometry cannot be recovered.
 
 - Read-ahead wakes newly cued voices even within a paced grid cell.

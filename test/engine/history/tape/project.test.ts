@@ -2349,3 +2349,24 @@ it('requires history to read a spatial weight back after its ball moved', () => 
   expect(m.project(50).probe(a).x).toBe(0);
   expect(() => m.project(20)).toThrow(/spatial input/);
 });
+
+it('settles only projections held when a subject drop begins', () => {
+  const m = mix<Part, Pose>(K);
+  let calls = 0;
+  const nested: ReturnType<typeof m.project>[] = [];
+  m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      () => {
+        if (++calls <= 3) nested.push(m.project(0));
+        return { x: 4 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const p = m.project(0);
+  m.drop(a);
+  expect(nested).toHaveLength(2);
+  expect(p.probe(a).x).toBe(4);
+});
