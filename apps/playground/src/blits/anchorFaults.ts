@@ -81,15 +81,18 @@ export function heldEnd(
     fade: {},
     owner: g.id,
   };
-  const voices = probe === undefined ? c.voices : c.voices.map((voice): Voice => {
-    if (voice.id !== probe.voice.id) return voice;
-    if (probe.edit === 'move') {
-      const anchor = fixed(fixed(voice.anchor ?? {}, 'start'), 'in');
-      return { ...voice, start: LATE, anchor };
-    }
-    const { out: _out, end: _end, ...anchor } = voice.anchor ?? {};
-    return { ...voice, loop: true, anchor };
-  });
+  const voices =
+    probe === undefined
+      ? c.voices
+      : c.voices.map((voice): Voice => {
+          if (voice.id !== probe.voice.id) return voice;
+          if (probe.edit === 'move') {
+            const anchor = fixed(fixed(voice.anchor ?? {}, 'start'), 'in');
+            return { ...voice, start: LATE, anchor };
+          }
+          const { out: _out, end: _end, ...anchor } = voice.anchor ?? {};
+          return { ...voice, loop: true, anchor };
+        });
   const at = settledMarks({ ...c, voices: [endless, ...voices] }).get(g.id)?.end;
   const end = at !== undefined && (probe?.edit !== 'move' || at < LATE) ? at : undefined;
   of.set(key, end);

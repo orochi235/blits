@@ -5,9 +5,7 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 /** A file name for the composition, from its title's letters and digits in any script. */
 export function fileName(c: Composition): string {
-  const stem = c.title
-    .toLowerCase()
-    .normalize('NFC');
+  const stem = c.title.toLowerCase().normalize('NFC');
   const suffix = '.blits.json';
   const encoder = new TextEncoder();
   let name = '';

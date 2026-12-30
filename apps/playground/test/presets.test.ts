@@ -381,3 +381,50 @@ it('stagger wave: every dot is at rest where the score wraps, and moves between'
   expect(last).toEqual(pose());
   expect(moving).not.toEqual(last);
 });
+
+it('keeps the backward preset’s forward dot on stage at peak rise', () => {
+  const comp = PRESETS.find((x) => x.name === 'backward')?.comp;
+  if (comp?.stage.kind !== 'dots') throw new Error('no backward preset');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  p.seek(1490);
+  const first = subjects.find(({ row, col }) => row === 1 && col === 0);
+  if (!first) throw new Error('no forward dot');
+  for (const [w, h] of [
+    [900, 320],
+    [1400, 900],
+  ] as const) {
+    const dot = dotsLayout(comp.stage, w, h, first.index);
+    expect(dot.y - 18 - dot.size).toBeGreaterThanOrEqual(0);
+  }
+  expect(p.columns.offset[first.index * 2 + 1]).toBeLessThan(-17);
+});
+
+it('cues the middle sweep within its first pass', () => {
+  const comp = PRESETS.find((x) => x.name === 'backward')?.comp;
+  if (!comp) throw new Error('no backward preset');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  p.seek(500);
+  const dot = subjects.find(({ row, col }) => row === 3 && col === 0);
+  if (!dot) throw new Error('no middle dot');
+  const pose = p.built.mix.probe(dot);
+  expect(pose.offset?.[1]).toBeCloseTo(-9);
+  expect(pose.turn).toBeCloseTo(90);
+});
+
+it('fades the blend tint in over the stage color', () => {
+  const comp = PRESETS.find((x) => x.name === 'blend')?.comp;
+  if (!comp) throw new Error('no blend preset');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+  const subject = subjects[0] as Subject;
+  const sample = (at: number) => {
+    p.seek(at);
+    return toHex(p.built.mix.probe(subject).color, 0x223344);
+  };
+  expect(sample(0)).toBe(0x223344);
+  expect(sample(150)).not.toBe(0x223344);
+  expect(sample(150)).not.toBe(0xff8f3f);
+  expect(sample(300)).toBe(0xff8f3f);
+});

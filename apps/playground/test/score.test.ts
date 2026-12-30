@@ -264,7 +264,7 @@ describe('clipsOf', () => {
       { from: { clip: 'y', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'all' },
     ]);
   });
-  it('a query links from every voice it could pick, as any, and never from its own', () => {
+  it('a default query links from the last eligible cue', () => {
     const d = {
       ...c,
       voices: [
@@ -278,15 +278,10 @@ describe('clipsOf', () => {
     expect(scoreOf(d, subjects).links).toEqual([
       {
         from: { clip: 'x', edge: 'start', mark: 'in' },
-        to: { clip: 'a', edge: 'end', mark: 'coast' },
-        join: 'any',
-      },
-      {
-        from: { clip: 'x', edge: 'start', mark: 'in' },
         to: { clip: 'b', edge: 'end', mark: 'coast' },
-        join: 'any',
+        join: 'all',
       },
-      { from: { clip: 'y', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'any' },
+      { from: { clip: 'y', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'all' },
     ]);
   });
 });
@@ -701,7 +696,7 @@ it('keeps join links to voices with multiline ids', () => {
   expect(scoreOf(c, []).links).toContainEqual({
     from: { clip: 'follower', edge: 'start' },
     to: { clip: 'first\npart', edge: 'start' },
-    join: 'any',
+    join: 'all',
   });
 });
 
@@ -747,3 +742,27 @@ it.each([undefined, { code: '() => 0' }])(
     expect(score.clips[0]).toMatchObject({ empty: true, passes: 0 });
   },
 );
+
+it('requires a Score link shared by every alternative', () => {
+  const c = comp([
+    v({ id: 'a' }),
+    v({ id: 'b' }),
+    v({ id: 'c' }),
+    v({
+      id: 'follower',
+      anchor: {
+        start: {
+          any: [
+            { all: [{ after: 'a' }, { after: 'b' }] },
+            { all: [{ after: 'a' }, { after: 'c' }] },
+          ],
+        },
+      },
+    }),
+  ]);
+  expect(scoreOf(c, subjects).links.map(({ to, join }) => [to.clip, join])).toEqual([
+    ['a', 'all'],
+    ['b', 'any'],
+    ['c', 'any'],
+  ]);
+});

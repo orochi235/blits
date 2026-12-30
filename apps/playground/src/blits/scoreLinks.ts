@@ -100,14 +100,16 @@ function joinedLinks(c: Composition, faulted: ReadonlySet<string>): Link[] {
       return new Map([[linkKey(link), link]]);
     });
     const links = new Map<string, Link>();
+    const counts = new Map<string, number>();
     for (const branch of branches) {
       for (const [key, link] of branch) {
-        if (links.has(key)) continue;
-        const required = all
-          ? branches.some((b) => b.get(key)?.join === 'all')
-          : branches.every((b) => b.get(key)?.join === 'all');
-        links.set(key, { ...link, join: required ? 'all' : 'any' });
+        if (!links.has(key)) links.set(key, link);
+        if (link.join === 'all') counts.set(key, (counts.get(key) ?? 0) + 1);
       }
+    }
+    for (const [key, link] of links) {
+      const required = (counts.get(key) ?? 0) >= (all ? 1 : branches.length);
+      links.set(key, { ...link, join: required ? 'all' : 'any' });
     }
     return links;
   };

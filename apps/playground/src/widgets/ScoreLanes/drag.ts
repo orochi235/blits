@@ -62,7 +62,9 @@ function endAt(
   const late =
     placed !== undefined && placed > passEnd(c) + EPS ? placed : Number.NEGATIVE_INFINITY;
   const own = Math.max(stopEnd, late) + c.fadeOut;
-  const cut = c.cut?.moves?.grows ? (c.cut.moves.passesUntil ?? c.cut.moves.until) : (c.cut?.at ?? Number.POSITIVE_INFINITY);
+  const cut = c.cut?.moves?.grows
+    ? (c.cut.moves.passesUntil ?? c.cut.moves.until)
+    : (c.cut?.at ?? Number.POSITIVE_INFINITY);
   return Math.min(own, cut, viewEnd);
 }
 

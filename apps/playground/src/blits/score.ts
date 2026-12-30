@@ -96,10 +96,13 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
           const group = groups.get(header.id);
           const { out, end } = group?.anchor ?? {};
           const bound =
-            group?.kind === 'owner' && group.rate > 0 &&
+            group?.kind === 'owner' &&
+            group.rate > 0 &&
             (typeof out === 'object' || typeof end === 'object')
               ? (heldEnd(c, group, { voice: v, edit }) ?? Infinity)
-              : header.endsWithMembers ? (header.heldAt ?? Infinity) : header.end;
+              : header.endsWithMembers
+                ? (header.heldAt ?? Infinity)
+                : header.end;
           return Math.min(until, bound);
         }, Infinity);
       const moveLimit = limit('move');
@@ -110,7 +113,8 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
       else if (cut && cut.at === clip.cut?.at) {
         clip.cut.fade = Math.max(cut.fade, clip.cut.fade);
         if (!cut.moves) delete clip.cut.moves;
-        else if (clip.cut.moves) clip.cut.moves.until = Math.min(clip.cut.moves.until, cut.moves.until);
+        else if (clip.cut.moves)
+          clip.cut.moves.until = Math.min(clip.cut.moves.until, cut.moves.until);
       }
       clips.push(clip);
     }
