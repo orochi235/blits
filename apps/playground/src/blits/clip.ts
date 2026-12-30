@@ -335,6 +335,7 @@ export function clipOf(
   }
   const cue = placed.start ?? t.plays.from;
   const ownerClock = clockOf(h.owner);
+  if (ownerClock === 0) clip.locked = true;
   const entry = ownerClock > 0 ? Math.max(cue, p.opens ?? cue) : Math.min(drawnFrom(p, cue), cue);
   clip.entry = entry;
   const hitFrom = ownerClock < 0 ? (p.opens ?? t.plays.from) : Math.max(cue, p.opens ?? cue);

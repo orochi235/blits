@@ -937,3 +937,13 @@ it('retains the slope of a voice fade cut halfway through by its owner', () => {
   ).clip('a');
   expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('400,0 600,5');
 });
+
+it('locks a visible clip whose enclosing clock has stopped', () => {
+  const c = comp(
+    [once('a', { owner: 'o' })],
+    [group({ id: 'o', start: 100, seek: 100, rate: 0 })],
+  );
+  const a = drawn(c).clip('a');
+  expect(a).toMatchObject({ start: 100, locked: true });
+  expect(a && dragEdit(a, 'body', 100)).toBeNull();
+});
